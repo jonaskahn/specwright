@@ -47,4 +47,7 @@ Each active task is a level-three heading followed by labelled lines:
 
 Withdrawn tasks remain `~~TASK-001-3~~` with a reason. Never reuse their numbers.
 `sw-forge/scripts/tasks.py` checks coverage and refuses `--mark-ready` until the plan exists.
+For a format-2 plan (`plan_format: 2`), a section is required exactly for each task that is
+`planned`-or-beyond; `--mark-ready` accepts a partial plan. A section for a `not-started` task is
+a finding. Legacy plans (no `plan_format` or 1) require a section for every active task.
 Task progress differs from the graph's calculated delivery states; see `status-map.md`.

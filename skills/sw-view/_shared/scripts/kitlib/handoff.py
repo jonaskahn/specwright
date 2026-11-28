@@ -127,6 +127,18 @@ def _row_next(row: dict, done: str | None, signoff: str) -> dict:
         if cond == "complete" or row.get("origin") == "as-is":
             return {"item": rid, "complete": True}
         if done == STATION_SKILL["plan"]:
+            planning = row.get("planning") or {}
+            # A partial format-2 plan is a deliberate stop point: some tasks are planned,
+            # the rest wait just-in-time. Forge stops here; the next forge run continues.
+            if cond == "in-progress" and planning.get("partial") and not planning.get("findings"):
+                return {
+                    "item": rid,
+                    "complete": True,
+                    "partial": True,
+                    "planned": planning.get("planned", []),
+                    "pending": planning.get("pending", []),
+                    "story_status": planning.get("story_status", ""),
+                }
             why = "; ".join(blockers) or "the task check still fails"
             return {"item": rid, "wait": "blocked", "why": why}
         return {"item": rid, "skill": STATION_SKILL["plan"]}
@@ -169,6 +181,7 @@ def decide(
     """
     plans = [_row_next(r, done, signoff) for r in rows]
     complete = [p["item"] for p in plans if p.get("complete")]
+    partial = [p for p in plans if p.get("partial")]
     waiting = [
         {"item": p["item"], "kind": p["wait"], "why": p["why"]} for p in plans if "wait" in p
     ]
@@ -216,6 +229,20 @@ def decide(
     if not runnable:
         if waiting:
             answer.update(mode="stop", reason="waiting for the user: " + _summary(waiting))
+        elif partial:
+            p = partial[0]
+            answer.update(
+                mode="done",
+                reason="partial plan is a deliberate stop point",
+                say=(
+                    f"Planned: {', '.join(p.get('planned', [])) or 'none'}. "
+                    f"Not planned yet: {', '.join(p.get('pending', [])) or 'none'} "
+                    f"(waits on {', '.join(p.get('waiting', [])) or 'nothing'}). "
+                    f"Say **forge** for {p['item']} to continue."
+                ),
+                partial=True,
+                item=p["item"],
+            )
         elif held:
             answer.update(mode="stop", reason=f"stopped after {until}, as asked")
         elif done == "sw-craft":
@@ -233,6 +260,15 @@ def decide(
             )
         elif plan_next:
             # Plan rows wait for the user's word too: a generic "continue" never enters forge.
+            menu = [
+                {
+                    "skill": STATION_SKILL["plan"],
+                    "label": f"plan {', '.join(plan_next)}",
+                    "args": ["--feat", plan_next[0]] if len(plan_next) == 1 else [],
+                    "recommended": True,
+                    "why": "implementation plans are the next station for these features",
+                }
+            ]
             answer.update(
                 mode="stop",
                 reason=(
@@ -240,6 +276,7 @@ def decide(
                     "for " + ", ".join(plan_next)
                 ),
                 say=f"Accepted: {', '.join(plan_next)}. Say **forge** to plan them.",
+                menu=menu,
             )
         else:
             answer.update(

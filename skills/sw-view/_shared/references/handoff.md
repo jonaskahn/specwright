@@ -110,7 +110,9 @@ The board, not the conversation, says where work stands, so a run can start anyw
 - **A skill invoked by name** (`/sw-craft FEAT-004`) checks its own prerequisites, does its
   work, then hands off by this procedure like any other station.
 - **"continue", "go on", "next", "resume"** with no item: run `handoff.py next` (no `--done`)
-  and start the skill it names for the whole scope. sw-start does this when it is loaded.
+  and start the skill it names for the whole scope. sw-start does this when it is loaded. When
+  only plan rows remain, the answer is `stop` with a `menu`; the user's choice to plan is the
+  explicit Dev request. A generic continue never enters forge by itself.
 - **A named item mid-pipeline** ("resume FEAT-004"): `handoff.py next --item FEAT-004`; an
   unfinished station resumes without repeating its entry.
 - **A new chat**: same as "continue". Nothing from an earlier chat is needed; a remembered yes

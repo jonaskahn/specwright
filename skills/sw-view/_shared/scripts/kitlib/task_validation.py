@@ -5,6 +5,19 @@ from pathlib import Path
 from kitlib import frontmatter, hashing, ids, markdown, paths, rtm, schema, workspace
 
 APPROVED = ("ready-to-publish", "published", "ready-for-dev", "in-development", "done")
+PLAN_FORMATS = (1, 2)
+PLAN_LEGACY = 1
+PLAN_PARTIAL = 2
+# Per-task fields every plan section carries. Format 2 adds the detailed fields that let an
+# agent apply one task section without judging across tasks.
+PLAN_TASK_FIELDS_LEGACY = ("Files", "Change", "Test", "DoD", "Accepts", "Coverage")
+PLAN_TASK_FIELDS_PARTIAL = PLAN_TASK_FIELDS_LEGACY + (
+    "Existing code",
+    "Steps",
+    "Interfaces",
+    "Test cases",
+    "Risks",
+)
 
 
 def asset_rows(base: Path) -> dict[str, tuple[str, str]]:
@@ -199,13 +212,79 @@ def check(base: Path, feat: str):
     return tasks_path, findings, tp
 
 
+def _plan_format(fm: dict) -> int:
+    """The plan front matter's format; absent means legacy (one section per active task)."""
+    try:
+        value = int(str(fm.get("plan_format", PLAN_LEGACY)))
+    except (TypeError, ValueError):
+        value = PLAN_LEGACY
+    return value if value in PLAN_FORMATS else PLAN_LEGACY
+
+
+def plan_format_of(base: Path, feat: str) -> int:
+    """The format of an existing plan, or 1 when none exists."""
+    path = paths.plan_file(base, feat)
+    if not path.is_file():
+        return PLAN_LEGACY
+    parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
+    return _plan_format(parsed.fm or {})
+
+
 def planning(base: Path, feat: str) -> dict:
-    """A plan is deliverable only when both artifacts and current coverage exist."""
+    """A plan is deliverable only when both artifacts and current coverage exist.
+
+    The pass/fail gate itself is unchanged: no findings and the plan exists. Format 2
+    (`plan_format: 2`) additionally reports which tasks are planned versus still pending and
+    flags a section for a not-started task or a planned task without a section; those show up
+    as findings and therefore fail the gate until resolved. Legacy plans keep today's behaviour
+    exactly: one section per active task, all-or-nothing.
+    """
     _, findings, _ = check(base, feat)
     path = paths.plan_file(base, feat)
-    if not path.is_file() or not frontmatter.parse(path.read_text(encoding="utf-8")).body.strip():
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    parsed = frontmatter.parse(text)
+    plan_exists = bool(path.is_file()) and bool(text.strip())
+    if not plan_exists:
         findings.append(f"{feat}: implementation plan is missing or empty")
-    return {"passing": not findings, "findings": findings}
+    fmt = _plan_format(parsed.fm or {})
+    planned: list[str] = []
+    pending: list[str] = []
+    partial = False
+    if plan_exists:
+        tasks_path = paths.tasks_file(base, feat)
+        blocks = {}
+        if tasks_path.is_file():
+            blocks = markdown.task_blocks(
+                frontmatter.parse(tasks_path.read_text(encoding="utf-8")).body
+            )
+        sections = task_sections(parsed.body)
+        missing_planned: list[str] = []
+        for tid in sorted(blocks):
+            state = markdown.task_progress(blocks[tid])
+            section = sections.get(tid)
+            if section is None:
+                if fmt == PLAN_PARTIAL and state != "not-started":
+                    missing_planned.append(tid)
+                continue
+            if fmt == PLAN_PARTIAL and state == "not-started":
+                pending.append(tid)
+                continue
+            planned.append(tid)
+        if missing_planned:
+            findings.append(f"{feat}: tasks without a plan section ({', '.join(missing_planned)})")
+        if fmt == PLAN_PARTIAL:
+            findings += plan_findings(base, feat)
+            pending = [tid for tid in sorted(blocks) if tid not in planned]
+            partial = len(planned) > 0 and len(pending) > 0
+    result = {
+        "passing": not findings and plan_exists,
+        "findings": findings,
+        "format": fmt,
+        "planned": planned,
+        "pending": pending,
+        "partial": partial,
+    }
+    return result
 
 
 PLAN_SECTIONS = (
@@ -229,11 +308,19 @@ def task_sections(body: str) -> dict[str, markdown.Section]:
 
 
 def plan_findings(base: Path, feat: str) -> list[str]:
-    """Every active task needs a detailed plan section; a gone task's section is stale."""
+    """Every active task needs a detailed plan section; a gone task's section is stale.
+
+    Format 2 plans (`plan_format: 2` in front matter) cover exactly the tasks that are not
+    `not-started`: a section is required for every `planned`-or-beyond task, a section for a
+    `not-started` task is stale, and tasks without a section stay `not-started` (planned
+    just-in-time). Legacy plans (absent or `plan_format: 1`) require one section per active
+    task, unchanged.
+    """
     path = paths.plan_file(base, feat)
     parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
     if parsed.error:
         return [f"{feat}: plan front matter: {parsed.error}"]
+    fmt = _plan_format(parsed.fm or {})
     found = markdown.sections(parsed.body)
     out = [
         f"{feat}: plan section '{name}' is missing" for name in PLAN_SECTIONS if name not in found
@@ -245,21 +332,40 @@ def plan_findings(base: Path, feat: str) -> list[str]:
         blocks = markdown.task_blocks(
             frontmatter.parse(tasks_path.read_text(encoding="utf-8")).body
         )
+    fmt_fields = PLAN_TASK_FIELDS_PARTIAL if fmt == PLAN_PARTIAL else PLAN_TASK_FIELDS_LEGACY
     for tid in sorted(blocks):
         section = sections.get(tid)
         if section is None:
-            out.append(f"{tid}: plan section is missing")
+            if fmt == PLAN_PARTIAL:
+                if markdown.task_progress(blocks[tid]) != "not-started":
+                    out.append(f"{tid}: plan section is missing")
+            else:
+                out.append(f"{tid}: plan section is missing")
             continue
-        for field in PLAN_TASK_FIELDS:
+        for field in fmt_fields:
             if not any(line.strip().startswith(f"{field}:") for _, line in section.lines):
                 out.append(f"{tid}: plan section has no {field}: line")
+        if fmt == PLAN_PARTIAL and markdown.task_progress(blocks[tid]) == "not-started":
+            out.append(f"{tid}: plan section but task is not-started")
     for name in sorted(set(sections) - set(blocks)):
         if name.startswith("TASK-"):
             out.append(f"{name}: plan section names no active task")
     listed = {str(t) for t in parsed.fm.get("tasks") or []}
-    if listed != set(blocks):
-        missing = ", ".join(sorted(set(blocks) ^ listed))
-        out.append(f"{feat}: plan front matter `tasks` must list every active task ({missing})")
+    if fmt == PLAN_PARTIAL:
+        # Only sections for planned-or-beyond tasks stay in the plan. A section written for a
+        # not-started task is reported separately and is not listed in front matter.
+        sections_have = {
+            t
+            for t in sections
+            if t in blocks and markdown.task_progress(blocks[t]) != "not-started"
+        }
+        every_word = "every section"
+    else:
+        sections_have = set(blocks)
+        every_word = "every active task"
+    if listed != sections_have:
+        missing = ", ".join(sorted(sections_have ^ listed))
+        out.append(f"{feat}: plan front matter `tasks` must list {every_word} ({missing})")
     return out
 
 

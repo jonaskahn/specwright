@@ -180,18 +180,21 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
 
             planning = task_validation.planning(base, feat)
             result["planning"] = planning
+            fmt = planning.get("format", task_validation.PLAN_LEGACY)
+            partial = bool(planning.get("partial")) and fmt == task_validation.PLAN_PARTIAL
             # `in-development` comes from sw-forge's task ledger: the story is accepted and
-            # the tasks decide whether planning has finished.
+            # the tasks decide whether planning has finished. A partial format-2 plan is a
+            # deliberate stop point: some tasks are planned, the rest wait just-in-time.
             result.update(
                 station="plan",
                 condition=(
                     "in-progress"
-                    if status == "in-development"
+                    if status == "in-development" or partial
                     else "complete"
                     if planning["passing"]
                     else "blocked"
                 ),
-                blockers=planning["findings"],
+                blockers=planning["findings"] if not partial else [],
                 available=["sw-forge"],
             )
             # Publishing needs an accepted story, not a plan; the level is the user's choice.
