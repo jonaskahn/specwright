@@ -1,0 +1,289 @@
+"""sw-forge scope detection: state detection, gates, waves, frozen work."""
+
+from kitlib import forge_scope, frontmatter, hashing
+from tests.support import put
+from tests.test_workflow import WorkflowTestCase
+
+TASKS = (
+    "### TASK-001-1 — [backend] Record a refund\n"
+    "Status: {one}\n"
+    "Traces to: AC-001-1\n"
+    "Touches: src/refunds/request.py\n"
+    "Done when: one pending request exists\n"
+    "{evidence_one}\n"
+    "### TASK-001-2 — [backend] Refuse a late refund\n"
+    "Status: {two}\n"
+    "Traces to: AC-001-2\n"
+    "Done when: a late request is refused\n"
+    "{evidence_two}\n"
+)
+
+
+class ForgeScopeTests(WorkflowTestCase):
+    """An accepted story with current approval, plus an empty FEAT-002 folder."""
+
+    signoff = "optional"
+
+    def tasks(self, feat="FEAT-001", one="not-started", two="not-started", evidence_one=""):
+        body = TASKS.format(one=one, two=two, evidence_one=evidence_one, evidence_two="")
+        path = self.base / "tasks" / feat / f"{feat}.tasks.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            frontmatter.render(
+                {
+                    "feat": feat,
+                    "status": "ready",
+                    "spec_hash": hashing.draft_hash(self.draft.read_text()),
+                },
+                body,
+            )
+        )
+        return path
+
+    def accepted(self, status="ready-to-publish"):
+        text = self.draft.read_text()
+        head, sep, body = text.partition("\n---\n")
+        head = __import__("re").sub(r"^status:.*$", f"status: {status}", head, count=1, flags=8)
+        digest = hashing.short(hashing.draft_hash(text))
+        head = (
+            head.rstrip("\n") + f"\nsignoffs:\n  - self | accept | sha256:{digest} | 2026-01-01\n"
+        )
+        self.draft.write_text(head + sep + body)
+
+    def plan(self, feat="FEAT-001", fmt=2, tasks=None):
+        put(
+            self.base / "plans" / feat / f"{feat}.plan.md",
+            frontmatter.render(
+                {
+                    "feat": feat,
+                    "type": "plan",
+                    "status": "draft",
+                    "plan_format": fmt,
+                    "tasks": list(tasks or ["TASK-001-1", "TASK-001-2"]),
+                },
+                "## Approach\n\nx\n\n## Tasks\n\n",
+            ),
+        )
+
+    def test_bare_scope_shows_the_menu_and_next_wave(self):
+        self.accepted()
+        self.tasks()
+        answer = forge_scope.detect_scope(self.root, "REF")
+        self.assertEqual(answer["gate"], "menu")
+        self.assertEqual(answer["suggestion"], ["FEAT-001"])
+        self.assertEqual(answer["menu"][0]["id"], "next-wave")
+        self.assertTrue(answer["menu"][0]["recommended"])
+        self.assertEqual(
+            {m["id"] for m in answer["menu"]},
+            {"next-wave", "one-feature", "one-task", "whole-epic"},
+        )
+
+    def test_no_scope_named_suggests_only_the_ready_frontier(self):
+        self.accepted()
+        self.tasks()
+        answer = forge_scope.detect_scope(self.root, "REF", all_items=True)
+        self.assertEqual(answer["gate"], "proceed")
+        self.assertEqual(answer["suggestion"], ["FEAT-001"])
+        self.assertEqual(answer["suggestion_detail"]["task_count"], 2)
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertEqual(answer["items"][0]["wave"], 1)
+
+    def test_named_clean_feature_proceeds(self):
+        self.accepted()
+        self.tasks()
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertEqual(answer["gate"], "proceed")
+        self.assertEqual(answer["items"][0]["wave"], 1)
+
+    def test_in_flight_work_forces_confirm_even_when_named(self):
+        self.accepted()
+        self.tasks(one="in-progress")
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertEqual(answer["gate"], "confirm")
+        self.assertEqual(answer["items"][0]["in_flight"]["in_progress_or_done"], ["TASK-001-1"])
+
+    def test_done_task_is_frozen_never_rewritten(self):
+        self.accepted()
+        self.tasks(one="done", evidence_one="Evidence: make test -> 42")
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertEqual(answer["items"][0]["in_flight"]["in_progress_or_done"], ["TASK-001-1"])
+
+    def test_existing_plan_forces_confirm(self):
+        self.accepted()
+        self.tasks()
+        self.plan()
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertEqual(answer["gate"], "confirm")
+        self.assertTrue(answer["items"][0]["plan"]["exists"])
+
+    def test_unaccepted_story_is_ineligible_with_a_reason(self):
+        self.tasks()
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertFalse(answer["items"][0]["eligible"])
+        self.assertTrue(answer["items"][0]["why_not"])
+
+    def test_stale_tasks_are_ineligible(self):
+        self.accepted()
+        put(
+            self.base / "tasks" / "FEAT-001" / "FEAT-001.tasks.md",
+            frontmatter.render(
+                {"feat": "FEAT-001", "status": "ready", "spec_hash": "deadbeef"},
+                TASKS.format(
+                    one="not-started", two="not-started", evidence_one="", evidence_two=""
+                ),
+            ),
+        )
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertFalse(answer["items"][0]["eligible"])
+        self.assertTrue(any("stale" in w for w in answer["items"][0]["why_not"]))
+
+    def test_open_blocking_question_means_ineligible(self):
+        self.accepted()
+        self.tasks()
+        put(
+            self.base / "records" / "Q-001--window.md",
+            frontmatter.render(
+                {
+                    "id": "Q-001",
+                    "type": "q",
+                    "scope": "REF",
+                    "title": "Which window?",
+                    "status": "open",
+                    "blocking": True,
+                    "affects": ["REF:FEAT-001"],
+                },
+                "## Question\n\nWhich window applies?\n",
+            ),
+        )
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertFalse(answer["items"][0]["eligible"])
+        self.assertTrue(any("blocking" in w.lower() for w in answer["items"][0]["why_not"]))
+
+    def test_story_alias_resolves_to_feature(self):
+        self.accepted()
+        self.tasks()
+        answer = forge_scope.detect_scope(self.root, "REF", feat="STORY-001")
+        self.assertEqual(answer["gate"], "proceed")
+        self.assertEqual(answer["items"][0]["feature"], "FEAT-001")
+
+    def test_partial_plan_carries_planned_and_pending(self):
+        self.accepted()
+        self.tasks()
+        self.plan()
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        state = answer["items"][0]["plan"]
+        self.assertTrue(state["exists"])
+        self.assertEqual(state["format"], 2)
+
+    def test_stale_approval_means_ineligible(self):
+        self.accepted()
+        self.tasks()
+        self.draft.write_text(self.draft.read_text().replace("traceable", "auditable"))
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertFalse(answer["items"][0]["eligible"])
+        self.assertTrue(any("approval is stale" in w for w in answer["items"][0]["why_not"]))
+
+    def add_feature(self, feat, **extra):
+        text = self.draft.read_text()
+        text = text.replace("FEAT-001", feat).replace("AC-001-", f"AC-{feat[-3:]}-")
+        head, sep, body = text.partition("\n---\n")
+        for key, value in extra.items():
+            if isinstance(value, list):
+                lines = "\n".join(f"  - {item}" for item in value)
+                head += f"\n{key}:\n{lines}"
+            else:
+                head += f"\n{key}: {value}"
+        path = self.base / "features" / feat / f"{feat}.story.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(head + sep + body)
+        # Bind the copied sign-off to this feature's own body, not FEAT-001's digest.
+        head, sep, body = path.read_text().partition("\n---\n")
+        import re
+
+        digest = hashing.short(hashing.draft_hash(head + sep + body))
+        head = re.sub(r"sha256:[0-9a-f]{12}", f"sha256:{digest}", head)
+        path.write_text(head + sep + body)
+        tasks = TASKS.format(one="not-started", two="not-started", evidence_one="", evidence_two="")
+        tasks = tasks.replace("TASK-001-", f"TASK-{feat[-3:]}-")
+        tasks = tasks.replace("AC-001-", f"AC-{feat[-3:]}-")
+        tasks_path = self.base / "tasks" / feat / f"{feat}.tasks.md"
+        tasks_path.parent.mkdir(parents=True, exist_ok=True)
+        tasks_path.write_text(
+            frontmatter.render(
+                {
+                    "feat": feat,
+                    "status": "ready",
+                    "spec_hash": hashing.draft_hash(head + sep + body),
+                },
+                tasks,
+            )
+        )
+        return path
+
+    def test_feature_dependencies_form_ordered_waves(self):
+        self.accepted()
+        self.tasks()
+        self.add_feature("FEAT-002", depends_on=["FEAT-001"])
+        answer = forge_scope.detect_scope(self.root, "REF")
+        self.assertEqual(
+            [(i["feature"], i["wave"]) for i in answer["items"]], [("FEAT-001", 1), ("FEAT-002", 2)]
+        )
+        self.assertEqual(answer["suggestion"], ["FEAT-001"])
+        self.assertEqual(answer["suggestion_detail"]["later_waves"], ["FEAT-002"])
+
+    def test_outside_feature_dependency_needs_confirmation(self):
+        self.accepted()
+        self.tasks()
+        self.add_feature("FEAT-002", depends_on=["FEAT-001"])
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-002")
+        self.assertEqual(answer["gate"], "confirm")
+        self.assertEqual(answer["confirm"]["kind"], "dependency")
+        self.assertEqual(answer["confirm"]["options"][0]["id"], "add")
+
+    def test_unfinished_foundation_defers_code_but_not_docs(self):
+        self.accepted()
+        self.tasks()
+        self.add_feature("FEAT-002", kind="foundation")
+        self.add_feature("FEAT-003", code="false")
+        answer = forge_scope.detect_scope(self.root, "REF")
+        waves = {i["feature"]: i["wave"] for i in answer["items"]}
+        self.assertEqual(waves, {"FEAT-001": 2, "FEAT-002": 1, "FEAT-003": 1})
+        self.assertEqual(answer["suggestion"], ["FEAT-002", "FEAT-003"])
+
+    def test_one_task_selection_does_not_expand_to_the_feature(self):
+        self.accepted()
+        self.tasks()
+        answer = forge_scope.detect_scope(self.root, "REF", task_id="TASK-001-2")
+        self.assertEqual(answer["gate"], "proceed")
+        self.assertEqual([t["id"] for t in answer["items"][0]["tasks"]], ["TASK-001-2"])
+        self.assertEqual(answer["suggestion_detail"]["task_count"], 1)
+
+    def test_task_prerequisite_is_reported_before_planning(self):
+        self.accepted()
+        path = self.tasks()
+        first, second = path.read_text().split("### TASK-001-2", 1)
+        path.write_text(
+            first
+            + "### TASK-001-2"
+            + second.replace(
+                "Traces to: AC-001-2", "Depends on: TASK-001-1\nTraces to: AC-001-2", 1
+            )
+        )
+        answer = forge_scope.detect_scope(self.root, "REF", task_id="TASK-001-2")
+        prerequisites = answer["items"][0]["selection"]["prerequisites"]
+        self.assertEqual([p["id"] for p in prerequisites], ["TASK-001-1"])
+
+    def test_code_root_touches_reports_existing_and_new_paths(self):
+        self.accepted()
+        (self.base / "src").mkdir()
+        (self.base / "src" / "existing.py").write_text("x = 1\n")
+        path = self.tasks()
+        path.write_text(
+            path.read_text().replace(
+                "Touches: src/refunds/request.py", "Touches: src/existing.py, new:src/new.py"
+            )
+        )
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        states = {t["path"]: t["state"] for t in answer["items"][0]["tasks"][0]["touches"]}
+        self.assertEqual(states, {"src/existing.py": "exists", "new:src/new.py": "new-ok"})
+        self.assertTrue(answer["code_roots"])

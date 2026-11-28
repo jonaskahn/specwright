@@ -21,10 +21,17 @@ def task_section(tid, skip=None):
 
 
 class PlanDetailTests(TaskProgressTests):
-    def plan(self, tasks=("TASK-001-1", "TASK-001-2"), listed=None, skip=None):
-        self.tasks()
+    def plan(
+        self, tasks=("TASK-001-1", "TASK-001-2"), listed=None, skip=None, fmt=1, one="not-started"
+    ):
+        self.tasks(one=one)
         text = SECTIONS + "## Tasks\n\n" + "".join(task_section(t, skip) for t in tasks)
-        fm = {"feat": "FEAT-001", "type": "plan", "tasks": list(listed or tasks)}
+        fm = {
+            "feat": "FEAT-001",
+            "type": "plan",
+            "tasks": list(listed or tasks),
+            "plan_format": fmt,
+        }
         put(self.base / "plans" / "FEAT-001" / "FEAT-001.plan.md", frontmatter.render(fm, text))
         return task_validation.plan_findings(self.base, "FEAT-001")
 
@@ -41,3 +48,22 @@ class PlanDetailTests(TaskProgressTests):
     def test_the_front_matter_must_list_every_active_task(self):
         found = self.plan(listed=["TASK-001-1"])
         self.assertTrue(any("must list every active task" in f for f in found), found)
+
+    def test_format_2_partial_plan_requires_every_non_not_started_task(self):
+        found = self.plan(fmt=2, tasks=("TASK-001-1",), one="planned")
+        for field in ("Existing code", "Steps", "Interfaces", "Test cases", "Risks"):
+            self.assertIn(f"TASK-001-1: plan section has no {field}: line", found)
+        self.assertNotIn("TASK-001-2: plan section is missing", found)
+
+    def test_format_2_refuses_a_section_for_a_not_started_task(self):
+        found = self.plan(fmt=2, tasks=("TASK-001-1",))
+        self.assertIn("TASK-001-1: plan section but task is not-started", found)
+
+    def test_format_2_refuses_a_planned_task_without_a_section(self):
+        found = self.plan(fmt=2, tasks=(), one="planned")
+        self.assertIn("TASK-001-1: plan section is missing", found)
+
+    def test_format_2_requires_the_detailed_fields(self):
+        found = self.plan(fmt=2, tasks=("TASK-001-1",), one="planned")
+        for field in ("Existing code", "Steps", "Interfaces", "Test cases", "Risks"):
+            self.assertIn(f"TASK-001-1: plan section has no {field}: line", found)

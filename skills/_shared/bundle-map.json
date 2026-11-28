@@ -299,6 +299,7 @@
     "scripts/kitlib/data_export.py",
     "scripts/kitlib/dataformat.py",
     "scripts/kitlib/epics.py",
+    "scripts/kitlib/forge_scope.py",
     "scripts/kitlib/frontmatter.py",
     "scripts/kitlib/fsio.py",
     "scripts/kitlib/gitignore.py",
