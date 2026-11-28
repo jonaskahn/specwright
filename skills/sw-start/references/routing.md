@@ -18,6 +18,8 @@ own prerequisites. Two roles, five skills:
 | Sources registered or imported, nothing shaped | sw-craft intake and shape (references/brownfield.md); `action` names the step. |
 | Code beside or inside the workspace, no specs yet; or a request to analyse, change, fix or complete existing behaviour | sw-craft as-is: register code roots, light inventory, then a gap table for the chosen feature. |
 | "continue", "next", "go on", "resume" with no item | Follow `handoff` from `start.py` (`_shared/references/handoff.md`): under `flow: auto` run its `next_skill` for its `items`, station by station, until a human decision or a blocker. |
+| Only planning work remains; no BA work is runnable | `handoff` is `stop` with a `menu`: offer plan with forge, view board, publish (only when configured), stop here. A generic continue never enters forge by itself; the user's menu choice is the Dev request. |
+| Partial format-2 plan after forge | `plan/in-progress` is a deliberate stop point; forge's hand-off is `done` with planned/pending tasks and "say forge to continue". |
 | Several active candidates at different stations | Under `flow: auto` the whole-scope run takes them station by station (`handoff`). Otherwise, or when `handoff` stops, show the board and the ranked top three with reasons (advice only), then ask which item. |
 | Every active item in one station | Same skill for all: `start.py` answers `batch sw-<station>`; offer the batch in parallel (default) or one pick; sw-craft / sw-forge fan out one worker per FEAT (`_shared/references/parallel-writers.md`). |
 | Draft epic or reopened slice | sw-craft shape. |

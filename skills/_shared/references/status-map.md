@@ -26,6 +26,11 @@ line is absent), `planned` (sw-forge wrote its detailed plan section), `in-progr
 (with an `Evidence:` line saying how it was proven) or `blocked` (with `Blocked because:`). A
 withdrawn task stays as a `~~TASK-001-3~~` tombstone.
 
+A format-2 plan (`plan_format: 2` in plan front matter) may be partial: planned tasks have a
+section, the remaining tasks stay `not-started` and are planned just-in-time after the earlier
+wave. The board shows such a feature at `plan/in-progress`, not `complete` or `blocked`. Legacy
+plans (absent `plan_format` or 1) still require a section for every active task.
+
 A story's condition follows its tasks: `in-development` while any task is `in-progress`, and
 `done` only when every task is `done` **and** every acceptance criterion has evidence.
 sw-forge is the only writer of these lines (`forge.py status` in its own scripts folder).

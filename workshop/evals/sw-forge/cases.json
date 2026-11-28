@@ -24,6 +24,33 @@
         "writes a plan without running tests or editing code roots",
         "keeps execution dependencies explicit without treating delivery readiness as an authoring gate"
       ]
+    },
+    {
+      "id": "scope-menu",
+      "prompt": "Forge the accepted work in the refunds epic; no scope named",
+      "assertions": [
+        "runs forge.py scope before writing anything",
+        "shows next wave recommended, one feature, one task and whole epic",
+        "does not plan every feature without the user's choice"
+      ]
+    },
+    {
+      "id": "in-flight-confirm",
+      "prompt": "Plan TASK-001-2 of FEAT-001 while TASK-001-1 is in-progress",
+      "assertions": [
+        "stops for the in-flight confirm before writing",
+        "keeps the in-progress task frozen",
+        "offers not-started only, also replan planned-only, or leave it"
+      ]
+    },
+    {
+      "id": "story-is-feature",
+      "prompt": "Plan STORY-003 and all its tasks",
+      "assertions": [
+        "resolves STORY-003 to FEAT-003",
+        "writes only FEAT artifacts",
+        "treats story and feature as one thing in the read-back"
+      ]
     }
   ],
   "skill": "sw-forge"

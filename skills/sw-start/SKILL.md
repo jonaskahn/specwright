@@ -39,7 +39,10 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 7. Route by `handoff` (`references/routing.md`): `continue` → load `../<next_skill>/SKILL.md` for
    `items` now; "continue", "next", "resume" with no item → whole scope, station by station;
    a named item → `start.py --item <key> --pack`, read the listed files, run its station.
-   `stop` → show the board, `ranking` as advice, ask.
+   `stop` with a `menu` → ask one question with its options (plan with forge, view board, publish,
+   stop here). The menu is the user's choice of skill; picking forge loads it with that option's
+   `args`, and a generic continue never enters forge by itself. `stop` → show the board, `ranking`
+   as advice, ask.
 8. Runtimes: Python missing → show `runtime.sh plan python`, install only after a yes. Node is
    only for sw-view; ask once (`_shared/references/runtime.md`).
 9. Old graph schema → show `workspace.py upgrade` dry-run; `--apply` after a yes.

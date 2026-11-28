@@ -49,6 +49,11 @@ def _say(answer: dict) -> str:
         return answer.get("say") or (
             "Done: story, plan, tasks and agent prompts are delivered as Markdown."
         )
+    if mode == "stop" and answer.get("menu"):
+        first = answer["menu"][0]
+        return f"{answer['reason']} Menu: {first['label']}" + (
+            f" ({len(answer['menu']) - 1} more)" if len(answer["menu"]) > 1 else ""
+        )
     return "Paused: " + answer["reason"]
 
 

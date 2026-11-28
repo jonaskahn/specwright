@@ -11,7 +11,7 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 | Runtime root, untrusted input, stable identity | shared kernel; untrusted-content; citation capability | Every SKILL loads kernel; runtime-root, source and citation validation stay intact |
 | Sign-off modes and current approval | shared governance | craft review/debate and ship preconditions; imported or remembered approval never counts |
 | Independent review | craft debate; review scripts | Entry point and checklist point to current pack/hash; explicit recorded skip only |
-| Role boundary and automatic flow | shared handoff | start routing and craft completion; acceptance ends BA, explicit forge starts Dev |
+| Role boundary and automatic flow | shared handoff | start routing and craft completion; acceptance ends BA, explicit forge starts Dev; at the Dev boundary start offers a cross-skill menu and the user's choice starts forge |
 | Lifecycle and status | shared lifecycle/status-map; schema constants | Transition scripts, board and task progress; eligibility is not authorization |
 | Questions and unanswered decisions | shared stop-and-ask | Craft methods supply examples, not alternate defaults; dependent work waits |
 | Tasks, field ownership and evidence | shared task-format | craft/forge references are pointers; coverage and progress checks enforce the contract |

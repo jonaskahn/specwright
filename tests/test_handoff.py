@@ -116,6 +116,27 @@ class AutoFlow(unittest.TestCase):
         self.assertEqual(a["mode"], "stop")
         self.assertEqual([(w["item"], w["kind"]) for w in a["waiting"]], [(F1, "blocked")])
 
+    def test_only_plan_rows_stop_with_a_menu_whose_forge_entry_is_recommended(self):
+        a = handoff.decide([row(F1, "plan", "blocked")])
+        self.assertEqual(a["mode"], "stop")
+        self.assertIn("forge", a["reason"])
+        self.assertEqual(a["menu"][0]["skill"], "sw-forge")
+        self.assertTrue(a["menu"][0]["recommended"])
+
+    def test_partial_plan_after_forge_is_done_with_a_continue_prompt(self):
+        r = row(F1, "plan", "in-progress")
+        r["planning"] = {
+            "partial": True,
+            "format": 2,
+            "planned": ["TASK-001-1"],
+            "pending": ["TASK-001-2"],
+            "findings": [],
+        }
+        a = handoff.decide([r], done="sw-forge")
+        self.assertEqual(a["mode"], "done")
+        self.assertIn("TASK-001-2", a["say"])
+        self.assertIn("forge", a["say"])
+
     def test_unknown_state_waits_without_blocking_siblings(self):
         rows = [row(F1, "spec", "unknown", blockers=["forked"]), row(F2, "spec", "not-started")]
         a = handoff.decide(rows)

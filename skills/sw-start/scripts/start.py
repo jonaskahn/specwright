@@ -659,9 +659,62 @@ def handoff_for(root, item, named=False):
         r for r in item.get("board", []) if r.get("kind") != "epic" or r["condition"] != "complete"
     ]
     rows = handoff.annotate(root, item["scope"], [dict(r) for r in rows])
-    return handoff.decide(
+    answer = handoff.decide(
         rows, flow=item["flow"], signoff=item["signoff"], named=named, fallback=item["next"][0]
     )
+    return _enrich_menu(root, item, answer)
+
+
+def _enrich_menu(root: Path, item: dict, answer: dict) -> dict:
+    """Add workspace-known options (Jira publish, the console, stop) to a hand-off menu."""
+    menu = answer.get("menu") if isinstance(answer.get("menu"), list) else None
+    if not menu:
+        return answer
+    scopes = item["scope"]
+    has_jira = site_is_real(root, scopes)
+    has_node = bool(runtime_state().get("node"))
+    seen = {m["skill"] for m in menu}
+    extra = []
+    if "sw-ship" not in seen and has_jira:
+        extra.append(
+            {
+                "skill": "sw-ship",
+                "label": "publish to Jira",
+                "args": [],
+                "recommended": False,
+                "why": "Jira is configured; publication needs a fresh yes",
+            }
+        )
+    if "sw-view" not in seen and has_node:
+        extra.append(
+            {
+                "skill": "sw-view",
+                "label": "open the board console",
+                "args": [],
+                "recommended": False,
+                "why": "read-only overview; never advances a station",
+            }
+        )
+    extra.append(
+        {
+            "skill": "sw-start",
+            "label": "stop here",
+            "args": [],
+            "recommended": False,
+            "why": "leave the pipeline where it is",
+        }
+    )
+    if extra:
+        answer["menu"] = menu + extra
+    return answer
+
+
+def site_is_real(root: Path, scope: str) -> bool:
+    """True when Jira was configured with a real site, not the TBD placeholder."""
+    try:
+        return str(workspace.jira_of(root, scope).get("site", "TBD")) not in ("", "TBD", "None")
+    except workspace.WorkspaceError:
+        return False
 
 
 def runtime_state():
