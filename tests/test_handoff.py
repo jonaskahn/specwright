@@ -72,6 +72,14 @@ class AutoFlow(unittest.TestCase):
         self.assertEqual(a["plan_next"], [F2])
         self.assertNotIn(F2, a["items"])
 
+    def test_ba_work_continues_after_craft_while_a_plan_row_waits(self):
+        rows = [row(F1, "plan", "blocked"), row(F2, "spec", "in-progress")]
+        a = handoff.decide(rows, done="sw-craft")
+        self.assertEqual((a["mode"], a["next_skill"], a["items"]), ("continue", "sw-craft", [F2]))
+        self.assertEqual(a["plan_next"], [F1])
+        self.assertEqual(a["transitions"], [{"item": F2, "action": "submit-review"}])
+        self.assertNotIn(F1, a["items"])
+
     def test_finished_ba_line_hands_over_the_planned_items_by_name(self):
         rows = [
             row(E1, "shape", "in-progress", kind="epic", split=True),
