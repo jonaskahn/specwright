@@ -689,6 +689,21 @@ def existing_setup(code_root: Path) -> dict[str, list[str]]:
     return found
 
 
+def setup_report(roots: list[Path]) -> dict[str, Any]:
+    """What each code folder has and lacks. `complete` means no folder lacks any concern, so the
+    foundation story would add nothing and is not offered."""
+    existing = {str(r): existing_setup(r) for r in roots}
+    missing = {
+        path: [concern for concern, names in found.items() if not names]
+        for path, found in existing.items()
+    }
+    return {
+        "existing": existing,
+        "missing": missing,
+        "complete": bool(roots) and not any(missing.values()),
+    }
+
+
 def languages_of(tooling: dict[str, Any]) -> list[str]:
     seen: list[str] = []
     for entry in (tooling.get("layers") or {}).values():

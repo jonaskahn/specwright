@@ -16,7 +16,8 @@ Run this order whenever the work is more than one feature.
    `Depends on: TASK-001-1`. Independent features' task files are written in parallel; one
    feature's tasks are written by one writer so numbers and links stay consistent.
 
-The first feature of a new project is Foundation (`_shared/scripts/foundation.py`): tooling,
+The first feature of a new project is Foundation, always `FEAT-000`
+(`_shared/scripts/foundation.py`; it is skipped when the repository already has every piece): tooling,
 lint, format, tests and the standing rules. Foundation is a hard gate, not just a convention:
 `graph.py ready` blocks every feature whose `code:` is not `false` until the project's
 foundation feature is done. A documentation-only feature sets `code: false` and starts at once.

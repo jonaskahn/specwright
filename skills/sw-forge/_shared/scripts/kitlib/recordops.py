@@ -535,6 +535,26 @@ def reserve_features(ctx: Ctx, items: list[str], plan: Plan | None = None) -> Pl
     return plan
 
 
+def reserve_foundation(ctx: Ctx, plan: Plan | None = None) -> Plan:
+    """Reserve the foundation story as FEAT-000; refused when that number is already used."""
+    plan = plan or new_plan(ctx)
+    identity = ids.FOUNDATION_FEAT
+    if identity in plan.taken:
+        raise RecordError(f"{identity} is already used in {ctx.scope}; foundation is feature zero")
+    _check_aliases(ctx, ["foundation"], alias_owners(ctx))
+    plan.taken.append(identity)
+    plan.made.append(identity)
+    cells = {
+        "Kind": "story",
+        "Title": ids.FOUNDATION_TITLE,
+        "State": "reserved",
+        "Aliases": "foundation",
+    }
+    plan.registry.append((f"{ctx.scope}:{identity}", cells))
+    plan.summary.append(f"reserve {ctx.scope}:{identity} '{ids.FOUNDATION_TITLE}'")
+    return plan
+
+
 def reserve_epic(
     ctx: Ctx,
     title: str,
@@ -564,13 +584,14 @@ def accept_split(
     new_epic: str,
     who: dict[str, Any],
     bo: list[str] | None = None,
+    foundation: bool = False,
 ) -> Plan:
     if workspace.governance(ctx.root, ctx.scope)["signoff"] == "required":
         if not who.get("evidence_url"):
             raise RecordError("an accepted split needs url evidence (an https evidence_ref)")
     elif not who.get("evidence_kind"):
         raise RecordError("an accepted split needs evidence; use the session or a link")
-    if not (items or existing):
+    if not (items or existing or foundation):
         raise RecordError("name the features: --item 'Title|aliases' or --existing FEAT-NNN")
     if not (epic_ids or new_epic):
         raise RecordError("name the epic: --epic EPIC-NNN or --new-epic 'Title'")
@@ -591,6 +612,8 @@ def accept_split(
         plan, identity = reserve_epic(ctx, new_epic, plan=plan, bo=bo)
         epic_keys.append(f"{ctx.scope}:{identity}")
     before = len(plan.registry)
+    if foundation:
+        reserve_foundation(ctx, plan)
     if items:
         reserve_features(ctx, items, plan)
     features = [key for key, _ in plan.registry[before:]]

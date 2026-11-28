@@ -6,6 +6,10 @@ prompt relies on `make check` and `AGENTS.md`.
 
 ## When
 - New project: no registered code roots (or a repo with no build files yet).
+- Skip it when `foundation.py analyze` reports `complete: true` (every code folder, or the repo
+  when none is registered, already has the gate, formatter, linter, tests, CI and AGENTS.md):
+  no `FEAT-000` is created and nothing waits on it. sw-start reads the same check as
+  `foundation.suggest`. Partial setups are offered the story for the missing pieces only.
 - After the stack step (locked, proposed or skipped). Offer it once; the owner may decline
   (`foundation.py set --decline`; sw-start stops offering it).
 - An existing codebase without a gate: offer it as a change ("add `make check`, coverage floor").
@@ -27,9 +31,11 @@ prompt relies on `make check` and `AGENTS.md`.
    `--coverage N`, `--ci`, `--hooks`, `--ai-workflow AGENTS.md|none` per answer.
    Tooling lives in `stack.yaml` under `tooling`, outside the stack lock hash.
 2. Reserve the story with the owner's yes: `record.py accept-split --new-epic "Project
-   foundation" --bo BO-NNN --item "Set up project foundation|foundation"` (no BO yet → ask).
-3. `new_story.py --reserved FEAT-NNN`, set `links:`, then `foundation.py draft --feat FEAT-NNN`.
-   It fills the story sections and writes reference files: `features/FEAT-NNN/foundation/Makefile`
+   foundation" --bo BO-NNN --foundation` (no BO yet → ask). The foundation is always
+   `FEAT-000`, so it sorts first and every other feature starts at `FEAT-001`, even when other
+   features were reserved earlier. A second foundation is refused.
+3. `new_story.py --reserved FEAT-000`, set `links:`, then `foundation.py draft --feat FEAT-000`.
+   It fills the story sections and writes reference files: `features/FEAT-000/foundation/Makefile`
    and `AGENTS.md`. It does not write `CLAUDE.md` or `GEMINI.md`.
 4. Continue as any story: consumer checks, illustration check, hash, card, finish → review.
 

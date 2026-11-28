@@ -28,6 +28,14 @@ class IdTests(unittest.TestCase):
         self.assertFalse(ids.matches_type("src", "SRC-007"))
         self.assertFalse(ids.matches_type("unknown", "X-001"))
 
+    def test_feature_zero_is_valid_and_never_shifts_allocation(self):
+        self.assertTrue(ids.matches_type("feature", ids.FOUNDATION_FEAT))
+        self.assertEqual(ids.feat_number("FEAT-000"), 0)
+        self.assertEqual(ids.ac_id(0, 1), "AC-000-1")
+        self.assertEqual(ids.task_id(0, 2), "TASK-000-2")
+        self.assertEqual(ids.next_id("FEAT", ["FEAT-000"]), "FEAT-001")
+        self.assertEqual(ids.next_id("FEAT", ["FEAT-000", "REF:FEAT-004"]), "FEAT-005")
+
     def test_ac_helpers(self):
         self.assertEqual(ids.ac_id(1, 2), "AC-001-2")
         self.assertEqual(ids.parse_ac("AC-012-3"), (12, 3))

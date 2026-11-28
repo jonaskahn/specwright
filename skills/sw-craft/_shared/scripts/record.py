@@ -124,6 +124,11 @@ def _parser():
     split.add_argument("--epic", action="append", default=[])
     split.add_argument("--new-epic", default="")
     split.add_argument("--bo", action="append", default=[], help="objectives of the new epic")
+    split.add_argument(
+        "--foundation",
+        action="store_true",
+        help="also reserve the project foundation story as FEAT-000",
+    )
     _decider(split)
 
     bak = _add(top, "backup", "archive an authored artifact just before an accepted edit")
@@ -208,7 +213,14 @@ def _build(ctx, args):
             items += more_items
             existing += more_existing
         plan = recordops.accept_split(
-            ctx, items, existing, args.epic, args.new_epic, _who(ctx, args), args.bo
+            ctx,
+            items,
+            existing,
+            args.epic,
+            args.new_epic,
+            _who(ctx, args),
+            args.bo,
+            args.foundation,
         )
         return plan, "accept-split", ", ".join(plan.made)
     cells = {}

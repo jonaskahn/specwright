@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "_shared" / "scripts"))
 
 from kitlib import foundation  # noqa: E402
+from tests.test_workflow import WorkflowTestCase  # noqa: E402
 
 PROFILE = {
     "layers": {
@@ -145,6 +146,26 @@ class Foundation(unittest.TestCase):
         self.assertEqual(found["tests"], ["tests"])
         self.assertEqual(found["lint"], [])
 
+    def test_setup_report_is_complete_only_when_every_folder_has_every_concern(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            partial = foundation.setup_report([folder])
+            self.assertFalse(partial["complete"])
+            self.assertEqual(
+                partial["missing"][str(folder)],
+                ["gate", "format", "lint", "tests", "ci", "agents"],
+            )
+            for name in ("Makefile", ".prettierrc", "eslint.config.js", "AGENTS.md"):
+                (folder / name).write_text("x\n")
+            for name in ("tests", ".github/workflows"):
+                (folder / name).mkdir(parents=True)
+            full = foundation.setup_report([folder])
+        self.assertTrue(full["complete"])
+        self.assertEqual(full["missing"][str(folder)], [])
+        self.assertFalse(foundation.setup_report([])["complete"])
+
     def test_story_sections(self):
         t = foundation.default_tooling(PROFILE)
         t["coverage"] = 85
@@ -158,6 +179,39 @@ class Foundation(unittest.TestCase):
             r"### AC-", foundation.story_sections(t, "BO-001", "007")["Acceptance criteria"]
         )
         self.assertEqual(len(acs), 6)
+
+
+class FoundationOffer(WorkflowTestCase):
+    def state(self, code=None):
+        import importlib.util
+
+        script = Path(__file__).resolve().parents[2] / "skills/sw-start/scripts/start.py"
+        spec = importlib.util.spec_from_file_location("start_for_foundation", script)
+        start = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(start)
+        return start.foundation_state(self.root, "REF", code or {"registered": []})
+
+    def test_an_empty_repository_is_offered_the_foundation(self):
+        offer = self.state()
+        self.assertTrue(offer["suggest"])
+        self.assertIn("gate", offer["missing"])
+
+    def test_a_repository_with_every_piece_is_not_offered_feature_zero(self):
+        repo = self.root.parent
+        for name in ("Makefile", ".prettierrc", "eslint.config.js", "AGENTS.md"):
+            (repo / name).write_text("x\n")
+        for name in ("tests", ".github/workflows"):
+            (repo / name).mkdir(parents=True)
+        offer = self.state()
+        self.assertFalse(offer["suggest"])
+        self.assertIn("already has", offer["reason"])
+
+    def test_a_partial_repository_is_offered_only_what_is_missing(self):
+        (self.root.parent / "Makefile").write_text("all:\n")
+        offer = self.state({"registered": ["app"]})
+        self.assertTrue(offer["suggest"])
+        self.assertNotIn("gate", offer["missing"])
+        self.assertIn("ci", offer["missing"])
 
 
 if __name__ == "__main__":

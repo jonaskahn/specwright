@@ -34,7 +34,7 @@
   "scripts/kitlib/graph_query.py": "52be408c7607",
   "scripts/kitlib/handoff.py": "81db21b00b33",
   "scripts/kitlib/hashing.py": "e19bf0bc5b34",
-  "scripts/kitlib/ids.py": "5e764abeb518",
+  "scripts/kitlib/ids.py": "31833ee5cb0c",
   "scripts/kitlib/index.py": "af49f01becac",
   "scripts/kitlib/lifecycle.py": "c2e76a9ad9a3",
   "scripts/kitlib/links.py": "def462658294",

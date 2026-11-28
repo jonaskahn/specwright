@@ -85,8 +85,7 @@ def main(argv=None):
             return 0
         if a.command == "analyze":
             roots = coderoots.all_roots(root, scope) or [root.parent]
-            report = {str(r): foundation.existing_setup(r) for r in roots}
-            print(json.dumps({"existing": report}, indent=2))
+            print(json.dumps(foundation.setup_report(roots), indent=2))
             return 0
         path = _profile_path(root, scope)
         data = stack.load(path) or stack.empty()

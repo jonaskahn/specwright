@@ -233,6 +233,27 @@ class RecordTests(WorkflowTestCase):
         self.assertEqual([e.kind for e in entries], ["INTENT", "RESULT"])
         self.assertEqual(graph.check(self.root, "REF").count("REF: graph is stale; run build"), 0)
 
+    def test_foundation_is_reserved_as_feature_zero_even_after_other_features(self):
+        who = recordops.decision_fields(self.ctx, "PO", "Lan", "", "url", "https://e.test/split")
+        plan = recordops.accept_split(
+            self.ctx, ["Payout"], [], [], "Project foundation", who, foundation=True
+        )
+        recordops.execute(self.ctx, plan, "accept-split", ", ".join(plan.made))
+        self.assertEqual(plan.made[1:3], ["FEAT-000", "FEAT-002"])
+        table = rtm.read_table(
+            self.base / ".metadata/id-registry.md", list(schema.REGISTRY_COLUMNS)
+        ).table
+        self.assertEqual(table.value("REF:FEAT-000", "Title"), "Set up project foundation")
+        self.assertEqual(table.value("REF:FEAT-000", "Aliases"), "foundation")
+        later = recordops.reserve_features(self.ctx, ["Cancel"])
+        self.assertEqual(later.made, ["FEAT-003"])
+
+    def test_a_second_foundation_is_refused(self):
+        plan = recordops.reserve_foundation(self.ctx)
+        recordops.execute(self.ctx, plan, "reserve-feat", ", ".join(plan.made))
+        with self.assertRaisesRegex(recordops.RecordError, "FEAT-000 is already used"):
+            recordops.reserve_foundation(self.ctx)
+
     def test_a_failed_split_undoes_every_write_and_logs_the_error(self):
         who = recordops.decision_fields(self.ctx, "PO", "Lan", "", "url", "https://e.test/split")
         before = self.snapshot_of_tree()

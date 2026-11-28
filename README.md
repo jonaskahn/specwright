@@ -105,8 +105,9 @@ Reads the build files (Maven, Gradle, npm, Python, Go, Flutter, .NET, compose, T
 proposes a stack profile. You lock it once, bound to the profile's hash. Stories stay
 technology-free; every code task carries a `Stack:` line, and a task outside the lock stops the run.
 
-A new project with no code gets one **foundation story** first: structure, format, lint, tests with a
-coverage floor, one `make check`, CI and an `AGENTS.md`. Up to five prefilled questions.
+A new project with no code gets one **foundation story** first, always `FEAT-000`: structure, format,
+lint, tests with a coverage floor, one `make check`, CI and an `AGENTS.md`. Up to five prefilled
+questions. A repository that already has all of that skips it.
 
 **Already have a codebase?** Say `add a feature to this project`. Specwright offers three
 paths: discover existing repository docs and plans, use selected files or existing items, or

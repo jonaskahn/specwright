@@ -152,6 +152,9 @@ def next_id(prefix: str, taken: Iterable[str], width: int = 3) -> str:
 
 
 _NAME_ID = re.compile(rf"^(?:{_ID})(?=--|\.|$)")
+# The foundation story is always feature zero, so it sorts first and later features start at 001.
+FOUNDATION_FEAT = "FEAT-000"
+FOUNDATION_TITLE = "Set up project foundation"
 SLUG_MAX = 48
 
 

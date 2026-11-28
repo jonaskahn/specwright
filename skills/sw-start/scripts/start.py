@@ -27,6 +27,7 @@ import json
 from kitlib import (  # noqa: E402
     baseline,
     coderoots,
+    foundation,
     frontmatter,
     graph_query,
     guard,
@@ -503,9 +504,25 @@ def foundation_state(root, scope, code):
     own = stack.load(stack.path_for(root, scope)) or {}
     if (own.get("tooling") or {}).get("declined"):
         return {"suggest": False, "reason": "declined by the owner"}
+    roots = coderoots.all_roots(root, scope) or [root.parent]
+    report = foundation.setup_report(roots)
+    if report["complete"]:
+        return {
+            "suggest": False,
+            "reason": "the repository already has the gate, format, lint, tests, CI and AGENTS.md",
+        }
+    missing = sorted({concern for found in report["missing"].values() for concern in found})
     if code.get("registered"):
-        return {"suggest": False, "reason": "existing code: offer a gate change instead if none"}
-    return {"suggest": True, "reason": "new codebase without a foundation story"}
+        return {
+            "suggest": True,
+            "reason": "existing code is missing: " + ", ".join(missing),
+            "missing": missing,
+        }
+    return {
+        "suggest": True,
+        "reason": "new codebase without a foundation story",
+        "missing": missing,
+    }
 
 
 def code_state(root, scope):
