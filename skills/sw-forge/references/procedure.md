@@ -75,4 +75,5 @@ path to fill a gap.
 - A task without `Status:` reads as not-started; that is compatible, not an error.
 - The plan never writes code and never runs the test command; it states it.
 - Ready means covered, not approved; done means proven, and needs `Evidence:`.
-- A task in `new:` mode names a folder to create; the coder creates it, the plan does not.
+- A task in `new:` mode names a new file under an existing registered-root parent;
+  the coder creates the file, the plan does not.

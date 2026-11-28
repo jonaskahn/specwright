@@ -70,7 +70,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
      It lists the picture under UI/UX Visuals, puts the image line under it and restamps the hash.
      At most two pictures per story, each answering a different question. HTML is an optional
      companion for a type whose data table matters, never the only file.
-   - **check illustration**: decide now, never hand off in this state. Draw the smallest fitting
+   - **check illustration** (advisory): draw the smallest fitting
      type (flowchart, state or sequence), or dismiss with one line of reason
      (`scripts/illustration_check.py FEAT-NNN --dismiss "reason"`, front matter only, hash stays).
      A picture citing a withdrawn or missing ID is redrawn.
@@ -112,8 +112,8 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
     elsewhere proves a task done. Coverage is checked by sw-forge, never by an edit of the story's status.
 14. Published story: never edit it in place. Open a `CR-NNN` (`assets/cr.md`) with the target's
     `base_hash`, a Delta table, Must not change and the proposed wording; `scripts/merge.py
-    base|check` keep it current. A CR that is not applied or rejected blocks nothing in the
-    draft, but the edit waits for it.
+    base|check` keep it current. Distinguish a CR from a proposed AMD: an AMD blocks review until applied or rejected
+    (`_shared/references/capabilities/records.md`). A published edit waits for its current CR.
 
 ## Several features
 

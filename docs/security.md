@@ -61,8 +61,8 @@ publish over an unsupported node without reconciling it with a human reviewer.
 
 ## Approval and evaluation
 
-A current content hash is necessary but not sufficient: approval must belong to a
-configured human approver and carry verifiable evidence. Offline evidence fixtures
+A current content hash is necessary but not sufficient: optional sign-off needs the owner’s fresh hash-bound acceptance; required sign-off
+needs a configured human approver with verifiable evidence. Offline evidence fixtures
 exercise mechanics; they are not authority to promote production artifacts.
 Lint catches structural defects and conservative heuristics, not business truth.
 Trigger fixtures have not been benchmarked across agent clients. Perform client

@@ -7,7 +7,8 @@ Run before recording or promoting an approval. Evidence shapes: `approval-eviden
 - [ ] The draft is the resolved feature and its scope matches the manifest.
 - [ ] The lint gate (`_shared/scripts/sw_lint.py --root <project> --gate review`) shows 0 blocking
       errors and `_shared/references/dor.md` is met.
-- [ ] No acceptance criterion was rewritten during review; rewrites return to sw-craft.
+- [ ] Independent review passes, or the owner explicitly supplied a recorded skip reason.
+- [ ] Any rewritten criterion was rehashed and the current pack shown again before acceptance.
 - [ ] Each mockup, link or diagram in UI/UX Visuals matches the AC or state it is listed for;
       a mismatch returns to sw-craft.
 - [ ] Advisory: note the illustration chip. A needs-illustration or check-illustration warning
@@ -15,7 +16,7 @@ Run before recording or promoting an approval. Evidence shapes: `approval-eviden
 
 ## Accept (`signoff: optional`, the default)
 
-- [ ] The user said yes in plain words to "accept FEAT-001?" for this exact feature, now.
+- [ ] The user said yes in plain words to the displayed feature and hash for this exact feature, now.
 - [ ] `scripts/review.py accept` wrote `ready-to-publish` (shown as accepted) and the line
       `self | accept | sha256:<12> | <date>`.
 

@@ -1,8 +1,8 @@
 """Closed type roster; names are never imported from untrusted input.
 
 The roster names every supported type. A build ships only some of them: CORE types ship in
-every build, EXTENDED types only in a full install, and the rest live under ``extras/``.
-``available()`` reports what this build actually carries.
+every build, EXTENDED types ship too but a core package prunes them, and the rest are parked
+under ``extras/`` where they ship nowhere. ``available()`` reports what this build carries.
 """
 
 from pathlib import Path
@@ -71,9 +71,23 @@ CORE = (
     "data-flow",
     "architecture-delta",
 )
-# Every other type ships in the skill folder and is copied into extras/ of a core package. A core
-# package is made by moving these out, so the validator finds each one in exactly one place.
-EXTENDED = tuple(t for t in TYPES if t not in CORE)
+# Extended types ship in the skill folder; a core package prunes them and a full install keeps
+# them. Listed explicitly so the tier is a decision rather than "everything not core".
+EXTENDED = (
+    "service-blueprint",
+    "dp-security-matrix",
+    "architecture",
+    "dependency",
+    "deployment",
+    "tree",
+    "org-chart",
+    "timeline",
+    "gantt",
+    "kanban",
+)
+# Parked types ship nowhere: they live only under ``extras/sw-craft`` so a full install can add
+# them later. Keeping them out of the roster's shipped tiers is what makes them unshipped.
+PARKED = tuple(t for t in TYPES if t not in CORE and t not in EXTENDED)
 _REFERENCES = Path(__file__).resolve().parent.parent.parent / "references"
 
 

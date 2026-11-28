@@ -24,9 +24,10 @@ Set `kind: foundation` in the foundation story's front matter; a project has one
 
 ## Which work can run in parallel
 
-Ask the graph, never memory: `_shared/scripts/graph.py ready --kind feat` lists the features
-with no unfinished `depends_on`. Those are the batch for one parallel round. Run
-`graph.py ready --all` to see what blocks the rest.
+Use graph context and declared links to order authoring: a dependent feature waits for
+its source story, not for the implementation to finish. `graph.py ready --kind feat`
+and `ready --all` describe execution readiness, including foundation and delivery dependencies;
+they do not prevent BA specification or Dev planning of accepted work.
 
 ## After each layer
 
@@ -36,6 +37,7 @@ moves work from the BA to the Dev role.
 
 ## Status
 
-Delivery status is `todo`, `in_progress` or `done`. Tasks carry it in their `Status:` line;
-a feature and an epic roll it up from their children. Blocked is calculated from `depends_on`,
-never written down.
+Calculated delivery status is `todo`, `in_progress` or `done`; features and epics roll it
+up from their children. Dependency blocking is calculated. Stored task `Status:` instead
+uses the shared task contract, including explicit `blocked` with a reason.
+Read `_shared/references/task-format.md` and `_shared/references/status-map.md`.

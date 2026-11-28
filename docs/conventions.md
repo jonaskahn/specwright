@@ -15,9 +15,10 @@ These rules apply to every file in the kit.
   it with real trigger phrases, and a closing "Do NOT use for ... (use sw-x)" clause.
 - The body stays under 500 lines and about 5000 tokens. Move detail into `references/` and
   say exactly when to read each file ("When L-009 fires, read references/banned-words.md").
-- Body sections, in order: Purpose, Reads and writes, Runtime root, Procedure, Consumer
-  check, Stop and ask, Gotchas, Hand-off, Untrusted content, References. Keep gotchas in
-  the body because the agent will not know to open a reference for them.
+- Entry points use a compact itinerary: purpose and role, Writes when applicable, Steps,
+  skill-specific operations, Stop when, Finish and Load only when. The kernel supplies the
+  runtime-root and untrusted-content contracts. Keep critical local warnings visible;
+  specialist references own schemas, examples and recovery, not a second full itinerary.
 - Runtime references resolve against the loaded skill directory, never the session working
   directory. Use only shipped scripts; never download or generate runtime code. Use a kit
   checkout only after an explicit request, an absolute path printed to the user and
@@ -37,13 +38,13 @@ These rules apply to every file in the kit.
     "assertions"}]}` for agent-level checks. Deterministic behaviour is covered by unit
     tests in `workshop/tests/`.
 - Jira access is described by capability, never by a vendor tool name. Use whichever tool
-  in the session provides the capability, name it before the first call, and fall back to
-  the bundled REST script. If a read capability is missing, ask the user to paste the
+  in the session provides the capability, name it before the first call, and do not improvise a fallback.
+  No Jira adapter ships in installed skills. If a read capability is missing, ask the user to paste the
   issue and mark unread fields UNKNOWN. If the write capability is missing, stop after
   the dry-run.
 - Claude-specific placeholders are allowed only in `commands/*.md`, never under `skills/`.
-  Each wrapper matches its skill's name and description and loads the skill through
-  `${CLAUDE_PLUGIN_ROOT}`.
+  Each primary wrapper matches its skill’s name and description and loads it through
+  `${CLAUDE_PLUGIN_ROOT}`. The intentional `sw-continue` alias loads sw-start with continue intent.
 
 ## Scripts
 
@@ -85,7 +86,8 @@ These rules apply to every file in the kit.
   matter; the legacy IDs and remote IDs the business knows it by go in `aliases`. Other
   fields are `status`, `sources`, `affects` and `supersedes`. A reserved feature that has no
   file yet takes `Title` and `Aliases` from the ID registry. The master index shows the
-  content hash of every artifact, so the front matter carries none.
+  content hash of every artifact. Story `draft_hash`, task `spec_hash` and plan `plan_hash`
+  remain explicit freshness contracts; their meaning is not replaced by the index.
 - Citations have the form `SRC-0001:L12-L14#a1b2` (lines of the saved snapshot, plus a
   four-hex hash of the cited text). Copy quotes and hashes with `cite.py`; never retype them.
 - Writes to records, the registry, snapshots and candidates go through the shared scripts
@@ -100,18 +102,21 @@ These rules apply to every file in the kit.
   fine.
 - Commit subjects are imperative, at most 72 characters, and describe what the change
   does. No trailers.
-- The knowledge graph is derived, committed and byte-deterministic. After writing spec files, run `graph build` and `graph check`. Do not parse the graph files by hand; use the query commands.
+- The knowledge graph is derived and byte-deterministic; checkpoint excludes its generated
+  files. After writing spec files, run `graph build` and `graph check`. Query it through
+  the commands rather than parsing graph files by hand.
 
-Run the full gate before every commit and push:
+Run format and lint before tests, then both test suites only inside Docker:
 
-  ```sh
-  uvx ruff format --check .
-  uvx ruff check .
-  python3 -m unittest discover -s tests -t .
-  python3 workshop/tools/validate.py
-  python3 workshop/tools/vendor.py --check
-  python3 workshop/tools/hygiene.py files
-  ```
+```sh
+make format
+make lint
+make test docker
+```
+
+The Docker target runs toolkit tests (`workshop/tests`) and skill-library tests (`tests/`).
+Do not use bare make test/build/package to satisfy Docker-only verification: those default
+paths may run host tests. Run package-specific build/verify commands after the Docker gate.
 
 ## Diagram production
 
@@ -124,9 +129,9 @@ recording one leaves approval as it is. A picture explains the story; changing t
 does not by itself require a fresh approval.
 
 the visuals capability names 45 primary types in a closed roster, in three tiers: 10 core types
-ship in every build, 10 extended types ship only in a full install, and the other 25 are parked
-under `extras/sw-craft` and ship nowhere. `make package` builds the core profile for upload;
-`workshop/tools/install.py` installs the extended profile. The skill text never assumes which types are
+ship in every build, 10 extended types also ship in the skill (a core package prunes them), and
+the other 25 are parked under `extras/sw-craft` and ship nowhere. `make package` builds the core
+profile for upload; `workshop/tools/install.py` installs the extended profile. The skill text never assumes which types are
 present: `references/type-picker.md` lists only the shipped ones and
 `scripts/render_diagram.py --list-types` prints the same set. The type picker chooses one grammar from saved evidence;
 the matching reference owns schema and budgets. Chart variants do not silently
@@ -149,3 +154,8 @@ assembly rather than duplicate code. assets/theme.css owns the new skin; embedde
 copies are checked for drift. Standalone SVG retains styles, background, title,
 description and source chips. CSS-only motion is bounded; reduced-motion and print
 are complete static frames. Read the motion reference before opting in.
+
+## Rule ownership
+
+See [rule-ownership.md](rule-ownership.md) for canonical owners, consumer loading and
+preservation checks. Move obligations to their owner before removing restatements.

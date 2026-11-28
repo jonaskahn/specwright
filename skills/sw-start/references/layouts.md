@@ -22,7 +22,7 @@ folders is read as evidence; `graph build` and the quality gate report any other
 | `features/` | one folder per feature: `FEAT-NNN.story.md`, `.card.md`, `.feature`, `review/`, `foundation/` | sw-craft |
 | `tasks/` | one folder per feature: `FEAT-NNN.tasks.md`, `prompts/` (derived) | sw-craft writes the tasks, sw-forge the prompts |
 | `plans/` | one folder per feature holding its implementation plan `FEAT-NNN.plan.md` | sw-forge |
-| `records/` | questions, decisions, change requests, amendments | `record.py`, sw-craft, sw-craft |
+| `records/` | questions, decisions, change requests, amendments | `record.py`, sw-craft |
 | `diagrams/`, `assets/`, `snapshots/` | diagrams, user assets, remote snapshots | their capabilities |
 | `.metadata/` | registry, RTM, write log, generated index and graph; `work/` is ephemeral, ignored by version control and the graph | shared scripts |
 
@@ -45,7 +45,9 @@ moved to `epics/`.
 
 ## Rules
 
-- A folder with no git repository gets one, so a spec-only repository works the same way.
+- Workspace setup may initialize Git according to its setup contract. Existing docs-only
+  workspaces need no Git for ordinary work or delegation; checkpoint reports no-repo.
+  Never initialize Git solely to enable workers or a checkpoint.
 - A program manifest wins over nested project files when resolving the root.
 - Link projects with qualified IDs such as `REF:EPIC-001`.
 - Never write outside `.specwright/` unless asked. `workspace.py init` and `upgrade --apply`

@@ -14,7 +14,7 @@ Enforced in kitlib/rtm.py.
 | Jira status | sw-ship |
 | Sign-off | sw-craft |
 | Drift | sw-ship |
-| Test ref | qa |
+| Test ref | sw-forge |
 
 `_shared/scripts/trace.py set <id> --column <name> --as <skill>` refuses a column the skill does
 not own (exit 4). Row creation (`rebuild`) belongs to the trace capability; every other
@@ -33,9 +33,7 @@ upgrade.
 | Writer | May set |
 | --- | --- |
 | trace capability | Kind |
-| sw-craft | Kind, State |
-| sw-craft | Kind, State, Title, Aliases |
-| sw-craft | Kind, State, Last snapshot, Source ref |
+| sw-craft | Kind, State, Title, Aliases, Last snapshot, Source ref |
 | sw-ship | Jira key, Confluence id, Label, Entity property, Last published draft hash, Last snapshot, State |
 
 ## Qualified references

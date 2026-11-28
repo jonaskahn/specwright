@@ -12,7 +12,7 @@ Feature shards carry a lifecycle projection: station, condition, available actio
 blockers, planning and publication summaries. Registry-reserved features are nodes
 before story creation. Accepted-split DEC records declare their epic membership.
 Lifecycle DEC predecessor chains survive cache rebuilds; no station field is edited.
-The graph verifies input inventory and content digest (schema version 3), including
+The graph verifies input inventory and content digest (schema version 4), including
 same-size changes. A missing, incompatible or stale board cannot drive routing. Use the
 board query for structured per-feature output.
 
@@ -38,8 +38,8 @@ snapshot), exists or missing (code path), no-code-root, unsafe-path.
 ## Files
 
 .metadata/graph/ holds manifest.json, KNOWLEDGE-MAP.md, maps/, index.tsv (key, kind, status, title, shard, path:line,
-aliases), edges-out.tsv, edges-in.tsv and shards/. A program root has a merged copy. Everything is generated and
-committed. After a merge conflict in these files, run build.
+aliases), edges-out.tsv, edges-in.tsv and shards/. A program root has a merged copy. These are generated;
+checkpoint excludes derived graph files (`checkpoint.md`). Rebuild rather than hand-edit them.
 
 ## Master index
 

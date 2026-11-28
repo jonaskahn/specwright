@@ -31,7 +31,7 @@ Read once per session. Every sw- skill assumes these rules; no skill repeats the
 - Finish a station with `_shared/scripts/finish.py` (maintenance, checkpoint, hand-off).
 - Act on its `handoff.mode`: `continue` → load the next skill now, no question;
   `confirm` → one "Continue to X? (Y/n)"; `stop` → ask what is needed; `done` → report.
-- Stop only for a human decision, a blocker or a missing input. Ask at most five questions
+- Stop at role completion or for a human decision, blocker or missing input. Ask at most five questions
   at once, each with evidence, options, consequences and what waits (`stop-and-ask.md`).
 - The current user message is stated intent. A filename glance (names, code markers, doc
   directories, a README) is context, not a discovery scan. Do not ask the user to retype either.

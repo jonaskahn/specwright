@@ -12,14 +12,15 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    is every row at the review station (in review, or approval stale or invalidated). Run
    "Several features" below for all of them; with a single item, review it directly. Naming a
    feature reviews only that one.
-1. Resolve scope and identify the draft. Accept path first (default when `signoff` is
-   `optional`): the lint gate (`_shared/scripts/sw_lint.py --root <project> --gate review`) and DoR
-   (`_shared/references/dor.md`) pass, then ask in plain words "accept FEAT-001?".
-   On a yes run scripts/review.py accept with --draft, --scope-id, --manifest. It writes
-   status ready-to-publish (shown as accepted) and a hash-bound line `self | accept |
-   sha256:<12> | <date>`; no approver or URL. Changed content makes it stale: one plain
-   re-accept. `required` refuses accept (exit 2); use formal sign-off. A yes is never
-   evidence of someone else's approval. See _shared/references/governance.md.
+1. Resolve scope and identify the current draft. Run review lint and DoR, then follow
+   `references/debate.md`: brief independent reviewers, record findings and author responses,
+   seal fixes against the current hash and check the debate. Only an explicit
+   `--skip-debate "<reason>"` records an exception; sign-off mode never disables review.
+   Show `scripts/debate.py pack` with the feature and current hash. Under optional sign-off,
+   ask "Finalize FEAT-001 (hash …)?" and run `scripts/review.py accept --draft <file>
+   --scope-id <S> --manifest <m> --hash <hash shown>` only on the owner's yes.
+   Changed content requires a new pack and acceptance. Formal evidence follows below;
+   a plain yes never proves someone else's approval (`_shared/references/governance.md`).
 2. Formal sign-off (optional under `optional`, the only path under `required`): run
    scripts/review.py verify with --draft, --scope-id, --manifest and the evidence
    (--author, --role, --name, --url, --kind, --body; --session-ref for chat or meeting
@@ -57,10 +58,9 @@ still needs and a plain yes accepts nothing; use formal sign-off per feature.
 
 This accept question is the station's human gate and the only stop. Put every other open
 question (blocking questions of drafts still in spec, sign-off evidence still needed) in the
-same message, so the user answers once. After the accepts are recorded, hand off per
-_shared/references/handoff.md: under `flow: auto` sw-forge starts at once for the accepted
-features, with no "continue?" question; under `flow: guided` ask "Continue to sw-forge for N
-features? (Y/n)"; under `flow: step`, stop and name the next station.
+same message, so the user answers once. After acceptance, finish the BA role per
+`_shared/references/handoff.md`. Report accepted items and invite an explicit forge
+request; auto/guided flow never crosses into Dev planning by itself.
 
 ## Consumer check
 

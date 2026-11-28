@@ -11,8 +11,8 @@ fresh confirmation of the exact plan shown.
   (`sha256:` short form). A plan or tasks are not a precondition.
 - The publish lint report exists and shows `0 blocking error(s)`. Produce it with
   `_shared/scripts/sw_lint.py --gate publish`.
-- Manifest `publish.transitions` is false. Transitions stay off unless the manifest grants
-  them and a separate human confirms.
+- Manifest `publish.transitions` is false. Publishing never forces transitions. Optional status-only sync has its own
+  opt-in, mapped plan and confirmation (`references/status-sync.md`).
 
 Any failure stops the plan. Fix it through the owning skill; never weaken a gate.
 

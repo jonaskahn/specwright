@@ -24,11 +24,12 @@ card status and the local issue-type index (`references/field-ownership.md`).
 2. **Scope.** Require an explicit publish request and accepted items with a current approval. Ask
    one question with the levels: epic only · story only · tasks only · epic + story + tasks ·
    nothing. Default: story only. Never assume all three.
-3. **Plan.** `scripts/publish.py plan --feat FEAT-NNN --scope-id <S> --level epic|story|task` → a
+3. **Plan.** `scripts/publish.py plan --root <project> --feat FEAT-NNN --scope <S> --level epic|story|task` → a
    dry-run table per level: `EPIC-001 → create (Epic)`, `FEAT-004 → update (Story, hash …)`,
    `TASK-004-1 → create (Sub-task of PROJ-123)`. Exit 2 = blocked.
 4. **Confirm.** Show the full plan and `PUBLISH <S>:FEAT-NNN <hash>`. On the user's fresh yes to
-   that exact plan: `scripts/publish.py confirm --confirm <token> --hash <hash shown>`; false →
+   that exact plan: `scripts/publish.py confirm --root <project> --feat FEAT-NNN --scope <S>
+   --level <same level> --confirm <token>`; false →
    stop. A remembered yes is never approval.
 5. **Apply.** Execute through jira-write bound to the plan hash. No deletes, no forced
    transitions. An ambiguous create is never retried; check the remote state first.

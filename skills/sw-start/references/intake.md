@@ -12,8 +12,8 @@ default. Defaults are recommendations only.
    (README, `docs/`, a code marker) and may offer a scan. `context_intake` uses the same
    glance. No document-body scan without consent.
 2. How far: spec / review / plan → pass as `--until spec|review|plan` to every `finish.py` call
-   of this run. Skip when the message already says how far. Default recommendation: plan
-   (stories, accepts, tasks, agent prompts).
+   of this run. Skip when the message already says how far. Recommend review for BA delivery. Select plan only on the user’s explicit Dev request;
+   it adds implementation plans and prompts after acceptance, never automatic permission.
 3. Stack: detected layers → lock as detected / edit first / no lock. No code → name it now /
    decide at plan time / no lock. Skip when the message already chose.
 

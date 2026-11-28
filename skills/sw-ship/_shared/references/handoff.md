@@ -1,8 +1,8 @@
 # Hand-off between stations
 
-How one station passes the work to the next. Under `flow: auto` (the default) the hand-off is
+How one station passes work within the requested role. Under `flow: auto` (the default) the hand-off is
 not a question: when a station finishes cleanly, the agent loads the next skill and starts it
-in the same turn. The run stops only where a person has something to decide or supply.
+in the same turn. The run stops at the role boundary, or where a person has something to decide or supply.
 `governance.md` holds the setting; this file is the procedure every skill follows.
 
 ## Contents
@@ -17,7 +17,7 @@ in the same turn. The run stops only where a person has something to decide or s
 
 ## The rule
 
-**Continue on your own; stop only for a decision, a missing input or a blocker.**
+**Continue within the requested role; stop for a decision, missing input, blocker or role completion.**
 
 A finished station is not a reason to pause. Lint, DoR and the task check are the machine
 gates between stations, and they run automatically; the human gates are the decisions only a
@@ -44,8 +44,8 @@ the table it just showed.
 sw-craft ends at the finalize. It never loads sw-forge by itself: the BA may be a different
 person from the Dev, and the Dev may write code in another repository. When the last story of
 a run is accepted, the hand-off is `done` with one line — "Say **forge** to plan FEAT-001" —
-not a `continue` into sw-forge. A user who plays both roles says forge, and one confirm
-switches over.
+not a `continue` into sw-forge. A user who plays both roles explicitly requests forge;
+sw-forge checks its prerequisites without another ceremonial confirmation.
 
 ## When the run stops
 
@@ -96,9 +96,9 @@ work depending on it and continue independent items. A non-blocking question cha
 A transition that refuses (blocking question, lint) turns that item into a stop with the
 refusal as the reason; the rest of the batch goes on.
 
-Order inside one run: `handoff.py` takes the work that needs no answer first (spec, then plan)
-and the stations that end in a question last (shape, then review), so the user is asked once,
-at the end, with everything gathered. After the answer, the chain resumes from the board.
+Order inside one run: finish runnable work within the authorized role and gather its
+questions at the end. A generic resume never grants permission to start Dev planning.
+After an answer, re-evaluate the board without crossing that boundary.
 
 Write one short line per hand-off, not a report per station. The full summary (what was made,
 open questions, checkpoint lines) comes once, at the stop or at done.
@@ -162,15 +162,15 @@ Q1 [blocking] Which refund window applies to FEAT-002? Checked SRC-0001, SRC-000
 Accept FEAT-001, FEAT-003 (hashes shown)? Answer yes for all listed, or name a subset.
 ```
 
-User: "yes, and B". The agent records the answer to Q-003 and both accepts, runs
-`handoff.py next`, and goes on without asking:
+User: "yes, and B". Record Q-003's answer and both hash-bound accepts. Continue the
+remaining BA work without entering forge:
 
 ```text
 → sw-craft for REF:FEAT-002     (applying the answer to Q-003)
-→ sw-forge for REF:FEAT-001, REF:FEAT-003
-→ sw-craft for REF:FEAT-002   (submitting the draft first; not approval)
-Accept FEAT-002 (sha256:77c1…)?
+→ sw-craft for REF:FEAT-002     (submit-review; not approval)
+Finalize FEAT-002 (sha256:77c1…)?
 ```
 
-Two stops in the whole run, each one a real decision. After the last yes, sw-forge runs for
-FEAT-002 and the run ends with the Markdown delivery.
+After the last acceptance, report the accepted stories and tasks, then say
+"Say **forge** to plan FEAT-001, FEAT-002, FEAT-003." Only that explicit Dev request
+starts sw-forge. Publication remains a separate request and exact-plan confirmation.

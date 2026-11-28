@@ -31,14 +31,13 @@ STATION_SKILL = {
     "plan": "sw-forge",
     "publish": "sw-ship",
 }
-# Skills whose run can end at a human decision (split acceptance, story acceptance). They go
-# last, so every piece of work that needs no answer is finished before the run asks anything.
-# Skills whose run ends at a human decision (split acceptance, story acceptance) go last, so
+# Skills whose run can end at a human decision (split acceptance, story acceptance) go last, so
 # every piece of work that needs no answer is finished before the run asks anything.
 GATED = {"sw-craft"}
-# sw-forge needs no answer inside itself, so it runs before the BA line, which ends at the
-# owner's finalize. Crossing from craft into forge is the user's explicit request; a run
-# never enters forge on its own.
+# sw-forge needs no answer inside itself, so *within an authorized forge run* it runs before the
+# BA line. Crossing from craft into forge is the user's explicit request (say "forge", or ask for
+# a task status): decide() drops plan rows from the runnable set unless `done` is sw-forge itself,
+# so this order never lets a generic run (done=None) enter forge.
 FREE_ORDER = ("sw-forge",)
 GATED_ORDER = ("sw-craft",)
 BATCHABLE = {"spec": "sw-craft", "review": "sw-craft", "plan": "sw-forge"}
@@ -173,10 +172,20 @@ def decide(
     waiting = [
         {"item": p["item"], "kind": p["wait"], "why": p["why"]} for p in plans if "wait" in p
     ]
-    runnable = [p for p in plans if "skill" in p]
+    # Explicit planning is routed directly to sw-forge. A generic resume, even for a named
+    # item, is not permission to cross from BA into Dev. A completed forge run retains its
+    # own progress checks below.
+    authorized = done == STATION_SKILL["plan"]
+    plan_next = sorted({p["item"] for p in plans if p.get("skill") == STATION_SKILL["plan"]})
+    runnable_all = [p for p in plans if "skill" in p]
     by_item = {r["id"]: r for r in rows}
-    held = [p for p in runnable if _beyond(by_item.get(p["item"], {}), p, until)]
-    runnable = [p for p in runnable if not _beyond(by_item.get(p["item"], {}), p, until)]
+    held = [p for p in runnable_all if _beyond(by_item.get(p["item"], {}), p, until)]
+    runnable = [
+        p
+        for p in runnable_all
+        if not _beyond(by_item.get(p["item"], {}), p, until)
+        and (authorized or p["skill"] != STATION_SKILL["plan"])
+    ]
 
     answer = {
         "flow": flow,
@@ -185,14 +194,23 @@ def decide(
         "complete": complete,
         "waiting": waiting,
         "held_by_until": [p["item"] for p in held],
+        "plan_next": plan_next,
         "next_skill": None,
         "items": [],
         "transitions": [],
     }
     if not rows:
-        if fallback and fallback.startswith("sw-") and fallback != done:
+        forge = fallback == STATION_SKILL["plan"] and not authorized
+        if fallback and fallback.startswith("sw-") and fallback != done and not forge:
             answer.update(mode="continue", next_skill=fallback, reason=f"{fallback}: routed")
             return _apply_flow(answer)
+        if forge:
+            answer.update(
+                mode="stop",
+                reason="planning is a separate request; say **forge** (or ask for a task status)",
+                say="Say **forge** to plan the accepted work.",
+            )
+            return answer
         answer.update(mode="stop", reason="nothing on the board to advance; route with sw-start")
         return answer
     if not runnable:
@@ -202,18 +220,26 @@ def decide(
             answer.update(mode="stop", reason=f"stopped after {until}, as asked")
         elif done == "sw-craft":
             # The BA role is over. The Dev role is a separate request, never a next station.
-            forge = sorted({p["item"] for p in plans if p.get("skill") == "sw-forge"})
             answer.update(
                 mode="done",
                 reason="BA line finished: accepted stories, tasks and prompts are the delivery",
                 say=(
-                    f"Accepted: {', '.join(forge)}. Say **forge** to plan "
-                    + (", ".join(forge) if forge else "a story")
+                    f"Accepted: {', '.join(plan_next)}. Say **forge** to plan "
+                    + (", ".join(plan_next) if plan_next else "a story")
                     + "."
-                    if forge
+                    if plan_next
                     else "Accepted. Nothing is left in the BA line."
                 ),
-                plan_next=forge,
+            )
+        elif plan_next:
+            # Plan rows wait for the user's word too: a generic "continue" never enters forge.
+            answer.update(
+                mode="stop",
+                reason=(
+                    "planning is a separate request; say **forge** (or ask for a task status) "
+                    "for " + ", ".join(plan_next)
+                ),
+                say=f"Accepted: {', '.join(plan_next)}. Say **forge** to plan them.",
             )
         else:
             answer.update(

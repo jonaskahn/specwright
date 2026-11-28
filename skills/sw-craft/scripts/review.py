@@ -31,7 +31,11 @@ from kitlib import fsio, hashing, paths, review  # noqa: E402
 
 
 def _require_debate(args):
-    """Finalize needs a passing independent review of this exact draft (debate.py check)."""
+    """Finalize needs a passing independent review of this exact draft (debate.py check).
+
+    Both finalize paths call this: the owner's plain accept and a formal-sign-off promotion.
+    Only a recorded owner reason (`--skip-debate "<reason>"`) replaces the passing check.
+    """
     sys.path.insert(0, str(_here))
     import debate
 
@@ -75,7 +79,10 @@ def main(argv=None):
     parser.add_argument(
         "--skip-debate",
         metavar="REASON",
-        help="finalize without a passing independent review; the reason is recorded (accept)",
+        help=(
+            "finalize without a passing independent review; the reason is recorded "
+            "(accept, promote)"
+        ),
     )
     parser.add_argument(
         "--session-ref", default="", help="chat or meeting evidence: session or minutes reference"
@@ -113,6 +120,10 @@ def main(argv=None):
         )
         if args.command == "promote":
             updated = review.promote(args.draft, args.scope_id, args.manifest, evidence)
+            # Formal sign-off replaces the URL, not the independent review: promotion obeys the
+            # same debate gate as accept, or the owner's recorded skip reason. It runs after the
+            # promotion checks pass, so a refused promotion writes nothing.
+            _require_debate(args)
             fsio.atomic_write(args.draft, updated)
         print(json.dumps(result))
         return 0

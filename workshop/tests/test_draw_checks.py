@@ -31,31 +31,26 @@ class DrawCheckTests(unittest.TestCase):
             code = tool.main(list(args))
         return code, stdout.getvalue(), stderr.getvalue()
 
-    def test_repository_skill_carries_the_core_set_and_extras_the_rest(self):
-        """npx and the plugin marketplace read skills/ as is: every core type is there, and
-        every other type is parked in extras/ so a core package extends from one place."""
+    def test_repository_skill_carries_the_shipped_tiers_and_extras_the_parked_rest(self):
+        """npx and the plugin marketplace read skills/ as is: every core and extended type is
+        there, and every parked type is in extras/ so a later release can promote it."""
         sys.path.insert(0, str(SCRIPTS))
-        from draw_types import CORE, EXTENDED
+        from draw_types import CORE, EXTENDED, PARKED
 
         skill = ROOT / "skills/sw-craft"
         extras = ROOT / "extras/sw-craft"
-        for kind in CORE:
+        for kind in CORE + EXTENDED:
             self.assertTrue((skill / f"references/type-{kind}.md").is_file(), kind)
             self.assertTrue((skill / f"assets/{kind}.html").is_file(), kind)
             self.assertFalse((extras / f"references/type-{kind}.md").exists(), kind)
-        for kind in EXTENDED:
+        for kind in PARKED:
             self.assertTrue((extras / f"references/type-{kind}.md").is_file(), kind)
-        # The skill may also keep a copy of a parked type; what matters is that every type
-        # has a reference in exactly one of the two places.
-        for kind in CORE + EXTENDED:
-            here = (skill / f"references/type-{kind}.md").is_file()
-            parked = (extras / f"references/type-{kind}.md").is_file()
-            self.assertTrue(here or parked, kind)
+            self.assertFalse((skill / f"references/type-{kind}.md").exists(), kind)
 
     def test_every_template_passes_both_checks(self):
         assets = ROOT / "skills/sw-craft/assets"
-        # The skill ships its core types and any parked copy it keeps; extras/ carries the rest.
-        self.assertGreaterEqual(len(list(assets.glob("*.html"))), 10)
+        # The skill ships its core and extended types; extras/ carries the parked remainder.
+        self.assertEqual(len(list(assets.glob("*.html"))), 20)
         for path in list(assets.glob("*.html")) + list(
             (ROOT / "extras/sw-craft/assets").glob("*.html")
         ):

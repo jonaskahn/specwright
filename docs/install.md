@@ -82,8 +82,8 @@ Claude Code plugin marketplace:
 
 Both routes read `skills/` straight from the repository. Each skill folder carries its own
 generated `_shared/` copy, so installing a skill on its own works. They always carry the full
-`extended` set of 45 diagram types (`skills/sw-craft` holds the core set; the parked types
-in `extras/sw-craft` extend a package). Only `workshop/tools/package.py` defaults to the
+`extended` set of 20 diagram types; `skills/sw-craft` holds them and the other 25 types are
+parked in `extras/sw-craft`, unshipped. Only `workshop/tools/package.py` defaults to the
 10-type core profile.
 
 The Skills CLI, plugin manager and manual ZIP uploads control their own update behavior;
@@ -128,8 +128,8 @@ python3 workshop/tools/install.py --target /absolute/path/to/spec-repo
 
 It copies the same self-contained skills to `.agents/skills/sw-*` and mirrors them to
 `.claude/skills/sw-*` as relative symlinks on macOS/Linux or copies on Windows. Use
-`--copy-mirror` to always copy. The installer ships the full `extended` profile of the
-diagram types (20); pass `--profile core` for the 10 core types only. Codex, Copilot, Cursor and Gemini can discover the
+`--copy-mirror` to always copy. The installer ships the `extended` profile of the diagram
+types (20); pass `--profile core` for the 10 core types only. Codex, Copilot, Cursor and Gemini can discover the
 canonical project skills; Claude Code uses its mirror.
 
 The installer does not write `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or Copilot instruction
@@ -163,8 +163,9 @@ from version control. Existing output is never replaced; choose a fresh `--out` 
 for another build.
 
 Archives default to the `core` profile (10 diagram types) to stay well inside the upload file
-cap; `--profile extended` adds the 8 extended types. The skill adapts to whichever set is
-present, so either archive works without further changes.
+cap; `--profile extended` adds the 10 extended types. The other 25 types are parked under
+`extras/sw-craft` and ship in neither profile. The skill adapts to whichever set is present, so
+either archive works without further changes.
 
 Check an archive set with `python3 workshop/tools/verify_package.py --dist dist` (`make package`
 runs it). It unzips every skill, fails on any `references/`, `scripts/` or `assets/` file a
@@ -202,8 +203,10 @@ Run the gate list in [conventions](conventions.md) before packaging.
 
 ## Diagrams
 
-The installed `sw-craft` skill renders 41 validated JSON types and ships four
-illustration templates for embedding. `.svg` output is self-contained; `.html`
+The full `sw-craft` installation ships 20 validated JSON types (10 core, 10 extended).
+Another 25 types, including four hand-authored illustration templates, are preserved but
+unshipped under `extras/sw-craft`. `.svg`
+output is self-contained; `.html`
 adds the source-value table and local spec links. Both follow system light/dark
 themes. New structured types optionally use bounded CSS-only motion; no JavaScript
 is shipped or executed. Re-run the skill's offline and border checkers after any

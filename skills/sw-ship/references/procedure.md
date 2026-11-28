@@ -10,18 +10,18 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    manifest. Never choose a program default for an external write. Read evidence first,
    then ask only what stays ambiguous.
 2. Require an explicit publication request and an accepted story with a current approval
-   (_shared/references/governance.md). A plan or tasks are not required: tasks are never
-   published. Revalidate active approval and all plan inputs immediately before execution;
+   (_shared/references/governance.md). A plan is not required. Ask which levels the user wants: epic, story, tasks or a
+   combination. Tasks publish only when selected, with their parent identity resolved. Revalidate active approval and all plan inputs immediately before execution;
    graph labels and stored preferences are not write permission.
 3. Read references/publish-protocol.md and the accepted draft. Run
-   scripts/publish.py plan --feat <ID> --scope <SCOPE>. It checks preconditions and prints
+   scripts/publish.py plan --feat <ID> --root <project> --scope <SCOPE> --level <epic|story|task>. It checks preconditions and prints
    the per-section dry-run for the draft (references/dry-run-format.md). It does not read
    Jira: do the remote read and baseline comparison in references/publish-protocol.md first. Exit 0 preconditions pass and the plan is printed;
    exit 2 blocked plan or usage error. The plan's own `exit_code` (1 apply, 3 fresh baseline
    needed, 4 conflict) is explained in references/dry-run-format.md.
 4. Stop on any failed precondition: draft not accepted (ready-to-publish); approval absent, stale or
    unverifiable; publish lint report not clean; manifest still enabling workflow
-   transitions. Fix it through the owning skill (sw-craft, sw-craft, shared lint); never
+   transitions. Fix it through the owning skill (sw-craft, shared lint); never
    weaken a gate.
 5. Resolve identity from the registry first. Labels and entity properties only name
    candidates to verify: a duplicate candidate, or a property naming another feature,
@@ -31,6 +31,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    Require a fresh confirmation in the current session: the user may reply "yes" to the
    exact dry-run just shown, and you then pass the token. A stored answer, an earlier yes
    or a changed plan never authorizes a write. Verify with scripts/publish.py confirm
+   --root <project> --feat <ID> --scope <SCOPE> --level <same level>
    --confirm <token> (prints `confirmed` true or false); on false, stop.
 7. Only after confirmation, execute through the session jira-write tool bound to the
    confirmed plan hash (references/capabilities.md). With no such tool, stop after the

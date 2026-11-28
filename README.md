@@ -281,7 +281,8 @@ python3 workshop/tools/package.py --zip --out dist
 /plugin install specwright@specwright
 ```
 
-`npx` and the plugin read `skills/` from the repo, all 45 diagram types included. ZIP builds default
+`npx` and the plugin read `skills/` from the repo, all 20 shipped diagram types (10 core plus
+10 extended) included; another 25 are parked and unshipped. ZIP builds default
 to the 10 core types. The offline installer copies skills and command wrappers only.
 
 ### Upgrading

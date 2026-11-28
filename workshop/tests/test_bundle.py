@@ -267,6 +267,18 @@ class ProfileTests(BundleFixture):
         self.assertTrue((built / "assets/gantt.html").is_file())
         self.assertIn("type-gantt.md", (built / "references/type-picker.md").read_text())
 
+    def test_parked_files_are_neither_packaged_nor_counted(self):
+        data = self.read_map()
+        before = bundle.count_files(self.root, data, self.skill)
+        parked = self.root / "extras/sw-demo/assets/parked.html"
+        parked.parent.mkdir(parents=True)
+        parked.write_text("<p>parked</p>\n")
+        self.assertEqual(bundle.count_files(self.root, data, self.skill), before)
+        for profile in ("core", "extended"):
+            output = self.base / profile
+            package.build(self.root, output, profile=profile)
+            self.assertFalse((output / "sw-demo/assets/parked.html").exists())
+
     def test_source_skill_is_never_modified_by_a_core_build(self):
         package.build(self.root, self.output, profile="core")
         self.assertTrue((self.skill / "assets/gantt.html").is_file())
@@ -300,6 +312,24 @@ class ProfileTests(BundleFixture):
         self.assertTrue(
             any("extended type 'gantt' lacks references/type-gantt.md" in p for p in problems)
         )
+
+    def test_real_profiles_have_exact_diagram_inventories(self):
+        source = REPO / "skills/sw-craft"
+        shipped = {p.name for p in (source / "references").glob("type-*.md")} - {"type-picker.md"}
+        parked = {p.name for p in (REPO / "extras/sw-craft/references").glob("type-*.md")}
+        self.assertEqual((len(shipped), len(parked)), (20, 25))
+        self.assertFalse(shipped & parked)
+        for profile, count in (("core", 10), ("extended", 20)):
+            built = self.base / profile / "sw-craft"
+            package.bundle_skill(REPO, source, built, profile=profile)
+            actual = {p.name for p in (built / "references").glob("type-*.md")} - {"type-picker.md"}
+            self.assertEqual(len(actual), count)
+            self.assertTrue(actual <= shipped)
+            self.assertFalse(actual & parked)
+            self.assertEqual(len(list((built / "assets").glob("*.html"))), count)
+        self.assertFalse((REPO / "extras/sw-spec").exists())
+        for kind in ("axonometric-plan", "exploded-axonometric", "high-level", "medallion"):
+            self.assertTrue((REPO / f"extras/sw-craft/assets/{kind}-template.html").is_file())
 
     def test_unknown_profile_is_refused(self):
         with self.assertRaisesRegex(ValueError, "unknown profile"):

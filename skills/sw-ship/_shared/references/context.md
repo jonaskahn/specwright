@@ -24,11 +24,11 @@ off to each other by `handoff.md`.
 
 ## Read order
 
-1. sw-start/SKILL.md, then _shared/references/safety.md.
+1. The explicitly requested skill’s SKILL.md, or sw-start/SKILL.md for routing; read kernel.md.
 2. Route: the output of sw-start's start script and its routing reference.
 3. Work: the routed skill's SKILL.md and the references it names.
-4. Finish: completion.md, then the route table in sw-start's routing reference; stop at the next human
-   decision.
+4. Finish with finish.py and follow handoff.md; completion.md explains repair details.
+   BA completion never automatically enters the Dev role.
 
 ## Terms
 
@@ -52,5 +52,5 @@ external key mappings in the ID registry. Use qualified IDs (`SCOPE:FEAT-NNN`) a
 | Business objective | `BO-NNN`. The outcome a feature exists for. A BO has many epics and features; an epic serves one or more BOs (`bo:` on the epic); a feature serves one or more BOs, directly in its own `bo:` or through its epic. |
 | Visual reference | A mockup, Figma link, screenshot or diagram (asset kinds figma, mockup, image, diagram, or a drawing in `diagrams/`) that shows what to build. The story lists it in `assets:` and UI/UX; UI tasks cite it in `Visuals:`. |
 | Layer | The delivery area of a task, written as a title prefix: backend, frontend, mobile, devops, data, qa, design or docs. One layer per task. |
-| TRANSITION token | `TRANSITION <SCOPE>:FEAT-NNN <action> <digest>`, printed by sw-start's transition script preview. After the user's plain yes the agent passes it; the user never types it. |
+| TRANSITION token | `TRANSITION <SCOPE>:FEAT-NNN <action> <digest>`, printed by sw-start's transition script preview. The agent passes it for permitted local transitions under the selected flow; the user never types it. A transition is not approval (`lifecycle.md`). |
 | PUBLISH token | `PUBLISH <SCOPE>:FEAT-NNN <short-hash>`, printed by sw-ship's `publish.py plan`. |

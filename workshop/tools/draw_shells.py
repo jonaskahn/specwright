@@ -3,12 +3,13 @@
 
 Every structured type has one example page, rendered from ``workshop/fixtures/draw/<type>.json``
 (business-analysis types from ``workshop/fixtures/refund/diagrams``). Core and extended types keep
-theirs in ``skills/sw-craft/assets/<type>.html``; the types parked under ``extras/sw-craft``
-keep theirs, their fixtures and the four hand-edited template pages there. Templates keep
-their own drawing and only take the current theme. ``--check`` reports drift without writing.
+theirs in ``skills/sw-craft/assets/<type>.html``; the types parked under ``extras/sw-craft`` keep
+theirs, their fixtures and the four hand-edited template pages there. Templates keep their own
+drawing and only take the current theme. ``--check`` reports drift without writing.
 
-Rendering always runs against a merged copy of the skill and ``extras/sw-craft`` so every
-type in the closed roster is available, whatever the shipped skill carries.
+Rendering always runs against a merged copy of the skill and ``extras/sw-craft`` so every type in
+the closed roster is available, whatever the shipped skill carries. Parked types are rendered for
+the drift check only; they ship in no package.
 """
 
 from __future__ import annotations

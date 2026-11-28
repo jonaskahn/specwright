@@ -8,7 +8,6 @@
 | Story | The BA/PO word for a Feature. STORY-001 is an input alias only; files use FEAT-001. |
 | Acceptance criterion | `AC-<feature number>-<n>`. A Given/When/Then observable criterion inside a FEAT. |
 | Task | `TASK-<feature number>-<n>`. An agent-executable unit in `tasks/FEAT-NNN/FEAT-NNN.tasks.md`. |
-| Spec root | The folder holding `project.yaml` or `workspace.yaml`, either at the repository root or under `.specwright/`. |
 | Spec root | The `.specwright/` folder of a repository; every spec path is relative to it. |
 | Program | Several projects sharing one spec root, with `projects/<SCOPE>/project.yaml` per project. |
 | Knowledge graph | The derived, committed map under `.metadata/graph/` that links every item with provenance. |
@@ -30,5 +29,5 @@
 | Checkpoint | The git commit, and push when a remote is set up, that ends every skill command that changed the spec. Mode `checkpoint: push` (default), `commit` or `off`. |
 | Active approval | An accept line or formal sign-off whose hash still matches the current story. A content change makes it stale. |
 | Lead, worker | In a parallel batch the lead guards the writes and saves shared state; a worker is a sub-agent that writes one item's files. |
-| TRANSITION token | `TRANSITION <SCOPE>:FEAT-NNN <action> <digest>`. sw-start previews it; the agent passes it after the user's plain yes. |
+| TRANSITION token | `TRANSITION <SCOPE>:FEAT-NNN <action> <digest>`. sw-start previews it; the agent passes permitted local transitions under the selected flow. It is never approval. |
 | PUBLISH token | `PUBLISH <SCOPE>:FEAT-NNN <short-hash>`, bound to one displayed publish plan. |

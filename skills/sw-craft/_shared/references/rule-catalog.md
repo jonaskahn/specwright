@@ -17,7 +17,7 @@ Exit 0 pass; 2 usage or unexpected checker failure. No network.
 
 | Family | Rules |
 | --- | --- |
-| Front matter and identity | L-001/L-002 name and ID grammar; L-003 duplicate ID; L-016 invalid status; L-043 scope, Jira key, https, refs |
+| Front matter and identity | L-004 references resolve to definitions, reservations or tombstones; L-001/L-002 name and ID grammar; L-003 duplicate ID; L-016 invalid status; L-043 scope, Jira key, https, refs |
 | Names | L-054 `title` and `aliases` required (warning on an immutable snapshot); L-055 placeholder title, including a reserved feature with no Title in the registry |
 | Citations and amendments | L-057 a citation names a missing, blank or changed line (weak or superseded source is a warning); L-062 a feature has a proposed amendment (review gate) |
 | Shape | L-063 the INVEST table of an idea brief is malformed or hides a fail or unknown without a Reason |
@@ -27,11 +27,13 @@ Exit 0 pass; 2 usage or unexpected checker failure. No network.
 | Legacy names | L-056 a legacy ID (manifest `legacy_id_pattern`) in a body is not an alias of any artifact |
 | Records and folders | L-058 unknown top-level folder (warning); L-059 a question without `affects`; L-060 a decision without decider and evidence; L-061 decider not in the manifest approvers (both a warning when sign-off is optional, an error when required) |
 | Graph and plan | L-047 stale `.feature`; L-048 task trace; L-049 graph stale or missing; L-050/L-051 epic reference and scopes; L-052 Touches path; L-053 absolute registry path |
-| Acceptance criteria | L-005 BO reference; L-007 Given/When/Then order; L-008 observable literal; L-014 clarification markers; L-017 numbered AC heading |
+| Acceptance criteria | L-006 at least two active criteria; L-005 BO reference; L-007 Given/When/Then order; L-008 observable literal; L-014 clarification markers; L-017 numbered AC heading |
 | Business rules and NFRs | L-010 metric, threshold, condition; L-011 worked example; L-012 UI states; L-013 exclusions with reason |
 | Wording and leakage | L-009 vague word, ambiguous pronoun, unqualified "secure"; L-015 implementation choice; L-024 card/word cap and lone-side borders |
 | Publish contract | L-018 open questions resolved; L-037; L-045 (met by a fresh accept when sign-off is optional); L-046 |
-| Snapshot and drift | L-038 snapshot sections; L-039 contract checks; L-041/L-042 published draft changed without a CR; L-044 Jira status mapping |
+| Snapshot and drift | L-040 card metadata, sections and size; L-038 snapshot sections; L-039 contract checks; L-041/L-042 published draft changed without a CR; L-044 Jira status mapping |
+| Compiled content | L-071 source coverage; L-072 safe resolving relative links; L-074 no template filler; L-075 Then must differ from Given; L-077 front matter/body consistency and no stored derived Jira fields; L-078 reasoned None with searched source span for compiled stories |
+| Catalogue and delivery | L-080 actor/screen bundling and oversized-criteria warning; L-081 epic exit/scope/membership contract; L-082 development readiness requires plan, real Touches and dependencies |
 
 Never weaken a rule, word list or threshold to pass a report. Record a waiver only where
 the gate supports one.

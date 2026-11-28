@@ -14,7 +14,8 @@ Only sw-ship may write to Jira or Confluence. A remote apply requires a successf
 quality gate, a dry-run report and a fresh confirmation of the exact plan shown in the
 current session (a typed token, or a plain yes to that displayed plan; see `governance.md`). A
 plain yes to anything else is never remote permission. Never delete remote artifacts or force
-workflow transitions without both manifest permission and separate human confirmation.
+workflow transitions. Optional status sync follows its separately confirmed mapping;
+it never overrides Jira workflow guards.
 
 ## Snapshot and CR safety
 

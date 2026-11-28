@@ -1,8 +1,9 @@
 # The console
 
 A Svelte project, packed in `assets/console.zip`, built on the user's machine with Node 24
-and served by `scripts/view.py`. It reads only `data/*.json`, which the server takes from
-`.metadata/data/`. It makes no other network request, and its page policy allows scripts, styles,
+and served by `scripts/view.py`. It reads generated metadata from `data/*.json`, which the server takes from
+`.metadata/data/`, and selected documents through the same server’s read-only `/doc/` route.
+It makes no external network request, and its page policy allows scripts, styles,
 images, fonts and fetches from its own address only.
 
 ## Screens
@@ -123,7 +124,8 @@ missing, a dashed placeholder says so ("No epic yet", "No task covers this crite
 the skill that fills it, because the console only reads. The strip above the map counts each kind
 of gap; choose a measure to point at the items that miss the link. Code files that tasks say they
 change are hidden until you switch them on. Jira issue keys come from the identifier registry and
-show on the card of any item that has one; tasks never have one, because tasks stay in Markdown.
+show on mapped items. Tasks remain local unless the user explicitly chooses task publication
+through sw-ship; a task key alone never proves current publication or completion.
 
 ## Adapting it
 

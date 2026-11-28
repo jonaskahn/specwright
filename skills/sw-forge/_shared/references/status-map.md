@@ -2,7 +2,8 @@
 
 ## Repository feature statuses
 
-`draft`, `in-review`, `ready-to-publish`, `published`, `ready-for-dev`, `superseded`, `withdrawn`.
+`draft`, `in-review`, `ready-to-publish`, `published`, `ready-for-dev`, `in-development`,
+`done`, `superseded`, `withdrawn` (`schema.STATUSES`).
 
 `ready-to-publish` is the stored value; readers see it as **accepted**. The approval reads
 `accepted` (the owner's accept), `signed-off` (a formal sign-off) or `needs-signoff` (only an

@@ -24,7 +24,7 @@ own prerequisites. Two roles, five skills:
 | One reserved accepted feature | sw-craft story, not started. |
 | Named draft, including open questions | sw-craft story. |
 | Submitted feature, stale or invalidated approval | sw-craft review; accept in plain words, or formal sign-off when `signoff: required`. |
-| Accepted, tasks written, no current passing plan | sw-forge. |
+| Accepted, tasks written, no current passing plan | Eligible for sw-forge; invite an explicit planning request. Generic resume stays within BA. |
 | Passing plan, no publication request | Markdown delivery complete; stay in plan. The user may say "forge" for another feature. |
 | Explicit publication request, accepted story | Jira configured: sw-ship (asks the level, then a dry-run, then a fresh yes). Otherwise Markdown is delivered; offer `scripts/workspace.py jira set --site <url> --project-key <KEY>`. |
 | Published feature, wording change | sw-craft opens a `CR-NNN`; never an in-place edit. |

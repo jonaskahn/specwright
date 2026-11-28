@@ -10,7 +10,8 @@ file count.
 
 A skill with optional diagram types (``tiers.extended`` in the map) builds in two profiles:
 ``core`` leaves the extended types out so the upload stays small, ``extended`` ships all of
-them. Packaging defaults to ``core``; ``install.py`` defaults to ``extended``.
+them. Types parked under ``extras/`` ship in no profile. Packaging defaults to ``core``;
+``install.py`` defaults to ``extended``.
 """
 
 from __future__ import annotations
@@ -94,16 +95,8 @@ def bundle_skill(root: Path, source: Path, destination: Path, profile: str = "ex
         raise FileExistsError(f"destination exists: {destination}")
     skip = bundle.excluded_files(bundle.load_map(root), source.name, profile)
     shutil.copytree(source, destination, ignore=_ignore(source, skip))
-    # extras/ types extend a package: a core build ships only the core set, a full build
-    # ships the parked types too so every named reference resolves.
-    extras = root / "extras" / source.name
-    if profile == "extended" and extras.is_dir():
-        for path in sorted(extras.rglob("*")):
-            if not path.is_file() or bundle.is_junk(path.relative_to(extras)):
-                continue
-            target = destination / path.relative_to(extras)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, target)
+    # Types parked under extras/ ship in no profile: they are the unshipped remainder a later
+    # release may promote. A core build also prunes the extended types; a full build keeps them.
     _prune_picker(destination, skip)
     shared = shared_folder(root)
     for rel in bundle.shared_list(root, source.name):

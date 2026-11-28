@@ -15,7 +15,7 @@ ones a reader opens. Format: `specwright-data`, version 1, defined in `_shared/s
 | `features.json` | sw-start | `status.py --save` (the board) |
 | `graph.json` | sw-start (any skill may run it) | `graph.py build` |
 | `tasks.json` | sw-forge | `data.py export tasks --as sw-forge` after the tasks file is written |
-| `records.json` | sw-craft, sw-craft, sw-craft | `record.py` |
+| `records.json` | sw-craft | `record.py` |
 | `sources.json` | sw-craft | `data.py export sources --as sw-craft` after an import |
 | `registry.json` | sw-craft, sw-ship | `data.py export registry --as <skill>` after a registry write; `record.py` also refreshes it |
 | `quality.json` | sw-craft, sw-ship | `data.py export quality --as <skill>` after a lint run |
@@ -23,8 +23,7 @@ ones a reader opens. Format: `specwright-data`, version 1, defined in `_shared/s
 | `index.json` | the writer | every export; lists each file with its owner and sha256 |
 
 The Owner column lists the skills `data.py export --as <skill>` accepts for that kind (the first is
-the primary owner). A skill that only changes the inputs, such as sw-craft or sw-craft writing
-registry rows, does not export it: `data.py check` reports the file stale and names the command.
+the primary owner). A skill that changes inputs for a data kind it does not own does not export that kind: `data.py check` reports the file stale and names the command.
 Only the owner writes a file. `data.py export` refuses another skill's kind. Nothing outside
 the owners writes here, and the console only reads.
 
@@ -41,5 +40,5 @@ the owners writes here, and the console only reads.
 - `data.py check` reports missing, invalid and stale files, names the owner and the command that refreshes each, and warns when a generated folder is tracked or not ignored in git.
 - `data.py show <kind>` prints a file. `data.py reindex` rewrites only `index.json`.
 
-A reader that finds a file missing or stale says which skill owns it and stops. It never
-writes the file itself.
+A reader reports missing or stale files and their owning skills. It never writes those
+files itself; sw-view may still open with explicit empty or stale states.

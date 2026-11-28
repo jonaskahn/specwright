@@ -20,7 +20,7 @@ DRAW = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(DRAW)
 from check_offline import check_text  # noqa: E402
 from draw_page import standalone  # noqa: E402
-from draw_types import EXTENDED  # noqa: E402
+from draw_types import CORE, EXTENDED, PARKED, TYPES  # noqa: E402
 
 from kitlib.borders import find_one_sided  # noqa: E402
 
@@ -33,6 +33,10 @@ class CatalogTests(unittest.TestCase):
     def test_full_roster_and_every_structured_type(self):
         self.assertEqual(len(set(DRAW.TYPES)), 45)
         self.assertEqual(len(DRAW.STRUCTURED), 41)
+        # The shipped tiers: 10 core, 10 extended, and 25 parked types that ship nowhere.
+        self.assertEqual((len(CORE), len(EXTENDED), len(PARKED)), (10, 10, 25))
+        self.assertEqual(set(TYPES), set(CORE) | set(EXTENDED) | set(PARKED))
+        self.assertFalse(set(CORE) & set(EXTENDED) or set(CORE) & set(PARKED))
         for kind in DRAW.STRUCTURED:
             with self.subTest(kind=kind):
                 spec = fixture(kind)
@@ -317,7 +321,17 @@ class CatalogTests(unittest.TestCase):
             validate._check_draw_contract(skill, root, report)
             self.assertIn("V129", {f.code for f in report.errors})
             extra.unlink()
-            # A core build omits every non-core type from the skill and reads them from extras/.
+            # A shipped type missing its reference outside a package is an error: the skill
+            # folder, not extras/, is where core and extended types live.
+            extended_ref = skill / "references/type-gantt.md"
+            held_ref = extended_ref.read_bytes()
+            extended_ref.unlink()
+            report = validate.Report(skill)
+            validate._check_draw_contract(skill, root, report)
+            self.assertIn("V122", {f.code for f in report.errors})
+            extended_ref.write_bytes(held_ref)
+            # A core build prunes the extended types from the skill; that is the expected
+            # profile, not an error, so the packaged check stays clean.
             for kind in EXTENDED:
                 (skill / f"assets/{kind}.html").unlink(missing_ok=True)
                 (skill / f"references/type-{kind}.md").unlink(missing_ok=True)
@@ -325,7 +339,7 @@ class CatalogTests(unittest.TestCase):
             report = validate.Report(skill)
             validate._check_draw_contract(skill, root, report, True)
             self.assertEqual([f.code for f in report.errors], [])
-            # A parked type missing its reference is reported: extras/ is the contract.
+            # A parked type missing its reference is reported too: extras/ is its only home.
             missing = root / "extras" / "sw-craft" / "references/type-bar.md"
             held = missing.read_bytes()
             missing.unlink()

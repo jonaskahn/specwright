@@ -30,7 +30,7 @@ anything else; every other step needs it.
    `action` as the one next step. For a named item run start.py --item <key> --pack and
    read the listed files in order, with the blocking questions first. When several items
    are active, show `ranking` (top three with reasons) as advice and let the user choose.
-   When the route is `batch sw-craft`, `batch sw-craft` or `batch sw-forge` (two or more items of the scope, all
+   When the route is `batch sw-craft` or an explicitly requested `batch sw-forge` (two or more items of the scope, all
    in that station), take all of them in parallel (the default; the user may name one); the routed skill fans
    out per _shared/references/parallel-writers.md. "continue", "next", "go on" or "resume" with no item, and
    items spread over several stations, follow `handoff` instead of a choice: under `flow: auto` start

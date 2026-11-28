@@ -7,7 +7,7 @@ Bounded means the steps below once per station, plus at most one repair pass (se
 Maintenance itself never does the next station's work; the hand-off in step 9 does, by
 `handoff.md`: under `flow: auto` the next skill starts at once with no question, under
 `flow: guided` after one plain yes, under `flow: step` when the user names it. A blocker or a
-human decision always stops the chain.
+human decision always stops the chain. BA completion ends the role; auto never starts forge.
 
 ## Order
 
@@ -40,7 +40,7 @@ human decision always stops the chain.
 | Drawing requested, missing or stale | Ask sw-craft for its illustration_check script (`illustration_check.py FEAT-NNN`; only sw-craft ships it) and report the chip. Render only when the chip says a picture is needed. |
 | Accepted draft ready for review | Prepare findings. Record approval only through sw-craft: the owner's accept, or a verified sign-off under required. |
 | Published requirement amendment | Validate the user-supplied current baseline and require a CR; if unverifiable, stop. No sync, guessed baseline, overwritten snapshot or Jira edit. |
-| Review passes | The feature is accepted and eligible for plan, and for publication on request. A passing plan is Markdown delivery; publication stays a separate explicit decision. |
+| Review passes | The feature is accepted and eligible for plan on an explicit Dev request, and for publication on request. A passing plan is Markdown delivery; publication stays a separate explicit decision. |
 | Ingestion suggests changed logic | Save a quoted proposed impact. Back up the artifact only immediately before an accepted real edit; no revision increment before then. |
 | Status-only rollback | Keep content hashes and historical sign-offs; invalidate active approval through the lifecycle decision. Do not call unchanged tasks content-stale. |
 | Exact remote plan confirmed | Apply only through sw-ship. A changed plan, scope or hash needs new confirmation; a plain yes counts only for the exact dry-run just shown. |

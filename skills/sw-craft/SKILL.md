@@ -86,8 +86,8 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    `scripts/debate.py brief` and `start`; run the three reviewers (critic, builder, tester) as
    separate subagents given only the brief; record their rows, answer each as the author
    (`accepted` → fix the draft, `rebutted` → evidence, `open` → Q record); round 2 seals and
-   checks. Under a builder profile debate is off by default; only the hash confirm remains —
-   the gate is never skipped. Show `scripts/debate.py pack`, then ask once for the batch:
+   checks. Independent review is the default in both sign-off modes; only an explicit
+   `--skip-debate "<reason>"` records an exception. Show `scripts/debate.py pack`, then ask once for the batch:
    "Finalize FEAT-001 (hash …)? — yes / send back with notes / answer Q-…". On the yes:
    `scripts/review.py accept --draft <file> --scope-id <S> --manifest <m> --hash <hash shown>`
    (it refuses without a passing debate check; `--skip-debate "<reason>"` is recorded).

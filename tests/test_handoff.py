@@ -42,13 +42,58 @@ class AutoFlow(unittest.TestCase):
         self.assertEqual(a["mode"], "stop")
         self.assertEqual(a["waiting"][0]["kind"], "decision")
 
-    def test_accepted_feature_continues_to_plan(self):
-        a = handoff.decide([row(F1, "plan", "blocked")])
-        self.assertEqual((a["mode"], a["next_skill"]), ("continue", "sw-forge"))
+    def test_named_resume_is_not_planning_permission(self):
+        a = handoff.decide([row(F1, "plan", "blocked")], named=True)
+        self.assertEqual((a["mode"], a["next_skill"]), ("stop", None))
+        self.assertEqual(a["plan_next"], [F1])
 
-    def test_work_without_questions_runs_before_gated_stations(self):
+    def test_ba_boundary_holds_in_every_flow_and_signoff_mode(self):
+        for flow in ("auto", "guided", "step"):
+            for signoff in ("optional", "required"):
+                with self.subTest(flow=flow, signoff=signoff):
+                    a = handoff.decide(
+                        [row(F1, "plan", "blocked")],
+                        done="sw-craft",
+                        flow=flow,
+                        signoff=signoff,
+                    )
+                    self.assertEqual((a["mode"], a["next_skill"]), ("done", None))
+
+    def test_a_generic_continue_never_enters_forge(self):
+        a = handoff.decide([row(F1, "plan", "blocked")])
+        self.assertEqual(a["mode"], "stop")
+        self.assertEqual(a["plan_next"], [F1])
+        self.assertIn("forge", a["reason"])
+
+    def test_ba_work_keeps_running_while_a_plan_row_waits(self):
+        rows = [row(F1, "spec", "in-progress"), row(F2, "plan", "blocked")]
+        a = handoff.decide(rows)
+        self.assertEqual((a["mode"], a["next_skill"], a["items"]), ("continue", "sw-craft", [F1]))
+        self.assertEqual(a["plan_next"], [F2])
+        self.assertNotIn(F2, a["items"])
+
+    def test_finished_ba_line_hands_over_the_planned_items_by_name(self):
+        rows = [
+            row(E1, "shape", "in-progress", kind="epic", split=True),
+            row(F1, "plan", "blocked"),
+        ]
+        a = handoff.decide(rows, done="sw-craft")
+        self.assertEqual(a["mode"], "done")
+        self.assertEqual(a["plan_next"], [F1])
+        self.assertIn("forge", a["say"])
+
+    def test_an_empty_board_routed_to_plan_waits_for_the_word(self):
+        a = handoff.decide([], done="sw-start", fallback="sw-forge")
+        self.assertEqual(a["mode"], "stop")
+        self.assertIn("forge", a["reason"])
+        routed = handoff.decide([], done="sw-start", fallback="sw-craft")
+        self.assertEqual((routed["mode"], routed["next_skill"]), ("continue", "sw-craft"))
+
+    def test_ba_review_work_runs_while_a_plan_row_waits_for_forge(self):
         rows = [row(F1, "review", "in-progress"), row(F2, "plan", "blocked")]
-        self.assertEqual(handoff.decide(rows)["next_skill"], "sw-forge")
+        a = handoff.decide(rows)
+        self.assertEqual((a["mode"], a["next_skill"]), ("continue", "sw-craft"))
+        self.assertEqual(a["plan_next"], [F2])
 
     def test_complete_plan_is_done_and_never_offers_publication(self):
         a = handoff.decide([row(F1, "plan", "complete")], done="sw-forge")

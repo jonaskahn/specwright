@@ -1,17 +1,27 @@
 """Debate record check (sw-craft) and change merge checks (sw-craft)."""
 
+import importlib.util
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "skills" / "_shared" / "scripts"))
 sys.path.insert(0, str(ROOT / "skills" / "sw-craft" / "scripts"))
 
 import debate  # noqa: E402
+
+from kitlib import review  # noqa: E402
+
+SPEC = importlib.util.spec_from_file_location(
+    "review_cli", ROOT / "skills/sw-craft/scripts/review.py"
+)
+review_cli = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(review_cli)
 
 STORY = (
     "---\nid: FEAT-001\ntype: feature\nstatus: in-review\n---\n\n## Goal\n\nAs a user, I want x.\n"
@@ -71,6 +81,47 @@ class Debate(unittest.TestCase):
             debate.check(self.base, "FEAT-001")["findings"],
             ["no findings and no round recorded; run the reviewers"],
         )
+
+
+class FormalReviewGate(unittest.TestCase):
+    def test_verify_is_read_only_and_promote_requires_debate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            draft = Path(tmp) / "FEAT-001.story.md"
+            draft.write_text(STORY)
+            flags = [
+                "--draft",
+                str(draft),
+                "--scope-id",
+                "REF",
+                "--manifest",
+                str(Path(tmp) / "manifest.json"),
+                "--author",
+                "owner",
+                "--role",
+                "owner",
+                "--name",
+                "Owner",
+                "--url",
+                "https://example.invalid/approval",
+                "--kind",
+                "comment",
+            ]
+            # Evidence verification is isolated here; these assertions cover CLI write routing.
+            flags[flags.index("--kind") + 1] = sorted(review.KINDS)[0]
+            with (
+                patch.object(review_cli.review, "verify_evidence", return_value={}),
+                patch.object(review_cli.review, "promote", return_value="promoted\n"),
+                patch.object(review_cli, "_require_debate") as gate,
+            ):
+                self.assertEqual(review_cli.main(["verify", *flags]), 0)
+                gate.assert_not_called()
+                self.assertEqual(draft.read_text(), STORY)
+                gate.side_effect = review.ApprovalError("independent review required")
+                self.assertEqual(review_cli.main(["promote", *flags]), 2)
+                self.assertEqual(draft.read_text(), STORY)
+                gate.side_effect = None
+                self.assertEqual(review_cli.main(["promote", *flags]), 0)
+                self.assertEqual(draft.read_text(), "promoted\n")
 
 
 @unittest.skipUnless(shutil.which("git"), "git needed")

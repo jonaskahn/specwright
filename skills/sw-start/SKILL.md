@@ -43,7 +43,8 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 8. Runtimes: Python missing → show `runtime.sh plan python`, install only after a yes. Node is
    only for sw-view; ask once (`_shared/references/runtime.md`).
 9. Old graph schema → show `workspace.py upgrade` dry-run; `--apply` after a yes.
-10. Push/publish request, or "ship" / "forge" by name: Jira configured → sw-ship; else report Markdown delivery and offer
+10. Explicit "forge" or task-progress request → sw-forge; it checks its own prerequisites.
+11. Push/publish request, or "ship" by name: Jira configured → sw-ship; else report Markdown delivery and offer
    `workspace.py jira set --site <url> --project-key <KEY>`.
 
 ## Stop when

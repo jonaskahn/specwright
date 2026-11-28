@@ -40,7 +40,7 @@ sources: []
 
 ## Risks
 
-<RISK references, impact, likelihood, owner and response.>
+<Risk, impact, likelihood, owner and response; no separate RISK card is required.>
 
 ## Proposed FEAT split
 

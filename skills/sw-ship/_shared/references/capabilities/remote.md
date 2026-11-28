@@ -5,8 +5,8 @@ tool provides the capability. Never improvise credentials and never print a toke
 
 | Capability | Meaning | Used by | When absent |
 | --- | --- | --- | --- |
-| `jira-read` | Read one Jira issue: fields, update timestamp, links. | sw-craft, sw-craft, sw-ship | Ask for pasted issue data; mark unread fields UNKNOWN. |
-| `jira-search` | Search issues by JQL or label, only when a read is not enough. | sw-craft, sw-craft, sw-ship | Ask for a pasted list. |
+| `jira-read` | Read one Jira issue: fields, update timestamp, links. | sw-craft, sw-ship | Ask for pasted issue data; mark unread fields UNKNOWN. |
+| `jira-search` | Search issues by JQL or label, only when a read is not enough. | sw-craft, sw-ship | Ask for a pasted list. |
 | `wiki-read` | Read a Confluence page or page tree. | sw-craft | Ask for an export; mark unread fields UNKNOWN. |
 | `jira-write` | Execute a confirmed publish plan. | sw-ship only | Stop after the dry-run; write nothing. |
 

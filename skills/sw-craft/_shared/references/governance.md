@@ -23,6 +23,7 @@ approves, advances a station or writes to Jira.
 
 | Gate | `optional` (default) | `required` |
 | --- | --- | --- |
+| Independent review | Required in both modes before acceptance; only an explicit recorded skip reason is an exception (`sw-craft` debate procedure). | Same. |
 | Review | Lint and DoR pass, then the owner confirms in plain words. `review.py accept` writes `ready-to-publish` and `self \| accept \| sha256:<12> \| <date>`. | A configured approver's evidence (role, name, https URL, matching hash) through `review.py verify` and `promote`. |
 | Formal sign-off | Allowed and shown as `signed-off`; never needed. | The only thing that counts. A self-accept reads as `needs-signoff`. |
 | Active approval | A fresh accept line or a fresh verified sign-off. | A fresh verified sign-off only. |
@@ -48,13 +49,14 @@ is never remote permission unless it answers the exact dry-run just shown.
 
 ## Flow: how the run goes from station to station
 
-The stations run in order: shape, spec, review (accept), plan. Publish is entered only on an
+The BA stations run in order: shape, spec, review (accept). Acceptance ends the BA run;
+planning starts only on an explicit Dev request. Publish is entered only on an
 explicit request (`lifecycle.md`), never as a next step. `handoff.md` is the procedure; the
 answer comes from `_shared/scripts/handoff.py next`, the same in every skill and every state.
 
 | `flow` | After a station finishes with no blocker |
 | --- | --- |
-| `auto` (default) | Hand off at once: load the next skill and run it in the same turn. No "continue?" question. |
+| `auto` (default) | Within the requested role, load the next skill and run it in the same turn. No "continue?" question. |
 | `guided` | Show a short summary and ask **"Continue to <next station>? (Y/n)"**; a plain yes advances. |
 | `step` | Stop and wait for the user to name the next station. |
 
@@ -63,11 +65,11 @@ In every mode:
 - Stop only on a human decision or a blocker: split acceptance, story acceptance or sign-off,
   a blocking question, a lint error after the one repair pass, an ambiguous scope, a missing
   input, an unknown state, or a publish step. Ask once, with everything gathered, and let the
-  user decide. Under `auto` these are the only stops.
-- Local transitions (`submit-review` after a passing review lint; the reviewed feature entering
-  plan after an accept) are taken by the agent: it previews the TRANSITION token and passes it
-  itself. Under `guided` it does so after the plain yes. The user never types a token. A
-  transition is never approval.
+  user decide. Completing the BA role also ends the run; auto never grants Dev or publish permission.
+- Local transitions such as `submit-review` after passing review lint are taken by the agent:
+  preview the TRANSITION token and pass it under auto, or after the plain yes under guided.
+  An accepted feature is eligible for plan, but eligibility never authorizes entry into sw-forge.
+  The user never types a token. A transition is never approval.
 - A batch accept (sw-craft) is valid only as the answer to the table just shown: each named
   feature is bound to the hash shown, and a draft that changed since is excluded. Moving a batch
   on to the next station covers the batch, never an approval.
