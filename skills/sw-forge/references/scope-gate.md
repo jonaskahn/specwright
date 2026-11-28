@@ -1,0 +1,82 @@
+# Scope gate
+
+`forge.py scope` is the first read-only action. It detects saved state, recommends a scope, and
+returns one of four gates. It never writes a story, task, plan or prompt.
+
+## Run
+
+```sh
+scripts/forge.py scope                      # every eligible feature in the scope
+scripts/forge.py scope --feat FEAT-001       # one feature (STORY-001 also accepted)
+scripts/forge.py scope --task TASK-001-1     # the feature owning one task
+scripts/forge.py scope --epic EPIC-001      # every feature of one epic
+scripts/forge.py scope --all                 # every active feature in the scope
+```
+
+Add `--cwd <project>` and, in a program, `--scope <SCOPE>`.
+
+## Gate table
+
+| Gate | When | Do |
+| --- | --- | --- |
+| `stop` | Nothing eligible: no current approval, stale tasks, a blocking question, or no tasks file | Show each `why_not` with options. Ask for the missing input or route to sw-craft. Write nothing. |
+| `confirm` | Any selected feature has an `in-progress`/`done` task or an existing plan | Always ask the in-flight question below before a write, even when the scope was named. |
+| `menu` | More than one eligible feature and no in-flight work | Show the scope menu below; recommend the next wave. |
+| `proceed` | One eligible feature, named, no in-flight work and no plan | Read back `FEAT-NNN (story) — title`, then plan. |
+
+An epic selection with only one eligible feature is `proceed`. A task selection is always
+`proceed` or `confirm`, never a whole-scope menu.
+
+## Scope menu
+
+Offer at most four choices in one question:
+
+1. **Next wave (recommended)** — `FEAT-001, FEAT-003 (7 tasks)`. Later: FEAT-002 waits on FEAT-001.
+2. **One feature** — list eligible `FEAT-NNN (story) — title` choices.
+3. **One task** — list `TASK-NNN-n — title`, with any unplanned prerequisites.
+4. **Whole epic EPIC-NNN** — every feature and task, planned in dependency waves. Also offer
+   **everything plannable** when there is more than one epic.
+
+The recommendation is advice, never a preselected answer. `FEAT-NNN (story)` is the one feature
+concept; artifacts keep the canonical `FEAT` ID. `STORY-NNN` is accepted on every command.
+
+## In-flight confirm
+
+Always ask before writing, even after a named request:
+
+> FEAT-001 is already in flight: TASK-001-1 in-progress; TASK-001-2 planned; plan exists.
+>
+> A) Plan only the not-started tasks; keep planned and in-progress work as is (recommended).
+> B) Also re-plan the planned-only tasks; in-progress and done stay frozen.
+> C) Leave it; do not plan.
+
+`in-progress`, `done` and `blocked` tasks are frozen. A `planned` task is rewritten only in B.
+Never re-number, re-scope or re-layer a BA task.
+
+## Waves
+
+Wave 1 is every eligible feature with no unmet outside dependency. Wave *n* depends only on
+features in earlier waves. Unfinished foundation work defers coding features; docs-only features
+(`code: false`) are exempt. Dependencies shape the recommendation; they never forbid planning.
+
+Tasks within one feature, or within one selected wave, are planned together in dependency order.
+A dependent task copies its prerequisite's `Interfaces:` line. A dependency outside the selection
+stays explicit:
+
+- offer to add the prerequisite to the scope;
+- or plan with `UNKNOWN` and save an open Dev question.
+
+After each wave, run `finish.py` once. The next wave starts after the lead has verified the
+earlier wave's plan and `Interfaces`. No automatic code execution is part of planning.
+
+## Context to read
+
+Before writing a section:
+
+1. `graph.py context FEAT-NNN`; read only the listed story, rules, records, diagrams and assets.
+2. Open every local visual. Carry external links as links; never fetch them.
+3. Read each `Touches` path in a registered code root, read-only. Record `path:line` anchors,
+   the pattern to follow and the symbols to reuse in `Existing code:`. No code root means
+   `Existing code: None — no registered code root` and the task's `Touches` stays `UNKNOWN`.
+4. Read prerequisite plan sections for shared interfaces. Never re-invent a signature.
+5. Feed answered Q records and DEC records for the feature into `Constraints`.

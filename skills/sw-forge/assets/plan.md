@@ -3,6 +3,7 @@ feat: FEAT-NNN
 type: plan
 status: draft
 tasks: [TASK-NNN-1]
+plan_format: 2
 plan_hash: <draft hash of the story the plan was written from>
 assets: []
 ---

@@ -6,13 +6,11 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
 
 ## Procedure
 
-0. No feature named (a bare `/sw-forge`, or "plan what is left"): take the whole plan backlog,
-   not one item. Rebuild the graph if it is stale, then read
-   `_shared/scripts/graph.py board --station plan --format json --cwd <project>`; the backlog is
-   every row whose condition is not `complete`. Put the items already started first (a plan file
-   with task sections exists), then the rest in `start.py` ranking order. Show one table
-   (feature, condition, why) and run "Several features" for all of them, one worker per feature.
-   A feature that is not accepted is listed as skipped with its reason, never planned.
+0. Run `scripts/forge.py scope` first (read-only). Follow `references/scope-gate.md` for the
+   gate, the scope menu, the in-flight confirm and the wave recommendation. Do not write until
+   the gate is `proceed` and the user has chosen the scope (a named clean scope needs no extra
+   confirm). A generic continue never enters forge by itself: sw-start shows the cross-skill
+   menu and the user picks.
 1. Resolve scope before any write. Refuse a feature that is not accepted (status
    ready-to-publish, published or ready-for-dev); point to sw-craft. The approval must also be
    current (`_shared/references/governance.md`), and the tasks must not be stale: run
@@ -42,13 +40,15 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
 
 ## Several features
 
-Two or more accepted features of one scope that lack a current plan are planned in
-parallel, one sub-agent per FEAT, as the default. A worker writes only its own
-`plans/FEAT-NNN/FEAT-NNN.plan.md` and its task `Status:` lines, runs steps 2 to 5 and
+Two or more accepted features of one scope selected together are planned **wave by wave**.
+Wave 1 is every feature with no unmet outside dependency; later waves wait for the earlier wave's
+plan and interfaces. Inside a wave, use one worker per FEAT (default). A worker writes only its
+own `plans/FEAT-NNN/FEAT-NNN.plan.md` and its task `Status:` lines, runs steps 2 to 5 and
 `tasks.py` for that feature, and returns the result. The lead guards the writes with
 `_shared/scripts/parallel_guard.py` (allow `FEAT-NNN=plans/FEAT-NNN/FEAT-NNN.*,tasks/FEAT-NNN/FEAT-NNN.*`), then runs step 7
 once. Rules: _shared/references/parallel-writers.md. A worker for a feature that fails step 1
-writes nothing and reports why.
+writes nothing and reports why. A dependent feature's worker receives the prerequisite wave's
+`Interfaces:` lines; tasks of one feature stay with one worker.
 
 ## After the batch
 

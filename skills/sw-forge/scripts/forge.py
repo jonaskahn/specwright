@@ -33,7 +33,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, fsio, ids, markdown, paths, workspace  # noqa: E402
+from kitlib import forge_scope, frontmatter, fsio, ids, markdown, paths, task_validation, workspace  # noqa: E402
 
 STATES = ("not-started", "planned", "in-progress", "done", "blocked")
 FIELDS = ("Status", "Evidence", "Blocked because")
@@ -139,6 +139,8 @@ def mark_planned(root: Path, args) -> dict:
     item = args.task or args.feat
     if not item:
         raise ValueError("plan needs a TASK id or --feat FEAT-NNN")
+    if args.task and args.tasks:
+        raise ValueError("use either one TASK id or --tasks, not both")
     scope = workspace.resolve(root, args.scope, item, Path(args.cwd).resolve(), True)
     base = workspace.scope_dir(root, scope)
     if args.task:
@@ -154,15 +156,53 @@ def mark_planned(root: Path, args) -> dict:
         raise ValueError(f"no tasks file for {feat}")
     text = path.read_text(encoding="utf-8")
     blocks = markdown.task_blocks(frontmatter.parse(text).body)
+    if args.tasks:
+        targets = [t.split(":")[-1] for t in args.tasks]
     targets = targets or sorted(
         tid for tid, block in blocks.items() if markdown.task_progress(block) == "not-started"
     )
+    fmt = task_validation.plan_format_of(base, feat)
+    detail = ""
+    if fmt == task_validation.PLAN_PARTIAL:
+        plan_path = paths.plan_file(base, feat)
+        if not plan_path.is_file():
+            raise ValueError(f"{feat}: write the detailed plan section first")
+        detail = plan_path.read_text(encoding="utf-8")
     for tid in targets:
         if tid not in blocks:
             raise ValueError(f"{feat} has no active task {tid}")
+        state = markdown.task_progress(blocks[tid])
+        if state in ("in-progress", "done", "blocked"):
+            raise ValueError(f"{tid} is {state}; forge never rewrites frozen task status")
+        if fmt == task_validation.PLAN_PARTIAL:
+            sections = task_validation.task_sections(detail)
+            if tid not in sections:
+                raise ValueError(
+                    f"{feat}: no plan section for {tid}; write the detailed plan section first"
+                )
+            problems = [
+                f for f in task_validation.plan_findings(base, feat) if f.startswith(f"{tid}:")
+            ]
+            if problems:
+                raise ValueError(f"{tid}: incomplete plan section: {'; '.join(problems[:3])}")
         text = _rewrite_block(text, tid, {"Status": "planned"})
     fsio.atomic_write(path, text)
     return {"feature": feat, "planned": targets, **sync_story(base, feat)}
+
+
+def scope_detect(root: Path, args) -> dict:
+    """Report the current state of one scope without writing anything."""
+    cwd = Path(args.cwd).resolve()
+    root = workspace.find_root(cwd)
+    if root is None:
+        raise ValueError("no workspace")
+    feat = ids.story_alias(args.feat).split(":")[-1] if args.feat else None
+    epic = ids.story_alias(args.epic).split(":")[-1] if args.epic else None
+    task = ids.story_alias(args.task).split(":")[-1] if args.task else None
+    scope = workspace.resolve(root, args.scope, feat or epic or task, cwd, False)
+    return forge_scope.detect_scope(
+        root, scope, feat=feat, epic=epic, task_id=task, all_items=args.all
+    )
 
 
 def main(argv=None):
@@ -178,8 +218,16 @@ def main(argv=None):
     every = sub.add_parser("plan", help="mark one task or all tasks planned")
     every.add_argument("task", nargs="?", help="one TASK id; omit for every active task")
     every.add_argument("--feat", help="with no task: the feature whose tasks are marked")
+    every.add_argument("--tasks", nargs="+", help="several TASK ids to mark planned together")
     every.add_argument("--cwd", default=".")
     every.add_argument("--scope")
+    scop = sub.add_parser("scope", help="detect state and recommend what to plan")
+    scop.add_argument("--feat", help="one feature: FEAT-NNN or STORY-NNN")
+    scop.add_argument("--epic", help="an epic: EPIC-NNN")
+    scop.add_argument("--task", help="one task: TASK-NNN-n, plans its feature")
+    scop.add_argument("--all", action="store_true", help="every feature of the scope")
+    scop.add_argument("--cwd", default=".")
+    scop.add_argument("--scope")
     show = sub.add_parser("show", help="print every task's state and the story condition")
     show.add_argument("--feat", required=True)
     show.add_argument("--cwd", default=".")
@@ -198,6 +246,9 @@ def main(argv=None):
                     sync_story(workspace.scope_dir(root, scope), feat), indent=2, sort_keys=True
                 )
             )
+            return 0
+        if args.command == "scope":
+            print(json.dumps(scope_detect(root, args), indent=2, sort_keys=True))
             return 0
         if args.command == "plan":
             data = mark_planned(root, args)

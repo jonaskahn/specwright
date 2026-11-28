@@ -1,6 +1,6 @@
 ---
 name: sw-forge
-description: Writes detailed implementation plans and task prompts from accepted stories and tasks. Use when planning FEAT-001, preparing implementation, generating task order or prompts, or recording task progress and evidence. With no feature named, plans all accepted features without a current plan. Do NOT use for stories or task definitions (use sw-craft), publishing (use sw-ship), or writing code.
+description: Detects the current state of accepted work, then asks before planning: one task, one feature (story), or every feature and task of an epic. Writes detailed implementation plans and one prompt per task from accepted stories and tasks. Use when planning FEAT-001, generating task order or prompts, or recording task progress and evidence. With no feature named, shows a scope menu instead of planning everything. Do NOT use for stories or task definitions (use sw-craft), publishing (use sw-ship), or writing code.
 ---
 
 # sw-forge
@@ -19,17 +19,19 @@ through `scripts/forge.py status`.
 
 ## Steps
 
-1. No feature named → every row of `graph.py board --station plan --format json` not complete.
-   Refuse a feature that is not accepted with a current approval, or whose tasks are stale
-   against the story (`scripts/tasks.py --feat FEAT-NNN`).
-2. `_shared/scripts/stack.py show`. Missing or unlocked → say so once; the plan still gets
-   written and names each command it would need.
-3. `graph.py context FEAT-NNN`; read only the listed files, the diagram and every local
+1. `scripts/forge.py scope` — detect the current state without writing anything: whether each
+   accepted feature has tasks, a plan, in-flight work or blockers, plus the wave suggestion.
+2. `scripts/tasks.py --feat FEAT-NNN` — refuse a feature that is not accepted with a current
+   approval, or whose tasks are stale against the story.
+3. `scripts/forge.py scope` gate: named scope and clean state proceeds; any in-flight work or an
+   existing plan stops for a confirm first; no scope named shows the scope menu (next wave
+   recommended, one feature, one task, whole epic).
+4. `graph.py context FEAT-NNN`; read only the listed files, the diagram and every local
     visual. Read code roots read-only to check a claim; never write there.
    Existing root docs or plans not linked yet → use sw-craft's repository-context procedure,
    not an automatic import or replacement plan. Ask with evidence and options for missing
    decisions in any state; leave unanswered choices open and plan only independent work.
-4. Plan from `assets/plan.md`: approach, constraints, ordering, risks, then **one detailed
+5. Plan from `assets/plan.md`: approach, constraints, ordering, risks, then **one detailed
    section per task** (`### TASK-NNN-k`) answering only for that task:
    exact files to create or change and where (`<code-root>/<path>`, or `new:<path>` only when
    that parent directory already exists under a registered code root; otherwise `UNKNOWN`),
@@ -39,13 +41,13 @@ through `scripts/forge.py status`.
    other in `Depends on`; `None` is not the default), and the condition under which a coder
    must stop and ask. A claim about code needs a path from `Touches`, else `UNKNOWN`.
    `scripts/tasks.py --mark-ready` refuses until this plan exists.
-5. Tasks as the BA wrote them are the contract: do not re-number, re-scope or re-layer. Set
-   each task's `Status: planned` as its plan section is written, and keep one section per
-   active task (`scripts/tasks.py --feat FEAT-NNN` reports the plan, too).
-6. `_shared/scripts/finish.py` writes the prompts (`scripts/task_prompts.py`) for ready
+6. Tasks as the BA wrote them are the contract: do not re-number, re-scope or re-layer. Set
+   each task's `Status: planned` as its plan section is written (`scripts/forge.py plan`), and
+   keep one section per active task (`scripts/tasks.py --feat FEAT-NNN` reports the plan, too).
+7. `_shared/scripts/finish.py` writes the prompts (`scripts/task_prompts.py`) for ready
    tasks; its output carries the stack check. Run `_shared/scripts/stack.py check --feat
    FEAT-NNN` directly only when you need the findings on their own.
-7. The story's condition follows its tasks: `forge.py status` recomputes `in-development`
+8. The story's condition follows its tasks: `forge.py status` recomputes `in-development`
    while any task is `in-progress`, and `done` when every task is `done` **and** every
    acceptance criterion has evidence.
 
@@ -62,7 +64,8 @@ once with `scripts/forge.py plan --feat FEAT-NNN`.
 ## Stop when
 
 Feature not accepted; tasks stale; an AC with no plan section; plan/story conflict; tasks break
-the locked stack; a change request must be applied first.
+the locked stack; a change request must be applied first; in-flight work or an existing plan
+until the user confirms what to plan.
 
 ## Finish
 
@@ -79,5 +82,6 @@ On `done`: Report the targeted code roots, plan and prompts. State that implemen
 | Detailed plan sections, wording | references/plan-detail.md |
 | Stack lock, changes, check | references/stack.md |
 | Agent prompt layout | references/task-prompts.md |
+| Scope detection, gate and waves | references/scope-gate.md |
 | Several features | _shared/references/parallel-writers.md |
 | A step above is unclear or a script errors | references/procedure.md |

@@ -148,15 +148,28 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     status = str(tp.fm.get("status", "draft"))
     if status != "ready" and not draft:
         return [], [f"{feat}: tasks status is {status}; pass tasks.py --mark-ready first"]
-    # A current plan is what makes a prompt implementable: without it a prompt says UNKNOWN.
+    # A current plan is what makes a prompt implementable. Format 2 supports partial
+    # plans: only planned-or-beyond tasks get a prompt; the others are listed in _order.md
+    # as "Not planned yet" and stay not-started until a later wave. Legacy plans need
+    # every active task covered.
+    fmt = task_validation.plan_format_of(base, feat)
+    plan_exists = (paths.plan_file(base, feat)).is_file()
     plan_problems = [
         f
         for f in task_validation.plan_findings(base, feat)
         if f.startswith("TASK-") and "section" in f
     ]
-    if plan_problems and not draft:
+    if fmt == task_validation.PLAN_PARTIAL:
+        # A section for a not-started task is stale but does not block prompts for the
+        # planned tasks; a missing section for a planned task does block them.
+        plan_problems = [
+            f
+            for f in plan_problems
+            if "but task is not-started" not in f and "names no active task" not in f
+        ]
+    if plan_exists and plan_problems and not draft:
         return [], [
-            f"{feat}: the plan covers no section for some tasks; run sw-forge first",
+            f"{feat}: some planned tasks have no current plan section; run sw-forge first",
             *plan_problems[:4],
         ]
     full_hash = hashing.draft_hash(story)
@@ -176,6 +189,8 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     written = []
     for tid in order:
         b = blocks[tid]
+        if fmt == task_validation.PLAN_PARTIAL and markdown.task_progress(b) == "not-started":
+            continue
         layer = markdown.task_layer(b.title)
         refs = [r.id for r in ids.find_refs(b.field_line("Traces to"))]
         lines = [
@@ -266,6 +281,11 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             old.unlink()
     index = [f"# {feat} — task order", "", f"spec_hash {spec_hash}", ""]
     index += [f"{n}. {tid} — {blocks[tid].title}" for n, tid in enumerate(order, 1)]
+    if fmt == task_validation.PLAN_PARTIAL:
+        pending = [tid for tid in order if markdown.task_progress(blocks[tid]) == "not-started"]
+        if pending:
+            index += ["", "## Not planned yet", ""]
+            index += [f"- {tid} — {blocks[tid].title}" for tid in pending]
     fsio.atomic_write(folder / "_order.md", "\n".join(index) + "\n")
     return written, []
 

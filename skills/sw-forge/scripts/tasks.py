@@ -31,6 +31,7 @@ def main(argv=None):
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--scope")
     parser.add_argument("--feat", required=True)
+    parser.add_argument("--only", nargs="+", help="limit the detailed-plan check to these tasks")
     parser.add_argument("--mark-ready", action="store_true")
     args = parser.parse_args(argv)
     try:
@@ -52,6 +53,9 @@ def main(argv=None):
             plan = task_validation.plan_findings(base, feat)
         else:
             plan = []
+        if args.only and plan_path.is_file():
+            selected = {t.split(":")[-1] for t in args.only}
+            plan = [f for f in plan if not f.startswith("TASK-") or f.split(":", 1)[0] in selected]
         for line in findings:
             print(line)
         if findings or (args.mark_ready and plan):
@@ -63,7 +67,8 @@ def main(argv=None):
             fsio.atomic_write(path, frontmatter.render(parsed.fm, parsed.body))
             print(f"{feat}: tasks marked ready (coverage only; not human approval)")
         else:
-            # sw-forge owns the detailed plan: an existing plan must cover every active task.
+            # sw-forge owns the detailed plan: an existing format-2 plan covers every
+            # planned-or-beyond task; legacy plans cover every active task.
             for line in plan:
                 print(line)
             if plan:
