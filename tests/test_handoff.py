@@ -106,6 +106,7 @@ class AutoFlow(unittest.TestCase):
     def test_failing_plan_after_run_stops(self):
         a = handoff.decide([row(F1, "plan", "blocked", blockers=["AC uncovered"])], done="sw-forge")
         self.assertEqual(a["mode"], "stop")
+        self.assertEqual([(w["item"], w["kind"]) for w in a["waiting"]], [(F1, "blocked")])
 
     def test_unknown_state_waits_without_blocking_siblings(self):
         rows = [row(F1, "spec", "unknown", blockers=["forked"]), row(F2, "spec", "not-started")]
