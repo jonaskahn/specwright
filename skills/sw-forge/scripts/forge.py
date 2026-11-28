@@ -33,7 +33,17 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import forge_scope, frontmatter, fsio, ids, markdown, paths, task_validation, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    blockers,
+    forge_scope,
+    frontmatter,
+    fsio,
+    ids,
+    markdown,
+    paths,
+    task_validation,
+    workspace,
+)
 
 STATES = ("not-started", "planned", "in-progress", "done", "blocked")
 FIELDS = ("Status", "Evidence", "Blocked because")
@@ -101,6 +111,8 @@ def sync_story(base: Path, feat: str) -> dict:
     states = {tid: markdown.task_progress(b) for tid, b in blocks.items()}
     open_tasks = [tid for tid, state in states.items() if state != "done"]
     missing = _criterion_evidence(parsed.body, blocks)
+    scope = str(workspace.load(base / "project.yaml")["scope"])
+    asking = [q for q, _ in blockers.open_questions(base, scope, feat)]
     if "in-progress" in states.values():
         condition = "in-development"
     elif (
@@ -131,6 +143,7 @@ def sync_story(base: Path, feat: str) -> dict:
         "tasks": states,
         "open_tasks": sorted(open_tasks),
         "criteria_missing_evidence": missing,
+        "open_questions": asking,
     }
 
 
@@ -171,6 +184,13 @@ def mark_planned(root: Path, args) -> dict:
     for tid in targets:
         if tid not in blocks:
             raise ValueError(f"{feat} has no active task {tid}")
+        held = blockers.blocking_task_questions(base, scope, feat, tid)
+        if held:
+            names = ", ".join(q for q, _ in held)
+            raise ValueError(
+                f"{tid}: open blocking question(s) {names}; answer them first with "
+                "record.py q answer, which writes the decision back into the story and plan"
+            )
         state = markdown.task_progress(blocks[tid])
         if state in ("in-progress", "done", "blocked"):
             raise ValueError(f"{tid} is {state}; forge never rewrites frozen task status")

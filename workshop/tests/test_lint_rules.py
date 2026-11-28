@@ -694,6 +694,34 @@ class RuleTests(unittest.TestCase):
             "L-062", {f.rule for f in lint.lint_document(feature, self.context([feature, done]))}
         )
 
+    def test_l083(self):
+        def question(ident, **fields):
+            head = {
+                "id": ident,
+                "type": "q",
+                "status": "open",
+                "affects": "[FEAT-001]",
+                **fields,
+            }
+            front = "\n".join(f"{k}: {v}" for k, v in head.items())
+            return doc(
+                f"---\n{front}\nscope: REF\ntitle: Which window\naliases: []\n---\n## Question\n",
+                f"records/{ident}.md",
+            )
+
+        feature = doc()
+
+        def rules(*records):
+            ctx = self.context([feature, *records])
+            return {f.rule for f in lint.lint_document(feature, ctx)}
+
+        self.assertIn("L-083", rules(question("Q-001")))
+        self.assertIn("L-083", rules(question("Q-001", blocking="false")))
+        self.assertNotIn("L-083", rules(question("Q-001", stage="dev")))
+        self.assertNotIn("L-083", rules(question("Q-001", status="answered")))
+        self.assertNotIn("L-083", rules(question("Q-001", affects="[FEAT-002]")))
+        self.assertIn("L-083", lint.REVIEW)
+
     def test_l071(self):
         document = doc(update(legacy_ids=["F04.06"]))
         self.assertIn("L-071", {f.rule for f in self.findings(document)})

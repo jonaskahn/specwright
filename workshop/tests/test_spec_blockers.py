@@ -50,17 +50,40 @@ class BlockerTests(WorkflowTestCase):
         found = blockers.blocking_questions(self.base, "REF", "FEAT-001")
         self.assertEqual([q for q, _ in found], ["Q-001", "Q-005"])
 
-    def test_submitting_for_review_is_refused_until_blocking_questions_are_answered(self):
+    def test_submitting_for_review_is_refused_until_business_questions_are_answered(self):
         self.question()
-        with self.assertRaisesRegex(ValueError, "blocking questions are unanswered: Q-001"):
+        with self.assertRaisesRegex(ValueError, "open questions are unanswered: Q-001"):
             lifecycle.transition(self.base, "REF:FEAT-001", "submit-review")
         self.question(status="answered")
         preview = lifecycle.transition(self.base, "REF:FEAT-001", "submit-review")
         self.assertIn("confirm", preview)
 
-    def test_a_non_blocking_question_does_not_stop_review(self):
+    def test_a_non_blocking_business_question_still_stops_review(self):
         self.question(blocking=False)
+        with self.assertRaisesRegex(ValueError, "open questions are unanswered: Q-001"):
+            lifecycle.transition(self.base, "REF:FEAT-001", "submit-review")
+
+    def test_a_dev_stage_question_may_wait_for_forge_even_when_it_blocks(self):
+        self.question(stage="dev")
         self.assertIn("confirm", lifecycle.transition(self.base, "REF:FEAT-001", "submit-review"))
+        self.assertEqual(
+            [q for q, _ in blockers.blocking_questions(self.base, "REF", "FEAT-001")], ["Q-001"]
+        )
+
+    def test_open_questions_split_by_stage_and_ignore_answered_ones(self):
+        self.question("Q-001")
+        self.question("Q-002", stage="dev")
+        self.question("Q-003", blocking=False)
+        self.question("Q-004", status="answered")
+
+        def found(stage):
+            return [q for q, _ in blockers.open_questions(self.base, "REF", "FEAT-001", stage)]
+
+        self.assertEqual(found("spec"), ["Q-001", "Q-003"])
+        self.assertEqual(found("dev"), ["Q-002"])
+        self.assertEqual(found(None), ["Q-001", "Q-002", "Q-003"])
+        with self.assertRaises(ValueError):
+            blockers.open_questions(self.base, "REF", "FEAT-001", "later")
 
     # ---- reserved features
 

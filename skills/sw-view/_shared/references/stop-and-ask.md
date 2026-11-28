@@ -32,6 +32,37 @@ record.py q new --title <text> --owner <role> --affects <FEAT-NNN> \
 folder or add `--cwd <project>`; add `--scope <SCOPE>` in a program. Never invent approval or choose a project
 scope for an external write just to keep moving.
 
+## Which stage a question belongs to, and when it must close
+
+- `--stage spec` (the default) is a business question. Every one, blocking or not, is answered
+  before review: `submit-review` refuses while one is open and lint rule L-083 reports it.
+- `--stage dev` is a question only a developer can settle (a queue name, a file, a library). It
+  needs `--why` and may wait for sw-forge, where it is listed under the plan's "Open Dev
+  questions". `forge.py plan` refuses a task while a blocking question names it or its feature,
+  so it is answered while planning. Move a question between stages with
+  `record.py q stage Q-001 --to dev --reason "<why>"`.
+- A question raised after review is a Dev question unless it changes the story's meaning; if it
+  does, return the feature to spec (`return-spec`) instead.
+
+## Writing the answer back
+
+`record.py q answer` refuses to answer until it knows what the answer does to each feature the
+question names. Give one of these per feature:
+
+```sh
+record.py q answer Q-001 --answer "<choice>" <decider and evidence flags> \
+  --amend "FEAT-001||current wording||proposed wording"   # the story's wording changes
+record.py q answer Q-001 --answer "<choice>" <decider and evidence flags> \
+  --no-change FEAT-001                                    # nothing in the story changes
+```
+
+The decision records the outcome per feature (`reflected: {FEAT-001: AMD-003}` or `none`). In the
+same step the question leaves the `Open questions` section of a draft story, and an epic that the
+question names records `Q-001 → DEC-004` in its own `Open questions`; a plan records it under
+"Open Dev questions". A story that is already approved, published or in review keeps its text:
+the wording change is an amendment (a change request once published) and needs fresh approval.
+A dev-stage answer never edits the story. Withdrawing a question removes it from the same places.
+
 Offer "show evidence", "correct this", "change scope" and "leave unresolved" throughout the
 workflow. Reuse an explicit answer only while its scope and evidence remain current; changed
 sources or contradictory instructions require another confirmation. Recommendations may be

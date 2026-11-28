@@ -20,6 +20,7 @@ if str(_here) not in sys.path:
 from urllib.parse import urlsplit
 
 from kitlib import (  # noqa: E402
+    blockers,
     borders,
     cite,
     frontmatter,
@@ -58,6 +59,7 @@ REVIEW = {f"L-{n:03}" for n in range(5, 16)} | {
     "L-080",
     "L-081",
     "L-082",
+    "L-083",
 }
 WARN_ONLY = {
     "L-009",
@@ -74,7 +76,7 @@ WARN_ONLY = {
 PUBLISH = {"L-018", "L-037", "L-045", "L-046"}
 SYNC = set()
 RULE_IDS = {
-    f"L-{n:03}" for n in (*range(1, 19), 24, *range(37, 71), 71, 72, 74, 75, 77, 78, 80, 81, 82)
+    f"L-{n:03}" for n in (*range(1, 19), 24, *range(37, 71), 71, 72, 74, 75, 77, 78, 80, 81, 82, 83)
 }
 RULE_HELP = {
     "L-001": "Front matter needs a mapping with non-empty id, type, status (scope in a program).",
@@ -139,6 +141,7 @@ RULE_HELP = {
     "L-080": "Bundle stories that share an actor and a screen. More than 7 criteria warns.",
     "L-081": "An epic needs exit criteria, in/out scope, and a Features table that matches.",
     "L-082": "A story ready for development has a plan, real Touches paths, and task dependencies.",
+    "L-083": "A business question that names this feature is still open; answer it before review.",
 }
 # Artifacts a reader looks up by name; each needs a title and an alias list (possibly empty).
 NAMED_TYPES = {
@@ -614,6 +617,20 @@ def lint_document(doc, ctx):
         )
         if pending:
             emit("L-062", f"pending amendment(s) {', '.join(pending)}: apply or reject first")
+        asking = sorted(
+            d.spec_id
+            for d in ctx.docs
+            if d.fm.get("type") == "q"
+            and d.fm.get("status") in schema.OPEN_Q
+            and blockers.stage_of(d.fm) == "spec"
+            and doc.spec_id in {r.id for r in ids.find_refs(str(d.fm.get("affects", "")))}
+        )
+        if asking:
+            emit(
+                "L-083",
+                f"open question(s) {', '.join(asking)}: answer them, or record one only a "
+                "developer can settle with --stage dev",
+            )
     if not doc.snapshot and fm["type"] not in {"snapshot", "src"}:
         require_hash = bool(doc.story and not doc.card and sequence(fm.get("legacy_ids")))
         for problem in cite.problems(ctx.sources, doc.raw, require_hash=require_hash):

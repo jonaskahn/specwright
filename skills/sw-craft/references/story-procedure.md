@@ -86,7 +86,11 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    most three `[NEEDS CLARIFICATION: Q-NNN]` markers in a document, each linked to a real Q. If more uncertainty remains, narrow scope or pause;
     never bury questions in invented "None" values. Unanswered questions stay open; no default
     is written as a rule. Hold dependent work and continue independent items. List unresolved
-    Q references in Open questions, including non-blocking questions.
+    Q references in Open questions, including non-blocking questions. Every business question
+    (blocking or not) is answered before review; only a question a developer must settle is
+    recorded with `--stage dev` and left for sw-forge. Answer with `record.py q answer`, which
+    needs `--amend` or `--no-change` per affected feature and writes the decision back into the
+    draft story and its epic (`_shared/references/stop-and-ask.md`).
 9. Dev and QA readiness is written to `features/FEAT-NNN/review/dor.md` when the story is
    accepted. It is not a section of the story. Recompute front matter `draft_hash` after
    every body edit with `scripts/spec_hash.py --scope-root --stamp FEAT-NNN` (`--check`
@@ -104,7 +108,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
     warnings and do not block submission. Stay draft while blocking Qs or error findings
     remain. Do not set in-review by editing the status: the hand-off applies `submit-review`
     through `../sw-start/scripts/transition.py` (the agent passes the token itself under
-    `flow: auto`), which refuses while a blocking Q is unanswered. Never set
+    `flow: auto`), which refuses while a business (`stage: spec`) Q is unanswered, blocking or not. Never set
     ready-to-publish (shown as accepted) or ready-for-dev without sw-craft.
 12. Gherkin export, when requested: scripts/export_feature.py <story>.
 13. Tasks: write `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (format in `references/task-format.md`). Every new

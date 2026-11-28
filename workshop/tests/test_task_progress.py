@@ -1,7 +1,16 @@
 """Per-task progress drives the story condition: accepted, in development, then done."""
 
+import argparse
+import importlib.util
+from pathlib import Path
+
 from kitlib import frontmatter, hashing, lifecycle, markdown, schema, task_validation
 from tests.test_workflow import WorkflowTestCase
+
+FORGE = Path(__file__).resolve().parents[2] / "skills/sw-forge/scripts/forge.py"
+spec = importlib.util.spec_from_file_location("forge_for_questions", FORGE)
+forge = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(forge)
 
 TASKS = (
     "### TASK-001-1 — [backend] Record a refund\n"
@@ -103,3 +112,34 @@ class TaskProgressTests(WorkflowTestCase):
         )
         self.assertEqual(task_validation.check(self.base, "FEAT-001")[1], [])
         self.assertTrue(path.is_file())
+
+    def test_planning_a_task_waits_for_a_blocking_question_that_names_it(self):
+        self.tasks()
+        question = self.base / "records/Q-001.md"
+        question.write_text(
+            frontmatter.render(
+                {
+                    "id": "Q-001",
+                    "type": "q",
+                    "scope": "REF",
+                    "title": "Which queue",
+                    "aliases": [],
+                    "status": "open",
+                    "stage": "dev",
+                    "affects": ["TASK-001-2"],
+                },
+                "# Q\n",
+            )
+        )
+
+        def plan(task):
+            args = argparse.Namespace(
+                task=task, tasks=None, feat=None, scope=None, cwd=str(self.root)
+            )
+            return forge.mark_planned(self.root, args)
+
+        self.assertEqual(plan("TASK-001-1")["planned"], ["TASK-001-1"])
+        with self.assertRaisesRegex(ValueError, r"TASK-001-2: open blocking question\(s\) Q-001"):
+            plan("TASK-001-2")
+        question.write_text(question.read_text().replace("status: open", "status: answered"))
+        self.assertEqual(plan("TASK-001-2")["planned"], ["TASK-001-2"])

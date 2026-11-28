@@ -10,6 +10,7 @@ from kitlib import (
     frontmatter,
     graph,
     graph_query,
+    hashing,
     miniyaml,
     recordops,
     rtm,
@@ -136,7 +137,9 @@ class RecordTests(WorkflowTestCase):
         who = recordops.decision_fields(
             self.ctx, "PO", "Lan", "712020:aa11", "url", "https://example.test/minutes/1"
         )
-        plan = recordops.question_answer(self.ctx, "Q-001", "Use the 14 day window.", who)
+        plan = recordops.question_answer(
+            self.ctx, "Q-001", "Use the 14 day window.", who, no_change=["FEAT-001"]
+        )
         recordops.execute(self.ctx, plan, "q-answer", "REF:Q-001")
         q = frontmatter.split(next((self.base / "records").glob("Q-001--*.md")).read_text())[0]
         self.assertEqual((q["status"], q["decision"]), ("answered", "DEC-001"))
@@ -148,6 +151,113 @@ class RecordTests(WorkflowTestCase):
         self.assertEqual(dec["evidence_url"], "https://example.test/minutes/1")
         rows = graph_query.board(graph_query.Store(self.root, "REF"))
         self.assertEqual(next(r for r in rows if r["id"] == "REF:FEAT-001")["open_q"], [])
+
+    def answerer(self):
+        return recordops.decision_fields(self.ctx, "PO", "Lan", "", "url", "https://e.test/a")
+
+    def test_an_answer_must_say_what_it_changes_in_each_affected_feature(self):
+        self.make_question()
+        with self.assertRaisesRegex(recordops.RecordError, "never guess: FEAT-001 needs --amend"):
+            recordops.question_answer(self.ctx, "Q-001", "14 days.", self.answerer())
+        with self.assertRaisesRegex(recordops.RecordError, "does not name that feature"):
+            recordops.question_answer(
+                self.ctx, "Q-001", "14 days.", self.answerer(), no_change=["FEAT-001", "FEAT-002"]
+            )
+        with self.assertRaisesRegex(recordops.RecordError, "choose one"):
+            recordops.question_answer(
+                self.ctx,
+                "Q-001",
+                "14 days.",
+                self.answerer(),
+                ["FEAT-001||a||b"],
+                ["FEAT-001"],
+            )
+
+    def test_an_answer_is_written_back_into_the_draft_story_and_the_epic(self):
+        who = recordops.decision_fields(self.ctx, "PO", "Lan", "", "url", "https://e.test/s")
+        split = recordops.accept_split(self.ctx, ["Payout"], [], [], "Refund journeys", who)
+        recordops.execute(self.ctx, split, "accept-split", "x")
+        self.make_question(affects=["FEAT-001", "EPIC-001"])
+        self.make_question(title="Which currency", affects=["FEAT-001"])
+        listing = "## Open questions\n- Q-001 Which refund window applies\n- Q-002 Which currency\n"
+        text = self.draft.read_text().replace("status: in-review", "status: draft")
+        text = text.replace("## Open questions\nNone\n", listing)
+        self.draft.write_text(hashing.stamp(text))
+        plan = recordops.question_answer(
+            self.ctx, "Q-001", "Use 14 days.", self.answerer(), no_change=["FEAT-001"]
+        )
+        recordops.execute(self.ctx, plan, "q-answer", "REF:Q-001")
+        story = self.draft.read_text()
+        self.assertIn("- Q-002 Which currency", story)
+        self.assertNotIn("Q-001", story)
+        self.assertFalse(hashing.needs_stamp(story))
+        epic = next((self.base / "epics").glob("EPIC-001/*.md")).read_text()
+        self.assertRegex(epic, r"None — resolved:\n- Q-001 → DEC-\d+: Use 14 days\.")
+        last = recordops.question_answer(
+            self.ctx, "Q-002", "VND.", self.answerer(), no_change=["FEAT-001"]
+        )
+        recordops.execute(self.ctx, last, "q-answer", "REF:Q-002")
+        self.assertIn("None — resolved:\n- Q-002 → DEC-", self.draft.read_text())
+        self.assertFalse(hashing.needs_stamp(self.draft.read_text()))
+
+    def test_the_decision_records_what_it_changed_per_feature(self):
+        self.make_question()
+        plan = recordops.question_answer(
+            self.ctx, "Q-001", "Use 14 days.", self.answerer(), no_change=["FEAT-001"]
+        )
+        recordops.execute(self.ctx, plan, "q-answer", "REF:Q-001")
+        dec = frontmatter.split(next((self.base / "records").glob("DEC-001--*.md")).read_text())[0]
+        self.assertEqual(dec["reflected"], {"FEAT-001": "none"})
+
+    def test_an_approved_story_keeps_its_text_when_a_question_about_it_is_answered(self):
+        before = self.draft.read_text()
+        self.make_question()
+        plan = recordops.question_answer(
+            self.ctx, "Q-001", "Use 14 days.", self.answerer(), no_change=["FEAT-001"]
+        )
+        recordops.execute(self.ctx, plan, "q-answer", "REF:Q-001")
+        self.assertEqual(self.draft.read_text(), before)
+
+    def test_a_dev_question_is_answered_into_the_plan_and_never_the_story(self):
+        before = self.draft.read_text()
+        with self.assertRaisesRegex(recordops.RecordError, "needs --why"):
+            recordops.question_new(
+                self.ctx, "Which queue?", ["FEAT-001"], "Dev", stage="dev", status="open"
+            )
+        self.make_question(
+            title="Which queue", stage="dev", why="Only the codebase shows it.", status="open"
+        )
+        plan_file = self.base / "plans/FEAT-001/FEAT-001.plan.md"
+        plan_file.parent.mkdir(parents=True, exist_ok=True)
+        plan_file.write_text("## Approach\nx\n\n## Open Dev questions\n- Q-001 Which queue\n")
+        plan = recordops.question_answer(
+            self.ctx, "Q-001", "Use the refunds queue.", self.answerer(), no_change=["FEAT-001"]
+        )
+        recordops.execute(self.ctx, plan, "q-answer", "REF:Q-001")
+        self.assertIn(
+            "None — resolved:\n- Q-001 → DEC-001: Use the refunds queue.", plan_file.read_text()
+        )
+        self.assertEqual(self.draft.read_text(), before)
+
+    def test_withdrawing_a_question_takes_it_out_of_the_draft_story(self):
+        self.make_question()
+        text = self.draft.read_text().replace("status: in-review", "status: draft")
+        text = text.replace(
+            "## Open questions\nNone\n", "## Open questions\n- Q-001 Which window\n"
+        )
+        self.draft.write_text(hashing.stamp(text))
+        plan = recordops.question_withdraw(self.ctx, "Q-001", "Duplicate")
+        recordops.execute(self.ctx, plan, "q-withdraw", "REF:Q-001")
+        self.assertIn("None — resolved:\n- Q-001 → withdrawn: Duplicate", self.draft.read_text())
+
+    def test_a_question_can_move_between_stages_with_a_reason(self):
+        self.make_question()
+        plan = recordops.question_stage(self.ctx, "Q-001", "dev", "Only Dev can tell")
+        recordops.execute(self.ctx, plan, "q-stage", "REF:Q-001")
+        fm = frontmatter.split(next((self.base / "records").glob("Q-001--*.md")).read_text())[0]
+        self.assertEqual(fm["stage"], "dev")
+        with self.assertRaisesRegex(recordops.RecordError, "stage must be"):
+            recordops.question_stage(self.ctx, "Q-001", "later", "x")
 
     # ---- decisions
 

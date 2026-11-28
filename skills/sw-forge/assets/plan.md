@@ -30,7 +30,8 @@ assets: []
 
 ## Open Dev questions
 
-<Questions for the product owner or QA, linked to Q records, or None.>
+<Questions for the product owner or QA, linked to Q records (`--stage dev`), or None. An
+answered question is replaced by `None — resolved:` and a `- Q-001 → DEC-004: <answer>` line.>
 
 ## Tasks
 

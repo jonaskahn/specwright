@@ -44,7 +44,7 @@ BATCHABLE = {"spec": "sw-craft", "review": "sw-craft", "plan": "sw-forge"}
 
 
 def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
-    """Add the open blocking questions of each feature row (read from records, not the graph)."""
+    """Add the open business questions of each feature row (read from records, not the graph)."""
     base = workspace.scope_dir(root, scope)
     accepted = _accepted_epics(base)
     for row in rows:
@@ -52,7 +52,7 @@ def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
             row["split_accepted"] = row.get("id") in accepted
         if row.get("kind", "feat") == "feat" and ":FEAT-" in row.get("id", ""):
             feat = row["id"].split(":")[-1]
-            found = blockers.blocking_questions(base, scope, feat)
+            found = blockers.open_questions(base, scope, feat, stage="spec")
             row["questions"] = [f"{qid} {title}".strip() for qid, title in found]
             story = paths.story(base, feat)
             if story.is_file():
@@ -106,11 +106,11 @@ def _row_next(row: dict, done: str | None, signoff: str) -> dict:
             return {
                 "item": rid,
                 "wait": "input",
-                "why": "answer blocking question " + "; ".join(row["questions"][:3]),
+                "why": "answer open question " + "; ".join(row["questions"][:3]),
             }
         if done == STATION_SKILL["spec"]:
             # A finished draft goes to review on its own; submit-review is not approval and the
-            # transition refuses while a blocking question is open or the review lint fails.
+            # transition refuses while a business question is open or the review lint fails.
             return {"item": rid, "skill": STATION_SKILL["review"], "transition": "submit-review"}
         return {"item": rid, "skill": STATION_SKILL["spec"]}
     if station == "review":

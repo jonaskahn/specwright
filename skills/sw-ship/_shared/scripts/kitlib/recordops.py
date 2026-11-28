@@ -239,7 +239,12 @@ def question_new(
     status: str = "proposed",
     identity: str | None = None,
     plan: Plan | None = None,
+    stage: str = "spec",
 ) -> Plan:
+    if stage not in ("spec", "dev"):
+        raise RecordError("stage must be spec (a business question) or dev (settled in sw-forge)")
+    if stage == "dev" and not why.strip():
+        raise RecordError("a dev-stage question needs --why: say what only a developer can settle")
     if status == "assumed":
         raise RecordError("new assumed questions are not allowed; leave it open and ask the owner")
     if status not in ("proposed", "open"):
@@ -266,6 +271,7 @@ def question_new(
         "aliases": [],
         "status": status,
         "blocking": blocking,
+        "stage": stage,
         "affects": targets,
         "owner": owner,
         "due": due or "Unknown",
@@ -315,7 +321,116 @@ def question_withdraw(ctx: Ctx, identity: str, reason: str) -> Plan:
         fm, body.rstrip("\n") + f"\n\n## Withdrawn\n\n{reason}\n"
     )
     plan.summary.append(f"withdraw {identity}; the record and its ID stay")
+    _write_back(ctx, plan, fm, identity, f"withdrawn: {reason}")
     return plan
+
+
+def question_stage(ctx: Ctx, identity: str, stage: str, reason: str) -> Plan:
+    """Move an open question between the business stage (before review) and the dev stage."""
+    path, fm, body = _record(ctx, identity)
+    if fm.get("type") != "q" or fm.get("status") not in schema.OPEN_Q:
+        raise RecordError(f"{identity} is not an open question")
+    if stage not in ("spec", "dev"):
+        raise RecordError("stage must be spec (a business question) or dev (settled in sw-forge)")
+    reason = _line(reason, "reason", 300)
+    fm["stage"] = stage
+    plan = new_plan(ctx)
+    plan.rewrites[path] = frontmatter.render(
+        fm, body.rstrip("\n") + f"\n\n## Stage\n\nMoved to {stage}: {reason}\n"
+    )
+    plan.summary.append(f"move {identity} to the {stage} stage")
+    return plan
+
+
+# ---- writing an outcome back into the epic, story and plan that named the question ------------
+
+_RESOLVED_LINE = re.compile(r"^\s*-\s*Q-\d{3}\s*→\s")
+_NONE_LINE = re.compile(r"(?i)^\s*none\b")
+
+
+def _local(ctx: Ctx, affects: Any) -> tuple[list[str], list[str]]:
+    """Features and epics of this project that a question names; other projects write their own."""
+    feats: list[str] = []
+    epic_ids: list[str] = []
+    for raw in affects or []:
+        ref = ids.parse_ref(str(raw))
+        if ref is None or ref.scope not in (None, ctx.scope):
+            continue
+        if ids.matches_type("feature", ref.id):
+            feats.append(ref.id)
+        elif ids.matches_type("epic", ref.id):
+            epic_ids.append(ref.id)
+    return list(dict.fromkeys(feats)), list(dict.fromkeys(epic_ids))
+
+
+def close_listing(
+    text: str, heading: str, qid: str, outcome: str, cites: str = "", always: bool = False
+) -> str | None:
+    """Take a closed question out of a `## <heading>` section; None when nothing changes.
+
+    The question's line is dropped. When no open question is left the section reads
+    `None — resolved:` and keeps one `- Q-001 → <outcome>` line per closed question, which is a
+    reasoned None for the lint. `always` records the outcome even when the section never listed
+    the question, as long as no other open question is listed there (an epic, or a plan, that the
+    question named but did not quote).
+    """
+    match = re.search(rf"(?m)^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)", text, re.S)
+    if match is None:
+        return None
+    names = re.compile(rf"\b{re.escape(qid)}\b")
+    lines = [line.rstrip() for line in match.group(1).splitlines() if line.strip()]
+    done = [line for line in lines if _RESOLVED_LINE.match(line)]
+    if any(names.search(line) for line in done):
+        return None
+    listed = [line for line in lines if line not in done]
+    named = any(names.search(line) for line in listed)
+    live = [line for line in listed if not names.search(line) and not _NONE_LINE.match(line)]
+    if not named and (live or not always):
+        return None
+    if live:
+        body = "\n".join(live)
+    else:
+        one = " ".join(outcome.split())[:160]
+        entry = f"- {qid} → {one}" + (f" ({cites})" if cites else "")
+        body = "None — resolved:\n" + "\n".join([*done, entry])
+    tail = "\n\n" if match.end(1) < len(text) else "\n"
+    return text[: match.start(1)] + "\n" + body + tail + text[match.end(1) :]
+
+
+def _write_back(ctx: Ctx, plan: Plan, fm: dict[str, Any], qid: str, outcome: str) -> list[str]:
+    """Reflect a closed question in what it named: the draft story, its epic and its plan.
+
+    A story that is no longer a draft keeps its approved text; its change goes through an
+    amendment and a change request. A dev-stage question is never written into the story.
+    """
+    feats, epic_ids = _local(ctx, fm.get("affects"))
+    cites = " ".join(str(c) for c in fm.get("raised_from") or [])
+    dev = str(fm.get("stage", "spec")).lower() == "dev"
+    touched: list[str] = []
+
+    def rewrite(path: Path, heading: str, always: bool, restamp: bool = False) -> None:
+        if not path.is_file():
+            return
+        text = plan.rewrites.get(path) or path.read_text(encoding="utf-8")
+        new = close_listing(text, heading, qid, outcome, cites, always)
+        if new is None:
+            return
+        plan.rewrites[path] = hashing.stamp(new) if restamp else new
+        touched.append(path.relative_to(ctx.base).as_posix())
+
+    for feat in feats:
+        story = paths.story(ctx.base, feat)
+        if not dev and story.is_file():
+            status = (frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}).get("status")
+            if status == "draft":
+                rewrite(story, "Open questions", always=False, restamp=True)
+        rewrite(paths.plan_file(ctx.base, feat), "Open Dev questions", always=dev)
+    for epic in epic_ids:
+        for path in sorted(paths.epic_dir(ctx.base, epic).glob("*.md")):
+            rewrite(path, "Open questions", always=True)
+    if touched:
+        plan.summary.append(f"record {qid} in {', '.join(touched)}")
+    return touched
 
 
 def decision_fields(
@@ -390,15 +505,57 @@ def decision_new(
     return plan, identity
 
 
+def _dispositions(
+    ctx: Ctx, feats: list[str], amend: list[str], no_change: list[str]
+) -> tuple[list[tuple[str, str, str]], list[str]]:
+    """Each affected feature needs `--amend` or `--no-change`; nothing is guessed."""
+    amendments: list[tuple[str, str, str]] = []
+    named: set[str] = set()
+    for raw in amend:
+        parts = [p.strip() for p in raw.split("||")]
+        if len(parts) != 3:
+            raise RecordError("--amend is 'FEAT-001||current wording||proposed wording'")
+        ref = ids.parse_ref(ids.story_alias(parts[0]))
+        feat = ref.id if ref else parts[0]
+        amendments.append((feat, parts[1], parts[2]))
+        named.add(feat)
+    unchanged: list[str] = []
+    for raw in no_change:
+        ref = ids.parse_ref(ids.story_alias(raw.strip()))
+        feat = ref.id if ref else raw.strip()
+        if feat not in feats:
+            raise RecordError(f"--no-change {raw}: the question does not name that feature")
+        if feat in named:
+            raise RecordError(f"{feat} has both --amend and --no-change; choose one")
+        unchanged.append(feat)
+        named.add(feat)
+    missing = [feat for feat in feats if feat not in named]
+    if missing:
+        raise RecordError(
+            "say what the answer changes in each affected feature, never guess: "
+            f"{', '.join(missing)} needs --amend 'FEAT-001||current wording||proposed wording' "
+            "or --no-change FEAT-001"
+        )
+    return amendments, unchanged
+
+
 def question_answer(
-    ctx: Ctx, identity: str, answer: str, who: dict[str, Any], amend: list[str] | None = None
+    ctx: Ctx,
+    identity: str,
+    answer: str,
+    who: dict[str, Any],
+    amend: list[str] | None = None,
+    no_change: list[str] | None = None,
 ) -> Plan:
+    """Record the decision and write it back into the features, epics and plans it names."""
     path, fm, body = _record(ctx, identity)
     if fm.get("type") != "q" or fm.get("status") not in schema.ANSWERABLE_Q:
         raise RecordError(f"{identity} is not an open or assumed question")
     answer = answer.strip()
     if not answer:
         raise RecordError("an answer needs text")
+    feats, _ = _local(ctx, fm.get("affects"))
+    amendments, unchanged = _dispositions(ctx, feats, amend or [], no_change or [])
     plan, decision = decision_new(
         ctx,
         f"Answer to {identity}: {fm.get('title', identity)}",
@@ -411,11 +568,16 @@ def question_answer(
     fm.update({"status": "answered", "decision": decision, "answered_on": ctx.today})
     plan.rewrites[path] = frontmatter.render(fm, body.rstrip("\n") + f"\n\n## Answer\n\n{answer}\n")
     plan.summary.append(f"answer {identity} with {decision}")
-    for raw in amend or []:
-        parts = [p.strip() for p in raw.split("||")]
-        if len(parts) != 3:
-            raise RecordError("--amend is 'FEAT-001||current wording||proposed wording'")
-        amendment_new(ctx, parts[0], parts[1], parts[2], decision=decision, plan=plan)
+    reflected: dict[str, str] = {feat: "none" for feat in unchanged}
+    for feat, quote, proposed in amendments:
+        _, amd = amendment_new(ctx, feat, quote, proposed, decision=decision, plan=plan)
+        reflected[feat] = amd
+    _write_back(ctx, plan, fm, identity, f"{decision}: {answer}")
+    if reflected:
+        record = next(p for p in plan.creates if p.name.startswith(decision))
+        dec_fm, dec_body = frontmatter.split(plan.creates[record])
+        dec_fm["reflected"] = reflected
+        plan.creates[record] = frontmatter.render(dec_fm, dec_body)
     return plan
 
 

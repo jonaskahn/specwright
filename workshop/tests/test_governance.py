@@ -433,7 +433,7 @@ class RecordTests(SoloTestCase):
         record = next((self.base / "records").glob("Q-001*.md"))
         record.write_text(frontmatter.update(record.read_text(), {"status": "assumed"}))
         who = recordops.decision_fields(self.ctx, "", "", "", "", "")
-        answer = recordops.question_answer(self.ctx, "Q-001", "USD", who)
+        answer = recordops.question_answer(self.ctx, "Q-001", "USD", who, no_change=["FEAT-001"])
         self.assertTrue(answer.creates or answer.rewrites)
 
 

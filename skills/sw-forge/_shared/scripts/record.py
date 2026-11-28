@@ -71,13 +71,30 @@ def _parser():
         help="question does not block any dependent work; no suggested answer is applied",
     )
     new.add_argument("--status", choices=["proposed", "open", "assumed"], default="proposed")
+    new.add_argument(
+        "--stage",
+        choices=["spec", "dev"],
+        default="spec",
+        help="spec: a business question, answered before review; dev: only a developer can "
+        "settle it, so it waits for sw-forge (needs --why)",
+    )
     answer = _add(q, "answer", "answer a question and record the decision")
     answer.add_argument("id")
     answer.add_argument("--answer", required=True)
     answer.add_argument(
         "--amend", action="append", default=[], help="'FEAT-001||current wording||proposed wording'"
     )
+    answer.add_argument(
+        "--no-change",
+        action="append",
+        default=[],
+        help="FEAT-001: the answer needs no wording change in that feature (repeatable)",
+    )
     _decider(answer)
+    stage = _add(q, "stage", "move an open question between the spec and dev stages")
+    stage.add_argument("id")
+    stage.add_argument("--to", choices=["spec", "dev"], required=True)
+    stage.add_argument("--reason", required=True)
     withdraw = _add(q, "withdraw", "withdraw a question; its ID stays")
     withdraw.add_argument("id")
     withdraw.add_argument("--reason", required=True)
@@ -167,11 +184,17 @@ def _build(ctx, args):
             args.default,
             not args.non_blocking,
             args.status,
+            stage=args.stage,
         )
         return plan, "q-new", ctx.scope + ":" + plan.made[0]
     if args.noun == "q" and args.verb == "answer":
-        plan = recordops.question_answer(ctx, args.id, args.answer, _who(ctx, args), args.amend)
+        plan = recordops.question_answer(
+            ctx, args.id, args.answer, _who(ctx, args), args.amend, args.no_change
+        )
         return plan, "q-answer", f"{ctx.scope}:{args.id}"
+    if args.noun == "q" and args.verb == "stage":
+        plan = recordops.question_stage(ctx, args.id, args.to, args.reason)
+        return plan, "q-stage", f"{ctx.scope}:{args.id}"
     if args.noun == "q":
         plan = recordops.question_withdraw(ctx, args.id, args.reason)
         return plan, "q-withdraw", f"{ctx.scope}:{args.id}"

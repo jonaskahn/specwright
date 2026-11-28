@@ -132,9 +132,12 @@ def _nones(doc, ctx, emit) -> None:
     if "ui" in kinds and ui.lower().startswith("none"):
         emit("L-078", "UI/UX says None while the coverage map has a mockup", doc.line("UI/UX"))
     questions = doc.text("Open questions").strip()
-    if any(
-        row.get("disposition") == "q" for row in coverage.get("items") or []
-    ) and questions.lower().startswith("none"):
+    resolved = re.search(r"(?i)resolved", questions) is not None
+    if (
+        any(row.get("disposition") == "q" for row in coverage.get("items") or [])
+        and questions.lower().startswith("none")
+        and not resolved
+    ):
         emit(
             "L-078",
             "Open questions says None while the coverage map has a gap",

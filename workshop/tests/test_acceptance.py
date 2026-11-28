@@ -246,6 +246,8 @@ class BaselineAcceptance(unittest.TestCase):
             "minutes-2026-11-12",
             "--amend",
             "FEAT-002||Refunds close after 14 days||Refunds close after 30 days",
+            "--no-change",
+            "FEAT-001",
             "--format",
             "json",
             cwd=cls.root,

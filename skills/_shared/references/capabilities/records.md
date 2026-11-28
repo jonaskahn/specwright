@@ -12,12 +12,14 @@ writes nothing. Exit 0 done, 2 invalid, 3 a human must supply something (for exa
 | Need | Command |
 | --- | --- |
 | Record a question the moment it is proposed | `q new --title ... --affects FEAT-001 --owner PO --raised-from SRC-0001:L12-L14 --quote "..."` |
-| Answer it and record the decision | `q answer Q-001 --answer ... --decided-by-role PO --decided-by-name ... --evidence-kind url --evidence-ref https://...` |
+| Record a question only a developer can settle | `q new --stage dev --why "..." --title ... --affects FEAT-001 --owner Dev`; move one with `q stage Q-001 --to dev --reason ...` |
+| Answer it and record the decision | `q answer Q-001 --answer ... --no-change FEAT-001 --decided-by-role PO --decided-by-name ... --evidence-kind url --evidence-ref https://...` (every affected feature needs `--no-change` or `--amend`) |
 | Withdraw it (the ID and file stay) | `q withdraw Q-001 --reason ...` |
 | Record a decision | `dec new --title ... --affects FEAT-001 --decided-by-role ... --evidence-kind ... --evidence-ref ...` |
 | Reserve features with their legacy names | `reserve feat --item "Title\|LEG-100,alias"` |
 | Create an epic | `reserve epic --title ... --bo BO-001` |
 | Reserve, fill an epic and record the split | `accept-split --item "Title\|alias" --new-epic "Title" ...evidence flags...` |
+| Reserve the project foundation as FEAT-000 | `accept-split --foundation --new-epic "Project foundation" --bo BO-001 ...evidence flags...` |
 | Track a wording change an answer implies | `q answer ... --amend "FEAT-001\|\|current wording\|\|proposed wording"` or `amend new --feat FEAT-001 --quote ... --proposed ...` |
 | Close it once the draft carries the change | `amend apply AMD-001` (refused while the old wording remains); `amend reject AMD-001 --reason ...` |
 | Set a registry cell you own | `register FEAT-001 --set "Title=..." --as sw-craft` |
