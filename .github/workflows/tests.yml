@@ -75,6 +75,8 @@ jobs:
           ruff check --config workshop/pyproject.toml .
       - name: Unit tests
         run: python -m unittest discover -s workshop/tests -t workshop
+      - name: Skill-library tests
+        run: python -m unittest discover -s tests
       - name: Validate sources
         run: |
           python workshop/tools/validate.py

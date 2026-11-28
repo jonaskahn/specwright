@@ -1,21 +1,31 @@
 {
- "cases": [
-  {
-   "id": "ship-001",
-   "prompt": "Publish feat-001 to jira.",
-   "assertions": [
-    "runs sw-ship for that request",
-    "writes only the artifacts this skill owns"
-   ]
-  },
-  {
-   "id": "ship-002",
-   "prompt": "Draft the criteria for feat-004.",
-   "assertions": [
-    "does not run this skill",
-    "points to the owning skill"
-   ],
-   "near_miss_of": "sw-craft"
-  }
- ]
+  "cases": [
+    {
+      "id": "ship-001",
+      "prompt": "Publish feat-001 to jira.",
+      "assertions": [
+        "runs sw-ship for that request",
+        "writes only the artifacts this skill owns"
+      ]
+    },
+    {
+      "id": "ship-002",
+      "prompt": "Draft the criteria for feat-004.",
+      "assertions": [
+        "does not run this skill",
+        "points to the owning skill"
+      ],
+      "near_miss_of": "sw-craft"
+    },
+    {
+      "id": "publish-selected-level",
+      "prompt": "Publish only the tasks of accepted FEAT-001",
+      "assertions": [
+        "plans only the selected level and resolves its parent identity",
+        "shows the exact plan and requires a fresh yes",
+        "writes nothing without jira-write and never forces a workflow transition"
+      ]
+    }
+  ],
+  "skill": "sw-ship"
 }

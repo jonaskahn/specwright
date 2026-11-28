@@ -1,21 +1,31 @@
 {
- "cases": [
-  {
-   "id": "craft-001",
-   "prompt": "Shape or slice an idea for the refunds epic.",
-   "assertions": [
-    "runs sw-craft for that request",
-    "writes only the artifacts this skill owns"
-   ]
-  },
-  {
-   "id": "craft-002",
-   "prompt": "Plan feat-001 in detail for implementation.",
-   "assertions": [
-    "does not run this skill",
-    "points to the owning skill"
-   ],
-   "near_miss_of": "sw-forge"
-  }
- ]
+  "cases": [
+    {
+      "id": "craft-001",
+      "prompt": "Shape or slice an idea for the refunds epic.",
+      "assertions": [
+        "runs sw-craft for that request",
+        "writes only the artifacts this skill owns"
+      ]
+    },
+    {
+      "id": "craft-002",
+      "prompt": "Plan feat-001 in detail for implementation.",
+      "assertions": [
+        "does not run this skill",
+        "points to the owning skill"
+      ],
+      "near_miss_of": "sw-forge"
+    },
+    {
+      "id": "accept-role-boundary",
+      "prompt": "Finalize the displayed current FEAT-001 review pack, then continue",
+      "assertions": [
+        "requires independent review or an explicit recorded skip reason",
+        "binds acceptance to the displayed current hash",
+        "finishes BA without automatically invoking sw-forge"
+      ]
+    }
+  ],
+  "skill": "sw-craft"
 }

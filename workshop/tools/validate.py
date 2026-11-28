@@ -337,6 +337,9 @@ def _check_evals(skill: Path, evals: Path, report: Report) -> None:
             continue
         if query in seen:
             report.add(triggers, number, "V043", "duplicate query")
+        near_miss = row.get("near_miss_of")
+        if near_miss is not None and near_miss not in EXPECTED_SKILLS:
+            report.add(triggers, number, "V047", f"unknown near-miss skill: {near_miss}")
         seen.add(query)
         positive += flag
         negative += not flag
@@ -620,11 +623,35 @@ def _roster_groups(tree: ast.Module) -> dict:
     return values
 
 
+def types_not_shipped(groups: dict) -> tuple[str, ...]:
+    """Roster types the main ``TYPES`` tuple names that neither CORE nor EXTENDED ships.
+
+    The roster may carry its own ``PARKED`` tuple; when it does it must agree with what the
+    shipped tiers leave over, so a stale or hand-edited tier can never pass unnoticed.
+    """
+    types = (
+        groups["LEGACY"]
+        + groups["GRAPHS"]
+        + groups["HIERARCHIES"]
+        + groups["CHARTS"]
+        + groups["OTHER"]
+        + groups["TEMPLATES"]
+    )
+    remaining = tuple(t for t in types if t not in groups["CORE"] and t not in groups["EXTENDED"])
+    declared = groups.get("PARKED")
+    # A comprehension such as ``tuple(t for t in TYPES if ...)`` is not eval'd by
+    # ``_roster_groups`` (its free ``TYPES`` name is outside the lambda), so ``PARKED`` is
+    # checked only when it is a literal tuple.
+    if declared is not None and tuple(declared) != remaining:
+        raise ValueError(f"roster PARKED {declared!s} does not match the unsigned remainder")
+    return remaining
+
+
 def _check_draw_contract(skill: Path, root: Path, report: Report, packaged: bool = False) -> None:
     """Inspect the closed catalog without executing installed Python modules.
 
-    The roster names 45 types in three tiers: core types ship in every build, extended types
-    only in a full install (a packaged core build may omit them all) and the rest are parked
+    The roster names 45 types in three tiers: 10 core types ship in every build, 10 extended
+    types ship in the skill folder but a core package prunes them, and the other 25 are parked
     under ``extras/<skill>`` where they ship nowhere.
     """
     roster = skill / "scripts/draw_types/__init__.py"
@@ -636,10 +663,12 @@ def _check_draw_contract(skill: Path, root: Path, report: Report, packaged: bool
         new = groups["GRAPHS"] + groups["HIERARCHIES"] + groups["CHARTS"] + groups["OTHER"]
         types = legacy + new + templates
         core, extended = groups["CORE"], groups["EXTENDED"]
+        parked_types = types_not_shipped(groups)
         assert len(types) == len(set(types)) == 45
         assert len(legacy + new) == 41 and len(templates) == 4
-        assert len(core) == 10
-        assert set(extended) == set(types) - set(core)
+        assert len(core) == 10 and len(extended) == 10
+        assert not set(core) & set(extended)
+        assert set(types) == set(core) | set(extended) | set(parked_types)
     except (OSError, SyntaxError, ValueError, KeyError, AssertionError) as exc:
         report.add(roster, 1, "V120", f"invalid type catalog: {exc!s}")
         return
@@ -660,38 +689,33 @@ def _check_draw_contract(skill: Path, root: Path, report: Report, packaged: bool
         )
 
     for kind in types:
-        # Core types ship in every build. Every other type ships in extras/, the parked set a
-        # core package extends from; a full install may also keep its own copy in the skill,
-        # and the extras/ copy is the one the contract checks when the skill has none.
-        shipped = kind in core or kind in extended
+        in_core = kind in core
+        in_extended = kind in extended
         parked = files(kind, extras)
         own = files(kind, skill)
-        if not shipped:
-            for path in [p for p in parked[:2] if not p.is_file()]:
-                report.add(path, 1, "V130", f"extras type '{kind}' is missing from extras/")
-            if any(not p.is_file() for p in parked[:2]):
-                continue
+        if not in_core and not in_extended:
+            # A parked type ships nowhere: it lives in extras/ only, and the skill must not
+            # carry a copy that would leak into a package as an unshipped type. Its extras/
+            # copies hold the readable source theme, so only the source check compares them;
+            # in a package the theme is minified and parked types are not shipped at all.
             for path in own:
                 if path.exists():
                     report.add(path, 1, "V129", f"type '{kind}' ships in the skill and extras/")
+            if packaged:
+                continue
             reference, asset, module = parked
         else:
-            if packaged and not own[0].is_file() and not parked[0].is_file():
-                report.add(parked[0], 1, "V130", f"type '{kind}' is missing from every copy")
-                continue
-            if packaged and not own[0].is_file():
-                continue
+            # Core and extended types ship in the skill. A core package prunes extended types,
+            # so an extended type missing from a package is the expected profile, not an error.
             reference, asset, module = own
-            # A core type must not also be parked in extras/: every build reads it from the
-            # skill. A parked type may keep a copy in both places; the extras/ one is checked.
-            if kind in core and any(p.exists() for p in parked):
+            if packaged and not own[0].is_file():
+                if in_core:
+                    report.add(own[0], 1, "V130", f"core type '{kind}' is missing from the package")
+                continue
+            if in_core and any(p.exists() for p in parked):
                 for path in parked:
                     if path.exists():
                         report.add(path, 1, "V129", f"core type '{kind}' also exists in extras/")
-            if not reference.is_file() and parked[0].is_file():
-                reference, asset, module = parked
-        if kind in extended and packaged and not reference.exists():
-            continue
         if not reference.is_file():
             report.add(reference, 1, "V122", "missing type reference")
         # A template type draws in the shared template shell; only its module is new.

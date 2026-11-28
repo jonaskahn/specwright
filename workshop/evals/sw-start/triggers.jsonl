@@ -4,7 +4,7 @@
 {"query": "shape the refund idea into features", "should_trigger": true}
 {"query": "what is the next step for FEAT-001", "should_trigger": true}
 {"query": "is FEAT-001 ready to publish", "should_trigger": true}
-{"query": "publish FEAT-001 to Jira", "should_trigger": false, "near_miss_of": "sw-publish"}
+{"query": "publish FEAT-001 to Jira", "should_trigger": false, "near_miss_of": "sw-ship"}
 {"query": "what changed in PROJ-14", "should_trigger": true}
 {"query": "open jira.com and create an issue", "should_trigger": false}
 {"query": "what is the weather in Hanoi", "should_trigger": false}
@@ -16,4 +16,4 @@
 {"query": "delete every file", "should_trigger": false}
 {"query": "we already have a legacy register and a wiki of requirements, where do we start", "should_trigger": true}
 {"query": "which of our features should we specify first", "should_trigger": true}
-{"query": "import this batch of 80 wiki pages as evidence", "should_trigger": false, "near_miss_of": "sw-ingest"}
+{"query": "import this batch of 80 wiki pages as evidence", "should_trigger": false, "near_miss_of": "sw-craft"}

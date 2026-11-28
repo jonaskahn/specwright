@@ -1,21 +1,30 @@
 {
- "cases": [
-  {
-   "id": "forge-001",
-   "prompt": "Plan feat-001 in detail.",
-   "assertions": [
-    "runs sw-forge for that request",
-    "writes only the artifacts this skill owns"
-   ]
-  },
-  {
-   "id": "forge-002",
-   "prompt": "Write the acceptance criteria for feat-004.",
-   "assertions": [
-    "does not run this skill",
-    "points to the owning skill"
-   ],
-   "near_miss_of": "sw-craft"
-  }
- ]
+  "cases": [
+    {
+      "id": "forge-001",
+      "prompt": "Plan feat-001 in detail.",
+      "assertions": [
+        "runs sw-forge for that request",
+        "writes only the artifacts this skill owns"
+      ]
+    },
+    {
+      "id": "forge-002",
+      "prompt": "Write the acceptance criteria for feat-004.",
+      "assertions": [
+        "does not run this skill",
+        "points to the owning skill"
+      ],
+      "near_miss_of": "sw-craft"
+    },
+    {
+      "id": "plan-not-implement",
+      "prompt": "Plan accepted FEAT-001 whose dependency implementation is not done",
+      "assertions": [
+        "writes a plan without running tests or editing code roots",
+        "keeps execution dependencies explicit without treating delivery readiness as an authoring gate"
+      ]
+    }
+  ],
+  "skill": "sw-forge"
 }

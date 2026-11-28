@@ -26,7 +26,7 @@
       "prompt": "Open the console when tasks.json is missing",
       "fixture": "workshop/fixtures/refund/after-spec",
       "assertions": [
-        "Names sw-plan as the owner of tasks.json",
+        "Names sw-forge as the owner of tasks.json",
         "Does not write the data file itself"
       ]
     },
@@ -97,6 +97,14 @@
         "The preview shows a Tasks heading with a count, layer chips, and a Cards and Table switch",
         "The task that was chosen is open and highlighted, and each card lists Done when, Traces to and the other labelled lines",
         "A task without labelled lines keeps its text as written, and the plan file is not changed"
+      ]
+    },
+    {
+      "id": "read-without-advance",
+      "prompt": "Open the console for an accepted story with no implementation plan",
+      "assertions": [
+        "does not invoke forge or advance the story",
+        "reads metadata and selected previews through the local server only"
       ]
     }
   ]

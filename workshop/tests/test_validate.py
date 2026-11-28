@@ -129,6 +129,36 @@ class ValidateTests(unittest.TestCase):
         path.write_text(json.dumps({"query": "only", "should_trigger": True}))
         self.assertIn("V044", self.codes(self.run_validate()))
 
+    def test_retired_near_miss_skill_is_rejected(self):
+        path = self.root / "workshop" / "evals" / "sw-demo" / "triggers.jsonl"
+        with path.open("a") as stream:
+            stream.write(
+                "\n"
+                + json.dumps(
+                    {
+                        "query": "publish a feature",
+                        "should_trigger": False,
+                        "near_miss_of": "sw-publish",
+                    }
+                )
+            )
+        self.assertIn("V047", self.codes(self.run_validate()))
+
+    def test_current_near_miss_skill_is_allowed(self):
+        path = self.root / "workshop" / "evals" / "sw-demo" / "triggers.jsonl"
+        with path.open("a") as stream:
+            stream.write(
+                "\n"
+                + json.dumps(
+                    {
+                        "query": "publish a feature",
+                        "should_trigger": False,
+                        "near_miss_of": "sw-ship",
+                    }
+                )
+            )
+        self.assertNotIn("V047", self.codes(self.run_validate()))
+
     def test_missing_cases_file(self):
         (self.root / "workshop" / "evals" / "sw-demo" / "cases.json").unlink()
         self.assertIn("V045", self.codes(self.run_validate()))
@@ -246,6 +276,25 @@ class ReleaseSurfaceTests(unittest.TestCase):
         report = validate.Report(self.root)
         function(report)
         return {finding.code for finding in report.errors}
+
+    def test_rule_catalog_documents_every_linter_rule(self):
+        import ast
+        import re
+
+        source = Path(__file__).resolve().parents[2]
+        shared = source / "skills" / "_shared"
+        tree = ast.parse((shared / "scripts/sw_lint.py").read_text())
+        implemented = {
+            node.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and re.fullmatch(r"L-\d{3}", node.value)
+        }
+        documented = set(
+            re.findall(r"L-\d{3}", (shared / "references/rule-catalog.md").read_text())
+        )
+        self.assertEqual(implemented, documented)
 
     def test_release_surface_is_clean(self):
         report = validate.Report(self.root)

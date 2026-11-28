@@ -116,7 +116,8 @@ test.docker:
 	docker run --rm -v "$(CURDIR):/workspace:ro" -w /workspace python:3.13-slim \
 		sh -ec 'apt-get update -qq && \
 		        apt-get install -y -qq --no-install-recommends git && \
-		        PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s workshop/tests -t workshop'
+		        PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s workshop/tests -t workshop && \
+		        PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tests'
 
 ##@ console: → check, test, build and pack the Svelte console (Node 24)
 

@@ -40,7 +40,7 @@
       "prompt": "start after the refund split is accepted with three reserved features",
       "assertions": [
         "offers all reserved features in parallel as the default",
-        "routes to sw-spec",
+        "routes to sw-craft",
         "one yes covers the batch under guided flow"
       ]
     },
@@ -77,7 +77,7 @@
       "prompt": "What is next? Three features were submitted to review",
       "fixture": "workshop/fixtures/refund/after-spec",
       "assertions": [
-        "start.py answers batch sw-review with every feature named",
+        "start.py answers batch sw-craft with every feature named",
         "Offers all of them together as the default, or one pick",
         "Does not ask which single item to work on when every item is in the review station"
       ]
@@ -89,6 +89,14 @@
       "assertions": [
         "checkpoint.py reports busy and the files stay uncommitted",
         "The report tells the user to finish the merge and run the command again"
+      ]
+    },
+    {
+      "id": "forge-not-publish",
+      "prompt": "forge FEAT-001",
+      "assertions": [
+        "routes to sw-forge, never sw-ship",
+        "checks current approval and task prerequisites"
       ]
     }
   ]
