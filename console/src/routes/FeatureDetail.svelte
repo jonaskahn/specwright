@@ -12,7 +12,7 @@
   import { href } from '../lib/router';
   import { illustrationLook, lintLook, stateLook, wordLook } from '../lib/status';
   import type { Col } from '../lib/table';
-  import { relationWords, stationWords } from '../lib/vocabulary';
+  import { confirmedWords, relationWords, stationWords } from '../lib/vocabulary';
 
   let { id }: { id: string } = $props();
   const feature = $derived(app.features.find((f) => f.id === id) ?? app.loaded.data.features?.rows.find((f) => f.id === id));
@@ -70,6 +70,7 @@
         <div><dt>Updated</dt><dd>{ago(daysSince(feature.updated, app.today))}</dd></div>
         <div><dt>Jira</dt><dd>{feature.jira ?? 'not published'}</dd></div>
         <div><dt>Sign-off</dt><dd>{feature.signoff ?? 'not set'}</dd></div>
+        <div><dt>Confirmed by</dt><dd>{confirmedWords(feature.confirmedBy)}</dd></div>
         <div><dt>Drift</dt><dd>{feature.drift ?? 'none'}</dd></div>
         <div><dt>Snapshot</dt><dd>{feature.snapshotDate ? ago(daysSince(feature.snapshotDate, app.today)) : 'none'}</dd></div>
         <div><dt>Objectives</dt><dd>{feature.bo.join(', ') || 'none'}</dd></div>

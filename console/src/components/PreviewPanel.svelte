@@ -6,7 +6,7 @@
   import { preview } from '../lib/preview.svelte';
   import { href } from '../lib/router';
   import { wordLook } from '../lib/status';
-  import { kindWords, stationWords } from '../lib/vocabulary';
+  import { confirmedWords, kindWords, stationWords } from '../lib/vocabulary';
   import Icon from './Icon.svelte';
   import Markdown from './Markdown.svelte';
   import NodeLinks from './NodeLinks.svelte';
@@ -184,6 +184,7 @@
           {#if feature}
             {#if feature.lint}<dt>Lint</dt><dd>{feature.lint}</dd>{/if}
             {#if feature.signoff}<dt>Sign-off</dt><dd>{feature.signoff}</dd>{/if}
+            {#if feature.confirmedBy}<dt>Confirmed by</dt><dd>{confirmedWords(feature.confirmedBy)}</dd>{/if}
             <dt>Criteria</dt><dd>{feature.acCount}</dd>
             <dt>Tasks</dt><dd>{feature.taskCount}</dd>
             {#if feature.next}<dt>Next</dt><dd>{feature.next}{feature.turn ? ` · ${feature.turn}'s turn` : ''}</dd>{/if}
