@@ -53,7 +53,7 @@
   "scripts/kitlib/discovery.py": "5b37bfbc5cf5",
   "scripts/kitlib/epics.py": "48a7b0ae6ac3",
   "scripts/kitlib/fm_migrate.py": "21f82c23dc23",
-  "scripts/kitlib/foundation.py": "9273717f4598",
+  "scripts/kitlib/foundation.py": "7562c75e7c79",
   "scripts/kitlib/frontmatter.py": "8f5e22fd72e7",
   "scripts/kitlib/fsio.py": "ab1846444c3c",
   "scripts/kitlib/gitignore.py": "bbdb3b844c89",
