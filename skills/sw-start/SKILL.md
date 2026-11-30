@@ -19,7 +19,8 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 3. No workspace (`fresh_setup`): read `surface` first. If the user's message already names the
    change, that is the idea; do not ask them to retype it. Ask only the `intake` questions the
    message and the surface left open (options, recommendations, never automatic answers;
-   `references/intake.md`): how far, how heavy (`depth`), session size. Propose the project
+   `references/intake.md`): the material they have (always asked: mockups, documents, tickets,
+   a running app, links, or nothing yet), how far, how heavy (`depth`), session size. Propose the project
    name and a 2–5 letter scope from the message and ask in the same turn. An empty surface drops
    discover-docs and existing-system options. Read back one line ("I will: …"), then
    `scripts/workspace.py init` with the layout and answers (`--depth`, `--session`). Map "how

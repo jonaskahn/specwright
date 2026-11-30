@@ -343,3 +343,14 @@ class FoundationShapeTests(WorkflowTestCase):
         keys = [q["key"] for q in foundation.questions(profile)]
         self.assertNotIn("shape", keys)
         self.assertIn("The app", foundation.questions(profile)[0]["q"])
+
+
+class MaterialQuestionTests(WorkflowTestCase):
+    def test_the_first_run_always_asks_for_material_with_several_picks(self):
+        start = _load(SKILLS / "sw-start/scripts/start.py", "sw_start_material")
+        for surface in ({"empty": True}, {"readme": True, "docs": ["docs"]}):
+            asked = start.intake_questions({}, surface)
+            material = [q for q in asked if q["q"].startswith("What material")]
+            self.assertEqual(len(material), 1)
+            self.assertTrue(material[0]["multi"])
+            self.assertIn("nothing yet, just the idea", material[0]["options"])

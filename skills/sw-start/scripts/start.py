@@ -553,8 +553,25 @@ def stack_state(root, scope):
     }
 
 
+# Asked on every first run, even when the message names the idea: the analysis is only as good
+# as the material it sees. Everything picked is imported as a source before Discover.
+MATERIAL_QUESTION = {
+    "q": "What material do you have for this? Pick all that apply; attach or point to each.",
+    "options": [
+        "mockups or designs (Figma, screenshots)",
+        "documents (spec, notes, meeting minutes, emails)",
+        "tickets or a backlog (Jira, Trello, CSV)",
+        "an app or code that already runs (repo, live link)",
+        "links (competitors, references)",
+        "nothing yet, just the idea",
+    ],
+    "multi": True,
+    "default": "nothing yet, just the idea",
+}
+
+
 def intake_questions(detected, surface=None):
-    """At most three first-run questions; defaults are suggestions, never applied silently.
+    """First-run questions; defaults are suggestions, never applied silently.
 
     An empty glance drops discover-docs and existing-system options. The user's message, when it
     already names the change, answers the starting-point question and must not be asked again.
@@ -591,6 +608,7 @@ def intake_questions(detected, surface=None):
         }
     questions = [
         start,
+        MATERIAL_QUESTION,
         {
             "q": "How far should this run go before it stops for good?",
             "options": [
@@ -604,7 +622,7 @@ def intake_questions(detected, surface=None):
             "q": "How heavy should the process be?",
             "options": [
                 "light: discovery, clear stories, your accept (small tool, pilot, MVP)",
-                "full: adds the three-reviewer debate and the foundation story",
+                "full: adds the three-reviewer debate (product, money, regulation, many teams)",
             ],
             "default": "light: discovery, clear stories, your accept (small tool, pilot, MVP)",
             "sets": "workspace.py governance set depth light|full",

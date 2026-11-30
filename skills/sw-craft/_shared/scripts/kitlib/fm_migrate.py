@@ -1,6 +1,6 @@
 """Rewrite story and epic front matter onto the current contract.
 
-`migrate.sh` replaces an installed kit. `kitlib.migrate` moves old folders. This module
+The installers replace an installed kit. `kitlib.migrate` moves old folders. This module
 rewrites documents. A story whose Identity hash does not match its body is refused.
 """
 

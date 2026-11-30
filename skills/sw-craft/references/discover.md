@@ -89,6 +89,13 @@ wrong, and offer to learn it with a cheap test (the "test first" direction).
 `discover.py check` lists every such line under `discuss`; each one needs a real
 conversation before the owner agrees to the Purpose card.
 
+## Material: collect first, ask again at the end
+
+Before the first question, list what you have read (each source, one line) so the user sees
+what the analysis is built on and can add what is missing. Before asking for the Purpose
+agreement, ask once more: "Is there anything else that could change this: a person to ask, a
+document, an existing system, a rule?" Import anything new as a source and re-check the brief.
+
 ## When Discover is done
 
 Discover is done when you can fill the brief's **Purpose card** and the owner agrees:
