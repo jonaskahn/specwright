@@ -64,6 +64,27 @@ keep (for example a "ready in 10 minutes" choice at peak hour), a volume too sma
 the build, or a feature that serves the mockup rather than the user. Say it once, plainly,
 with the reason, then let the owner decide. Their decision becomes a DEC record.
 
+## Pace: good and bad
+
+Bad (a question dump):
+> 1. Who are the users? 2. How do they pay? 3. How many shops? 4. What about refunds?
+> 5. Which platforms? 6. How will you measure success?
+
+Good (one question, options, a recommendation, and what it changes):
+> How do customers order from these shops today?
+> A) Message the shop on Zalo → we compete with a habit; keep the flow as short as a message
+> B) Walk in and queue → the pain is waiting; pick-up time matters most
+> C) Delivery apps → we compete on price and speed
+> I'd guess B, with some A. Which is closest?
+
+## When the owner keeps saying "not sure"
+
+That is normal for a new idea. Do not fill the gap with your own answer and move on.
+Mark your recommendation `analyst-recommended` in the brief, explain what happens if it is
+wrong, and offer to learn it with a cheap test (the "test first" direction).
+`discover.py check` lists every such line under `discuss`; each one needs a real
+conversation before the owner agrees to the Purpose card.
+
 ## When Discover is done
 
 Discover is done when you can fill the brief's **Purpose card** and the owner agrees:
@@ -71,10 +92,12 @@ Discover is done when you can fill the brief's **Purpose card** and the owner ag
 - One-sentence purpose: actor, situation, result, and why it matters.
 - The direction chosen (build / configure / test first / do less), with the reason.
 - The appetite: light or full process, and the rough size of the first release.
+- The value: how it makes or saves money (blocking at `depth: full`).
 - No open **blocking** question on the idea (`references/clarity-gate.md`).
 
-Then move to Shape. `record.py accept-split` refuses to run while a blocking question on the
-idea is still open.
+Check it with `scripts/discover.py check`, then record the owner's yes with
+`scripts/discover.py agree --hash <shown>`. `record.py accept-split --idea` refuses without a
+fresh agreement, or while a blocking question on the idea is still open.
 
 ## Depth
 

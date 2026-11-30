@@ -23,6 +23,7 @@ from kitlib import (
     hashing,
     ids,
     paths,
+    purpose,
     rtm,
     schema,
     workspace,
@@ -580,6 +581,11 @@ def question_answer(
     answer = answer.strip()
     if not answer:
         raise RecordError("an answer needs text")
+    if purpose.VAGUE.match(answer):
+        raise RecordError(
+            f"'{answer}' does not answer {identity}: record what was decided, or leave the "
+            "question open (a blocking one keeps holding the split)"
+        )
     feats, _ = _local(ctx, fm.get("affects"))
     amendments, unchanged = _dispositions(ctx, feats, amend or [], no_change or [])
     plan, decision = decision_new(
@@ -784,6 +790,21 @@ def accept_split(
         raise RecordError("name the features: --item 'Title|aliases' or --existing FEAT-NNN")
     if not (epic_ids or new_epic):
         raise RecordError("name the epic: --epic EPIC-NNN or --new-epic 'Title'")
+    for idea in ideas or []:
+        # The owner agreed to this exact Purpose card (discover.py agree), and it still passes.
+        depth = workspace.governance(ctx.root, ctx.scope)["depth"]
+        try:
+            agreed = purpose.status(ctx.base, idea)
+            errors, _ = purpose.check(ctx.base, idea, depth)
+        except ValueError as exc:
+            raise RecordError(str(exc)) from None
+        if errors:
+            raise RecordError(f"{idea}: " + "; ".join(errors[:3]))
+        if agreed != "fresh":
+            raise RecordError(
+                f"{idea}: the owner's agreement to the Purpose card is {agreed}; show it "
+                f"(discover.py show {idea}) and record it (discover.py agree --hash)"
+            )
     waiting = open_idea_questions(ctx, ideas)
     if waiting:
         raise RecordError(

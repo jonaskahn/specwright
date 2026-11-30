@@ -27,7 +27,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import fsio, hashing, paths, review, workspace  # noqa: E402
+from kitlib import frontmatter, fsio, hashing, paths, review, workspace  # noqa: E402
 
 
 def _require_debate(args):
@@ -75,6 +75,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["accept", "verify", "promote"])
     parser.add_argument("--draft", type=Path, required=True)
+    parser.add_argument(
+        "--by",
+        choices=["human", "agent", "both"],
+        default="human",
+        help="who confirmed: the person said yes (human), the agent decided alone (agent), both",
+    )
     parser.add_argument("--scope-id", required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--author", help="the approver's account ID (verify, promote)")
@@ -112,9 +118,19 @@ def main(argv=None):
                     )
             _require_debate(args)
             updated = review.accept(args.draft, args.scope_id, args.manifest)
+            updated = frontmatter.update(updated, {"confirmed_by": args.by})
             fsio.atomic_write(args.draft, updated)
             digest = hashing.short(hashing.draft_hash(updated))
-            print(json.dumps({"status": "ready-to-publish", "accepted": True, "sha256": digest}))
+            print(
+                json.dumps(
+                    {
+                        "status": "ready-to-publish",
+                        "accepted": True,
+                        "sha256": digest,
+                        "confirmed_by": args.by,
+                    }
+                )
+            )
             return 0
         missing = [f for f in ("author", "role", "name", "url", "kind") if not getattr(args, f)]
         if missing:

@@ -14,6 +14,7 @@ sources: []
 
 - Direction: <build | configure an existing system | test first | do less> — reason: <why>.
 - Appetite: <light | full>; first release roughly <size the owner named, or Unknown — Q-NNN>.
+- Value: <how it makes or saves money, in the owner's words; Unknown — Q-NNN blocks at full depth>.
 
 ## People
 
@@ -43,7 +44,7 @@ sources: []
 
 ## Riskiest assumptions
 
-- <We believe ...> — how we will know: <signal>. <Owner-agreed threshold, or Unknown — Q-NNN.>
+- <We believe ...> — how we will know: <signal>. <threshold> — <owner-stated | analyst-recommended, accepted by the owner> (Q-NNN).
 
 ## Out of scope
 
@@ -61,5 +62,5 @@ sources: []
 
 ## Mockup map
 
-<Per screen: the pain it removes and the slice that covers it, or "not needed — reason".
-None — no mockups.>
+<One line per screen: `- <screen> → <pain it removes> → <slice>` or `- <screen> → not needed —
+reason`. With no mockups: None — no mockups.>
