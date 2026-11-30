@@ -17,6 +17,9 @@ agent prompts must use only the locked stack.
 
 Fields per layer: language, version, framework, framework_version, build, test, notes, evidence.
 Layers: backend, frontend, mobile, data, devops (code layers); qa, design, docs optional.
+Record a layer only for an app the project really has. One app with one framework (Next.js,
+Django, Rails, Laravel, Flutter, a single web or mobile app) is **one** code layer, even when
+it has both screens and server code; do not add a second "backend" or "frontend" for it.
 
 ## Rules
 - A locked profile changes only with `--reason`; the change unlocks it and is logged in

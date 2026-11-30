@@ -420,10 +420,66 @@ def code_layers(profile: dict[str, Any] | None) -> list[str]:
     return [k for k in ("backend", "frontend", "mobile") if language_of(profile, k)]
 
 
+# Frameworks that are a whole app on their own (UI and server in one codebase).
+FULL_STACK = {
+    "next", "nuxt", "svelte", "sveltekit", "remix", "astro", "rails", "django", "laravel",
+    "phoenix", "flutter", "react-native",
+}
+SHAPES = ("single", "split")
+
+
+def _framework(profile: dict[str, Any] | None, layer: str) -> str:
+    values = ((profile or {}).get("layers") or {}).get(layer) or {}
+    return str(values.get("framework") or "").strip().lower()
+
+
+def suggested_shape(profile: dict[str, Any] | None) -> str:
+    """`single` (one app at the repo root) unless the stack clearly has separate apps.
+
+    One code layer, one language across layers, or a full-stack framework means one app; two
+    layers with different languages and no full-stack framework suggests separate apps.
+    """
+    layers = code_layers(profile)
+    if len(layers) <= 1:
+        return "single"
+    if any(_framework(profile, k) in FULL_STACK for k in layers):
+        return "single"
+    if len({language_of(profile, k) for k in layers}) == 1:
+        return "single"
+    return "split"
+
+
+def primary_layer(profile: dict[str, Any] | None) -> str | None:
+    """The layer that stands for the whole app when the shape is single."""
+    layers = code_layers(profile)
+    for layer in layers:
+        if _framework(profile, layer) in FULL_STACK:
+            return layer
+    return layers[0] if layers else None
+
+
 def questions(profile: dict[str, Any] | None) -> list[dict[str, Any]]:
     """At most five questions, options first-is-default, prefilled from the stack."""
     out = []
-    for layer in code_layers(profile):
+    layers = code_layers(profile)
+    if len(layers) > 1:
+        single = suggested_shape(profile) == "single"
+        options = [
+            "one app at the repo root (one language and framework, e.g. Next.js, Django, "
+            "Rails, Laravel, one web or mobile app)",
+            "separate apps, each in its own folder (e.g. api/ and web/)",
+        ]
+        out.append(
+            {
+                "key": "shape",
+                "q": "Is this one app, or separate apps in their own folders?",
+                "options": options if single else options[::-1],
+                "default": 0,
+            }
+        )
+        if single:
+            layers = [primary_layer(profile)]
+    for layer in layers:
         lang = language_of(profile, layer)
         cat = CATALOG[lang]
         build = str(((profile or {}).get("layers") or {}).get(layer, {}).get("build") or "")
@@ -431,7 +487,8 @@ def questions(profile: dict[str, Any] | None) -> list[dict[str, Any]]:
         out.append(
             {
                 "key": f"{layer}",
-                "q": f"{layer} ({lang}) tooling: build / format / lint / test?",
+                "q": f"{'The app' if len(layers) == 1 else layer} ({lang}) tooling: "
+                "build / format / lint / test?",
                 "options": [
                     f"{builds[0]} · {cat['format'][0]} · {cat['lint'][0]} · {cat['test'][0]}",
                     *(
@@ -480,9 +537,15 @@ def questions(profile: dict[str, Any] | None) -> list[dict[str, Any]]:
     return out[:5]
 
 
-def default_tooling(profile: dict[str, Any] | None) -> dict[str, Any]:
-    tooling: dict[str, Any] = {"layers": {}}
-    for layer in code_layers(profile):
+def default_tooling(profile: dict[str, Any] | None, shape: str | None = None) -> dict[str, Any]:
+    shape = shape or suggested_shape(profile)
+    if shape not in SHAPES:
+        raise ValueError("shape must be single or split")
+    tooling: dict[str, Any] = {"shape": shape, "layers": {}}
+    layers = code_layers(profile)
+    if shape == "single" and len(layers) > 1:
+        layers = [primary_layer(profile)]
+    for layer in layers:
         lang = language_of(profile, layer)
         cat = CATALOG[lang]
         build = str(((profile or {}).get("layers") or {}).get(layer, {}).get("build") or "")
@@ -534,7 +597,8 @@ def makefile(tooling: dict[str, Any], name: str) -> str:
             if target in c:
                 folder = "" if len(cmds) == 1 else f"cd {layer} && "
                 steps.append(f"\t{folder}{c[target]}")
-        lines.append(f"{target}:  ## {target} for every layer")
+        scope_words = "" if len(cmds) <= 1 else " in every app folder"
+        lines.append(f"{target}:  ## {target}{scope_words}")
         lines += steps or ["\t@echo 'nothing to do'"]
         lines.append("")
     lines += [
@@ -569,7 +633,8 @@ def agents_md(
 
     cov = tooling.get("coverage", 80)
     structure = [
-        f"- {layer}: {CATALOG[t['language']]['structure']}"
+        f"- {'app' if len(tooling.get('layers') or {}) == 1 else layer + '/'}: "
+        f"{CATALOG[t['language']]['structure']}"
         for layer, t in (tooling.get("layers") or {}).items()
     ]
     conventions = [f"- {rule}" for rule in SHARED_CLEAN_CODE]
@@ -578,7 +643,7 @@ def agents_md(
             f"- {lang} — {rule}" for lang in languages_of(tooling) for rule in clean_code(lang)
         ]
     elif tooling.get("layers"):
-        conventions.append("- Per-language rules live in each layer folder's own AGENTS.md.")
+        conventions.append("- Per-language rules live in each app folder's own AGENTS.md.")
     return "\n".join(
         [
             f"# {name} — instructions for coding agents",
@@ -747,7 +812,14 @@ def story_sections(tooling: dict[str, Any], bo: str | None, feat_num: str) -> di
     cov = int(tooling.get("coverage", 80))
     ci = tooling.get("ci", "github-actions")
     layers = tooling.get("layers") or {}
-    names = ", ".join(f"{k} ({v['language']}, {v['build']})" for k, v in layers.items()) or "none"
+    if len(layers) <= 1:
+        names = "".join(
+            f"one app at the repo root ({v['language']}, {v['build']})" for v in layers.values()
+        ) or "none"
+    else:
+        names = ", ".join(
+            f"{k}/ ({v['language']}, {v['build']})" for k, v in layers.items()
+        ) + ", each in its own folder"
     n = iter(range(1, 20))
 
     def ac(title: str, given: str, when: str, then: str) -> str:
@@ -823,7 +895,7 @@ def story_sections(tooling: dict[str, Any], bo: str | None, feat_num: str) -> di
             + (f" Business objective: {bo}." if bo else "")
         ),
         "Context": (
-            f"Layers: {names}. Coverage floor {cov}%. CI: {ci}. Hooks: "
+            f"Structure: {names}. Coverage floor {cov}%. CI: {ci}. Hooks: "
             f"{tooling.get('hooks', 'none')}. Reference files: "
             "`features/FEAT-NNN/foundation/Makefile`, "
             "`features/FEAT-NNN/foundation/AGENTS.md`"

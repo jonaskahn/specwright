@@ -16,6 +16,22 @@ and `AGENTS.md` for coding agents. Every later task prompt relies on `make check
 - After the stack step (locked, proposed or skipped). Offer it once; the owner may decline
   (`foundation.py set --decline`; sw-start stops offering it).
 
+## One app or separate apps
+
+Most projects are **one app**: one language and one framework at the repo root (a Next.js,
+Django, Rails or Laravel app, one web app, one mobile app, a CLI). The foundation then has one
+set of tools, one `make check` at the root and one `AGENTS.md`, and never splits the work into
+"frontend" and "backend".
+
+Use **separate apps** only when the user really has them, each in its own folder with its own
+language or build (for example `api/` in Go and `web/` in TypeScript). Then each folder gets its
+own commands and its own `AGENTS.md`, and the root `make check` runs them all.
+
+`foundation.py questions` asks this first whenever the stack lists more than one layer, and
+recommends one app unless the layers use different languages without a full-stack framework.
+Save the answer with `foundation.py set --shape single|split`. Do not invent layers: a stack
+entry exists for each app the user has, not for each part of one app.
+
 ## Confirm before writing
 1. Show the missing pieces in plain words, one line each, with what each one gives (e.g. "CI:
    every push runs `make check`").
