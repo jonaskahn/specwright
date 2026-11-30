@@ -116,6 +116,7 @@ KINDS: dict[str, Kind] = {
                     "openQuestions": "[str]",
                     "openChanges": "[str]",
                     "signoff": "str?",
+                    "confirmedBy": "str?",
                     "updated": "date?",
                     "snapshotDate": "date?",
                     "next": "str?",

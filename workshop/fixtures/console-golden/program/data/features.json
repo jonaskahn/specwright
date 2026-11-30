@@ -25,6 +25,7 @@
    ],
    "openChanges": [],
    "signoff": null,
+   "confirmedBy": null,
    "updated": "2026-11-10",
    "snapshotDate": null,
    "next": "sw-craft",
@@ -54,6 +55,7 @@
     "ORD:CR-001"
    ],
    "signoff": null,
+   "confirmedBy": null,
    "updated": "2026-10-27",
    "snapshotDate": null,
    "next": "sw-craft",
@@ -81,6 +83,7 @@
    ],
    "openChanges": [],
    "signoff": null,
+   "confirmedBy": null,
    "updated": "2026-11-10",
    "snapshotDate": null,
    "next": "sw-craft",
@@ -110,6 +113,7 @@
     "REF:CR-001"
    ],
    "signoff": null,
+   "confirmedBy": null,
    "updated": "2026-10-27",
    "snapshotDate": null,
    "next": "sw-craft",
