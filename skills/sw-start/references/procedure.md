@@ -27,7 +27,7 @@ anything else; every other step needs it.
    holds code and git, otherwise docs-only. State the default and why.
 4. State in two sentences: chosen skill, evidence, what it produces, then the JSON
    `action` as the one next step. For a named item run start.py --item <key> --pack and
-   read the listed files in order, with the blocking questions first. When several items
+   read the listed files in order, with the unanswered questions first. When several items
    are active, show `ranking` (top three with reasons) as advice and let the user choose.
    When the route is `batch sw-spec`, `batch sw-review` or `batch sw-plan` (two or more items of the scope, all
    in that station), take all of them in parallel (the default; the user may name one); the routed skill fans
@@ -57,7 +57,7 @@ anything else; every other step needs it.
 ## Consumer check
 
 Can a PO, developer or tester tell which skill runs, why, and the next human decision?
-Name any UNKNOWN value instead of guessing.
+Ask about any unknown value instead of guessing.
 
 ## Stop and ask
 

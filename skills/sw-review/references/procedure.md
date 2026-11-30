@@ -15,7 +15,8 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
 1. Resolve scope and identify the draft. Accept path first (default when `signoff` is
    `optional`): the lint gate (`_shared/scripts/sw_lint.py --root <project> --gate review`) and DoR
    (`_shared/references/dor.md`) pass, then ask in plain words "accept FEAT-001?".
-   On a yes run scripts/review.py accept with --draft, --scope-id, --manifest. It writes
+   On a yes run scripts/review.py accept with --draft, --scope-id, --manifest, --hash <shown>
+   and --by human|agent|both; it refuses while any question on the feature is unanswered. It writes
    status ready-to-publish (shown as accepted) and a hash-bound line `self | accept |
    sha256:<12> | <date>`; no approver or URL. Changed content makes it stale: one plain
    re-accept. `required` refuses accept (exit 2); use formal sign-off. A yes is never
@@ -56,7 +57,7 @@ reported, never accepted. Under `signoff: required` the table lists the evidence
 still needs and a plain yes accepts nothing; use formal sign-off per feature.
 
 This accept question is the station's human gate and the only stop. Put every other open
-question (blocking questions of drafts still in spec, sign-off evidence still needed) in the
+question (unanswered questions of drafts still in spec, sign-off evidence still needed) in the
 same message, so the user answers once. After the accepts are recorded, hand off per
 _shared/references/handoff.md: under `flow: auto` sw-plan starts at once for the accepted
 features, with no "continue?" question; under `flow: guided` ask "Continue to sw-plan for N

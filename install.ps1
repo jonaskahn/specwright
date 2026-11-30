@@ -31,7 +31,7 @@ $Repo = if ($env:SPECWRIGHT_REPO) { $env:SPECWRIGHT_REPO } else { 'jonaskahn/spe
 $Ref = if ($env:SPECWRIGHT_REF) { $env:SPECWRIGHT_REF } else { 'main' }
 if ($Latest) { $Version = 'latest' }
 $VersionPinned = $false
-$Skills = @('sw-start', 'sw-analyze', 'sw-shape', 'sw-ingest', 'sw-spec', 'sw-plan', 'sw-review', 'sw-publish', 'sw-view')
+$Skills = @('sw-start', 'sw-analyze', 'sw-discover', 'sw-shape', 'sw-ingest', 'sw-spec', 'sw-draw', 'sw-plan', 'sw-review', 'sw-publish', 'sw-view')
 if ($env:SPECWRIGHT_INSTALL_YES -eq '1') { $Yes = $true }
 
 $script:Inner = 76

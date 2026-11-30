@@ -28,7 +28,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    and refuses overwrite or reuse. A feature reserved earlier (for example from a legacy
    register) is specified with --reserved FEAT-NNN: it keeps its ID, title and aliases.
    Exit 0 created, 1 invalid or conflict, 2 invocation or file error; a warning names any
-   open blocking question. Resume an existing draft by editing it, never by reallocating.
+   unanswered question. Resume an existing draft by editing it, never by reallocating.
 5. Collect visual references first: every mockup, Figma link, screenshot or diagram the
    project holds for this feature (asset kinds in `_shared/references/asset-kind.md`).
    Run `_shared/scripts/graph.py neighbors FEAT-NNN --dir in --rel supports`, then the same for
@@ -38,7 +38,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    an unclear or missing state becomes a Q record, not an invented state. Quote a link, never
    fetch it. Lint rules L-066 and L-067 check this. Then fill all twelve sections in template
    order; write "None — reason" for intentionally empty ones. Write ACs per
-   references/ac-writing.md: at least two with concrete inputs and observable outputs; happy
+   references/ac-writing.md: as many as the purpose needs, with concrete inputs and observable outputs; happy
    path, every rule branch, boundaries, enumerated errors. Write each as a bulleted list with
    the keywords in bold (`- **Given** …`, `- **When** …`, `- **Then** …`; layout in that file). AC IDs stay stable; new
    numbers exceed every number used for this FEAT; withdrawn IDs stay as tombstones, for
@@ -47,56 +47,31 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    references/business-rules.md (key numbers inline, worked example per rule, complete
    decision table for multiple conditions); NFRs per references/nfr-defaults.md (proposed
    thresholds need stakeholder agreement).
-7. Illustration, once the criteria exist and before the card. A story that needs a picture gets one,
-   drawn as SVG and shown inside the story; a link to a file is not enough. Run
-   `scripts/illustration_check.py FEAT-NNN` and act on the chip (definitions in
-   references/illustration-need.md):
-   - **needs illustration**: draw and embed. Pick a type from references/type-picker.md
-     (behaviour-dominant: references/semantic-patterns.md first), read its references/type-*.md
-     (a type this build lacks → nearest listed type or a paragraph), write the JSON spec to
-     `diagrams/FEAT-NNN.<type>.json` with the story's AC and BR IDs in `spec_ids`, and render
-     `scripts/render_diagram.py diagrams/FEAT-NNN.<type>.json diagrams/FEAT-NNN.<type>.svg`
-     (exit 3: keep the paragraph; --list-types; contract references/style.md, motion
-     references/motion.md). Check the SVG with scripts/check_borders.py and
-     scripts/check_offline.py, then
-     `scripts/embed_diagram.py FEAT-NNN diagrams/FEAT-NNN.<type>.svg --scope-root <project> --alt "<what it shows, AC ids>"`.
-     It lists the picture under UI/UX Visuals, puts the image line under it and restamps the hash.
-     At most two pictures per story, each answering a different question. HTML is an optional
-     companion for a type whose data table matters, never the only file.
-   - **check illustration**: decide now, never hand off in this state. Draw the smallest fitting
-     type (flowchart, state or sequence), or dismiss with one line of reason
-     (`scripts/illustration_check.py FEAT-NNN --dismiss "reason"`, front matter only, hash stays).
-     A picture citing a withdrawn or missing ID is redrawn.
-   - **illustrated**: leave the picture, but when the line `not embedded:` appears, run
-     `embed_diagram.py` for it. A line `image not found:` means fix the path.
-   - **no illustration**: keep the paragraph.
-   - **Approved story** (accepted, published or ready-for-dev): draw the picture, never edit the
-     story. `embed_diagram.py` refuses (exit 3); report "picture drawn at <path>; embedding changes
-     the hash, so it goes through a change request".
-   The picture restates the criteria and rules and adds none: a fact that only the drawing shows
-   is a defect.
-8. Unknowns become Q records (limits and command: `_shared/references/stop-and-ask.md`). Put at
-   most three `[NEEDS CLARIFICATION: Q-NNN]` markers in a document, each linked to a real Q. If more uncertainty remains, narrow scope or pause;
-   never bury questions in invented "None" values. A non-blocking unknown is saved as an
-   assumed question (command: `_shared/references/stop-and-ask.md`), its default written
-   into the body; Open questions stays `None`.
+7. Illustration, once the criteria exist and before the card: load `../sw-draw/SKILL.md` for
+   this feature and follow it (the chip, the type, render, check, embed). It restamps the hash;
+   then continue with step 8. A picture restates the criteria and rules and adds none.
+8. Nothing unclear is written (`_shared/references/clarity-gate.md`): an unknown found while
+   writing is asked at once (`record.py q new`, command in `_shared/references/stop-and-ask.md`),
+   and that part is written only after `record.py q answer`. No `[NEEDS CLARIFICATION]` marker
+   at any gate (L-014), no invented "None", no default the user never confirmed. Purpose
+   unclear → sw-discover. Open questions reads `None`.
 9. Record Dev and QA consumer-check results in the Identity section, not in behaviour. The
    hash field stays inside the level-two Identity section (kitlib hashing excludes that
    whole section and the front matter). Recompute the hash after every body edit with
    `scripts/spec_hash.py --scope-root --stamp FEAT-NNN` (`--check` verifies instead).
 10. Card: run scripts/card_gen.py <story> (--stdout previews) from assets/summary-card.md.
-    Exit 0 generated, 1 content invalid, 2 invocation or file error. Summary at most 150
-    words, whole card at most 80 lines; Goal's first sentence plus key BR numbers, no AC text.
+    Exit 0 generated, 1 content invalid, 2 invocation or file error. Card size: L-040;
+    Goal's first sentence plus key BR numbers, no AC text.
     Generate it once the embedded picture, when there is one, is already in the story.
 11. Review prep: read _shared/references/dor.md and run
     `_shared/scripts/sw_lint.py --root <project> --gate review` (exit 20 = blocking findings); fix
     and rerun. After any embed or picture change repeat steps 10 and 11 (regenerate the card, lint); the hash
-    is already restamped by embed_diagram.py, so `spec_hash.py --check` confirms it. A proposed amendment blocks the gate
+    is already restamped by sw-draw's embed_diagram.py, so `spec_hash.py --check` confirms it. A proposed amendment blocks the gate
     until it is applied or rejected (`record.py amend apply`). L-064 and L-065 are
-    warnings and do not block submission. Stay draft while blocking Qs or error findings
-    remain. Do not set in-review by editing the status: the hand-off applies `submit-review`
+    warnings and do not block submission. Stay draft while any question (assumed included) or error
+    finding remains. Do not set in-review by editing the status: the hand-off applies `submit-review`
     through `../sw-start/scripts/transition.py` (the agent passes the token itself under
-    `flow: auto`), which refuses while a blocking Q is unanswered. Never set
+    `flow: auto`), which refuses while any question on the feature is unanswered. Never set
     ready-to-publish (shown as accepted) or ready-for-dev without sw-review.
 12. Gherkin export, when requested: scripts/export_feature.py <story>.
 

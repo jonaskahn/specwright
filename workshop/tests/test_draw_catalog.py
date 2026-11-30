@@ -266,7 +266,7 @@ class CatalogTests(unittest.TestCase):
         from tests.test_validate import validate
 
         with tempfile.TemporaryDirectory() as directory:
-            skill = Path(directory) / "sw-spec"
+            skill = Path(directory) / "sw-draw"
             shutil.copytree(
                 SHELLS.SKILL, skill, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
             )
@@ -297,7 +297,7 @@ class CatalogTests(unittest.TestCase):
         from tests.test_validate import validate
 
         with tempfile.TemporaryDirectory() as directory:
-            skill = Path(directory) / "sw-spec"
+            skill = Path(directory) / "sw-draw"
             shutil.copytree(
                 SHELLS.SKILL, skill, ignore=shutil.ignore_patterns("__pycache__", "*.pyc")
             )

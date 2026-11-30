@@ -3,7 +3,7 @@
 {"query": "Revise FEAT-002 after the PO changed the refund tiers.", "should_trigger": true}
 {"query": "Apply the recorded CR-001 to the published story.", "should_trigger": true}
 {"query": "Add a worked example to the refund business rule.", "should_trigger": true}
-{"query": "Draw a state diagram for the approval flow in FEAT-004.", "should_trigger": true}
+{"query": "Add a boundary criterion for the approval limit in FEAT-004.", "should_trigger": true}
 {"query": "Spec all the reserved refund features in parallel.", "should_trigger": true}
 {"query": "Regenerate the summary card for FEAT-001.", "should_trigger": true}
 {"query": "Publish FEAT-001 to Jira", "should_trigger": false, "near_miss_of": "sw-publish"}
@@ -14,3 +14,4 @@
 {"query": "Break FEAT-001 into implementation tasks", "should_trigger": false, "near_miss_of": "sw-plan"}
 {"query": "Open the console and show the board", "should_trigger": false, "near_miss_of": "sw-view"}
 {"query": "Update the RTM by hand", "should_trigger": false, "near_miss_of": "trace capability"}
+{"query": "Draw a state diagram for the approval flow in FEAT-004.", "should_trigger": false}

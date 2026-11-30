@@ -15,6 +15,7 @@ Run before recording or promoting an approval. Evidence shapes: `approval-eviden
 
 ## Accept (`signoff: optional`, the default)
 
+- [ ] No question on the feature is unanswered (open, proposed or assumed); accept refuses otherwise.
 - [ ] The user said yes in plain words to "accept FEAT-001?" for this exact feature, now.
 - [ ] `scripts/review.py accept` wrote `ready-to-publish` (shown as accepted) and the line
       `self | accept | sha256:<12> | <date>`.

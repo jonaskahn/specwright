@@ -14,6 +14,8 @@ writes nothing. Exit 0 done, 2 invalid, 3 a human must supply something (for exa
 | Record a question the moment it is proposed | `q new --title ... --affects FEAT-001 --owner PO --raised-from SRC-0001:L12-L14 --quote "..."` |
 | Answer it and record the decision | `q answer Q-001 --answer ... --decided-by-role PO --decided-by-name ... --evidence-kind url --evidence-ref https://...` |
 | Withdraw it (the ID and file stay) | `q withdraw Q-001 --reason ...` |
+| Create a business rule card | `br new --title ... --text "rule with key numbers" --example "worked example" --feat FEAT-001` |
+| Create a business objective card | `bo new --title ... --text "outcome" --measure "how it is measured" --feat FEAT-001` |
 | Record a decision | `dec new --title ... --affects FEAT-001 --decided-by-role ... --evidence-kind ... --evidence-ref ...` |
 | Reserve features with their legacy names | `reserve feat --item "Title\|LEG-100,alias"` |
 | Create an epic | `reserve epic --title ... --bo BO-001` |

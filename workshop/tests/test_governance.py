@@ -87,7 +87,8 @@ class ManifestTests(unittest.TestCase):
     def test_a_new_workspace_is_optional_auto_and_markdown(self):
         workspace.init(self.root, "flat", "REF", "Refunds")
         self.assertEqual(
-            workspace.governance(self.root, "REF"), {"signoff": "optional", "flow": "auto"}
+            workspace.governance(self.root, "REF"),
+            {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium"},
         )
         self.assertEqual(workspace.output_default(self.root, "REF"), "markdown")
         self.assertEqual(workspace.approver_list(self.root, "REF"), [])
@@ -97,7 +98,8 @@ class ManifestTests(unittest.TestCase):
             self.root, "flat", "REF", "Refunds", governance={"signoff": "required", "flow": "step"}
         )
         self.assertEqual(
-            workspace.governance(self.root, "REF"), {"signoff": "required", "flow": "step"}
+            workspace.governance(self.root, "REF"),
+            {"signoff": "required", "flow": "step", "depth": "full", "session": "medium"},
         )
 
     def test_jira_setup_is_explicit_and_validated(self):
@@ -121,11 +123,12 @@ class ManifestTests(unittest.TestCase):
 
     def test_a_manifest_without_the_block_reads_as_the_defaults(self):
         self.assertEqual(
-            workspace.governance_of({"scope": "REF"}), {"signoff": "optional", "flow": "auto"}
+            workspace.governance_of({"scope": "REF"}),
+            {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium"},
         )
         self.assertEqual(
             workspace.governance_of({"governance": {"signoff": "bogus", "flow": "step"}}),
-            {"signoff": "optional", "flow": "step"},
+            {"signoff": "optional", "flow": "step", "depth": "full", "session": "medium"},
         )
 
     def test_upgrade_keeps_strict_rules_for_a_workspace_with_approvers(self):

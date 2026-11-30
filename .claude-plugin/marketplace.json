@@ -19,9 +19,11 @@
       },
       "skills": [
         "./skills/sw-start",
+        "./skills/sw-discover",
         "./skills/sw-shape",
         "./skills/sw-ingest",
         "./skills/sw-spec",
+        "./skills/sw-draw",
         "./skills/sw-plan",
         "./skills/sw-review",
         "./skills/sw-publish",

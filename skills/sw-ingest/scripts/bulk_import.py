@@ -42,7 +42,16 @@ if str(_here) not in sys.path:
 
 import to_md  # noqa: E402
 
-from kitlib import frontmatter, fsio, hashing, ids, provenance, schema, workspace, writelog  # noqa: E402
+from kitlib import (  # noqa: E402
+    frontmatter,
+    fsio,
+    hashing,
+    ids,
+    provenance,
+    schema,
+    workspace,
+    writelog,
+)
 
 DEFAULT_LIMIT = 50
 BATCH_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,40}")

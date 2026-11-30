@@ -15,10 +15,10 @@ content stay serial.
    decision two items share before briefing.
 3. Take the guard snapshot, then launch one worker per item in a single message.
 4. After all workers return, run the guard `verify` with these allow-lists per item:
-   `FEAT-NNN=02-drafts/FEAT-NNN.*,diagrams/FEAT-NNN-*,_meta/work/illustration-FEAT-NNN.json`
-5. Reconcile once: save each worker's proposed questions with `record.py q new` (at most
-   three `[NEEDS CLARIFICATION]` markers per document, each linked to a real Q), apply the
-   RTM draft columns through the trace capability, run `spec_hash.py --check` and the lint
+   `FEAT-NNN=02-drafts/FEAT-NNN.*,diagrams/FEAT-NNN.*,_meta/work/illustration-FEAT-NNN.json`
+5. Reconcile once: save each worker's proposed questions with `record.py q new` and ask the
+   user (at most five at once); a worker writes only confirmed parts and no marker (L-014).
+   Then apply the RTM draft columns through the trace capability, run `spec_hash.py --check` and the lint
    gate per item, rebuild the graph, refresh `data.py export registry --as sw-spec`.
 6. Report per item: chip (illustration), station (draft), open questions, guard and lint
    result. Submitting for review stays sw-start's guarded transition.
@@ -28,13 +28,14 @@ content stay serial.
 Give each worker only this, with its FEAT filled in:
 
 > You write one feature: FEAT-NNN in scope-root <path>. Follow the loaded sw-spec SKILL.md,
-> steps 4 to 7, 9 and 10, for this one item with its references (ac-writing, ears,
-> business-rules, nfr-defaults, dor). Skip step 8: return unknowns as proposed questions.
+> steps 3 to 5 and 8, for this one item with its references (ac-writing, ears,
+> business-rules, nfr-defaults, dor). Skip step 6: return unknowns as proposed questions and
+> leave those parts unwritten.
 > Context pack: <graph.py context output>. Reserved BR/NFR IDs: <list>.
 > Run `new_story.py --reserved FEAT-NNN`, fill all twelve sections, write the criteria, run
 > `illustration_check.py FEAT-NNN --json` and draw only when it says so (name files
-> `diagrams/FEAT-NNN-<slug>.*`), then `spec_hash.py --stamp` and `card_gen.py`.
-> Write only `02-drafts/FEAT-NNN.*`, `diagrams/FEAT-NNN-*` and
+> `diagrams/FEAT-NNN.<type>.*`), then `spec_hash.py --stamp` and `card_gen.py`.
+> Write only `02-drafts/FEAT-NNN.*`, `diagrams/FEAT-NNN.*` and
 > `_meta/work/illustration-FEAT-NNN.json`. Do not write records, the registry, the RTM, the
 > graph or any other feature's files, and do not run lint, graph build or data export.
 > Return: the files written, the illustration chip, and up to five ranked proposed

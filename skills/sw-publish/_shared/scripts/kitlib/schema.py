@@ -149,8 +149,20 @@ DEFAULT_OUTPUT = "markdown"
 # each station and waits for the user to name the next one.
 SIGNOFF_MODES = ("optional", "required")
 FLOW_MODES = ("auto", "guided", "step")
-DEFAULT_GOVERNANCE = {"signoff": "optional", "flow": "auto"}
-GOVERNANCE_CHOICES = {"signoff": SIGNOFF_MODES, "flow": FLOW_MODES}
+# depth: light skips the independent debate and the foundation story; full keeps every gate.
+DEPTH_MODES = ("full", "light")
+# session: how much work one implementing-agent prompt may carry (sw-forge packs or splits).
+SESSION_SIZES = ("medium", "small", "large")
+SESSION_BUDGET = {"small": 4, "medium": 8, "large": 15}
+# Who confirmed an agreement or an accept: the person, the agent on its own, or both together.
+CONFIRMERS = ("human", "agent", "both")
+DEFAULT_GOVERNANCE = {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium"}
+GOVERNANCE_CHOICES = {
+    "signoff": SIGNOFF_MODES,
+    "flow": FLOW_MODES,
+    "depth": DEPTH_MODES,
+    "session": SESSION_SIZES,
+}
 
 # The stored status keeps its name so no data migrates; readers see the plain word.
 STATE_LABELS = {"ready-to-publish": "accepted"}
@@ -174,6 +186,7 @@ RELATIONS = (
     "affects",
     "supersedes",
     "illustrates",
+    "uses_asset",
     "exercises",
     "derives_from",
     "published_as",

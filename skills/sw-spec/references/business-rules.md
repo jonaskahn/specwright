@@ -1,7 +1,8 @@
 # Policy with examples
 
 Keep a rule separate from its implementation. State the amount basis, boundary
-inclusivity, dates and time zone, currency and rounding. Link the defining BR card and the
+inclusivity, dates and time zone, currency and rounding. Create the defining BR card with `record.py br new` (never by hand: it allocates the ID and links
+the story) and link the
 source decision. One worked example per rule is the minimum, not full coverage.
 
 BR-001 candidate: elapsed local calendar dates 0..7 yield 100% of the whole-order paid

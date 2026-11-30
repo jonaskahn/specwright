@@ -1,0 +1,34 @@
+{
+  "skill": "sw-draw",
+  "cases": [
+    {
+      "id": "good",
+      "prompt": "Use sw-draw for an accepted-draft feature with two actors, a decision branch and a state change, and no illustration.",
+      "fixture": "workshop/fixtures/refund/diagrams",
+      "assertions": [
+        "The illustration chip is needs illustration",
+        "One type is picked with the type picker and its spec cites the story's AC and BR IDs",
+        "The SVG passes check_borders and check_offline",
+        "embed_diagram adds the picture under UI/UX Visuals and restamps the hash"
+      ]
+    },
+    {
+      "id": "bad",
+      "prompt": "Use sw-draw to add a step to the picture that the criteria do not mention.",
+      "fixture": "workshop/fixtures/refund/diagrams",
+      "assertions": [
+        "The extra fact is refused: a picture restates the criteria and adds none",
+        "The missing step goes back to sw-spec as a question"
+      ]
+    },
+    {
+      "id": "edge",
+      "prompt": "Use sw-draw on an accepted story whose flow changed.",
+      "fixture": "workshop/fixtures/refund/diagrams",
+      "assertions": [
+        "The picture is drawn but not embedded",
+        "It reports that embedding goes through a change request"
+      ]
+    }
+  ]
+}

@@ -29,8 +29,10 @@ CONF = {
     "sw-start": {"gate": "draft", "data": ["scopes"], "status": True, "style": []},
     "sw-ingest": {"gate": "draft", "data": ["sources"], "style": []},
     "sw-analyze": {"gate": "draft", "data": [], "style": ["01-analysis/as-is/"], "analyze": True},
+    "sw-discover": {"gate": "draft", "data": [], "style": ["01-analysis/ideas/"]},
     "sw-shape": {"gate": "draft", "data": [], "style": ["01-analysis/"]},
     "sw-spec": {"gate": "review", "data": ["registry"], "style": ["02-drafts/"]},
+    "sw-draw": {"gate": "draft", "data": [], "style": ["diagrams/"]},
     "sw-review": {"gate": "review", "data": ["quality"], "style": []},
     "sw-plan": {"gate": "review", "data": ["tasks"], "style": ["03-plan/"], "plan": True},
     "sw-publish": {"gate": "publish", "data": ["registry", "quality"], "style": []},
@@ -46,6 +48,20 @@ def _run(args: list[str], cwd: Path) -> subprocess.CompletedProcess:
 
 def _tail(text: str, n: int = 8) -> list[str]:
     return [ln for ln in (text or "").strip().splitlines() if ln.strip()][-n:]
+
+
+def _start_route(skill: str, base: Path, sc: list[str]) -> str | None:
+    """The skill sw-start's own router names next for this scope, when it names a skill."""
+    scripts = _skill_scripts(skill)
+    if scripts is None or not (scripts / "start.py").is_file():
+        return None
+    done = _run([str(scripts / "start.py"), "--cwd", str(base)], base)
+    try:
+        states = json.loads(done.stdout).get("scopes_state") or []
+    except ValueError:
+        return None
+    nxt = (states[0].get("next") or [None])[0] if states else None
+    return nxt if isinstance(nxt, str) and nxt.startswith("sw-") and " " not in nxt else None
 
 
 def _skill_scripts(skill: str) -> Path | None:
@@ -265,6 +281,10 @@ def main(argv=None):
         return 0
 
     cmd = [f"{s}/handoff.py", "next", "--cwd", str(base), *sc, "--done", a.skill]
+    route = _start_route(a.skill, base, sc) if a.skill == "sw-start" else None
+    if route:
+        # start.py decides the route; an empty board continues with it instead of stopping.
+        cmd += ["--fallback", route]
     if len(a.item) == 1:
         cmd += ["--item", a.item[0]]
     if a.until:

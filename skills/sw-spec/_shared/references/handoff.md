@@ -25,16 +25,17 @@ person can make. Each stop asks one batch of questions, never a bare "continue?"
 
 | Just finished | No blocker → next, automatically | Human gate inside the next step |
 | --- | --- | --- |
-| sw-ingest | Re-route with sw-start (shape for a new idea, spec for clear features) | Proposed impacts on accepted or published stories wait for a decision |
-| sw-shape writing | — | Owner accepts or revises the split (`accept-split`) |
+| sw-ingest | Re-route with sw-start (discover for a new idea, spec for clear features) | Proposed impacts on accepted or published stories wait for a decision |
+| sw-discover | sw-shape once the owner agreed the Purpose card | The owner agrees the Purpose card (`discover.py agree`) |
+| sw-shape writing | — | Owner accepts or revises the split (`accept-split --idea`) |
 | Split accepted | sw-spec for every reserved feature (parallel batch) | — |
-| sw-spec | `submit-review` (agent passes the token itself), then sw-review | Independent reviewers debate first (no stop); then the owner finalizes the review pack (`signoff: optional`), or sign-off evidence (`required`) |
+| sw-spec | `submit-review` (agent passes the token itself), then sw-review | At `depth: full` independent reviewers debate first (no stop); then the owner finalizes the review pack (`signoff: optional`), or sign-off evidence (`required`) |
 | Accept recorded | sw-plan for every accepted feature | — |
 | sw-plan, check passes | Done: Markdown delivery | — |
 | Any station, publish | Never automatic | sw-publish dry-run and a fresh yes to it |
 
 `submit-review` moves a draft to review; it is not approval. The transition refuses on its own
-while a blocking question is open or the review lint fails, so the agent may pass the token
+while any question on the feature is unanswered or the review lint fails, so the agent may pass the token
 without asking. Approval stays human: only sw-review records it, from the owner's answer to
 the table it just showed.
 
@@ -44,7 +45,7 @@ Stop, say why in one line, and ask (at most five questions, `stop-and-ask.md`) w
 
 1. **A human decision is due**: split acceptance, story acceptance or sign-off, a conflict
    between sources, a scope choice that changes boundaries, a reopened slice.
-2. **An input is missing**: no source for a needed rule, an unanswered blocking question,
+2. **An input is missing**: no source for a needed rule, an unanswered question,
    an ambiguous write scope, sign-off evidence under `required`.
 3. **A check stays red after one repair pass**: lint error, DoR gap, failing task check
    (`completion.md`, Repair). Never weaken a rule to keep moving.
@@ -57,8 +58,8 @@ Stop, say why in one line, and ask (at most five questions, `stop-and-ask.md`) w
 7. **The pipeline is finished**: every item is complete in plan. Report the delivery; do not
    offer publication.
 
-A non-blocking unknown is never a stop: save it as an assumed question with its default
-(`stop-and-ask.md`), list it in the summary and keep going.
+An unknown is asked in the same reply, never assumed silently (`clarity-gate.md`): the run keeps
+writing what is clear and the item waits at its next gate until the user answers.
 
 ## Procedure at the end of every station
 
@@ -84,7 +85,7 @@ A non-blocking unknown is never a stop: save it as an assumed question with its 
    - `done`: report the delivery (story, plan, tasks, agent prompts) and stop.
 4. After the next skill finishes, repeat from step 1. The chain ends only at a stop or done.
 
-A transition that refuses (blocking question, lint) turns that item into a stop with the
+A transition that refuses (an unanswered question, lint) turns that item into a stop with the
 refusal as the reason; the rest of the batch goes on.
 
 Order inside one run: `handoff.py` takes the work that needs no answer first (spec, then plan)
@@ -92,7 +93,7 @@ and the stations that end in a question last (shape, then review), so the user i
 at the end, with everything gathered. After the answer, the chain resumes from the board.
 
 Write one short line per hand-off, not a report per station. The full summary (what was made,
-assumed questions, checkpoint lines) comes once, at the stop or at done.
+the questions asked, checkpoint lines) comes once, at the stop or at done.
 
 ## Entering at any state
 
@@ -137,7 +138,7 @@ User: "spec the refunds epic". The split is already accepted with three reserved
 
 ```text
 → sw-spec for REF:FEAT-001, REF:FEAT-002, REF:FEAT-003      (parallel, one worker each)
-  2 assumed questions saved (Q-004, Q-005); FEAT-002 waits on blocking Q-003
+  asked Q-004, Q-005 (FEAT-002 waits for your answers before review)
 → sw-review for REF:FEAT-001, REF:FEAT-003                  (submitting drafts first; not approval)
 
 | Feature  | Verdict | Hash         | Blocks |

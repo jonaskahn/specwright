@@ -22,7 +22,7 @@ Default if unanswered: <safe unresolved state; not approval>.
 <Responsible role.>
 
 ## Due
-<Agreed date or Unknown.>
+<Agreed date, or None — reason.>
 
 ## Status
 <Open, answered or withdrawn; keep front matter consistent.>

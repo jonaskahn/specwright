@@ -36,5 +36,4 @@ Decision link). State each option with its consequence, for example
 
 Example conflict: policy says 30 days after delivery; an email says 14 days, full refund in
 the first week and half afterward. Keep both citable; approve neither BR until the PO
-answers. Cards need user acceptance. Keep at most three clarification markers per card;
-split the card if more are needed.
+answers. Cards need user acceptance. No clarification marker is written (L-014): ask first.

@@ -41,8 +41,9 @@ def _add(sub, name, help_text):
 
 
 def _decider(cmd):
-    cmd.add_argument("--decided-by-role", default="")
-    cmd.add_argument("--decided-by-name", default="")
+    note = "needed only under signoff: required; omit to record the owner (self)"
+    cmd.add_argument("--decided-by-role", default="", help=note)
+    cmd.add_argument("--decided-by-name", default="", help=note)
     cmd.add_argument("--decided-by-account", default="")
     cmd.add_argument(
         "--evidence-kind", default="", help="omit all decider flags to record the owner (self)"
@@ -58,7 +59,7 @@ def _parser():
     new = _add(q, "new", "record a question")
     new.add_argument("--title", required=True)
     new.add_argument("--affects", action="append", default=[], help="item it blocks; repeatable")
-    new.add_argument("--owner", required=True)
+    new.add_argument("--owner", default="owner", help="who answers; defaults to the product owner")
     new.add_argument("--due", default="")
     new.add_argument("--raised-from", action="append", default=[], help="SRC-0001:L12-L14")
     new.add_argument("--quote", default="", help="must appear inside the cited lines")
@@ -106,6 +107,29 @@ def _parser():
     dnew.add_argument("--supersedes", action="append", default=[])
     _decider(dnew)
 
+    for kind, what, detail in (
+        ("br", "business rule card", "--example"),
+        ("bo", "business objective card", "--measure"),
+    ):
+        card = top.add_parser(kind, help=f"{what}s").add_subparsers(dest="verb", required=True)
+        cnew = _add(card, "new", f"create a {what} with the next free ID")
+        cnew.add_argument("--title", required=True)
+        cnew.add_argument(
+            "--text",
+            required=True,
+            help="the rule with its key numbers" if kind == "br" else "the outcome",
+        )
+        cnew.add_argument(
+            detail,
+            dest="detail",
+            default="",
+            help="one worked example with real values (required)"
+            if kind == "br"
+            else "how the outcome is measured",
+        )
+        cnew.add_argument("--feat", action="append", default=[], help="feature it applies to")
+        cnew.add_argument("--source", action="append", default=[], help="SRC-0001")
+
     res = top.add_parser("reserve", help="reserve IDs").add_subparsers(dest="verb", required=True)
     feat = _add(res, "feat", "reserve features")
     feat.add_argument("--item", action="append", default=[], help="'Title|alias1,alias2'")
@@ -123,6 +147,12 @@ def _parser():
     split.add_argument("--epic", action="append", default=[])
     split.add_argument("--new-epic", default="")
     split.add_argument("--bo", action="append", default=[], help="objectives of the new epic")
+    split.add_argument(
+        "--idea",
+        action="append",
+        default=[],
+        help="the IDEA-<slug> brief this split comes from; its blocking questions must be closed",
+    )
     _decider(split)
 
     bak = _add(top, "backup", "archive an authored artifact just before an accepted edit")
@@ -189,6 +219,11 @@ def _build(ctx, args):
             args.supersedes,
         )
         return plan, "dec-new", f"{ctx.scope}:{identity}"
+    if args.noun in ("br", "bo"):
+        plan, identity = recordops.card_new(
+            ctx, args.noun, args.title, args.text, args.detail, args.feat, args.source
+        )
+        return plan, f"{args.noun}-new", f"{ctx.scope}:{identity}"
     if args.noun == "reserve" and args.verb == "feat":
         plan = recordops.reserve_features(ctx, args.item)
         return plan, "reserve-feat", ", ".join(plan.made)
@@ -203,7 +238,14 @@ def _build(ctx, args):
             items += more_items
             existing += more_existing
         plan = recordops.accept_split(
-            ctx, items, existing, args.epic, args.new_epic, _who(ctx, args), args.bo
+            ctx,
+            items,
+            existing,
+            args.epic,
+            args.new_epic,
+            _who(ctx, args),
+            args.bo,
+            args.idea or None,
         )
         return plan, "accept-split", ", ".join(plan.made)
     cells = {}

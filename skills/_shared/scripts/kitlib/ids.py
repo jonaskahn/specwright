@@ -32,6 +32,8 @@ TYPE_PATTERNS = {
 _ID = (
     r"(?:FEAT|BO|BR|STK|DEC|Q|CR|RISK|EPIC|AMD|CAND)-\d{3}|SRC-\d{4}|N?FR-[A-Z]{2,5}-\d{3}"
     r"|AC-\d{3}-\d+|TASK-\d{3}-\d+|ASSET-\d{3}"
+    # Idea briefs: a lowercase slug, so a feature can name the idea it serves (shaped_from).
+    r"|IDEA-[a-z0-9]+(?:-[a-z0-9]+)*"
 )
 _REF = re.compile(rf"\b(?:([A-Z]{{2,5}}):)?({_ID})\b")
 _REF_FULL = re.compile(rf"^(?:([A-Z]{{2,5}}):)?({_ID})$")

@@ -32,7 +32,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    `_shared/references/capabilities/remote.md`), naming the providing tool before the first call;
    for a wiki page tree, scripts/wiki_pull.py (read-only; exit 4 means the pull is incomplete,
    never import it as whole), then bulk_import.py on its list; otherwise ask for pasted data and
-   mark unread fields UNKNOWN. Never improvise credentials. Pass remote version and URL
+   ask about each unread field; never write a guess. Never improvise credentials. Pass remote version and URL
    through the to_md.py overrides. This skill never needs jira-write. If a snapshot has
    the right bytes but wrong provenance, run scripts/provenance.py amend (who and why
    required); never re-import to fix a header.
@@ -45,7 +45,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    `--raised-from SRC-0001:L12-L14#hash`) with options and consequences; do not pick a
    winner.
 6. Present draft STK, BO, BR, NFR, vocabulary and uncertainty candidates. Create cards
-   only after acceptance. Keep unknowns explicit; never invent upstream links for legacy
+   only after acceptance. Ask about unknowns; never invent upstream links for legacy
    Jira material.
 7. Associate evidence with features: query the fresh graph for the named flow. Only an
    explicit user target or an established mapping creates an association; lexical

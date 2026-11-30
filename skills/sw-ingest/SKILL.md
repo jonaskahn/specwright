@@ -26,7 +26,7 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    `scripts/wiki_pull.py` (exit 4 = incomplete). Never improvise credentials.
 5. Extract candidates and conflicts (`references/extraction-checklist.md`). Conflict → Q record
    quoting both sources (`record.py q new --raised-from SRC-…`). Never pick a winner.
-6. Present draft STK/BO/BR/NFR candidates; create cards only after acceptance.
+6. Present draft STK/BO/BR/NFR candidates; create BR/BO cards only after acceptance, with `record.py br new` / `bo new`.
 7. Changed logic in a story → `scripts/impact.py` saves a proposed CR. No requirement edit.
 
 ## Stop when

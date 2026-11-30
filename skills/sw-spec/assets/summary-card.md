@@ -14,7 +14,7 @@ nfr: []
 
 ## Summary
 
-<At most 150 words: first Goal sentence and key rule numbers; no AC text.>
+<Within the L-040 card size: first Goal sentence and key rule numbers; no AC text.>
 
 ## Links
 

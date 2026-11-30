@@ -31,7 +31,7 @@ manifest (after a yes), Q records via `_shared/scripts/record.py`.
    `Q-NNN` (`record.py q new --affects FEAT-NNN`) when the feature exists, else `ASK-n`;
    sw-spec turns ASK-n into Q records once the feature has an ID.
 6. `finish.py --skill sw-analyze --item <target>` checks the table. Rows done + high confidence
-   with a test or two code cites are accepted on their own; every other row is asked in one batch.
+   with a test or two code cites are accepted on their own; every other row is asked, at most five per batch stop.
 7. Before shipping a change: `scripts/analyze.py new FEAT-NNN --verify` (one row per AC of the
    change), cite the code, finish with `--item FEAT-NNN.verify`. All rows done → sw-spec ships
    and merges; any gap → report it; the owner fixes the code or ships with a stated reason.

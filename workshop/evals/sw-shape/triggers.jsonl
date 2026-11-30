@@ -1,5 +1,5 @@
-{"query": "We want self-service returns; help me shape that idea before anyone writes stories.", "should_trigger": true}
-{"query": "A PO pasted a proposal with a mockup; separate the business need from the proposed screen.", "should_trigger": true}
+{"query": "The owner agreed the self-service returns purpose; split it before anyone writes stories.", "should_trigger": true}
+{"query": "Decide whether the agreed returns idea is one story or several.", "should_trigger": true}
 {"query": "Split this epic into features that can be built and tested independently.", "should_trigger": true}
 {"query": "Is bulk refund approval one story or several?", "should_trigger": true}
 {"query": "Write the idea brief for the loyalty-points proposal, with non-goals and risks.", "should_trigger": true}

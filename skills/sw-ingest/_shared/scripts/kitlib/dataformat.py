@@ -47,6 +47,7 @@ CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
 ALL_SKILLS = (
     "sw-start",
+    "sw-discover",
     "sw-shape",
     "sw-ingest",
     "sw-spec",
@@ -119,6 +120,7 @@ KINDS: dict[str, Kind] = {
                     "openQuestions": "[str]",
                     "openChanges": "[str]",
                     "signoff": "str?",
+                    "confirmedBy": "str?",
                     "updated": "date?",
                     "snapshotDate": "date?",
                     "next": "str?",

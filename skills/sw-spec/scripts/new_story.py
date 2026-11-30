@@ -29,6 +29,7 @@ from kitlib import (  # noqa: E402
     hashing,
     ids,
     markdown,
+    purpose,
     rtm,
     schema,
 )
@@ -66,6 +67,10 @@ def create(
             raise ValueError(f"{reserved} already has a story")
         summary = summary or row.value(key, "Title")
         aliases = [a for a in row.value(key, "Aliases").split("|") if a]
+        # The accepted split names the epic and the idea brief this feature serves.
+        split_epics, split_ideas = purpose.split_origin(root, reserved)
+        epic = epic or split_epics or None
+        idea = idea or split_ideas or None
     if not ids.is_scope(scope) or not summary.strip() or len(summary) > 100 or "\n" in summary:
         raise ValueError(
             "provide an uppercase scope and a single-line summary of 1..100 characters"

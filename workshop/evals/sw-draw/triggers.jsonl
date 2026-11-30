@@ -1,0 +1,16 @@
+{"query": "Draw a state diagram for the approval flow in FEAT-004.", "should_trigger": true}
+{"query": "Illustrate the refund flow in FEAT-002 so QA can follow the branches.", "should_trigger": true}
+{"query": "Does FEAT-003 need a picture? Check the illustration chip.", "should_trigger": true}
+{"query": "Make a sequence diagram of the checkout between customer, shop and payment.", "should_trigger": true}
+{"query": "The swimlane in FEAT-001 is stale after the last change; redraw it.", "should_trigger": true}
+{"query": "Embed the flowchart I rendered into the FEAT-005 story.", "should_trigger": true}
+{"query": "Which diagram type fits a lifecycle with five states?", "should_trigger": true}
+{"query": "Draw a customer journey for the onboarding story.", "should_trigger": true}
+{"query": "Write Given/When/Then criteria for FEAT-003.", "should_trigger": false}
+{"query": "Design the app screens for the pre-order idea.", "should_trigger": false}
+{"query": "Split the agreed idea into features.", "should_trigger": false}
+{"query": "Plan the tasks for the accepted refund story.", "should_trigger": false}
+{"query": "Publish FEAT-002 to Jira.", "should_trigger": false}
+{"query": "Open the Specwright console.", "should_trigger": false}
+{"query": "Help me figure out what this app idea should really do.", "should_trigger": false}
+{"query": "Review FEAT-004 and record my accept.", "should_trigger": false}

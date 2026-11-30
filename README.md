@@ -20,7 +20,10 @@
 
 ## `01` — What you get
 
-A rough idea goes in. A story, a plan, and a task list come out. Product, engineering, and QA can read the same files.
+A rough idea goes in. A clear purpose, a story, a plan, and a task list come out. Product, engineering, and QA can read the same files.
+
+- Analysis comes first: `sw-discover` talks the idea through before anything is split, treats mockups as a hypothesis, offers other directions and pushes back. Nothing is invented to fill a template.
+- Nothing open reaches a task: blocking questions close before the split, and every question closes before a story is accepted.
 
 - Each skill stands on its own and travels with your agent.
 - Work is saved in files, so the next chat can pick up where this one stopped.
@@ -31,10 +34,12 @@ A rough idea goes in. A story, a plan, and a task list come out. Product, engine
 | Start or resume | `sw-start` | A board for one item, and a guarded next step |
 | Analyse what exists | `sw-analyze` | A gap table of what a feature should do against what code and tests do today, with `CODE:` citations |
 | Ingest evidence | `sw-ingest` | A frozen snapshot, plus quoted impacts. The story stays as it is |
-| Shape | `sw-shape` | A problem-led brief, an accepted split, and reserved features |
-| Specify | `sw-spec` | Requirements and acceptance criteria you can observe. Diagrams when they help |
-| Review | `sw-review` | Your plain-words accept, bound to a content hash; formal sign-off when you require it |
-| Plan | `sw-plan` | An approach, layered tasks bound to the locked tech stack, and one ready prompt per task for an implementing agent |
+| Discover | `sw-discover` | A conversation about purpose, people, today's workaround, the worst pain, value and risk; an idea brief with an owner-agreed Purpose card |
+| Shape | `sw-shape` | The fewest slices that each ship alone, an accepted split, and reserved features |
+| Specify | `sw-spec` | Requirements and acceptance criteria you can observe, each story tied to the pain it removes |
+| Draw | `sw-draw` | A picture when the story needs one: offline SVG, one of 21 types, embedded in the story and restating its criteria |
+| Review | `sw-review` | Your plain-words accept, bound to a content hash, with who confirmed it (you, the agent, or both); four reviewers (starting with the user's view of the purpose) at full depth; formal sign-off when you require it |
+| Plan | `sw-plan` | An approach, layered tasks bound to the locked tech stack, and session-sized prompts for an implementing agent (a small feature is one session; a task too big for one is flagged to split) |
 | Publish | `sw-publish` | A delivery you asked for, including a guarded Jira write |
 | View | `sw-view` | A local, read-only web console: overview, metrics, features, tasks, a kanban board, and the knowledge graph (trace, network, table, outline) with queries |
 
@@ -48,7 +53,7 @@ A rough idea goes in. A story, a plan, and a task list come out. Product, engine
   <img src="docs/assets/graph.webp" alt="The Specwright console on the Graph page: an outline on the left, coverage measures on top, and the trace from business objective to epic, feature, acceptance criteria and tasks, with the chosen feature open and the others folded" width="920" />
 </p>
 
-**The story, with its picture.** Choose any item and its file opens in a panel on the right: the story with the criterion lines marked, and the flow diagram that `sw-spec` drew, embedded in the story as an SVG.
+**The story, with its picture.** Choose any item and its file opens in a panel on the right: the story with the criterion lines marked, and the flow diagram that `sw-draw` drew, embedded in the story as an SVG.
 
 <p align="center">
   <img src="docs/assets/feature.webp" alt="The Features page with a preview panel open on a draft story, showing its Visuals list and an embedded swimlane diagram of the invite, activate and remind flow" width="920" />
@@ -83,7 +88,7 @@ It detects the target kind, refuses a folder that is not Specwright, and never d
 ### Command-line installer
 
 > [!TIP]
-> The easy door. All nine skills, for the agents you pick. All projects is the default.
+> The easy door. All eleven skills, for the agents you pick. All projects is the default.
 
 All projects:
 
@@ -140,7 +145,7 @@ curl -fsSL https://raw.githubusercontent.com/jonaskahn/specwright/main/install.s
 ### Skills CLI
 
 > [!NOTE]
-> Same nine skills, through `npx`. Node comes along for the ride.
+> Same eleven skills, through `npx`. Node comes along for the ride.
 
 All projects:
 

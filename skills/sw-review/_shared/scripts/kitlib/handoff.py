@@ -38,7 +38,7 @@ def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
             row["split_accepted"] = row.get("id") in accepted
         if row.get("kind", "feat") == "feat" and ":FEAT-" in row.get("id", ""):
             feat = row["id"].split(":")[-1]
-            found = blockers.blocking_questions(base, scope, feat)
+            found = blockers.unanswered_questions(base, scope, feat)
             row["questions"] = [f"{qid} {title}".strip() for qid, title in found]
             story = base / "02-drafts" / f"{feat}.story.md"
             if story.is_file():
@@ -86,7 +86,7 @@ def _row_next(row: dict, done: str | None, signoff: str) -> dict:
             return {
                 "item": rid,
                 "wait": "input",
-                "why": "answer blocking question " + "; ".join(row["questions"][:3]),
+                "why": "the user answers " + "; ".join(row["questions"][:3]),
             }
         if done == "sw-spec":
             # A finished draft goes to review on its own; submit-review is not approval and the
@@ -164,6 +164,10 @@ def decide(
         "transitions": [],
     }
     if not rows:
+        if done == "sw-discover":
+            # The owner agreed the purpose; the idea is ready to be sliced.
+            answer.update(mode="continue", next_skill="sw-shape", reason="purpose agreed; shape")
+            return _apply_flow(answer)
         if fallback and fallback.startswith("sw-") and fallback != done:
             answer.update(mode="continue", next_skill=fallback, reason=f"{fallback}: routed")
             return _apply_flow(answer)
@@ -180,7 +184,11 @@ def decide(
         else:
             answer.update(
                 mode="done",
-                reason="pipeline finished: story, plan, tasks and agent prompts are the delivery",
+                reason=(
+                    "this item is delivered: story, plan, tasks and agent prompts"
+                    if named
+                    else "pipeline finished: story, plan, tasks and agent prompts are the delivery"
+                ),
             )
         return answer
 
@@ -225,6 +233,10 @@ def _apply_flow(answer: dict) -> dict:
     return answer
 
 
+def summary(waiting: list[dict]) -> str:
+    return _summary(waiting)
+
+
 def _summary(waiting: list[dict]) -> str:
     parts = [f"{w['item']} ({w['why']})" for w in waiting[:5]]
     more = f"; and {len(waiting) - 5} more" if len(waiting) > 5 else ""
@@ -234,6 +246,7 @@ def _summary(waiting: list[dict]) -> str:
 def _reason(skill: str, batch: list[dict], named: bool) -> str:
     ids = ", ".join(p["item"] for p in batch)
     what = {
+        "sw-discover": "talk the idea through, then ask the owner to agree the purpose",
         "sw-shape": "shape, then ask the owner to accept the split",
         "sw-spec": "write or resume the story drafts",
         "sw-review": "check the drafts, then ask the owner to accept them",

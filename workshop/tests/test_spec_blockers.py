@@ -48,17 +48,18 @@ class BlockerTests(WorkflowTestCase):
         found = blockers.blocking_questions(self.base, "REF", "FEAT-001")
         self.assertEqual([q for q, _ in found], ["Q-001", "Q-005"])
 
-    def test_submitting_for_review_is_refused_until_blocking_questions_are_answered(self):
+    def test_submitting_for_review_is_refused_until_questions_are_answered(self):
         self.question()
-        with self.assertRaisesRegex(ValueError, "blocking questions are unanswered: Q-001"):
+        with self.assertRaisesRegex(ValueError, "questions are unanswered: Q-001"):
             lifecycle.transition(self.base, "REF:FEAT-001", "submit-review")
         self.question(status="answered")
         preview = lifecycle.transition(self.base, "REF:FEAT-001", "submit-review")
         self.assertIn("confirm", preview)
 
-    def test_a_non_blocking_question_does_not_stop_review(self):
+    def test_a_non_blocking_question_also_waits_for_the_users_answer(self):
         self.question(blocking=False)
-        self.assertIn("confirm", lifecycle.transition(self.base, "REF:FEAT-001", "submit-review"))
+        with self.assertRaisesRegex(ValueError, "questions are unanswered: Q-001"):
+            lifecycle.transition(self.base, "REF:FEAT-001", "submit-review")
 
     # ---- reserved features
 

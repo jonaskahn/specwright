@@ -29,12 +29,40 @@ SKILLS = (
     "sw-start",
     "sw-analyze",
     "sw-ingest",
+    "sw-discover",
     "sw-shape",
     "sw-spec",
+    "sw-draw",
     "sw-review",
     "sw-plan",
     "sw-publish",
 )
+
+
+def _rest_of_scope(answer, store, root, scope, rules, flow, args) -> dict:
+    """A named item finished; say what else in the project still needs work, never 'all done'."""
+    rows = [r for r in graph_query.board(store) if r.get("id") != args.item]
+    rows = [r for r in rows if r.get("kind") != "epic" or r["condition"] != "complete"]
+    rest = handoff.decide(
+        handoff.annotate(root, scope, rows), flow=flow, signoff=rules["signoff"], until=args.until
+    )
+    if rest.get("next_skill") and rest.get("items"):
+        names = ", ".join(rest["items"])
+        return {
+            **answer,
+            "mode": "confirm",
+            "next_skill": rest["next_skill"],
+            "items": rest["items"],
+            "reason": f"{args.item} is done; still waiting in this project: {names}",
+            "ask": f"{args.item} is done. Continue with {names} in {rest['next_skill']}? (Y/n)",
+        }
+    if rest.get("waiting"):
+        return {
+            **answer,
+            "reason": f"{args.item} is done; the rest of the project waits for you: "
+            + handoff.summary(rest["waiting"]),
+        }
+    return answer
 
 
 def _say(answer: dict) -> str:
@@ -64,6 +92,9 @@ def main(argv=None):
         help="the user asked to stop after this station",
     )
     nxt.add_argument("--flow", choices=["auto", "guided", "step"], help="override for this run")
+    nxt.add_argument(
+        "--fallback", help="the routed skill to continue with when the board is empty (sw-start)"
+    )
     args = parser.parse_args(argv)
     try:
         cwd = Path(args.cwd).resolve()
@@ -93,7 +124,10 @@ def main(argv=None):
             done=args.done,
             until=args.until,
             named=bool(args.item),
+            fallback=args.fallback,
         )
+        if args.item and answer.get("mode") == "done":
+            answer = _rest_of_scope(answer, store, root, scope, rules, flow, args)
         answer["scope"] = scope
         answer["say"] = _say(answer)
         print(json.dumps(answer, indent=2, sort_keys=True))

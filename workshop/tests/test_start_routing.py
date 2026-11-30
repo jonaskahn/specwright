@@ -47,9 +47,9 @@ class BaselineRoutingTests(unittest.TestCase):
         self.assertIn("graph.py build --cwd", item["next"][1])
         self.assertIn("--scope REF", item["next"][1])
 
-    def test_a_project_with_nothing_still_starts_at_ingest(self):
+    def test_a_project_with_nothing_starts_at_discovery(self):
         item = self.scope()
-        self.assertEqual(item["next"][0], "sw-ingest")
+        self.assertEqual(item["next"][0], "sw-discover")
         self.assertIn("no sources", item["next"][1])
 
     def test_each_baseline_step_names_a_concrete_action(self):
@@ -81,7 +81,8 @@ class BaselineRoutingTests(unittest.TestCase):
             )
         )
         item = self.scope()
-        self.assertEqual(item["next"][0], "sw-shape")
+        # A draft idea whose purpose nobody agreed yet goes to discovery first.
+        self.assertEqual(item["next"][0], "sw-discover")
         self.assertFalse(item["next"][1].startswith("existing baseline"))
 
     def test_missing_approvers_are_the_first_action(self):

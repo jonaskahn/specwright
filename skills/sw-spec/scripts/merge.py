@@ -41,7 +41,15 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import analysis, coderoots, frontmatter, fsio, hashing, markdown, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    analysis,
+    coderoots,
+    frontmatter,
+    fsio,
+    hashing,
+    markdown,
+    workspace,
+)
 
 ACTIONS = ("add", "change", "remove", "keep")
 ACCEPTED = ("ready-to-publish", "published", "ready-for-dev", "in-development")

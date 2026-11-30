@@ -15,7 +15,7 @@ Each task is a level-three heading followed by labelled lines:
 
     ### TASK-001-2 — [frontend] Show the refund form with its error state
     Traces to: AC-001-2
-    Visuals: ASSET-001, diagrams/FEAT-001.flow.svg
+    Visuals: ASSET-001, diagrams/FEAT-001.flowchart.svg
     Depends on: TASK-001-1
     Done when: A refund over the paid amount shows the error state drawn in ASSET-001.
     Stop and ask if: ASSET-001 does not show the state an AC needs.

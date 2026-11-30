@@ -69,16 +69,16 @@ RULE_HELP = {
     "L-002": "The id must use the grammar for its type, e.g. FEAT-003, BO-001, NFR-REF-001.",
     "L-003": "An ID or AC may only be defined once; a card and its draft are one item.",
     "L-004": "Each referenced ID must resolve to a doc, an AC, a reserved row or a tombstone.",
-    "L-005": "A feature (or its card) must name at least one business objective in `bo:`.",
-    "L-006": "A story needs at least two active acceptance criteria.",
+    "L-005": "To publish, a feature (or its card) names a business objective in `bo:`.",
+    "L-006": "A story needs at least one active acceptance criterion.",
     "L-007": "Each AC needs Given, When and Then in that order.",
     "L-008": "Each AC needs an observable detail: a number or a quoted literal.",
     "L-009": "Vague words (fast, robust, some) need an actor, threshold and condition.",
-    "L-010": "An NFR needs a named metric, a numeric threshold and a condition.",
+    "L-010": "An NFR needs a metric, a numeric threshold and a condition, or `None — reason`.",
     "L-011": "Each business rule needs a worked `Example:` line.",
     "L-012": "List the four UI states or `None` with a reason.",
     "L-013": "Add at least one exclusion to Out of scope with a `reason:`.",
-    "L-014": "Resolve `[NEEDS CLARIFICATION]` markers; more than three block.",
+    "L-014": "No `[NEEDS CLARIFICATION]` marker: ask the user first, then write the answer.",
     "L-015": "Move implementation choices (SQL, endpoint, React) out of requirements.",
     "L-016": "The status must be valid for the document type.",
     "L-017": "AC IDs must match the feature, number 1..N, and keep withdrawn ones as tombstones.",
@@ -87,7 +87,7 @@ RULE_HELP = {
     "L-037": "A feature maps to exactly one Jira key and a published feature has a mapping.",
     "L-038": "A snapshot needs story sections, a Spec ID and a Draft hash in Identity.",
     "L-039": "A snapshot must not carry contract failures in its story sections.",
-    "L-040": "A card needs card:true, home, links, a Summary and at most 150 words / 80 lines.",
+    "L-040": "A card needs card:true, home, a Summary, ≤150 words / 80 lines; links to publish.",
     "L-041": "A snapshot differs from the published draft hash; record a CR first.",
     "L-042": "A published draft's body changed without a change request.",
     "L-043": "URLs must be https, scope must match, reference lists must hold spec IDs.",
@@ -115,7 +115,7 @@ RULE_HELP = {
     "L-065": "A diagram cites an ID that is withdrawn or missing.",
     "L-066": "Each ASSET in `assets:` must be registered and cited in Context or UI/UX.",
     "L-067": "A mockup, link or image registered for this feature is missing from `assets:`.",
-    "L-068": "An active epic must name at least one business objective in `bo:`.",
+    "L-068": "To publish, an active epic names a business objective in `bo:`.",
     "L-069": "A feature and its epic share no business objective.",
     "L-070": "A picture of this feature is not embedded in its story, or an image is missing.",
 }
@@ -543,7 +543,9 @@ def lint_document(doc, ctx):
         emit("L-043", "front matter scope differs from the selected project")
     if fm["type"] == "q" and fm.get("status") != "withdrawn":
         targets = [r for f in ("affects", "affected") for r in ids.find_refs(str(fm.get(f, "")))]
-        if not targets:
+        # A discovery question names its idea brief (IDEA-<slug>) before any FEAT exists.
+        ideas = re.findall(r"IDEA-[a-z0-9-]+", str(fm.get("affects", "")))
+        if not targets and not ideas:
             emit("L-059", "a question names the items it blocks in `affects`")
     if fm["type"] == "dec" and not (
         fm.get("subtype") == "lifecycle"
@@ -624,6 +626,9 @@ def lint_document(doc, ctx):
         ):
             continue
         if ids.qualify(ref.scope or ctx.scope, ref.id) not in ctx.definitions:
+            if fm.get("type") in ("q", "dec") and ref.id.startswith("IDEA-"):
+                # An idea under discussion has no brief yet: it is written once confirmed.
+                continue
             emit(
                 "L-004",
                 f"unresolved reference {ref.qualified}",
@@ -660,7 +665,9 @@ def lint_document(doc, ctx):
         checks = [
             ("card:true", fm.get("card") is True),
             ("home", bool(fm.get("home"))),
-            ("links", bool(sequence(fm.get("links")))),
+            # A link is needed where the card leaves the workspace (publish); an internal tool
+            # with nothing to link to may draft and review without one.
+            ("links", bool(sequence(fm.get("links"))) or ctx.gate != "publish"),
             ("<=80 file lines", len(doc.raw.splitlines()) <= 80),
             ("Summary section", bool(summary)),
             ("Summary <=150 words", bool(summary) and len(summary.split()) <= 150),
@@ -678,17 +685,17 @@ def lint_document(doc, ctx):
             for r in ids.find_refs(str(v))
             if r.id.startswith("BO-")
         ]
-        if not bo_refs:
-            emit("L-005", "feature needs at least one BO reference")
+        if not bo_refs and ctx.gate == "publish":
+            emit("L-005", "feature needs at least one BO reference to publish")
     if fm["type"] == "epic" and fm["status"] in {"draft", "approved"}:
         serves = [r for v in sequence(fm.get("bo")) for r in ids.find_refs(str(v))]
-        if not any(r.id.startswith("BO-") for r in serves):
+        if not any(r.id.startswith("BO-") for r in serves) and ctx.gate == "publish":
             emit("L-068", "epic needs at least one business objective in bo:", 1, doc.spec_id)
     if doc.story:
-        if len(doc.ac) < 2:
+        if len(doc.ac) < 1:
             emit(
                 "L-006",
-                "provide at least two active acceptance criteria",
+                "provide at least one active acceptance criterion",
                 doc.line("Acceptance criteria"),
             )
         acsec = doc.sec.get("Acceptance criteria")
@@ -765,8 +772,10 @@ def lint_document(doc, ctx):
         ):
             emit("L-018", "resolve Open questions to None", doc.line("Open questions"))
     markers = doc.body.count("[NEEDS CLARIFICATION")
-    if markers > 3 or (markers and ctx.gate == "publish"):
-        if markers > 3 and ctx.gate == "draft":
+    # Nothing unclear is written down: a question is asked and answered in the conversation
+    # first, so no gate accepts a clarification marker, not even a draft.
+    if markers:
+        if ctx.gate == "draft":
             findings.append(
                 Finding(
                     "L-014",
@@ -823,9 +832,14 @@ def lint_document(doc, ctx):
                     emit("L-015", f"move implementation choice '{word}' to design", number)
     nfr_text = doc.text("Non-functional") if doc.story else doc.body if fm["type"] == "nfr" else ""
     nfr_items = [s for s in re.split(r"\n(?=\s*[-*] )", nfr_text) if s.strip()]
-    if doc.story and not nfr_items:
+    stated_none = re.match(r"\s*none\s*[—-]\s*\S", nfr_text or "", re.I)
+    if stated_none:
+        nfr_items = []  # "None — reason": no NFR was stated for this feature
+    if doc.story and not nfr_items and not stated_none:
         emit(
-            "L-010", "supply metric, threshold and operating condition", doc.line("Non-functional")
+            "L-010",
+            "supply metric, threshold and condition, or write `None — reason`",
+            doc.line("Non-functional"),
         )
     for item in nfr_items:
         metric = re.search(
@@ -1478,7 +1492,11 @@ def run(root, gate="review", scope=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--root", required=True, help="workspace root or directory inside a project"
+        "--root",
+        "--cwd",
+        dest="root",
+        required=True,
+        help="workspace root or directory inside a project (--cwd, like every other script)",
     )
     parser.add_argument("--scope", help="explicit scope; required at an ambiguous program root")
     parser.add_argument("--gate", choices=GATES, default="review")

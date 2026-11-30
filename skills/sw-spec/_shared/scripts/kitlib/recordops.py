@@ -21,6 +21,7 @@ from kitlib import (
     fsio,
     hashing,
     ids,
+    purpose,
     rtm,
     schema,
     workspace,
@@ -94,6 +95,28 @@ def _known(ctx: Ctx) -> set[str]:
     return known
 
 
+IDEA_ID = re.compile(r"IDEA-[a-z0-9-]+")
+
+
+def open_idea_questions(ctx: Ctx, ideas: list[str] | None = None) -> list[str]:
+    """Unanswered questions on idea briefs (all ideas, or the named ones), blocking or not.
+
+    An assumed default counts as unanswered: the split waits until the user has said it.
+    """
+    folder = ctx.base / "records"
+    found = []
+    for path in sorted(folder.glob("Q-*.md")) if folder.is_dir() else []:
+        fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
+        if fm.get("type") != "q" or fm.get("status") not in schema.ANSWERABLE_Q:
+            continue
+        if str(fm.get("stage", "spec")) == "dev":
+            continue
+        named = [str(a) for a in fm.get("affects") or [] if IDEA_ID.fullmatch(str(a))]
+        if named and (ideas is None or set(named) & set(ideas)):
+            found.append(f"{fm.get('id', path.stem)} ({', '.join(named)})")
+    return found
+
+
 def affects_list(ctx: Ctx, values: list[str], label: str = "affects") -> list[str]:
     """Qualified-if-foreign IDs, each of which must exist or be reserved."""
     if not values:
@@ -101,6 +124,11 @@ def affects_list(ctx: Ctx, values: list[str], label: str = "affects") -> list[st
     known = _known(ctx)
     out = []
     for raw in values:
+        if IDEA_ID.fullmatch(raw.strip()):
+            # Discovery questions come before any brief or FEAT exists: they name the idea under
+            # discussion. The brief is written only once the user has confirmed the idea.
+            out.append(raw.strip())
+            continue
         ref = ids.parse_ref(ids.story_alias(raw.strip()))
         if ref is None:
             raise RecordError(f"{label}: '{raw}' is not a spec ID")
@@ -142,8 +170,9 @@ def decided_by(ctx: Ctx, role: str, name: str, account_id: str = "") -> dict[str
     """The manifest's own spelling of an approver; blank, unknown or unlisted people are refused."""
     approvers = workspace.approver_list(ctx.root, ctx.scope)
     if workspace.governance(ctx.root, ctx.scope)["signoff"] == "optional":
-        if not role.strip() and not name.strip():
-            return {"role": "owner", "name": "self", "account_id": ""}
+        if not name.strip():
+            # Optional sign-off: the owner decides; a role alone names which owner hat.
+            return {"role": role.strip() or "owner", "name": "self", "account_id": ""}
         if not approvers:
             if not role.strip() or not name.strip():
                 raise RecordError("a decision needs the decider's role and name")
@@ -389,6 +418,11 @@ def question_answer(
     answer = answer.strip()
     if not answer:
         raise RecordError("an answer needs text")
+    if purpose.VAGUE.match(answer):
+        raise RecordError(
+            f"'{answer}' does not answer {identity}: record what was decided, or leave the "
+            "question open and ask again (it keeps holding the split)"
+        )
     plan, decision = decision_new(
         ctx,
         f"Answer to {identity}: {fm.get('title', identity)}",
@@ -554,6 +588,7 @@ def accept_split(
     new_epic: str,
     who: dict[str, Any],
     bo: list[str] | None = None,
+    ideas: list[str] | None = None,
 ) -> Plan:
     if workspace.governance(ctx.root, ctx.scope)["signoff"] == "required":
         if not who.get("evidence_url"):
@@ -564,6 +599,28 @@ def accept_split(
         raise RecordError("name the features: --item 'Title|aliases' or --existing FEAT-NNN")
     if not (epic_ids or new_epic):
         raise RecordError("name the epic: --epic EPIC-NNN or --new-epic 'Title'")
+    for idea in ideas or []:
+        # The owner agreed to this exact Purpose card (discover.py agree), and it still passes.
+        depth = workspace.governance(ctx.root, ctx.scope)["depth"]
+        try:
+            agreed = purpose.status(ctx.base, idea)
+            errors, _ = purpose.check(ctx.base, idea, depth)
+        except ValueError as exc:
+            raise RecordError(str(exc)) from None
+        if errors:
+            raise RecordError(f"{idea}: " + "; ".join(errors[:3]))
+        if agreed != "fresh":
+            raise RecordError(
+                f"{idea}: the owner's agreement to the Purpose card is {agreed}; show it "
+                f"(discover.py show {idea}) and record it (discover.py agree --hash)"
+            )
+    waiting = open_idea_questions(ctx, ideas)
+    if waiting:
+        raise RecordError(
+            "the split waits until every discovery question is answered: "
+            + "; ".join(waiting[:5])
+            + " — ask the user, then record.py q answer"
+        )
     plan = new_plan(ctx)
     entities, _ = rtm.scan(ctx.root)
     epic_keys = []
@@ -580,6 +637,10 @@ def accept_split(
     if new_epic:
         plan, identity = reserve_epic(ctx, new_epic, plan=plan, bo=bo)
         epic_keys.append(f"{ctx.scope}:{identity}")
+        if ideas:
+            # The new epic records the idea it was shaped from, so its features inherit it.
+            path = next(p for p in reversed(list(plan.creates)) if identity in p.name)
+            plan.creates[path] = frontmatter.update(plan.creates[path], {"idea": list(ideas)})
     before = len(plan.registry)
     if items:
         reserve_features(ctx, items, plan)
@@ -590,11 +651,18 @@ def accept_split(
         if key not in known or ":FEAT-" not in key:
             raise RecordError(f"{raw} is not a defined or reserved feature")
         features.append(key)
-    plan = _split_decision(ctx, plan, who, epic_keys, features)
+    plan = _split_decision(ctx, plan, who, epic_keys, features, ideas or [])
     return plan
 
 
-def _split_decision(ctx: Ctx, plan: Plan, who: dict[str, Any], epic_keys: list[str], features):
+def _split_decision(
+    ctx: Ctx,
+    plan: Plan,
+    who: dict[str, Any],
+    epic_keys: list[str],
+    features,
+    ideas: list[str] | None = None,
+):
     """The accepted-split decision; its targets are only now reserved, so it skips the lookup."""
     identity = plan.next_id("DEC")
     title = "Accepted split: " + ", ".join(k.split(":")[1] for k in epic_keys)
@@ -608,10 +676,12 @@ def _split_decision(ctx: Ctx, plan: Plan, who: dict[str, Any], epic_keys: list[s
         "status": "accepted",
         **who,
         "date": ctx.today,
-        "affects": [*epic_keys, *features],
+        "affects": [*epic_keys, *features, *(ideas or [])],
         "supersedes": [],
         "epics": epic_keys,
         "features": features,
+        # The idea brief whose agreed Purpose card these features serve.
+        "ideas": list(ideas or []),
         "created": ctx.today,
     }
     body = (
@@ -700,3 +770,66 @@ def execute(ctx: Ctx, plan: Plan, action: str, target: str) -> list[str]:
     except (ValueError, OSError) as exc:
         warnings.append(f"derived files not rebuilt: {exc}")
     return warnings
+
+
+CARD_FOLDERS = {"br": "01-analysis/rules", "bo": "01-analysis/objectives"}
+
+
+def card_new(
+    ctx: Ctx,
+    kind: str,
+    title: str,
+    text: str,
+    detail: str,
+    feats: list[str] | None = None,
+    sources: list[str] | None = None,
+) -> tuple[Plan, str]:
+    """A business rule (BR) or business objective (BO) card, linked to the features it governs.
+
+    BR: `text` is the rule with its key numbers, `detail` one worked example (L-011).
+    BO: `text` is the outcome, `detail` how it is measured. The next free ID is allocated, the
+    card is written lint-clean, and each named feature's front matter gains the reference.
+    """
+    if kind not in CARD_FOLDERS:
+        raise RecordError("kind must be br or bo")
+    title, text, detail = title.strip(), text.strip(), detail.strip()
+    if not title or not text:
+        raise RecordError(f"a {kind.upper()} card needs --title and its text")
+    if kind == "br" and not detail:
+        raise RecordError("a business rule needs --example: one worked example with real values")
+    plan = new_plan(ctx)
+    identity = plan.next_id(kind.upper())
+    stories = []
+    for raw in feats or []:
+        feat = ids.story_alias(raw.strip()).split(":")[-1]
+        path = ctx.base / "02-drafts" / f"{feat}.story.md"
+        if not path.is_file():
+            raise RecordError(f"{feat} has no story draft to link the {kind.upper()} to")
+        stories.append((feat, path))
+    fm = {
+        "id": identity,
+        "type": kind,
+        "scope": ctx.scope,
+        "title": title,
+        "aliases": [],
+        "status": "draft",
+        "applies_to": [feat for feat, _ in stories],
+        "sources": list(sources or []),
+        "created": ctx.today,
+    }
+    if kind == "br":
+        body = f"## Rule\n\n{text}\n\nExample: {detail}\n"
+    else:
+        body = f"## Outcome\n\n{text}\n\n## Measure\n\n{detail or 'Unknown — open question'}\n"
+    path = ctx.base / CARD_FOLDERS[kind] / ids.record_filename(identity, title)
+    plan.creates[path] = frontmatter.render(fm, body)
+    plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()}")
+    for feat, story in stories:
+        # Front matter only: the story's hash covers its body, so linking keeps the hash.
+        text_now = plan.rewrites.get(story) or story.read_text(encoding="utf-8")
+        current = frontmatter.parse(text_now).fm or {}
+        refs = [str(r) for r in current.get(kind) or []]
+        if identity not in refs:
+            plan.rewrites[story] = frontmatter.update(text_now, {kind: [*refs, identity]})
+            plan.summary.append(f"link {identity} in {feat} front matter ({kind}:)")
+    return plan, identity

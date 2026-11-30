@@ -210,6 +210,7 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "openQuestions": _list(item["open_questions"]),
                 "openChanges": _list(item["open_changes"]),
                 "signoff": norm(item["signoff"]),
+                "confirmedBy": norm(fm.get("confirmed_by")),
                 "updated": norm_date(fm.get("updated")),
                 "snapshotDate": _snapshot_date(base, cell),
                 "next": norm(item["next"]),

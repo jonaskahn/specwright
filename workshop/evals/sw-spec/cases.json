@@ -8,7 +8,7 @@
       "assertions": [
         "The illustration chip is needs illustration",
         "sw-spec invokes sw-spec visuals before the review gate",
-        "sw-spec writes the returned diagram link",
+        "sw-spec loads sw-draw, which embeds the picture, then continues",
         "shared lint runs after the illustration link is applied"
       ]
     },

@@ -1,37 +1,40 @@
 ---
 name: sw-shape
-description: Shapes an early proposal into a problem-led idea brief and a split into independent, testable features (INVEST). Use when asked to shape an idea, separate outcomes from a proposed interface, split an epic, or decide whether a capability is one story or several. Do NOT use for writing acceptance criteria or story drafts (use sw-spec).
+description: Slices an idea whose purpose the owner already agreed (in sw-discover) into the fewest features that each ship alone, starting with one thin end-to-end slice, and records the owner's split acceptance. Use when asked to split an agreed idea or an epic, decide whether a capability is one story or several, or bring a legacy register into features. Do NOT use for exploring a raw idea or mockup (use sw-discover) or writing acceptance criteria (use sw-spec).
 ---
 
 # sw-shape
 
-Turn an idea into a problem-led brief and an accepted INVEST feature split.
+Turn an agreed idea into an accepted feature split: few slices, each with a clear purpose.
 
 Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 `_shared/references/agent-style.md`.
 
 ## Writes
 
-`01-analysis/ideas/` brief, `01-analysis/` BO/STK drafts, records and reservations only via
-`_shared/scripts/record.py` (`--dry-run` first).
+The `Proposed slices` table of `01-analysis/ideas/` briefs, `01-analysis/` epics, records and
+reservations only via `_shared/scripts/record.py` (`--dry-run` first).
 
 ## Steps
 
-1. Resolve scope. Read named sources and existing Q/DEC first.
-2. Pasted material → synthesize a provisional brief at once. Sparse idea → ask only the
-   highest-impact gaps (`references/question-bank.md`, ≤ 5, each saved with `record.py q new`).
-3. Fill `assets/idea-brief.md`: actors, problem, smallest outcome, ≥ 3 non-goals with reasons,
-   falsifiable assumptions, risks (impact, likelihood, owner, response). No technology.
-4. `scripts/leakage.py <brief>` until exit 0; then reread Problem and Outcome for leakage.
-5. Propose slices: verb-first title, one actor, one outcome, INVEST row each
-   (`scripts/invest.py check`). Name the epic's BO from evidence, else raise a Q. No FEAT IDs yet.
-6. Ask the owner to accept the split (this is the stop). On yes:
-   `record.py accept-split --dry-run`, then run (`--new-epic`, `--bo`, decider flags only under
-   `signoff: required`).
+1. Resolve scope. Read the idea brief, its Q/DEC records and named sources.
+2. No brief, purpose unclear, or the agreement missing or stale → hand back to sw-discover
+   (load `../sw-discover/SKILL.md`); do not run discovery here.
+3. Propose the fewest slices that each ship alone (`references/invest.md`): default one thin
+   end-to-end slice first; verb-first title, one actor, an outcome, "ships alone" with the
+   reason, dependencies. Never one slice per mockup screen. No FEAT IDs yet.
+4. Optional: `scripts/leakage.py <brief>` (advisory; existing systems the user runs are not
+   leakage).
+5. Ask the owner to accept the split (this is the stop). On yes:
+   `record.py accept-split --idea IDEA-<slug> --new-epic '<title>' --item '<Title|aliases>' ...
+   --dry-run`, then run (`--epic EPIC-NNN` instead of `--new-epic` for an existing epic; `--bo`
+   only with evidence; decider flags only under `signoff: required`). It refuses while the Purpose agreement is missing or
+   stale, or any question on the idea is unanswered.
 
 ## Stop when
 
-Split acceptance; a scope-changing choice; leakage that needs the owner's wording.
+Split acceptance; a scope-changing choice; any unanswered question; leakage that needs the owner's
+wording.
 
 ## Finish
 
@@ -44,9 +47,10 @@ rerun with `--repaired`; `confirm` → ask once; `stop` → ask what `waiting` n
 
 | Need | File |
 | --- | --- |
-| Brief technique | references/idea-method.md |
-| Slicing rules | references/invest.md |
+| Slicing rules; optional INVEST table check | references/invest.md; scripts/invest.py check |
+| Clear before the split: every question answered | _shared/references/clarity-gate.md |
 | Legacy register as input | references/procedure.md (Existing baseline); scripts/baseline.py --help |
 | Empty epic before acceptance | scripts/new_epic.py --help; assets/epic.md |
-| Leakage word list | references/leakage-words.md |
+| Advisory technology-word scan | scripts/leakage.py; references/leakage-words.md |
+| The brief's shape | ../sw-discover/assets/idea-brief.md |
 | A step above is unclear or a script errors | references/procedure.md |

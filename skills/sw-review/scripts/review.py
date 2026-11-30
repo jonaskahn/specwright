@@ -27,16 +27,24 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import fsio, hashing, review  # noqa: E402
+from kitlib import blockers, frontmatter, fsio, hashing, review, workspace  # noqa: E402
 
 
 def _require_debate(args):
-    """Finalize needs a passing independent review of this exact draft (debate.py check)."""
+    """Finalize needs a passing independent review of this exact draft (debate.py check).
+
+    A project at `depth: light` (and sign-off optional) needs no debate: the owner's accept of the
+    shown hash is the review. A debate that was run anyway must still pass.
+    """
     sys.path.insert(0, str(_here))
     import debate
 
     feat = args.draft.name.split(".")[0]
     base = args.draft.resolve().parent.parent
+    if not (base / debate.FOLDER / f"{feat}.debate.md").is_file() and _light(
+        base, getattr(args, "scope_id", None)
+    ):
+        return
     result = debate.check(base, feat)
     if result["finalizable"]:
         return
@@ -54,10 +62,45 @@ def _require_debate(args):
     raise review.ApprovalError(f"not finalizable: {reasons} (debate.py check --feat {feat})")
 
 
+def _base_of(draft):
+    """The project folder that holds the draft's records."""
+    return draft.resolve().parent.parent
+
+
+def _require_no_open_questions(args):
+    """Nothing open reaches the tasks: refuse the accept while any question on it is unanswered."""
+    feat = args.draft.name.split(".")[0]
+    base = _base_of(args.draft)
+    found = blockers.unanswered_questions(base, args.scope_id, feat)
+    if found:
+        names = ", ".join(qid for qid, _ in found[:5])
+        raise review.ApprovalError(
+            f"{feat} has unanswered questions ({names}); ask the user, then show the hash again"
+        )
+
+
+def _light(base, scope: str | None = None) -> bool:
+    """True when the project runs light depth with optional sign-off (no debate needed)."""
+    try:
+        root = workspace.find_root(base)
+        if root is None:
+            return False
+        gov = workspace.governance(root, scope or workspace.resolve(root, None, None, base, True))
+    except (OSError, ValueError, workspace.WorkspaceError, workspace.AskUser):
+        return False
+    return gov.get("depth") == "light" and gov.get("signoff") == "optional"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["accept", "verify", "promote"])
     parser.add_argument("--draft", type=Path, required=True)
+    parser.add_argument(
+        "--by",
+        choices=["human", "agent", "both"],
+        default="human",
+        help="who confirmed: the person said yes (human), the agent decided alone (agent), both",
+    )
     parser.add_argument("--scope-id", required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--author", help="the approver's account ID (verify, promote)")
@@ -91,10 +134,21 @@ def main(argv=None):
                         "review it again before accepting"
                     )
             _require_debate(args)
+            _require_no_open_questions(args)
             updated = review.accept(args.draft, args.scope_id, args.manifest)
+            updated = frontmatter.update(updated, {"confirmed_by": args.by})
             fsio.atomic_write(args.draft, updated)
             digest = hashing.short(hashing.draft_hash(updated))
-            print(json.dumps({"status": "ready-to-publish", "accepted": True, "sha256": digest}))
+            print(
+                json.dumps(
+                    {
+                        "status": "ready-to-publish",
+                        "accepted": True,
+                        "sha256": digest,
+                        "confirmed_by": args.by,
+                    }
+                )
+            )
             return 0
         missing = [f for f in ("author", "role", "name", "url", "kind") if not getattr(args, f)]
         if missing:

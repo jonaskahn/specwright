@@ -30,17 +30,24 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, fsio, hashing, markdown, workspace  # noqa: E402
+from kitlib import frontmatter, fsio, hashing, markdown, purpose, workspace  # noqa: E402
 
-ROLES = ("critic", "builder", "tester")
+ROLES = ("user", "critic", "builder", "tester")
 SEVERITY = ("blocker", "major", "minor")
 RESPONSE = ("accepted", "rebutted", "open")
 EVIDENCE = re.compile(
-    r"(AC-\d{3}-\d+|BR-\d{3}|N?FR-[A-Z]{2,5}-\d{3}|SRC-\d{4}:L\d+|CODE:\S+|Q-\d{3}|L\d+|§)"
+    r"(AC-\d{3}-\d+|BR-\d{3}|BO-\d{3}|N?FR-[A-Z]{2,5}-\d{3}|SRC-\d{4}:L\d+|CODE:\S+"
+    r"|Q-\d{3}|DEC-\d{3}|AMD-\d{3}|ASSET-\d{3}|IDEA-[a-z0-9-]+|L\d+|§"
+    # A quoted line from the story or a source counts too: at least three words in quotes.
+    r"|[\"“][^\"”]*\S+\s+\S+\s+\S+[^\"”]*[\"”])"
 )
+VERDICT = ("holds", "withdrawn")
 FOLDER = "02-drafts/review"
 
 ROLE_BRIEF = {
+    "user": "Act as the person in the Purpose card. Does this story remove the pain it names? "
+    "What would you still complain about the day it ships? What does it do that you never "
+    "needed (scope creep, a mockup screen nobody asked for)?",
     "critic": "Find ambiguity, contradictions (inside the story, with its sources, with the target "
     "feature for a change), hidden assumptions, missing rules or edge cases, scope creep.",
     "builder": "Act as the developer who must build this alone. List every point where you would "
@@ -92,6 +99,20 @@ def _analyses(base: Path, feat: str, fm: dict) -> list[str]:
     return out
 
 
+def _purpose_lines(base: Path, fm: dict) -> list[str]:
+    """The agreed purpose next to the story, so the owner can judge the story against it."""
+    ideas = [str(i) for i in fm.get("idea") or []]
+    lines = []
+    for idea in ideas:
+        sentence = purpose.purpose_sentence(base, idea)
+        who = purpose.confirmed_by(base, idea) if purpose.brief_path(base, idea).is_file() else ""
+        if sentence:
+            lines.append(f"- {idea} (agreed by {who or 'nobody yet'}): {sentence}")
+    return lines or [
+        "- Not traced: this story names no idea brief. Ask the owner which pain it removes."
+    ]
+
+
 def pack(base: Path, feat: str) -> Path:
     p = _paths(base, feat)
     story = p["story"].read_text(encoding="utf-8")
@@ -107,6 +128,9 @@ def pack(base: Path, feat: str) -> Path:
         "",
         f"Draft hash: {hashing.short(digest)} · kind: {fm.get('kind', 'feature')}"
         + (f" · changes {fm['changes']}" if fm.get("changes") else ""),
+        "",
+        "## The purpose it serves",
+        *_purpose_lines(base, fm),
         "",
         "## What it promises",
         summary.text if summary else "No card yet — read the story Goal.",
@@ -159,10 +183,21 @@ def brief(base: Path, feat: str) -> Path:
         t = str(fm["changes"]).split(":")[-1]
         files.append(f"02-drafts/{t}.story.md")
     files += _analyses(base, feat, fm)
+    ideas = [str(i) for i in fm.get("idea") or []]
+    files += [f"01-analysis/ideas/{i}.md" for i in ideas if purpose.brief_path(base, i).is_file()]
+    serves = [purpose.purpose_sentence(base, i) for i in ideas]
     lines = [
         f"# Reviewer brief — {feat}",
         "",
         "You did not write this story. You have no chat history. Judge only the files below.",
+        "First question for every role: does this story serve the agreed purpose below?",
+        "",
+        "## Purpose it must serve",
+        *(
+            [f"- {i}: {s}" for i, s in zip(ideas, serves, strict=True) if s]
+            or ["- No idea brief linked."]
+        ),
+        "",
         "Report problems only, each with evidence (an AC/BR/NFR ID, a SRC or CODE cite, or a",
         "quoted line). No praise, no style nits, at most 8 findings, most severe first.",
         "",
@@ -178,12 +213,15 @@ def brief(base: Path, feat: str) -> Path:
         "- minor: clarity; safe to ship as is.",
         "",
         "## Output: rows for the Findings table",
-        "| # | Role | Severity | Finding | Evidence | Response | Resolution |",
-        "Leave Response and Resolution empty; the author fills them.",
+        "| # | Role | Severity | Finding | Evidence | Response | Resolution | Verdict |",
+        "Evidence: an ID (AC, BR, BO, NFR, Q, DEC, IDEA), a cite (SRC-0001:L12, CODE:path),",
+        "a line number (L42) or a quoted line of at least three words.",
+        "Leave Response, Resolution and Verdict empty; the author fills the first two.",
         "",
         "## Second round",
-        "You will see the author's Response and Resolution. For each rebuttal answer",
-        "`holds` (keep it open) or `withdrawn` (resolved). Do not add new findings in round 2.",
+        "You will see the author's Response and Resolution. For each rebuttal write",
+        "`holds` (keep it open) or `withdrawn` (resolved) in Verdict. Nothing else changes in",
+        "round 2: no new findings, no edits to other columns.",
     ]
     fsio.atomic_write(p["brief"], "\n".join(lines) + "\n")
     return p["brief"]
@@ -213,8 +251,8 @@ def start(base: Path, feat: str, independence: str) -> Path:
         f'kind: debate\nfeature: {feat}\nreviewed_hash: {digest}\nfinal_hash: ""\n'
         f"independence: {independence}\nrounds: 0\ndate: {datetime.date.today().isoformat()}\n"
         "---\n\n## Findings\n\n"
-        "| # | Role | Severity | Finding | Evidence | Response | Resolution |\n"
-        "| --- | --- | --- | --- | --- | --- | --- |\n\n"
+        "| # | Role | Severity | Finding | Evidence | Response | Resolution | Verdict |\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- |\n\n"
         "## Verdict\n\nPending\n"
     )
     if earlier:
@@ -267,9 +305,19 @@ def check(base: Path, feat: str) -> dict:
         if resp == "accepted" and not res:
             problems.append(f"{rid}: accepted needs the fix in Resolution")
         if resp == "rebutted":
+            # Round 2: the reviewer answers a rebuttal in its own Verdict column. Older debate
+            # files without the column may still carry the word in Resolution.
+            verdict = r.get("verdict", "").lower().strip()
+            if not verdict and "verdict" not in r:
+                verdict = next((v for v in VERDICT if v in res.lower()), "")
             if not EVIDENCE.search(res):
                 problems.append(f"{rid}: a rebuttal needs evidence in Resolution")
-            elif "holds" in res.lower() and sev != "minor":
+            elif not verdict and sev != "minor":
+                problems.append(
+                    f"{rid}: round 2 needed — the reviewer answers the rebuttal in Verdict "
+                    "(holds or withdrawn)"
+                )
+            elif verdict == "holds" and sev != "minor":
                 disputes.append(
                     f"{rid} ({sev}, {role}): {r.get('finding', '')[:100]} — reviewer holds"
                 )

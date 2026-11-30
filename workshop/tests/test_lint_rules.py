@@ -91,7 +91,10 @@ class RuleTests(unittest.TestCase):
         self.check_rule("L-005", doc(update(bo=[])))
 
     def test_l006(self):
-        self.check_rule("L-006", doc(GOOD.replace("### AC-001-2", "## Removed AC-001-2")))
+        # One criterion is enough; a story with none is not.
+        no_ac = GOOD.replace("### AC-001-2", "## Removed AC-001-2")
+        no_ac = no_ac.replace("### AC-001-1", "## Removed AC-001-1")
+        self.check_rule("L-006", doc(no_ac))
 
     def test_l007(self):
         self.check_rule("L-007", doc(GOOD.replace("Given a parcel", "When a parcel")))

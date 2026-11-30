@@ -121,6 +121,14 @@ const STATIONS: Record<string, string> = {
   inactive: 'Inactive',
 };
 
+/** Who confirmed a story: the person, the agent on its own, or both together. */
+export function confirmedWords(by: string | null | undefined): string {
+  if (by === 'agent') return 'agent alone (no person confirmed)';
+  if (by === 'both') return 'agent and person';
+  if (by === 'human') return 'person';
+  return 'not confirmed';
+}
+
 export function stationWords(station: string | null): string {
   if (!station) return 'No station';
   return STATIONS[station] ?? station.charAt(0).toUpperCase() + station.slice(1).replace(/-/g, ' ');

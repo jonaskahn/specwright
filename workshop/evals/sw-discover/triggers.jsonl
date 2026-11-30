@@ -1,0 +1,16 @@
+{"query": "I have a rough idea for an app and a Figma mockup; help me figure out what we should actually build.", "should_trigger": true}
+{"query": "Before we write any stories, can you question this idea with me and find the real problem?", "should_trigger": true}
+{"query": "Explore this product idea: who it is for, what they do today, and whether it is worth building.", "should_trigger": true}
+{"query": "Our PO sent four screens and one sentence; dig into what they need before we split anything.", "should_trigger": true}
+{"query": "Validate this startup idea and tell me the riskiest assumption.", "should_trigger": true}
+{"query": "Clarify this vague feature request with me until the purpose is clear.", "should_trigger": true}
+{"query": "Split the agreed pre-order idea into features.", "should_trigger": false}
+{"query": "Write Given/When/Then criteria for FEAT-003.", "should_trigger": false}
+{"query": "Plan the tasks for the accepted refund story.", "should_trigger": false}
+{"query": "Import these policy PDFs as sources.", "should_trigger": false}
+{"query": "Publish FEAT-002 to Jira.", "should_trigger": false}
+{"query": "Open the Specwright console.", "should_trigger": false}
+{"query": "My client keeps changing what they want; run a discovery conversation with them first.", "should_trigger": true}
+{"query": "Is this internal tool even worth building, or could our HR system do it? Talk it through with me.", "should_trigger": true}
+{"query": "Draw a sequence diagram for the refund flow.", "should_trigger": false}
+{"query": "Review FEAT-004 and record my accept.", "should_trigger": false}

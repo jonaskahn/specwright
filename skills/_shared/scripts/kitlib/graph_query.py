@@ -529,6 +529,19 @@ def context(store: Store, key: str, with_text: bool, budget: int) -> list[str]:
     for e in store.edges_for({focus, *children}, "out"):
         if e.rel == "touches":
             related.setdefault(e.dst, "code")
+    # The purpose travels with the feature: the idea it was shaped from (directly or through its
+    # epic) and the discovery questions and decisions recorded on that idea.
+    epics = {k for k, role in related.items() if role == "epic"}
+    for e in store.edges_for(epics, "out"):
+        if e.rel == "shaped_from":
+            related.setdefault(e.dst, "idea")
+    ideas = {k for k, role in related.items() if role == "idea"}
+    for e in store.edges_for(ideas, "in"):
+        node = store.node(e.src)
+        if e.rel == "affects" and node and e.res != "unresolved":
+            kind = {"q": "discovery-question", "dec": "discovery-decision"}.get(node["kind"])
+            if kind:
+                related.setdefault(e.src, kind)
     for k, role in sorted(related.items(), key=lambda kv: (kv[1], kv[0])):
         items.append((role, k))
     lines: list[str] = []

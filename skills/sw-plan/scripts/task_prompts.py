@@ -6,6 +6,11 @@
 Output: 03-plan/prompts/FEAT-NNN/TASK-NNN-n.md plus _order.md (dependency order). Each prompt
 holds the task, its acceptance criteria verbatim, the rule lines it traces to, the locked stack
 for its layer, inputs and the stop conditions; nothing else, so an agent needs no other file.
+
+Sessions: tasks are also packed into SESSION-n.md files sized by the project's `session`
+setting (small / medium / large = a budget of files touched). A small feature becomes one
+session; related tasks share one; a task bigger than the budget gets its own session and is
+flagged in _order.md so sw-plan splits it. A SESSION file is what you hand to a coding agent.
 The folder is regenerated each run (prompts of withdrawn tasks are removed). Prompts are
 derived: never edit them; change the story or tasks and regenerate.
 
@@ -29,7 +34,18 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import analysis, frontmatter, fsio, hashing, ids, markdown, stack, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    analysis,
+    frontmatter,
+    fsio,
+    hashing,
+    ids,
+    markdown,
+    purpose,
+    schema,
+    stack,
+    workspace,
+)
 
 OUT = "prompts"
 
@@ -124,6 +140,12 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     folder.mkdir(parents=True, exist_ok=True)
     order = _order(blocks)
     existing = _existing(base, feat, sp.fm, sp.body)
+    # Why this work exists: the agreed purpose of the idea and the story's own goal, so the
+    # implementing agent can choose well where the task text leaves room.
+    why = [purpose.purpose_sentence(base, str(i)) for i in sp.fm.get("idea") or []]
+    why = [w for w in why if w]
+    goal = markdown.sections(sp.body).get("Goal")
+    goal_text = " ".join(line.strip() for _, line in goal.lines if line.strip()) if goal else ""
     written = []
     for tid in order:
         b = blocks[tid]
@@ -138,6 +160,11 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             "",
             "## Goal",
             b.title.split("]", 1)[-1].strip(),
+            "",
+            "## Why this matters",
+            *(f"- Purpose: {w}" for w in why),
+            f"- Story goal: {goal_text or 'see the story Goal'}",
+            "- A choice the task leaves open: pick what serves this. A conflict: stop and ask.",
             "",
             "## Done when",
             b.field_line("Done when") or "UNKNOWN",
@@ -199,14 +226,104 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         target = folder / f"{tid}.md"
         fsio.atomic_write(target, "\n".join(lines).rstrip() + "\n")
         written.append(target)
-    keep = {p.name for p in written} | {"_order.md"}
+    sessions = _sessions(order, blocks, written, _budget(base))
+    session_files = _write_sessions(folder, feat, summary, spec_hash, sessions, blocks)
+    keep = {p.name for p in written} | {p.name for p in session_files} | {"_order.md"}
     for old in folder.glob("*.md"):
         if old.name not in keep:
             old.unlink()
     index = [f"# {feat} — task order", "", f"spec_hash {spec_hash}", ""]
     index += [f"{n}. {tid} — {blocks[tid].title}" for n, tid in enumerate(order, 1)]
+    if sessions:
+        index += ["", "## Sessions (hand one SESSION file to the coding agent at a time)", ""]
+        for n, group in enumerate(sessions, 1):
+            tids = [t for t, _ in group["tasks"]]
+            flag = " — OVERSIZED: split this task in sw-plan" if group["oversized"] else ""
+            index.append(f"{n}. SESSION-{n}.md — {', '.join(tids)} ({group['weight']} files){flag}")
     fsio.atomic_write(folder / "_order.md", "\n".join(index) + "\n")
-    return written, []
+    return written + session_files, []
+
+
+def _budget(base: Path) -> int:
+    try:
+        root = workspace.find_root(base)
+        scope = workspace.resolve(root, None, None, base, True) if root else None
+        size = workspace.governance(root, scope)["session"] if root else "medium"
+    except (OSError, ValueError, KeyError, workspace.WorkspaceError):
+        size = "medium"
+    return schema.SESSION_BUDGET.get(size, schema.SESSION_BUDGET["medium"])
+
+
+def _weight(block) -> int:
+    """Files a task touches; a task that names none counts as one."""
+    touches = [t for t in re.split(r"[,;]", block.field_line("Touches") or "") if t.strip()]
+    return max(1, len(touches))
+
+
+def _sessions(order: list[str], blocks: dict, written: list[Path], budget: int) -> list[dict]:
+    """Pack prompted tasks, in dependency order, into sessions under the file budget.
+
+    A new session starts when the budget would be passed or a third layer would join. A task
+    over the budget alone is its own, oversized session.
+    """
+    have = {p.stem: p for p in written}
+    groups: list[dict] = []
+    current: dict | None = None
+    for tid in order:
+        if tid not in have:
+            continue
+        weight = _weight(blocks[tid])
+        layer = markdown.task_layer(blocks[tid].title) or "-"
+        fits = (
+            current is not None
+            and current["weight"] + weight <= budget
+            and len(current["layers"] | {layer}) <= 2
+        )
+        if not fits:
+            current = {"tasks": [], "weight": 0, "layers": set(), "oversized": False}
+            groups.append(current)
+        current["tasks"].append((tid, have[tid]))
+        current["weight"] += weight
+        current["layers"].add(layer)
+        current["oversized"] = current["oversized"] or weight > budget
+    return groups
+
+
+def _write_sessions(folder, feat, summary, spec_hash, sessions, blocks) -> list[Path]:
+    out = []
+    for n, group in enumerate(sessions, 1):
+        tids = [t for t, _ in group["tasks"]]
+        lines = [
+            f"# SESSION-{n} — {feat} — {summary}",
+            "",
+            f"spec_hash {spec_hash} · covers {', '.join(tids)}",
+            "",
+            "## How to work this session",
+            "- Do the tasks below in order. Finish, test and report one before starting the next.",
+            "- Each task ends testable; never stop between tasks in a half-done state.",
+            "- Stay inside these tasks; anything else waits for its own session.",
+        ]
+        if group["oversized"]:
+            lines.append(
+                "- OVERSIZED: this task is larger than one session. Stop at each natural "
+                "checkpoint (a passing test) and report; sw-plan should split it."
+            )
+        why_seen = False
+        for tid, path in group["tasks"]:
+            body = path.read_text(encoding="utf-8").strip()
+            body = body.replace(f"# {tid}", f"## Task {tid}", 1)
+            if "## Why this matters" in body:
+                if why_seen:
+                    # The session states the purpose once; later tasks share it.
+                    head, _, rest = body.partition("## Why this matters")
+                    rest = rest.split("\n## ", 1)
+                    body = head + ("## " + rest[1] if len(rest) > 1 else "")
+                why_seen = True
+            lines += ["", "---", "", body]
+        target = folder / f"SESSION-{n}.md"
+        fsio.atomic_write(target, "\n".join(lines).rstrip() + "\n")
+        out.append(target)
+    return out
 
 
 def _root_of(base: Path) -> Path:

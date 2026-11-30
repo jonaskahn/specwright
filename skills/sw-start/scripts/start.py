@@ -34,6 +34,7 @@ from kitlib import (  # noqa: E402
     hashing,
     index,
     invest,
+    purpose,
     runtime,
     schema,
     stack,
@@ -138,6 +139,7 @@ def scope_state(root, scope):
         "scope": scope,
         "sources": sources,
         "ideas": _status_counts(base / "01-analysis/ideas", "*.md"),
+        "ideas_agreed": _agreed_ideas(base),
         "feats": feats,
         "feat_ids": drafts,
         "with_tasks": sorted(tasks),
@@ -148,6 +150,8 @@ def scope_state(root, scope):
         "signoff": rules["signoff"],
         "governance": rules["signoff"],  # alias of signoff, kept for one release
         "flow": rules["flow"],
+        "depth": rules["depth"],
+        "session": rules["session"],
         "board": graph_query.board(graph_query.Store(root, scope)) if freshness == "fresh" else [],
     }
 
@@ -305,10 +309,28 @@ def route(state):
             )
         return ("sw-analyze", "inventory exists; choose a candidate feature to analyse in depth")
     if ideas.get("draft") and not feats:
-        return ("sw-shape", "an idea is still a draft")
+        if state.get("ideas_agreed"):
+            return ("sw-shape", "the owner agreed the idea's purpose; slice it")
+        return ("sw-discover", "an idea is still a draft: discover what is really needed first")
     if not state["sources"] and not ideas and not feats:
-        return ("sw-ingest", "the project has no sources, ideas or features")
+        return (
+            "sw-discover",
+            "the project has no sources, ideas or features: start from the idea "
+            "(documents to import go to sw-ingest)",
+        )
     return ("shared status", "no single next step is evident; read the full report")
+
+
+def _agreed_ideas(base: Path) -> list[str]:
+    """Draft ideas whose Purpose card the owner agreed to (fresh), ready for sw-shape."""
+    found = []
+    for path in sorted((base / "01-analysis/ideas").glob("IDEA-*.md")):
+        try:
+            if purpose.status(base, path.stem) == "fresh":
+                found.append(path.stem)
+        except ValueError:
+            continue
+    return found
 
 
 def default_layout(cwd):
@@ -519,7 +541,26 @@ def intake_questions(layout, detected):
                 "accepted stories (review)",
                 "plan, tasks and agent prompts",
             ],
-            "default": "plan, tasks and agent prompts",
+            "default": "accepted stories (review)",
+        },
+        {
+            "q": "How heavy should the process be?",
+            "options": [
+                "light: discovery, clear stories, your accept (small tool, pilot, MVP)",
+                "full: adds the four-reviewer debate and the foundation story",
+            ],
+            "default": "light: discovery, clear stories, your accept (small tool, pilot, MVP)",
+            "sets": "workspace.py governance set depth light|full",
+        },
+        {
+            "q": "How much work can your coding agent take in one session?",
+            "options": [
+                "small (about 4 files)",
+                "medium (about 8 files)",
+                "large (about 15 files)",
+            ],
+            "default": "medium (about 8 files)",
+            "sets": "workspace.py governance set session small|medium|large",
         },
     ]
     if detected:
@@ -548,8 +589,10 @@ def intake_questions(layout, detected):
 def brief(data):
     """A short capability card fitted to what was detected; printed by --brief."""
     lines = [
-        f"Specwright {data['kit_version']}: idea -> testable stories -> accepted -> "
-        "plan, tasks and one prompt per task for an implementing agent.",
+        f"Specwright {data['kit_version']}: idea -> discovery -> clear stories -> accepted -> "
+        "plan, tasks and session-sized prompts for an implementing agent.",
+        "- discover: talk the idea through: problem, users, today's workaround, value, risks, "
+        "options",
         "- analyze: what an existing system or feature does today vs what it should do (gap table)",
         "- shape: problem-led brief and a feature split you accept",
         "- spec: Given/When/Then criteria, rules with numbers, diagrams when they help",

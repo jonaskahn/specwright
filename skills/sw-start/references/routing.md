@@ -14,7 +14,8 @@ own prerequisites.
 | "continue", "next", "go on", "resume" with no item | Follow `handoff` from `start.py` (`_shared/references/handoff.md`): under `flow: auto` run its `next_skill` for its `items`, station by station, until a human decision or a blocker. |
 | Several active candidates at different stations | Under `flow: auto` the whole-scope run takes them station by station (`handoff`). Otherwise, or when `handoff` stops, show the board and the ranked top three with reasons (advice only), then ask which item. |
 | Two or more reserved accepted features, submitted features, or accepted features without a plan (every active item in one station) | Same skill for all: `start.py` answers `batch sw-<station>`; offer the batch in parallel (default) or one pick; sw-spec / sw-review / sw-plan fan out one worker per FEAT (`_shared/references/parallel-writers.md`). |
-| Draft epic or reopened slice | sw-shape. |
+| Draft idea, purpose not agreed (or agreement stale) | sw-discover. |
+| Draft idea with an agreed purpose; draft epic or reopened slice | sw-shape. |
 | One reserved accepted feature | sw-spec, not started. |
 | Named draft, including open questions | sw-spec. |
 | Submitted feature, stale or invalidated approval | sw-review; accept in plain words, or formal sign-off when `signoff: required`. |

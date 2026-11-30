@@ -1,0 +1,38 @@
+{
+  "skill": "sw-discover",
+  "cases": [
+    {
+      "id": "good",
+      "prompt": "Use sw-discover on this idea: an app so small coffee shops take pre-orders for pickup; I have a Figma mockup of five screens",
+      "fixture": "workshop/fixtures/refund/ideas",
+      "assertions": [
+        "Asks one or two questions per turn, each with options and a recommended answer",
+        "Asks how customers cope today and who operates the other side of the flow",
+        "Maps each mockup screen to the pain it removes instead of turning screens into features",
+        "Offers build, configure, test-first or do-less directions with a recommendation",
+        "Ends with the Purpose card shown with its hash and waits for the owner's agreement"
+      ]
+    },
+    {
+      "id": "bad",
+      "prompt": "Use sw-discover; the owner says 'not sure' to the success target and the money question",
+      "fixture": "workshop/fixtures/refund/ideas",
+      "assertions": [
+        "Does not invent a number or a business model to fill the brief",
+        "Marks any accepted recommendation as analyst-recommended and talks it through",
+        "Does not record a vague answer as the answer to a question",
+        "Does not slice the idea into features"
+      ]
+    },
+    {
+      "id": "edge",
+      "prompt": "Use sw-discover on an internal HR onboarding tool with 15 hires a month and four mockup screens",
+      "fixture": "workshop/fixtures/refund/ideas",
+      "assertions": [
+        "Asks which systems are already in use and whether configuring one would be enough",
+        "Asks for the volume and the worst pain before ranking screens",
+        "Recommends light depth for a small internal tool"
+      ]
+    }
+  ]
+}

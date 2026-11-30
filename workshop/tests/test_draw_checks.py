@@ -9,7 +9,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = ROOT / "skills/sw-spec/scripts"
+SCRIPTS = ROOT / "skills/sw-draw/scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 
@@ -36,16 +36,16 @@ class DrawCheckTests(unittest.TestCase):
         sys.path.insert(0, str(SCRIPTS))
         from draw_types import CORE, EXTENDED
 
-        shipped = {p.stem for p in (ROOT / "skills/sw-spec/assets").glob("*.html")}
+        shipped = {p.stem for p in (ROOT / "skills/sw-draw/assets").glob("*.html")}
         self.assertEqual(shipped, set(CORE) | set(EXTENDED))
         for kind in CORE + EXTENDED:
-            self.assertTrue((ROOT / f"skills/sw-spec/references/type-{kind}.md").is_file(), kind)
+            self.assertTrue((ROOT / f"skills/sw-draw/references/type-{kind}.md").is_file(), kind)
 
     def test_every_template_passes_both_checks(self):
-        assets = ROOT / "skills/sw-spec/assets"
+        assets = ROOT / "skills/sw-draw/assets"
         self.assertEqual(len(list(assets.glob("*.html"))), 20)
         for path in list(assets.glob("*.html")) + list(
-            (ROOT / "extras/sw-spec/assets").glob("*.html")
+            (ROOT / "extras/sw-draw/assets").glob("*.html")
         ):
             for tool in (BORDERS, OFFLINE):
                 self.assertEqual(self.run_check(tool, str(path)), (0, "", ""))
