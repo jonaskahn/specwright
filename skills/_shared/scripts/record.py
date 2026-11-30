@@ -134,6 +134,12 @@ def _parser():
     )
 
     split = _add(top, "accept-split", "reserve features, fill an epic, record the decision")
+    split.add_argument(
+        "--by",
+        choices=["human", "agent", "both"],
+        default="human",
+        help="who confirmed the split: the person (human), the agent alone (agent), or both",
+    )
     split.add_argument("--item", action="append", default=[], help="'Title|alias1,alias2'")
     split.add_argument("--existing", action="append", default=[], help="an already reserved FEAT")
     split.add_argument("--from-register", metavar="GROUP", help="every legacy item of this group")
@@ -247,7 +253,7 @@ def _build(ctx, args):
             existing,
             args.epic,
             args.new_epic,
-            _who(ctx, args),
+            {**_who(ctx, args), "confirmed_by": args.by},
             args.bo,
             args.foundation,
             args.idea or None,

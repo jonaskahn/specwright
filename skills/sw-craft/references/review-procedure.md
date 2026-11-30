@@ -20,7 +20,9 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    there is no debate: show the story's purpose, criteria and hash and ask for the yes. Under
    full depth, show `scripts/debate.py pack` with the feature and current hash. Under optional sign-off,
    ask "Finalize FEAT-001 (hash …)?" and run `scripts/review.py accept --draft <file>
-   --scope-id <S> --manifest <m> --hash <hash shown>` only on the owner's yes.
+   --scope-id <S> --manifest <m> --hash <hash shown> --by human` only on the owner's yes
+   (`--by both` when you checked it and they agreed; `--by agent` only when you decided alone,
+   and say so). Never record `human` without the person's yes.
    Changed content requires a new pack and acceptance. Formal evidence follows below;
    a plain yes never proves someone else's approval (`_shared/references/governance.md`).
 2. Formal sign-off (optional under `optional`, the only path under `required`): run

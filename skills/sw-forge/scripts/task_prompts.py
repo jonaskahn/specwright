@@ -306,7 +306,9 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
 
 def _budget(base: Path) -> int:
     try:
-        size = workspace.governance_of(workspace.load(base / workspace.FLAT_MANIFEST))["session"]
+        root = workspace.find_root(base)
+        scope = workspace.resolve(root, None, None, base, True) if root else None
+        size = workspace.governance(root, scope)["session"] if root else "medium"
     except (OSError, ValueError, KeyError, workspace.WorkspaceError):
         size = "medium"
     return schema.SESSION_BUDGET.get(size, schema.SESSION_BUDGET["medium"])

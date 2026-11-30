@@ -9,7 +9,8 @@
 
 ## Reading order (token budget)
 1. `area` output only; never browse the tree.
-2. Docs and tickets for intended criteria (headings, rules, numbers).
+2. Docs and tickets for facts (rules, numbers, constraints); their headings and breakdown are
+   not the structure of the analysis (`references/discover.md`, "Sources are material").
 3. Entry point (route/screen) → handler → service → data access. Stop at the first file that
    decides the behaviour; cite those lines.
 4. Tests: cite assertion lines. A test name or static assertion is not a passing execution;

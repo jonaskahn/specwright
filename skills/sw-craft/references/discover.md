@@ -13,12 +13,13 @@ purpose the owner agrees with, and Q/DEC records for every choice that was made.
   options, a **recommended answer** and what each option changes. The user can reply
   "ok" to take your recommendation.
 - Read what you already have first (the message, attached files, mockups, earlier Q/DEC
-  records). Never ask what a source already answers.
+  records). Do not re-ask facts a source states, but ask once whether the source is still current;
+  still confirm any proposed solution, scope or priority with the owner.
 - Adapt. The next question comes from the last answer, not from a fixed list.
 - Write the brief as you go and show it when it changes shape. The user corrects a
   document faster than they answer abstract questions.
 - Say "unknown" when something is unknown. Never invent a number, a date, a user group or a
-  non-goal to fill a section. An empty section is `None — reason` or `Unknown — Q-NNN`.
+  non-goal to fill a section. An empty section is `None — reason` or `Unknown — open question` (write the real Q ID only after `record.py q new` returns it).
 - Save every real choice as a Q record (`record.py q new --affects IDEA-<slug>`), and its
   answer with `q answer`. A choice that shapes the product becomes a DEC.
 
@@ -38,14 +39,17 @@ purpose the owner agrees with, and Q/DEC records for every choice that was made.
 
 Use `references/question-bank.md` for ready-made questions per area and per kind of product.
 
-## Mockups are a hypothesis, not the requirement
+## Mockups and spec sections are a hypothesis, not the requirement
 
-A mockup shows one possible solution. Do not turn screens into features.
+A mockup or a spec's section list shows one possible solution. Do not turn screens or sections
+into features. Everything below applies to spec sections as well as screens.
 
-1. For each screen, ask which pain it removes and for whom. Write that next to the screen.
+1. For the screens that matter, ask which pain each removes and for whom. Screens that bear on
+   no ranked pain can be grouped in one line as "not needed". The screen list never sets the
+   slice order.
 2. Rank the pains. A screen that removes no ranked pain is a candidate non-goal.
 3. Look for what the mockup hides: the other side of the flow (the shop that receives the
-   order, the IT team that ships the laptop), money, errors, and what happens on a bad day.
+   order, the warehouse that packs the parcel), money, errors, and what happens on a bad day.
 4. Keep the mockup as an asset (`_shared/references/capabilities/assets.md`), linked to the
    story whose criteria it shows, after the split.
 
@@ -107,9 +111,26 @@ fresh agreement, or while a blocking question on the idea is still open.
   interview, observation or a workshop when the conversation cannot settle a conflict
   between roles.
 
-## Synthesis mode (the user pasted a lot)
+## Sources are material, not the analysis
 
-Map the material into the brief at once, separating facts (with source), proposals (someone's
-idea of a solution) and unknowns. Then ask only about conflicts, gaps that block a decision,
-and the riskiest assumption. When sources disagree, keep both and open a Q; the newer source
-is not automatically right.
+Whatever the user brings (a spec, a mockup, Jira tickets, emails, meeting notes, code) is
+evidence to read critically, not a structure to copy.
+
+- **Extract, don't mirror.** Pull out facts (with their source), proposals (someone's idea of a
+  solution), constraints and unknowns. Then build the brief from the analysis: the purpose,
+  the people, the pain. A source's headings, order, screen list or ticket breakdown never
+  becomes the epic/feature split.
+- **Question the source.** For each proposal ask what problem it solves and whether a simpler
+  option solves it better. A detailed spec can still be wrong, incomplete or out of date.
+- **Look for what is missing.** The other side of the flow, error and bad-day paths, money,
+  data ownership, and the people the source does not mention.
+- **Conflicts.** When sources disagree with each other, with the code or with the user, keep
+  both claims in a Q and ask. The newer, longer or more senior source is not automatically
+  right.
+- **Then discuss.** Show your independent reading (what you think the real need is, and where
+  it differs from the source) and let the user confirm or correct it. Only the user's
+  confirmation, not the source, makes it true for the brief.
+
+When the user pasted a lot, do this at once, then ask about conflicts, gaps that block a
+decision and the riskiest assumption, and still cover Today and existing systems: a long spec
+rarely says what people use now or what could be configured instead.

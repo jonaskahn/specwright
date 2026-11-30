@@ -4,6 +4,9 @@ Load this file only when a step in SKILL.md is unclear, a script exits with an e
 or the case is an edge case named below. SKILL.md is the default path; kernel rules
 (`_shared/references/kernel.md`) are not repeated here.
 
+Imported sources are material, not the analysis: never let a document's headings, order or
+ticket breakdown become the split (`references/discover.md`, "Sources are material").
+
 ## Procedure
 
 1. Resolve scope before any write; in a program workspace ask when no explicit scope or

@@ -41,7 +41,8 @@ through `scripts/forge.py status`.
    other in `Depends on`; `None` is not the default), and the condition under which a coder
    must stop and ask. A claim about code needs a path from `Touches`, else `UNKNOWN`.
    `scripts/tasks.py --mark-ready` refuses until this plan exists.
-6. Tasks as the BA wrote them are the contract: do not re-number, re-scope or re-layer. Set
+6. Tasks as the BA wrote them are the contract (except an over-budget task, which goes back to
+   sw-craft for a split, below): do not re-number, re-scope or re-layer. Set
    each task's `Status: planned` as its plan section is written (`scripts/forge.py plan`), and
    keep one section per active task (`scripts/tasks.py --feat FEAT-NNN` reports the plan, too).
    A task too big for one coding session (it touches more files than the project's `session`

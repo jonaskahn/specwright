@@ -76,7 +76,7 @@ def main(argv=None):
             # The owner agrees to the whole brief, so the whole brief is shown with its hash.
             text = purpose.brief_path(base, args.idea).read_text(encoding="utf-8")
             print(frontmatter.parse(text).body.strip())
-            print(f"\nhash {hashing.short(hashing.draft_hash(text))}")
+            print(f"\nhash {hashing.short(purpose.purpose_hash(text))}")
             return 0
         if not args.hash:
             raise ValueError("agree needs --hash: the hash the owner saw with the card")

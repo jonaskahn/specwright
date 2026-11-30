@@ -28,8 +28,9 @@ curl -fsSL https://raw.githubusercontent.com/jonaskahn/specwright/main/install.s
   <img src="docs/diagrams/chat-session.svg" alt="A chat thread: the person asks for a refunds spec; sw-start reports the workspace and asks three prefilled questions; sw-craft freezes the policy snapshot, proposes FEAT-001 and FEAT-002, records the accepted story at hash 7c1a9f3d2e41 and says forge to continue." width="920" />
 </p>
 
-Three prefilled questions on a first run. After that the stations hand off on their own and stop only
-for a person: accept the split, accept the story, answer a blocking question.
+A few prefilled questions on a first run (how far, how heavy, session size, name). After that the
+stations hand off on their own and stop only for a person: agree the idea's purpose, accept the
+split, accept the story, answer a blocking question.
 
 **Everything is a file.** Open it, diff it, commit it, hand it to someone else:
 
@@ -106,9 +107,10 @@ Reads the build files (Maven, Gradle, npm, Python, Go, Flutter, .NET, compose, T
 proposes a stack profile. You lock it once, bound to the profile's hash. Stories stay
 technology-free; every code task carries a `Stack:` line, and a task outside the lock stops the run.
 
-At `depth: full`, a new project with no code gets one **foundation story** first, always `FEAT-000`: structure, format,
-lint, tests with a coverage floor, one `make check`, CI and an `AGENTS.md`. Up to five prefilled
-questions. A repository that already has all of that skips it.
+Every project keeps **EPIC-000 / FEAT-000** for the foundation: structure, format, lint, tests
+with a coverage floor, one `make check`, CI, git hooks, `.gitignore`, README and an `AGENTS.md`.
+A new repo gets it set up; an existing repo gets only the pieces it is missing. Nothing is
+written until you confirm which pieces you want. A repository that already has all of it skips it.
 
 **Already have a codebase?** Say `add a feature to this project`. Specwright offers three
 paths: discover existing repository docs and plans, use selected files or existing items, or
@@ -174,11 +176,11 @@ itself. Old evidence cannot revive it.
 ### `sw-forge` · the Dev plan
 
 <p align="center">
-  <img src="docs/diagrams/chat-forge.svg" alt="A chat thread: the person asks to plan FEAT-004; sw-forge asks for a stack lock, then writes a four-section plan and one prompt per task." width="920" />
+  <img src="docs/diagrams/chat-forge.svg" alt="A chat thread: the person asks to plan FEAT-004; sw-forge asks for a stack lock, then writes a four-section plan and session-sized prompts." width="920" />
 </p>
 
-An accepted story becomes a plan detailed enough to apply without judgement, then one self-contained
-prompt per task, packed into session-sized `SESSION-n.md` files. No code is written here, and no code root is touched.
+An accepted story becomes a plan detailed enough to apply without judgement, then self-contained
+task prompts packed into session-sized `SESSION-n.md` files; hand over one session at a time. No code is written here, and no code root is touched.
 
 | Start from | Say | Lands on disk |
 | --- | --- | --- |

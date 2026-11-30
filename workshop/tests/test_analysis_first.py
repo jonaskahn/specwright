@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from kitlib import hashing, purpose, recordops, schema, workspace
+from kitlib import purpose, recordops, schema, workspace
 from tests.test_workflow import WorkflowTestCase
 
 SKILLS = Path(__file__).resolve().parents[2] / "skills"
@@ -91,7 +91,7 @@ class DiscoveryQuestionTests(WorkflowTestCase):
             self.split()
 
     def agree(self):
-        shown = hashing.draft_hash(self.brief.read_text())
+        shown = purpose.purpose_hash(self.brief.read_text())
         purpose.agree(self.base, "IDEA-preorder", shown)
 
     def test_a_non_blocking_question_does_not_hold_the_split(self):
@@ -246,11 +246,35 @@ class ConfirmedByTests(WorkflowTestCase):
 
     def test_the_agreement_records_who_confirmed_it(self):
         path = write_brief(self.base)
-        purpose.agree(self.base, "IDEA-preorder", hashing.draft_hash(path.read_text()), by="agent")
+        purpose.agree(
+            self.base, "IDEA-preorder", purpose.purpose_hash(path.read_text()), by="agent"
+        )
         self.assertEqual(purpose.confirmed_by(self.base, "IDEA-preorder"), "agent")
         self.assertEqual(purpose.status(self.base, "IDEA-preorder"), "fresh")
 
     def test_an_unknown_confirmer_is_refused(self):
         path = write_brief(self.base)
         with self.assertRaisesRegex(ValueError, "human, agent or both"):
-            purpose.agree(self.base, "IDEA-preorder", hashing.draft_hash(path.read_text()), by="x")
+            purpose.agree(
+                self.base, "IDEA-preorder", purpose.purpose_hash(path.read_text()), by="x"
+            )
+
+
+class AcceptWithOpenQuestionTests(WorkflowTestCase):
+    signoff = "optional"
+    approvers = ()
+
+    def test_a_story_with_an_open_blocking_question_cannot_be_accepted(self):
+        review = _load(SKILLS / "sw-craft/scripts/review.py", "sw_review_open_q")
+        draft = self.base / "features/FEAT-001/FEAT-001.story.md"
+        found = [("Q-009", "Who confirms?")]
+        args = SimpleNamespace(draft=draft, scope_id="REF")
+        original = review.blockers.blocking_questions
+        review.blockers.blocking_questions = lambda *a: found
+        try:
+            with self.assertRaisesRegex(review.review.ApprovalError, "Q-009"):
+                review._require_no_open_questions(args)
+            found.clear()
+            review._require_no_open_questions(args)
+        finally:
+            review.blockers.blocking_questions = original

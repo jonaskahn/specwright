@@ -1,18 +1,29 @@
-# Foundation story (new codebases)
+# Foundation story (EPIC-000 / FEAT-000)
 
-The first story of a new codebase: structure, format, lint, tests with a coverage floor, one
-`make check` gate, CI, local hooks and an AI workflow file for coding agents. Every later task
-prompt relies on `make check` and `AGENTS.md`.
+Every project keeps two fixed IDs for its repository foundation: **EPIC-000** "Project
+foundation" and **FEAT-000** "Set up project foundation". Product epics start at EPIC-001 and
+features at FEAT-001, whatever was reserved first. The foundation covers structure, format,
+lint, tests with a coverage floor, one `make check` gate, CI, git hooks, `.gitignore`, a README
+and `AGENTS.md` for coding agents. Every later task prompt relies on `make check` and
+`AGENTS.md`.
 
-## When
-- New project: no registered code roots (or a repo with no build files yet).
-- Skip it when `foundation.py analyze` reports `complete: true` (every code folder, or the repo
-  when none is registered, already has the gate, formatter, linter, tests, CI and AGENTS.md):
-  no `FEAT-000` is created and nothing waits on it. sw-start reads the same check as
-  `foundation.suggest`. Partial setups are offered the story for the missing pieces only.
+## When (any depth)
+- New repository: set the foundation up from scratch.
+- Existing repository: `foundation.py analyze` lists what each code folder (or the repo) has and
+  lacks among gate, format, lint, tests, ci, agents, hooks, ignore, readme. Offer only the
+  missing pieces, as an update; never replace a working setup.
+- `complete: true` → no EPIC-000 / FEAT-000 is created and nothing waits on it.
 - After the stack step (locked, proposed or skipped). Offer it once; the owner may decline
   (`foundation.py set --decline`; sw-start stops offering it).
-- An existing codebase without a gate: offer it as a change ("add `make check`, coverage floor").
+
+## Confirm before writing
+1. Show the missing pieces in plain words, one line each, with what each one gives (e.g. "CI:
+   every push runs `make check`").
+2. Ask which ones the user wants: all, some, or none. **Nothing is reserved, drafted or
+   written before this answer.** A piece the user leaves out goes into the story's Out of
+   scope with their reason.
+3. Record their choice with the split decision (`--by human|agent|both` as everywhere; `agent`
+   only when the user told you to decide).
 
 ## Explore before asking (runtime)
 - Run `foundation.py analyze`: it names which of the gate, formatter, linter, tests, CI and
@@ -30,10 +41,9 @@ prompt relies on `make check` and `AGENTS.md`.
    Otherwise save only their choices with `set --layer <l> --build/--format/--lint/--test`,
    `--coverage N`, `--ci`, `--hooks`, `--ai-workflow AGENTS.md|none` per answer.
    Tooling lives in `stack.yaml` under `tooling`, outside the stack lock hash.
-2. Reserve the story with the owner's yes: `record.py accept-split --new-epic "Project
-   foundation" --bo BO-NNN --foundation` (no BO yet → ask). The foundation is always
-   `FEAT-000`, so it sorts first and every other feature starts at `FEAT-001`, even when other
-   features were reserved earlier. A second foundation is refused.
+2. Reserve it with the owner's yes, on its own: `record.py accept-split --foundation`
+   (optionally `--bo BO-NNN`). It creates EPIC-000 and FEAT-000; combining it with product
+   items or another epic is refused, and a second foundation is refused.
 3. `new_story.py --reserved FEAT-000`, set `links:`, then `foundation.py draft --feat FEAT-000`.
    It fills the story sections and writes reference files: `features/FEAT-000/foundation/Makefile`
    and `AGENTS.md`. It does not write `CLAUDE.md` or `GEMINI.md`.

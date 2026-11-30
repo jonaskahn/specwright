@@ -11,7 +11,8 @@ and settle every open question before anything is split or written as a task. Ac
 further than the finalize; hand the plan to sw-forge only when the user asks.
 
 Depth (`workspace.py governance show`): `light` = discover, clear stories, the owner's accept;
-`full` = adds the three-reviewer debate and, when needed, the foundation story.
+`full` = adds the three-reviewer debate (skippable only with a recorded reason) and, when
+needed, the foundation story.
 
 Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 `_shared/references/agent-style.md`.
@@ -52,21 +53,25 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    `assets/idea-brief.md` at once. Talk it through: one or two questions per turn with options
    and a recommended answer (`references/question-bank.md`), covering purpose, people, today's
    workaround, the worst pain, why now, value and appetite, constraints and existing systems,
-   success and the riskiest assumption. Treat mockups as a hypothesis: map each screen to the
-   pain it removes. Offer 2–3 directions (build / configure / test first / do less) and push
+   success and the riskiest assumption. Treat mockups and spec sections as a hypothesis: map the
+   ones that matter to the pain they remove; they never set the split. Offer 2–3 directions (build / configure / test first / do less) and push
    back once where you see a risk. Save each question with `record.py q new --affects
    IDEA-<slug>` (create the brief file first), each answer with `q answer` (it writes the DEC). Never invent a
-   number, user group or non-goal: unknown stays `Unknown — Q-NNN`. `scripts/discover.py check`
+   number, user group or non-goal: unknown stays `Unknown — open question` (write the real Q ID only after `record.py q new` returns it). `scripts/discover.py check`
    until no errors; talk through each `discuss` point with the owner. **Stop: the owner agrees
-   the Purpose card** (`discover.py show`, then `discover.py agree --hash <shown> --by <who>`).
+   the brief, led by its Purpose card** (`discover.py show IDEA-<slug>`, then `discover.py
+   agree IDEA-<slug> --hash <shown> --by <who>`; the hash covers the whole brief except its
+   slices).
    Every confirmation records who gave it: `human` (the person said yes), `agent` (you decided
    alone, for example unattended or because the person told you to decide), `both` (you
    checked it and the person said yes). Never record `human` for a yes the person did not give.
    **Shape.** Propose the fewest slices that each ship alone, default one thin end-to-end
    slice first (`references/invest.md`). No FEAT IDs yet. **Ask the owner to accept the split
-   — this is a stop.** On yes: `record.py accept-split --idea IDEA-<slug> --dry-run`, then run
-   (it needs a fresh Purpose agreement; `--new-epic`, `--bo` only when evidence names one, `--foundation` only at full depth when
-   setup is really missing, decider flags only under `signoff: required`). It refuses while a
+   — this is a stop.** On yes: `record.py accept-split --idea IDEA-<slug> --new-epic '<title>' --item
+   '<Title|aliases>' --dry-run` (or `--epic EPIC-NNN`), then run
+   (it needs a fresh Purpose agreement; `--new-epic`, `--bo` only when evidence names one, decider flags only under `signoff:
+   required`). The foundation (EPIC-000 / FEAT-000) is never part of a product split: it is
+   its own `accept-split --foundation`, after the user chose which missing pieces they want. It refuses while a
    blocking question on the idea is open.
 4. **Story and tasks.** An unaccepted idea goes back to Shape, above. Existing behaviour → read
    `references/change-fix.md` first (wording changes of a published story: `assets/cr.md`).
@@ -80,13 +85,16 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    An older story is rewritten with `_shared/scripts/fm_migrate.py`. Dependency lines are
    linked with `_shared/scripts/sw_links.py fix`.
    Edit the compiler's wording and answer its Q records. Do not add an acceptance criterion,
-   rule or NFR that has no row in `FEAT-NNN.coverage.json`. A story with no catalogue id
+   rule or NFR that has no row in `FEAT-NNN.coverage.json`; when your analysis finds a need the
+   compiled sources miss, add a coverage row with its Q or DEC instead of leaving it out. A story with no catalogue id
    starts from `assets/jira-story.md` via `scripts/new_story.py --scope-root <project>
    --scope <S> --reserved FEAT-NNN`. Fill the canonical sections in order; an empty section
    is `None — reason`. Resume an existing draft by editing it, never by reallocating.
    Start the story with its one-sentence purpose. ACs: as many as the purpose needs. Each
-   Given, When and Then comes from a source, an answered Q or a DEC. A rule has one worked
-   example or a Q. An NFR is attached only when the source or the owner states it. `links:`
+   Given, When and Then is derived from the agreed Purpose and your analysis; every fact in it
+   cites a source, an answered Q or a DEC. A source's proposed solution is not a requirement
+   until the owner confirms it. A rule has one worked example or a Q. An NFR is attached only
+   when the owner confirms it (a source may propose it; cite it). `links:`
    may stay empty.
    `scripts/illustration_check.py FEAT-NNN`; unknowns → Q records, back to the owner now;
    `[NEEDS CLARIFICATION: Q-NNN]` markers only while drafting (review accepts none); `record.py backup features/FEAT-NNN/<file>` before an

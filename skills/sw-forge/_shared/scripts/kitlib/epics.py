@@ -57,6 +57,53 @@ None — not yet compiled.
 <Existing Jira key if the ID registry maps one, else None. Only a shipped epic is published.>
 """
 
+# EPIC-000 is the same for every project: the repository foundation that every feature builds on.
+FOUNDATION_TEMPLATE = """---
+id: EPIC-NNN
+type: epic
+scope: <SCOPE>
+title: Project foundation
+status: draft
+bo: []
+scopes: [<SCOPE>]
+---
+
+## Outcome
+
+Every later feature can be built, checked and shipped the same way, by people and coding
+agents, without first setting up the repository.
+
+## Done when
+
+`make check` passes locally and in CI on the default branch, and every piece the owner chose
+in the foundation story is in place.
+
+## Scope
+
+**In scope**
+
+- The repository pieces the owner chose from what was missing: gate (`make check`), format,
+  lint, tests with a coverage floor, CI, git hooks, `.gitignore`, README, `AGENTS.md`.
+
+**Out of scope**
+
+- Product features — reason: they live in the product epics.
+- Replacing tooling that already works — reason: the foundation only adds what is missing.
+
+## Features
+
+| ID | Title | Priority | Status | Depends on |
+| --- | --- | --- | --- | --- |
+
+## Risks
+
+None — the story adds only missing pieces and never replaces a working setup.
+
+## Open questions
+
+None — the owner chose the pieces before this epic was created.
+"""
+
 
 def objectives(root: Path, scope: str, values: list[str] | None) -> list[str]:
     """Check the business objectives an epic serves and return them as written, without repeats.
@@ -89,8 +136,9 @@ def build(
     template: str | None = None,
     taken: list[str] | None = None,
     bo: list[str] | None = None,
+    identity: str | None = None,
 ) -> tuple[str, Path, str]:
-    """Allocate the next epic and render it; nothing is written. Returns (id, path, text)."""
+    """Allocate the next epic (or the given fixed one) and render it; nothing is written."""
     if not root.is_dir() or (root / "workspace.yaml").exists():
         raise ValueError("scope-root must be an existing, resolved project directory")
     if not ids.is_scope(scope) or not title.strip() or len(title) > 100 or "\n" in title:
@@ -99,7 +147,7 @@ def build(
     if scope not in participants or not all(ids.is_scope(s) for s in participants):
         raise ValueError("scopes must be valid and include the home scope")
     serves = objectives(root, scope, bo)
-    identity = ids.next_id("EPIC", taken if taken is not None else ids.taken_ids(root))
+    identity = identity or ids.next_id("EPIC", taken if taken is not None else ids.taken_ids(root))
     fm, body = frontmatter.split(template or DEFAULT_TEMPLATE)
     if fm is None:
         raise ValueError("template requires front matter")

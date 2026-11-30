@@ -3,6 +3,7 @@ id: IDEA-<slug>
 type: idea
 scope: <SCOPE>
 title: <problem-led title>
+aliases: []
 status: draft
 home: repo
 sources: []
@@ -13,8 +14,8 @@ sources: []
 <One sentence: actor, situation, result, and why it matters. The owner agrees with it.>
 
 - Direction: <build | configure an existing system | test first | do less> — reason: <why>.
-- Appetite: <light | full>; first release roughly <size the owner named, or Unknown — Q-NNN>.
-- Value: <how it makes or saves money, in the owner's words; Unknown — Q-NNN blocks at full depth>.
+- Appetite: <light | full>; first release roughly <size the owner named, or Unknown — open question>.
+- Value: <how it makes or saves money, in the owner's words; Unknown — open question blocks at full depth>.
 
 ## People
 
@@ -30,7 +31,7 @@ sources: []
 
 ## Success
 
-<How the owner will judge it after release. Unknown numbers stay Unknown — Q-NNN.>
+<How the owner will judge it after release. Unknown numbers stay Unknown — open question.>
 
 ## Constraints
 
@@ -61,6 +62,8 @@ sources: []
 | <verb-first title> | <role> | <change for the actor> | <yes / no — why> | <none or slice> |
 
 ## Mockup map
+
+<Screens of a mockup, or sections of a pasted spec; both are evidence, not the split.>
 
 <One line per screen: `- <screen> → <pain it removes> → <slice>` or `- <screen> → not needed —
 reason`. With no mockups: None — no mockups.>

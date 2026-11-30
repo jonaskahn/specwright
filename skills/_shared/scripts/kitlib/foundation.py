@@ -674,6 +674,9 @@ EXISTING = {
     "tests": ["tests", "test", "spec", "__tests__", "src/test"],
     "ci": [".github/workflows", ".gitlab-ci.yml"],
     "agents": ["AGENTS.md"],
+    "hooks": [".pre-commit-config.yaml", "lefthook.yml", ".husky", ".githooks"],
+    "ignore": [".gitignore"],
+    "readme": ["README.md", "README.rst", "README"],
 }
 
 

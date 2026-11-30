@@ -345,11 +345,11 @@ class RecordTests(WorkflowTestCase):
 
     def test_foundation_is_reserved_as_feature_zero_even_after_other_features(self):
         who = recordops.decision_fields(self.ctx, "PO", "Lan", "", "url", "https://e.test/split")
-        plan = recordops.accept_split(
-            self.ctx, ["Payout"], [], [], "Project foundation", who, foundation=True
-        )
+        first = recordops.accept_split(self.ctx, ["Payout"], [], [], "Payouts", who)
+        recordops.execute(self.ctx, first, "accept-split", ", ".join(first.made))
+        plan = recordops.accept_split(self.ctx, [], [], [], "", who, foundation=True)
         recordops.execute(self.ctx, plan, "accept-split", ", ".join(plan.made))
-        self.assertEqual(plan.made[1:3], ["FEAT-000", "FEAT-002"])
+        self.assertEqual(plan.made[:2], ["EPIC-000", "FEAT-000"])
         table = rtm.read_table(
             self.base / ".metadata/id-registry.md", list(schema.REGISTRY_COLUMNS)
         ).table
@@ -357,6 +357,13 @@ class RecordTests(WorkflowTestCase):
         self.assertEqual(table.value("REF:FEAT-000", "Aliases"), "foundation")
         later = recordops.reserve_features(self.ctx, ["Cancel"])
         self.assertEqual(later.made, ["FEAT-003"])
+        epic = recordops.reserve_epic(self.ctx, "Refunds")[1]
+        self.assertEqual(epic, "EPIC-002")
+
+    def test_the_foundation_is_its_own_split(self):
+        who = recordops.decision_fields(self.ctx, "PO", "Lan", "", "url", "https://e.test/split")
+        with self.assertRaisesRegex(recordops.RecordError, "its own split"):
+            recordops.accept_split(self.ctx, ["Payout"], [], [], "Payouts", who, foundation=True)
 
     def test_a_second_foundation_is_refused(self):
         plan = recordops.reserve_foundation(self.ctx)
