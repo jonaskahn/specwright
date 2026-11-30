@@ -167,25 +167,6 @@ class ShellInstallTests(InstallerCases, unittest.TestCase):
         self.assert_new()
         self.assertEqual((external / "keep").read_text(), "keep")
 
-    def test_direct_migration_cleans_all_sw_entries_in_paths_with_spaces(self):
-        target = self.base / "skills with spaces"
-        put(target / "sw-broken/stale", "old")
-        put(target / "sw-file", "old")
-        put(self.base / "commands/sw-retired.txt", "old")
-        put(target / "custom/keep", "keep")
-        result = subprocess.run(
-            ["sh", str(ROOT / "migrate.sh"), "--yes", "--no-backup", str(target)],
-            env=self.env,
-            capture_output=True,
-            text=True,
-            timeout=60,
-        )
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(sorted(p.name for p in target.glob("sw-*")), sorted(SKILLS))
-        self.assertFalse((self.base / "commands/sw-retired.txt").exists())
-        self.assertIn(str(target) + "/", (self.base / "commands/sw-start.md").read_text())
-        self.assertEqual((target / "custom/keep").read_text(), "keep")
-
 
 @unittest.skipUnless(POWERSHELL, "PowerShell unavailable; Windows CI runs these cases")
 class PowerShellInstallTests(InstallerCases, unittest.TestCase):

@@ -422,18 +422,8 @@ def code_layers(profile: dict[str, Any] | None) -> list[str]:
 
 # Frameworks that are a whole app on their own (UI and server in one codebase).
 FULL_STACK = {
-    "next",
-    "nuxt",
-    "svelte",
-    "sveltekit",
-    "remix",
-    "astro",
-    "rails",
-    "django",
-    "laravel",
-    "phoenix",
-    "flutter",
-    "react-native",
+    "next", "nuxt", "svelte", "sveltekit", "remix", "astro", "rails", "django", "laravel",
+    "phoenix", "flutter", "react-native",
 }
 SHAPES = ("single", "split")
 
@@ -823,17 +813,13 @@ def story_sections(tooling: dict[str, Any], bo: str | None, feat_num: str) -> di
     ci = tooling.get("ci", "github-actions")
     layers = tooling.get("layers") or {}
     if len(layers) <= 1:
-        names = (
-            "".join(
-                f"one app at the repo root ({v['language']}, {v['build']})" for v in layers.values()
-            )
-            or "none"
-        )
+        names = "".join(
+            f"one app at the repo root ({v['language']}, {v['build']})" for v in layers.values()
+        ) or "none"
     else:
-        names = (
-            ", ".join(f"{k}/ ({v['language']}, {v['build']})" for k, v in layers.items())
-            + ", each in its own folder"
-        )
+        names = ", ".join(
+            f"{k}/ ({v['language']}, {v['build']})" for k, v in layers.items()
+        ) + ", each in its own folder"
     n = iter(range(1, 20))
 
     def ac(title: str, given: str, when: str, then: str) -> str:

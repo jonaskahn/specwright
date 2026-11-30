@@ -11,13 +11,20 @@ default. Defaults are recommendations only.
    It does not offer discover-docs or an existing system. A surface with files names them
    (README, `docs/`, a code marker) and may offer a scan. `context_intake` uses the same
    glance. No document-body scan without consent.
+1b. Material (always ask, even when the message names the idea): "What material do you have
+   for this?" with several picks allowed: mockups or designs, documents, tickets or a backlog,
+   an app or code that already runs, links, or nothing yet. For each pick, ask the user to
+   attach the files or give the path or link, in the same message. "Nothing yet" is a fine
+   answer; never push. Everything collected is imported as a source in sw-craft Intake before
+   Discover starts, and is treated as material, not as the structure of the analysis.
 2. How far: spec / review / plan → pass as `--until spec|review|plan` to every `finish.py` call
    of this run. Skip when the message already says how far. Recommend review for BA delivery.
    Select plan only on the user’s explicit Dev request; it adds implementation plans and
    prompts after acceptance, never automatic permission.
 2a. How heavy (`--depth`): light for a small tool, pilot or MVP (discover, clear stories, the
-   owner's accept); full for a product, money, regulation or many teams (adds the debate and
-   the foundation story). Recommend light unless the message points to full.
+   owner's accept); full for a product, money, regulation or many teams (adds the three-reviewer
+   debate). The foundation is offered at any depth. Recommend light unless the message points
+   to full.
 2b. Session size (`--session`): how much one coding-agent prompt may carry (small ≈ 4 files,
    medium ≈ 8, large ≈ 15). Recommend medium. Skip when the user stops at review.
 2c. Name and scope: propose both from the message ("Coffee pre-order", `CPO`); the user may

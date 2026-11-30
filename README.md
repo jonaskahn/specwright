@@ -299,19 +299,9 @@ to the 10 core types. The offline installer copies skills and command wrappers o
 
 ### Upgrading
 
-From the unzipped new kit:
-
-```sh
-sh migrate.sh --dry-run ~/.claude/skills     # see the plan
-sh migrate.sh ~/.claude/skills               # replace old sw-* skills, back them up beside it
-sh migrate.sh /path/to/your/kit-checkout     # replace kit folders; workshop/ and tests stay
-sh migrate.sh --flow-auto /path/to/spec-repo # switch to automatic hand-off
-```
-
-It detects the target kind and never deletes spec work. In a skills destination, every `sw-*`
-file, folder or symlink is replaced, including incomplete and retired skills and sibling command
-wrappers. Other names are preserved. For staged upgrades with automatic rollback on copy failure,
-rerun `install.sh`, `install.ps1` or `workshop/tools/install.py` for the same scope and agents.
+Rerun `install.sh`, `install.ps1` or `workshop/tools/install.py` from the new kit for the same
+scope and agents. The upgrade is staged with automatic rollback on copy failure, replaces every
+`sw-*` skill and command wrapper, keeps other names, and never touches spec work.
 
 ### Where the spec lives
 
