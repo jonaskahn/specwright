@@ -92,7 +92,7 @@ RULE_HELP = {
     "L-011": "Each business rule needs a worked `Example:` line.",
     "L-012": "List the four UI states or `None` with a reason.",
     "L-013": "Add at least one exclusion to Out of scope with a `reason:`.",
-    "L-014": "Resolve `[NEEDS CLARIFICATION]` markers; more than three block.",
+    "L-014": "Resolve `[NEEDS CLARIFICATION]`: over three block a draft, any blocks review.",
     "L-015": "Move implementation choices (SQL, endpoint, React) out of requirements.",
     "L-016": "The status must be valid for the document type.",
     "L-017": "AC IDs must match the feature, number 1..N, and keep withdrawn ones as tombstones.",
@@ -806,7 +806,9 @@ def lint_document(doc, ctx):
         if fm["status"] in {"ready-to-publish", "published", "ready-for-dev"} and not resolved:
             emit("L-018", "resolve Open questions to None", doc.line("Open questions"))
     markers = doc.body.count("[NEEDS CLARIFICATION")
-    if markers > 3 or (markers and ctx.gate == "publish"):
+    # A draft may carry up to three while it is written; review and publish need none, so no
+    # open question reaches the tasks or an implementing agent.
+    if markers > 3 or (markers and ctx.gate in ("review", "publish")):
         if markers > 3 and ctx.gate == "draft":
             findings.append(
                 Finding(

@@ -13,10 +13,12 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    "Several features" below for all of them; with a single item, review it directly. Naming a
    feature reviews only that one.
 1. Resolve scope and identify the current draft. Run review lint and DoR, then follow
+   the clarity gate (`references/clarity-gate.md`). At `depth: full`, run
    `references/debate.md`: brief independent reviewers, record findings and author responses,
-   seal fixes against the current hash and check the debate. Only an explicit
-   `--skip-debate "<reason>"` records an exception; sign-off mode never disables review.
-   Show `scripts/debate.py pack` with the feature and current hash. Under optional sign-off,
+   seal fixes against the current hash and check the debate; only an explicit
+   `--skip-debate "<reason>"` records an exception. At `depth: light` with optional sign-off
+   there is no debate: show the story's purpose, criteria and hash and ask for the yes. Under
+   full depth, show `scripts/debate.py pack` with the feature and current hash. Under optional sign-off,
    ask "Finalize FEAT-001 (hash …)?" and run `scripts/review.py accept --draft <file>
    --scope-id <S> --manifest <m> --hash <hash shown>` only on the owner's yes.
    Changed content requires a new pack and acceptance. Formal evidence follows below;

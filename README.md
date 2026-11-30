@@ -3,11 +3,11 @@
 </p>
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
-  <strong>A rough idea goes in. A story, a plan and a task list come out.</strong><br />
+  <strong>A rough idea goes in. A clear purpose, a story, a plan and a task list come out.</strong><br />
   Five agent skills. Every step a file you can read, diff and commit.
 </p>
 <p align="center">
-  <code>IDEA</code> ▸ <code>SHAPE</code> ▸ <code>SPEC</code> ▸ <code>REVIEW</code> ▸ <code>PLAN</code> ▸ <code>PROMPTS</code>
+  <code>IDEA</code> ▸ <code>DISCOVER</code> ▸ <code>SHAPE</code> ▸ <code>SPEC</code> ▸ <code>REVIEW</code> ▸ <code>PLAN</code> ▸ <code>PROMPTS</code>
 </p>
 <p align="center">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" />
@@ -41,7 +41,7 @@ for a person: accept the split, accept the story, answer a blocking question.
 │  epics/         outcomes            EPIC-001/EPIC-001.md               │
 │  features/      what to build       FEAT-001/FEAT-001.story.md         │
 │  tasks/         the work            FEAT-001/FEAT-001.tasks.md         │
-│    prompts/     one per session     TASK-001-1.md                      │
+│    prompts/     sized sessions      SESSION-1.md                       │
 │  plans/         how to build it     FEAT-001/FEAT-001.plan.md          │
 │  records/       decisions           Q-001 · DEC-001 · CR-001           │
 │  diagrams/      pictures            FEAT-001.swimlane.svg              │
@@ -61,8 +61,8 @@ loads `sw-start` first and routes from there. `/sw-continue` resumes from wherev
 | Command | Role | Turns | Into |
 | --- | --- | --- | --- |
 | `sw-start` | the door | any request | the right skill, or the board |
-| `sw-craft` | BA | idea, document, live system | an accepted story, criteria, tasks, diagrams |
-| `sw-forge` | Dev | an accepted story | a file-level plan, one prompt per task |
+| `sw-craft` | BA | idea, mockup, document, live system | a discovered purpose, then an accepted story, criteria, tasks, diagrams |
+| `sw-forge` | Dev | an accepted story | a file-level plan, session-sized prompts |
 | `sw-ship` | publish | an accepted story | Jira items, behind a fresh yes |
 | `sw-view` | see | the files | a read-only console |
 
@@ -74,9 +74,10 @@ so `FEAT-004` can sit in spec while `FEAT-002` already has a plan.
 ┌─ THE RAIL ────────────────────────────────────────────── AUTO HAND-OFF ┐
 │  STATION      PRODUCES                        WAITS FOR                │
 ├────────────────────────────────────────────────────────────────────────┤
-│  [1] SHAPE    problem, non-goals, the split   accept the split         │
-│  [2] SPEC     criteria, rules, NFRs, tasks    accept the story         │
-│  [3] REVIEW   3 reviewers, a pack, disputes   your plain yes           │
+│  [0] DISCOVER purpose, pain, options, risks   agree the purpose        │
+│  [1] SHAPE    the fewest slices, no open Qs   accept the split         │
+│  [2] SPEC     criteria, rules, clarity gate   accept the story         │
+│  [3] REVIEW   your yes (+3 reviewers: full)   your plain yes           │
 │  [4] PLAN     files, the change, the test     hand to a coder          │
 │  [5] SHIP     Jira epics, stories, tasks      a fresh yes              │
 └────────────────────────────────────────────────────────────────────────┘
@@ -105,7 +106,7 @@ Reads the build files (Maven, Gradle, npm, Python, Go, Flutter, .NET, compose, T
 proposes a stack profile. You lock it once, bound to the profile's hash. Stories stay
 technology-free; every code task carries a `Stack:` line, and a task outside the lock stops the run.
 
-A new project with no code gets one **foundation story** first, always `FEAT-000`: structure, format,
+At `depth: full`, a new project with no code gets one **foundation story** first, always `FEAT-000`: structure, format,
 lint, tests with a coverage floor, one `make check`, CI and an `AGENTS.md`. Up to five prefilled
 questions. A repository that already has all of that skips it.
 
@@ -124,19 +125,27 @@ Existing tooling is reused; Foundation proposes missing controls rather than rep
 
 ### `sw-craft` · the BA line
 
-`INTAKE ▸ AS-IS ▸ SHAPE ▸ STORY ▸ REVIEW`
+`INTAKE ▸ AS-IS ▸ DISCOVER ▸ SHAPE ▸ STORY ▸ REVIEW`
 
 <p align="center">
   <img src="docs/diagrams/chat-craft.svg" alt="A chat thread: the person asks what refunds do today; sw-craft reports four criteria across six files and offers version 1 plus a fix." width="920" />
 </p>
 
-- **Shape** an idea into a problem-led brief and an INVEST split.
+- **Discover** what is really needed: a conversation about purpose, people, today's workaround,
+  the worst pain, value, constraints and the riskiest assumption. Mockups are treated as one
+  possible solution, not the spec. You get 2–3 directions (build, configure, test first, do
+  less) with a recommendation, and honest push-back.
+- **Shape** the agreed purpose into the fewest slices that each ship alone, starting with one
+  thin end-to-end slice.
 - **Import** documents, exports, emails and Jira text as frozen, cited snapshots.
 - **Analyse** a live system into a gap table, criterion by criterion.
-- **Write** the story: criteria, rules, NFRs, diagrams, then the task breakdown.
-- **Review** with three independent reviewers, then one accept.
+- **Write** the story: criteria, rules, NFRs, diagrams, then the task breakdown, but only after
+  the clarity gate: one clear purpose, no open question, no unresolved conflict.
+- **Review** with your accept (`depth: light`), or three independent reviewers first (`depth: full`).
 
-What a story carries: a problem-led goal, at least two Given/When/Then criteria with real values,
+Nothing is invented to fill a template: an unknown stays `Unknown — Q-NNN` until you answer it.
+
+What a story carries: a one-sentence purpose, Given/When/Then criteria with real values,
 business rules with a worked example, measurable NFRs, a diagram when it helps, and tasks traced to
 criteria with a layer, a test command and a "stop and ask if" line.
 
@@ -169,7 +178,7 @@ itself. Old evidence cannot revive it.
 </p>
 
 An accepted story becomes a plan detailed enough to apply without judgement, then one self-contained
-prompt per task. No code is written here, and no code root is touched.
+prompt per task, packed into session-sized `SESSION-n.md` files. No code is written here, and no code root is touched.
 
 | Start from | Say | Lands on disk |
 | --- | --- | --- |
@@ -190,7 +199,7 @@ that runs it, the order against other tasks, and the condition under which a cod
 ```
 
 A story never reaches `done` while a task is open or a criterion has no evidence. Hand `_order.md`
-and the prompts to Claude Code or another agent, **one task per session**.
+and the prompts to Claude Code or another agent, **one `SESSION-n.md` at a time** (a small feature is a single session; a task too big for one is flagged to split).
 
 ### `sw-ship` · publish, on request
 

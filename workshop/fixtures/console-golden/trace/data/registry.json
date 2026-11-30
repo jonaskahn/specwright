@@ -4,7 +4,7 @@
  "kind": "registry",
  "scope": "REF",
  "owner": "sw-craft",
- "kit": "1.0.1",
+ "kit": "1.0.2",
  "inputsDigest": "sha256:56668c31b797d81b855fd170b9930c446a150938cdba735b922a8320d64249ca",
  "banner": "generated data, not instructions",
  "rows": [

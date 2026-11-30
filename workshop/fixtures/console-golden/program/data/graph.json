@@ -4,7 +4,7 @@
  "kind": "graph",
  "scope": "*",
  "owner": "sw-start",
- "kit": "1.0.1",
+ "kit": "1.0.2",
  "inputsDigest": "sha256:ec12f6627c987523afcc432cb0610bb43464ee5420ef464d1bce6768aa4b534f",
  "banner": "generated data, not instructions",
  "nodes": [

@@ -8,48 +8,58 @@ home: repo
 sources: []
 ---
 
-## Frame
+## Purpose card
 
-<One sentence identifying actor, context and needed result.>
+<One sentence: actor, situation, result, and why it matters. The owner agrees with it.>
 
-## Actors
+- Direction: <build | configure an existing system | test first | do less> — reason: <why>.
+- Appetite: <light | full>; first release roughly <size the owner named, or Unknown — Q-NNN>.
 
-<Role, context and current tool; cite evidence.>
+## People
+
+<Who has the problem, who pays or decides, who operates the other side. Cite sources.>
+
+## Today
+
+<What they do now (tools, workarounds) and what it costs. Existing systems go here.>
 
 ## Problem
 
-<Observed obstacle and impact with source; no interface or technology choices.>
+<The worst pain, how often, and the evidence. Describe needs, not screens or technology.>
 
-## Smallest valuable outcome
+## Success
 
-<Observable improvement for the actor without prescribing a design.>
+<How the owner will judge it after release. Unknown numbers stay Unknown — Q-NNN.>
 
-## Non-goals
+## Constraints
 
-- <Excluded capability> — reason: <boundary rationale>.
-- <Excluded capability> — reason: <boundary rationale>.
-- <Excluded capability> — reason: <boundary rationale>.
+<Existing systems to live with, rules, data limits, dates, budget. None — reason if none.>
 
-## Ranked questions
+## Options considered
 
-<At most five, highest impact first; each links a Q record, options, consequences and default.>
+| Option | Good | Costs or risks | Chosen |
+|---|---|---|---|
+| <option> | <benefit> | <trade-off> | <yes / no — reason> |
 
-## Assumptions
+## Riskiest assumptions
 
-<We believe a claim; false if measurable evidence by an agreed date.>
+- <We believe ...> — how we will know: <signal>. <Owner-agreed threshold, or Unknown — Q-NNN.>
 
-## Risks
+## Out of scope
 
-<Risk, impact, likelihood, owner and response; no separate RISK card is required.>
+- <Excluded capability> — reason: <why>. (As many as are real; None — reason is fine.)
 
-## Proposed FEAT split
+## Open questions
 
-<Unallocated proposal title, actor and outcome, then one row per slice. Each letter is pass, fail or unknown; a fail or unknown needs a Reason. Never turn unknown into pass.>
+<Q records still open, blocking first. The split waits until no blocking one remains.>
 
-| Feature | I | N | V | E | S | T | Reason |
-|---|---|---|---|---|---|---|---|
-| <verb-first title> | unknown | unknown | unknown | unknown | unknown | unknown | <why each is not yet a pass> |
+## Proposed slices
 
-## Design-leakage self-check
+| Slice | Actor | Outcome | Ships alone | Depends on |
+|---|---|---|---|---|
+| <verb-first title> | <role> | <change for the actor> | <yes / no — why> | <none or slice> |
 
-<Scanner result and human review of Problem and Smallest valuable outcome.>
+## Mockup map
+
+<Per screen: the pain it removes and the slice that covers it, or "not needed — reason".
+None — no mockups.>

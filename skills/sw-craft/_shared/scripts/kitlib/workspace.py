@@ -813,6 +813,15 @@ def _build_parser() -> argparse.ArgumentParser:
     init_cmd.add_argument(
         "--flow", default="auto", choices=list(schema.FLOW_MODES), help="run-through style"
     )
+    init_cmd.add_argument(
+        "--depth", default="full", choices=list(schema.DEPTH_MODES), help="light or full process"
+    )
+    init_cmd.add_argument(
+        "--session",
+        default="medium",
+        choices=list(schema.SESSION_SIZES),
+        help="work one coding-agent prompt may carry",
+    )
     gov_cmd = sub.add_parser("governance", help="get or set how much ceremony the project wants")
     gov_cmd.add_argument("action", choices=["get", "set"])
     gov_cmd.add_argument("key", nargs="?", choices=sorted(schema.GOVERNANCE_CHOICES))
@@ -872,7 +881,12 @@ def main(argv: list[str] | None = None) -> int:
                 approvers,
                 args.code,
                 args.output,
-                {"signoff": args.signoff, "flow": args.flow},
+                {
+                    "signoff": args.signoff,
+                    "flow": args.flow,
+                    "depth": args.depth,
+                    "session": args.session,
+                },
             )
             print("created:\n" + "\n".join(f"  {c}" for c in created))
             return 0

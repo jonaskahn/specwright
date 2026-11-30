@@ -28,7 +28,7 @@ person can make. Each stop asks one batch of questions, never a bare "continue?"
 | sw-craft | Re-route with sw-start (shape for a new idea, spec for clear features) | Proposed impacts on accepted or published stories wait for a decision |
 | sw-craft writing | — | Owner accepts or revises the split (`accept-split`) |
 | Split accepted | sw-craft for every reserved feature (parallel batch) | — |
-| sw-craft | `submit-review` (agent passes the token itself), then sw-craft | Independent reviewers debate first (no stop); then the owner finalizes the review pack (`signoff: optional`), or sign-off evidence (`required`) |
+| sw-craft | `submit-review` (agent passes the token itself), then sw-craft | At `depth: full` independent reviewers debate first (no stop); then the owner finalizes the review pack (`signoff: optional`), or sign-off evidence (`required`) |
 | Accept recorded | Done for the BA role: the run stops and lists the accepted stories | — |
 | The user says forge | sw-forge for the named feature | The code is written elsewhere, from the prompts |
 | sw-forge, check passes | Done: Markdown delivery | — |

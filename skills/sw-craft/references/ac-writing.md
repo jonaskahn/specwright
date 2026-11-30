@@ -1,8 +1,9 @@
 # Observable acceptance
 
-Given = an existing state. When = one event. Then = an observable result. A clause the
-source does not contain stays `unanswered (Q-NNN)` until that question is answered. Do not
-write an event the source does not contain. `And` extends a
+Given = an existing state. When = one event. Then = an observable result. Every clause
+comes from a source, an answered Q, or a DEC the owner made. A clause none of them contains
+stays `unanswered (Q-NNN)` until the question is answered; the story cannot pass review with
+it. Do not invent an event or a number. `And` extends a
 state or result without hiding a second scenario. Use plain G/W/T text; no executable
 Gherkin dependency.
 

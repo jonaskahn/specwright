@@ -598,7 +598,26 @@ def intake_questions(detected, surface=None):
                 "accepted stories (review)",
                 "plan, tasks and agent prompts",
             ],
-            "default": "plan, tasks and agent prompts",
+            "default": "accepted stories (review)",
+        },
+        {
+            "q": "How heavy should the process be?",
+            "options": [
+                "light: discovery, clear stories, your accept (small tool, pilot, MVP)",
+                "full: adds the three-reviewer debate and the foundation story",
+            ],
+            "default": "light: discovery, clear stories, your accept (small tool, pilot, MVP)",
+            "sets": "workspace.py governance set depth light|full",
+        },
+        {
+            "q": "How much work can your coding agent take in one session?",
+            "options": [
+                "small (about 4 files)",
+                "medium (about 8 files)",
+                "large (about 15 files)",
+            ],
+            "default": "medium (about 8 files)",
+            "sets": "workspace.py governance set session small|medium|large",
         },
     ]
     if detected:
@@ -629,8 +648,10 @@ def intake_questions(detected, surface=None):
 def brief(data):
     """A short capability card fitted to what was detected; printed by --brief."""
     lines = [
-        f"Specwright {data['kit_version']}: idea -> testable stories -> accepted -> "
-        "plan, tasks and one prompt per task for an implementing agent.",
+        f"Specwright {data['kit_version']}: idea -> discovery -> clear stories -> accepted -> "
+        "plan, tasks and session-sized prompts for an implementing agent.",
+        "- discover: talk the idea through: problem, users, today's workaround, value, risks, "
+        "options",
         "- analyze: what an existing system or feature does today vs what it should do (gap table)",
         "- shape: problem-led brief and a feature split you accept",
         "- spec: Given/When/Then criteria, rules with numbers, diagrams when they help",

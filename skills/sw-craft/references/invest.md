@@ -1,32 +1,39 @@
-# INVEST and useful slices
+# Slicing: fewer, clearer slices
 
-INVEST gives six discussion tests; it does not make story quality mechanically decidable.
-Record one row per proposed FEAT in the table under `## Proposed FEAT split`
-(`| Feature | I | N | V | E | S | T | Reason |`, each letter `pass`, `fail` or `unknown`, a Reason
-whenever any cell is not a pass). `scripts/invest.py check <brief>` validates the format and
-`scripts/invest.py totals` counts pass, fail and unknown per brief and per letter, so the board never
-counts an unknown as a pass. The tests below explain each letter:
+The aim is the **fewest** slices that each deliver value on their own, not a slice per screen.
 
-| Letter          | Test                                                                 | Refund submission example                                  |
-|-----------------|----------------------------------------------------------------------|------------------------------------------------------------|
-| I — Independent | Can it deliver value without a jointly released slice?               | Pass: request can await an existing finance process.       |
-| N — Negotiable  | Is behaviour fixed while solution choices remain open?               | Pass: submission channel is not prescribed.                |
-| V — Valuable    | Does a named actor gain a useful outcome?                            | Pass: customer no longer needs support to lodge a request. |
-| E — Estimable   | Are major rule uncertainties bounded enough for Dev?                 | Unknown: delivery-day calculation still needs a decision.  |
-| S — Small       | Can the team finish and verify it within its agreed delivery window? | Unknown until the team estimates it.                       |
-| T — Testable    | Can QA observe success and refusal with concrete inputs?             | Pass: amount and pending state are observable.             |
+## Default first slice
 
-About seven or fewer ACs can prompt a size conversation; it does not prove the story fits
-the team's capacity. Negotiable and Estimable need human judgement. Never turn "unknown" into "pass".
+Start with one thin **end-to-end** slice: the smallest path through the whole flow for one
+actor (and the other side of the flow if there is one), on one happy path. Example: one pilot
+shop, a customer orders, the shop accepts, the customer picks up. Everything else is a later
+slice or a non-goal.
 
-Split by workflow step when each step still has user value: lodge a refund, decide
-it, notify the requester. Split by rule variant if a subset is independently useful;
-by happy versus exceptional path only if leaving the exception out is safe; by data
-type or role when each group can genuinely use its result. Keep critical rejection
-behaviour with submission rather than shipping an unsafe happy-only feature.
+## One test per slice
 
-Avoid horizontal slices such as database, endpoint, and page: each may need the
-others before the customer receives value. If a dependency cannot be removed, state
-it and show which existing capability or later FEAT supplies it. Never invent links.
+For each proposed slice ask: **can it be built, tested and shown to the owner alone, and
+does someone get value from it?**
 
-Source: https://xp123.com/invest-in-good-stories-and-smart-tasks/
+- Yes → keep it.
+- Needs another slice to be useful → merge them.
+- Too big to finish in one release of the chosen appetite → split by path (happy path first,
+  exceptions next), by rule, or by data, never by layer (UI / API / database).
+
+## How many
+
+- `depth: light`: usually 1 epic, 1–3 features.
+- `depth: full`: as many as the outcome needs, but challenge every slice past five: could
+  two of them be one?
+
+## The table in the brief
+
+The brief lists slices in a simple table: title (verb first), actor, outcome, ships alone
+(yes/no + why), depends on. The older six-column INVEST table (`scripts/invest.py check`) is
+still accepted and shown on the board, but it is optional.
+
+## Smells
+
+- Slices that mirror mockup screens one to one.
+- A slice whose outcome is "has a page" or "stores data".
+- A slice nobody would demo.
+- "Setup", "infrastructure" or "admin" as a slice of its own before any user value.

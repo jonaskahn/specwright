@@ -27,7 +27,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import fsio, hashing, paths, review  # noqa: E402
+from kitlib import fsio, hashing, paths, review, workspace  # noqa: E402
 
 
 def _require_debate(args):
@@ -35,12 +35,16 @@ def _require_debate(args):
 
     Both finalize paths call this: the owner's plain accept and a formal-sign-off promotion.
     Only a recorded owner reason (`--skip-debate "<reason>"`) replaces the passing check.
+    A project at `depth: light` (and sign-off optional) needs no debate: the owner's accept of the
+    shown hash is the review. A debate that was run anyway must still pass.
     """
     sys.path.insert(0, str(_here))
     import debate
 
     feat = args.draft.name.split(".")[0]
     base = args.draft.resolve().parent.parent.parent
+    if not (paths.review_dir(base, feat) / f"{feat}.debate.md").is_file() and _light(base):
+        return
     result = debate.check(base, feat)
     if result["finalizable"]:
         return
@@ -56,6 +60,15 @@ def _require_debate(args):
         return
     reasons = "; ".join(result["findings"][:3]) or "open blocker findings"
     raise review.ApprovalError(f"not finalizable: {reasons} (debate.py check --feat {feat})")
+
+
+def _light(base) -> bool:
+    """True when the project runs light depth with optional sign-off (no debate needed)."""
+    try:
+        gov = workspace.governance_of(workspace.load(base / workspace.FLAT_MANIFEST))
+    except (OSError, ValueError, workspace.WorkspaceError):
+        return False
+    return gov.get("depth") == "light" and gov.get("signoff") == "optional"
 
 
 def main(argv=None):

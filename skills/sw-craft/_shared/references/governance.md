@@ -8,12 +8,15 @@ modes needs no migration.
 governance:
   signoff: optional   # optional (default) | required (the strict, formal rules)
   flow: auto          # auto (default): hand off on its own, stop only for the user | guided | step
+  depth: full         # full (default): debate + foundation when needed | light: discover, clear stories, accept
+  session: medium     # small | medium (default) | large: files one coding-agent prompt may carry (4 / 8 / 15)
 output:
   default: markdown   # jira or both only when Jira is configured or the user asks to push
 ```
 
 Read it with `workspace.py governance get`, change it with
-`workspace.py governance set signoff required`. `start.py` reports both values.
+`workspace.py governance set signoff required` (or `depth light`, `session small`).
+`start.py` reports the values.
 
 A separate manifest key, `checkpoint: push | commit | off` (default `push`), sets whether a skill
 command's spec changes are committed and pushed (`checkpoint.md`). It is not a gate: it never
@@ -23,7 +26,8 @@ approves, advances a station or writes to Jira.
 
 | Gate | `optional` (default) | `required` |
 | --- | --- | --- |
-| Independent review | Required in both modes before acceptance; only an explicit recorded skip reason is an exception (`sw-craft` debate procedure). | Same. |
+| Clarity gate | No blocking question open on the idea before the split; no open question, conflict or clarification marker on the story at review. | Same. |
+| Independent review | `depth: full`: required before acceptance; only an explicit recorded skip reason is an exception (`sw-craft` debate procedure). `depth: light`: not run; the owner's accept of the shown hash is the review (a debate that was started must still pass). | Required at both depths. |
 | Review | Lint and DoR pass, then the owner confirms in plain words. `review.py accept` writes `ready-to-publish` and `self \| accept \| sha256:<12> \| <date>`. | A configured approver's evidence (role, name, https URL, matching hash) through `review.py verify` and `promote`. |
 | Formal sign-off | Allowed and shown as `signed-off`; never needed. | The only thing that counts. A self-accept reads as `needs-signoff`. |
 | Active approval | A fresh accept line or a fresh verified sign-off. | A fresh verified sign-off only. |
