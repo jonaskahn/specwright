@@ -23,11 +23,23 @@ error, or the case is an edge case named below. Kernel rules
    risk. Record the choice as a Q and answer it: `q answer` already writes the DEC, so do not
    add a second one.
 6a. "Not sure" is not an answer. When the owner takes your recommendation, record it as
-   `Assumed (recommended by the analyst, accepted by the owner)` and list it under Riskiest
+   `analyst-recommended, accepted by the owner` and list it under Riskiest
    assumptions with how it will be checked. A success threshold or a money question the
    owner cannot answer stays visible there; it never silently becomes a rule.
-7. Fill the Mockup map (one line per screen) and show the Purpose card with no `Unknown` in its
-   first sentence. Stop for the owner's agreement. Discover ends when the purpose is
+7. Fill the Mockup map (one line per screen). Run `scripts/discover.py check IDEA-<slug>`:
+   fix every error with the owner; talk through every `discuss` point (below).
+   Then `scripts/discover.py show IDEA-<slug>` and show the whole brief with its hash (the
+   owner agrees to all of it, not only the card). Lead with the Purpose card and the `discuss`
+   points. **Stop for the
+   owner's agreement.** On yes: `scripts/discover.py agree IDEA-<slug> --hash <hash shown>
+   --by human` (`agent` if you decided alone, `both` if you checked it and the person agreed).
+   Editing the brief later makes the agreement stale; show and agree again.
+8. A `discuss` point means an assumption or success measure is your recommendation, not the
+   owner's own answer. Do not just move on. Explain in plain words what happens if it is
+   wrong, ask the owner to say it in their own words (then mark it `owner-stated`), or offer
+   the "test first" direction so a pilot answers it. Only then show the card for agreement.
+9. Value (how it makes or saves money): at `depth: full` it is a blocking question and
+   `discover.py check` fails without it; at `depth: light` it may stay Unknown, said openly. Discover ends when the purpose is
    agreed and no blocking question on the idea is open.
 
 ## Shape

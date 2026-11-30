@@ -5,10 +5,42 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from kitlib import recordops, schema, workspace
+from kitlib import hashing, purpose, recordops, schema, workspace
 from tests.test_workflow import WorkflowTestCase
 
 SKILLS = Path(__file__).resolve().parents[2] / "skills"
+
+BRIEF = """---
+id: IDEA-preorder
+type: idea
+title: Pre-order coffee
+---
+
+## Purpose card
+
+Busy office workers in Hanoi get their morning coffee without queuing, so pilot shops sell more.
+
+- Direction: test first — reason: three shop owners will try it.
+- Appetite: light; first release a four-week pilot.
+- Value: {value}
+
+## Riskiest assumptions
+
+- Shops can confirm an order within two minutes at peak — 90% — {who} (Q-002).
+
+## Mockup map
+
+{mockups}
+"""
+
+
+def write_brief(base, value="Shops pay a small monthly fee.", who="owner-stated", mockups=None):
+    ideas = base / "analysis/ideas"
+    ideas.mkdir(parents=True, exist_ok=True)
+    mockups = mockups or "- Shop list → finding an open shop → Order and pick up"
+    path = ideas / "IDEA-preorder.md"
+    path.write_text(BRIEF.format(value=value, who=who, mockups=mockups))
+    return path
 
 
 def _load(path: Path, name: str):
@@ -26,9 +58,7 @@ class DiscoveryQuestionTests(WorkflowTestCase):
     def setUp(self):
         super().setUp()
         self.ctx = recordops.Ctx(self.root, "REF", "sw-craft", today="2026-11-30")
-        ideas = self.base / "analysis/ideas"
-        ideas.mkdir(parents=True, exist_ok=True)
-        (ideas / "IDEA-preorder.md").write_text("---\nid: IDEA-preorder\ntype: idea\n---\n")
+        self.brief = write_brief(self.base)
 
     def ask(self, blocking=True):
         plan = recordops.question_new(
@@ -56,12 +86,62 @@ class DiscoveryQuestionTests(WorkflowTestCase):
 
     def test_the_split_waits_for_a_blocking_discovery_question(self):
         qid = self.ask()
+        self.agree()
         with self.assertRaisesRegex(recordops.RecordError, qid):
             self.split()
 
+    def agree(self):
+        shown = hashing.draft_hash(self.brief.read_text())
+        purpose.agree(self.base, "IDEA-preorder", shown)
+
     def test_a_non_blocking_question_does_not_hold_the_split(self):
         self.ask(blocking=False)
+        self.agree()
         self.assertIn("DEC-001", self.split().made)
+
+    def test_the_split_needs_the_owners_agreement_to_the_purpose_card(self):
+        with self.assertRaisesRegex(recordops.RecordError, "agreement .* is none"):
+            self.split()
+
+    def test_editing_the_brief_after_agreement_makes_it_stale(self):
+        self.agree()
+        self.brief.write_text(self.brief.read_text() + "\nA new thought.\n")
+        with self.assertRaisesRegex(recordops.RecordError, "is stale"):
+            self.split()
+
+
+class PurposeCardTests(WorkflowTestCase):
+    signoff = "optional"
+    approvers = ()
+
+    def test_a_complete_card_passes(self):
+        write_brief(self.base)
+        self.assertEqual(purpose.check(self.base, "IDEA-preorder"), ([], []))
+
+    def test_unknown_value_blocks_at_full_depth_and_warns_at_light(self):
+        write_brief(self.base, value="Unknown — Q-004")
+        errors, _ = purpose.check(self.base, "IDEA-preorder", "full")
+        self.assertTrue(any("Value" in e for e in errors))
+        errors, warnings = purpose.check(self.base, "IDEA-preorder", "light")
+        self.assertEqual(errors, [])
+        self.assertTrue(any("Value" in w for w in warnings))
+
+    def test_an_analyst_recommended_assumption_is_raised_for_discussion(self):
+        write_brief(self.base, who="analyst-recommended, accepted by the owner")
+        errors, warnings = purpose.check(self.base, "IDEA-preorder")
+        self.assertEqual(errors, [])
+        self.assertTrue(any("discuss" in w for w in warnings))
+
+    def test_an_unmapped_screen_blocks(self):
+        write_brief(self.base, mockups="- Order status screen")
+        errors, _ = purpose.check(self.base, "IDEA-preorder")
+        self.assertTrue(any("Mockup map" in e for e in errors))
+
+    def test_agreement_needs_the_hash_the_owner_saw(self):
+        write_brief(self.base)
+        with self.assertRaisesRegex(ValueError, "the brief changed"):
+            purpose.agree(self.base, "IDEA-preorder", "sha256:000000000000")
+        self.assertEqual(purpose.status(self.base, "IDEA-preorder"), "none")
 
 
 class LightDepthTests(WorkflowTestCase):
@@ -124,3 +204,53 @@ class SessionPackingTests(WorkflowTestCase):
             "TASK-001-3": self.block("[frontend] Screen", "s.tsx"),
         }
         self.assertEqual(len(self.pack(blocks, 15)), 2)
+
+
+class LoopholeTests(WorkflowTestCase):
+    signoff = "optional"
+    approvers = ()
+
+    def test_a_vague_value_still_blocks_at_full_depth(self):
+        write_brief(self.base, value="TBD after the pilot.")
+        errors, _ = purpose.check(self.base, "IDEA-preorder", "full")
+        self.assertTrue(any("Value" in e for e in errors))
+
+    def test_the_procedure_wording_is_also_raised_for_discussion(self):
+        write_brief(self.base, who="recommended by the analyst, accepted by the owner")
+        _, warnings = purpose.check(self.base, "IDEA-preorder")
+        self.assertTrue(warnings)
+
+    def test_a_recommended_direction_is_raised_for_discussion(self):
+        path = write_brief(self.base)
+        path.write_text(
+            path.read_text().replace(
+                "test first — reason", "test first (analyst-recommended) — reason"
+            )
+        )
+        _, warnings = purpose.check(self.base, "IDEA-preorder")
+        self.assertTrue(any("Purpose card" in w for w in warnings))
+
+    def test_not_decided_does_not_answer_a_question(self):
+        write_brief(self.base)
+        ctx = recordops.Ctx(self.root, "REF", "sw-craft", today="2026-11-30")
+        plan = recordops.question_new(ctx, "How will it make money?", ["IDEA-preorder"], "owner")
+        recordops.execute(ctx, plan, "q-new", plan.made[0])
+        who = recordops.decision_fields(ctx, "", "", "", "session", "")
+        with self.assertRaisesRegex(recordops.RecordError, "does not answer"):
+            recordops.question_answer(ctx, plan.made[0], "Not decided", who)
+
+
+class ConfirmedByTests(WorkflowTestCase):
+    signoff = "optional"
+    approvers = ()
+
+    def test_the_agreement_records_who_confirmed_it(self):
+        path = write_brief(self.base)
+        purpose.agree(self.base, "IDEA-preorder", hashing.draft_hash(path.read_text()), by="agent")
+        self.assertEqual(purpose.confirmed_by(self.base, "IDEA-preorder"), "agent")
+        self.assertEqual(purpose.status(self.base, "IDEA-preorder"), "fresh")
+
+    def test_an_unknown_confirmer_is_refused(self):
+        path = write_brief(self.base)
+        with self.assertRaisesRegex(ValueError, "human, agent or both"):
+            purpose.agree(self.base, "IDEA-preorder", hashing.draft_hash(path.read_text()), by="x")

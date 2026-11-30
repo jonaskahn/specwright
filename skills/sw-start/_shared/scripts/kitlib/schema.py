@@ -178,6 +178,8 @@ DEPTH_MODES = ("full", "light")
 # session: how much work one implementing-agent prompt may carry (sw-forge packs or splits).
 SESSION_SIZES = ("medium", "small", "large")
 SESSION_BUDGET = {"small": 4, "medium": 8, "large": 15}
+# Who confirmed an agreement or an accept: the person, the agent on its own, or both together.
+CONFIRMERS = ("human", "agent", "both")
 DEFAULT_GOVERNANCE = {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium"}
 GOVERNANCE_CHOICES = {
     "signoff": SIGNOFF_MODES,

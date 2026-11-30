@@ -56,12 +56,16 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    pain it removes. Offer 2–3 directions (build / configure / test first / do less) and push
    back once where you see a risk. Save each question with `record.py q new --affects
    IDEA-<slug>` (create the brief file first), each answer with `q answer` (it writes the DEC). Never invent a
-   number, user group or non-goal: unknown stays `Unknown — Q-NNN`. **Stop: the owner agrees
-   the Purpose card.**
+   number, user group or non-goal: unknown stays `Unknown — Q-NNN`. `scripts/discover.py check`
+   until no errors; talk through each `discuss` point with the owner. **Stop: the owner agrees
+   the Purpose card** (`discover.py show`, then `discover.py agree --hash <shown> --by <who>`).
+   Every confirmation records who gave it: `human` (the person said yes), `agent` (you decided
+   alone, for example unattended or because the person told you to decide), `both` (you
+   checked it and the person said yes). Never record `human` for a yes the person did not give.
    **Shape.** Propose the fewest slices that each ship alone, default one thin end-to-end
    slice first (`references/invest.md`). No FEAT IDs yet. **Ask the owner to accept the split
    — this is a stop.** On yes: `record.py accept-split --idea IDEA-<slug> --dry-run`, then run
-   (`--new-epic`, `--bo` only when evidence names one, `--foundation` only at full depth when
+   (it needs a fresh Purpose agreement; `--new-epic`, `--bo` only when evidence names one, `--foundation` only at full depth when
    setup is really missing, decider flags only under `signoff: required`). It refuses while a
    blocking question on the idea is open.
 4. **Story and tasks.** An unaccepted idea goes back to Shape, above. Existing behaviour → read
@@ -104,7 +108,8 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    (`accepted` → fix the draft, `rebutted` → evidence, `open` → Q record); round 2 seals and
    checks. At full depth only an explicit `--skip-debate "<reason>"` records an exception. Show `scripts/debate.py pack`, then ask once for the batch:
    "Finalize FEAT-001 (hash …)? — yes / send back with notes / answer Q-…". On the yes:
-   `scripts/review.py accept --draft <file> --scope-id <S> --manifest <m> --hash <hash shown>`
+   `scripts/review.py accept --draft <file> --scope-id <S> --manifest <m> --hash <hash shown>
+   --by human|agent|both`
    (at full depth it refuses without a passing debate check; `--skip-debate "<reason>"` is
    recorded).
    `signoff: required`: `verify`, then `promote`. A changed draft after the finalize opens a
@@ -122,7 +127,7 @@ target version and returns it to review.
 
 The Purpose card, split acceptance, the finalize, a blocking question, a scope-changing choice,
 ambiguous
-scope, a blocking question, registration of code roots, sensitive retention, leakage that
+scope, registration of code roots, sensitive retention, leakage that
 needs the owner's wording, an uncurrent CR. The hand-off to sw-forge is never automatic.
 
 ## Finish
@@ -135,7 +140,7 @@ On `done`: Report accepted stories and tasks. Say "Say **forge** to plan FEAT-00
 
 | Need | File |
 | --- | --- |
-| Discover: conversation, perspectives, mockups | references/discover.md; references/question-bank.md |
+| Discover: conversation, perspectives, mockups | references/discover.md; references/question-bank.md; scripts/discover.py --help |
 | Clear before tasks: blocking vs non-blocking, assumptions, conflicts | references/clarity-gate.md |
 | Slicing; optional INVEST table check | references/invest.md; scripts/invest.py check |
 | Advisory technology-word scan | scripts/leakage.py; references/leakage-words.md |

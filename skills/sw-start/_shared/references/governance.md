@@ -26,6 +26,7 @@ approves, advances a station or writes to Jira.
 
 | Gate | `optional` (default) | `required` |
 | --- | --- | --- |
+| Who confirmed | Every Purpose agreement and story accept records `confirmed_by`: `human`, `agent` or `both`. An `agent` confirmation is allowed and shown as such; it is never relabelled as the person's yes. | Same; formal sign-off still needs an approver. |
 | Clarity gate | No blocking question open on the idea before the split; no open question, conflict or clarification marker on the story at review. | Same. |
 | Independent review | `depth: full`: required before acceptance; only an explicit recorded skip reason is an exception (`sw-craft` debate procedure). `depth: light`: not run; the owner's accept of the shown hash is the review (a debate that was started must still pass). | Required at both depths. |
 | Review | Lint and DoR pass, then the owner confirms in plain words. `review.py accept` writes `ready-to-publish` and `self \| accept \| sha256:<12> \| <date>`. | A configured approver's evidence (role, name, https URL, matching hash) through `review.py verify` and `promote`. |
