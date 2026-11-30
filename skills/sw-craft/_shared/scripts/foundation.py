@@ -74,6 +74,11 @@ def main(argv=None):
         "--decline", action="store_true", help="the owner declined; never offer again"
     )
     parser.add_argument("--layer")
+    parser.add_argument(
+        "--shape",
+        choices=["single", "split"],
+        help="single: one app at the repo root; split: separate apps in their own folders",
+    )
     for opt in ("build", "format", "lint", "test", "ci", "hooks", "ai-workflow"):
         parser.add_argument(f"--{opt}")
     parser.add_argument("--coverage", type=int)
@@ -101,6 +106,10 @@ def main(argv=None):
             tooling = data.get("tooling") or foundation.default_tooling(profile)
             if a.defaults:
                 tooling = foundation.default_tooling(profile)
+            if a.shape:
+                # Rebuild the per-app tools for the new shape; keep every other answer.
+                rest = {k: v for k, v in tooling.items() if k not in ("layers", "shape")}
+                tooling = {**foundation.default_tooling(profile, a.shape), **rest}
             if a.decline:
                 tooling = {"declined": True}
             if a.layer:

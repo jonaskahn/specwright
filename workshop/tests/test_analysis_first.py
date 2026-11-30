@@ -291,3 +291,55 @@ class FoundationSplitTests(WorkflowTestCase):
         self.assertTrue((self.base / "features/FEAT-000/FEAT-000.story.md").is_file())
         epic = next((self.base / "epics/EPIC-000").glob("EPIC-000*.md")).read_text()
         self.assertIn("[FEAT-000]", epic)
+
+
+class FoundationShapeTests(WorkflowTestCase):
+    NEXT = {
+        "layers": {
+            "backend": {"language": "typescript", "framework": "node"},
+            "frontend": {"language": "typescript", "framework": "next", "build": "npm"},
+        }
+    }
+    SPLIT = {
+        "layers": {
+            "backend": {"language": "go"},
+            "frontend": {"language": "typescript", "framework": "react"},
+        }
+    }
+
+    def test_one_full_stack_app_is_not_split_into_frontend_and_backend(self):
+        from kitlib import foundation
+
+        tooling = foundation.default_tooling(self.NEXT)
+        self.assertEqual(tooling["shape"], "single")
+        self.assertEqual(list(tooling["layers"]), ["frontend"])
+        make = foundation.makefile(tooling, "Shop")
+        self.assertNotIn("cd ", make)
+        story = foundation.story_sections(tooling, None, "000")["Context"]
+        self.assertIn("one app at the repo root", story)
+        self.assertNotIn("backend", story)
+
+    def test_different_languages_suggest_separate_apps_and_ask_first(self):
+        from kitlib import foundation
+
+        self.assertEqual(foundation.suggested_shape(self.SPLIT), "split")
+        first = foundation.questions(self.SPLIT)[0]
+        self.assertEqual(first["key"], "shape")
+        self.assertIn("separate apps", first["options"][0])
+        tooling = foundation.default_tooling(self.SPLIT)
+        self.assertIn("cd backend && ", foundation.makefile(tooling, "Shop"))
+
+    def test_the_owner_can_choose_one_app_for_any_stack(self):
+        from kitlib import foundation
+
+        tooling = foundation.default_tooling(self.SPLIT, "single")
+        self.assertEqual(len(tooling["layers"]), 1)
+        self.assertNotIn("cd ", foundation.makefile(tooling, "Shop"))
+
+    def test_a_single_layer_asks_no_shape_question(self):
+        from kitlib import foundation
+
+        profile = {"layers": {"mobile": {"framework": "flutter"}}}
+        keys = [q["key"] for q in foundation.questions(profile)]
+        self.assertNotIn("shape", keys)
+        self.assertIn("The app", foundation.questions(profile)[0]["q"])
