@@ -43,11 +43,12 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    its Q records. Do not add an acceptance criterion, rule or NFR that has no coverage row.
    A story with no catalogue id is filled from the template, in section order; write
    "None — reason" for an intentionally empty section. Write ACs per references/ac-writing.md:
-   as many as the purpose needs (often 2–5; a catalogue bundle targets 3–7), with concrete
+   as many as the purpose needs, with concrete
    inputs and observable outputs; happy path, every rule branch, boundaries, enumerated errors. Write each as a
    bulleted list with the keywords in bold (`- **Given** …`, `- **When** …`, `- **Then** …`;
-   layout in that file). A clause comes from a source, an answered Q or a DEC; a missing one
-   stays `unanswered (Q-NNN)` and goes back to the owner before review. AC IDs stay stable; new
+   layout in that file). Each clause is derived from the agreed Purpose and your analysis; its
+   facts cite a source, an answered Q or a DEC; a missing fact stays `unanswered (Q-NNN)` and
+   goes back to the owner before review. AC IDs stay stable; new
    numbers exceed every number used for this FEAT; withdrawn IDs stay as tombstones, for
    example "~~AC-001-4~~ withdrawn — CR-001".
 6. Rules and quality: sentence syntax per references/ears.md; policy per
@@ -83,8 +84,10 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
      the hash, so it goes through a change request".
    The picture restates the criteria and rules and adds none: a fact that only the drawing shows
    is a defect.
-8. Unknowns become Q records (limits and command: `_shared/references/stop-and-ask.md`). A draft may
-   hold up to three `[NEEDS CLARIFICATION: Q-NNN]` markers while it is written, each linked to a
+8. Unknowns become Q records (limits and command: `_shared/references/stop-and-ask.md`). A blocking
+   question found before drafting sends the feature back to Discover. A draft may hold up to
+   three `[NEEDS CLARIFICATION: Q-NNN]` markers, only for non-blocking unknowns found while
+   writing, each linked to a
    real Q; review accepts none (`references/clarity-gate.md`). If more uncertainty remains,
    narrow scope or go back to Discover;
     never bury questions in invented "None" values. Unanswered questions stay open; no default

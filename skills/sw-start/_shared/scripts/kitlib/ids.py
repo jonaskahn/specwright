@@ -155,6 +155,9 @@ _NAME_ID = re.compile(rf"^(?:{_ID})(?=--|\.|$)")
 # The foundation story is always feature zero, so it sorts first and later features start at 001.
 FOUNDATION_FEAT = "FEAT-000"
 FOUNDATION_TITLE = "Set up project foundation"
+# Its epic is always epic zero, kept apart from every product epic.
+FOUNDATION_EPIC = "EPIC-000"
+FOUNDATION_EPIC_TITLE = "Project foundation"
 SLUG_MAX = 48
 
 

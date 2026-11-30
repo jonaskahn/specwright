@@ -11,34 +11,29 @@ error, or the case is an edge case named below. Kernel rules
 2. Read everything the user gave (message, files, mockups) and existing Q/DEC records.
 3. Create the brief first, by copying `assets/idea-brief.md` to
    `analysis/ideas/IDEA-<slug>.md` and filling only what you know. Unknowns stay
-   `Unknown — Q-NNN`. `record.py q new --affects IDEA-<slug>` refuses until this file exists.
+   `Unknown — open question` (write the real Q ID only after `record.py q new` returns it). `record.py q new --affects IDEA-<slug>` refuses until this file exists.
 4. Run the conversation in `references/discover.md`: one or two questions per turn, each
    with options, consequences and a recommended answer (`references/question-bank.md`).
    Record each with `record.py q new --affects IDEA-<slug>` (blocking by default; add `--non-blocking` for a detail) before asking;
    record the answer with `record.py q answer`. Owner and due date are optional. A new
    question starts `proposed` (asked, not yet confirmed as relevant); `proposed` and `open`
    both count as open for every gate.
-5. Map mockups to pains (discover.md, "Mockups are a hypothesis"). Fill the Mockup map.
-6. Offer 2–3 directions with trade-offs and a recommendation; push back once where you see a
-   risk. Record the choice as a Q and answer it: `q answer` already writes the DEC, so do not
-   add a second one.
-6a. "Not sure" is not an answer. When the owner takes your recommendation, record it as
-   `analyst-recommended, accepted by the owner` and list it under Riskiest
-   assumptions with how it will be checked. A success threshold or a money question the
-   owner cannot answer stays visible there; it never silently becomes a rule.
-7. Fill the Mockup map (one line per screen). Run `scripts/discover.py check IDEA-<slug>`:
-   fix every error with the owner; talk through every `discuss` point (below).
+5. How to run the talk itself (mockups, directions, push-back, "not sure" answers, sources
+   as material) is in `references/discover.md`; it is not repeated here. `q answer` already
+   writes the DEC, so never add a second one. Record a taken recommendation as
+   `analyst-recommended, accepted by the owner`.
+6. Fill the Mockup map: a line for each screen that bears on a ranked pain, and one grouped
+   "not needed — reason" line for the rest. Run `scripts/discover.py check IDEA-<slug>`:
+   fix every error with the owner; talk through every `discuss` point (step 7).
    Then `scripts/discover.py show IDEA-<slug>` and show the whole brief with its hash (the
-   owner agrees to all of it, not only the card). Lead with the Purpose card and the `discuss`
+   owner agrees to all of it except the slices, not only the card). Lead with the Purpose card and the `discuss`
    points. **Stop for the
    owner's agreement.** On yes: `scripts/discover.py agree IDEA-<slug> --hash <hash shown>
    --by human` (`agent` if you decided alone, `both` if you checked it and the person agreed).
    Editing the brief later makes the agreement stale; show and agree again.
-8. A `discuss` point means an assumption or success measure is your recommendation, not the
-   owner's own answer. Do not just move on. Explain in plain words what happens if it is
-   wrong, ask the owner to say it in their own words (then mark it `owner-stated`), or offer
-   the "test first" direction so a pilot answers it. Only then show the card for agreement.
-9. Value (how it makes or saves money): at `depth: full` it is a blocking question and
+7. Each `discuss` point is a recommendation of yours, not the owner's own answer: handle it as
+   discover.md "When the owner keeps saying 'not sure'" says before asking for agreement.
+8. Value (how it makes or saves money): at `depth: full` it is a blocking question and
    `discover.py check` fails without it; at `depth: light` it may stay Unknown, said openly. Discover ends when the purpose is
    agreed and no blocking question on the idea is open.
 
@@ -56,8 +51,9 @@ error, or the case is an edge case named below. Kernel rules
    '<Title|aliases>' ... --dry-run`, then run it. It refuses while a blocking question on the
    idea is open. With `signoff: required` pass the approver's role, name and an https
    evidence URL (exit 3: set up approvers). See `_shared/references/governance.md`.
-6. `depth: full` only, and only when code or a repository setup is really missing: add
-   `--foundation` for FEAT-000 (`_shared/references/foundation.md`).
+6. The foundation is not part of this split. When `foundation.py analyze` reports missing
+   pieces (at any depth), it gets its own split, EPIC-000 / FEAT-000, after the user confirmed
+   which pieces they want (`_shared/references/foundation.md`).
 
 ## Existing baseline
 
@@ -77,5 +73,5 @@ failure? For each "no", the slice is not clear yet: ask, or reslice.
 - A screen is not a problem; naming an API is not an outcome.
 - A tool the user already runs belongs in Today or Constraints, and it is not leakage.
 - Pasted proposals mix evidence with an unapproved solution; separate them.
-- Never fill a section to make it look complete. `Unknown — Q-NNN` is honest and fine.
+- Never fill a section to make it look complete. `Unknown — open question` (write the real Q ID only after `record.py q new` returns it) is honest and fine.
 - Neither your recommendation nor a confident synthesis authorizes a split; only the owner.

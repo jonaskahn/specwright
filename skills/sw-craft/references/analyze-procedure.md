@@ -1,5 +1,8 @@
 # sw-craft — detailed procedure
 
+Screens, routes and doc headings found here are evidence of how things work today, never the
+structure of the new analysis (`references/discover.md`, "Sources are material").
+
 Load only when a step in SKILL.md is unclear or a script errors.
 
 ## Code roots

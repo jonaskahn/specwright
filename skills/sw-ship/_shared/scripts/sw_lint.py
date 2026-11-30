@@ -83,12 +83,12 @@ RULE_HELP = {
     "L-002": "The id must use the grammar for its type, e.g. FEAT-003, BO-001, NFR-REF-001.",
     "L-003": "An ID or AC may only be defined once; a card and its draft are one item.",
     "L-004": "Each referenced ID must resolve to a doc, an AC, a reserved row or a tombstone.",
-    "L-005": "A feature (or its card) must name at least one business objective in `bo:`.",
-    "L-006": "A story needs at least two active acceptance criteria.",
+    "L-005": "To publish, a feature (or its card) names a business objective in `bo:`.",
+    "L-006": "A story needs at least one active acceptance criterion.",
     "L-007": "Each AC needs Given, When and Then in that order.",
     "L-008": "Each AC needs an observable detail: a number or a quoted literal.",
     "L-009": "Vague words (fast, robust, some) need an actor, threshold and condition.",
-    "L-010": "An NFR needs a named metric, a numeric threshold and a condition.",
+    "L-010": "An NFR needs a metric, a numeric threshold and a condition, or `None — reason`.",
     "L-011": "Each business rule needs a worked `Example:` line.",
     "L-012": "List the four UI states or `None` with a reason.",
     "L-013": "Add at least one exclusion to Out of scope with a `reason:`.",
@@ -101,7 +101,7 @@ RULE_HELP = {
     "L-037": "A feature maps to exactly one Jira key and a published feature has a mapping.",
     "L-038": "A snapshot needs the story sections in order. DoR and Identity may follow.",
     "L-039": "A snapshot must not carry contract failures in its story sections.",
-    "L-040": "A card needs card:true, home, links, a Summary and at most 150 words / 80 lines.",
+    "L-040": "A card needs card:true, home, a Summary, ≤150 words / 80 lines; links to publish.",
     "L-041": "A snapshot differs from the published draft hash; record a CR first.",
     "L-042": "A published draft's body changed without a change request.",
     "L-043": "URLs must be https, scope must match, reference lists must hold spec IDs.",
@@ -129,7 +129,7 @@ RULE_HELP = {
     "L-065": "A diagram cites an ID that is withdrawn or missing.",
     "L-066": "Each ASSET in `assets:` must be registered and cited in Context or UI/UX.",
     "L-067": "A mockup, link or image registered for this feature is missing from `assets:`.",
-    "L-068": "An active epic must name at least one business objective in `bo:`.",
+    "L-068": "To publish, an active epic names a business objective in `bo:`.",
     "L-069": "A feature and its epic share no business objective.",
     "L-070": "A picture of this feature is not embedded in its story, or an image is missing.",
     "L-071": "A compiled story's coverage map must account for every source line it cites.",
@@ -567,7 +567,9 @@ def lint_document(doc, ctx):
         emit("L-043", "front matter scope differs from the selected project")
     if fm["type"] == "q" and fm.get("status") != "withdrawn":
         targets = [r for f in ("affects", "affected") for r in ids.find_refs(str(fm.get(f, "")))]
-        if not targets:
+        # A discovery question names its idea brief (IDEA-<slug>) before any FEAT exists.
+        ideas = re.findall(r"IDEA-[a-z0-9-]+", str(fm.get("affects", "")))
+        if not targets and not ideas:
             emit("L-059", "a question names the items it blocks in `affects`")
     if fm["type"] == "dec" and not (
         fm.get("subtype") == "lifecycle"
@@ -699,7 +701,9 @@ def lint_document(doc, ctx):
         checks = [
             ("card:true", fm.get("card") is True),
             ("home", bool(fm.get("home"))),
-            ("links", bool(sequence(fm.get("links")))),
+            # A link is needed where the card leaves the workspace (publish); an internal tool
+            # with nothing to link to may draft and review without one.
+            ("links", bool(sequence(fm.get("links"))) or ctx.gate != "publish"),
             ("<=80 file lines", len(doc.raw.splitlines()) <= 80),
             ("Summary section", bool(summary)),
             ("Summary <=150 words", bool(summary) and len(summary.split()) <= 150),
@@ -717,17 +721,17 @@ def lint_document(doc, ctx):
             for r in ids.find_refs(str(v))
             if r.id.startswith("BO-")
         ]
-        if not bo_refs:
-            emit("L-005", "feature needs at least one BO reference")
+        if not bo_refs and ctx.gate == "publish":
+            emit("L-005", "feature needs at least one BO reference to publish")
     if fm["type"] == "epic" and fm["status"] in {"draft", "approved"}:
         serves = [r for v in sequence(fm.get("bo")) for r in ids.find_refs(str(v))]
-        if not any(r.id.startswith("BO-") for r in serves):
+        if not any(r.id.startswith("BO-") for r in serves) and ctx.gate == "publish":
             emit("L-068", "epic needs at least one business objective in bo:", 1, doc.spec_id)
     if doc.story:
-        if len(doc.ac) < 2:
+        if len(doc.ac) < 1:
             emit(
                 "L-006",
-                "provide at least two active acceptance criteria",
+                "provide at least one active acceptance criterion",
                 doc.line("Acceptance criteria"),
             )
         acsec = doc.sec.get("Acceptance criteria")
@@ -865,16 +869,17 @@ def lint_document(doc, ctx):
                 if re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", prose, re.I):
                     emit("L-015", f"move implementation choice '{word}' to design", number)
     nfr_text = doc.text("Non-functional") if doc.story else doc.body if fm["type"] == "nfr" else ""
-    if doc.story and story_lint.is_reasoned_none(nfr_text):
-        nfr_items = []
+    stated_none = bool(doc.story and story_lint.is_reasoned_none(nfr_text))
+    if stated_none:
+        nfr_items = []  # "None — reason": no NFR was stated for this feature
     else:
         nfr_items = [s for s in re.split(r"\n(?=\s*[-*] )", nfr_text) if s.strip()]
-        if doc.story and not nfr_items:
-            emit(
-                "L-010",
-                "supply metric, threshold and operating condition",
-                doc.line("Non-functional"),
-            )
+    if doc.story and not nfr_items and not stated_none:
+        emit(
+            "L-010",
+            "supply metric, threshold and operating condition",
+            doc.line("Non-functional"),
+        )
     for item in nfr_items:
         metric = re.search(
             r"\b(response|latency|time|uptime|availability|throughput|contrast|wcag|retain|retention|rto|rpo|error|rate|records|requests|percentile|p\d+)\b",

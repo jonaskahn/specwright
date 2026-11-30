@@ -8,7 +8,7 @@ modes needs no migration.
 governance:
   signoff: optional   # optional (default) | required (the strict, formal rules)
   flow: auto          # auto (default): hand off on its own, stop only for the user | guided | step
-  depth: full         # full (default): debate + foundation when needed | light: discover, clear stories, accept
+  depth: full         # full | light. sw-start intake always asks and recommends light; full is only the fallback for older manifests
   session: medium     # small | medium (default) | large: files one coding-agent prompt may carry (4 / 8 / 15)
 output:
   default: markdown   # jira or both only when Jira is configured or the user asks to push

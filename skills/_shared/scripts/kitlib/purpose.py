@@ -23,6 +23,22 @@ VAGUE = re.compile(
     re.I,
 )
 NONE_REASON = re.compile(r"^none\s*[—-]\s*\S", re.I)
+# Sections the agreement does not cover: sw-shape fills the slices after the purpose is agreed.
+UNHASHED = ("Proposed slices", "Proposed FEAT split")
+
+
+def purpose_hash(text: str) -> str:
+    """Hash of the brief body without the slicing sections, so shaping keeps the agreement."""
+    parsed = frontmatter.parse(text)
+    kept, skip = [], False
+    for line in parsed.body.splitlines():
+        if line.startswith("## "):
+            skip = line[3:].strip() in UNHASHED
+        if not skip:
+            kept.append(line)
+    return hashing.draft_hash("---\n---\n" + "\n".join(kept) + "\n")
+
+
 RECOMMENDED = re.compile(r"analyst[- ]recommended|recommended by the analyst", re.I)
 
 
@@ -110,7 +126,7 @@ def status(base: Path, idea: str) -> str:
     recorded = str(fm.get(FIELD) or "")
     if not recorded:
         return "none"
-    return "fresh" if recorded.split("|")[0].strip() == hashing.draft_hash(text) else "stale"
+    return "fresh" if recorded.split("|")[0].strip() == purpose_hash(text) else "stale"
 
 
 def confirmed_by(base: Path, idea: str) -> str:
@@ -128,7 +144,7 @@ def agree(base: Path, idea: str, shown: str, depth: str = "full", by: str = "hum
     if errors:
         raise ValueError("cannot agree yet: " + "; ".join(errors[:4]))
     _, _, text = _read(base, idea)
-    current = hashing.draft_hash(text)
+    current = purpose_hash(text)
     if hashing.short(shown) != hashing.short(current):
         raise ValueError(
             f"the brief changed: shown {hashing.short(shown)}, now {hashing.short(current)}; "

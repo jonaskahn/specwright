@@ -35,10 +35,13 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 5. Stack (`stack.status`): `missing` with code → `_shared/scripts/stack.py detect --write`, show
    the layers, ask lock/edit; `proposed` → show and ask once; on yes run
    `stack.py lock --confirm <hash shown>`. Docs-only and no answer → leave it; plan reports it.
-6. Foundation (`depth: full`, new codebase: no code roots, `foundation.suggest` true): offer
-   the foundation story once; at `depth: light` do not offer it unless the user asks (`_shared/references/foundation.md`): check current tool guidance, ask
-   `_shared/scripts/foundation.py questions` in one message, save answers (`foundation.py set`),
-   reserve and draft it, continue in sw-craft. Declined → never offer again in this scope.
+6. Foundation (any depth, whenever `foundation.suggest` is true: a new repo, or an existing one
+   missing pieces such as AGENTS.md, CI, Makefile, formatter, linter, tests, git hooks,
+   .gitignore or README; `_shared/references/foundation.md`). Show what is missing and ask the
+   user which pieces they want. **Write nothing before that yes.** Then check current tool
+   guidance, ask `_shared/scripts/foundation.py questions` in one message, save answers
+   (`foundation.py set`), reserve EPIC-000 / FEAT-000 (`record.py accept-split --foundation`,
+   on its own), draft it, continue in sw-craft. Declined → never offer again in this scope.
 7. Route by `handoff` (`references/routing.md`): `continue` → load `../<next_skill>/SKILL.md` for
    `items` now; "continue", "next", "resume" with no item → whole scope, station by station;
    a named item → `start.py --item <key> --pack`, read the listed files, run its station.

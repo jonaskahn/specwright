@@ -749,6 +749,30 @@ def reserve_foundation(ctx: Ctx, plan: Plan | None = None) -> Plan:
     return plan
 
 
+def reserve_foundation_epic(ctx: Ctx, plan: Plan, bo: list[str] | None = None) -> str:
+    """Reserve EPIC-000 for the foundation; reuse it when it already exists."""
+    identity = ids.FOUNDATION_EPIC
+    if identity in plan.taken:
+        return identity
+    try:
+        _, path, text = epics.build(
+            ctx.base,
+            ctx.scope,
+            ids.FOUNDATION_EPIC_TITLE,
+            template=epics.FOUNDATION_TEMPLATE,
+            taken=plan.taken,
+            bo=bo,
+            identity=identity,
+        )
+    except ValueError as exc:
+        raise RecordError(str(exc)) from None
+    plan.taken.append(identity)
+    plan.made.append(identity)
+    plan.creates[path] = text
+    plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()}")
+    return identity
+
+
 def reserve_epic(
     ctx: Ctx,
     title: str,
@@ -786,9 +810,14 @@ def accept_split(
             raise RecordError("an accepted split needs url evidence (an https evidence_ref)")
     elif not who.get("evidence_kind"):
         raise RecordError("an accepted split needs evidence; use the session or a link")
+    if foundation and (items or existing or epic_ids or new_epic or ideas):
+        raise RecordError(
+            "the foundation is its own split (EPIC-000 / FEAT-000): run accept-split --foundation "
+            "alone, then split the product features separately"
+        )
     if not (items or existing or foundation):
         raise RecordError("name the features: --item 'Title|aliases' or --existing FEAT-NNN")
-    if not (epic_ids or new_epic):
+    if not (epic_ids or new_epic or foundation):
         raise RecordError("name the epic: --epic EPIC-NNN or --new-epic 'Title'")
     for idea in ideas or []:
         # The owner agreed to this exact Purpose card (discover.py agree), and it still passes.
@@ -828,6 +857,8 @@ def accept_split(
     if new_epic:
         plan, identity = reserve_epic(ctx, new_epic, plan=plan, bo=bo)
         epic_keys.append(f"{ctx.scope}:{identity}")
+    if foundation:
+        epic_keys.append(f"{ctx.scope}:{reserve_foundation_epic(ctx, plan, bo)}")
     before = len(plan.registry)
     if foundation:
         reserve_foundation(ctx, plan)

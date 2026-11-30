@@ -17,8 +17,10 @@ conflict. A coder who meets one has to guess. This gate runs twice:
 | Blocking | Pay in the app or at the counter? Who confirms an order? | Must be answered by the owner. No default, no guess. |
 | Non-blocking | Button text, the exact reminder hour, a default page size | May be closed as a **labelled assumption** the owner accepts: "Assumed 09:00 — owner accepted, Q-012". |
 
-An assumption is only valid when the owner accepted it in words. A default the agent chose
-alone stays an open question.
+A non-blocking assumption closes with who confirmed it: `human` or `both` when the owner said
+yes, `agent` when the agent decided (for example unattended); an `agent` close is allowed only
+for non-blocking items and is always shown as `agent`. A blocking question needs `human` or
+`both`.
 
 ## A story passes the gate when
 

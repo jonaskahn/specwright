@@ -27,7 +27,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, fsio, hashing, paths, review, workspace  # noqa: E402
+from kitlib import blockers, frontmatter, fsio, hashing, paths, review, workspace  # noqa: E402
 
 
 def _require_debate(args):
@@ -43,7 +43,9 @@ def _require_debate(args):
 
     feat = args.draft.name.split(".")[0]
     base = args.draft.resolve().parent.parent.parent
-    if not (paths.review_dir(base, feat) / f"{feat}.debate.md").is_file() and _light(base):
+    if not (paths.review_dir(base, feat) / f"{feat}.debate.md").is_file() and _light(
+        base, getattr(args, "scope_id", None)
+    ):
         return
     result = debate.check(base, feat)
     if result["finalizable"]:
@@ -62,11 +64,31 @@ def _require_debate(args):
     raise review.ApprovalError(f"not finalizable: {reasons} (debate.py check --feat {feat})")
 
 
-def _light(base) -> bool:
+def _base_of(draft):
+    """The project folder that holds the draft's records."""
+    return draft.resolve().parent.parent.parent
+
+
+def _require_no_open_questions(args):
+    """Nothing open reaches the tasks: refuse the accept while a blocking question names it."""
+    feat = args.draft.name.split(".")[0]
+    base = _base_of(args.draft)
+    found = blockers.blocking_questions(base, args.scope_id, feat)
+    if found:
+        names = ", ".join(qid for qid, _ in found[:5])
+        raise review.ApprovalError(
+            f"{feat} has open blocking questions ({names}); answer them, then show the hash again"
+        )
+
+
+def _light(base, scope: str | None = None) -> bool:
     """True when the project runs light depth with optional sign-off (no debate needed)."""
     try:
-        gov = workspace.governance_of(workspace.load(base / workspace.FLAT_MANIFEST))
-    except (OSError, ValueError, workspace.WorkspaceError):
+        root = workspace.find_root(base)
+        if root is None:
+            return False
+        gov = workspace.governance(root, scope or workspace.resolve(root, None, None, base, True))
+    except (OSError, ValueError, workspace.WorkspaceError, workspace.AskUser):
         return False
     return gov.get("depth") == "light" and gov.get("signoff") == "optional"
 
@@ -117,6 +139,7 @@ def main(argv=None):
                         "review it again before accepting"
                     )
             _require_debate(args)
+            _require_no_open_questions(args)
             updated = review.accept(args.draft, args.scope_id, args.manifest)
             updated = frontmatter.update(updated, {"confirmed_by": args.by})
             fsio.atomic_write(args.draft, updated)

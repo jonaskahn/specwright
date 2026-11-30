@@ -12,6 +12,13 @@ Read once per session. Every sw- skill assumes these rules; no skill repeats the
 ## Analysis first
 - Understand before you write: purpose, people, today's workaround, pain, value, constraints,
   riskiest assumption (`sw-craft/references/discover.md`). A mockup is one possible solution.
+- Sources are material, not the analysis. Documents, mockups, tickets, emails and code are
+  evidence to cite. Analyse independently: never copy a source's headings, order, screen list
+  or ticket breakdown into epics, features or stories, and never treat a proposed solution in
+  a source as the requirement. Facts cite their source; the structure comes from your analysis.
+- Nothing is written down until the user has discussed and confirmed it: the Purpose card
+  before the split, each story before it is accepted. Each confirmation records
+  `confirmed_by: human | agent | both`.
 - Never invent a number, user group, date or boundary to complete a section; unknown stays
   `Unknown — Q-NNN`.
 - Nothing open reaches a task: blocking questions close before the split, every question and
