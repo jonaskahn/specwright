@@ -1,5 +1,5 @@
 {
- "bytes": 591482,
+ "bytes": 593814,
  "console": "1.0.2",
  "files": {
   ".nvmrc": "sha256:68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
@@ -7,7 +7,7 @@
   "contract/console-data.schema.json": "sha256:bf04b05136b18e8d34dfeb2af821fecb13300c627985662dd1846ee9ee0ec72e",
   "contract/types.ts": "sha256:1ab2980e872513ec2b99eb579e89a03eeca2e5492d4495e4df6b492bf1986e4e",
   "index.html": "sha256:fdda151a641aa12223ccfc96a24c3c29e3abf742e5d5c91c3387d3718274670b",
-  "package-lock.json": "sha256:fb23e90f001fa32971bc0e22d4051dd4fe043594f65c801332616cf35befd900",
+  "package-lock.json": "sha256:71cd89db4e0855cd107cfea73c743d397873109ce5874853d206a58a3fcb025f",
   "package.json": "sha256:31fa69c652aa63e6c7c0eb3cf2c53497126c4f9c499a64681e7284fe7c9a515e",
   "src/App.svelte": "sha256:d7e246fcf771c10897c328b0fc895459135e2fdc31cbd9e2ef31525031021f30",
   "src/assets/fonts/ibm-plex-mono-latin-400-normal.woff2": "sha256:08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7",
@@ -100,6 +100,6 @@
   "vite.config.ts": "sha256:4274f312e9067ecce9f38b37cced4ccecbc40902ae6bd30a1d5496ba2bc4d5ae"
  },
  "formatVersion": 1,
- "tree": "sha256:8b62a2faf2caca9cb1cf8a66d6299e07aecb55666ff404d5367d7d9b5c81068d",
- "zip": "sha256:04e019485f6fb8810aca39f491c7bc3bbedd218413194543c949a2a841ca6a9a"
+ "tree": "sha256:74fba4fdd1b948e29af70639c1d69e55aba745661badbff259454ae134097a2a",
+ "zip": "sha256:124c991f0a3208eb3b6a6d8efa1e031366407fffdc1fb1948f84140f593400f0"
 }
