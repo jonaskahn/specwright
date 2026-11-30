@@ -1,29 +1,78 @@
-# Questions that expose consequential choices
+# Question bank
 
-Read evidence first. Sort unanswered questions by whether they block a safe decision,
-then by likely rework cost. Ask no more than five at once. Always offer alternatives
-and consequences; make the unanswered default explicit and safe.
+Ready-made questions for Discover (`references/discover.md`) and the clarity gate. Pick the
+ones the sources leave open, adapt the words to the user, and ask one or two at a time.
 
-Format:
-Q-NNN [blocking or nonblocking] — question
-A) choice → consequence; B) choice → consequence; C) defer → consequence.
-Default if unanswered: retain uncertainty and do not approve dependent work.
-Owner: role. Due: agreed date or Unknown. Evidence checked: source IDs and locations.
+## Format of every question
 
-Useful prompts:
+```
+Q-NNN [blocking | non-blocking] — the question
+A) option → what it changes
+B) option → what it changes
+C) not sure yet → what we do meanwhile (safe default)
+Recommended: A — one-line reason
+```
 
-- Which actor experiences the problem: customer → self-service value; support →
-  assisted workflow value; both → separate contexts and potentially separate slices?
-- What counts as a refund request's useful result: recorded pending request → no
-  payout promise; completed payout → approval and settlement also enter scope?
-- Which window governs: 14 days → amend conflicting policy; 30 days → redefine
-  percentage tiers; exception path → fund a manual decision process?
-- What makes a request complete: whole order → simpler amount basis; selected items
-  → define allocation and prior returns before estimating?
-- How are elapsed days counted: local calendar dates → midnight boundaries; elapsed
-  24-hour periods → timestamp dependency? Default: no boundary approval until decided.
+Blocking = the answer changes scope, behaviour, data, money or who is involved.
+Non-blocking = a detail that does not change the shape (wording, a default value, timing).
+Save it with `record.py q new` before asking (blocking by default; `--non-blocking` for a detail) (`--affects IDEA-<slug>` during Discover,
+`--affects FEAT-NNN` after the split). Owner and due date are optional.
 
-Record the question before asking. On answer, retain options and append answer,
-respondent role/name, date and evidence URL in the same Q record. Link an accepted
-policy choice to a DEC record. A Q answer is not a global sign-off on the story.
-Do not ask for identity details or confidential information merely to fill a template.
+## Purpose and people
+
+- If this works perfectly, what changes, and for whom?
+- Who uses it every day? Who pays for it or decides to adopt it? Are they the same person?
+- Is there a second side of the flow (shop staff, IT, finance, a manager) that must act?
+- Who will be unhappy if this ships? (finds hidden stakeholders and constraints)
+
+## Today and the pain
+
+- What do people do today instead? (spreadsheet, chat app, phone, paper, an existing tool)
+- What goes wrong today, and how often? Roughly how many per week or month?
+- Which part hurts most? If we fixed only one thing, which one?
+- What does the problem cost: time, money, lost customers, mistakes?
+
+## Why now, value and appetite
+
+- What changed that makes this worth doing now?
+- What happens if we do nothing for six months?
+- How much effort does it deserve: a two-week pilot, a one-month MVP, a long product?
+- How will it make or save money, if at all?
+
+## Constraints and existing systems
+
+- Which systems must it work with or not replace? (HR, CRM, Jira, payments, identity)
+- Could a system you already have do this with configuration?
+- Any rules, contracts, data-privacy or approval limits?
+- Fixed dates, budget or team size?
+
+## Success and risk
+
+- After one month, what would you check to call it a success?
+- What must be true for this to work that nobody has checked yet?
+- What is the cheapest way to test that before building? (form, pilot, manual run)
+- What happens on a bad day? (peak hour, item sold out, person absent, system down)
+
+## Mockup questions (per screen)
+
+- Which pain does this screen remove, and for whom?
+- What happens just before and just after this screen, and who does it?
+- Which screen would you keep if you could ship only one?
+- What does the person see when something goes wrong here?
+
+## By kind of product (add to the above)
+
+- **Marketplace or ordering**: who confirms an order, how fast, and what if they cannot?
+  Payment in the app or on site? How do both sides learn about changes?
+- **Internal tool**: how many people and items per month? Which tool do they live in
+  today? Would a report, an automation or a template be enough?
+- **Data or AI feature**: where does the data come from, how fresh, who corrects a wrong
+  answer, and what is the cost of a wrong answer?
+- **Change to an existing system**: what must not change? Who depends on the current
+  behaviour? Use the as-is analysis first.
+
+## Recording answers
+
+Append the answer, who gave it and the date to the same Q record (`record.py q answer`).
+Link a choice that shapes the product to a DEC. An answer is not a sign-off of the story.
+Do not ask for personal or confidential details just to fill a section.

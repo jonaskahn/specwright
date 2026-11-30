@@ -1,12 +1,17 @@
 ---
 name: sw-craft
-description: Creates sources, as-is analysis, idea briefs, feature stories, diagrams and tasks, then reviews them for owner acceptance. Use when importing sources, analysing behaviour, shaping ideas, writing or changing stories, splitting tasks, drawing diagrams, or reviewing FEAT-001. Runs intake through review unless a station is named. Do NOT use for implementation plans (use sw-forge), Jira publishing (use sw-ship), or writing code.
+description: Discovers what the user really needs through conversation, then creates idea briefs, feature stories, diagrams and tasks, and reviews them for owner acceptance. Use when the user has a raw idea or mockup, when importing sources, analysing behaviour, shaping ideas, writing or changing stories, splitting tasks, drawing diagrams, or reviewing FEAT-001. Runs intake through review unless a station is named. Do NOT use for implementation plans (use sw-forge), Jira publishing (use sw-ship), or writing code.
 ---
 
 # sw-craft
 
-The BA role. One skill, five phases: intake → as-is → shape → story and tasks → review.
-Accept things no further than the finalize; hand the plan to sw-forge only when the user asks.
+The BA role. Phases: intake → as-is → **discover** → shape → story and tasks → review.
+Most of the effort belongs in Discover: understand the problem, offer perspectives, push back,
+and settle every open question before anything is split or written as a task. Accept things no
+further than the finalize; hand the plan to sw-forge only when the user asks.
+
+Depth (`workspace.py governance show`): `light` = discover, clear stories, the owner's accept;
+`full` = adds the three-reviewer debate and, when needed, the foundation story.
 
 Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 `_shared/references/agent-style.md`.
@@ -43,16 +48,22 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    Code-only behaviour: Intended = `observed`. Sources disagree → `divergent` plus a Q.
    Show all rows for owner confirmation; high confidence is evidence, not acceptance.
    `confirm <target> --confirmed-by-owner` only after the owner confirms what was displayed.
-3. **Shape.** Read named sources and existing Q/DEC first. Pasted material → a provisional
-   brief at once; a sparse idea → ask only the highest-impact gaps
-   (`references/question-bank.md`, ≤ 5, each saved with `record.py q new`). Fill
-   `assets/idea-brief.md`: actors, problem, smallest outcome, ≥ 3 non-goals with reasons,
-   falsifiable assumptions, risks. No technology. `scripts/leakage.py <brief>` until exit 0,
-   then reread Problem and Outcome for leakage. Propose slices: verb-first title, one actor,
-   one outcome, INVEST row each (`scripts/invest.py check`). Name the epic's BO from evidence,
-   else raise a Q. No FEAT IDs yet. **Ask the owner to accept the split — this is a stop.**
-   On yes: `record.py accept-split --dry-run`, then run (`--new-epic`, `--bo`, decider flags
-   only under `signoff: required`).
+3. **Discover** (`references/discover.md`, `references/procedure.md`). Start the brief from
+   `assets/idea-brief.md` at once. Talk it through: one or two questions per turn with options
+   and a recommended answer (`references/question-bank.md`), covering purpose, people, today's
+   workaround, the worst pain, why now, value and appetite, constraints and existing systems,
+   success and the riskiest assumption. Treat mockups as a hypothesis: map each screen to the
+   pain it removes. Offer 2–3 directions (build / configure / test first / do less) and push
+   back once where you see a risk. Save each question with `record.py q new --affects
+   IDEA-<slug>` (create the brief file first), each answer with `q answer` (it writes the DEC). Never invent a
+   number, user group or non-goal: unknown stays `Unknown — Q-NNN`. **Stop: the owner agrees
+   the Purpose card.**
+   **Shape.** Propose the fewest slices that each ship alone, default one thin end-to-end
+   slice first (`references/invest.md`). No FEAT IDs yet. **Ask the owner to accept the split
+   — this is a stop.** On yes: `record.py accept-split --idea IDEA-<slug> --dry-run`, then run
+   (`--new-epic`, `--bo` only when evidence names one, `--foundation` only at full depth when
+   setup is really missing, decider flags only under `signoff: required`). It refuses while a
+   blocking question on the idea is open.
 4. **Story and tasks.** An unaccepted idea goes back to Shape, above. Existing behaviour → read
    `references/change-fix.md` first (wording changes of a published story: `assets/cr.md`).
    `_shared/scripts/graph.py context FEAT-NNN`; cite with
@@ -69,28 +80,33 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    starts from `assets/jira-story.md` via `scripts/new_story.py --scope-root <project>
    --scope <S> --reserved FEAT-NNN`. Fill the canonical sections in order; an empty section
    is `None — reason`. Resume an existing draft by editing it, never by reallocating.
-   At least two ACs. A catalogue bundle targets 3–7. Each Given, When and Then uses a clause
-   the source already contains. A rule has one worked example or a Q. An NFR is attached only
-   when the source states it for this feature. `links:` has at least one https URL.
-   `scripts/illustration_check.py FEAT-NNN`; unknowns → Q records; ≤ 3
-   `[NEEDS CLARIFICATION: Q-NNN]` markers; `record.py backup features/FEAT-NNN/<file>` before an
+   Start the story with its one-sentence purpose. ACs: as many as the purpose needs. Each
+   Given, When and Then comes from a source, an answered Q or a DEC. A rule has one worked
+   example or a Q. An NFR is attached only when the source or the owner states it. `links:`
+   may stay empty.
+   `scripts/illustration_check.py FEAT-NNN`; unknowns → Q records, back to the owner now;
+   `[NEEDS CLARIFICATION: Q-NNN]` markers only while drafting (review accepts none); `record.py backup features/FEAT-NNN/<file>` before an
    accepted change. `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN` writes
    front matter `draft_hash`; `scripts/card_gen.py <story>`.
-   Then `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (`references/task-format.md`): `TASK-<n>-<k>`, one
+   **Clarity gate** (`references/clarity-gate.md`): one clear purpose, ships alone, zero open
+   questions, zero unresolved conflicts, every assumption labelled and owner-accepted. Not
+   clear → ask now, or send it back to Discover. Only then write
+   `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (`references/task-format.md`): `TASK-<n>-<k>`, one
    `[layer]` prefix, one outcome. `Touches` and `Depends on` follow that file. Copy
    `draft_hash` to the tasks file `spec_hash`. Coverage and the plan are checked by sw-forge.
 5. **Review (automatic).** No feature named → every row of `graph.py board --station review
    --format json`. Machine gates first: `_shared/scripts/sw_lint.py --gate review`, DoR; a
-   failing gate sends the item back to the story step. Then the independent review
+   failing gate sends the item back to the story step. `depth: light`: show purpose, criteria
+   and hash, then ask for the yes below (no debate). `depth: full`: the independent review
    (`references/debate.md`):
    `scripts/debate.py brief` and `start`; run the three reviewers (critic, builder, tester) as
    separate subagents given only the brief; record their rows, answer each as the author
    (`accepted` → fix the draft, `rebutted` → evidence, `open` → Q record); round 2 seals and
-   checks. Independent review is the default in both sign-off modes; only an explicit
-   `--skip-debate "<reason>"` records an exception. Show `scripts/debate.py pack`, then ask once for the batch:
+   checks. At full depth only an explicit `--skip-debate "<reason>"` records an exception. Show `scripts/debate.py pack`, then ask once for the batch:
    "Finalize FEAT-001 (hash …)? — yes / send back with notes / answer Q-…". On the yes:
    `scripts/review.py accept --draft <file> --scope-id <S> --manifest <m> --hash <hash shown>`
-   (it refuses without a passing debate check; `--skip-debate "<reason>"` is recorded).
+   (at full depth it refuses without a passing debate check; `--skip-debate "<reason>"` is
+   recorded).
    `signoff: required`: `verify`, then `promote`. A changed draft after the finalize opens a
    fresh round; the old hash never carries over.
 
@@ -104,7 +120,8 @@ target version and returns it to review.
 
 ## Stop when
 
-Split acceptance, the finalize, a scope-changing choice, ambiguous
+The Purpose card, split acceptance, the finalize, a blocking question, a scope-changing choice,
+ambiguous
 scope, a blocking question, registration of code roots, sensitive retention, leakage that
 needs the owner's wording, an uncurrent CR. The hand-off to sw-forge is never automatic.
 
@@ -118,8 +135,10 @@ On `done`: Report accepted stories and tasks. Say "Say **forge** to plan FEAT-00
 
 | Need | File |
 | --- | --- |
-| Brief questions, brief technique, slicing | references/question-bank.md; references/idea-method.md; references/invest.md |
-| Leakage word list | references/leakage-words.md |
+| Discover: conversation, perspectives, mockups | references/discover.md; references/question-bank.md |
+| Clear before tasks: blocking vs non-blocking, assumptions, conflicts | references/clarity-gate.md |
+| Slicing; optional INVEST table check | references/invest.md; scripts/invest.py check |
+| Advisory technology-word scan | scripts/leakage.py; references/leakage-words.md |
 | Empty epic before acceptance; legacy register | scripts/new_epic.py --help; scripts/baseline.py --help; assets/epic.md |
 | Importing: converter routes, limits, exit codes | references/router.md; scripts/wiki_pull.py --help |
 | Candidates, conflicts, multiple snapshots | references/extraction-checklist.md; references/parallel-work.md; references/candidate-contract.md; scripts/candidates.py --help |

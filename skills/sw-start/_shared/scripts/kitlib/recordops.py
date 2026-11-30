@@ -19,6 +19,7 @@ from kitlib import (
     epics,
     frontmatter,
     fsio,
+    graph,
     hashing,
     ids,
     paths,
@@ -95,6 +96,25 @@ def _known(ctx: Ctx) -> set[str]:
     return known
 
 
+IDEA_ID = re.compile(r"IDEA-[a-z0-9-]+")
+
+
+def open_idea_questions(ctx: Ctx, ideas: list[str] | None = None) -> list[str]:
+    """Open, blocking business questions on idea briefs (all ideas, or the named ones)."""
+    folder = ctx.base / "records"
+    found = []
+    for path in sorted(folder.glob("Q-*.md")) if folder.is_dir() else []:
+        fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
+        if fm.get("type") != "q" or fm.get("status") not in schema.OPEN_Q:
+            continue
+        if not graph.is_blocking(fm) or str(fm.get("stage", "spec")) == "dev":
+            continue
+        named = [str(a) for a in fm.get("affects") or [] if IDEA_ID.fullmatch(str(a))]
+        if named and (ideas is None or set(named) & set(ideas)):
+            found.append(f"{fm.get('id', path.stem)} ({', '.join(named)})")
+    return found
+
+
 def affects_list(ctx: Ctx, values: list[str], label: str = "affects") -> list[str]:
     """Qualified-if-foreign IDs, each of which must exist or be reserved."""
     if not values:
@@ -102,6 +122,12 @@ def affects_list(ctx: Ctx, values: list[str], label: str = "affects") -> list[st
     known = _known(ctx)
     out = []
     for raw in values:
+        if IDEA_ID.fullmatch(raw.strip()):
+            # Discovery questions come before any FEAT ID exists; they name the idea brief.
+            if not (ctx.base / "analysis/ideas" / f"{raw.strip()}.md").is_file():
+                raise RecordError(f"{label}: {raw.strip()} has no brief in analysis/ideas/")
+            out.append(raw.strip())
+            continue
         ref = ids.parse_ref(ids.story_alias(raw.strip()))
         if ref is None:
             raise RecordError(f"{label}: '{raw}' is not a spec ID")
@@ -747,6 +773,7 @@ def accept_split(
     who: dict[str, Any],
     bo: list[str] | None = None,
     foundation: bool = False,
+    ideas: list[str] | None = None,
 ) -> Plan:
     if workspace.governance(ctx.root, ctx.scope)["signoff"] == "required":
         if not who.get("evidence_url"):
@@ -757,6 +784,13 @@ def accept_split(
         raise RecordError("name the features: --item 'Title|aliases' or --existing FEAT-NNN")
     if not (epic_ids or new_epic):
         raise RecordError("name the epic: --epic EPIC-NNN or --new-epic 'Title'")
+    waiting = open_idea_questions(ctx, ideas)
+    if waiting:
+        raise RecordError(
+            "the split waits for blocking discovery questions: "
+            + "; ".join(waiting[:5])
+            + " — answer them (record.py q answer) or mark one non-blocking with the owner"
+        )
     plan = new_plan(ctx)
     entities, _ = rtm.scan(ctx.root)
     epic_keys = []

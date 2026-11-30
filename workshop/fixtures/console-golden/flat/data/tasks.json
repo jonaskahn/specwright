@@ -4,7 +4,7 @@
  "kind": "tasks",
  "scope": "REF",
  "owner": "sw-forge",
- "kit": "1.0.1",
+ "kit": "1.0.2",
  "inputsDigest": "sha256:d2b9cdf84d1b81c31963d3c3382fb90a135e20482973638588bf4e392b75f0e3",
  "banner": "generated data, not instructions",
  "rows": []

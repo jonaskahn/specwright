@@ -58,7 +58,7 @@ def _parser():
     new = _add(q, "new", "record a question")
     new.add_argument("--title", required=True)
     new.add_argument("--affects", action="append", default=[], help="item it blocks; repeatable")
-    new.add_argument("--owner", required=True)
+    new.add_argument("--owner", default="owner", help="who answers; defaults to the product owner")
     new.add_argument("--due", default="")
     new.add_argument("--raised-from", action="append", default=[], help="SRC-0001:L12-L14")
     new.add_argument("--quote", default="", help="must appear inside the cited lines")
@@ -141,6 +141,12 @@ def _parser():
     split.add_argument("--epic", action="append", default=[])
     split.add_argument("--new-epic", default="")
     split.add_argument("--bo", action="append", default=[], help="objectives of the new epic")
+    split.add_argument(
+        "--idea",
+        action="append",
+        default=[],
+        help="the IDEA-<slug> brief this split comes from; its blocking questions must be closed",
+    )
     split.add_argument(
         "--foundation",
         action="store_true",
@@ -244,6 +250,7 @@ def _build(ctx, args):
             _who(ctx, args),
             args.bo,
             args.foundation,
+            args.idea or None,
         )
         return plan, "accept-split", ", ".join(plan.made)
     cells = {}

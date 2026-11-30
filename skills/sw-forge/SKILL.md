@@ -1,6 +1,6 @@
 ---
 name: sw-forge
-description: Detects the current state of accepted work, then asks before planning: one task, one feature (story), or every feature and task of an epic. Writes detailed implementation plans and one prompt per task from accepted stories and tasks. Use when planning FEAT-001, generating task order or prompts, or recording task progress and evidence. With no feature named, shows a scope menu instead of planning everything. Do NOT use for stories or task definitions (use sw-craft), publishing (use sw-ship), or writing code.
+description: Detects the current state of accepted work, then asks before planning: one task, one feature (story), or every feature and task of an epic. Writes detailed implementation plans and session-sized prompts (small features packed into one, big tasks flagged for splitting) from accepted stories and tasks. Use when planning FEAT-001, generating task order or prompts, or recording task progress and evidence. With no feature named, shows a scope menu instead of planning everything. Do NOT use for stories or task definitions (use sw-craft), publishing (use sw-ship), or writing code.
 ---
 
 # sw-forge
@@ -44,8 +44,12 @@ through `scripts/forge.py status`.
 6. Tasks as the BA wrote them are the contract: do not re-number, re-scope or re-layer. Set
    each task's `Status: planned` as its plan section is written (`scripts/forge.py plan`), and
    keep one section per active task (`scripts/tasks.py --feat FEAT-NNN` reports the plan, too).
+   A task too big for one coding session (it touches more files than the project's `session`
+   budget: small 4, medium 8, large 15) is not planned as is: ask the BA, or with their yes
+   in sw-craft, split it into tasks that each end testable.
 7. `_shared/scripts/finish.py` writes the prompts (`scripts/task_prompts.py`) for ready
-   tasks; its output carries the stack check. Run `_shared/scripts/stack.py check --feat
+   tasks: one `TASK-*.md` per task and `SESSION-n.md` files that pack them by the `session`
+   budget (a small feature becomes one session); its output carries the stack check. Run `_shared/scripts/stack.py check --feat
    FEAT-NNN` directly only when you need the findings on their own.
 8. The story's condition follows its tasks: `forge.py status` recomputes `in-development`
    while any task is `in-progress`, and `done` when every task is `done` **and** every
@@ -72,7 +76,7 @@ until the user confirms what to plan.
 Run `_shared/scripts/finish.py --skill sw-forge --subject "<FEAT-NNN> plan" --cwd <project>`.
 Follow `_shared/references/handoff.md` for item selection, limits and every `handoff.mode`.
 `finish.py` also reports `newly_ready`: the items that became startable since the last build. Name them in the reply.
-On `done`: Report the targeted code roots, plan and prompts. State that implementation runs elsewhere from `tasks/FEAT-NNN/prompts/_order.md`.
+On `done`: Report the targeted code roots, plan and prompts. State that implementation runs elsewhere, one `SESSION-n.md` at a time, in the order of `tasks/FEAT-NNN/prompts/_order.md`.
 
 ## Load only when
 

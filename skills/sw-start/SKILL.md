@@ -18,10 +18,13 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 2. First contact, "help" or "what can you do": print `start.py --brief` (≤ 10 lines).
 3. No workspace (`fresh_setup`): read `surface` first. If the user's message already names the
    change, that is the idea; do not ask them to retype it. Ask only the `intake` questions the
-   message and the surface left open (≤ 3, options, recommendations, never automatic answers;
-   `references/intake.md`). An empty surface drops discover-docs and existing-system options.
-   Read back one line ("I will: …"), then `scripts/workspace.py init` with the layout and answers.
-   Map "how far" to `--until`.
+   message and the surface left open (options, recommendations, never automatic answers;
+   `references/intake.md`): how far, how heavy (`depth`), session size. Propose the project
+   name and a 2–5 letter scope from the message and ask in the same turn. An empty surface drops
+   discover-docs and existing-system options. Read back one line ("I will: …"), then
+   `scripts/workspace.py init` with the layout and answers (`--depth`, `--session`). Map "how
+   far" to `--until`. A raw idea or mockup goes to sw-craft Discover first, never straight to
+   stories.
 4. Adding or changing a feature in an existing project, with or without `.specwright/`:
    read `surface` and offer `context_intake`. An empty surface does not offer a document scan;
    use the user's words. Otherwise the options name what the glance found. Ask before scanning;
@@ -32,8 +35,8 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 5. Stack (`stack.status`): `missing` with code → `_shared/scripts/stack.py detect --write`, show
    the layers, ask lock/edit; `proposed` → show and ask once; on yes run
    `stack.py lock --confirm <hash shown>`. Docs-only and no answer → leave it; plan reports it.
-6. Foundation (new codebase: no code roots, `foundation.suggest` true): offer the foundation
-   story once (`_shared/references/foundation.md`): check current tool guidance, ask
+6. Foundation (`depth: full`, new codebase: no code roots, `foundation.suggest` true): offer
+   the foundation story once; at `depth: light` do not offer it unless the user asks (`_shared/references/foundation.md`): check current tool guidance, ask
    `_shared/scripts/foundation.py questions` in one message, save answers (`foundation.py set`),
    reserve and draft it, continue in sw-craft. Declined → never offer again in this scope.
 7. Route by `handoff` (`references/routing.md`): `continue` → load `../<next_skill>/SKILL.md` for

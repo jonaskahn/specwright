@@ -12,8 +12,19 @@ default. Defaults are recommendations only.
    (README, `docs/`, a code marker) and may offer a scan. `context_intake` uses the same
    glance. No document-body scan without consent.
 2. How far: spec / review / plan → pass as `--until spec|review|plan` to every `finish.py` call
-   of this run. Skip when the message already says how far. Recommend review for BA delivery. Select plan only on the user’s explicit Dev request;
-   it adds implementation plans and prompts after acceptance, never automatic permission.
+   of this run. Skip when the message already says how far. Recommend review for BA delivery.
+   Select plan only on the user’s explicit Dev request; it adds implementation plans and
+   prompts after acceptance, never automatic permission.
+2a. How heavy (`--depth`): light for a small tool, pilot or MVP (discover, clear stories, the
+   owner's accept); full for a product, money, regulation or many teams (adds the debate and
+   the foundation story). Recommend light unless the message points to full.
+2b. Session size (`--session`): how much one coding-agent prompt may carry (small ≈ 4 files,
+   medium ≈ 8, large ≈ 15). Recommend medium. Skip when the user stops at review.
+2c. Name and scope: propose both from the message ("Coffee pre-order", `CPO`); the user may
+   correct them. `workspace.py init` needs `--name`, `--scope` and `--mode` (use `flat` for one
+   project; `program` only when the user names several). "How far" is not an init flag: pass it
+   as `--until` to each `finish.py` call. Skip the "starting point" question when the message
+   already names the idea.
 3. Stack: detected layers → lock as detected / edit first / no lock. No code → name it now /
    decide at plan time / no lock. Skip when the message already chose.
 
