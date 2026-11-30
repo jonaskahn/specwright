@@ -73,7 +73,7 @@
   "scripts/kitlib/review.py": "a2a6dfdc7bef",
   "scripts/kitlib/rtm.py": "9c50cc8fd23b",
   "scripts/kitlib/runtime.py": "e835e3c99318",
-  "scripts/kitlib/schema.py": "05352769c7cd",
+  "scripts/kitlib/schema.py": "9f7cb59b83c9",
   "scripts/kitlib/stack.py": "d9caf7eec243",
   "scripts/kitlib/story_lint.py": "de9e0d8b38a8",
   "scripts/kitlib/tables.py": "c3fff180a4b6",

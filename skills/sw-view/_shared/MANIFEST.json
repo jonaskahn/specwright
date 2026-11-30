@@ -47,7 +47,7 @@
   "scripts/kitlib/review.py": "a2a6dfdc7bef",
   "scripts/kitlib/rtm.py": "9c50cc8fd23b",
   "scripts/kitlib/runtime.py": "e835e3c99318",
-  "scripts/kitlib/schema.py": "05352769c7cd",
+  "scripts/kitlib/schema.py": "9f7cb59b83c9",
   "scripts/kitlib/tables.py": "c3fff180a4b6",
   "scripts/kitlib/task_validation.py": "2c245315b052",
   "scripts/kitlib/view_build.py": "9062bd7d5c82",
