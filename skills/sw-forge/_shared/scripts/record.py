@@ -22,7 +22,16 @@ if str(_here) not in sys.path:
 import argparse
 import json
 
-from kitlib import dataformat, ingest_impact, recordops, rtm, schema, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    dataformat,
+    foundation,
+    ids,
+    ingest_impact,
+    recordops,
+    rtm,
+    schema,
+    workspace,
+)
 
 COMMON = {
     "--cwd": {"default": "."},
@@ -297,6 +306,10 @@ def main(argv=None):
         ctx = recordops.Ctx(root, scope, args.skill)
         plan, action, target = _build(ctx, args)
         warnings = [] if args.dry_run else recordops.execute(ctx, plan, action, target)
+        if not args.dry_run and action == "accept-split" and ids.FOUNDATION_FEAT in plan.made:
+            # EPIC-000 shows FEAT-000 at once: create the story stub under it.
+            foundation.create_story(ctx.base, scope, ids.FOUNDATION_FEAT, _here)
+            plan.summary.append(f"create features/{ids.FOUNDATION_FEAT} story under EPIC-000")
         if not args.dry_run:
             for kind in ("records", "registry"):
                 dataformat.refresh(root, kind, scope)

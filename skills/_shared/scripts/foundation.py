@@ -27,7 +27,15 @@ import argparse  # noqa: E402
 import json  # noqa: E402
 import re  # noqa: E402
 
-from kitlib import coderoots, foundation, frontmatter, fsio, paths, stack, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    coderoots,
+    foundation,
+    frontmatter,
+    fsio,
+    paths,
+    stack,
+    workspace,
+)
 
 
 def _profile_path(root, scope):
@@ -124,20 +132,21 @@ def main(argv=None):
             raise ValueError("draft needs --feat FEAT-NNN")
         feat = a.feat.split(":")[-1]
         story = paths.story(base, feat)
-        if not story.is_file():
-            raise ValueError(f"no story {feat}; reserve and create it first (new_story.py)")
         tooling = data.get("tooling")
+        if tooling and tooling.get("declined"):
+            raise ValueError("the foundation was declined in this scope")
         if not tooling:
-            raise ValueError("no tooling yet: foundation.py set --defaults (or the answers)")
+            tooling = foundation.default_tooling(profile)
+            data["tooling"] = tooling
+            stack.save(path, data)
+        foundation.create_story(base, scope, feat, _here)
         text = story.read_text(encoding="utf-8")
         fm = frontmatter.parse(text).fm or {}
         bo = a.bo or next(iter(fm.get("bo") or []), None)
-        if not bo:
-            raise ValueError("name the business objective: --bo BO-NNN")
         sections = foundation.story_sections(tooling, bo, feat.split("-")[1])
         text = _splice(text, sections)
         text = _set_fm(text, "kind", "foundation")
-        if not fm.get("bo"):
+        if bo and not fm.get("bo"):
             text = _set_fm(text, "bo", f"[{bo}]")
         fsio.atomic_write(story, text)
         name = str(workspace.load(base / workspace.FLAT_MANIFEST).get("name") or scope)

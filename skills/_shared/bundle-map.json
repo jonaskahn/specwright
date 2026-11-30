@@ -301,6 +301,7 @@
     "scripts/kitlib/dataformat.py",
     "scripts/kitlib/epics.py",
     "scripts/kitlib/forge_scope.py",
+    "scripts/kitlib/foundation.py",
     "scripts/kitlib/frontmatter.py",
     "scripts/kitlib/fsio.py",
     "scripts/kitlib/gitignore.py",

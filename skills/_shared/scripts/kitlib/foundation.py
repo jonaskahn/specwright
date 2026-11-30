@@ -742,7 +742,7 @@ def layer_agents_md(tooling: dict[str, Any], layer: str) -> str:
     )
 
 
-def story_sections(tooling: dict[str, Any], bo: str, feat_num: str) -> dict[str, str]:
+def story_sections(tooling: dict[str, Any], bo: str | None, feat_num: str) -> dict[str, str]:
     """Body sections of the foundation story, AC IDs numbered for the reserved FEAT."""
     cov = int(tooling.get("coverage", 80))
     ci = tooling.get("ci", "github-actions")
@@ -819,8 +819,8 @@ def story_sections(tooling: dict[str, Any], bo: str, feat_num: str) -> dict[str,
     return {
         "Goal": (
             "As a developer or coding agent, I want a project skeleton with one verified quality "
-            f"gate, so that every later feature starts from the same checks. Business objective: "
-            f"{bo}."
+            "gate, so that every later feature starts from the same checks."
+            + (f" Business objective: {bo}." if bo else "")
         ),
         "Context": (
             f"Layers: {names}. Coverage floor {cov}%. CI: {ci}. Hooks: "
@@ -850,3 +850,42 @@ def story_sections(tooling: dict[str, Any], bo: str, feat_num: str) -> dict[str,
         "Dependencies and relations": "None — the first story of the codebase.",
         "Open questions": "None — the foundation story has no catalogue source.",
     }
+
+
+def _new_story_script(shared_scripts: Path) -> Path:
+    """sw-craft's new_story.py, from the source tree or from an installed skills folder."""
+    skill = shared_scripts.parent.parent  # skills/_shared (source) or skills/<skill>/_shared
+    for folder in (skill.parent / "sw-craft", skill / "sw-craft", skill.parent.parent / "sw-craft"):
+        script = folder / "scripts" / "new_story.py"
+        if script.is_file():
+            return script
+    raise ValueError("sw-craft is not installed next to this skill; create FEAT-000 with it")
+
+
+def create_story(base: Path, scope: str, feat: str, shared_scripts: Path) -> bool:
+    """Create the reserved foundation story under EPIC-000 when it is missing.
+
+    Returns True when a story was created. The epic's Features table is refreshed either way,
+    so EPIC-000 lists FEAT-000 as soon as the foundation split is accepted.
+    """
+    import importlib.util
+
+    from kitlib import epics, ids, paths
+
+    created = False
+    if not paths.story(base, feat).is_file():
+        script = _new_story_script(shared_scripts)
+        spec = importlib.util.spec_from_file_location("sw_new_story", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.create(
+            base,
+            scope,
+            ids.FOUNDATION_TITLE,
+            template=module.default_template(),
+            epic=[ids.FOUNDATION_EPIC],
+            reserved=feat,
+        )
+        created = True
+    epics.refresh_features(base)
+    return created
