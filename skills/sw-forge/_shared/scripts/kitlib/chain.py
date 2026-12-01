@@ -237,8 +237,10 @@ def feature_state(base: Path, feat: str, decs=None) -> dict[str, Any]:
         links = sfm.get("epic_hash") or {}
         for epic in parents:
             path = epic_path(base, epic)
-            if path and links.get(epic) and links[epic] != hashing.draft_hash(
-                path.read_text(encoding="utf-8")
+            if (
+                path
+                and links.get(epic)
+                and links[epic] != hashing.draft_hash(path.read_text(encoding="utf-8"))
             ):
                 state = "stale-epic"
     out["story"] = {
@@ -270,8 +272,10 @@ def feature_state(base: Path, feat: str, decs=None) -> dict[str, Any]:
     else:
         pfm, _ = _read(plan)
         linked = pfm.get("tasks_hash")
-        if tasks.is_file() and linked and linked != hashing.draft_hash(
-            tasks.read_text(encoding="utf-8")
+        if (
+            tasks.is_file()
+            and linked
+            and linked != hashing.draft_hash(tasks.read_text(encoding="utf-8"))
         ):
             pstate = "stale-tasks"
         else:
