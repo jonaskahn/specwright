@@ -382,7 +382,12 @@ def _add_task(graph: Graph, entity: rtm.Entity, root: Path, rel: str) -> None:
             graph.edges.append(Edge(entity.key, "depends_on", ref, "declared", rel, line))
     for ref in _qualified_refs(details.get("visuals", ""), scope):
         graph.edges.append(Edge(entity.key, "uses_asset", ref, "declared", rel, line))
-    touches = [t.strip() for t in str(details.get("touches", "")).split(",") if t.strip()]
+    touches = [
+        t.strip()
+        for t in str(details.get("touches", "")).split(",")
+        # `UNKNOWN` is the task contract's value when no code-root parent exists; it is not a path.
+        if t.strip() and t.strip().lower() not in ("none", "unknown")
+    ]
     base = workspace.scope_dir(root, scope)
     for item in touches:
         graph.edges.append(_touch_edge(root, scope, base, entity.key, item, rel, line, graph))
@@ -589,6 +594,39 @@ def _registry_edges(graph: Graph, root: Path, scope: str, entities: dict[str, An
             )
 
 
+_RULE_TYPES = ("br", "nfr", "fr")
+
+
+def _rule_nodes(graph: Graph, root: Path, scope: str, registry, registry_path: Path) -> None:
+    """Rules cited by stories and tasks: BR, NFR and FR ids that live only as registry rows.
+
+    A story's `br:` and a task's `Traces to:` name rules that have no document of their own, so
+    without this pass every `governed_by` and `implements` edge to a rule stays unresolved.
+    """
+    rel = _rel(registry_path, root)
+    cited = {edge.dst for edge in graph.edges if edge.dst.startswith(scope + ":")}
+    for row in registry.rows:
+        key = row[0]
+        if not key.startswith(scope + ":") or key in graph.nodes or key not in cited:
+            continue
+        name = key.split(":", 1)[-1]
+        kind = next((k for k in _RULE_TYPES if ids.matches_type(k, name)), None)
+        if kind is None:
+            continue
+        held = registry.value(key, "State")
+        graph.nodes[key] = Node(
+            key,
+            kind,
+            held if held in ("withdrawn", "superseded") else "active",
+            registry.value(key, "Title"),
+            rel,
+            0,
+            0,
+            "-",
+            key,
+        )
+
+
 def _lifecycle_nodes(graph: Graph, root: Path, scopes: list[str]) -> None:
     from kitlib import lifecycle
 
@@ -622,6 +660,8 @@ def _lifecycle_nodes(graph: Graph, root: Path, scopes: list[str]) -> None:
                         graph.nodes[key].extra["aliases"] = aliases
                     if registry.value(key, "Source ref"):
                         graph.nodes[key].extra["origin"] = registry.value(key, "Source ref")
+        if registry:
+            _rule_nodes(graph, root, scope, registry, registry_path)
         for record_path in sorted((base / "records").glob("DEC-*.md")):
             record = frontmatter.parse(record_path.read_text(encoding="utf-8")).fm or {}
             if record.get("subtype") != "accepted-split" or record.get("status") != "accepted":

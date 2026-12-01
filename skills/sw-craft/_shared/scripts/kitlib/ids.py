@@ -198,7 +198,12 @@ def taken_ids(base: Path) -> list[str]:
     """Every ID named by any file name or text under a scope, withdrawn ones included."""
     found: list[str] = []
     for path in sorted(base.rglob("*.md")):
-        if _SKIP_DIRS & set(path.relative_to(base).parts) or path.is_symlink():
+        # A backup of `X.md` lives in a folder named `X.md` (record.py backup), so match files only.
+        if (
+            not path.is_file()
+            or path.is_symlink()
+            or _SKIP_DIRS & set(path.relative_to(base).parts)
+        ):
             continue
         # Spec-root reading guide (workspace.DOC_INDEX_NAME). Example IDs in it are not allocated.
         if path.name == "index.md" and path.parent == base:
