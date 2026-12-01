@@ -328,8 +328,10 @@ def plan_findings(base: Path, feat: str) -> list[str]:
     sections = task_sections(parsed.body)
     tasks_path = paths.tasks_file(base, feat)
     linked = (parsed.fm or {}).get("tasks_hash")
-    if linked and tasks_path.is_file() and linked != hashing.draft_hash(
-        tasks_path.read_text(encoding="utf-8")
+    if (
+        linked
+        and tasks_path.is_file()
+        and linked != hashing.draft_hash(tasks_path.read_text(encoding="utf-8"))
     ):
         out.append(f"{feat}: plan is stale: the tasks changed since it was written; update it")
     blocks = {}
