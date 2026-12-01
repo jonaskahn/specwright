@@ -17,7 +17,10 @@ Read once per session. Every sw- skill assumes these rules; no skill repeats the
   or ticket breakdown into epics, features or stories, and never treat a proposed solution in
   a source as the requirement. Facts cite their source; the structure comes from your analysis.
 - Nothing is written down until the user has discussed and confirmed it: the Purpose card
-  before the split, each story before it is accepted. Each confirmation records
+  before the split, each story before it is accepted.
+- One layer at a time, always connected: all epics confirmed → all stories (parallel) → all
+  tasks (parallel) → plans. A decision at any stage flows back to every layer it reaches
+  (`_shared/references/chain.md`, `_shared/scripts/chain.py status`). Each confirmation records
   `confirmed_by: human | agent | both`.
 - Never invent a number, user group, date or boundary to complete a section; unknown stays
   `Unknown — Q-NNN`.

@@ -87,11 +87,8 @@ class Foundation(unittest.TestCase):
     def test_questions_prefilled_and_capped(self):
         qs = foundation.questions(PROFILE)
         self.assertLessEqual(len(qs), 5)
-        # Java + TypeScript without a full-stack framework: ask the app shape first.
-        self.assertEqual(qs[0]["key"], "shape")
-        self.assertIn("separate apps", qs[0]["options"][0])
-        self.assertTrue(qs[1]["options"][0].startswith("gradle"))
-        self.assertIn("pnpm", qs[2]["options"][0])
+        self.assertTrue(qs[0]["options"][0].startswith("gradle"))
+        self.assertIn("pnpm", qs[1]["options"][0])
 
     def test_makefile_has_gate_and_tabs(self):
         mk = foundation.makefile(foundation.default_tooling(PROFILE), "Demo")

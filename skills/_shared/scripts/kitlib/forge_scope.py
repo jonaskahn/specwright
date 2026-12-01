@@ -28,6 +28,73 @@ from kitlib import (
 )
 
 FROZEN = ("in-progress", "done", "blocked")
+MAX_WORKERS = 5  # parallel plan writers at a time
+
+
+def _session_budget(base: Path) -> int:
+    from kitlib import schema
+
+    try:
+        size = workspace.governance_of(workspace.load(base / "project.yaml"))["session"]
+    except (OSError, ValueError, KeyError, workspace.WorkspaceError):
+        size = "medium"
+    return schema.SESSION_BUDGET.get(size, schema.SESSION_BUDGET["medium"])
+
+
+def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
+    """How to plan this feature, from the files its open tasks touch and the session budget.
+
+    whole:    every open task fits one session together → one plan covering all of them.
+    by-task:  together they pass the budget → plan task by task (or a few at a time).
+    split:    one task alone passes the budget → split it in sw-craft before planning.
+    """
+    path = paths.tasks_file(base, feat)
+    if not path.is_file():
+        return {"mode": "none", "why": "no tasks yet"}
+    blocks = markdown.task_blocks(frontmatter.parse(path.read_text(encoding="utf-8")).body)
+    files: set[str] = set()
+    weights: dict[str, int] = {}
+    for tid, block in blocks.items():
+        if (block.field_line("Status") or "not-started").strip() not in ("not-started", "planned"):
+            continue
+        touches = {
+            t.strip()
+            for t in (block.field_line("Touches") or "").replace(";", ",").split(",")
+            if t.strip()
+        }
+        weights[tid] = max(1, len(touches))
+        files |= touches
+    if not weights:
+        return {"mode": "none", "why": "no open tasks"}
+    total = max(len(files), len(weights))
+    big = sorted(t for t, w in weights.items() if w > budget)
+    if big:
+        return {
+            "mode": "split",
+            "tasks": len(weights),
+            "files": total,
+            "budget": budget,
+            "too_big": big,
+            "why": f"{', '.join(big)} alone touch more than {budget} files; split in sw-craft",
+        }
+    if total <= budget:
+        return {
+            "mode": "whole",
+            "tasks": len(weights),
+            "files": total,
+            "budget": budget,
+            "why": f"{len(weights)} tasks touch {total} files, within one session ({budget})",
+        }
+    return {
+        "mode": "by-task",
+        "tasks": len(weights),
+        "files": total,
+        "budget": budget,
+        "why": f"{len(weights)} tasks touch {total} files, more than one session ({budget}); "
+        "plan task by task",
+    }
+
+
 WAVES_LIMIT = 12
 
 
@@ -381,6 +448,7 @@ def detect_scope(
     )
 
     items = []
+    budget = _session_budget(base)
     for key in keys:
         feat_id = key.split(":")[-1]
         ok, why = gate.eligible(feat_id)
@@ -428,6 +496,7 @@ def detect_scope(
                 ],
                 "tasks": tasks,
                 "selection": selection,
+                "plan_size": plan_size(base, feat_id, budget),
             }
         )
 
@@ -479,4 +548,5 @@ def detect_scope(
         "gate": gate_label,
         "confirm": confirm,
         "menu": _menu(eligible, suggestion, epics) if gate_label == "menu" else [],
+        "workers": min(MAX_WORKERS, len(suggestion)) if len(suggestion) > 1 else 1,
     }
