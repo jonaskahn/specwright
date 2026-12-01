@@ -27,7 +27,16 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import blockers, frontmatter, fsio, hashing, paths, review, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    blockers,
+    chain,
+    frontmatter,
+    fsio,
+    hashing,
+    paths,
+    review,
+    workspace,
+)
 
 
 def _require_debate(args):
@@ -141,7 +150,11 @@ def main(argv=None):
             _require_debate(args)
             _require_no_open_questions(args)
             updated = review.accept(args.draft, args.scope_id, args.manifest)
-            updated = frontmatter.update(updated, {"confirmed_by": args.by})
+            base = args.draft.resolve().parent.parent.parent
+            stamp = chain.story_stamp(
+                base, args.draft.name.split(".")[0], frontmatter.parse(updated).fm or {}
+            )
+            updated = frontmatter.update(updated, {"confirmed_by": args.by, **stamp})
             fsio.atomic_write(args.draft, updated)
             digest = hashing.short(hashing.draft_hash(updated))
             print(

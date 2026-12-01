@@ -147,6 +147,12 @@ Existing tooling is reused; Foundation proposes missing controls rather than rep
 
 Nothing is invented to fill a template: an unknown stays `Unknown — Q-NNN` until you answer it.
 
+Work moves **one layer at a time**: all epics confirmed, then every story written in parallel
+and accepted, then every feature's tasks written in parallel and confirmed, and only then
+implementation plans. Each layer keeps the hash of the one above it, and a decision made at
+any stage flows back to every epic, story, task list and plan it touches
+(`_shared/scripts/chain.py status`).
+
 What a story carries: a one-sentence purpose, Given/When/Then criteria with real values,
 business rules with a worked example, measurable NFRs, a diagram when it helps, and tasks traced to
 criteria with a layer, a test command and a "stop and ask if" line.

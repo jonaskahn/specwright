@@ -76,7 +76,14 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    required`). The foundation (EPIC-000 / FEAT-000) is never part of a product split: it is
    its own `accept-split --foundation`, after the user chose which missing pieces they want. It refuses while a
    blocking question on the idea is open.
-4. **Story and tasks.** An unaccepted idea goes back to Shape, above. Existing behaviour → read
+   **Epics layer.** Write each new epic's outcome, scope and features, show it, and confirm it:
+   `_shared/scripts/chain.py confirm EPIC-NNN --by human|agent|both`. Stories start only when
+   the whole layer is confirmed: `_shared/scripts/chain.py gate stories` (exit 1 lists what
+   still holds it).
+4. **Stories layer (parallel).** Every feature of the confirmed epics is written at once, one
+   worker per feature, at most 5 at a time, in dependency waves (`references/parallel-spec.md`,
+   story round). One feature alone is written directly. No tasks in this round. An unaccepted
+   idea goes back to Shape, above. Existing behaviour → read
    `references/change-fix.md` first (wording changes of a published story: `assets/cr.md`).
    `_shared/scripts/graph.py context FEAT-NNN`; cite with
    `cite.py stamp`. A published story is never edited in place: open a
@@ -105,10 +112,7 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    front matter `draft_hash`; `scripts/card_gen.py <story>`.
    **Clarity gate** (`references/clarity-gate.md`): one clear purpose, ships alone, zero open
    questions, zero unresolved conflicts, every assumption labelled and owner-accepted. Not
-   clear → ask now, or send it back to Discover. Only then write
-   `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (`references/task-format.md`): `TASK-<n>-<k>`, one
-   `[layer]` prefix, one outcome. `Touches` and `Depends on` follow that file. Copy
-   `draft_hash` to the tasks file `spec_hash`. Coverage and the plan are checked by sw-forge.
+   clear → ask now, or send it back to Discover. Then review (step 5).
 5. **Review (automatic).** No feature named → every row of `graph.py board --station review
    --format json`. Machine gates first: `_shared/scripts/sw_lint.py --gate review`, DoR; a
    failing gate sends the item back to the story step. `depth: light`: show purpose, criteria
@@ -124,7 +128,23 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    (at full depth it refuses without a passing debate check; `--skip-debate "<reason>"` is
    recorded).
    `signoff: required`: `verify`, then `promote`. A changed draft after the finalize opens a
-   fresh round; the old hash never carries over.
+   fresh round; the old hash never carries over. Accepting also records the epic hash the
+   story was built on and the decisions it has taken in.
+6. **Tasks layer (parallel).** Only when every story of the batch is accepted:
+   `_shared/scripts/chain.py gate tasks`. Then one worker per feature writes
+   `tasks/FEAT-NNN/FEAT-NNN.tasks.md` at once, at most 5 at a time
+   (`references/parallel-spec.md`, tasks round; `references/task-format.md`): `TASK-<n>-<k>`,
+   one `[layer]` prefix, one outcome, `Touches` and `Depends on` per that file, the story's
+   `draft_hash` as `spec_hash`. Show the tasks and confirm each feature's set:
+   `_shared/scripts/chain.py confirm FEAT-NNN --tasks --by human|agent|both`. When
+   `chain.py gate plans` passes, the batch is ready for sw-forge; sw-forge refuses earlier.
+
+**Everything stays connected** (`_shared/references/chain.md`). Run
+`_shared/scripts/chain.py status` whenever a decision is made or anything is edited. Every
+layer keeps the hash of the one above it: an edited epic makes its stories stale, an edited
+story its tasks, edited tasks their plan. A decision (DEC) at any stage applies to the items
+it affects and everything below them: update each layer from the top down, confirm it again
+(confirming records the decision), until status shows nothing stale or pending.
 
 ## Change requests
 

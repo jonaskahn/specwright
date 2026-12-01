@@ -22,10 +22,22 @@ through `scripts/forge.py status`.
 1. `scripts/forge.py scope` — detect the current state without writing anything: whether each
    accepted feature has tasks, a plan, in-flight work or blockers, plus the wave suggestion.
 2. `scripts/tasks.py --feat FEAT-NNN` — refuse a feature that is not accepted with a current
-   approval, or whose tasks are stale against the story.
+   approval, whose tasks are missing, unconfirmed or stale against the story, or whose epics
+   still hold an unconfirmed tasks file anywhere (`_shared/scripts/chain.py gate plans`).
+   Never write a plan before the whole tasks layer is confirmed: send the user back to
+   sw-craft (`_shared/references/chain.md`).
 3. `scripts/forge.py scope` gate: named scope and clean state proceeds; any in-flight work or an
    existing plan stops for a confirm first; no scope named shows the scope menu (next wave
    recommended, one feature, one task, whole epic).
+   **Plan size.** Each feature carries `plan_size` from a scan of its open tasks against the
+   `session` budget: `whole` (all tasks fit one session → one plan for the whole story),
+   `by-task` (together they pass it → plan a task, or the next few, at a time), `split` (one
+   task alone passes it → back to sw-craft to split it first). Show the suggestion with its
+   reason in one line per feature and ask once. The user's command wins over the suggestion:
+   "plan FEAT-001" plans the whole story, "plan TASK-001-2" plans that task only.
+   **Parallel.** Two or more features selected → one worker per feature at once, at most
+   `workers` (max 5) at a time, wave by wave (`references/procedure.md`, Several features).
+   Tasks of one feature stay with one worker, because they share one plan file.
 4. `graph.py context FEAT-NNN`; read only the listed files, the diagram and every local
     visual. Read code roots read-only to check a claim; never write there.
    Existing root docs or plans not linked yet → use sw-craft's repository-context procedure,
@@ -55,6 +67,12 @@ through `scripts/forge.py status`.
 8. The story's condition follows its tasks: `forge.py status` recomputes `in-development`
    while any task is `in-progress`, and `done` when every task is `done` **and** every
    acceptance criterion has evidence.
+
+Decisions made while planning: record them as DEC (affecting the FEAT or EPIC) and send the
+change up the chain: story first, then tasks, then this plan (`_shared/references/chain.md`).
+After updating the plan for a decision, `_shared/scripts/chain.py apply DEC-NNN --to FEAT-NNN
+--layer plan`. `chain.py status` must show nothing stale or pending before prompts are handed
+over.
 
 ## Status loop
 

@@ -20,7 +20,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, fsio, ids, paths, task_validation, workspace  # noqa: E402
+from kitlib import chain, frontmatter, fsio, ids, paths, task_validation, workspace  # noqa: E402
 
 APPROVED = task_validation.APPROVED
 check = task_validation.check
@@ -45,6 +45,14 @@ def main(argv=None):
         scope = workspace.resolve(root, args.scope, args.feat, cwd, args.mark_ready)
         base = workspace.scope_dir(root, scope)
         path, findings, parsed = check(base, feat)
+        # The chain: the whole tasks layer of this feature's epics is confirmed before plans.
+        epics = chain.story_epics(base, feat)
+        if epics:
+            findings += [f"chain: {p}" for p in chain.gate(base, "plans", epics)]
+        else:
+            row = chain.feature_state(base, feat)["tasks"]
+            if row["state"] != "confirmed":
+                findings.append(f"chain: {feat}: tasks are {row['state']}")
         print(task_validation.label(base, feat))
         plan_path = paths.plan_file(base, feat)
         if args.mark_ready and not plan_path.is_file():
@@ -65,6 +73,7 @@ def main(argv=None):
         if args.mark_ready:
             parsed.fm["status"] = "ready"
             fsio.atomic_write(path, frontmatter.render(parsed.fm, parsed.body))
+            chain.stamp_plan(base, feat)
             print(f"{feat}: tasks marked ready (coverage only; not human approval)")
         else:
             # sw-forge owns the detailed plan: an existing format-2 plan covers every
