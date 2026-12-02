@@ -31,7 +31,7 @@ def main(argv=None):
     parser.add_argument("--scope")
     parser.add_argument("--item", required=True)
     parser.add_argument("--to", choices=["shape", "spec", "review", "plan"])
-    parser.add_argument("--destination", choices=["markdown", "jira", "both"])
+    parser.add_argument("--destination", choices=["markdown", "tracker", "both"])
     parser.add_argument("--confirm")
     args = parser.parse_args(argv)
     try:

@@ -117,7 +117,7 @@ class Store:
         Ambiguity is never guessed: several matches raise an ask error that lists them.
         """
         text = ids.story_alias(text.strip())
-        if text.startswith(("jira:", "code:")):
+        if text.startswith(("tracker:", "code:")):
             return text
         ref = ids.parse_ref(text)
         if ref is not None and ref.scope:
@@ -188,7 +188,7 @@ def show(store: Store, key: str) -> list[str]:
         lines.append("aliases: " + ", ".join(node["aliases"].split("|")))
     lines += _index_lines(store, key)
     if shard:
-        lines.append(f"hash: {shard.get('hash', '-')}  jira: {shard.get('jira', 'UNKNOWN')}")
+        lines.append(f"hash: {shard.get('hash', '-')}  tracker: {shard.get('tracker', 'UNKNOWN')}")
         lines.append(
             "out: " + (", ".join(f"{k}={v}" for k, v in shard["edges_out"].items()) or "none")
         )
@@ -274,7 +274,7 @@ def neighbors(
     offset: int,
     limit: int,
 ) -> list[str]:
-    if store.node(key) is None and not key.startswith(("jira:", "code:")):
+    if store.node(key) is None and not key.startswith(("tracker:", "code:")):
         raise QueryError(f"unknown ID: {key}", 3)
     sides = ["out", "in"] if direction == "both" else [direction]
 
@@ -365,10 +365,10 @@ def path(store: Store, a: str, b: str, longest: int) -> list[str]:
 
 
 def impact(store: Store, target: str, include_mentions: bool = False) -> dict[str, list[str]]:
-    if target.startswith("jira:"):
+    if target.startswith("tracker:"):
         seeds = {e.src for e in store.edges_for({target}, "in") if e.rel == "published_as"}
         if not seeds:
-            raise QueryError(f"unknown Jira key: {target[5:]}", 3)
+            raise QueryError(f"unknown Tracker key: {target[5:]}", 3)
     else:
         store_check(store, target)
         seeds = {target}
@@ -388,13 +388,13 @@ def impact(store: Store, target: str, include_mentions: bool = False) -> dict[st
         if not added:
             break
         reached |= added
-    jira = sorted(e.dst[5:] for e in store.edges_for(reached, "out") if e.rel == "published_as")
+    jira = sorted(e.dst[8:] for e in store.edges_for(reached, "out") if e.rel == "published_as")
     pick = lambda marker: sorted(k for k in reached if marker in k)  # noqa: E731
     return {
         "features": pick(":FEAT-"),
         "criteria": pick(":AC-"),
         "tasks": pick(":TASK-"),
-        "jira": jira,
+        "tracker": jira,
     }
 
 
@@ -452,7 +452,7 @@ def find(
     allowed: set[str] | None = None
     if jira:
         allowed = {
-            e.src for e in store.edges_for({f"jira:{jira}"}, "in") if e.rel == "published_as"
+            e.src for e in store.edges_for({f"tracker:{jira}"}, "in") if e.rel == "published_as"
         }
     if epic:
         epic_key = store.resolve(epic)
@@ -544,7 +544,7 @@ def context(store: Store, key: str, with_text: bool, budget: int) -> list[str]:
         shard_node = node
         info = store.shard(shard_node) if node["shard"] != "-" else {}
         lines.append(f"{role}: {k} {span} hash={info.get('hash', '-')}")
-        if not with_text or node["loc"] == "-" or node["kind"] in ("code", "jira"):
+        if not with_text or node["loc"] == "-" or node["kind"] in ("code", "tracker"):
             continue
         file_part = node["loc"].rsplit(":", 1)[0]
         want = info.get("hash", "-")

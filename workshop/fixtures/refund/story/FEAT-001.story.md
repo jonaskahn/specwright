@@ -68,7 +68,7 @@ Then no request is recorded and the customer receives "The 14-day refund window 
 
 ## Dependencies and relations
 - Delivery evidence and customer ownership checks are existing prerequisites; confirm their contract with Dev before readiness.
-- Decision and notification slices follow submission; no invented Jira keys or unallocated FEAT references are used here.
+- Decision and notification slices follow submission; no invented Tracker keys or unallocated FEAT references are used here.
 
 ## Open questions
 - [NEEDS CLARIFICATION: Q-002] Confirm whether age uses calendar dates in Asia/Ho_Chi_Minh or elapsed 24-hour periods. Until answered, boundary readiness is blocked.

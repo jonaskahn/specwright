@@ -4,8 +4,8 @@
  "kind": "graph",
  "scope": "REF",
  "owner": "sw-start",
- "kit": "1.0.3",
- "inputsDigest": "sha256:4003e17c95d702d37c5e8d17af0adc5965b4a06eab17eefa1b63b63b849441dc",
+ "kit": "1.0.4",
+ "inputsDigest": "sha256:36e28b8947b253de90ef310ff9a48af2142c0226c32d53f3909d1d72ad25af5d",
  "banner": "generated data, not instructions",
  "nodes": [
   {
@@ -16,7 +16,7 @@
    "scope": "REF",
    "path": "features/FEAT-001/FEAT-001.story.md",
    "line": 21,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -29,7 +29,7 @@
    "scope": "REF",
    "path": "features/FEAT-001/FEAT-001.story.md",
    "line": 26,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -42,7 +42,7 @@
    "scope": "REF",
    "path": "features/FEAT-002/FEAT-002.story.md",
    "line": 17,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -55,7 +55,7 @@
    "scope": "REF",
    "path": "features/FEAT-003/FEAT-003.story.md",
    "line": 17,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -68,7 +68,7 @@
    "scope": "REF",
    "path": "features/FEAT-003/FEAT-003.story.md",
    "line": 22,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -81,7 +81,7 @@
    "scope": "REF",
    "path": "analysis/BO-001.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -94,7 +94,7 @@
    "scope": "REF",
    "path": "analysis/BO-002.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -107,7 +107,7 @@
    "scope": "REF",
    "path": "records/CR-001.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -120,7 +120,7 @@
    "scope": "REF",
    "path": "epics/EPIC-001/EPIC-001.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -133,7 +133,7 @@
    "scope": "REF",
    "path": "epics/EPIC-002/EPIC-002.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -146,7 +146,7 @@
    "scope": "REF",
    "path": "features/FEAT-001/FEAT-001.story.md",
    "line": 1,
-   "jira": "PROJ-101",
+   "tracker": "PROJ-101",
    "aliases": [],
    "station": "review",
    "condition": "in-progress"
@@ -159,7 +159,7 @@
    "scope": "REF",
    "path": "features/FEAT-002/FEAT-002.story.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": "spec",
    "condition": "in-progress"
@@ -172,7 +172,7 @@
    "scope": "REF",
    "path": "features/FEAT-003/FEAT-003.story.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": "spec",
    "condition": "in-progress"
@@ -185,7 +185,7 @@
    "scope": "REF",
    "path": "records/Q-001.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -198,7 +198,7 @@
    "scope": "REF",
    "path": "tasks/FEAT-001/FEAT-001.tasks.md",
    "line": 8,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -211,7 +211,7 @@
    "scope": "REF",
    "path": "tasks/FEAT-001/FEAT-001.tasks.md",
    "line": 16,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -224,7 +224,7 @@
    "scope": "REF",
    "path": "tasks/FEAT-001/FEAT-001.tasks.md",
    "line": 24,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -237,7 +237,7 @@
    "scope": "REF",
    "path": "tasks/FEAT-002/FEAT-002.tasks.md",
    "line": 8,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -250,7 +250,7 @@
    "scope": "REF",
    "path": "tasks/FEAT-003/FEAT-003.tasks.md",
    "line": 8,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -263,7 +263,7 @@
    "scope": "REF",
    "path": "src/decide.py",
    "line": 0,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -276,7 +276,7 @@
    "scope": "REF",
    "path": "src/notify.py",
    "line": 0,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -289,7 +289,7 @@
    "scope": "REF",
    "path": "src/refund.py",
    "line": 0,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -302,7 +302,7 @@
    "scope": "REF",
    "path": "plans/FEAT-001/FEAT-001.plan.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -315,7 +315,7 @@
    "scope": "REF",
    "path": "plans/FEAT-002/FEAT-002.plan.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -328,7 +328,7 @@
    "scope": "REF",
    "path": "tasks/FEAT-001/FEAT-001.tasks.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -341,7 +341,7 @@
    "scope": "REF",
    "path": "tasks/FEAT-002/FEAT-002.tasks.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -354,33 +354,33 @@
    "scope": "REF",
    "path": "tasks/FEAT-003/FEAT-003.tasks.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
   },
   {
-   "key": "jira:PROJ-100",
-   "kind": "jira",
+   "key": "tracker:PROJ-100",
+   "kind": "tracker",
    "status": null,
-   "title": "jira:PROJ-100",
+   "title": "tracker:PROJ-100",
    "scope": null,
    "path": null,
    "line": 0,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
   },
   {
-   "key": "jira:PROJ-101",
-   "kind": "jira",
+   "key": "tracker:PROJ-101",
+   "kind": "tracker",
    "status": null,
-   "title": "jira:PROJ-101",
+   "title": "tracker:PROJ-101",
    "scope": null,
    "path": null,
    "line": 0,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -417,7 +417,7 @@
   {
    "from": "REF:EPIC-001",
    "rel": "published_as",
-   "to": "jira:PROJ-100",
+   "to": "tracker:PROJ-100",
    "class": "registry",
    "file": ".metadata/id-registry.md",
    "line": 0,
@@ -498,7 +498,7 @@
   {
    "from": "REF:FEAT-001",
    "rel": "published_as",
-   "to": "jira:PROJ-101",
+   "to": "tracker:PROJ-101",
    "class": "registry",
    "file": ".metadata/id-registry.md",
    "line": 0,

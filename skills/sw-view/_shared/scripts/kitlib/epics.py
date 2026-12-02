@@ -54,7 +54,7 @@ None — not yet compiled.
 
 ## Jira
 
-<Existing Jira key if the ID registry maps one, else None. Only a shipped epic is published.>
+<Existing Tracker key if the ID registry maps one, else None. Only a shipped epic is published.>
 """
 
 # EPIC-000 is the same for every project: the repository foundation that every feature builds on.

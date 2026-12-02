@@ -58,7 +58,7 @@ class DataTests(unittest.TestCase):
         features = json.loads((folder / "features.json").read_text())["rows"]
         self.assertEqual([r["id"] for r in features], ["REF:FEAT-001", "REF:FEAT-002"])
         first = features[0]
-        self.assertIsNone(first["jira"])
+        self.assertIsNone(first["tracker"])
         self.assertEqual((first["acCount"], first["state"]), (2, "in-review"))
         self.assertEqual(
             [row["illustration"] for row in features],

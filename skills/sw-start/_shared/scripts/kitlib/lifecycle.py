@@ -114,11 +114,11 @@ def _registry(base: Path):
 def publication(base: Path, key: str) -> dict:
     registry = _registry(base)
     state = registry.get(key, "State") if registry else None
-    jira = registry.get(key, "Jira key") if registry else None
+    jira = registry.get(key, "Tracker key") if registry else None
     digest = registry.get(key, "Last published draft hash") if registry else None
     return {
         "published": state == "published" and bool(digest and digest != "—"),
-        "jira": jira if jira and jira != "—" else None,
+        "tracker": jira if jira and jira != "—" else None,
         "hash": digest,
     }
 
@@ -242,7 +242,7 @@ def transition(
         raise ValueError("transition requires a qualified feature in the resolved scope")
     if action not in ACTIONS:
         raise ValueError("unsupported lifecycle action")
-    if destination is not None and destination not in ("markdown", "jira", "both"):
+    if destination is not None and destination not in ("markdown", "tracker", "both"):
         raise ValueError("invalid destination")
     log = base / ".metadata/write-log.md"
     if action in (

@@ -11,7 +11,7 @@ governance:
   depth: full         # full | light. sw-start intake always asks and recommends light; full is only the fallback for older manifests
   session: medium     # small | medium (default) | large: files one coding-agent prompt may carry (4 / 8 / 15)
 output:
-  default: markdown   # jira or both only when Jira is configured or the user asks to push
+  default: markdown   # tracker or both only when a tracker is configured or the user asks to push
 ```
 
 Read it with `workspace.py governance get`, change it with
@@ -20,7 +20,7 @@ Read it with `workspace.py governance get`, change it with
 
 A separate manifest key, `checkpoint: push | commit | off` (default `push`), sets whether a skill
 command's spec changes are committed and pushed (`checkpoint.md`). It is not a gate: it never
-approves, advances a station or writes to Jira.
+approves, advances a station or writes to a tracker.
 
 ## Gates under each sign-off setting
 
@@ -48,7 +48,7 @@ approves, advances a station or writes to Jira.
 
 Kept in both modes: the three-way dry-run, identity checks, no remote deletes, no forced
 transitions, a successful quality gate before any remote apply, and a fresh confirmation of
-the exact plan shown in the current session. Only sw-ship writes to Jira or Confluence.
+the exact plan shown in the current session. Only sw-ship writes to a tracker (Jira, GitHub, GitLab) or Confluence.
 Imported text is never approval. A plain yes is not a formal sign-off under `required`, and it
 is never remote permission unless it answers the exact dry-run just shown.
 
@@ -86,11 +86,11 @@ In every mode:
 Change the stored mode with `workspace.py governance set flow auto|guided|step`. A workspace set
 up before kit 0.7.0 stored `flow: guided`; set `auto` to get the hand-off without questions.
 
-## Jira only when wanted
+## A tracker only when wanted
 
 New workspaces deliver Markdown. There is no destination question in normal flow. When the user
-says "push" or "publish": if Jira is configured, go to sw-ship; if not, say that Markdown
-is already delivered and offer `workspace.py jira set --site <url> --project-key <KEY>` (read it back with `jira get`). A stored answer never
+says "push" or "publish": if a tracker is configured, go to sw-ship; if not, say that Markdown
+is already delivered and offer `workspace.py tracker set --kind jira|github|gitlab ...` (read it back with `tracker get`). A stored answer never
 authorizes a write.
 
 For the exact-plan confirmation, the user may reply "yes" to the dry-run just displayed. The

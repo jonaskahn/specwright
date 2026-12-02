@@ -251,8 +251,13 @@ def project_manifest(
         manifest["code"] = code
     manifest.update(
         {
-            "jira": {"site": site, "project_key": project_key, "epic": epic or "None"},
-            "status_map": dict(schema.DEFAULT_STATUS_MAP),
+            # Jira until `workspace.py tracker set` says otherwise (kitlib/tracker.py).
+            "tracker": {
+                "kind": "jira",
+                "site": site,
+                "project_key": project_key,
+                "epic": epic or "None",
+            },
             "governance": {**schema.DEFAULT_GOVERNANCE, **(governance or {})},
             "approvers": approvers,
             "publish": {"transitions": False, "sandbox": True, "attach_diagrams": False},
@@ -620,33 +625,43 @@ def set_output(root: Path, scope: str, value: str) -> None:
     fsio.atomic_write(path, miniyaml.dumps(data))
 
 
-def jira_of(root: Path, scope: str) -> dict[str, str]:
-    stored = load(scope_dir(root, scope) / FLAT_MANIFEST).get("jira")
-    stored = stored if isinstance(stored, dict) else {}
-    return {
-        "site": str(stored.get("site") or "TBD"),
-        "project_key": str(stored.get("project_key") or "TBD"),
-        "epic": str(stored.get("epic") or "None"),
-    }
+def tracker_of(root: Path, scope: str) -> dict[str, Any]:
+    """The project's tracker settings, with `kind` (kitlib/tracker.py)."""
+    from kitlib import tracker
+
+    found = tracker.of(load(scope_dir(root, scope) / FLAT_MANIFEST))
+    return {"kind": found.kind, **found.settings, "configured": found.configured}
 
 
-def set_jira(
-    root: Path, scope: str, site: str, project_key: str, epic: str | None
-) -> dict[str, str]:
-    """Record where Jira lives. It configures sw-ship; it never permits a remote write."""
-    site, project_key = site.strip(), project_key.strip()
-    if not site or not project_key or "TBD" in (site, project_key):
-        raise WorkspaceError("jira set needs a real --site and --project-key")
+TRACKER_FIELDS = {
+    "jira": ("site", "project_key", "epic"),
+    "github": ("repo", "project", "project_owner", "issue_types"),
+    "gitlab": ("site", "project", "group", "epics", "status"),
+}
+
+
+def set_tracker(root: Path, scope: str, kind: str, settings: dict[str, Any]) -> dict[str, Any]:
+    """Record where this project tracks its work. It configures sw-ship; it never permits a
+    remote write. Switching kind replaces the block; the registry keys stay as they are."""
+    from kitlib import tracker
+
+    kind = kind.strip().lower()
+    clean = {k: v for k, v in settings.items() if v not in (None, "")}
+    if kind in tracker.KINDS:
+        clean = {k: v for k, v in clean.items() if k in TRACKER_FIELDS[kind]}
+    problems = tracker.validate(kind, clean)
+    if problems:
+        raise WorkspaceError("tracker set: " + "; ".join(problems))
+    if "project" in clean and kind == "github":
+        clean["project"] = int(clean["project"])
+    if "issue_types" in clean:
+        clean["issue_types"] = str(clean["issue_types"]).lower() not in ("false", "no", "0")
     path = scope_dir(root, scope) / FLAT_MANIFEST
     data = load(path)
-    current = jira_of(root, scope)
-    data["jira"] = {
-        "site": site,
-        "project_key": project_key,
-        "epic": (epic or "").strip() or current["epic"],
-    }
+    data.pop("jira", None)
+    data["tracker"] = {"kind": kind, **clean}
     fsio.atomic_write(path, miniyaml.dumps(data))
-    return jira_of(root, scope)
+    return tracker_of(root, scope)
 
 
 def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None) -> list[str]:
@@ -893,13 +908,21 @@ def _build_parser() -> argparse.ArgumentParser:
     out_cmd.add_argument("value", nargs="?")
     out_cmd.add_argument("--cwd", default=".")
     out_cmd.add_argument("--scope")
-    jira_cmd = sub.add_parser("jira", help="get or set the Jira site and project key")
-    jira_cmd.add_argument("action", choices=["get", "set"])
-    jira_cmd.add_argument("--site")
-    jira_cmd.add_argument("--project-key")
-    jira_cmd.add_argument("--epic")
-    jira_cmd.add_argument("--cwd", default=".")
-    jira_cmd.add_argument("--scope")
+    trk = sub.add_parser("tracker", help="get or set where this project tracks work")
+    trk.add_argument("action", choices=["get", "set"])
+    trk.add_argument("--kind", choices=["jira", "github", "gitlab"])
+    trk.add_argument("--site", help="jira or gitlab site URL")
+    trk.add_argument("--project-key", help="jira project key")
+    trk.add_argument("--epic", help="jira: an existing epic key to file under")
+    trk.add_argument("--repo", help="github owner/name")
+    trk.add_argument("--project", help="github Project number, or gitlab group/name")
+    trk.add_argument("--project-owner", help="github: the Project's owner, if not the repo's")
+    trk.add_argument("--issue-types", help="github: false for a repo without issue types")
+    trk.add_argument("--group", help="gitlab: the group that holds epics")
+    trk.add_argument("--epics", choices=["label", "work-item"], help="gitlab epic form")
+    trk.add_argument("--status", choices=["labels", "native"], help="gitlab status form")
+    trk.add_argument("--cwd", default=".")
+    trk.add_argument("--scope")
     appr = sub.add_parser("approvers", help="list or add the people who may approve")
     appr.add_argument("action", choices=["add", "list"])
     appr.add_argument("--role")
@@ -986,11 +1009,25 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 print(json.dumps(source_list(root, scope), indent=2))
             return 0
-        if args.command == "jira":
+        if args.command == "tracker":
             scope = resolve(root, args.scope, None, start, args.action == "set")
             if args.action == "set":
-                set_jira(root, scope, args.site or "", args.project_key or "", args.epic)
-            print(json.dumps(jira_of(root, scope)))
+                if not args.kind:
+                    raise WorkspaceError("tracker set needs --kind jira|github|gitlab")
+                settings = {
+                    "site": args.site,
+                    "project_key": args.project_key,
+                    "epic": args.epic,
+                    "repo": args.repo,
+                    "project": args.project,
+                    "project_owner": args.project_owner,
+                    "issue_types": args.issue_types,
+                    "group": args.group,
+                    "epics": args.epics,
+                    "status": args.status,
+                }
+                set_tracker(root, scope, args.kind, settings)
+            print(json.dumps(tracker_of(root, scope), sort_keys=True))
             return 0
         if args.command == "governance":
             scope = resolve(root, args.scope, None, start, args.action == "set")

@@ -30,7 +30,7 @@ from kitlib import frontmatter, fsio, ids, markdown, schema  # noqa: E402
 def validate_card(text: str) -> None:
     fm, body = frontmatter.split(text)
     sections = markdown.sections(body)
-    if not fm or fm.get("card") is not True or fm.get("home") != "jira":
+    if not fm or fm.get("card") is not True or fm.get("home") != "tracker":
         raise ValueError("card requires card: true and home: jira")
     if len(text.splitlines()) > 80 or list(sections) != ["Summary", "Links", "Trace"]:
         raise ValueError("card requires at most 80 lines and Summary, Links, Trace in order")
@@ -81,7 +81,7 @@ def generate(text: str) -> str:
         )
         if key in fm
     }
-    card_fm.update({"type": "feature", "card": True, "home": "jira"})
+    card_fm.update({"type": "feature", "card": True, "home": "tracker"})
     trace_text = "\n".join(
         sec[name].text
         for name in ("Goal", "Business rules", "Non-functional", "Open questions", "Identity")

@@ -2,7 +2,7 @@
 
 External keys live here and nowhere else.
 
-| Spec ID | Kind | Jira key | Confluence id | Label | Entity property | Last published draft hash | Last snapshot | State | Title | Aliases | Source ref |
+| Spec ID | Kind | Tracker key | Confluence id | Label | Entity property | Last published draft hash | Last snapshot | State | Title | Aliases | Source ref |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | REF:AC-001-1 | ac | — | — | — | — | — | — | — | — | — | — |
 | REF:AC-001-2 | ac | — | — | — | — | — | — | — | — | — | — |

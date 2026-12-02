@@ -23,7 +23,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import jira_diff, miniyaml, publish  # noqa: E402
+from kitlib import jira_diff, publish  # noqa: E402
 
 
 def main(argv=None):
@@ -47,12 +47,7 @@ def main(argv=None):
         draft = ctx.draft.read_text(encoding="utf-8")
         if args.level:
             # One level at a time; the hash binds this table plus the story it names.
-            manifest = miniyaml.loads((ctx.base / "project.yaml").read_text(encoding="utf-8"))
-            levels = publish.levels_plan(ctx.base, ctx.scope_id, args.level, manifest)
-            levels["draft_hash"] = publish.hashing.draft_hash(draft)
-            levels["short_hash"] = publish.hashing.short(
-                publish.hashing.text_hash(json.dumps(levels, sort_keys=True)), 8
-            )
+            levels = publish.confirmed_levels(ctx, args.level)
             if args.command == "confirm":
                 print(
                     json.dumps(

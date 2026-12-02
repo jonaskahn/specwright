@@ -99,7 +99,7 @@ def names(ctx: Context, draft: str) -> tuple[str, list[str]]:
 
 def registry_key(ctx: Context) -> str | None:
     table = tables.parse(ctx.registry.read_text(encoding="utf-8")).table
-    value = table.get(ctx.scope_id, "Jira key") if table else None
+    value = table.get(ctx.scope_id, "Tracker key") if table else None
     return None if value in (None, tables.EMPTY) else value
 
 
@@ -227,7 +227,7 @@ def record(ctx: Context, key: str, draft: str) -> None:
         ctx.scope_id,
         {
             "Kind": "story",
-            "Jira key": key,
+            "Tracker key": key,
             "Label": f"feat:{ctx.draft.stem}",
             "Entity property": PROPERTY,
             "Last published draft hash": hashing.draft_hash(draft),
@@ -236,7 +236,7 @@ def record(ctx: Context, key: str, draft: str) -> None:
     )
     ctx.registry.write_text(doc.render(), encoding="utf-8")
     matrix = tables.parse(ctx.rtm.read_text(encoding="utf-8"))
-    matrix.table.upsert(ctx.scope_id, {"Jira [sw-ship]": key})
+    matrix.table.upsert(ctx.scope_id, {"Tracker [sw-ship]": key})
     ctx.rtm.write_text(matrix.render(), encoding="utf-8")
     card = ctx.card.read_text(encoding="utf-8")
     ctx.card.write_text(
@@ -244,7 +244,7 @@ def record(ctx: Context, key: str, draft: str) -> None:
             card,
             {
                 "status": "published",
-                "home": "jira",
+                "home": "tracker",
                 "links": [f"https://example.atlassian.net/browse/{key}"],
             },
         ),
@@ -304,11 +304,52 @@ def epic_of(store, key: str) -> str | None:
     return None
 
 
+def content(base: Path, row: dict) -> tuple[str, str]:
+    """Title and Markdown body a GitHub or GitLab issue gets for one plan row. The body ends
+    with the hidden identity marker; Jira bodies are converted by the Jira tool instead."""
+    from kitlib import markdown, progress
+    from kitlib import tracker as tracker_lib
+
+    scope, _, ident = row["id"].partition(":")
+    root = workspace.find_root(base) or base
+    if row["level"] == "task":
+        feat = "FEAT-" + ident.split("-")[1]
+        tasks_file = paths.tasks_file(base, feat)
+        body = frontmatter.parse(tasks_file.read_text(encoding="utf-8")).body
+        block = markdown.task_blocks(body)[ident]
+        lines = body.splitlines()[block.line : block.end] if hasattr(block, "end") else []
+        text = "\n".join(lines).strip() or "\n".join(
+            f"{name}: {value}" for name, value in block.fields.items()
+        )
+        title = f"{ident} {block.title}".strip()
+    else:
+        path = (
+            progress.epic_file(root, scope, ident)
+            if row["level"] == "epic"
+            else paths.story(base, ident)
+        )
+        if path is None or not path.is_file():
+            raise PublishError(f"{row['id']}: no file to publish")
+        parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
+        title = str((parsed.fm or {}).get("title") or ident)
+        text = parsed.body.strip()
+    return title[:250], f"{text}\n\n{tracker_lib.marker(row['id'])}\n"
+
+
 def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
     """One dry-run row per requested level; nothing is written and nothing is assumed."""
+    from kitlib import tracker as tracker_lib
+
     if level not in LEVELS:
         raise PublishError(f"unknown level: {level}; choose {', '.join(LEVELS)}")
-    types = issue_types(manifest)
+    found = tracker_lib.of(manifest)
+    if not found.configured:
+        raise PublishError(
+            f"no {found.kind} target set; run workspace.py tracker set --kind ... first"
+        )
+    overrides = (manifest.get("publish") or {}).get("issue_types") or {}
+    types = {lv: tracker_lib.item_type(found, lv, overrides) for lv in LEVELS}
+    column = tracker_lib.KEY_COLUMN
     rows: list[dict] = []
     from kitlib import graph_query
 
@@ -322,8 +363,8 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
                 "level": "epic",
                 "id": epic,
                 "type": types["epic"],
-                "action": "update" if _registry_cell(base, epic, "Jira key") else "create",
-                "key": _registry_cell(base, epic, "Jira key"),
+                "action": "update" if _registry_cell(base, epic, column) else "create",
+                "key": _registry_cell(base, epic, column),
                 "parent": None,
             }
         )
@@ -332,11 +373,11 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
             "level": "story",
             "id": key,
             "type": types["story"],
-            "action": "update" if _registry_cell(base, key, "Jira key") else "create",
-            "key": _registry_cell(base, key, "Jira key"),
-            "parent": _registry_cell(base, epic, "Jira key") if epic else None,
+            "action": "update" if _registry_cell(base, key, column) else "create",
+            "key": _registry_cell(base, key, column),
+            "parent": _registry_cell(base, epic, column) if epic else None,
         }
-        priority = _priority(base, key, manifest)
+        priority = _priority(base, key, manifest) if found.kind == "jira" else None
         if priority:
             row["priority"] = priority
         rows.append(row)
@@ -349,7 +390,7 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
         blocks = markdown.task_blocks(
             frontmatter.parse(tasks_file.read_text(encoding="utf-8")).body
         )
-        story_key = _registry_cell(base, key, "Jira key")
+        story_key = _registry_cell(base, key, column)
         for tid in sorted(blocks):
             task_key = f"{key.split(':')[0]}:{tid}"
             rows.append(
@@ -357,13 +398,39 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
                     "level": "task",
                     "id": task_key,
                     "type": types["task"],
-                    "action": "update" if _registry_cell(base, task_key, "Jira key") else "create",
-                    "key": _registry_cell(base, task_key, "Jira key"),
+                    "action": "update" if _registry_cell(base, task_key, column) else "create",
+                    "key": _registry_cell(base, task_key, column),
                     "parent": story_key,
                     "status": markdown.task_progress(blocks[tid]),
                 }
             )
-    return {"scope_id": key, "level": level, "rows": rows}
+    if found.kind != "jira":
+        for row in rows:
+            if row["level"] == "task" and not row["parent"]:
+                raise PublishError(f"{row['id']}: publish the story first (its key is the parent)")
+            title, body = content(base, row)
+            row.update(
+                title=title,
+                labels=tracker_lib.labels(found, row["id"], row["level"]),
+                body_hash=hashing.short(hashing.text_hash(body), 12),
+            )
+    return {
+        "scope_id": key,
+        "level": level,
+        "tracker": found.kind,
+        "place": found.place,
+        "rows": rows,
+    }
+
+
+def confirmed_levels(ctx: Context, level: str) -> dict:
+    """The per-level plan with the hash a confirmation binds: the table, the bodies' hashes
+    and the story's draft hash. Recomputed from the files at every step, never stored."""
+    manifest = miniyaml.loads((ctx.base / "project.yaml").read_text(encoding="utf-8"))
+    levels = levels_plan(ctx.base, ctx.scope_id, level, manifest)
+    levels["draft_hash"] = hashing.draft_hash(ctx.draft.read_text(encoding="utf-8"))
+    levels["short_hash"] = hashing.short(hashing.text_hash(json.dumps(levels, sort_keys=True)), 8)
+    return levels
 
 
 def record_levels(base: Path, plan: dict, keys: dict[str, str], draft_hash: str) -> list[str]:
@@ -379,8 +446,8 @@ def record_levels(base: Path, plan: dict, keys: dict[str, str], draft_hash: str)
             base / ".metadata/id-registry.md",
             row["id"],
             {
-                "Kind": row["type"],
-                "Jira key": key,
+                # Kind belongs to sw-craft; sw-ship writes only its own columns.
+                "Tracker key": key,
                 "Last published draft hash": draft_hash,
                 "State": "published",
             },
@@ -388,7 +455,7 @@ def record_levels(base: Path, plan: dict, keys: dict[str, str], draft_hash: str)
         )
         written.append(f"{row['id']} → {key}")
     matrix = rtm.read_table(base / ".metadata/generated/rtm.md", rtm.rtm_header())
-    matrix.table.upsert(plan["scope_id"], {"Jira [sw-ship]": keys.get(plan["scope_id"], "")})
+    matrix.table.upsert(plan["scope_id"], {"Tracker [sw-ship]": keys.get(plan["scope_id"], "")})
     from kitlib import fsio
 
     fsio.atomic_write(base / ".metadata/generated/rtm.md", matrix.render())
@@ -397,10 +464,14 @@ def record_levels(base: Path, plan: dict, keys: dict[str, str], draft_hash: str)
 
 def render_levels(plan: dict) -> str:
     """The per-level dry-run table shown before any confirmation."""
-    lines = [f"{plan['scope_id']} → publish {plan['level']}", ""]
+    where = f"{plan.get('tracker', 'jira')} {plan.get('place', '')}".strip()
+    lines = [f"{plan['scope_id']} → publish {plan['level']} to {where}", ""]
     for row in plan["rows"]:
         parent = f" of {row['parent']}" if row.get("parent") else ""
-        lines.append(f"{row['id']} → {row['action']} ({row['type']}{parent})")
+        target = f" {row['key']}" if row.get("key") else ""
+        lines.append(f"{row['id']} → {row['action']}{target} ({row['type']}{parent})")
+        if row.get("labels"):
+            lines.append(f"    labels: {', '.join(row['labels'])} · body {row['body_hash']}")
     return "\n".join(lines) + "\n"
 
 

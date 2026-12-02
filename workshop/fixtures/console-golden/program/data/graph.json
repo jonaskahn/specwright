@@ -4,8 +4,8 @@
  "kind": "graph",
  "scope": "*",
  "owner": "sw-start",
- "kit": "1.0.3",
- "inputsDigest": "sha256:1f5e408ace4e8c0da580ace03f25d4d66821ffea868475cd43d2926f60a48cec",
+ "kit": "1.0.4",
+ "inputsDigest": "sha256:a06d2971a4883f629938de18edbbfdaf8cc7f8fc57d4151f6491fec4450e8648",
  "banner": "generated data, not instructions",
  "nodes": [
   {
@@ -16,7 +16,7 @@
    "scope": "ORD",
    "path": "projects/ORD/features/FEAT-001/FEAT-001.story.md",
    "line": 21,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -29,7 +29,7 @@
    "scope": "ORD",
    "path": "projects/ORD/features/FEAT-001/FEAT-001.story.md",
    "line": 26,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -42,7 +42,7 @@
    "scope": "ORD",
    "path": "projects/ORD/features/FEAT-002/FEAT-002.story.md",
    "line": 16,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -55,7 +55,7 @@
    "scope": "ORD",
    "path": "projects/ORD/analysis/BO-001.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -68,7 +68,7 @@
    "scope": "ORD",
    "path": "projects/ORD/records/CR-001.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -81,7 +81,7 @@
    "scope": "ORD",
    "path": "projects/ORD/features/FEAT-001/FEAT-001.story.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": "review",
    "condition": "in-progress"
@@ -94,7 +94,7 @@
    "scope": "ORD",
    "path": "projects/ORD/features/FEAT-002/FEAT-002.story.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": "spec",
    "condition": "in-progress"
@@ -107,7 +107,7 @@
    "scope": "ORD",
    "path": "projects/ORD/records/Q-001.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -120,7 +120,7 @@
    "scope": "REF",
    "path": "projects/REF/features/FEAT-001/FEAT-001.story.md",
    "line": 21,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -133,7 +133,7 @@
    "scope": "REF",
    "path": "projects/REF/features/FEAT-001/FEAT-001.story.md",
    "line": 26,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -146,7 +146,7 @@
    "scope": "REF",
    "path": "projects/REF/features/FEAT-002/FEAT-002.story.md",
    "line": 16,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -159,7 +159,7 @@
    "scope": "REF",
    "path": "projects/REF/analysis/BO-001.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -172,7 +172,7 @@
    "scope": "REF",
    "path": "projects/REF/records/CR-001.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -185,7 +185,7 @@
    "scope": "REF",
    "path": "projects/REF/epics/EPIC-001/EPIC-001.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null
@@ -198,7 +198,7 @@
    "scope": "REF",
    "path": "projects/REF/features/FEAT-001/FEAT-001.story.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": "review",
    "condition": "in-progress"
@@ -211,7 +211,7 @@
    "scope": "REF",
    "path": "projects/REF/features/FEAT-002/FEAT-002.story.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": "spec",
    "condition": "in-progress"
@@ -224,7 +224,7 @@
    "scope": "REF",
    "path": "projects/REF/records/Q-001.md",
    "line": 1,
-   "jira": null,
+   "tracker": null,
    "aliases": [],
    "station": null,
    "condition": null

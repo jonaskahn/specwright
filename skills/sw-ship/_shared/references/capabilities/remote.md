@@ -5,17 +5,23 @@ tool provides the capability. Never improvise credentials and never print a toke
 
 | Capability | Meaning | Used by | When absent |
 | --- | --- | --- | --- |
-| `jira-read` | Read one Jira issue: fields, update timestamp, links. | sw-craft, sw-ship | Ask for pasted issue data; mark unread fields UNKNOWN. |
-| `jira-search` | Search issues by JQL or label, only when a read is not enough. | sw-craft, sw-ship | Ask for a pasted list. |
+| `tracker-read` | Read one issue of the project's tracker (Jira, GitHub, GitLab): fields, body, update time, links. | sw-craft, sw-ship | Ask for pasted issue data; mark unread fields UNKNOWN. |
+| `tracker-search` | Search issues (JQL, labels, the `specwright:` marker), only when a read is not enough. | sw-craft, sw-ship | Ask for a pasted list. |
 | `wiki-read` | Read a Confluence page or page tree. | sw-craft | Ask for an export; mark unread fields UNKNOWN. |
-| `jira-write` | Execute a confirmed publish plan. | sw-ship only | Stop after the dry-run; write nothing. |
+| `tracker-write` | Execute a confirmed publish or status plan. | sw-ship only | Stop after the dry-run; write nothing. |
 
-## No shipped fallback for Jira
+## Who provides them
 
-No Jira reader or writer ships inside the skills. A Specwright source checkout holds a reference
-REST adapter, but it is an integration seam, not part of an installed skill, and production use is
-a separate decision. When no session tool supplies `jira-read`, ask for pasted issue data. When no
-session tool supplies `jira-write`, nothing can be written: stop after the dry-run.
+| Tracker | Session tool | CLI (GitHub and GitLab only) |
+| --- | --- | --- |
+| Jira | a Jira MCP server | none: no Jira reader or writer ships in an installed skill |
+| GitHub | the GitHub MCP server (issues, sub-issues; the `projects` toolset for status) | `gh`, logged in: `gh issue view N --json title,body,labels,updatedAt`; writes only through `tracker_apply.py` and `status_sync.py` |
+| GitLab | the GitLab MCP server (`work_items` toolset) | `glab`, logged in: `glab issue view N --output json`; writes only through `tracker_apply.py` and `status_sync.py` |
+
+A Specwright source checkout holds a reference Jira REST adapter; it is an integration seam, not
+part of an installed skill. A CLI uses its own login: never read, print or store its token. When
+nothing supplies `tracker-read`, ask for pasted issue data. When nothing supplies `tracker-write`,
+nothing can be written: stop after the dry-run (`_shared/references/tracker.md`).
 
 ## Wiki fallback
 

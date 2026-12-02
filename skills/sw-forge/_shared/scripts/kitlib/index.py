@@ -146,7 +146,7 @@ def _tokens(node: Node) -> set[str]:
 def crosswalk(graph: Graph, root: Path, scopes: list[str]) -> list[list[str]]:
     nodes = graph.nodes
     out: list[list[str]] = []
-    jira_of = {e.src: e.dst[5:] for e in graph.edges if e.rel == "published_as"}
+    key_of = {e.src: e.dst[8:] for e in graph.edges if e.rel == "published_as"}
     for scope in scopes:
         prefix = scope + ":"
         feats = {k: n for k, n in nodes.items() if k.startswith(prefix) and n.kind == "feat"}
@@ -198,7 +198,7 @@ def crosswalk(graph: Graph, root: Path, scopes: list[str]) -> list[list[str]]:
                         sorted(
                             (
                                 {snaps[s].extra.get("tracker_key", "") for s in sources}
-                                | {jira_of.get(f, "") for f in found}
+                                | {key_of.get(f, "") for f in found}
                             )
                             - {""}
                         )

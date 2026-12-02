@@ -100,16 +100,30 @@ class ManifestTests(unittest.TestCase):
             {"signoff": "required", "flow": "step", "depth": "full", "session": "medium"},
         )
 
-    def test_jira_setup_is_explicit_and_validated(self):
+    def test_tracker_setup_is_explicit_and_validated(self):
         workspace.init(self.root, "flat", "REF", "Refunds")
-        self.assertEqual(workspace.jira_of(self.root, "REF")["site"], "TBD")
+        first = workspace.tracker_of(self.root, "REF")
+        self.assertEqual(
+            (first["kind"], first["site"], first["configured"]), ("jira", "TBD", False)
+        )
         for site, key in (("", "REF"), ("https://x.atlassian.net", ""), ("TBD", "REF")):
             with self.assertRaises(workspace.WorkspaceError):
-                workspace.set_jira(self.root, "REF", site, key, None)
-        got = workspace.set_jira(self.root, "REF", "https://x.atlassian.net", "REF", "REF-1")
-        want = {"site": "https://x.atlassian.net", "project_key": "REF", "epic": "REF-1"}
+                workspace.set_tracker(self.root, "REF", "jira", {"site": site, "project_key": key})
+        got = workspace.set_tracker(
+            self.root,
+            "REF",
+            "jira",
+            {"site": "https://x.atlassian.net", "project_key": "REF", "epic": "REF-1"},
+        )
+        want = {
+            "kind": "jira",
+            "site": "https://x.atlassian.net",
+            "project_key": "REF",
+            "epic": "REF-1",
+            "configured": True,
+        }
         self.assertEqual(got, want)
-        self.assertEqual(workspace.jira_of(self.root, "REF"), got)
+        self.assertEqual(workspace.tracker_of(self.root, "REF"), got)
 
     def test_set_governance_validates_and_persists(self):
         workspace.init(self.root, "flat", "REF", "Refunds")

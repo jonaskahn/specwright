@@ -69,7 +69,7 @@ loads `sw-start` first and routes from there. `/sw-continue` resumes from wherev
 | `sw-start` | the door | any request | the right skill, or the board |
 | `sw-craft` | BA | idea, mockup, document, live system | a discovered purpose, then an accepted story, criteria, tasks, diagrams |
 | `sw-forge` | Dev | an accepted story | a file-level plan, session-sized prompts |
-| `sw-ship` | publish | an accepted story | Jira items, behind a fresh yes |
+| `sw-ship` | publish | an accepted story | Jira, GitHub or GitLab issues, behind a fresh yes |
 | `sw-view` | see | the files | a read-only console |
 
 Two roles, five skills. The BA and the Dev may be different people — then one word switches over.
@@ -85,7 +85,7 @@ so `FEAT-004` can sit in spec while `FEAT-002` already has a plan.
 │  [2] SPEC     criteria, rules, clarity gate   accept the story         │
 │  [3] REVIEW   your yes (+3 reviewers: full)   your plain yes           │
 │  [4] PLAN     files, the change, the test     hand to a coder          │
-│  [5] SHIP     Jira epics, stories, tasks      a fresh yes              │
+│  [5] SHIP     tracker epics, stories, tasks   a fresh yes              │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -145,7 +145,7 @@ Existing tooling is reused; Foundation proposes missing controls rather than rep
   less) with a recommendation, and honest push-back.
 - **Shape** the agreed purpose into the fewest slices that each ship alone, starting with one
   thin end-to-end slice.
-- **Import** documents, exports, emails and Jira text as frozen, cited snapshots.
+- **Import** documents, exports, emails and tracker issues as frozen, cited snapshots.
 - **Analyse** a live system into a gap table, criterion by criterion.
 - **Write** the story: criteria, rules, NFRs, diagrams, then the task breakdown, but only after
   the clarity gate: one clear purpose, no open question, no unresolved conflict.
@@ -221,7 +221,10 @@ and the prompts to Claude Code or another agent, **one `SESSION-n.md` at a time*
   <img src="docs/diagrams/chat-ship.svg" alt="A chat thread: the person asks to publish FEAT-004 to Jira; sw-ship asks which level and requires a fresh yes to the exact dry-run plan." width="920" />
 </p>
 
-The only skill that writes to Jira. It never runs on its own.
+The only skill that writes to the project's tracker: Jira, GitHub issues (with an optional
+GitHub Project for status) or GitLab issues and work items. Each project picks its own
+(`workspace.py tracker set`). It writes through a session MCP tool or, for GitHub and GitLab,
+the `gh` / `glab` CLI, and it never runs on its own.
 
 ```text
 ┌─ THE DRY RUN ─────────────────────────────────────────────── THREE-WAY ┐
@@ -239,8 +242,8 @@ The only skill that writes to Jira. It never runs on its own.
 ```
 
 A saved preference is not permission; a remembered yes is not a yes. No deletes, no forced
-transitions, and an ambiguous create is checked on the remote before anything is retried. When Jira
-runs ahead of the files, that is reported as drift, never pulled back.
+transitions, and an ambiguous create is checked on the remote before anything is retried. When the
+tracker runs ahead of the files, that is reported as drift, never pulled back.
 
 ### `sw-view` · see the state
 
@@ -341,7 +344,7 @@ The full matrix — offline mirrors, archives and verification — is in
 
 > Traceable changes. Explicit reviews. Deliberate publishing.
 
-- **Published text wins.** Jira is the authority after publication. Local work uses frozen snapshots.
+- **Published text wins.** The tracker is the authority after publication. Local work uses frozen snapshots.
 - **One skill may publish.** `sw-ship`, with an accepted story, a quality gate, a three-way dry-run
   and a fresh yes for that exact plan.
 - **Every command ends with a git checkpoint.** The spec files a command changed are committed
@@ -379,7 +382,7 @@ docker run --rm -v "$PWD:/workspace:ro" -w /workspace python:3.13-slim \
 - Two test roots, both run above: `workshop/tests` is the toolkit suite; `tests/` covers the skill
   libraries (`analyze`, `foundation`, `handoff`, `review_merge`, `ship_sync`, `stack_style`).
 - Trigger evals are fixtures, not a score of model accuracy.
-- Publish tests talk to a local Jira mock. They never touch a real Jira site.
+- Publish tests talk to a local Jira mock and a fake `gh` / `glab`. They never touch a real site.
 - Production use needs a sandbox trial and a human sign-off.
 
 ---

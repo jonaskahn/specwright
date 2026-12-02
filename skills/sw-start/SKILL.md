@@ -15,7 +15,7 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 Setup only: the workspace and its settings (`scripts/workspace.py`), the stack profile
 (`stack.py detect --write`, `lock`), the foundation decision (`foundation.py set`) and, on the
 owner's yes, the foundation reservation and draft (EPIC-000 / FEAT-000), which sw-craft takes
-over. Never a product story, task, plan or Jira issue.
+over. Never a product story, task, plan or tracker issue.
 
 ## Steps
 
@@ -63,8 +63,9 @@ over. Never a product story, task, plan or Jira issue.
    only for sw-view; ask once (`_shared/references/runtime.md`).
 9. Old graph schema → show `workspace.py upgrade` dry-run; `--apply` after a yes.
 10. Explicit "forge" or task-progress request → sw-forge; it checks its own prerequisites.
-11. Push/publish request, or "ship" by name: Jira configured → sw-ship; else report Markdown delivery and offer
-   `workspace.py jira set --site <url> --project-key <KEY>`.
+11. Push/publish request, or "ship" by name: tracker configured (`workspace.py tracker get`) →
+   sw-ship; else report Markdown delivery and offer `workspace.py tracker set --kind
+   jira|github|gitlab ...` (`_shared/references/tracker.md`).
 
 ## Stop when
 

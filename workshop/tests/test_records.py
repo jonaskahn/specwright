@@ -396,16 +396,16 @@ class RecordTests(WorkflowTestCase):
             recordops.accept_split(self.ctx, ["A"], [], ["EPIC-009"], "", who)
 
     def test_register_follows_column_ownership(self):
-        ok = self.cli("register", "FEAT-001", "--set", "Jira key=PROJ-9", "--as", "sw-ship")
+        ok = self.cli("register", "FEAT-001", "--set", "Tracker key=PROJ-9", "--as", "sw-ship")
         self.assertEqual(ok.returncode, 0, ok.stderr)
-        denied = self.cli("register", "FEAT-001", "--set", "Jira key=PROJ-8", "--as", "sw-craft")
+        denied = self.cli("register", "FEAT-001", "--set", "Tracker key=PROJ-8", "--as", "sw-craft")
         self.assertEqual(denied.returncode, 4)
         unknown = self.cli("register", "FEAT-001", "--set", "Colour=red")
         self.assertEqual(unknown.returncode, 2)
         table = rtm.read_table(
             self.base / ".metadata/id-registry.md", list(schema.REGISTRY_COLUMNS)
         ).table
-        self.assertEqual(table.value("REF:FEAT-001", "Jira key"), "PROJ-9")
+        self.assertEqual(table.value("REF:FEAT-001", "Tracker key"), "PROJ-9")
 
     # ---- the command line
 

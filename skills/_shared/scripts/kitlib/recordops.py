@@ -650,7 +650,7 @@ def amendment_new(
     stamped, _ = citations(ctx, [source]) if source else ([], [])
     published = rtm.read_table(ctx.registry, list(schema.REGISTRY_COLUMNS)).table
     key = f"{ctx.scope}:{feat_id}"
-    live = published.value(key, "State") == "published" or bool(published.value(key, "Jira key"))
+    live = published.value(key, "State") == "published" or bool(published.value(key, "Tracker key"))
     plan = plan or new_plan(ctx)
     identity = plan.next_id("AMD")
     title = f"Amend {feat_id}: {' '.join(quote.split()[:8])}"

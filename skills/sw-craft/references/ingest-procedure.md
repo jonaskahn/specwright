@@ -32,12 +32,12 @@ ticket breakdown become the split (`references/discover.md`, "Sources are materi
    value inside a policy text counts as a documented example only through a named,
    evidenced row in .metadata/scan-decisions.tsv (--decisions); never for a secret.
 4. Remote evidence, in this order: a user-supplied export; the session read tools
-   (jira-read, jira-search, wiki-read; definitions in
+   (tracker-read, tracker-search, wiki-read; definitions in
    `_shared/references/capabilities/remote.md`), naming the providing tool before the first call;
    for a wiki page tree, scripts/wiki_pull.py (read-only; exit 4 means the pull is incomplete,
    never import it as whole), then bulk_import.py on its list; otherwise ask for pasted data and
    mark unread fields UNKNOWN. Never improvise credentials. Pass remote version and URL
-   through the to_md.py overrides. This skill never needs jira-write. If a snapshot has
+   through the to_md.py overrides. This skill never needs tracker-write. GitHub and GitLab issues arrive as Markdown (`gh issue view N --json title,body,labels,updatedAt`, `glab issue view N --output json`) and import as snapshots like Jira issues. If a snapshot has
    the right bytes but wrong provenance, run scripts/provenance.py amend (who and why
    required); never re-import to fix a header.
 5. Many snapshots: split the reading with references/parallel-work.md and

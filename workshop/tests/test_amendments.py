@@ -95,7 +95,7 @@ class AmendmentTests(WorkflowTestCase):
         rtm.registry_upsert(
             self.base / ".metadata/id-registry.md",
             "REF:FEAT-001",
-            {"State": "published", "Jira key": "PROJ-14"},
+            {"State": "published", "Tracker key": "PROJ-14"},
             "sw-ship",
         )
         fm, body = self.record(self.amend())

@@ -216,7 +216,7 @@ REGISTRY_OWNERS = {
     "shared-trace": {"Kind"},
     "sw-craft": {"Kind", "State", "Title", "Aliases", "Last snapshot", "Source ref"},
     "sw-ship": {
-        "Jira key",
+        "Tracker key",
         "Confluence id",
         "Label",
         "Entity property",
@@ -260,7 +260,7 @@ def jira_keys(root: Path) -> dict[str, str]:
         path = workspace.scope_dir(root, scope) / ".metadata/id-registry.md"
         doc = read_table(path, list(schema.REGISTRY_COLUMNS))
         for row in doc.table.rows:
-            value = row[doc.table.col("Jira key")]
+            value = row[doc.table.col("Tracker key")]
             if value not in ("", tables.EMPTY, "unknown"):
                 result[row[0]] = value
     return result
@@ -273,7 +273,7 @@ def check(root: Path, scope: str | None = None) -> list[str]:
     for key, jira in keys.items():
         if ":FEAT-" in key:
             if jira in seen:
-                findings.append(f"{key} duplicate Jira key {jira} with {seen[jira]} (L-037)")
+                findings.append(f"{key} duplicate Tracker key {jira} with {seen[jira]} (L-037)")
             seen[jira] = key
     used = {ref for entity in entities.values() for ref in entity.refs}
     for key, entity in sorted(entities.items()):
@@ -319,7 +319,7 @@ def impact(root: Path, target: str, scope: str) -> dict[str, list[str]]:
     else:
         seeds = {key for key, jira in keys.items() if jira == target}
         if not seeds:
-            raise ValueError(f"unknown Jira key: {target}")
+            raise ValueError(f"unknown Tracker key: {target}")
     reached = set(seeds)
     while True:
         added = {key for key, entity in entities.items() if entity.refs & reached} - reached
@@ -329,5 +329,5 @@ def impact(root: Path, target: str, scope: str) -> dict[str, list[str]]:
     return {
         "features": sorted(key for key in reached if ":FEAT-" in key),
         "criteria": sorted(key for key in reached if ":AC-" in key),
-        "jira": sorted({keys[key] for key in reached if key in keys}),
+        "tracker": sorted({keys[key] for key in reached if key in keys}),
     }

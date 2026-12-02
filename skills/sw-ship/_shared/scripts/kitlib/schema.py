@@ -5,7 +5,7 @@ from __future__ import annotations
 SKILL_PREFIX = "sw-"
 KIT_NAME = "specwright"
 # Mirrors pyproject.toml (tools/validate.py checks it) so a running skill can name its version.
-KIT_VERSION = "1.0.3"
+KIT_VERSION = "1.0.4"
 
 STORY_SECTIONS = [
     "Goal",
@@ -92,17 +92,9 @@ EVIDENCE_KINDS = (*DEFAULT_EVIDENCE_KINDS, "chat", SESSION_EVIDENCE)
 OPEN_Q = frozenset({"proposed", "candidate", "open"})
 ANSWERABLE_Q = OPEN_Q | {"assumed"}
 
-# The one story-to-Jira mapping, keyed by the delivery state `progress.jira_state` derives from
-# the files. Manifest `status_map` overrides single entries. spec and review are never synced.
-JIRA_STATES = ("accepted", "planned", "in-development", "done", "shipped", "withdrawn")
-DEFAULT_STATUS_MAP = {
-    "accepted": "To Do",
-    "planned": "Ready for Dev",
-    "in-development": "In Progress",
-    "done": "Done",
-    "shipped": "Done",
-    "withdrawn": "Won't Do",
-}
+# What a story shows in its tracker, derived from the files by `progress.delivery_state`. Each
+# tracker kind maps these to its own words (kitlib/tracker.py); spec and review are never synced.
+DELIVERY_STATES = ("accepted", "planned", "in-development", "done", "shipped", "withdrawn")
 
 # RTM columns as (name, owning skill). The trace skill owns rows; every other skill
 # writes only the one column assigned to it.
@@ -111,8 +103,8 @@ RTM_COLUMNS = [
     ("BO", "sw-craft"),
     ("BR/NFR", "sw-craft"),
     ("Story draft", "sw-craft"),
-    ("Jira", "sw-ship"),
-    ("Jira status", "sw-ship"),
+    ("Tracker", "sw-ship"),
+    ("Tracker status", "sw-ship"),
     ("Sign-off", "sw-craft"),
     ("Drift", "sw-ship"),
     ("Test ref", "sw-forge"),
@@ -140,7 +132,7 @@ ASSET_REGISTRY_COLUMNS = [
 REGISTRY_COLUMNS = [
     "Spec ID",
     "Kind",
-    "Jira key",
+    "Tracker key",
     "Confluence id",
     "Label",
     "Entity property",
@@ -170,7 +162,7 @@ SCOPE_DIRS = [
     ".metadata",
 ]
 
-OUTPUT_CHOICES = ("ask", "markdown", "jira", "both")
+OUTPUT_CHOICES = ("ask", "markdown", "tracker", "both")
 DEFAULT_OUTPUT = "markdown"
 
 # Governance: how much ceremony a workspace wants. `optional` sign-off lets the owner accept a

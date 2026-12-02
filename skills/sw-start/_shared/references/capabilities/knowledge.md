@@ -1,7 +1,7 @@
 # Knowledge capability
 
 Builds and queries the derived knowledge graph that links epics, features, criteria,
-tasks, rules, records, diagrams, Jira keys and code paths.
+tasks, rules, records, diagrams, Tracker keys and code paths.
 
 ## When to run
 

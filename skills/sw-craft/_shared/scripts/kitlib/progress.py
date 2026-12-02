@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from kitlib import frontmatter, fsio, ids, markdown, paths, schema, workspace
+from kitlib import frontmatter, fsio, ids, markdown, paths, workspace
 
 ACCEPTED = ("ready-to-publish", "published", "ready-for-dev")
 STORY_FOLLOWS = (*ACCEPTED, "in-development", "done")
@@ -226,10 +226,10 @@ def counts(states) -> str:
     return f"{sum(1 for s in active if s == 'done')}/{len(active)} done"
 
 
-def jira_state(
+def delivery_state(
     status: str, *, planned: bool = False, shipped: bool = False, as_is: bool = False
 ) -> str:
-    """The delivery state a story shows in Jira, from its status and a few file facts.
+    """The delivery state a story shows in its tracker, from its status and a few file facts.
 
     spec and review are never synced; withdrawn and superseded both read withdrawn.
     """
@@ -244,7 +244,7 @@ def jira_state(
     return "review" if status == "in-review" else "spec"
 
 
-def story_jira_state(base: Path, feat: str) -> str:
+def story_delivery_state(base: Path, feat: str) -> str:
     story = paths.story(base, feat)
     if not story.is_file():
         return "unknown"
@@ -253,14 +253,9 @@ def story_jira_state(base: Path, feat: str) -> str:
     ready = tasks.is_file() and (
         (frontmatter.parse(tasks.read_text(encoding="utf-8")).fm or {}).get("status") == "ready"
     )
-    return jira_state(
+    return delivery_state(
         str(fm.get("status", "draft")),
         planned=ready,
         shipped=bool(fm.get("shipped") or fm.get("merged_into")),
         as_is=fm.get("origin") == "as-is",
     )
-
-
-def jira_map(manifest: dict) -> dict[str, str]:
-    """The default mapping with the manifest's `status_map` entries on top."""
-    return {**schema.DEFAULT_STATUS_MAP, **(manifest.get("status_map") or {})}
