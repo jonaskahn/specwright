@@ -75,7 +75,7 @@
   "scripts/kitlib/recordops.py": "a25922b2751f",
   "scripts/kitlib/review.py": "0ab62b5b9ecc",
   "scripts/kitlib/rtm.py": "b2b05f044463",
-  "scripts/kitlib/schema.py": "f85934ba579e",
+  "scripts/kitlib/schema.py": "3599afe11f87",
   "scripts/kitlib/stack.py": "357db4db6607",
   "scripts/kitlib/story_lint.py": "aaec9e97697c",
   "scripts/kitlib/tables.py": "c3fff180a4b6",
