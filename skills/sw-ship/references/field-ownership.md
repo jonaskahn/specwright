@@ -9,7 +9,7 @@ Convert only fields this skill owns; preserve everything else byte for byte.
 | `description` | Draft body, converted by `adf.md_to_adf`. |
 | `summary` | Draft front matter `title` (at most 100 characters). |
 | `labels` | Merged, never replaced: existing labels plus `specwright`, `feat:<id>`, `proj:<scope>`. |
-| `parent` | The epic's Jira key from the registry, planned by `levels_plan`. |
+| `parent` | The epic's Tracker key from the registry, planned by `levels_plan`. |
 | `issuetype` | Derived from the level (`Epic`, `Story`, `Sub-task`), overridable in `publish.issue_types`. |
 | `priority` | Derived from story `priority` (`must` High, `should` Medium, `could` Low), overridable in `publish.priority_map`. |
 
@@ -20,8 +20,8 @@ untouched. Do not store `jira_summary`, `jira_parent`, `jira_issuetype` or `jira
 
 After every remote write succeeds, update exactly:
 
-- registry columns `Jira key`, `Label`, `Entity property`, `Last published draft hash`, `State` for the feature;
-- RTM column `Jira [sw-ship]`, written with `_shared/scripts/trace.py set <id> --column Jira --value <key> --as sw-ship` (name the column without its owner tag);
+- registry columns `Tracker key`, `Label`, `Entity property`, `Last published draft hash`, `State` for the feature;
+- RTM column `Tracker [sw-ship]`, written with `_shared/scripts/trace.py set <id> --column Tracker --value <key> --as sw-ship` (name the column without its owner tag);
 - card `status: published`, `home: jira`, and the `links` home URL.
 
 Column ownership is enforced in `_shared/scripts/kitlib/rtm.py` (rules:

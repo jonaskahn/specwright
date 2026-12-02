@@ -34,6 +34,10 @@ TITLE_MAX = 120
 MAP_LINE_LIMIT = 150
 UNPARENTED_CAP = 30
 JIRA_KEY = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
+# Any tracker key: PROJ-123 (Jira), owner/repo#45 (GitHub), group/proj#12 or group&5 (GitLab).
+TRACKER_KEY = re.compile(
+    r"^(?:[A-Z][A-Z0-9]+-\d+|[\w.-]+(?:/[\w.-]+)+#\d+|[\w.-]+(?:/[\w.-]+)*&\d+)$"
+)
 FOLDED = {"ac", "task", "plan", "tasks-file", "feature-file"}
 FM_RELATIONS = {
     "epic": "member_of",
@@ -311,12 +315,14 @@ def collect(root: Path, scopes: list[str], known: list[str]) -> Graph:
             )
         parent = str(entity.fm.get("jira_parent", "None"))
         if kind == "feat" and JIRA_KEY.match(parent):
-            graph.nodes.setdefault(f"jira:{parent}", Node(f"jira:{parent}", "jira", owner=""))
+            graph.nodes.setdefault(
+                f"tracker:{parent}", Node(f"tracker:{parent}", "tracker", owner="")
+            )
             graph.edges.append(
                 Edge(
                     key,
                     "external_parent",
-                    f"jira:{parent}",
+                    f"tracker:{parent}",
                     "declared",
                     rel,
                     _line_of(lines, parent),
@@ -575,14 +581,16 @@ def _registry_edges(graph: Graph, root: Path, scope: str, entities: dict[str, An
         graph.findings.append(f"{_rel(path, root)}: registry unreadable")
         return
     rel = _rel(path, root)
-    jira_col, snap_col, kind_col = (doc.table.col(c) for c in ("Jira key", "Last snapshot", "Kind"))
+    jira_col, snap_col, kind_col = (
+        doc.table.col(c) for c in ("Tracker key", "Last snapshot", "Kind")
+    )
     epic_of: dict[str, str] = {}
     for row in doc.table.rows:
         key, jira = row[0], row[jira_col]
-        if jira and jira not in ("—", "unknown") and JIRA_KEY.match(jira):
-            graph.nodes.setdefault(f"jira:{jira}", Node(f"jira:{jira}", "jira"))
+        if jira and jira not in ("—", "unknown") and TRACKER_KEY.match(jira):
+            graph.nodes.setdefault(f"tracker:{jira}", Node(f"tracker:{jira}", "tracker"))
             graph.edges.append(
-                Edge(key, "published_as", f"jira:{jira}", "registry", rel, 0, "external")
+                Edge(key, "published_as", f"tracker:{jira}", "registry", rel, 0, "external")
             )
             if row[kind_col] == "epic":
                 epic_of[jira] = key
@@ -592,9 +600,9 @@ def _registry_edges(graph: Graph, root: Path, scope: str, entities: dict[str, An
             graph.nodes.setdefault(sk, Node(sk, "snapshot-file", "-", clean(snap), clean(snap)))
             graph.edges.append(Edge(key, "last_snapshot", sk, "registry", rel, 0, "external"))
     for edge in list(graph.edges):
-        if edge.rel == "external_parent" and edge.dst[5:] in epic_of:
+        if edge.rel == "external_parent" and edge.dst[8:] in epic_of:
             graph.edges.append(
-                Edge(edge.src, "member_of", epic_of[edge.dst[5:]], "registry", rel, 0)
+                Edge(edge.src, "member_of", epic_of[edge.dst[8:]], "registry", rel, 0)
             )
 
 
@@ -732,7 +740,7 @@ def _render_files(graph: Graph, root: Path, label: str, scopes: list[str]) -> di
     index = [head + "# key\tkind\tstatus\ttitle\tshard\tpath:line\taliases"]
     for key in sorted(nodes):
         n = nodes[key]
-        owner = n.owner or (key if n.kind not in ("jira", "code", "snapshot-file") else "")
+        owner = n.owner or (key if n.kind not in ("tracker", "code", "snapshot-file") else "")
         shard = f"shards/{_shard_kind(nodes, owner)}/{_safe(owner)}.json" if owner else "-"
         loc = f"{n.path}:{n.line}" if n.path != "-" else "-"
         index.append(
@@ -755,12 +763,12 @@ def _render_files(graph: Graph, root: Path, label: str, scopes: list[str]) -> di
     for key, n in nodes.items():
         if n.owner and n.owner != key:
             children.setdefault(n.owner, []).append(key)
-    jira_of = {e.src: e.dst[5:] for e in graph.edges if e.rel == "published_as"}
+    key_of = {e.src: e.dst[8:] for e in graph.edges if e.rel == "published_as"}
     for key in sorted(nodes):
         n = nodes[key]
         if n.owner and n.owner != key:
             continue
-        if n.kind in ("jira", "code", "snapshot-file"):
+        if n.kind in ("tracker", "code", "snapshot-file"):
             continue
         shard = {
             "banner": BANNER,
@@ -772,7 +780,7 @@ def _render_files(graph: Graph, root: Path, label: str, scopes: list[str]) -> di
             "line": n.line,
             "end": n.end,
             "hash": n.hash,
-            "jira": jira_of.get(key, "UNKNOWN"),
+            "tracker": key_of.get(key, "UNKNOWN"),
             "edges_out": dict(sorted(counts_out.get(key, {}).items())),
             "edges_in": dict(sorted(counts_in.get(key, {}).items())),
             "children": [
@@ -824,7 +832,7 @@ def _render_map(graph: Graph, root: Path, label: str) -> tuple[str, dict[str, st
     parented = {f for kids in member.values() for f in kids}
     n_ac: dict[str, int] = {}
     n_task: dict[str, int] = {}
-    jira = {e.src: e.dst[5:] for e in graph.edges if e.rel == "published_as"}
+    jira = {e.src: e.dst[8:] for e in graph.edges if e.rel == "published_as"}
     open_q = {feat: len(qs) for feat, qs in open_questions(graph).items()}
     for e in graph.edges:
         if e.rel == "has_ac" and nodes.get(e.dst) and nodes[e.dst].status != "withdrawn":
@@ -838,7 +846,7 @@ def _render_map(graph: Graph, root: Path, label: str) -> tuple[str, dict[str, st
             f"- {md_escape(f)} [{md_escape(n.status)}] {md_escape(n.title)} — "
             f"station {md_escape(n.extra.get('lifecycle', {}).get('station', 'unknown'))} "
             f"({md_escape(n.extra.get('lifecycle', {}).get('condition', 'unknown'))}) · "
-            f"Jira {md_escape(jira.get(f, 'UNKNOWN'))} · {n_ac.get(f, 0)} AC · "
+            f"Tracker {md_escape(jira.get(f, 'UNKNOWN'))} · {n_ac.get(f, 0)} AC · "
             f"{n_task.get(f, 0)} tasks · {open_q.get(f, 0)} open Q"
         )
 
@@ -1087,7 +1095,7 @@ def check(root: Path, scope: str | None = None) -> list[str]:
         for e in graph.edges:
             if e.rel == "published_as" and ":FEAT-" in e.src:
                 if e.dst in jira and jira[e.dst] != e.src:
-                    findings.append(f"{e.src} duplicate Jira key {e.dst[5:]} with {jira[e.dst]}")
+                    findings.append(f"{e.src} duplicate Tracker key {e.dst[8:]} with {jira[e.dst]}")
                 jira[e.dst] = e.src
         for node in graph.nodes.values():
             state = node.extra.get("lifecycle", {})

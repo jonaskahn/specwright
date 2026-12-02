@@ -49,7 +49,7 @@ class FlatTests(WorkspaceTestCase):
         self.assertEqual(registry.table.rows, [])
         rtm = tables.parse((self.root / paths.RTM).read_text())
         self.assertEqual(rtm.table.header[0], "Spec ID")
-        self.assertIn("Jira [sw-ship]", rtm.table.header)
+        self.assertIn("Tracker [sw-ship]", rtm.table.header)
         index = (self.root / "index.md").read_text()
         self.assertTrue(index.startswith(workspace.DOC_INDEX_BANNER))
         self.assertIn("FEAT-001.story.md", index)

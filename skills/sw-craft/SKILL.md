@@ -33,7 +33,7 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    actual side of an analysis is empty. Also `_shared/scripts/stack.py show`; missing with code
    → `_shared/scripts/stack.py detect --write`, show the layers and ask once, lock on yes
    (`_shared/scripts/stack.py lock --confirm <hash shown>`). The story step reads the same profile.
-1. **Intake** (idea text, or files/Jira/email). Resolve scope. Collect the material first:
+1. **Intake** (idea text, or files/tracker issues/email). Resolve scope. Collect the material first:
    import everything the user gave or pointed to in sw-start (mockups, documents, tickets, a
    running app, links) before Discover; when sw-start did not ask, ask "What material do you
    have for this?" once, several picks allowed, "nothing yet" is fine. Convert with

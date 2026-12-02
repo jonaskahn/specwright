@@ -52,8 +52,8 @@
   const picks = $derived(nodes.filter((n) => (n.kind === 'epic' || n.kind === 'feat') && !foreign.has(n.key)));
   const known = $derived(new Set(nodes.map((n) => n.key)));
   const start = $derived(focusKey ?? (selected && known.has(selected) ? selected : (picks[0]?.key ?? null)));
-  const jira = $derived(new Map(app.registry.filter((r) => r.jiraKey).map((r) => [r.id, r.jiraKey as string])));
-  const options = $derived({ code, jira, foreign, gaps, expand: opened });
+  const tracker = $derived(new Map(app.registry.filter((r) => r.trackerKey).map((r) => [r.id, r.trackerKey as string])));
+  const options = $derived({ code, tracker, foreign, gaps, expand: opened });
   const model = $derived(big && start ? focusModel(nodes, edges, start, options) : buildTrace(nodes, edges, options));
   const measures = $derived(traceCoverage(nodes, edges, foreign));
 

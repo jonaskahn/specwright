@@ -46,4 +46,4 @@ None — not yet compiled.
 
 ## Jira
 
-<Existing Jira key if the ID registry maps one, else None. An epic is published only when the user ships it.>
+<Existing Tracker key if the ID registry maps one, else None. An epic is published only when the user ships it.>

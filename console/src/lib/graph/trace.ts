@@ -33,8 +33,8 @@ export interface TraceNode {
   kind: string;
   title: string;
   status: string | null;
-  /** A published Jira issue key shown on the card (from the registry), never as a node of its own. */
-  jira: string | null;
+  /** A published tracker issue key shown on the card (from the registry), never as a node of its own. */
+  tracker: string | null;
   /** The project the item belongs to, shown on a card when a map holds more than one. */
   scope: string | null;
   /** Set when the item belongs to another project than the one the map is about. */
@@ -110,8 +110,8 @@ export interface TraceOptions {
   gaps?: boolean;
   /** Add the column of code files that tasks say they change. Off by default: most projects name none. */
   code?: boolean;
-  /** Published Jira issue keys by item key, read from the identifier registry (the only place they live). */
-  jira?: Map<string, string>;
+  /** Published tracker issue keys by item key, read from the identifier registry (the only place they live). */
+  tracker?: Map<string, string>;
   /** Items that belong to other projects than the one drawn; they are shown but never asked for missing links. */
   foreign?: Set<string>;
   /**
@@ -133,13 +133,13 @@ function level(kind: string): number {
   return LEVEL_KINDS[kind] ?? 0;
 }
 
-function node(n: GraphNode, jira: string | null, foreign: boolean): TraceNode {
-  return { id: n.key, key: n.key, gap: null, kind: n.kind, title: n.title || n.key, status: n.status, jira, scope: n.scope, foreign, next: null, level: level(n.kind), x: 0, y: 0, owner: null, below: null, open: false };
+function node(n: GraphNode, tracker: string | null, foreign: boolean): TraceNode {
+  return { id: n.key, key: n.key, gap: null, kind: n.kind, title: n.title || n.key, status: n.status, tracker, scope: n.scope, foreign, next: null, level: level(n.kind), x: 0, y: 0, owner: null, below: null, open: false };
 }
 
 function gapNode(kind: GapKind, owner: string): TraceNode {
   const words = GAP_WORDS[kind];
-  return { id: `gap:${kind}:${owner}`, key: null, gap: kind, kind: words.kind, title: words.title, status: null, jira: null, scope: null, foreign: false, next: words.next, level: words.level, x: 0, y: 0, owner: null, below: null, open: false };
+  return { id: `gap:${kind}:${owner}`, key: null, gap: kind, kind: words.kind, title: words.title, status: null, tracker: null, scope: null, foreign: false, next: words.next, level: words.level, x: 0, y: 0, owner: null, below: null, open: false };
 }
 
 /** The feature each criterion and task belongs to, and each feature to itself. */
@@ -193,7 +193,7 @@ export function buildTrace(nodes: GraphNode[], edges: GraphEdge[], opts: TraceOp
   const { chain, edges: chainEdges } = parts(nodes, edges, opts.code);
   const model: TraceModel = { nodes: [], links: [], broken: [], levels: [], width: 0, height: 0, notes: [], hidden: 0, anchored: false };
   const present = new Map<string, TraceNode>();
-  for (const n of [...chain.values()].sort((a, b) => (a.key < b.key ? -1 : 1))) present.set(n.key, node(n, opts.jira?.get(n.key) ?? null, opts.foreign?.has(n.key) ?? false));
+  for (const n of [...chain.values()].sort((a, b) => (a.key < b.key ? -1 : 1))) present.set(n.key, node(n, opts.tracker?.get(n.key) ?? null, opts.foreign?.has(n.key) ?? false));
 
   const title = (key: string) => present.get(key)?.title ?? key;
   for (const e of chainEdges) {

@@ -312,7 +312,7 @@ class PublishTests(WorkflowTestCase):
         with self.assertRaises(publish.PublishError):
             publish.identity(ctx, port, "PROJ", "FEAT-001")
         registry = tables.parse(ctx.registry.read_text()).table
-        registry.upsert("REF:FEAT-001", {"Jira key": "PROJ-99"})
+        registry.upsert("REF:FEAT-001", {"Tracker key": "PROJ-99"})
         ctx.registry.write_text(tables.Document("", registry, "").render())
         self.assertEqual(publish.identity(ctx, port, "PROJ", "FEAT-001"), "PROJ-99")
 
@@ -348,8 +348,8 @@ class PublishTests(WorkflowTestCase):
         ctx = self.ctx()
         publish.record(ctx, "PROJ-14", DRAFT)
         registry = tables.parse(ctx.registry.read_text()).table
-        self.assertEqual(registry.get("REF:FEAT-001", "Jira key"), "PROJ-14")
+        self.assertEqual(registry.get("REF:FEAT-001", "Tracker key"), "PROJ-14")
         matrix = tables.parse(ctx.rtm.read_text()).table
-        self.assertEqual(matrix.get("REF:FEAT-001", "Jira [sw-ship]"), "PROJ-14")
+        self.assertEqual(matrix.get("REF:FEAT-001", "Tracker [sw-ship]"), "PROJ-14")
         card, _ = frontmatter.split(ctx.card.read_text())
         self.assertEqual(card["status"], "published")

@@ -139,7 +139,7 @@
     "REF:TASK-001-2",
     "REF:TASK-001-3"
    ],
-   "jira": [
+   "tracker": [
     "PROJ-101"
    ]
   }
@@ -225,7 +225,7 @@
     "REF:TASK-001-2",
     "REF:TASK-001-3"
    ],
-   "jira": [
+   "tracker": [
     "PROJ-101"
    ]
   }
@@ -308,7 +308,7 @@
    "tasks": [
     "REF:TASK-002-1"
    ],
-   "jira": []
+   "tracker": []
   }
  },
  {
@@ -385,7 +385,7 @@
    "tasks": [
     "REF:TASK-003-1"
    ],
-   "jira": []
+   "tracker": []
   }
  },
  {
@@ -455,7 +455,7 @@
    "tasks": [
     "REF:TASK-003-1"
    ],
-   "jira": []
+   "tracker": []
   }
  },
  {
@@ -526,7 +526,7 @@
     "REF:TASK-001-3",
     "REF:TASK-002-1"
    ],
-   "jira": [
+   "tracker": [
     "PROJ-100",
     "PROJ-101"
    ]
@@ -588,7 +588,7 @@
    "tasks": [
     "REF:TASK-003-1"
    ],
-   "jira": []
+   "tracker": []
   }
  },
  {
@@ -655,7 +655,7 @@
    "features": [],
    "criteria": [],
    "tasks": [],
-   "jira": []
+   "tracker": []
   }
  },
  {

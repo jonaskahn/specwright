@@ -162,10 +162,10 @@ class RuleTests(unittest.TestCase):
 
     def test_l037(self):
         registry = tables.Table(list(schema.REGISTRY_COLUMNS))
-        registry.upsert("REF:FEAT-001", {"Jira key": "PROJ-14"})
+        registry.upsert("REF:FEAT-001", {"Tracker key": "PROJ-14"})
         ctx = self.context([doc()], registry=registry)
         self.assertNotIn("L-037", {f.rule for f in lint.registry_findings(ctx)})
-        registry.upsert("REF:FEAT-002", {"Jira key": "PROJ-14"})
+        registry.upsert("REF:FEAT-002", {"Tracker key": "PROJ-14"})
         self.assertIn("L-037", {f.rule for f in lint.registry_findings(ctx)})
 
     def test_l038(self):

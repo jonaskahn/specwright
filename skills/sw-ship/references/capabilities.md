@@ -1,12 +1,14 @@
 # Capabilities
 
-Definitions of `jira-read`, `jira-search`, `jira-write` and the read-only fallback adapter live in
-`_shared/references/capabilities/remote.md`. Name the providing tool before the first call.
+Definitions of `tracker-read`, `tracker-search`, `tracker-write`, and which session tool or
+CLI provides each for Jira, GitHub and GitLab, live in `_shared/references/capabilities/remote.md`.
+Name the providing tool before the first call.
 
-sw-ship uses `jira-read` for the remote read the plan needs, and `jira-write` to execute the
-confirmed plan. With no session `jira-read` tool, ask for pasted issue data. With no session
-`jira-write` tool there is no shipped way to write: stop at the dry-run and say that nothing was
-written. For a trial use a project-limited service account
+sw-ship uses `tracker-read` for the remote read the plan needs, and `tracker-write` to execute
+the confirmed plan: a session tool, or for GitHub and GitLab the `gh` / `glab` CLI through
+`scripts/tracker_apply.py` and `scripts/status_sync.py`. With nothing to read, ask for pasted
+issue data. With nothing to write there is no shipped way to write: stop at the dry-run and say
+that nothing was written. For a trial use a project-limited service account
 without delete permission. Never improvise credentials or read a token into a report.
 
 ## Never

@@ -44,9 +44,9 @@ anything else; every other step needs it.
    at routing time). Ask for approvers (role, name, account ID; workspace.py approvers
    add) only when `signoff` is `required` and `setup` is not empty. Never ask what the
    script answered. Never infer approval, scope or a publish destination.
-6. Delivery is Markdown; no destination question. On "push" or "publish": Jira configured
+6. Delivery is Markdown; no destination question. On "push" or "publish": tracker configured
    -> sw-ship; not configured -> report that Markdown is delivered and offer
-   `scripts/workspace.py jira set --site <url> --project-key <KEY>`. A stored value never authorizes a Jira write.
+   `scripts/workspace.py tracker set --kind jira|github|gitlab ...`. A stored value never authorizes a tracker write.
 7. Runtimes: use the step 0 output (`runtime` in the start.py JSON agrees). Python is required:
    if it is missing, show `runtime.sh plan python` and ask once; after a yes run
    `runtime.sh install python --yes` (Linux package managers need sudo, so the script prints
@@ -72,7 +72,7 @@ questions at routing time). Never choose a program default for a write.
 - Detection is read-only; writing starts in the routed skill.
 - A route is not approval; only sw-craft records approval.
 - STORY and FEAT are the same item. Write FEAT; say STORY only when echoing the user.
-- A stored output default of jira is neither a publish request nor confirmation.
+- A stored output default of tracker is neither a publish request nor confirmation.
 - In a code repository, never write outside `.specwright/` unless asked.
 - Any public skill invoked by name checks its own prerequisites; do not reroute it. When it
   finishes it hands off by itself (`handoff.md`), so the chain continues from any entry point.

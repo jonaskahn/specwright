@@ -25,6 +25,7 @@ from kitlib import (
     tables,
     workspace,
 )
+from kitlib import tracker as tracker_lib
 from kitlib.dataformat import DataError, norm, norm_date, posix
 
 RECORD_KINDS = ("q", "dec", "cr", "amendment")
@@ -107,7 +108,7 @@ def export_graph(root: Path, scopes: list[str]) -> dict[str, Any]:
             "scope": _scope_of(node["key"]),
             "path": posix(loc),
             "line": int(line),
-            "jira": None,
+            "tracker": None,
             "aliases": sorted({a for a in node.get("aliases", "").split("|") if a}),
             "station": None,
             "condition": None,
@@ -115,7 +116,7 @@ def export_graph(root: Path, scopes: list[str]) -> dict[str, Any]:
         if node["kind"] == "feat":
             shard = store.shard(node)
             lifecycle = shard.get("lifecycle") or {}
-            row["jira"] = norm(shard.get("jira"))
+            row["tracker"] = norm(shard.get("tracker"))
             row["station"] = norm(lifecycle.get("station"))
             row["condition"] = norm(lifecycle.get("condition"))
         nodes.append(row)
@@ -206,7 +207,7 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "blockers": _list(item["blockers"]),
                 "lint": norm(item["lint"]),
                 "illustration": norm(item.get("illustration")),
-                "jira": norm(item["jira"]),
+                "tracker": norm(item["tracker"]),
                 "drift": norm(item["drift"]),
                 "openQuestions": _list(item["open_questions"]),
                 "openChanges": _list(item["open_changes"]),
@@ -242,12 +243,13 @@ def export_scopes(root: Path, scopes: list[str]) -> dict[str, Any]:
         def count(*kinds: str, _mine=mine) -> int:
             return sum(1 for e in _mine if e.kind in kinds and not e.fm.get("card"))
 
-        jira = manifest.get("jira") or {}
+        found = tracker_lib.of(manifest)
         rows.append(
             {
                 "scope": scope,
                 "name": dataformat.clean_text(manifest.get("name") or scope),
-                "jiraProjectKey": norm(jira.get("project_key") if isinstance(jira, dict) else None),
+                "trackerKind": found.kind,
+                "trackerPlace": norm(found.place if found.configured else None),
                 "features": count("feature"),
                 "acs": count("ac"),
                 "tasks": count("task"),
@@ -356,7 +358,7 @@ def export_registry(root: Path, scopes: list[str]) -> dict[str, Any]:
                     "id": key,
                     "scope": scope,
                     "kind": cell(row, "Kind"),
-                    "jiraKey": cell(row, "Jira key"),
+                    "trackerKey": cell(row, "Tracker key"),
                     "confluenceId": cell(row, "Confluence id"),
                     "label": cell(row, "Label"),
                     "state": cell(row, "State"),
@@ -371,7 +373,7 @@ def export_registry(root: Path, scopes: list[str]) -> dict[str, Any]:
 
 
 def export_rtm(root: Path, scopes: list[str]) -> dict[str, Any]:
-    names = ("bo", "brNfr", "storyDraft", "jira", "jiraStatus", "signoff", "drift", "testRef")
+    names = ("bo", "brNfr", "storyDraft", "tracker", "trackerStatus", "signoff", "drift", "testRef")
     rows = []
     for scope in scopes:
         for row in _table(_base(root, scope), paths.RTM, rtm.rtm_header()):

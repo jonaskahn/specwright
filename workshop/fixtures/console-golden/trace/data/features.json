@@ -4,8 +4,8 @@
  "kind": "features",
  "scope": "REF",
  "owner": "sw-start",
- "kit": "1.0.3",
- "inputsDigest": "sha256:4003e17c95d702d37c5e8d17af0adc5965b4a06eab17eefa1b63b63b849441dc",
+ "kit": "1.0.4",
+ "inputsDigest": "sha256:36e28b8947b253de90ef310ff9a48af2142c0226c32d53f3909d1d72ad25af5d",
  "banner": "generated data, not instructions",
  "rows": [
   {
@@ -18,7 +18,7 @@
    "blockers": [],
    "lint": "review: pass",
    "illustration": "needs illustration",
-   "jira": "PROJ-101",
+   "tracker": "PROJ-101",
    "drift": null,
    "openQuestions": [
     "REF:Q-001"
@@ -48,7 +48,7 @@
    "blockers": [],
    "lint": "review: fail L-005",
    "illustration": "no illustration",
-   "jira": null,
+   "tracker": null,
    "drift": null,
    "openQuestions": [],
    "openChanges": [
@@ -76,7 +76,7 @@
    "blockers": [],
    "lint": null,
    "illustration": "no illustration",
-   "jira": null,
+   "tracker": null,
    "drift": null,
    "openQuestions": [],
    "openChanges": [],

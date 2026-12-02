@@ -1,48 +1,58 @@
 ---
 name: sw-ship
-description: Publishes accepted epics, stories and tasks to Jira. Use only when explicitly asked to ship, publish, or sync Jira status. Requires a scope choice, a dry-run and fresh confirmation of the exact plan; records remote calls locally. Never starts automatically. Do NOT use for drafting, analysis or approval (use sw-craft), implementation plans (use sw-forge), or bulk Jira edits.
+description: Publishes accepted epics, stories and tasks to the project's tracker (Jira, GitHub or GitLab issues). Use only when explicitly asked to ship, publish, or sync tracker status. Requires a scope choice, a dry-run and fresh confirmation of the exact plan; records remote calls locally. Never starts automatically. Do NOT use for drafting, analysis or approval (use sw-craft), implementation plans (use sw-forge), or bulk tracker edits.
 ---
 
 # sw-ship
 
-Publish to Jira behind a scope question, a dry-run and a fresh yes to that exact plan. Optional:
-no other skill runs it, and nothing is published unless the user asks now.
+Publish to the project's tracker (Jira, GitHub or GitLab) behind a scope question, a dry-run
+and a fresh yes to that exact plan. Optional: no other skill runs it, and nothing is published
+unless the user asks now. How items land and look on each tracker:
+`_shared/references/tracker.md`.
 
 Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 `_shared/references/agent-style.md`.
 
 ## Writes
 
-Jira through the session jira-write tool only; then the registry, RTM Jira and drift columns,
-card status and the local issue-type index (`references/field-ownership.md`).
+The tracker, through a session tool (`tracker-write`) or, for GitHub and GitLab, the `gh` or
+`glab` CLI run by `scripts/tracker_apply.py` and `scripts/status_sync.py`; then the registry
+`Tracker key` and `State`, the RTM Tracker and drift columns, card status and the write log
+(`references/field-ownership.md`).
 
 ## Steps
 
-1. **Detect.** If the session carries a Jira connector, say so once and offer shipping. No
-   connector → Markdown is the delivery; offer setup (`workspace.py jira set --site <url>
-   --project-key <KEY>`). A stored preference is never permission.
+1. **Detect.** `workspace.py tracker get` names the tracker. Say which session tool or CLI
+   will write (Jira, GitHub or GitLab MCP server; `gh`; `glab`), once. None, or the tracker not
+   set → Markdown is the delivery; offer setup (`workspace.py tracker set --kind ...`). A
+   stored preference is never permission.
 2. **Scope.** Require an explicit publish request and accepted items with a current approval. Ask
    one question with the levels: epic only · story only · tasks only · epic + story + tasks ·
-   nothing. Default: story only. Never assume all three.
+   nothing. Default: story only. Never assume all three. Tasks need the story published first.
 3. **Plan.** `scripts/publish.py plan --root <project> --feat FEAT-NNN --scope <S> --level epic|story|task` → a
-   dry-run table per level: `EPIC-001 → create (Epic)`, `FEAT-004 → update (Story, hash …)`,
-   `TASK-004-1 → create (Sub-task of PROJ-123)`. Exit 2 = blocked.
+   dry-run table per level: `EPIC-001 → create (Epic)`, `FEAT-004 → update acme/shop#45 (Feature
+   of acme/shop#40)`, `TASK-004-1 → create (Sub-task of PROJ-123)`; GitHub and GitLab rows add
+   labels and a body hash. Exit 2 = blocked.
 4. **Confirm.** Show the full plan and `PUBLISH <S>:FEAT-NNN <hash>`. On the user's fresh yes to
    that exact plan: `scripts/publish.py confirm --root <project> --feat FEAT-NNN --scope <S>
-   --level <same level> --confirm <token>`; false →
-   stop. A remembered yes is never approval.
-5. **Apply.** Execute through jira-write bound to the plan hash. No deletes, no forced
+   --level <same level> --confirm <token>`; false → stop. A remembered yes is never approval.
+5. **Apply.** One operation at a time, bound to the plan hash. No deletes, no forced
    transitions. An ambiguous create is never retried; check the remote state first.
-6. **Record locally.** Registry rows for every level (`Jira key`, `Last published draft hash`,
-   `State`), RTM Jira and drift columns, and each artifact's front matter. Drift is reported,
-   never pulled.
+   - Session tool: `scripts/tracker_apply.py ops ... --confirm <token>` lists the operations
+     (title, Markdown body with its marker, labels, parent); Jira bodies go through the Jira
+     tool's own conversion.
+   - `gh` / `glab`: `scripts/tracker_apply.py apply ... --confirm <token>` runs them, logs each
+     call and records the keys.
+6. **Record locally.** After a session tool: `scripts/tracker_apply.py record ... --confirm
+   <token> --key ITEM=KEY ...` (registry `Tracker key`, `Last published draft hash`, `State`,
+   RTM Tracker column). Drift is reported, never pulled.
 
 Status sync (optional, opt-in): `references/status-sync.md`, at the story level.
 
 ## Stop when
 
-Failed precondition, CONFLICT, identity ambiguity, ambiguous create, no write tool, no fresh yes,
-no connector when the user asked for Jira.
+Failed precondition, CONFLICT, identity ambiguity (a marker or label names another item),
+ambiguous create, no write tool or CLI, no fresh yes, a task level before its story is published.
 
 ## Finish
 
@@ -58,5 +68,6 @@ On `done`: Report what was created or updated per level and what stayed local.
 | Owned fields, local updates, issue types | references/field-ownership.md |
 | Publish protocol, remote read and baseline | references/publish-protocol.md |
 | Tool capabilities | references/capabilities.md |
+| Trackers: how items land, keys, status, ways to write | _shared/references/tracker.md |
 | Status-only sync of shipped and planned items | references/status-sync.md; scripts/status_sync.py --help |
 | A step above is unclear or a script errors | references/procedure.md |

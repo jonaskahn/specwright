@@ -1,6 +1,6 @@
 # Requirements traceability matrix
 
-| Spec ID | BO [sw-craft] | BR/NFR [sw-craft] | Story draft [sw-craft] | Jira [sw-ship] | Jira status [sw-ship] | Sign-off [sw-craft] | Drift [sw-ship] | Test ref [sw-forge] |
+| Spec ID | BO [sw-craft] | BR/NFR [sw-craft] | Story draft [sw-craft] | Tracker [sw-ship] | Tracker status [sw-ship] | Sign-off [sw-craft] | Drift [sw-ship] | Test ref [sw-forge] |
 |---|---|---|---|---|---|---|---|---|
 | REF:AC-001-1 | — | — | — | — | — | — | — | — |
 | REF:AC-001-2 | — | — | — | — | — | — | — | — |

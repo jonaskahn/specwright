@@ -38,6 +38,7 @@ from kitlib import (  # noqa: E402
     story_lint,
     tables,
     task_validation,
+    tracker,
     workspace,
 )
 
@@ -102,7 +103,7 @@ RULE_HELP = {
     "L-017": "AC IDs must match the feature, number 1..N, and keep withdrawn ones as tombstones.",
     "L-018": "Open questions must read `None` before publish or ready-for-dev.",
     "L-024": "Diagrams use full borders; a lone border on one side is not allowed.",
-    "L-037": "A feature maps to exactly one Jira key and a published feature has a mapping.",
+    "L-037": "A feature maps to exactly one Tracker key and a published feature has a mapping.",
     "L-038": "A snapshot needs the story sections in order. DoR and Identity may follow.",
     "L-039": "A snapshot must not carry contract failures in its story sections.",
     "L-040": "A card needs card:true, home, a Summary, ≤150 words / 80 lines; links to publish.",
@@ -694,7 +695,7 @@ def lint_document(doc, ctx):
         if key in {"jira_key", "jira_parent"}:
             for val in values:
                 if str(val) not in EMPTY and val is not None and not JIRA_KEY.fullmatch(str(val)):
-                    emit("L-043", f"invalid Jira key in {key}")
+                    emit("L-043", f"invalid Tracker key in {key}")
         if key in {"links", "source", "evidence", "evidence_url"}:
             for val in values:
                 url_required = key != "source" or str(val).startswith(("http:", "https:"))
@@ -940,13 +941,15 @@ def lint_document(doc, ctx):
         elif hashing.draft_hash(doc.raw) != published:
             emit("L-042", "published draft body changed without a CR")
     if doc.snapshot:
-        # The one story-to-Jira mapping (progress.jira_state, schema.DEFAULT_STATUS_MAP).
-        status_map = progress.jira_map(ctx.manifest)
+        # Snapshots come from Jira; compare with the project's mapping (kitlib/tracker.py).
+        found = tracker.of(ctx.manifest)
+        status_map = tracker.status_map(found, ctx.manifest) if found.kind == "jira" else {}
         if fm.get("repo_status"):
-            expected = status_map.get(progress.jira_state(str(fm["repo_status"])))
+            expected = status_map.get(progress.delivery_state(str(fm["repo_status"])))
         else:
             feat = str(ctx.feature(doc) or "").split(":")[-1]
-            expected = status_map.get(progress.story_jira_state(ctx.base, feat)) if feat else None
+            state = progress.story_delivery_state(ctx.base, feat) if feat else ""
+            expected = status_map.get(state)
         if fm.get("jira_status") and expected and fm["jira_status"] != expected:
             emit("L-044", f"Jira status differs from mapped repository status ({expected})")
     if fm["type"] == "feature" and not doc.card:
@@ -1118,7 +1121,7 @@ def registry_findings(ctx):
                     ref.id,
                 )
             )
-        key = ctx.registry.get(row[0], "Jira key") or ""
+        key = ctx.registry.get(row[0], "Tracker key") or ""
         if key in EMPTY:
             continue
         if not JIRA_KEY.fullmatch(key):
@@ -1129,7 +1132,7 @@ def registry_findings(ctx):
                     "error",
                     ".metadata/id-registry.md",
                     1,
-                    f"invalid Jira key {key}",
+                    f"invalid Tracker key {key}",
                     ref.id,
                 )
             )
@@ -1145,7 +1148,7 @@ def registry_findings(ctx):
                         "error",
                         ".metadata/id-registry.md",
                         1,
-                        "feature maps to several Jira keys",
+                        "feature maps to several Tracker keys",
                         feat,
                     )
                 )
@@ -1159,7 +1162,7 @@ def registry_findings(ctx):
                             "error",
                             ".metadata/id-registry.md",
                             1,
-                            f"Jira key {key} maps to several features",
+                            f"Tracker key {key} maps to several features",
                             feat,
                         )
                     )

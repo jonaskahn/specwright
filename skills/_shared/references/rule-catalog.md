@@ -17,7 +17,7 @@ Exit 0 pass; 2 usage or unexpected checker failure. No network.
 
 | Family | Rules |
 | --- | --- |
-| Front matter and identity | L-004 references resolve to definitions, reservations or tombstones; L-001/L-002 name and ID grammar; L-003 duplicate ID; L-016 invalid status; L-043 scope, Jira key, https, refs |
+| Front matter and identity | L-004 references resolve to definitions, reservations or tombstones; L-001/L-002 name and ID grammar; L-003 duplicate ID; L-016 invalid status; L-043 scope, Tracker key, https, refs |
 | Names | L-054 `title` and `aliases` required (warning on an immutable snapshot); L-055 placeholder title, including a reserved feature with no Title in the registry |
 | Citations and amendments | L-057 a citation names a missing, blank or changed line (weak or superseded source is a warning); L-062 a feature has a proposed amendment (review gate); L-083 an open business question (stage `spec`, blocking or not) names a feature (review gate; a `stage: dev` question may wait for sw-forge) |
 | Shape | L-063 the INVEST table of an idea brief is malformed or hides a fail or unknown without a Reason |

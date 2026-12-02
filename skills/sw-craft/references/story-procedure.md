@@ -13,12 +13,12 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    `_shared/references/governance.md`). For the chosen item run _shared/scripts/graph.py context and
    read its answered questions, decisions, pending amendments and cited sources first;
    cite with `cite.py stamp`, never retyped quotes.
-2. Amendment of published content: start from the latest Jira snapshot obtained through
+2. Amendment of published content: start from the latest tracker snapshot obtained through
    normal ingestion, never the stale local draft or an overwritten snapshot. Require a
    real CR-NNN (affected IDs, proposed change, Dev/QA impact). Without both, stop. Name
-   the session tool that supplies jira-read or jira-search before its first call, else pasted
+   the session tool or CLI that supplies tracker-read or tracker-search before its first call, else pasted
    issue content (`_shared/references/capabilities/remote.md`). If reads are unavailable, ask for pasted issue
-   content, mark unread fields UNKNOWN and claim no verified baseline. Never write to Jira.
+   content, mark unread fields UNKNOWN and claim no verified baseline. Never write to a tracker.
 3. Before applying any accepted requirement change, preserve the current artifact with
    `_shared/scripts/record.py backup features/FEAT-NNN/<file>`, then increment its content revision with the real edit.
    Impacts proposed by ingestion never increment revisions.
@@ -149,7 +149,7 @@ Defaults never resolve conflicting policy or approvals.
 ## Gotchas
 
 - Parallel workers never touch records, registry, RTM or siblings; the lead does, after the guard passes.
-- Jira wins for published story text; a local card is an index, not an authority.
+- The tracker wins for published story text; a local card is an index, not an authority.
 - An over-long card is rejected, not silently accepted.
 - Withdrawn AC numbers stay reserved even when their text no longer ships.
 - A performance number without load and a measurement method is not a usable NFR.

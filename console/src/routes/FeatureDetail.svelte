@@ -42,8 +42,8 @@
   const chain = $derived.by(() => {
     if (!app.graph.nodes.has(id)) return null;
     const g = scopedGraph(app.loaded, app.scope);
-    const jira = new Map(app.registry.filter((r) => r.jiraKey).map((r) => [r.id, r.jiraKey as string]));
-    return focusModel(g.nodes, g.edges, id, { jira });
+    const tracker = new Map(app.registry.filter((r) => r.trackerKey).map((r) => [r.id, r.trackerKey as string]));
+    return focusModel(g.nodes, g.edges, id, { tracker });
   });
   const links = $derived(app.graph.nodes.has(id) ? app.graph.neighbors(id, 'both').filter((l) => l.rel !== 'has_ac') : []);
 </script>
@@ -68,7 +68,7 @@
       </div>
       <dl class="facts">
         <div><dt>Updated</dt><dd>{ago(daysSince(feature.updated, app.today))}</dd></div>
-        <div><dt>Jira</dt><dd>{feature.jira ?? 'not published'}</dd></div>
+        <div><dt>Tracker</dt><dd>{feature.tracker ?? 'not published'}</dd></div>
         <div><dt>Sign-off</dt><dd>{feature.signoff ?? 'not set'}</dd></div>
         <div><dt>Confirmed by</dt><dd>{confirmedWords(feature.confirmedBy)}</dd></div>
         <div><dt>Drift</dt><dd>{feature.drift ?? 'none'}</dd></div>

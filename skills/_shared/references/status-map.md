@@ -22,11 +22,12 @@ how far its work has got (`in-progress · 2/5 done`).
 `accepted` (the owner's accept), `signed-off` (a formal sign-off) or `needs-signoff` (only an
 accept exists while sign-off is required).
 
-## Jira mapping
+## Tracker mapping
 
-One mapping, used by sw-ship's status sync and by the lint drift check (L-044). It is keyed by
-the story's delivery state, which `progress.jira_state` derives from the files; manifest
-`status_map` overrides single entries.
+One mapping per tracker, used by sw-ship's status sync (and, for Jira snapshots, the lint drift
+check L-044). It is keyed by the story's delivery state, which `progress.delivery_state`
+derives from the files; manifest `status_map` overrides single entries. The table shows Jira;
+GitHub and GitLab are in `tracker.md` (Status).
 
 | Delivery state | From the files | Jira |
 | --- | --- | --- |

@@ -6,7 +6,7 @@ TEXT = """# RTM
 
 Intro text.
 
-| Spec ID | BO [sw-craft] | Jira [sw-ship] |
+| Spec ID | BO [sw-craft] | Tracker [sw-ship] |
 |---|---|---|
 | REF:FEAT-001 | BO-001 | PROJ-14 |
 | REF:FEAT-002 | BO-002 |
@@ -29,9 +29,9 @@ class TableTests(unittest.TestCase):
 
     def test_upsert_sets_only_named_cells(self):
         table = tables.parse(TEXT).table
-        self.assertFalse(table.upsert("REF:FEAT-001", {"Jira [sw-ship]": "PROJ-15"}))
+        self.assertFalse(table.upsert("REF:FEAT-001", {"Tracker [sw-ship]": "PROJ-15"}))
         self.assertEqual(table.get("REF:FEAT-001", "BO [sw-craft]"), "BO-001")
-        self.assertEqual(table.get("REF:FEAT-001", "Jira [sw-ship]"), "PROJ-15")
+        self.assertEqual(table.get("REF:FEAT-001", "Tracker [sw-ship]"), "PROJ-15")
 
     def test_upsert_creates_missing_rows_with_placeholders(self):
         table = tables.parse(TEXT).table

@@ -16,7 +16,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
 3. Read references/publish-protocol.md and the accepted draft. Run
    scripts/publish.py plan --feat <ID> --root <project> --scope <SCOPE> --level <epic|story|task>. It checks preconditions and prints
    the per-section dry-run for the draft (references/dry-run-format.md). It does not read
-   Jira: do the remote read and baseline comparison in references/publish-protocol.md first. Exit 0 preconditions pass and the plan is printed;
+   Tracker: do the remote read and baseline comparison in references/publish-protocol.md first. Exit 0 preconditions pass and the plan is printed;
    exit 2 blocked plan or usage error. The plan's own `exit_code` (1 apply, 3 fresh baseline
    needed, 4 conflict) is explained in references/dry-run-format.md.
 4. Stop on any failed precondition: draft not accepted (ready-to-publish); approval absent, stale or
@@ -33,13 +33,13 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    or a changed plan never authorizes a write. Verify with scripts/publish.py confirm
    --root <project> --feat <ID> --scope <SCOPE> --level <same level>
    --confirm <token> (prints `confirmed` true or false); on false, stop.
-7. Only after confirmation, execute through the session jira-write tool bound to the
+7. Only after confirmation, execute through the session tracker-write tool (or `tracker_apply.py apply` for gh/glab) bound to the
    confirmed plan hash (references/capabilities.md). With no such tool, stop after the
    dry-run and say that nothing was written. Never retry an ambiguous create:
    reconcile identity and stop. Preserve foreign fields, labels and links; never
    transition silently (references/field-ownership.md).
 8. After every remote operation succeeds, update the local index exactly as listed in
-   references/field-ownership.md (registry, RTM Jira column, card status published). Report the
+   references/field-ownership.md (registry, RTM Tracker column, card status published). Report the
    outcome and follow-ups.
 
 ## Consumer check
@@ -55,9 +55,9 @@ missing write capability or missing confirmation. Questions follow
 
 ## Gotchas
 
-- Once published, Jira text is authoritative; local cards are indexes.
+- Once published, the tracker's text is authoritative; local cards are indexes.
 - A sign-off URL without a matching draft hash is stale, not evidence.
 - Registry mapping wins over labels; a label collision stops the run.
 - An empty follow-up search is not failure: search is eventually consistent.
-- No Jira write adapter ships in an installed skill; without a session jira-write tool, stop
+- No Jira write adapter ships in an installed skill; without a tracker-write tool or CLI, stop
   after the dry-run.

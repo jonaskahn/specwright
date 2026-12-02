@@ -38,7 +38,7 @@ export interface Impact {
   features: string[];
   criteria: string[];
   tasks: string[];
-  jira: string[];
+  tracker: string[];
 }
 
 const byKey = (a: GraphNode, b: GraphNode) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
@@ -81,7 +81,7 @@ export class GraphIndex {
 
   resolve(text: string, fuzzy = false): string {
     let t = text.trim().replace(/^STORY-(\d+)/i, 'FEAT-$1');
-    if (t.startsWith('jira:') || t.startsWith('code:')) return t;
+    if (t.startsWith('tracker:') || t.startsWith('code:')) return t;
     const qualified = /^[A-Z][A-Z0-9]*:[A-Za-z0-9-]+$/.test(t);
     if (qualified) return t;
     const hits = this.lookup(t, fuzzy);
@@ -99,10 +99,10 @@ export class GraphIndex {
     if (!this.nodes.has(key)) throw new QueryError(`unknown identifier: ${key}`);
   }
 
-  find(opts: { text?: string; kind?: string; status?: string; jira?: string; epic?: string }): GraphNode[] {
+  find(opts: { text?: string; kind?: string; status?: string; tracker?: string; epic?: string }): GraphNode[] {
     let allowed: Set<string> | null = null;
-    if (opts.jira) {
-      allowed = new Set(this.edgesFor(new Set([`jira:${opts.jira}`]), 'in').filter((e) => e.rel === 'published_as').map((e) => e.from));
+    if (opts.tracker) {
+      allowed = new Set(this.edgesFor(new Set([`tracker:${opts.tracker}`]), 'in').filter((e) => e.rel === 'published_as').map((e) => e.from));
     }
     if (opts.epic) {
       const epic = this.resolve(opts.epic);
@@ -119,7 +119,7 @@ export class GraphIndex {
   }
 
   neighbors(key: string, dir: Side | 'both' = 'both', rel?: string, declaredOnly = false): EdgeRow[] {
-    if (!this.nodes.has(key) && !key.startsWith('jira:') && !key.startsWith('code:')) throw new QueryError(`unknown identifier: ${key}`);
+    if (!this.nodes.has(key) && !key.startsWith('tracker:') && !key.startsWith('code:')) throw new QueryError(`unknown identifier: ${key}`);
     const sides: Side[] = dir === 'both' ? ['out', 'in'] : [dir];
     const rows: EdgeRow[] = [];
     for (const side of sides) {
@@ -199,9 +199,9 @@ export class GraphIndex {
 
   impact(target: string, includeMentions = false): Impact {
     let seeds: Set<string>;
-    if (target.startsWith('jira:')) {
+    if (target.startsWith('tracker:')) {
       seeds = new Set(this.edgesFor(new Set([target]), 'in').filter((e) => e.rel === 'published_as').map((e) => e.from));
-      if (!seeds.size) throw new QueryError(`unknown Jira issue key: ${target.slice(5)}`);
+      if (!seeds.size) throw new QueryError(`unknown tracker issue key: ${target.slice(8)}`);
     } else {
       this.known(target);
       seeds = new Set([target]);
@@ -220,7 +220,7 @@ export class GraphIndex {
       for (const k of added) reached.add(k);
     }
     const pick = (marker: string) => [...reached].filter((k) => k.includes(marker)).sort();
-    const jira = this.edgesFor(reached, 'out').filter((e) => e.rel === 'published_as').map((e) => e.to.slice(5)).sort();
-    return { features: pick(':FEAT-'), criteria: pick(':AC-'), tasks: pick(':TASK-'), jira };
+    const tracker = this.edgesFor(reached, 'out').filter((e) => e.rel === 'published_as').map((e) => e.to.slice(8)).sort();
+    return { features: pick(':FEAT-'), criteria: pick(':AC-'), tasks: pick(':TASK-'), tracker };
   }
 }

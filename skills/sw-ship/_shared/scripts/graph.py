@@ -62,10 +62,10 @@ def _parser():
     fnd.add_argument("text", nargs="?")
     fnd.add_argument("--kind")
     fnd.add_argument("--status")
-    fnd.add_argument("--jira")
+    fnd.add_argument("--tracker", help="a tracker key: PROJ-12, owner/repo#4, group/proj#7")
     fnd.add_argument("--epic")
     add("build", "rebuild the graph (the only command that writes)")
-    add("check", "drift, unresolved links, tombstones, duplicate Jira keys")
+    add("check", "drift, unresolved links, tombstones, duplicate Tracker keys")
     rdy = add("ready", "items that can start now, and what blocks the others")
     rdy.add_argument("--kind", choices=["epic", "feat", "task"])
     rdy.add_argument("--all", action="store_true", help="include items that are not ready")
@@ -155,7 +155,7 @@ def main(argv=None):
                 args.text,
                 args.kind,
                 args.status,
-                args.jira,
+                args.tracker,
                 args.epic,
                 args.offset,
                 args.limit,

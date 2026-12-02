@@ -35,7 +35,7 @@ class TraceCliTests(unittest.TestCase):
             "--cwd",
             str(self.root),
             "--column",
-            "Jira",
+            "Tracker",
             "--value",
             "PROJ-14",
         )

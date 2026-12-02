@@ -8,7 +8,7 @@ own prerequisites. Two roles, five skills:
 | --- | --- | --- |
 | shape, spec, review | sw-craft | BA: sources, as-is, split, story, tasks, then review |
 | plan | sw-forge | Dev: detailed plan per task, prompts, task status |
-| publish | sw-ship | optional: Jira, only when asked |
+| publish | sw-ship | optional: the project's tracker (Jira, GitHub, GitLab), only when asked |
 
 | Evidence | Route |
 | --- | --- |
@@ -28,7 +28,7 @@ own prerequisites. Two roles, five skills:
 | Submitted feature, stale or invalidated approval | sw-craft review; accept in plain words, or formal sign-off when `signoff: required`. |
 | Accepted, tasks written, no current passing plan | Eligible for sw-forge; invite an explicit planning request. Generic resume stays within BA. |
 | Passing plan, no publication request | Markdown delivery complete; stay in plan. The user may say "forge" for another feature. |
-| Explicit publication request, accepted story | Jira configured: sw-ship (asks the level, then a dry-run, then a fresh yes). Otherwise Markdown is delivered; offer `scripts/workspace.py jira set --site <url> --project-key <KEY>`. |
+| Explicit publication request, accepted story | Tracker configured: sw-ship (asks the level, then a dry-run, then a fresh yes). Otherwise Markdown is delivered; offer `scripts/workspace.py tracker set --kind jira|github|gitlab ...`. |
 | Published feature, wording change | sw-craft opens a `CR-NNN`; never an in-place edit. |
 | Task status or evidence requested | sw-forge (`forge.py status` in its own folder). |
 | Dashboard, overview, console, graph in a browser, metrics | sw-view; it only reads and never advances a stage. |

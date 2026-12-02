@@ -209,7 +209,7 @@ def build_report(root: Path, scopes=None, today=None):
                     "condition": board_item["condition"],
                     "blockers": board_item["blockers"],
                     "lint": lint,
-                    "jira": registry.get(key, "Jira key") or UNKNOWN,
+                    "tracker": registry.get(key, "Tracker key") or UNKNOWN,
                     "drift": drift,
                     "open_questions": questions,
                     "open_changes": changes,
@@ -233,7 +233,7 @@ def render(report):
         records += [f"{key.split(':')[-1]} open" for key in item["open_changes"]]
         lines.append(
             f"{item['id']} | {item['state_label']} | lint {item['lint']} | Jira: "
-            f"{item['jira']} | "
+            f"{item['tracker']} | "
             + (", ".join(records) or "open records: none")
             + f" | next: {item['next']} ({item['turn']})"
             + f" | illustration: {item['illustration']}"

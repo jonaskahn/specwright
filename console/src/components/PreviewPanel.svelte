@@ -178,7 +178,7 @@
             <dt>Kind</dt><dd>{kindWords(node.kind)}</dd>
             <dt>Status</dt><dd><Pill look={wordLook(node.status)} /></dd>
             {#if node.station}<dt>Station</dt><dd>{stationWords(node.station)}{node.condition ? ` · ${quiet(node.condition)}` : ''}</dd>{/if}
-            {#if node.jira}<dt>Jira</dt><dd>{node.jira}</dd>{/if}
+            {#if node.tracker}<dt>Tracker</dt><dd>{node.tracker}</dd>{/if}
             {#if node.aliases.length}<dt>Aliases</dt><dd>{node.aliases.join(', ')}</dd>{/if}
           {/if}
           {#if feature}

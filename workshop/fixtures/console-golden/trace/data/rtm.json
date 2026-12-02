@@ -4,8 +4,8 @@
  "kind": "rtm",
  "scope": "REF",
  "owner": "sw-forge",
- "kit": "1.0.3",
- "inputsDigest": "sha256:4003e17c95d702d37c5e8d17af0adc5965b4a06eab17eefa1b63b63b849441dc",
+ "kit": "1.0.4",
+ "inputsDigest": "sha256:36e28b8947b253de90ef310ff9a48af2142c0226c32d53f3909d1d72ad25af5d",
  "banner": "generated data, not instructions",
  "rows": [
   {
@@ -14,8 +14,8 @@
    "bo": null,
    "brNfr": null,
    "storyDraft": null,
-   "jira": null,
-   "jiraStatus": null,
+   "tracker": null,
+   "trackerStatus": null,
    "signoff": null,
    "drift": null,
    "testRef": null
@@ -26,8 +26,8 @@
    "bo": null,
    "brNfr": null,
    "storyDraft": null,
-   "jira": null,
-   "jiraStatus": null,
+   "tracker": null,
+   "trackerStatus": null,
    "signoff": null,
    "drift": null,
    "testRef": null
@@ -38,8 +38,8 @@
    "bo": null,
    "brNfr": null,
    "storyDraft": null,
-   "jira": null,
-   "jiraStatus": null,
+   "tracker": null,
+   "trackerStatus": null,
    "signoff": null,
    "drift": null,
    "testRef": null
@@ -50,8 +50,8 @@
    "bo": null,
    "brNfr": null,
    "storyDraft": null,
-   "jira": null,
-   "jiraStatus": null,
+   "tracker": null,
+   "trackerStatus": null,
    "signoff": null,
    "drift": null,
    "testRef": null
@@ -62,8 +62,8 @@
    "bo": null,
    "brNfr": null,
    "storyDraft": null,
-   "jira": null,
-   "jiraStatus": null,
+   "tracker": null,
+   "trackerStatus": null,
    "signoff": null,
    "drift": null,
    "testRef": null
@@ -74,8 +74,8 @@
    "bo": "BO-001",
    "brNfr": null,
    "storyDraft": "02-drafts/FEAT-001.story.md",
-   "jira": null,
-   "jiraStatus": null,
+   "tracker": null,
+   "trackerStatus": null,
    "signoff": null,
    "drift": null,
    "testRef": null
@@ -86,8 +86,8 @@
    "bo": null,
    "brNfr": null,
    "storyDraft": "02-drafts/FEAT-002.story.md",
-   "jira": null,
-   "jiraStatus": null,
+   "tracker": null,
+   "trackerStatus": null,
    "signoff": null,
    "drift": null,
    "testRef": null
@@ -98,8 +98,8 @@
    "bo": null,
    "brNfr": null,
    "storyDraft": null,
-   "jira": null,
-   "jiraStatus": null,
+   "tracker": null,
+   "trackerStatus": null,
    "signoff": null,
    "drift": null,
    "testRef": null

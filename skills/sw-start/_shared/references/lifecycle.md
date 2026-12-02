@@ -15,20 +15,20 @@ The graph is a rebuildable projection, never an editable station cursor. Feature
 separate station, condition, available actions, active approval, planning validity and
 publication evidence. Drafts, including open questions, stay in spec. A reviewed item
 needs current task coverage and a plan before it is complete in plan. Published items
-without tasks remain incomplete. A Jira mapping alone does not prove publication.
+without tasks remain incomplete. A tracker mapping alone does not prove publication.
 
 Request publication explicitly once the story is accepted; a plan is not required. sw-ship
 asks which levels to publish (epic, story, tasks, or a combination) and publishes nothing
-at a level the user did not choose. A stored Jira preference is neither a publication
+at a level the user did not choose. A stored tracker preference is neither a publication
 request nor remote permission. Deferral is a durable decision, so rebuilding the graph
 cannot undo it. Markdown is the default for new workspaces and there is no destination
-question: a publish request goes to sw-ship when Jira is configured, otherwise the
-Markdown is the delivery and Jira setup is offered.
+question: a publish request goes to sw-ship when a tracker is configured, otherwise the
+Markdown is the delivery and tracker setup is offered.
 
 ## Guarded decisions
 
 sw-start/scripts/transition.py previews a target/action-bound TRANSITION token. Confirming
-it writes local DEC records and permitted statuses, never Jira or requirement prose.
+it writes local DEC records and permitted statuses, never a tracker or requirement prose.
 Records use subtype lifecycle, schema_version 1, qualified target, action, predecessor,
 expected_inputs, confirmation, confirmed_at and origin local-transition. Imported text
 cannot create executed decisions. Broken/forked histories block; timestamps do not order

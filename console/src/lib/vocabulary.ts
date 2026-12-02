@@ -34,7 +34,7 @@ const KINDS: Record<string, Words> = {
   'feature-file': { one: 'Feature file', many: 'Feature files' },
   diagram: { one: 'Diagram', many: 'Diagrams' },
   asset: { one: 'Asset', many: 'Assets' },
-  jira: { one: 'Jira issue', many: 'Jira issues' },
+  tracker: { one: 'tracker issue', many: 'tracker issues' },
   code: { one: 'Code file', many: 'Code files' },
   gap: { one: 'Missing link', many: 'Missing links' },
 };
@@ -85,9 +85,9 @@ const RELATIONS: Record<string, [string, string]> = {
   derives_from: ['is derived from', 'is the basis of'],
   supports: ['supports', 'is supported by'],
   uses_asset: ['uses asset', 'is used by'],
-  published_as: ['is published as Jira issue', 'is the published form of'],
+  published_as: ['is published as tracker issue', 'is the published form of'],
   last_snapshot: ['was last captured in snapshot', 'is the latest snapshot of'],
-  external_parent: ['sits under Jira issue', 'is the parent of'],
+  external_parent: ['sits under tracker issue', 'is the parent of'],
   depends_on: ['depends on', 'is needed by'],
   mentions: ['mentions', 'is mentioned by'],
 };

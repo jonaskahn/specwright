@@ -21,7 +21,8 @@ STORY = (
     "### AC-003-2 — Save within 10 days\n\n- **Given** a\n- **When** b\n- **Then** c\n"
 )
 REGISTRY = (
-    "| Spec ID | Kind | Jira key | State |\n|---|---|---|---|\n| S:FEAT-003 | story | S-14 | x |\n"
+    "| Spec ID | Kind | Tracker key | State |\n|---|---|---|---|\n"
+    "| S:FEAT-003 | story | S-14 | x |\n"
 )
 
 
@@ -75,7 +76,7 @@ class Verify(Workspace):
 
 class Sync(Workspace):
     def manifest(self, on=True):
-        return {"jira": {"site": "https://x.atlassian.net", "status_sync": on}}
+        return {"jira": {"site": "https://x.atlassian.net", "project_key": "S", "status_sync": on}}
 
     def test_local_states(self):
         self.story(status="in-review")

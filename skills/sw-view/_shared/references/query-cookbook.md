@@ -13,7 +13,7 @@ and --offset.
 | Which epic does AC-001-2 belong to?       | up AC-001-2                                                  |
 | What sits under EPIC-001?                 | down EPIC-001 --depth 3                                      |
 | How are TASK-001-1 and BO-001 connected?  | path TASK-001-1 BO-001                                       |
-| What does changing BR-001 reach?          | impact BR-001 (also accepts a Jira key)                      |
+| What does changing BR-001 reach?          | impact BR-001 (also accepts a Tracker key)                      |
 | Which features are ready to publish?      | find --kind feat --status ready-to-publish                   |
 | What assets support FEAT-001?             | neighbors FEAT-001 --dir in --rel supports                   |
 | Which spec items use ASSET-001?           | neighbors ASSET-001 --dir out --rel supports                 |

@@ -60,7 +60,7 @@
     return { shape: found.shape, label: found.label };
   }
   const sentence = (n: TraceNode) =>
-    n.gap ? `${n.title}. Next step: ask ${n.next}.` : `${kindWords(n.kind)}: ${n.title}. ${n.status ? look(n).label + '.' : ''}${n.foreign && n.scope ? ` In project ${n.scope}.` : ''}${n.jira ? ' Jira issue ' + n.jira + '.' : ''}`;
+    n.gap ? `${n.title}. Next step: ask ${n.next}.` : `${kindWords(n.kind)}: ${n.title}. ${n.status ? look(n).label + '.' : ''}${n.foreign && n.scope ? ` In project ${n.scope}.` : ''}${n.tracker ? ' Tracker issue ' + n.tracker + '.' : ''}`;
 
   /** What a feature holds, in a few words: "5 criteria · 8 tasks". */
   const counts = (n: TraceNode) => (n.below ? `${n.below.ac} ${n.below.ac === 1 ? 'criterion' : 'criteria'} · ${n.below.task} ${n.below.task === 1 ? 'task' : 'tasks'}` : '');
@@ -156,9 +156,9 @@
           {:else}
             {#if n.status}
               <g transform="translate(14 38)"><path class="glyph" d={GLYPH[look(n).shape] ?? GLYPH.hollow} /></g>
-              <text class="t-note" x="30" y="47">{look(n).label}{n.jira ? ` · Jira ${n.jira}` : ''}</text>
-            {:else if n.jira}
-              <text class="t-note" x="14" y="47">Jira {n.jira}</text>
+              <text class="t-note" x="30" y="47">{look(n).label}{n.tracker ? ` · Tracker ${n.tracker}` : ''}</text>
+            {:else if n.tracker}
+              <text class="t-note" x="14" y="47">Tracker {n.tracker}</text>
             {/if}
             {#if heldBy(n)}
               <text class="t-note t-count" x="14" y="59">{counts(n)}{#if n.below && n.below.open}<tspan class="t-open"> ▲{n.below.open}</tspan>{/if}</text>

@@ -22,11 +22,11 @@ skill updates only its own columns through it.
 
 ## Registry columns
 
-The ID registry holds external keys: `Kind`, `Jira key`, `Confluence id`, `Label`,
+The ID registry holds external keys: `Kind`, `Tracker key`, `Confluence id`, `Label`,
 `Entity property`, `Last published draft hash`, `Last snapshot`, `State`, and for
 reserved items that have no file yet `Title`, `Aliases` (legacy IDs, `|` separated) and
 `Source ref` (the remote page or tracker key an imported snapshot came from).
-`Jira key` and `Confluence id` mean "published as"; an import never writes them. A
+`Tracker key` and `Confluence id` mean "published as"; an import never writes them. A
 registry written by an older release is widened when read and rewritten by the workspace
 upgrade.
 
@@ -34,7 +34,7 @@ upgrade.
 | --- | --- |
 | trace capability | Kind |
 | sw-craft | Kind, State, Title, Aliases, Last snapshot, Source ref |
-| sw-ship | Jira key, Confluence id, Label, Entity property, Last published draft hash, Last snapshot, State |
+| sw-ship | Tracker key, Confluence id, Label, Entity property, Last published draft hash, Last snapshot, State |
 
 ## Qualified references
 

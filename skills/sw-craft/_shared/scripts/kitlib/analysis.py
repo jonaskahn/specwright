@@ -132,7 +132,7 @@ def check(path: Path, roots: dict[str, Path]) -> dict[str, Any]:
             or Q_REF.search(intended)
         ):
             findings.append(
-                f"{rid}: Intended needs SRC-NNNN:Lnn, a Jira key, owner, observed or a Q id"
+                f"{rid}: Intended needs SRC-NNNN:Lnn, a Tracker key, owner, observed or a Q id"
             )
         for m in cites:
             problem = verify_cite(roots, m)

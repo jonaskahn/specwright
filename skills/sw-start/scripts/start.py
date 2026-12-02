@@ -729,20 +729,20 @@ def handoff_for(root, item, named=False):
 
 
 def _enrich_menu(root: Path, item: dict, answer: dict) -> dict:
-    """Add workspace-known options (Jira publish, the console, stop) to a hand-off menu."""
+    """Add workspace-known options (tracker publish, the console, stop) to a hand-off menu."""
     menu = answer.get("menu") if isinstance(answer.get("menu"), list) else None
     if not menu:
         return answer
     scopes = item["scope"]
-    has_jira = site_is_real(root, scopes)
+    has_tracker = site_is_real(root, scopes)
     has_node = bool(runtime_state().get("node"))
     seen = {m["skill"] for m in menu}
     extra = []
-    if "sw-ship" not in seen and has_jira:
+    if "sw-ship" not in seen and has_tracker:
         extra.append(
             {
                 "skill": "sw-ship",
-                "label": "publish to Jira",
+                "label": "publish to the tracker",
                 "args": [],
                 "recommended": False,
                 "why": "Jira is configured; publication needs a fresh yes",
@@ -773,9 +773,9 @@ def _enrich_menu(root: Path, item: dict, answer: dict) -> dict:
 
 
 def site_is_real(root: Path, scope: str) -> bool:
-    """True when Jira was configured with a real site, not the TBD placeholder."""
+    """True when the project's tracker (Jira, GitHub or GitLab) is really configured."""
     try:
-        return str(workspace.jira_of(root, scope).get("site", "TBD")) not in ("", "TBD", "None")
+        return bool(workspace.tracker_of(root, scope).get("configured"))
     except workspace.WorkspaceError:
         return False
 

@@ -24,10 +24,10 @@ class RtmTests(unittest.TestCase):
         self.assertIsNotNone(doc.table.find("REF:AC-002-1"))
 
     def test_rebuild_preserves_every_cell_and_registry_evidence(self):
-        rtm.set_cell(self.root, "REF", "FEAT-001", "Jira", "PROJ-14", "sw-ship")
+        rtm.set_cell(self.root, "REF", "FEAT-001", "Tracker", "PROJ-14", "sw-ship")
         path = self.root / ".metadata/id-registry.md"
         rtm.registry_upsert(
-            path, "REF:FEAT-001", {"Jira key": "PROJ-14", "State": "published"}, "sw-ship"
+            path, "REF:FEAT-001", {"Tracker key": "PROJ-14", "State": "published"}, "sw-ship"
         )
         before = (self.root / ".metadata/generated/rtm.md").read_bytes(), path.read_bytes()
         rtm.rebuild(self.root, "REF")
@@ -39,13 +39,13 @@ class RtmTests(unittest.TestCase):
         path = self.root / ".metadata/generated/rtm.md"
         before = path.read_bytes()
         with self.assertRaises(rtm.OwnershipError):
-            rtm.set_cell(self.root, "REF", "FEAT-001", "Jira", "PROJ-14", "shared-trace")
+            rtm.set_cell(self.root, "REF", "FEAT-001", "Tracker", "PROJ-14", "shared-trace")
         self.assertEqual(path.read_bytes(), before)
         with self.assertRaises(rtm.OwnershipError):
             rtm.registry_upsert(
                 self.root / ".metadata/id-registry.md",
                 "REF:FEAT-001",
-                {"Jira key": "PROJ-14"},
+                {"Tracker key": "PROJ-14"},
                 "sw-craft",
             )
         with self.assertRaises(ValueError):
@@ -60,7 +60,7 @@ class RtmTests(unittest.TestCase):
             rtm.registry_upsert(
                 self.root / ".metadata/id-registry.md",
                 "REF:" + feat,
-                {"Jira key": "PROJ-14"},
+                {"Tracker key": "PROJ-14"},
                 "sw-ship",
             )
         path.write_text(
@@ -81,13 +81,13 @@ class RtmTests(unittest.TestCase):
         rtm.registry_upsert(
             self.root / ".metadata/id-registry.md",
             "REF:FEAT-001",
-            {"Jira key": "PROJ-14"},
+            {"Tracker key": "PROJ-14"},
             "sw-ship",
         )
         result = rtm.impact(self.root, "BO-001", "REF")
         self.assertEqual(result["features"], ["REF:FEAT-001"])
         self.assertEqual(result["criteria"], ["REF:AC-001-1", "REF:AC-001-2"])
-        self.assertEqual(result["jira"], ["PROJ-14"])
+        self.assertEqual(result["tracker"], ["PROJ-14"])
         self.assertEqual(rtm.impact(self.root, "PROJ-14", "REF")["features"], ["REF:FEAT-001"])
         with self.assertRaises(ValueError):
             rtm.impact(self.root, "BO-099", "REF")
@@ -170,7 +170,7 @@ class RegistryColumnTests(unittest.TestCase):
             "sw-craft",
         )
         with self.assertRaises(rtm.OwnershipError):
-            rtm.registry_upsert(self.path, "REF:FEAT-002", {"Jira key": "PROJ-1"}, "sw-craft")
+            rtm.registry_upsert(self.path, "REF:FEAT-002", {"Tracker key": "PROJ-1"}, "sw-craft")
         doc = rtm.read_table(self.path, list(schema.REGISTRY_COLUMNS))
         self.assertEqual(doc.table.value("REF:FEAT-002", "Aliases"), "LEG-12")
 
