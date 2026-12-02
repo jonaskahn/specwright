@@ -19,8 +19,10 @@ anything else; every other step needs it.
    mixed install" means skill files are missing or from two releases: print the reinstall
    command it gives and stop. Exit 3 means a choice is required (for example two spec
    roots): list both, ask.
-2. If a graph exists, read `_meta/READ-FIRST.md`, then run _shared/scripts/graph.py map
-   for the scope and read the map. Look items up with graph.py show <any name or legacy
+2. If a graph exists, read `_meta/READ-FIRST.md`. A missing `_meta/generated/` or folder
+   `index.md` (a fresh clone), or a stale `graph.py check`, means `graph.py build` first.
+   Then run _shared/scripts/graph.py map for the scope and read the map; to check one folder,
+   read its `index.md` view. Look items up with graph.py show <any name or legacy
    ID>. Never crawl the workspace folders.
 3. Route with references/routing.md. With no workspace, pick fresh or existing work and
    a layout from references/layouts.md: default embedded `.specwright/` when the folder

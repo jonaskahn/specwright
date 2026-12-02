@@ -21,7 +21,15 @@ SYNONYMS = {
     "legacy_id": ("legacy_id", "legacy id", "id", "key", "code"),
     "title": ("title", "name", "summary", "feature"),
     "group": ("group", "epic", "module", "area", "category"),
-    "source_ref": ("source_ref", "source ref", "page_id", "page id", "page", "source", "url"),
+    "source_ref": (
+        "source_ref",
+        "source ref",
+        "page_id",
+        "page id",
+        "page",
+        "source",
+        "url",
+    ),
 }
 
 
@@ -115,7 +123,11 @@ def sources_for(base: Path, rows: list[dict[str, str]]) -> list[str]:
 
 
 def brief_text(
-    scope: str, group: str, rows: list[dict[str, str]], features: dict[str, str], sources: list[str]
+    scope: str,
+    group: str,
+    rows: list[dict[str, str]],
+    features: dict[str, str],
+    sources: list[str],
 ) -> tuple[str, str]:
     """`(idea id, file text)` for one group; the writing itself is left to a person."""
     slug = ids.slugify(group) or "ungrouped"

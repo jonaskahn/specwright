@@ -24,7 +24,15 @@ from kitlib import fsio, miniyaml, workspace
 FILE = "stack.yaml"
 SCHEMA_VERSION = 1
 CODE_LAYERS = ("backend", "frontend", "mobile", "data", "devops")
-LAYER_KEYS = ("language", "version", "framework", "framework_version", "build", "test", "notes")
+LAYER_KEYS = (
+    "language",
+    "version",
+    "framework",
+    "framework_version",
+    "build",
+    "test",
+    "notes",
+)
 
 # Known technologies: name -> (layer, aliases). Used to detect stray technology in tasks.
 CATALOG: dict[str, tuple[str, tuple[str, ...]]] = {
@@ -187,7 +195,16 @@ def detect(code: Path) -> dict[str, Any]:
     def rel(p: Path) -> str:
         return p.relative_to(code).as_posix()
 
-    skip = {"node_modules", ".git", ".venv", "venv", "dist", "build", "target", ".specwright"}
+    skip = {
+        "node_modules",
+        ".git",
+        ".venv",
+        "venv",
+        "dist",
+        "build",
+        "target",
+        ".specwright",
+    }
     files = [
         p
         for p in sorted(code.rglob("*"))
@@ -201,7 +218,8 @@ def detect(code: Path) -> dict[str, Any]:
             text = _read(p)
             java = re.search(r"<(?:java\.version|maven\.compiler\.release)>([^<]+)<", text)
             boot = re.search(
-                r"<artifactId>spring-boot-starter-parent</artifactId>\s*<version>([^<]+)<", text
+                r"<artifactId>spring-boot-starter-parent</artifactId>\s*<version>([^<]+)<",
+                text,
             )
             put(
                 "backend",
@@ -268,7 +286,10 @@ def detect(code: Path) -> dict[str, Any]:
                     framework="react-native",
                     framework_version=_major(deps["react-native"]),
                 )
-            back = next((f for f in ("@nestjs/core", "express", "fastify", "koa") if f in deps), "")
+            back = next(
+                (f for f in ("@nestjs/core", "express", "fastify", "koa") if f in deps),
+                "",
+            )
             if back:
                 fw = {"@nestjs/core": "nestjs"}.get(back, back)
                 put(
@@ -293,7 +314,8 @@ def detect(code: Path) -> dict[str, Any]:
         elif name in ("pyproject.toml", "requirements.txt", "setup.cfg"):
             text = _read(p).lower()
             fw = next(
-                (f for f in ("fastapi", "django", "flask") if re.search(rf"\b{f}\b", text)), ""
+                (f for f in ("fastapi", "django", "flask") if re.search(rf"\b{f}\b", text)),
+                "",
             )
             py = re.search(r"requires-python\s*=\s*['\"][^0-9]*([0-9.]+)", text)
             put(
@@ -345,7 +367,12 @@ def detect(code: Path) -> dict[str, Any]:
                 build="dotnet",
                 test="dotnet test",
             )
-        elif name in ("docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"):
+        elif name in (
+            "docker-compose.yml",
+            "docker-compose.yaml",
+            "compose.yml",
+            "compose.yaml",
+        ):
             text = _read(p).lower()
             for img, tech in (
                 ("postgres", "postgres"),
@@ -525,8 +552,14 @@ def _profile_words(profile: dict[str, Any]) -> set[str]:
     return words
 
 
-def check_tasks(profile: dict[str, Any] | None, blocks: dict, layer_of) -> list[str]:
-    """Findings for one tasks file: missing Stack lines, stray or forbidden technology."""
+def check_tasks(
+    profile: dict[str, Any] | None,
+    blocks: dict,
+    layer_of,
+    plan_text: dict[str, str] | None = None,
+) -> list[str]:
+    """Findings for one feature: technology outside the locked stack, or forbidden, named in a
+    task or in its plan section (`plan_text`, task ID to section text)."""
     if profile is None:
         return ["no stack profile: run stack.py detect --write, review it, then lock it"]
     findings = []
@@ -535,14 +568,7 @@ def check_tasks(profile: dict[str, Any] | None, blocks: dict, layer_of) -> list[
     known = _profile_words(profile)
     libs = profile.get("libraries") or {}
     for tid, block in blocks.items():
-        layer = layer_of(block.title)
-        text = " ".join([block.title, *block.fields.values()])
-        if (
-            layer in CODE_LAYERS
-            and layer in (profile.get("layers") or {})
-            and not block.field_line("Stack")
-        ):
-            findings.append(f"{tid}: Stack line missing (layer {layer})")
+        text = " ".join([block.title, *block.fields.values(), (plan_text or {}).get(tid, "")])
         for tech in sorted(_mentions(text) - known):
             findings.append(f"{tid}: names {tech}, which is not in the locked stack")
         low = text.lower()

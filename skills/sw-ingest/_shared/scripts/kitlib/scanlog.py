@@ -46,7 +46,10 @@ def append(path: Path, row: dict[str, object]) -> None:
     fresh = not path.exists()
     fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
     try:
-        os.write(fd, ((HEADER + "\n") if fresh else "").encode("utf-8") + line.encode("utf-8"))
+        os.write(
+            fd,
+            ((HEADER + "\n") if fresh else "").encode("utf-8") + line.encode("utf-8"),
+        )
         os.fsync(fd)
     finally:
         os.close(fd)

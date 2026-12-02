@@ -85,7 +85,13 @@ def plan(
     for name in sorted(bf.keys() | tf.keys() | of.keys()):
         bv, tv, ov = bf.get(name), tf.get(name), of.get(name)
         fields.append(
-            {"field": name, "base": bv, "current": tv, "new": ov, "action": action(bv, tv, ov)}
+            {
+                "field": name,
+                "base": bv,
+                "current": tv,
+                "new": ov,
+                "action": action(bv, tv, ov),
+            }
         )
     result = {
         "scope_id": scope_id,
@@ -118,7 +124,7 @@ def exit_code(result):
 
 
 def render_plan(result):
-    """Render _meta/publish-plan.md without turning cell content into extra columns."""
+    """Render _meta/run/publish-plan.md without turning cell content into extra columns."""
     lines = [
         "# Publish plan",
         "",
@@ -153,7 +159,8 @@ def render_plan(result):
             "## Sections",
             "",
             tables.Table(
-                ["Section", "Action"], [[r["section"], r["action"]] for r in result["sections"]]
+                ["Section", "Action"],
+                [[r["section"], r["action"]] for r in result["sections"]],
             ).render(),
         ]
     )
@@ -164,7 +171,14 @@ def render_plan(result):
                 + 1
             )
             lines.extend(
-                [f"### {row['section']}", "", fence + "diff", row["diff"].rstrip("\n"), fence, ""]
+                [
+                    f"### {row['section']}",
+                    "",
+                    fence + "diff",
+                    row["diff"].rstrip("\n"),
+                    fence,
+                    "",
+                ]
             )
     for title, key in [
         ("Links to add", "links"),
@@ -177,7 +191,12 @@ def render_plan(result):
             lines.append("None")
         lines.append("")
     lines.extend(
-        ["## Confirmation", "", f"PUBLISH {result['scope_id']} {result['short_hash']}", ""]
+        [
+            "## Confirmation",
+            "",
+            f"PUBLISH {result['scope_id']} {result['short_hash']}",
+            "",
+        ]
     )
     return "\n".join(lines)
 

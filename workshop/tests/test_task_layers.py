@@ -12,7 +12,10 @@ GOOD = (ROOT / "workshop/fixtures/lint/good-story.md").read_text()
 
 
 def task(n, title, traces, extra=""):
-    return f"### TASK-001-{n} — {title}\nTraces to: {traces}\nDone when: observable{extra}\n"
+    return (
+        f"### TASK-001-{n} — {title}\nTraces to: {traces}\nDo:\n  1. Meet the criterion.\n"
+        f"Done when: observable{extra}\n"
+    )
 
 
 class LayerTests(unittest.TestCase):

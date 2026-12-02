@@ -16,7 +16,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from kitlib import fsio, ids, miniyaml, schema, tables
+from kitlib import fsio, gitignore, ids, miniyaml, paths, schema, tables
 
 FLAT_MANIFEST = "project.yaml"
 PROGRAM_MANIFEST = "workspace.yaml"
@@ -244,7 +244,11 @@ def project_manifest(
             "status_map": dict(schema.DEFAULT_STATUS_MAP),
             "governance": {**schema.DEFAULT_GOVERNANCE, **(governance or {})},
             "approvers": approvers,
-            "publish": {"transitions": False, "sandbox": True, "attach_diagrams": False},
+            "publish": {
+                "transitions": False,
+                "sandbox": True,
+                "attach_diagrams": False,
+            },
             "output": {"default": output},
             "confluence": {"spaces": []},
             "limits": {"child_depth": 2, "max_pages": 50},
@@ -256,8 +260,6 @@ def project_manifest(
     return manifest
 
 
-WORK_FOLDER = "_meta/work"
-WORK_IGNORE = "*\n!.gitignore\n"
 # Folders a project may hold next to its spec folders without the stray-folder report noticing.
 ALWAYS_ALLOWED = {"console", "node_modules", "projects", "skills"}
 
@@ -275,11 +277,7 @@ def stray_folders(base: Path, ignore: list[str] | tuple[str, ...] = ()) -> list[
 
 def _make_folder(base: Path, folder: str, created: list[str], root: Path) -> None:
     (base / folder).mkdir(parents=True, exist_ok=True)
-    if folder == WORK_FOLDER:
-        # Working files are ephemeral: version control and the graph never see them.
-        _write_new(base / folder / ".gitignore", WORK_IGNORE, created, root)
-    else:
-        _write_new(base / folder / ".gitkeep", "", created, root)
+    _write_new(base / folder / ".gitkeep", "", created, root)
 
 
 def _registry_text() -> str:
@@ -407,16 +405,21 @@ def init(
     _write_new(base / FLAT_MANIFEST, miniyaml.dumps(manifest), created, root)
     for folder in schema.SCOPE_DIRS:
         _make_folder(base, folder, created, root)
-    meta = base / "_meta"
-    _write_new(meta / "id-registry.md", _registry_text(), created, root)
-    _write_new(meta / "asset-registry.md", _asset_registry_text(), created, root)
-    _write_new(meta / "rtm.md", _rtm_text(), created, root)
+    _write_new(base / paths.ID_REGISTRY, _registry_text(), created, root)
+    _write_new(base / paths.ASSET_REGISTRY, _asset_registry_text(), created, root)
+    _write_new(base / paths.READ_FIRST, read_first_text(), created, root)
+    _write_new(base / paths.RTM, _rtm_text(), created, root)
     _write_new(
-        meta / "write-log.md",
+        base / paths.WRITE_LOG,
         "# Write log\n\nAppend-only. One line per intent and result.\n\n",
         created,
         root,
     )
+    for folder in dict.fromkeys([root, base]):
+        if gitignore.ensure_spec_ignores(folder):
+            created.append(str((folder / ".gitignore").relative_to(root)))
+    for folder in (paths.GENERATED, paths.RUN):
+        (base / folder).mkdir(parents=True, exist_ok=True)
     _seed_graph(root, mode, scope, created)
     return created
 
@@ -545,15 +548,25 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
         changed = True
     missing = [d for d in schema.SCOPE_DIRS if not (base / d).is_dir()]
     plan += [f"create {d}/" for d in missing]
-    asset_registry = base / "_meta/asset-registry.md"
+    asset_registry = base / paths.ASSET_REGISTRY
     if not asset_registry.is_file():
         plan.append("create _meta/asset-registry.md")
-    registry_path = base / "_meta/id-registry.md"
+    registry_path = base / paths.ID_REGISTRY
     if registry_path.is_file():
         header = tables.parse(registry_path.read_text(encoding="utf-8")).table
         if header is not None and header.header != schema.REGISTRY_COLUMNS:
             plan.append("migrate _meta/id-registry.md: add Title, Aliases and Source ref columns")
-    plan.append("graph: build _meta/graph/")
+    moves = metadata_moves(base)
+    plan += [
+        f"move {src.relative_to(base).as_posix()} -> {dst.relative_to(base).as_posix()}"
+        for src, dst in moves
+    ]
+    if _read_first_outdated(base):
+        plan.append(f"write {paths.READ_FIRST} (fixed reading order, tracked)")
+    for folder in dict.fromkeys([root, base]):
+        if _ignores_missing(folder):
+            plan.append(f"add generated, run and folder-view lines to {_rel_label(folder, root)}")
+    plan.append("graph: build _meta/generated/graph/ and the folder index.md views")
     if not apply:
         return plan
     if changed:
@@ -563,9 +576,127 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
     _write_new(asset_registry, _asset_registry_text(), [], root)
     from kitlib import rtm  # imported here because rtm depends on this module
 
+    _apply_moves(base, moves)
     rtm.migrate_registry(registry_path)
+    if _read_first_outdated(base):
+        fsio.atomic_write(base / paths.READ_FIRST, read_first_text())
+    for folder in dict.fromkeys([root, base]):
+        gitignore.ensure_spec_ignores(folder)
+    for folder in (paths.GENERATED, paths.RUN):
+        (base / folder).mkdir(parents=True, exist_ok=True)
     _seed_graph(root, mode_of(root), scope, [])
     return plan
+
+
+# Files that sat flat in `_meta/` before truth, generated and run-time files were split.
+_GENERATED_DIRS = ("graph", "data")
+_GENERATED_FILES = (
+    "INDEX.md",
+    "index.tsv",
+    "ready.tsv",
+    "CROSSWALK.tsv",
+    "rtm.md",
+    "status.md",
+    "inventory.json",
+    "drift-report.md",
+)
+_RUN_DIRS = ("work", "history")
+_RUN_FILES = ("lifecycle.lock", "lifecycle-pending.json", "publish-plan.md")
+
+
+def relocate(rel: Path) -> Path:
+    """Where a file at `rel` (relative to `_meta/`, old flat layout) lives now."""
+    top = rel.parts[0]
+    if top in _GENERATED_DIRS or top in _GENERATED_FILES or top.startswith("lint-report"):
+        return Path("generated") / rel
+    if top in _RUN_DIRS or top in _RUN_FILES:
+        return Path("run") / rel
+    return rel
+
+
+def metadata_moves(base: Path) -> list[tuple[Path, Path]]:
+    """Every (source, destination) move that brings an old flat `_meta/` into the split layout."""
+    meta = base / paths.META
+    if not meta.is_dir():
+        return []
+    moves = []
+    for p in sorted(meta.rglob("*")):
+        if not p.is_file() or p.is_symlink():
+            continue
+        rel = p.relative_to(meta)
+        if rel.parts[0] in ("generated", "run"):
+            continue
+        new = relocate(rel)
+        if new != rel:
+            moves.append((p, meta / new))
+    return moves
+
+
+def _apply_moves(base: Path, moves: list[tuple[Path, Path]]) -> None:
+    for src, dst in moves:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if dst.exists():
+            src.unlink()  # a rebuilt copy already exists; generated files are rebuilt anyway
+        else:
+            shutil.move(str(src), str(dst))
+    meta = base / paths.META
+    for name in (*_GENERATED_DIRS, *_RUN_DIRS):
+        folder = meta / name
+        if folder.is_dir():
+            for d in sorted((p for p in folder.rglob("*") if p.is_dir()), reverse=True):
+                if not any(d.iterdir()):
+                    d.rmdir()
+            if not any(folder.iterdir()):
+                folder.rmdir()
+
+
+def read_first_text() -> str:
+    """The fixed reading order of a project. Static and tracked: state lives in generated files."""
+    views = ", ".join(f"`{f}/`" for f in paths.VIEW_FOLDERS)
+    return (
+        "# Read first\n"
+        "\n"
+        "> Fixed reading order. This file does not change with the work; the current state\n"
+        "> lives in the generated files it points to.\n"
+        "\n"
+        "0. **Freshness first.** Every generated file starts with the digest of the spec it was\n"
+        f"   built from. If `{paths.GENERATED}/` or a folder's `index.md` is missing (a fresh\n"
+        "   clone), or `graph.py check` says stale, run `graph.py build`. Then trust the views.\n"
+        "1. Manifest: `project.yaml` (approvers, sources, limits, delivery target). Standing\n"
+        "   rules: `AGENTS.md` at the repository root, the only copy.\n"
+        f"2. Folder views: `index.md` in {views}. Each names the folder's owner and lists\n"
+        "   every item with its status flags (blocked, stale, …) and hash.\n"
+        "   Read the view, not the folder.\n"
+        f"3. Whole project: `{paths.MASTER_INDEX}` (`{paths.INDEX_TSV}` for scripts), and\n"
+        f"   `{paths.CROSSWALK_TSV}` for legacy or external names.\n"
+        "4. Board and questions: `graph.py board`; `graph.py find --kind q --status open`.\n"
+        "5. One item by any name: `graph.py show <name>`, `graph.py context <item>`.\n"
+        "\n"
+        "## What git tracks\n"
+        "\n"
+        f"- Truth, committed, flat in `{paths.META}/`: `id-registry.md`, `asset-registry.md`,\n"
+        "  `write-log.md`, `scan-decisions.tsv`, `provenance/`, and this file.\n"
+        f"- Generated, ignored: `{paths.GENERATED}/` and every folder `index.md`. "
+        "Rebuild, never edit.\n"
+        f"- Run-time, ignored: `{paths.RUN}/` (scratch, locks, backups). Never read as evidence.\n"
+    )
+
+
+def _read_first_outdated(base: Path) -> bool:
+    """True when READ-FIRST is missing or is the older, graph-generated version."""
+    path = base / paths.READ_FIRST
+    return not path.is_file() or path.read_text(encoding="utf-8") != read_first_text()
+
+
+def _ignores_missing(folder: Path) -> bool:
+    path = folder / ".gitignore"
+    have = set(path.read_text(encoding="utf-8").splitlines()) if path.is_file() else set()
+    return any(line not in have for line in gitignore.spec_ignore_lines())
+
+
+def _rel_label(folder: Path, root: Path) -> str:
+    rel = folder.relative_to(root).as_posix()
+    return ".gitignore" if rel == "." else f"{rel}/.gitignore"
 
 
 def approver_list(root: Path, scope: str) -> list[dict[str, str]]:
@@ -574,7 +705,11 @@ def approver_list(root: Path, scope: str) -> list[dict[str, str]]:
 
 def add_approver(root: Path, scope: str, role: str, name: str, account_id: str) -> None:
     """Record who may approve. Blank or duplicate entries are refused, never guessed."""
-    values = {"role": role.strip(), "name": name.strip(), "account_id": account_id.strip()}
+    values = {
+        "role": role.strip(),
+        "name": name.strip(),
+        "account_id": account_id.strip(),
+    }
     blank = [k for k, v in values.items() if not v or v.lower() in ("tbd", "unknown", "none")]
     if blank:
         raise WorkspaceError(f"approver needs a real {', '.join(blank)}")
@@ -672,20 +807,35 @@ def _build_parser() -> argparse.ArgumentParser:
     init_cmd.add_argument("--epic")
     init_cmd.add_argument("--approver", action="append", default=[], help="role|name|account-id")
     init_cmd.add_argument(
-        "--layout", default="docs", choices=["docs", "embedded"], help="where the spec root lives"
+        "--layout",
+        default="docs",
+        choices=["docs", "embedded"],
+        help="where the spec root lives",
     )
     init_cmd.add_argument("--code", help="code folder this project owns (embedded layout only)")
     init_cmd.add_argument(
-        "--output", default="markdown", choices=list(schema.OUTPUT_CHOICES), help="delivery target"
+        "--output",
+        default="markdown",
+        choices=list(schema.OUTPUT_CHOICES),
+        help="delivery target",
     )
     init_cmd.add_argument(
-        "--signoff", default="optional", choices=list(schema.SIGNOFF_MODES), help="approval rules"
+        "--signoff",
+        default="optional",
+        choices=list(schema.SIGNOFF_MODES),
+        help="approval rules",
     )
     init_cmd.add_argument(
-        "--flow", default="auto", choices=list(schema.FLOW_MODES), help="run-through style"
+        "--flow",
+        default="auto",
+        choices=list(schema.FLOW_MODES),
+        help="run-through style",
     )
     init_cmd.add_argument(
-        "--depth", default="full", choices=list(schema.DEPTH_MODES), help="light or full process"
+        "--depth",
+        default="full",
+        choices=list(schema.DEPTH_MODES),
+        help="light or full process",
     )
     init_cmd.add_argument(
         "--session",
@@ -777,7 +927,11 @@ def main(argv: list[str] | None = None) -> int:
             if args.command == "approvers":
                 if args.action == "add":
                     add_approver(
-                        root, scope, args.role or "", args.name or "", args.account_id or ""
+                        root,
+                        scope,
+                        args.role or "",
+                        args.name or "",
+                        args.account_id or "",
                     )
                 print(json.dumps(approver_list(root, scope), indent=2))
             else:

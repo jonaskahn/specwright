@@ -36,10 +36,12 @@ from kitlib import (  # noqa: E402
     task_validation,
     workspace,
 )
+from kitlib.paths import is_view  # noqa: E402
 
 GATES = {"draft": 10, "review": 20, "publish": 30}
 REVIEW = {f"L-{n:03}" for n in range(5, 16)} | {
     "L-017",
+    "L-084",
     "L-062",
     "L-064",
     "L-065",
@@ -62,8 +64,10 @@ WARN_ONLY = {
     "L-070",
 }
 PUBLISH = {"L-018", "L-037", "L-045", "L-046"}
+# A story in one of these states was accepted; in-development and done follow its tasks.
+ACCEPTED_STATES = {"ready-to-publish", "published", "ready-for-dev", "in-development", "done"}
 SYNC = set()
-RULE_IDS = {f"L-{n:03}" for n in (*range(1, 19), 24, *range(37, 56), *range(56, 71))}
+RULE_IDS = {f"L-{n:03}" for n in (*range(1, 19), 24, *range(37, 56), *range(56, 71), 84)}
 RULE_HELP = {
     "L-001": "Front matter needs a mapping with non-empty id, type, status (scope in a program).",
     "L-002": "The id must use the grammar for its type, e.g. FEAT-003, BO-001, NFR-REF-001.",
@@ -99,7 +103,7 @@ RULE_HELP = {
     "L-049": "The knowledge graph is missing or stale; run graph.py build.",
     "L-050": "An epic reference does not resolve to an EPIC.",
     "L-051": "The epic's scopes list omits this project.",
-    "L-052": "A `Touches` path is missing or unsafe.",
+    "L-052": "A file in a plan's `Files:` line is missing or unsafe.",
     "L-053": "A registry path must be relative, never absolute.",
     "L-054": "A named item needs a title and an aliases list (possibly empty).",
     "L-055": "The title is a placeholder; name the item.",
@@ -118,6 +122,7 @@ RULE_HELP = {
     "L-068": "To publish, an active epic names a business objective in `bo:`.",
     "L-069": "A feature and its epic share no business objective.",
     "L-070": "A picture of this feature is not embedded in its story, or an image is missing.",
+    "L-084": "The foundation's design set is incomplete, unconfirmed or names code (design-check).",
 }
 # Artifacts a reader looks up by name; each needs a title and an alias list (possibly empty).
 NAMED_TYPES = {
@@ -429,7 +434,12 @@ class Context:
         registry=None,
         built=None,
     ):
-        self.base, self.scope, self.gate, self.program = Path(base), scope, gate, program
+        self.base, self.scope, self.gate, self.program = (
+            Path(base),
+            scope,
+            gate,
+            program,
+        )
         self.docs = list(docs)
         self.manifest = manifest or {}
         self.definitions = definitions or set()
@@ -594,7 +604,13 @@ def lint_document(doc, ctx):
             and doc.spec_id in {r.id for r in ids.find_refs(str(d.fm.get("affects", "")))}
         )
         if pending:
-            emit("L-062", f"pending amendment(s) {', '.join(pending)}: apply or reject first")
+            emit(
+                "L-062",
+                f"pending amendment(s) {', '.join(pending)}: apply or reject first",
+            )
+        if fm.get("kind") == "foundation":
+            for problem in _design_findings(ctx):
+                emit("L-084", problem)
     if not doc.snapshot and fm["type"] not in {"snapshot", "src"}:
         for problem in cite.problems(ctx.sources, doc.raw):
             emit("L-057", problem.message, problem.line, sev=problem.severity)
@@ -609,7 +625,11 @@ def lint_document(doc, ctx):
                 sev=severity,
             )
         elif placeholder_title(fm["title"], doc.spec_id):
-            emit("L-055", f"title '{fm['title']}' is a placeholder; name the item", sev=severity)
+            emit(
+                "L-055",
+                f"title '{fm['title']}' is a placeholder; name the item",
+                sev=severity,
+            )
     role = "card" if doc.card else "snapshot" if doc.snapshot else "definition"
     if role != "snapshot" and fm["type"] not in {"snapshot", "src"}:
         peers = [
@@ -690,7 +710,12 @@ def lint_document(doc, ctx):
     if fm["type"] == "epic" and fm["status"] in {"draft", "approved"}:
         serves = [r for v in sequence(fm.get("bo")) for r in ids.find_refs(str(v))]
         if not any(r.id.startswith("BO-") for r in serves) and ctx.gate == "publish":
-            emit("L-068", "epic needs at least one business objective in bo:", 1, doc.spec_id)
+            emit(
+                "L-068",
+                "epic needs at least one business objective in bo:",
+                1,
+                doc.spec_id,
+            )
     if doc.story:
         if len(doc.ac) < 1:
             emit(
@@ -702,7 +727,11 @@ def lint_document(doc, ctx):
         headings = markdown.iter_sections(doc.body, level=3, first_line=doc.parsed.body_line)
         acid_list = [s.name.split()[0] for s in headings if s.name.startswith("AC-")]
         if len(acid_list) != len(set(acid_list)):
-            emit("L-003", "acceptance criterion ID is repeated", doc.line("Acceptance criteria"))
+            emit(
+                "L-003",
+                "acceptance criterion ID is repeated",
+                doc.line("Acceptance criteria"),
+            )
         feat = ctx.feature(doc)
         numbers = []
         for acid in [*doc.ac, *markdown.ac_tombstones(acsec)]:
@@ -739,9 +768,15 @@ def lint_document(doc, ctx):
             ):
                 emit("L-007", f"{acid}: put Given, When, Then in order", ac.line, acid)
             if not re.search(
-                r'\d|"[^"\n]+"|“[^”\n]+”|(?<!\w)\x27[^\x27\n]+\x27|\x60[^\x60\n]+\x60', ac.text
+                r'\d|"[^"\n]+"|“[^”\n]+”|(?<!\w)\x27[^\x27\n]+\x27|\x60[^\x60\n]+\x60',
+                ac.text,
             ):
-                emit("L-008", f"{acid}: add a number or observable literal", ac.line, acid)
+                emit(
+                    "L-008",
+                    f"{acid}: add a number or observable literal",
+                    ac.line,
+                    acid,
+                )
         ui = doc.text("UI/UX")
         if not re.search(r"\bNone\s*[—–-]\s*\S", ui, re.I) and not all(
             re.search(rf"\b{s}\b", ui, re.I) for s in ("default", "empty", "loading", "error")
@@ -752,24 +787,38 @@ def lint_document(doc, ctx):
         shown = doc.text("Context") + "\n" + doc.text("UI/UX")
         for asset in dict.fromkeys(listed):
             if asset not in registry:
-                emit("L-066", f"{asset} is not in the asset registry", doc.line("UI/UX"), asset)
+                emit(
+                    "L-066",
+                    f"{asset} is not in the asset registry",
+                    doc.line("UI/UX"),
+                    asset,
+                )
             elif asset not in shown:
-                emit("L-066", f"cite {asset} in UI/UX so readers see it", doc.line("UI/UX"), asset)
+                emit(
+                    "L-066",
+                    f"cite {asset} in UI/UX so readers see it",
+                    doc.line("UI/UX"),
+                    asset,
+                )
         for asset, (kind, refs) in registry.items():
             named = {r.id for r in ids.find_refs(refs)}
             if feat in named and kind in schema.VISUAL_ASSET_KINDS and asset not in listed:
                 emit(
-                    "L-067", f"add {asset} ({kind}) to assets: and UI/UX", doc.line("UI/UX"), asset
+                    "L-067",
+                    f"add {asset} ({kind}) to assets: and UI/UX",
+                    doc.line("UI/UX"),
+                    asset,
                 )
         items = [
             line for line in doc.text("Out of scope").splitlines() if re.match(r"\s*[-*] ", line)
         ]
         if not items or any(not re.search(r"reason:\s*\S", line, re.I) for line in items):
-            emit("L-013", "add at least one exclusion with reason:", doc.line("Out of scope"))
-        if (
-            fm["status"] in {"ready-to-publish", "published", "ready-for-dev"}
-            and doc.text("Open questions").strip() != "None"
-        ):
+            emit(
+                "L-013",
+                "add at least one exclusion with reason:",
+                doc.line("Out of scope"),
+            )
+        if fm["status"] in ACCEPTED_STATES and doc.text("Open questions").strip() != "None":
             emit("L-018", "resolve Open questions to None", doc.line("Open questions"))
     markers = doc.body.count("[NEEDS CLARIFICATION")
     # Nothing unclear is written down: a question is asked and answered in the conversation
@@ -788,7 +837,11 @@ def lint_document(doc, ctx):
                 )
             )
         else:
-            emit("L-014", f"resolve clarification markers ({markers} remain)", doc.parsed.body_line)
+            emit(
+                "L-014",
+                f"resolve clarification markers ({markers} remain)",
+                doc.parsed.body_line,
+            )
     requirement_lines = []
     for section in doc.sec.values():
         if section.name in REQUIREMENTS or fm["type"] in {"bo", "br", "fr", "nfr"}:
@@ -802,7 +855,9 @@ def lint_document(doc, ctx):
         if text.startswith(("#", ">")):
             continue
         prose = re.sub(
-            r'"[^"\n]*"|“[^”\n]*”|(?<!\w)\x27[^\x27\n]*\x27|\x60[^\x60\n]*\x60', "", text
+            r'"[^"\n]*"|“[^”\n]*”|(?<!\w)\x27[^\x27\n]*\x27|\x60[^\x60\n]*\x60',
+            "",
+            text,
         )
         prose = re.sub(r"\b(?:Must|Should|Could|Won't) have\b", "", prose, flags=re.I)
         for word in BANNED:
@@ -829,7 +884,11 @@ def lint_document(doc, ctx):
         }:
             for word in IMPL:
                 if re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", prose, re.I):
-                    emit("L-015", f"move implementation choice '{word}' to design", number)
+                    emit(
+                        "L-015",
+                        f"move implementation choice '{word}' to design",
+                        number,
+                    )
     nfr_text = doc.text("Non-functional") if doc.story else doc.body if fm["type"] == "nfr" else ""
     nfr_items = [s for s in re.split(r"\n(?=\s*[-*] )", nfr_text) if s.strip()]
     stated_none = re.match(r"\s*none\s*[—-]\s*\S", nfr_text or "", re.I)
@@ -849,7 +908,9 @@ def lint_document(doc, ctx):
         )
         threshold = re.search(r"\d", re.sub(r"NFR-[A-Z]{2,5}-\d{3}", "", item))
         condition = re.search(
-            r"\b(under|at|during|when|per|over|within|for|measured|verified)\b", item, re.I
+            r"\b(under|at|during|when|per|over|within|for|measured|verified)\b",
+            item,
+            re.I,
         )
         if not (metric and threshold and condition):
             emit(
@@ -861,7 +922,9 @@ def lint_document(doc, ctx):
     for item in re.split(r"\n(?=\s*[-*] BR-)", br_text):
         if item.strip() and not re.search(r"\bExample:\s*\S", item, re.I):
             emit(
-                "L-011", "add a worked Example: for each business rule", doc.line("Business rules")
+                "L-011",
+                "add a worked Example: for each business rule",
+                doc.line("Business rules"),
             )
     if doc.snapshot:
         got = [s.name for s in markdown.iter_sections(doc.body) if s.name in schema.STORY_SECTIONS]
@@ -872,7 +935,8 @@ def lint_document(doc, ctx):
             or not re.search(r"Draft hash:\s*sha256:[0-9a-f]{64}\b", identity)
         ):
             emit(
-                "L-038", "snapshot needs ordered story sections and Identity spec ID and draft hash"
+                "L-038",
+                "snapshot needs ordered story sections and Identity spec ID and draft hash",
             )
         failures = sorted(
             {
@@ -893,7 +957,10 @@ def lint_document(doc, ctx):
             )
             latest = latest if latest not in EMPTY else max(candidates, default="")
             if doc.path == latest and hashing.draft_hash(doc.raw) != published:
-                emit("L-041", "snapshot description differs from the published hash; record a CR")
+                emit(
+                    "L-041",
+                    "snapshot description differs from the published hash; record a CR",
+                )
         elif hashing.draft_hash(doc.raw) != published:
             emit("L-042", "published draft body changed without a CR")
     if doc.snapshot:
@@ -910,9 +977,12 @@ def lint_document(doc, ctx):
             )
             expected = status_map.get(draft.fm.get("status")) if draft else None
         if fm.get("jira_status") and expected and fm["jira_status"] != expected:
-            emit("L-044", f"Jira status differs from mapped repository status ({expected})")
+            emit(
+                "L-044",
+                f"Jira status differs from mapped repository status ({expected})",
+            )
     if fm["type"] == "feature" and not doc.card:
-        if fm["status"] in {"ready-to-publish", "published", "ready-for-dev"}:
+        if fm["status"] in ACCEPTED_STATES:
             valid_roles = set()
             digest = hashing.draft_hash(doc.raw)
             for entry in sequence(fm.get("signoffs")):
@@ -1040,6 +1110,9 @@ def discover(base, ignore=()):
         if any(p in skip for p in parts):
             continue
         if path.name in {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md"}:
+            continue
+        # Generated folder views list items; they are not specification records.
+        if is_view(path, base):
             continue
         if path.is_symlink():
             raise workspace.WorkspaceError(f"refusing symbolic link {path}")
@@ -1209,7 +1282,14 @@ def graph_findings(ctx):
     for row in ctx.registry.rows:
         cell = row[ctx.registry.col("Last snapshot")]
         if cell.startswith("/") or re.match(r"^[A-Za-z]:[\\/]", cell):
-            add("L-053", "warn", "_meta/id-registry.md", 1, "registry path is absolute", row[0])
+            add(
+                "L-053",
+                "warn",
+                "_meta/id-registry.md",
+                1,
+                "registry path is absolute",
+                row[0],
+            )
 
     if ctx.built is not None:
         built = ctx.built
@@ -1218,7 +1298,7 @@ def graph_findings(ctx):
             add(
                 "L-049",
                 "warn",
-                "_meta/graph",
+                "_meta/generated/graph",
                 1,
                 "no workspace manifest; the graph cannot be checked",
                 ctx.scope,
@@ -1231,7 +1311,7 @@ def graph_findings(ctx):
             add(
                 "L-049",
                 "warn",
-                "_meta/graph",
+                "_meta/generated/graph",
                 1,
                 "knowledge graph could not be built; the workspace has unreadable content",
                 ctx.scope,
@@ -1266,10 +1346,15 @@ def graph_findings(ctx):
                 )
         if e.rel == "implements" and e.res in ("unresolved", "withdrawn"):
             add(
-                "L-048", "error", e.file, e.line, f"task traces to {e.dst}, which is {e.res}", e.src
+                "L-048",
+                "error",
+                e.file,
+                e.line,
+                f"task traces to {e.dst}, which is {e.res}",
+                e.src,
             )
         if e.rel == "touches" and e.res in ("missing", "unsafe-path", "no-code-root"):
-            add("L-052", "warn", e.file, e.line, f"Touches path is {e.res}: {e.dst}", e.src)
+            add("L-052", "warn", e.file, e.line, f"plan file is {e.res}: {e.dst}", e.src)
 
     serves: dict[str, set[str]] = {}
     for e in built.edges:
@@ -1322,7 +1407,7 @@ def _graph_state(ctx, root, add):
         add(
             "L-049",
             "warn",
-            "_meta/graph",
+            "_meta/generated/graph",
             1,
             "knowledge graph is missing; run graph.py build",
             ctx.scope,
@@ -1337,7 +1422,7 @@ def _graph_state(ctx, root, add):
         add(
             "L-049",
             "warn",
-            "_meta/graph",
+            "_meta/generated/graph",
             1,
             "knowledge graph is stale; run graph.py build",
             ctx.scope,
@@ -1401,7 +1486,15 @@ def collect(ctx):
         if len(paths) > 1:
             for path in sorted(paths):
                 findings.append(
-                    Finding("L-003", "draft", "error", path, 1, f"{acid} has multiple owners", acid)
+                    Finding(
+                        "L-003",
+                        "draft",
+                        "error",
+                        path,
+                        1,
+                        f"{acid} has multiple owners",
+                        acid,
+                    )
                 )
     return sorted(
         apply_waivers(findings, ctx),
@@ -1423,6 +1516,18 @@ def report_text(ctx, findings):
     return header + table.render() + "\n## Recognized waivers\n\n" + waivers.render()
 
 
+def _design_findings(ctx) -> list[str]:
+    """design-check findings for the foundation story when the owner chose design documents."""
+    from kitlib import design, paths, stack
+
+    root = workspace.find_root(ctx.base)
+    data = stack.load(stack.path_for(root, ctx.scope)) if root else None
+    mode = ((data or {}).get("tooling") or {}).get("design", "none")
+    if mode not in design.SCREEN_MODES:
+        return []
+    return design.check(paths.foundation_dir(ctx.base), mode)
+
+
 def run(root, gate="review", scope=None):
     start = Path(root).resolve()
     if not start.is_dir():
@@ -1437,7 +1542,7 @@ def run(root, gate="review", scope=None):
     if (
         base.is_symlink()
         or (base / "_meta").is_symlink()
-        or (base / "_meta/lint-report.md").is_symlink()
+        or (base / "_meta/generated/lint-report.md").is_symlink()
     ):
         raise workspace.WorkspaceError("report destination must not be a symbolic link")
     manifest = workspace.load(base / workspace.FLAT_MANIFEST)
@@ -1474,16 +1579,17 @@ def run(root, gate="review", scope=None):
     )
     load_waivers(ctx)
     findings = sorted(
-        [*collect(ctx), *extra], key=lambda f: (f.path, f.line, f.rule, f.subject, f.msg)
+        [*collect(ctx), *extra],
+        key=lambda f: (f.path, f.line, f.rule, f.subject, f.msg),
     )
-    report = base / "_meta/lint-report.md"
+    report = base / "_meta/generated/lint-report.md"
     fsio.atomic_write(report, report_text(ctx, findings))
     errors = sum(f.sev == "error" and not f.waiver for f in findings)
     return (GATES[gate] if errors else 0), {
         "scope": selected,
         "gate": gate,
         "errors": errors,
-        "report": "_meta/lint-report.md",
+        "report": "_meta/generated/lint-report.md",
         "findings": [asdict(f) for f in findings],
         "waivers": [list(w) for w in ctx.waivers],
     }

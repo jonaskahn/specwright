@@ -37,7 +37,11 @@ def main(argv=None):
         if root is None:
             raise ValueError("no workspace; run the sw-start workspace setup first")
         scope = workspace.resolve(
-            root, args.scope, getattr(args, "id", None), cwd, args.command in ("set", "rebuild")
+            root,
+            args.scope,
+            getattr(args, "id", None),
+            cwd,
+            args.command in ("set", "rebuild"),
         )
         if args.command == "set":
             rtm.set_cell(root, scope, args.id, args.column, args.value, args.skill)

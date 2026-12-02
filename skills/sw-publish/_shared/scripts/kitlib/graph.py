@@ -17,9 +17,11 @@ from typing import Any
 from kitlib import (
     frontmatter,
     fsio,
+    gitignore,
     hashing,
     ids,
     markdown,
+    paths,
     provenance,
     rtm,
     schema,
@@ -195,12 +197,12 @@ def input_files(root: Path, scopes: list[str]) -> list[Path]:
             ("01-analysis/candidates", "*.tsv"),
         ):
             for path in sorted((base / folder).rglob(pattern)):
-                if path.is_file() and not path.is_symlink():
+                if path.is_file() and not path.is_symlink() and not paths.is_view(path, base):
                     out.append(path)
-        out.append(base / "_meta/id-registry.md")
-        out.append(base / "_meta/asset-registry.md")
-        out.append(base / "_meta/lifecycle-pending.json")
-        out.extend(sorted((base / "_meta/provenance").glob("SRC-*.jsonl")))
+        out.append(base / paths.ID_REGISTRY)
+        out.append(base / paths.ASSET_REGISTRY)
+        out.append(base / paths.LIFECYCLE_PENDING)
+        out.extend(sorted((base / paths.PROVENANCE).glob("SRC-*.jsonl")))
         out.extend(p for p in (base / "00-inbox").glob("SRC-*.md") if not p.is_symlink())
     return sorted({p for p in out if p.is_file()})
 
@@ -296,7 +298,12 @@ def collect(root: Path, scopes: list[str], known: list[str]) -> Graph:
         for target in sorted(entity.refs - declared - {key}):
             graph.edges.append(
                 Edge(
-                    key, "mentions", target, "mentioned", rel, _line_of(lines, target.split(":")[1])
+                    key,
+                    "mentions",
+                    target,
+                    "mentioned",
+                    rel,
+                    _line_of(lines, target.split(":")[1]),
                 )
             )
         parent = str(entity.fm.get("jira_parent", "None"))
@@ -367,16 +374,30 @@ def _add_task(graph: Graph, entity: rtm.Entity, root: Path, rel: str) -> None:
     for target in sorted(entity.refs - {owner}):
         graph.edges.append(Edge(entity.key, "implements", target, "declared", rel, line))
     graph.nodes[entity.key].extra["layer"] = str(details.get("layer", ""))
+    graph.nodes[entity.key].extra["progress"] = str(details.get("progress") or "not-started")
     for ref in _qualified_refs(details.get("visuals", ""), scope):
         graph.edges.append(Edge(entity.key, "uses_asset", ref, "declared", rel, line))
     touches = [t.strip() for t in str(details.get("touches", "")).split(",") if t.strip()]
     base = workspace.scope_dir(root, scope)
+    # Files are declared in the plan's task section; findings point at its `Files:` line.
+    if details.get("touches_file"):
+        rel, line = (
+            _rel(Path(details["touches_file"]), root),
+            int(details["touches_line"] or 0),
+        )
     for item in touches:
         graph.edges.append(_touch_edge(root, scope, base, entity.key, item, rel, line, graph))
 
 
 def _touch_edge(
-    root: Path, scope: str, base: Path, task: str, item: str, rel: str, line: int, graph: Graph
+    root: Path,
+    scope: str,
+    base: Path,
+    task: str,
+    item: str,
+    rel: str,
+    line: int,
+    graph: Graph,
 ) -> Edge:
     try:
         folder = workspace.code_root(root, scope)
@@ -451,7 +472,15 @@ def _scope_artifacts(graph: Graph, root: Path, scope: str, entities: dict[str, A
         key = f"{scope}:feature/{path.name.split('.')[0]}"
         match = re.search(r"source-hash:\s*(sha256:[0-9a-f]+)", text)
         node = Node(
-            key, "feature-file", "-", path.name, rel, 1, len(lines), hashing.text_hash(text), feat
+            key,
+            "feature-file",
+            "-",
+            path.name,
+            rel,
+            1,
+            len(lines),
+            hashing.text_hash(text),
+            feat,
         )
         node.extra["source_hash"] = match.group(1) if match else "UNKNOWN"
         graph.nodes[key] = node
@@ -462,7 +491,7 @@ def _scope_artifacts(graph: Graph, root: Path, scope: str, entities: dict[str, A
                     Edge(key, "exercises", f"{scope}:{tag}", "declared", rel, number)
                 )
     for path in sorted((base / "03-plan").glob("*.md")):
-        if path.is_symlink():
+        if path.is_symlink() or paths.is_view(path, base):
             continue
         rel = _rel(path, root)
         text = path.read_text(encoding="utf-8")
@@ -624,7 +653,14 @@ def _lifecycle_nodes(graph: Graph, root: Path, scopes: list[str]) -> None:
                 for key in record.get("features") or []:
                     if key in graph.nodes and graph.nodes[key].kind == "feat":
                         graph.edges.append(
-                            Edge(key, "member_of", epic, "declared", _rel(record_path, root), 1)
+                            Edge(
+                                key,
+                                "member_of",
+                                epic,
+                                "declared",
+                                _rel(record_path, root),
+                                1,
+                            )
                         )
         pending = open_questions(graph)
         for node in list(graph.nodes.values()):
@@ -677,7 +713,15 @@ def _render_files(graph: Graph, root: Path, label: str, scopes: list[str]) -> di
         shard = f"shards/{_shard_kind(nodes, owner)}/{_safe(owner)}.json" if owner else "-"
         loc = f"{n.path}:{n.line}" if n.path != "-" else "-"
         index.append(
-            _tsv(key, n.kind, n.status, n.title, shard, loc, "|".join(n.extra.get("aliases", [])))
+            _tsv(
+                key,
+                n.kind,
+                n.status,
+                n.title,
+                shard,
+                loc,
+                "|".join(n.extra.get("aliases", [])),
+            )
         )
     files["index.tsv"] = "\n".join(index) + "\n"
     cols = "# from\trel\tto\tclass\tfile\tline\tresolution"
@@ -890,7 +934,12 @@ def _emit(root: Path, scopes: list[str], known: list[str], outdir: Path, label: 
         "inputs": dict(sorted(graph.inputs.items())),
         "files": {
             name: hashing.text_hash(files[name])
-            for name in ("index.tsv", "edges-out.tsv", "edges-in.tsv", "KNOWLEDGE-MAP.md")
+            for name in (
+                "index.tsv",
+                "edges-out.tsv",
+                "edges-in.tsv",
+                "KNOWLEDGE-MAP.md",
+            )
         },
         "counts": {"nodes": len(graph.nodes), "edges": len(graph.edges)},
     }
@@ -898,8 +947,21 @@ def _emit(root: Path, scopes: list[str], known: list[str], outdir: Path, label: 
 
     meta = index.render(graph, root, scopes, label)
     manifest["meta_files"] = {name: hashing.text_hash(text) for name, text in sorted(meta.items())}
+    # A single scope also gets one index.md per spec folder; the merged program graph does not.
+    folder_views = (
+        index.views(graph, root, scopes[0], manifest["inputs_digest"]) if len(scopes) == 1 else {}
+    )
+    manifest["views"] = {
+        f"{folder}/{paths.VIEW_NAME}": hashing.text_hash(text)
+        for folder, text in sorted(folder_views.items())
+    }
     files["manifest.json"] = json.dumps(manifest, indent=1, sort_keys=True) + "\n"
-    return _write_tree(outdir, files) + _write_meta(outdir.parent, meta)
+    changed = _write_tree(outdir, files) + _write_meta(outdir.parent, meta)
+    if folder_views:
+        base = workspace.scope_dir(root, scopes[0])
+        gitignore.ensure_spec_ignores(base)
+        changed += _write_meta(base, {f"{f}/{paths.VIEW_NAME}": t for f, t in folder_views.items()})
+    return changed
 
 
 def _write_meta(folder: Path, files: dict[str, str]) -> list[Path]:
@@ -923,6 +985,7 @@ def build(root: Path, scope: str | None = None) -> list[Path]:
         label = item
         changed += _emit(root, [item], [item], graph_dir(root, item), label)
     if workspace.mode_of(root) == "program":
+        gitignore.ensure_spec_ignores(root)
         changed += _emit(root, all_scopes, all_scopes, graph_dir(root, None), "program")
     return changed
 
@@ -962,9 +1025,16 @@ def check(root: Path, scope: str | None = None) -> list[str]:
         for name, recorded in sorted((data.get("meta_files") or {}).items()):
             path = outdir.parent / name
             if not path.is_file():
-                findings.append(f"{item}: _meta/{name} is missing; run build")
+                findings.append(f"{item}: {paths.GENERATED}/{name} is missing; run build")
             elif hashing.text_hash(path.read_text(encoding="utf-8")) != recorded:
-                findings.append(f"{item}: _meta/{name} was edited by hand; run build")
+                findings.append(f"{item}: {paths.GENERATED}/{name} was edited by hand; run build")
+        base = workspace.scope_dir(root, item)
+        for name, recorded in sorted((data.get("views") or {}).items()):
+            path = base / name
+            if not path.is_file():
+                findings.append(f"{item}: {name} is missing; run build")
+            elif hashing.text_hash(path.read_text(encoding="utf-8")) != recorded:
+                findings.append(f"{item}: {name} was edited by hand; run build")
         graph = build_graph(root, [item])
         for e in graph.edges:
             if e.res in ("unresolved", "missing", "unsafe-path") and e.cls != "mentioned":

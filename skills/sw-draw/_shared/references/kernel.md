@@ -46,6 +46,10 @@ they are not the work.
 - IDs are stable. Withdrawn IDs stay as tombstones; numbers are never reused. Write FEAT, never STORY.
 - Create Q, DEC, splits, reservations and registry rows only with the shared scripts.
 - Cite evidence as `SRC-NNNN:Lnn#hash`, copied by script, never retyped.
+- To check a folder, read its generated `index.md` (owner, every item's status and hash)
+  instead of opening the folder; rebuild with `graph.py build` when it is missing or
+  `graph.py check` says stale. Never edit a view or anything in `_meta/generated/` or
+  `_meta/run/`; git tracks only the truth flat in `_meta/` and the authored folders.
 
 ## Flow
 - Finish a station with `_shared/scripts/finish.py` (maintenance, checkpoint, hand-off).

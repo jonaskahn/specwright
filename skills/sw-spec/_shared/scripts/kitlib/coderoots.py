@@ -49,7 +49,16 @@ GENERIC = {
     "main",
     "project",
 }
-SKIP = {".git", "node_modules", ".specwright", ".venv", "venv", "dist", "build", "target"}
+SKIP = {
+    ".git",
+    "node_modules",
+    ".specwright",
+    ".venv",
+    "venv",
+    "dist",
+    "build",
+    "target",
+}
 
 
 def _probe(path: Path) -> bool:
@@ -138,7 +147,8 @@ def detect(root: Path, scope: str) -> list[dict[str, Any]]:
                 continue
             if usable:
                 found.setdefault(
-                    str(child.resolve()), {"reason": "a neighbouring folder with build files"}
+                    str(child.resolve()),
+                    {"reason": "a neighbouring folder with build files"},
                 )
     # Rank neighbours by name overlap with the project (shop-docs ↔ shop-api), keep the top few.
     # Only the project's own names count: a parent folder name ("tmp", "home", "work") is
@@ -164,7 +174,13 @@ def detect(root: Path, scope: str) -> list[dict[str, Any]]:
         if score == 0:
             continue
         out.append(
-            {"name": p.name, "path": rel.as_posix(), "abs": abs_path, "score": score, **info}
+            {
+                "name": p.name,
+                "path": rel.as_posix(),
+                "abs": abs_path,
+                "score": score,
+                **info,
+            }
         )
     out.sort(key=lambda d: (-d["score"], d["name"]))
     return out[:MAX_CANDIDATES]

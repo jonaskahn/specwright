@@ -176,7 +176,11 @@ def decided_by(ctx: Ctx, role: str, name: str, account_id: str = "") -> dict[str
         if not approvers:
             if not role.strip() or not name.strip():
                 raise RecordError("a decision needs the decider's role and name")
-            return {"role": role.strip(), "name": name.strip(), "account_id": account_id.strip()}
+            return {
+                "role": role.strip(),
+                "name": name.strip(),
+                "account_id": account_id.strip(),
+            }
     if not approvers:
         raise AskError(
             "no approvers are recorded; add them first: workspace.py approvers add "
@@ -410,7 +414,11 @@ def decision_new(
 
 
 def question_answer(
-    ctx: Ctx, identity: str, answer: str, who: dict[str, Any], amend: list[str] | None = None
+    ctx: Ctx,
+    identity: str,
+    answer: str,
+    who: dict[str, Any],
+    amend: list[str] | None = None,
 ) -> Plan:
     path, fm, body = _record(ctx, identity)
     if fm.get("type") != "q" or fm.get("status") not in schema.ANSWERABLE_Q:

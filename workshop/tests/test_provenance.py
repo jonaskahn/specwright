@@ -65,7 +65,7 @@ class ProvenanceTests(WorkflowTestCase):
         self.assertEqual(store.resolve("page-77"), "REF:SRC-0001")
         row = next(
             line
-            for line in (self.base / "_meta/index.tsv").read_text().splitlines()
+            for line in (self.base / "_meta/generated/index.tsv").read_text().splitlines()
             if line.startswith("REF:SRC-0001")
         )
         self.assertIn("\twiki:page-77\t", row)

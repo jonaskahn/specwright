@@ -16,6 +16,7 @@ from kitlib import (
     task_validation,
     workspace,
 )
+from tests.support import PLAN, task_block
 from tests.test_workflow import DRAFT, WorkflowTestCase
 
 
@@ -33,12 +34,8 @@ class LifecycleTests(WorkflowTestCase):
 
     def plan(self):
         text = self.draft.read_text()
-        (self.base / "03-plan/FEAT-001.plan.md").write_text("# Plan\nImplement criteria.\n")
-        tasks = "\n".join(
-            f"### TASK-001-{n} — [backend] Criterion\nTraces to: AC-001-{n}\n"
-            "Done when: observable criterion verified\n"
-            for n in (1, 2)
-        )
+        (self.base / "03-plan/FEAT-001.plan.md").write_text(PLAN)
+        tasks = "\n".join(task_block(n, done="observable criterion verified") for n in (1, 2))
         (self.base / "03-plan/FEAT-001.tasks.md").write_text(
             frontmatter.render(
                 {"feat": "FEAT-001", "status": "ready", "spec_hash": hashing.draft_hash(text)},
@@ -101,7 +98,7 @@ class LifecycleTests(WorkflowTestCase):
             lifecycle.transition(self.base, "REF:FEAT-001", "return-spec")
 
     def test_pending_transaction_blocks_board(self):
-        (self.base / "_meta/lifecycle-pending.json").write_text("{}")
+        (self.base / "_meta/run/lifecycle-pending.json").write_text("{}")
         self.assertEqual(lifecycle.feature(self.base, "REF:FEAT-001")["condition"], "unknown")
 
     def test_forked_records_are_not_ordered_by_filename(self):
@@ -145,7 +142,7 @@ class LifecycleTests(WorkflowTestCase):
 
     def test_graph_schema_mismatch_blocks_resume(self):
         graph.build(self.root, "REF")
-        path = self.base / "_meta/graph/manifest.json"
+        path = self.base / "_meta/generated/graph/manifest.json"
         data = json.loads(path.read_text())
         data["schema_version"] = 0
         path.write_text(json.dumps(data))

@@ -17,13 +17,31 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from kitlib import fsio, miniyaml, workspace
+from kitlib import fsio, miniyaml, paths, workspace
 
 MODES = ("off", "commit", "push")
 DEFAULT_MODE = "push"
 KEY = "checkpoint"
-# Rebuilt from the spec on demand, so a commit of them would only add noise.
-DERIVED = ("_meta/graph/**", "_meta/data/**", "_meta/work/**", "_meta/lint-report*", "_meta/index*")
+
+
+def _pattern(rel: str, folder: bool = False) -> str:
+    """`a/b/c` -> `a/b/[c]` (plus `/**` for a folder, or its files are still staged).
+
+    Git refuses an exclude pathspec that literally names an ignored path ("paths are ignored by
+    one of your .gitignore files"), and these paths are ignored. The bracket makes it a glob
+    that matches the same path and is never refused.
+    """
+    head, _, last = rel.rpartition("/")
+    return f"{head + '/' if head else ''}[{last[0]}]{last[1:]}" + ("/**" if folder else "")
+
+
+# Generated files are rebuilt from the spec on demand and run-time files only matter while a
+# command runs, so committing either would only add noise. Truth stays flat in `_meta/`.
+DERIVED = (
+    _pattern(paths.GENERATED, folder=True),
+    _pattern(paths.RUN, folder=True),
+    *(_pattern(f"{folder}/{paths.VIEW_NAME}") for folder in paths.VIEW_FOLDERS),
+)
 BUSY = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")
 SUBJECT_MAX = 72
 PUSH_SECONDS = 60
@@ -49,9 +67,10 @@ class Result:
 
     def line(self) -> str:
         if self.status == "committed":
-            tail = {True: f"pushed to {self.where}", False: f"push failed: {self.detail}"}.get(
-                self.pushed, self.detail or "no remote"
-            )
+            tail = {
+                True: f"pushed to {self.where}",
+                False: f"push failed: {self.detail}",
+            }.get(self.pushed, self.detail or "no remote")
             return f"checkpoint: committed {self.commit} · {tail}"
         return f"checkpoint: {self.status}" + (f" · {self.detail}" if self.detail else "")
 

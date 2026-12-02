@@ -140,11 +140,33 @@ def tasks_file(feature: str, blocks: list[str]) -> str:
     return head + "\n".join(blocks)
 
 
+# Files a task changes, by task number: they belong to the plan, so plans_file writes them.
+PLAN_FILES: dict[str, str] = {}
+
+
+def plans_file(feature: str, numbers: list[str]) -> str:
+    """A plan whose task sections name the files the tasks change."""
+    sections = "".join(
+        f"### TASK-{n} — [backend] planned\n\n"
+        f"Files: {' · '.join(f'{p.strip()} (changed)' for p in PLAN_FILES[n].split(','))}\n"
+        "Change: as the task says.\nTests: the task's Done when.\n\n"
+        for n in numbers
+    )
+    return (
+        f"---\nfeat: {feature}\ntype: plan\nstatus: draft\ntasks: "
+        f"[{', '.join(f'TASK-{n}' for n in numbers)}]\n---\n\n"
+        "## Context\n\nApproach: x\nRead first: None — new module\nCommands: make test\n\n"
+        "## Feature DoD\n\n- done\n\n## Open Dev questions\n\nNone\n\n" + sections
+    )
+
+
 def task(number: str, title: str, traces: str, touches: str = "") -> str:
     lines = [f"### TASK-{number} — [backend] {title}", f"Traces to: {traces}"]
     if touches:
-        lines.append(f"Touches: {touches}")
+        PLAN_FILES[number] = touches
     lines += [
+        "Do:",
+        "  1. Make the behaviour happen as the criterion says.",
         "Done when: the behaviour is observable.",
         "Stop and ask if: the rule is unclear.",
         "",
@@ -211,6 +233,8 @@ def make_trace(base: Path) -> Path:
         tasks_file("FEAT-003", [task("003-1", "Send the approval message", "AC-003-1")]),
         encoding="utf-8",
     )
+    for feat, numbers in (("FEAT-001", ["001-1", "001-2"]), ("FEAT-002", ["002-1"])):
+        (plan / f"{feat}.plan.md").write_text(plans_file(feat, numbers), encoding="utf-8")
     registry = root / "_meta" / "id-registry.md"
     rows = registry.read_text().splitlines()
     out = []
@@ -333,7 +357,7 @@ def write(variant: str, root: Path, out: Path = OUT) -> None:
     folder = out / variant
     shutil.rmtree(folder, ignore_errors=True)
     (folder / "data").mkdir(parents=True)
-    for file in sorted((root / "_meta" / "data").glob("*.json")):
+    for file in sorted((root / "_meta" / "generated" / "data").glob("*.json")):
         text = file.read_text(encoding="utf-8").replace(str(root), "<root>")
         (folder / "data" / file.name).write_text(text, encoding="utf-8")
     (folder / "expected-queries.json").write_text(

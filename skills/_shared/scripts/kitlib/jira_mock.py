@@ -71,7 +71,11 @@ class MockJira:
         with self._lock:
             fields = copy.deepcopy(fields)
             fields.setdefault("updated", self.stamp())
-            self.issues[key] = {"id": str(len(self.issues) + 1), "key": key, "fields": fields}
+            self.issues[key] = {
+                "id": str(len(self.issues) + 1),
+                "key": key,
+                "fields": fields,
+            }
             return copy.deepcopy(self.issues[key])
 
     def inject(self, method, path, failure):

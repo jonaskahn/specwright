@@ -24,7 +24,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import markdown, stack, workspace  # noqa: E402
+from kitlib import markdown, paths, plan_doc, stack, workspace  # noqa: E402
 
 
 def _out(data, fmt):
@@ -39,7 +39,8 @@ def main(argv=None):
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     parser.add_argument(
-        "command", choices=["detect", "show", "set", "lib", "convention", "lock", "check"]
+        "command",
+        choices=["detect", "show", "set", "lib", "convention", "lock", "check"],
     )
     parser.add_argument("args", nargs="*")
     parser.add_argument("--cwd", default=".")
@@ -61,7 +62,11 @@ def main(argv=None):
             None
             if a.program
             else workspace.resolve(
-                root, a.scope, a.feat, cwd, a.command not in ("show", "check", "detect") or a.write
+                root,
+                a.scope,
+                a.feat,
+                cwd,
+                a.command not in ("show", "check", "detect") or a.write,
             )
         )
         target = stack.path_for(root, scope)
@@ -93,7 +98,11 @@ def main(argv=None):
                 raise stack.StackError("usage: set <layer>.<field> <value>")
             stack.set_value(data, a.args[0], a.args[1], a.reason)
         elif a.command == "lib":
-            if len(a.args) != 2 or a.args[0] not in ("allowed", "forbidden", "needs_approval"):
+            if len(a.args) != 2 or a.args[0] not in (
+                "allowed",
+                "forbidden",
+                "needs_approval",
+            ):
                 raise stack.StackError("usage: lib allowed|forbidden|needs_approval <name>")
             stack.set_library(data, a.args[0], a.args[1], a.reason)
         elif a.command == "convention":
@@ -112,16 +121,24 @@ def main(argv=None):
             if not a.feat:
                 raise stack.StackError("check needs --feat FEAT-NNN")
             feat = a.feat.split(":")[-1]
-            path = workspace.scope_dir(root, scope) / "03-plan" / f"{feat}.tasks.md"
+            path = paths.tasks_file(workspace.scope_dir(root, scope), feat)
             if not path.is_file():
                 raise stack.StackError(f"no tasks file at {path}")
             blocks = markdown.task_blocks(path.read_text(encoding="utf-8"))
-            findings = stack.check_tasks(stack.effective(root, scope), blocks, markdown.task_layer)
+            plan = plan_doc.load(workspace.scope_dir(root, scope), feat)
+            plan_text = {t: tp.text for t, tp in (plan.tasks if plan else {}).items()}
+            findings = stack.check_tasks(
+                stack.effective(root, scope), blocks, markdown.task_layer, plan_text
+            )
             _out({"feat": feat, "findings": findings, "pass": not findings}, a.format)
             return 1 if findings else 0
         stack.save(target, data)
         _out(
-            {"saved": str(target), "status": data["status"], "hash": stack.content_hash(data)},
+            {
+                "saved": str(target),
+                "status": data["status"],
+                "hash": stack.content_hash(data),
+            },
             a.format,
         )
         return 0

@@ -153,7 +153,11 @@ def extract(zip_path: Path, manifest_path: Path, dest: Path, force: bool = False
             os.replace(staged / name, target)
     (dest / MARKER).write_text(
         json.dumps(
-            {"console": manifest["console"], "tree": manifest["tree"], "files": manifest["files"]},
+            {
+                "console": manifest["console"],
+                "tree": manifest["tree"],
+                "files": manifest["files"],
+            },
             indent=1,
             sort_keys=True,
         )

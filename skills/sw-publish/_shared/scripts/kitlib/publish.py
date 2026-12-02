@@ -58,7 +58,7 @@ def context(root: Path, feat: str, scope: str | None = None) -> Context:
         draft,
         base / "02-drafts" / f"{feat}.card.md",
         base / "_meta/id-registry.md",
-        base / "_meta/rtm.md",
+        base / "_meta/generated/rtm.md",
         base / "_meta/write-log.md",
         manifest,
     )
@@ -75,7 +75,7 @@ def preconditions(ctx: Context, lint_report: str = "") -> list[str]:
     fm, _ = frontmatter.split(draft)
     if fm.get("status") != "ready-to-publish":
         errors.append("draft is not accepted (ready-to-publish)")
-    report = ctx.base / "_meta/lint-report.md"
+    report = ctx.base / "_meta/generated/lint-report.md"
     if lint_report:
         if "0 blocking error(s)" not in lint_report:
             errors.append("publish lint gate is not clean")
@@ -142,7 +142,9 @@ def operations(
     if action == "create":
         result.append(
             jira_port.Operation(
-                "create", {"fields": fields}, idempotency_note="ambiguous create is never retried"
+                "create",
+                {"fields": fields},
+                idempotency_note="ambiguous create is never retried",
             )
         )
         result.append(

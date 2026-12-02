@@ -63,7 +63,10 @@ class AutoFlow(unittest.TestCase):
         self.assertEqual(a["mode"], "stop")
 
     def test_unknown_state_waits_without_blocking_siblings(self):
-        rows = [row(F1, "spec", "unknown", blockers=["forked"]), row(F2, "spec", "not-started")]
+        rows = [
+            row(F1, "spec", "unknown", blockers=["forked"]),
+            row(F2, "spec", "not-started"),
+        ]
         a = handoff.decide(rows)
         self.assertEqual((a["next_skill"], a["items"]), ("sw-spec", [F2]))
         self.assertEqual(a["waiting"][0]["kind"], "blocked")

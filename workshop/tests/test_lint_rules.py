@@ -695,6 +695,26 @@ class RuleTests(unittest.TestCase):
             "L-062", {f.rule for f in lint.lint_document(feature, self.context([feature, done]))}
         )
 
+    def test_l084(self):
+        from unittest import mock
+
+        feature = doc(update(kind="foundation"))
+        design = {"tooling": {"design": "foundation"}}
+
+        def rules(data):
+            with (
+                mock.patch("kitlib.workspace.find_root", return_value=self.base),
+                mock.patch("kitlib.stack.load", return_value=data),
+            ):
+                return {f.rule for f in lint.lint_document(feature, self.context([feature]))}
+
+        # Design documents chosen but DESIGN.md never written: review is blocked.
+        self.assertIn("L-084", rules(design))
+        self.assertNotIn("L-084", rules({"tooling": {"design": "none"}}))
+        self.assertNotIn("L-084", rules(None))
+        self.assertNotIn("L-084", {f.rule for f in self.findings(doc())})
+        self.assertIn("L-084", lint.REVIEW)
+
     def test_every_rule_has_a_named_test(self):
         covered = {"L-" + name.removeprefix("test_l") for name in dir(self) if re_rule(name)}
         self.assertEqual(lint.RULE_IDS, covered)
@@ -785,7 +805,7 @@ class CommandTests(unittest.TestCase):
         for gate in ("review", "publish"):
             code, text, err = self.cli("--gate", gate, "--format", "json")
             self.assertEqual((code, err), (0, ""), text)
-        report = self.root / "_meta/lint-report.md"
+        report = self.root / "_meta/generated/lint-report.md"
         first = report.read_bytes()
         self.cli("--gate", "publish")
         self.assertEqual(first, report.read_bytes())
@@ -844,8 +864,8 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.cli()[0], 2)
         code, text, _ = self.cli("--scope", "REF", "--format", "json")
         self.assertEqual(code, 0, text)
-        self.assertTrue((selected / "_meta/lint-report.md").exists())
-        self.assertFalse((self.root / "_meta/lint-report.md").exists())
+        self.assertTrue((selected / "_meta/generated/lint-report.md").exists())
+        self.assertFalse((self.root / "_meta/generated/lint-report.md").exists())
 
     def test_bad_registry_and_invalid_utf8_are_findings(self):
         (self.root / "_meta/id-registry.md").write_text("| Wrong |\n|---|\n| x |\n")

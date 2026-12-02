@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from kitlib import frontmatter, fsio, graph, graph_query, ids, markdown, workspace
+from kitlib.paths import is_view
 
 DRAW = "DRAW"
 PROSE = "PROSE"
@@ -366,7 +367,7 @@ def _scope_ids(base: Path, scope: str) -> tuple[set[str], set[str]]:
         if not root.is_dir():
             continue
         for path in sorted(root.rglob("*.md")):
-            if path.is_symlink() or "raw" in path.relative_to(base).parts:
+            if path.is_symlink() or "raw" in path.relative_to(base).parts or is_view(path, base):
                 continue
             try:
                 text = path.read_text(encoding="utf-8")
@@ -503,7 +504,12 @@ def embeds(story: str, base: Path) -> list[tuple[str, Path | None]]:
                 if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:|^[/\\]", ref):
                     continue
                 path = (base / "02-drafts" / ref.split("#", 1)[0]).resolve()
-                found.append((ref, path if path.is_relative_to(root) and path.is_file() else None))
+                found.append(
+                    (
+                        ref,
+                        path if path.is_relative_to(root) and path.is_file() else None,
+                    )
+                )
     return found
 
 

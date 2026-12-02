@@ -7,7 +7,8 @@ import re
 _HEADING = re.compile(r"^\s{0,3}#{1,6}\s")
 _LINK_ONLY = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)?(?:\[[^\]]*\]\([^)]*\)|<?https?://\S+>?)\s*$")
 _MACRO = re.compile(
-    r"^\s*(?:\{\{?\s*(?:toc|children|child[- ]pages?|index)[^}]*\}?\}|\[TOC\])\s*$", re.I
+    r"^\s*(?:\{\{?\s*(?:toc|children|child[- ]pages?|index)[^}]*\}?\}|\[TOC\])\s*$",
+    re.I,
 )
 _RULE = re.compile(r"^\s*(?:[-*_]{3,}|\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)*\|?)\s*$")
 _WORD = re.compile(r"[^\W\d_]{2,}", re.U)

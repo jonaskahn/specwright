@@ -120,7 +120,10 @@ CATALOG: dict[str, dict[str, Any]] = {
     "dart": {
         "build": ["flutter"],
         "format": ["dart format"],
-        "lint": ["flutter analyze (flutter_lints)", "flutter analyze (very_good_analysis)"],
+        "lint": [
+            "flutter analyze (flutter_lints)",
+            "flutter analyze (very_good_analysis)",
+        ],
         "test": ["flutter test --coverage"],
         "cmd": {
             "flutter": {
@@ -180,7 +183,16 @@ def code_layers(profile: dict[str, Any] | None) -> list[str]:
     return [k for k in ("backend", "frontend", "mobile") if language_of(profile, k)]
 
 
-def questions(profile: dict[str, Any] | None) -> list[dict[str, Any]]:
+AGENT_FILES_WITH_DESIGN = [
+    "AGENTS.md + CLAUDE.md pointer + DESIGN.md, screens written now from the mockups",
+    "AGENTS.md + CLAUDE.md pointer + DESIGN.md, screens written later by each story",
+    "AGENTS.md + CLAUDE.md pointer, no DESIGN.md",
+    "none",
+]
+FORMAT_NOTE = "DESIGN.md format, google-labs-code/design.md alpha"
+
+
+def questions(profile: dict[str, Any] | None, design: bool = False) -> list[dict[str, Any]]:
     """At most five questions, options first-is-default, prefilled from the stack."""
     out = []
     for layer in code_layers(profile):
@@ -229,11 +241,18 @@ def questions(profile: dict[str, Any] | None) -> list[dict[str, Any]]:
             "default": 0,
         }
     )
+    # `design` (a UI layer and at least one mockup) widens this question so DESIGN.md is offered
+    # with AGENTS.md instead of costing a sixth question.
     out.append(
         {
             "key": "ai_workflow",
-            "q": "AI workflow file for coding agents in the repo?",
-            "options": COMMON["ai_workflow"],
+            "q": (
+                "Files for coding agents in the repo? DESIGN.md holds the visual rules from your "
+                "mockups, with one file per component and per screen under docs/design/."
+                if design
+                else "AI workflow file for coding agents in the repo?"
+            ),
+            "options": AGENT_FILES_WITH_DESIGN if design else COMMON["ai_workflow"],
             "default": 0,
         }
     )
@@ -306,7 +325,10 @@ def makefile(tooling: dict[str, Any], name: str) -> str:
 
 
 def agents_md(
-    tooling: dict[str, Any], name: str, stack_lines: dict[str, str], lock: str | None = None
+    tooling: dict[str, Any],
+    name: str,
+    stack_lines: dict[str, str],
+    lock: str | None = None,
 ) -> str:
     cov = tooling.get("coverage", 80)
     structure = [
@@ -347,6 +369,18 @@ def agents_md(
             "then run `make check`. For several steps, write the plan with a check per step.",
             f"- Principles adapted from {PRINCIPLES_SOURCE}.",
             "",
+            *(
+                [
+                    "## Design",
+                    "- UI work reads `DESIGN.md` first: tokens, rules, and a map of "
+                    "`docs/design/components/` and `docs/design/screens/`.",
+                    "- Use the tokens; never invent a color, size or radius. A screen or "
+                    "component that is not documented is added to docs/design/ in the same task.",
+                    "",
+                ]
+                if tooling.get("design", "none") != "none"
+                else []
+            ),
             "## Definition of done",
             "- Every acceptance criterion the task traces to has a test.",
             f"- `make check` passes; coverage ≥ {cov}%.",
@@ -431,6 +465,18 @@ def story_sections(tooling: dict[str, Any], bo: str, feat_num: str) -> dict[str,
                 "principles and the definition of done",
             )
         )
+    design = tooling.get("design", "none")
+    if design != "none":
+        acs.append(
+            ac(
+                "UI work has one design source",
+                "a coding agent starts a UI task",
+                "it reads `DESIGN.md`",
+                "it finds the color, type, spacing, radius and component tokens with their "
+                "purpose, and a Map whose every row opens a file under `docs/design/` that "
+                "names no CSS, JavaScript or framework and needs no other file",
+            )
+        )
     acs.append(
         ac(
             "Structure follows the convention",
@@ -450,6 +496,11 @@ def story_sections(tooling: dict[str, Any], bo: str, feat_num: str) -> dict[str,
             f"{tooling.get('hooks', 'none')}. Reference files: `02-drafts/foundation/Makefile`, "
             "`02-drafts/foundation/AGENTS.md`"
             + (" and `CLAUDE.md`" if tooling.get("ai_workflow") == "agents+claude" else "")
+            + (
+                ", `02-drafts/foundation/DESIGN.md` and `02-drafts/foundation/docs/design/`"
+                if design != "none"
+                else ""
+            )
             + ". Tool versions: current stable from official docs, pinned in the lockfiles."
         ),
         "Acceptance criteria": "\n".join(acs),
@@ -465,10 +516,26 @@ def story_sections(tooling: dict[str, Any], bo: str, feat_num: str) -> dict[str,
             "- NFR: run time of `make check` on the skeleton ≤ 120 s on a standard CI runner, "
             "measured from the CI job log."
         ),
-        "UI/UX": "None — no user interface in the foundation.",
+        "UI/UX": (
+            "Design rules only, no screens are built: `DESIGN.md` (tokens and rules, "
+            f"{FORMAT_NOTE}) and `docs/design/` drawn from the confirmed mockups"
+            + (
+                "; every mockup screen gets its file now."
+                if design == "foundation"
+                else "; screen files are added by each story's UI tasks."
+            )
+            if design != "none"
+            else "None — no user interface in the foundation."
+        ),
         "Out of scope": (
             "- Deployment and environments — reason: a later story per target.\n"
             "- Feature code — reason: each feature has its own story."
+            + (
+                "\n- Screen documents — reason: each story writes its own when its UI "
+                "tasks are planned in sw-plan."
+                if design == "per-story"
+                else ""
+            )
         ),
         "Dependencies and relations": "None — the first story of the codebase.",
         "Open questions": "None",

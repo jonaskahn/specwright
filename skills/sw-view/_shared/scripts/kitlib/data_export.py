@@ -19,6 +19,7 @@ from kitlib import (
     graph,
     graph_query,
     ids,
+    paths,
     rtm,
     schema,
     tables,
@@ -60,7 +61,7 @@ def _list(value: Any) -> list[str]:
 
 
 def _gate(base: Path) -> str | None:
-    path = base / "_meta" / "lint-report.md"
+    path = base / paths.LINT_REPORT
     if not path.is_file():
         return None
     found = _GATE.search(path.read_text(encoding="utf-8"))
@@ -74,9 +75,9 @@ def _entities(root: Path) -> dict[str, rtm.Entity]:
         raise DataError(f"cannot read the spec files: {exc}") from exc
 
 
-def _table(base: Path, name: str, header: list[str]) -> list[list[str]]:
+def _table(base: Path, rel: str, header: list[str]) -> list[list[str]]:
     try:
-        doc = rtm.read_table(base / "_meta" / name, header)
+        doc = rtm.read_table(base / rel, header)
     except ValueError as exc:
         raise DataError(str(exc)) from exc
     return doc.table.rows if doc.table else []
@@ -185,7 +186,7 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
         base = _base(root, scope)
         entity = entities.get(key)
         fm = entity.fm if entity else {}
-        registry = _table(base, "id-registry.md", list(schema.REGISTRY_COLUMNS))
+        registry = _table(base, paths.ID_REGISTRY, list(schema.REGISTRY_COLUMNS))
         cell = next(
             (
                 row[schema.REGISTRY_COLUMNS.index("Last snapshot")]
@@ -276,6 +277,8 @@ def export_tasks(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "scope": scope,
                 "title": dataformat.clean_text(entity.fm.get("title") or entity.key),
                 "status": "withdrawn" if entity.withdrawn else "active",
+                "progress": norm(entity.fm.get("progress")) or "not-started",
+                "evidence": norm(entity.fm.get("evidence")),
                 "traces": sorted(entity.refs - {entity.parent or ""}),
                 "layer": norm(entity.fm.get("layer")),
                 "touches": norm(entity.fm.get("touches")),
@@ -343,7 +346,7 @@ def export_registry(root: Path, scopes: list[str]) -> dict[str, Any]:
 
     rows = []
     for scope in scopes:
-        for row in _table(_base(root, scope), "id-registry.md", columns):
+        for row in _table(_base(root, scope), paths.ID_REGISTRY, columns):
             try:
                 key = rtm.qualify(row[0], scope)
             except ValueError:
@@ -368,10 +371,19 @@ def export_registry(root: Path, scopes: list[str]) -> dict[str, Any]:
 
 
 def export_rtm(root: Path, scopes: list[str]) -> dict[str, Any]:
-    names = ("bo", "brNfr", "storyDraft", "jira", "jiraStatus", "signoff", "drift", "testRef")
+    names = (
+        "bo",
+        "brNfr",
+        "storyDraft",
+        "jira",
+        "jiraStatus",
+        "signoff",
+        "drift",
+        "testRef",
+    )
     rows = []
     for scope in scopes:
-        for row in _table(_base(root, scope), "rtm.md", rtm.rtm_header()):
+        for row in _table(_base(root, scope), paths.RTM, rtm.rtm_header()):
             try:
                 key = rtm.qualify(row[0], scope)
             except ValueError:
@@ -390,7 +402,7 @@ def export_quality(root: Path, scopes: list[str]) -> dict[str, Any]:
     gates: list[str] = []
     for scope in scopes:
         base = _base(root, scope)
-        path = base / "_meta" / "lint-report.md"
+        path = base / paths.LINT_REPORT
         gate = _gate(base)
         if gate:
             gates.append(f"{scope}:{gate}")

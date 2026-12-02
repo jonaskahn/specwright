@@ -185,7 +185,7 @@ def _depends(base, feat_id):
             if path.is_file()
             else None
         )
-        if status not in ("published", "ready-for-dev"):
+        if status not in ("published", "ready-for-dev", "in-development", "done"):
             unmet.append(str(dep))
     return unmet
 

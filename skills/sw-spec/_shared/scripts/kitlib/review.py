@@ -16,7 +16,7 @@ SAFE_URL = re.compile(r"^https://[^\s]+$")
 ACCEPT_LINE = re.compile(
     r"^self \| accept \| sha256:([0-9a-f]{12}) \| \d{4}-\d{2}-\d{2}(?: #\d+)?$"
 )
-TERMINAL = {"withdrawn", "superseded", "published", "ready-for-dev"}
+TERMINAL = {"withdrawn", "superseded", "published", "ready-for-dev", "in-development", "done"}
 
 
 class ApprovalError(ValueError):
@@ -99,7 +99,11 @@ def verify_evidence(draft: str, scope_id: str, manifest: Path, evidence: Evidenc
     signoff = f"{evidence.author} | {evidence.kind} | sha256:{digest} | {evidence.url}"
     if evidence.kind in OPT_IN:
         signoff += f" | session:{' '.join(evidence.session_ref.split())}"
-    return {"status": "ready-to-publish", "signoff": signoff, "verified": evidence.verified}
+    return {
+        "status": "ready-to-publish",
+        "signoff": signoff,
+        "verified": evidence.verified,
+    }
 
 
 def _guard(manifest: Path, scope_id: str) -> dict | None:
@@ -110,7 +114,7 @@ def _guard(manifest: Path, scope_id: str) -> dict | None:
     latest = next((r for r in reversed(history) if r["action"] != "set-destination"), {})
     if latest.get("action") == "reopen-shape":
         raise ApprovalError("accept the reopened feature slice before review")
-    if (manifest.parent / "_meta/lifecycle-pending.json").exists():
+    if (manifest.parent / "_meta/run/lifecycle-pending.json").exists():
         raise ApprovalError("incomplete lifecycle transaction requires recovery")
     invalidation = next(
         (r for r in reversed(history) if r["action"] in lifecycle.INVALIDATES), None
@@ -151,7 +155,7 @@ def accept(draft_path: Path, scope_id: str, manifest: Path, today: date | None =
         raise ApprovalError(
             f"a {fm.get('status')} story changes only through a change request, not an accept"
         )
-    report = manifest.parent / "_meta/lint-report.md"
+    report = manifest.parent / "_meta/generated/lint-report.md"
     if not report.is_file() or "0 blocking error(s)" not in report.read_text(encoding="utf-8"):
         raise ApprovalError("a passing lint gate is required before accepting")
     invalidation = _guard(manifest, scope_id)

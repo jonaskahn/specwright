@@ -186,7 +186,11 @@ def md_to_adf(md):
         match = heading.match(line)
         if match:
             blocks.append(
-                {"type": "heading", "attrs": {"level": len(match[1])}, "content": inline(match[2])}
+                {
+                    "type": "heading",
+                    "attrs": {"level": len(match[1])},
+                    "content": inline(match[2]),
+                }
             )
             i += 1
         elif line.startswith(TICK * 3):
@@ -242,7 +246,10 @@ def md_to_adf(md):
                     break
                 items.append({"type": "listItem", "content": [paragraph(match[3])]})
                 i += 1
-            node = {"type": "orderedList" if ordered else "bulletList", "content": items}
+            node = {
+                "type": "orderedList" if ordered else "bulletList",
+                "content": items,
+            }
             if ordered:
                 node["attrs"] = {"order": int(first[2])}
             blocks.append(node)
@@ -260,7 +267,14 @@ def md_to_adf(md):
 
 def validate_adf(doc):
     children = {
-        "doc": {"paragraph", "heading", "bulletList", "orderedList", "table", "codeBlock"},
+        "doc": {
+            "paragraph",
+            "heading",
+            "bulletList",
+            "orderedList",
+            "table",
+            "codeBlock",
+        },
         "paragraph": {"text", "hardBreak"},
         "heading": {"text", "hardBreak"},
         "bulletList": {"listItem"},
@@ -316,7 +330,8 @@ def adf_to_md(doc):
             or "".join(extracted(c) for c in node.get("content", []))
             or str(
                 attrs.get(
-                    "text", attrs.get("displayName", attrs.get("shortName", attrs.get("url", "")))
+                    "text",
+                    attrs.get("displayName", attrs.get("shortName", attrs.get("url", ""))),
                 )
             )
         )

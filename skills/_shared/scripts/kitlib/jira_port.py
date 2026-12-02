@@ -68,7 +68,11 @@ class Operation:
 def canonical_hash(value):
     return hashing.bytes_hash(
         json.dumps(
-            value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+            value,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            allow_nan=False,
         ).encode("utf-8")
     )
 

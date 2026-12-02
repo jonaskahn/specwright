@@ -30,7 +30,8 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import analysis, coderoots, fsio, inventory, workspace  # noqa: E402
+from kitlib import analysis, coderoots, fsio, inventory, paths, workspace  # noqa: E402
+from kitlib.paths import is_view  # noqa: E402
 
 FOLDER = "01-analysis/as-is"
 DOC_DIRS = ("docs", "doc", "documentation", "wiki")
@@ -99,6 +100,8 @@ def cmd_area(base, roots, words, limit):
         for p in sorted(folder.rglob("*.md")) if folder.is_dir() else []:
             if "raw" in p.relative_to(folder).parts[:-1]:
                 continue  # original bytes; the snapshot beside them is the citable text
+            if is_view(p):
+                continue
             text = p.read_text(encoding="utf-8", errors="replace")
             lines = [i for i, line in enumerate(text.splitlines(), 1) if rx.search(line)]
             if lines:
@@ -168,12 +171,10 @@ def main(argv=None):
                 "docs": docs,
                 "candidates": inventory.candidates(code, docs),
             }
-            fsio.atomic_write(
-                base / "_meta" / "inventory.json", json.dumps(inv, indent=1, ensure_ascii=False)
-            )
+            fsio.atomic_write(base / paths.INVENTORY, json.dumps(inv, indent=1, ensure_ascii=False))
             fsio.atomic_write(base / FOLDER / "inventory.md", inventory.render(inv))
             summary = {
-                "written": [f"{FOLDER}/inventory.md", "_meta/inventory.json"],
+                "written": [f"{FOLDER}/inventory.md", "_meta/generated/inventory.json"],
                 "roots": [r["name"] for r in inv["roots"]],
                 "candidates": [c["name"] for c in inv["candidates"][:15]],
                 "detected_unregistered": [d["path"] for d in coderoots.detect(root, scope)],

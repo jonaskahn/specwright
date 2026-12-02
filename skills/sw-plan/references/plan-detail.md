@@ -1,0 +1,82 @@
+# Implementation plan
+
+`03-plan/FEAT-NNN.plan.md` is written for a builder agent that starts with nothing. It must
+leave no doubt, and it must not make the agent read anything twice. So each fact has one home,
+and the plan points at the others by ID:
+
+| Fact | Its one home |
+| --- | --- |
+| What must happen, in order, and when to stop | the task: `Do`, `Done when`, `Stop and ask if` |
+| Acceptance criteria and rules | the story; the plan names BR/NFR IDs only |
+| Which files change, how, and the tests | the plan's task section |
+| What the whole feature needs to read, run and reuse | the plan's `## Context`, once |
+
+The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
+
+## Shape
+
+    ## Context
+
+    Approach: A refund service beside the order service; one table, no new dependency.
+    Read first: shop-api/src/orders/service.py:40 (service pattern) · shop-api/src/orders/test_service.py:12 (test fixtures)
+    Commands: test `python -m unittest` · gate `make check`
+    Shared shapes: RefundRequest(id, order_id, amount, status) · RefundWindowClosed(order_id)
+    Rules: BR-001, NFR-002
+
+    ## Feature DoD
+
+    - AC-001-1..3 each proven by a named test; `make check` green.
+    - No change outside shop-api/src/refunds/ and its tests.
+
+    ## Open Dev questions
+
+    None — all answered.
+
+    ### TASK-001-1 — [backend] Accept a refund request inside the window
+
+    Files: shop-api/src/refunds/service.py (new) · shop-api/src/refunds/test_service.py (new)
+    Change: RefundService.request(order, now) -> RefundRequest; raises RefundWindowClosed.
+      Window length read from settings (BR-001), never written in the code.
+    Tests: R100 500 USD day 3 → pending 500 · day 15 → RefundWindowClosed, nothing stored ·
+      day 14 23:59 shop time → accepted (edge) · unpaid order → refused (negative)
+
+## Sections
+
+- `## Context` — read once per feature. `Approach:` two to four lines. `Read first:` the
+  `path:line` anchors to copy or reuse, at most five; `None — new module` when there are none.
+  A claim about existing code needs a path, else `UNKNOWN`. `Commands:` from `stack.py show`.
+  `Shared shapes:` signatures or types more than one task uses; a dependent task uses them as
+  written. `Rules:` the BR and NFR IDs that constrain the code. Approach, Read first and
+  Commands are required.
+- `## Feature DoD` — when the whole feature is done. Not a copy of each task's Done when.
+- `## Design docs` — required when design documents are on (`_shared/references/foundation.md`)
+  and a task is frontend, mobile or design: each `docs/design/` file the tasks add or update,
+  with the task that does it, or `None — reason`. See `_shared/references/design-docs.md`.
+- `## Open Dev questions` — `None`, or Q records for the product owner or QA.
+- One `### TASK-…` section per active task, in dependency order, with:
+  - `Files:` every file created, changed or deleted, `path (new|changed|deleted)`, joined with
+    ` · `. A `(new)` file needs a registered code root whose parent folder exists; otherwise
+    stop and ask. Two tasks that change one file must depend on each other.
+  - `Change:` what changes and its shape (signature, type, field), and how it meets the task's
+    Do steps. Not a diff, not code bodies. Indented sub-steps only when the order matters.
+  - `Tests:` `input → expected` cases: the task's Done when values, one edge, one negative.
+
+## What a plan leaves out
+
+Copies of acceptance criteria, Done when or Stop and ask if; a test command per task (it is
+in Context); coverage targets; line-number instructions; full code. When a task section grows
+past about fifteen lines, the task is too big: split it.
+
+## Front matter
+
+```yaml
+feat: FEAT-NNN
+type: plan
+status: draft     # ready, in-progress, done follow the tasks (status-map.md)
+tasks: [TASK-001-1, TASK-001-2]   # every task section, nothing else
+assets: []
+```
+
+`scripts/check_tasks.py --feat FEAT-NNN` refuses a plan missing a section or a Context line,
+an active task without a complete section, a section for a gone task, two tasks changing one
+file without a dependency, and a new file outside a code root.

@@ -16,7 +16,10 @@ def candidates(store: graph_query.Store, text: str) -> list[dict]:
     words = set(re.findall(r"[\w-]{4,}", text.lower()))
     results = []
     for node in store.nodes():
-        if node["kind"] not in ("feat", "epic") or node["status"] in ("withdrawn", "superseded"):
+        if node["kind"] not in ("feat", "epic") or node["status"] in (
+            "withdrawn",
+            "superseded",
+        ):
             continue
         overlap = words & set(re.findall(r"[\w-]{4,}", node["title"].lower()))
         if overlap:
@@ -58,7 +61,15 @@ def propose(base: Path, source: str, target: str, source_quote: str, claim_quote
         raise ValueError("claim quotation is not present in the saved story")
     # Quote hashes bind the proposed comparison; they do not establish its correctness.
     identity = hashing.text_hash(
-        json.dumps([source_ref.id, key, source_quote, claim_quote, hashing.draft_hash(story_text)])
+        json.dumps(
+            [
+                source_ref.id,
+                key,
+                source_quote,
+                claim_quote,
+                hashing.draft_hash(story_text),
+            ]
+        )
     )
     records = base / "records"
     records.mkdir(parents=True, exist_ok=True)
@@ -99,7 +110,12 @@ def propose(base: Path, source: str, target: str, source_quote: str, claim_quote
 
 def occurrence(base: Path, source_id: str, digest: str, origin: str, version: str) -> Path:
     """Keep additional provenance without modifying an immutable SRC snapshot."""
-    record = {"source_id": source_id, "sha256": digest, "origin": origin, "source_version": version}
+    record = {
+        "source_id": source_id,
+        "sha256": digest,
+        "origin": origin,
+        "source_version": version,
+    }
     identity = hashing.bytes_hash(json.dumps(record, sort_keys=True).encode("utf-8"))
     path = base / "_meta/provenance" / f"{identity}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -117,14 +133,18 @@ def backup(base: Path, relative: str) -> Path:
     path = workspace.safe_join(base, relative)
     if path.is_symlink() or not path.is_file():
         raise ValueError("backup requires an existing local artifact")
-    if path.parts[len(base.resolve().parts)] not in ("01-analysis", "02-drafts", "03-plan"):
+    if path.parts[len(base.resolve().parts)] not in (
+        "01-analysis",
+        "02-drafts",
+        "03-plan",
+    ):
         raise ValueError("only authored artifacts may be revision-backed up")
     data = path.read_bytes()
     digest = hashing.bytes_hash(data)
     fm = frontmatter.parse(data.decode("utf-8")).fm or {}
     revision = str(fm.get("revision", "unversioned"))
     revision = re.sub(r"[^A-Za-z0-9_.-]", "_", revision)
-    target = workspace.safe_join(base, f"_meta/history/{relative}/{revision}-{digest}.bak")
+    target = workspace.safe_join(base, f"_meta/run/history/{relative}/{revision}-{digest}.bak")
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
         with target.open("xb") as handle:

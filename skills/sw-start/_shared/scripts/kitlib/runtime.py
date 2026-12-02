@@ -27,7 +27,11 @@ def runtime_home() -> Path:
 def _version_of(executable: str) -> tuple[int, ...] | None:
     try:
         done = subprocess.run(
-            [executable, "--version"], capture_output=True, text=True, timeout=15, check=False
+            [executable, "--version"],
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
         )
     except (OSError, subprocess.SubprocessError):
         return None
@@ -80,7 +84,12 @@ def check() -> dict[str, dict[str, object]]:
             "ok": bool(version and version[0] >= NODE_MAJOR),
             "need": f">={NODE_MAJOR}",
         },
-        "npm": {"path": npm, "version": None, "ok": bool(npm), "need": "bundled with Node"},
+        "npm": {
+            "path": npm,
+            "version": None,
+            "ok": bool(npm),
+            "need": "bundled with Node",
+        },
     }
 
 

@@ -4,7 +4,7 @@
 
 Hierarchy: program, scope, epic, feat, ac, task. Analysis: idea, bo, stk, risk, br, nfr, fr. Evidence: src, snapshot, q,
 dec, cr, amendment (AMD), candidates (CAND). Artifacts: plan, tasks-file, feature-file, diagram, asset. External: jira:KEY. Code: code paths named by
-Touches.
+a plan task section's `Files:` line.
 
 STORY is the BA/PO word for FEAT; there is no STORY node.
 
@@ -37,13 +37,27 @@ snapshot), exists or missing (code path), no-code-root, unsafe-path.
 
 ## Files
 
-_meta/graph/ holds manifest.json, KNOWLEDGE-MAP.md, maps/, index.tsv (key, kind, status, title, shard, path:line,
-aliases), edges-out.tsv, edges-in.tsv and shards/. A program root has a merged copy. Everything is generated and
-committed. After a merge conflict in these files, run build.
+`_meta/` holds three kinds of file (`kitlib/paths.py` names every one):
+
+| Kind | Where | Git | What |
+| --- | --- | --- | --- |
+| Truth | flat in `_meta/` | tracked | `id-registry.md`, `asset-registry.md`, `write-log.md`, `scan-decisions.tsv`, `provenance/`, `READ-FIRST.md` (fixed reading order, never regenerated) |
+| Generated | `_meta/generated/` | ignored | the graph, the master index, `data/`, `rtm.md`, `status.md`, lint and inventory reports |
+| Run-time | `_meta/run/` | ignored | `work/`, `history/` backups, the lifecycle lock and pending file, the publish plan |
+
+The spec base's own `.gitignore` lists `generated/`, `run/` and the folder views; the checkpoint
+skips the same paths even when those lines are gone. Nothing under `generated/` or `run/` is
+evidence: rebuild it, never edit it. `workspace.py upgrade` moves an older flat `_meta/` into
+this layout.
+
+_meta/generated/graph/ holds manifest.json, KNOWLEDGE-MAP.md, maps/, index.tsv (key, kind,
+status, title, shard, path:line, aliases), edges-out.tsv, edges-in.tsv and shards/. A program
+root has a merged copy.
 
 ## Master index
 
-The same build writes four files next to the graph in _meta/, never edited by hand (check reports an edited copy):
+The same build writes these files next to the graph in _meta/generated/, never edited by hand
+(check reports an edited copy):
 
 - INDEX.md and index.tsv: one row per artifact (key, kind, name, aliases, origin, path, status with flags, hash,
   parent, links). Flags are blocked, stale, withdrawn, superseded, index-only and untitled. Links are `rel:KEY`, and
@@ -52,7 +66,20 @@ The same build writes four files next to the graph in _meta/, never edited by ha
   match = matched, no-feature, no-source, ambiguous or no-register. The legacy register is
   01-analysis/baseline/register.tsv (legacy_id, title, group, source_ref); without one, features that have aliases
   are listed.
-- READ-FIRST.md: the fixed reading order for a new session.
+
+## Folder views
+
+The same build writes one `index.md` into each top-level spec folder of a scope (`00-inbox/`,
+`01-analysis/`, `02-drafts/`, `03-plan/`, `records/`, `assets/`, `diagrams/`): the folder's
+owner and readers, then one row per item with ID, title, kind, status flags, parent, short hash
+and file. An item reserved in the registry but without a file is listed in the folder its file
+will land in.
+
+Each view starts with the digest of the spec it was built from. `graph.py check` reports a
+missing or hand-edited view. A view is never an input: every scanner skips it
+(`paths.is_view`), so the graph does not read its own output and lint does not treat it as a
+record. To check a folder, read its view instead of opening the folder; if `graph.py check`
+reports stale, run `graph.py build` first.
 
 Names come from front matter (`title`, `aliases`); a reserved feature takes them from the registry Title and
 Aliases columns. An empty title is flagged `untitled`, never replaced by a placeholder.

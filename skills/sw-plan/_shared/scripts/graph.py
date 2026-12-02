@@ -154,14 +154,22 @@ def main(argv=None):
             return _emit(args, store, graph_query.show(store, key))
         if args.command == "neighbors":
             lines = graph_query.neighbors(
-                store, key, args.dir, args.rel, args.declared_only, args.offset, args.limit
+                store,
+                key,
+                args.dir,
+                args.rel,
+                args.declared_only,
+                args.offset,
+                args.limit,
             )
             return _emit(args, store, lines)
         if args.command == "up":
             return _emit(args, store, graph_query.up(store, key, args.offset, args.limit))
         if args.command == "down":
             return _emit(
-                args, store, graph_query.down(store, key, args.depth, args.offset, args.limit)
+                args,
+                store,
+                graph_query.down(store, key, args.depth, args.offset, args.limit),
             )
         if args.command == "path":
             other = store.resolve(args.other)

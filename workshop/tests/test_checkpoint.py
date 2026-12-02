@@ -84,15 +84,33 @@ class CheckpointTests(unittest.TestCase):
 
     def test_derived_folders_are_not_committed(self):
         self.draft()
-        for folder in ("_meta/graph", "_meta/work"):
+        for folder in ("_meta/generated/graph", "_meta/run/work"):
             (self.root / folder).mkdir(parents=True, exist_ok=True)
             (self.root / folder / "x.json").write_text("{}\n")
-        (self.root / "_meta/lint-report.md").write_text("report\n")
+        (self.root / "_meta/generated/lint-report.md").write_text("report\n")
         self.run_commit()
         files = git(self.repo, "show", "--name-only", "--format=", "HEAD")
-        self.assertNotIn("_meta/graph", files)
-        self.assertNotIn("_meta/work", files)
+        self.assertNotIn("_meta/generated/graph", files)
+        self.assertNotIn("_meta/run/work", files)
         self.assertNotIn("lint-report", files)
+
+    def test_views_and_derived_files_stay_out_even_when_nothing_ignores_them(self):
+        # A team may delete the kit's .gitignore lines; the checkpoint must still skip them.
+        if (self.root / ".gitignore").exists():
+            (self.root / ".gitignore").unlink()
+        self.draft()
+        (self.root / "02-drafts/index.md").write_text("# view\n")
+        (self.root / "_meta/generated").mkdir(parents=True, exist_ok=True)
+        (self.root / "_meta/generated/INDEX.md").write_text("# index\n")
+        (self.root / "_meta/run").mkdir(parents=True, exist_ok=True)
+        (self.root / "_meta/run/lifecycle.lock").write_text("")
+        (self.root / "_meta/id-registry.md").write_text("# ID registry\n\nchanged\n")
+        self.assertEqual(self.run_commit().status, "committed")
+        files = git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
+        self.assertIn(".specwright/_meta/id-registry.md", files)
+        self.assertIn(".specwright/02-drafts/FEAT-001.story.md", files)
+        for skipped in ("02-drafts/index.md", "_meta/generated/", "_meta/run/"):
+            self.assertFalse([f for f in files if skipped in f], skipped)
 
     def test_nothing_changed_makes_no_commit(self):
         before = git(self.repo, "rev-parse", "HEAD")

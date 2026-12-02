@@ -20,7 +20,15 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, fsio, ids, task_validation, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    frontmatter,
+    fsio,
+    ids,
+    paths,
+    progress,
+    task_validation,
+    workspace,
+)
 
 APPROVED = task_validation.APPROVED
 check = task_validation.check
@@ -44,6 +52,9 @@ def main(argv=None):
         scope = workspace.resolve(root, args.scope, args.feat, cwd, args.mark_ready)
         base = workspace.scope_dir(root, scope)
         path, findings, parsed = check(base, feat)
+        # Once the plan exists, it is checked with the tasks: a section per task, real files.
+        if paths.plan_file(base, feat).is_file():
+            findings = [*findings, *task_validation.plan_findings(base, feat)]
         print(task_validation.label(base, feat))
         for line in findings:
             print(line)
@@ -53,6 +64,10 @@ def main(argv=None):
             parsed.fm["status"] = "ready"
             fsio.atomic_write(path, frontmatter.render(parsed.fm, parsed.body))
             print(f"{feat}: tasks marked ready (coverage only; not human approval)")
+            # A plan that passed with the tasks is ready to build; later states follow tasks.
+            plan = paths.plan_file(base, feat)
+            if progress.status_of(plan) == "draft" and progress.set_status(plan, "ready"):
+                print(f"{feat}: plan marked ready")
         else:
             print(f"{feat}: tasks cover every criterion")
         return 0

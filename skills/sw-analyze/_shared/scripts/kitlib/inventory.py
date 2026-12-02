@@ -13,6 +13,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from kitlib.paths import is_view
+
 SKIP = {
     ".git",
     "node_modules",
@@ -64,11 +66,17 @@ ENDPOINT_RX = [
         ),
     ),
     ("nest", re.compile(r"@(Get|Post|Put|Delete|Patch)\(\s*['\"]([^'\"]*)['\"]")),
-    ("express", re.compile(rf"\b(?:app|router|server|api)\.{HTTP}\(\s*['\"`]([^'\"`]+)['\"`]")),
+    (
+        "express",
+        re.compile(rf"\b(?:app|router|server|api)\.{HTTP}\(\s*['\"`]([^'\"`]+)['\"`]"),
+    ),
     ("python", re.compile(rf"@(?:\w+)\.{HTTP}\(\s*['\"]([^'\"]+)['\"]")),
     ("flask", re.compile(r"@(?:\w+)\.route\(\s*['\"]([^'\"]+)['\"]")),
     ("django", re.compile(r"\b(?:re_)?path\(\s*r?['\"]([^'\"]*)['\"]")),
-    ("go", re.compile(r"\b(?:HandleFunc|Handle|GET|POST|PUT|DELETE|PATCH)\(\s*\"([^\"]+)\"")),
+    (
+        "go",
+        re.compile(r"\b(?:HandleFunc|Handle|GET|POST|PUT|DELETE|PATCH)\(\s*\"([^\"]+)\""),
+    ),
 ]
 CLASS_PREFIX = re.compile(
     r"@(?:RequestMapping|Controller)\s*\(\s*(?:value\s*=\s*|path\s*=\s*)?['\"]([^'\"]*)['\"]"
@@ -253,7 +261,14 @@ def scan_code(root: Path, name: str) -> dict[str, list[dict[str, Any]]]:
             found["tests"].append({"file": where, "count": len(names), "names": names[:12]})
             continue
         fs = _fs_route(rel)
-        if fs is not None and path.suffix in {".tsx", ".jsx", ".ts", ".js", ".vue", ".svelte"}:
+        if fs is not None and path.suffix in {
+            ".tsx",
+            ".jsx",
+            ".ts",
+            ".js",
+            ".vue",
+            ".svelte",
+        }:
             kind = (
                 "endpoints"
                 if "/api/" in f"/{rel}" or path.stem in ("route", "+server")
@@ -310,6 +325,8 @@ def scan_docs(folders: list[tuple[Path, str]]) -> list[dict[str, Any]]:
         if not folder.is_dir():
             continue
         for p in sorted(folder.rglob("*.md"))[:400]:
+            if is_view(p):
+                continue
             rel = p.relative_to(folder).as_posix()
             if any(
                 part in SKIP or part == "raw" or part.startswith(".")
@@ -397,5 +414,5 @@ def render(inv: dict[str, Any]) -> str:
                 lines += ["", f"## {r['name']} {kind}", ""]
                 lines += [f"- {x['name']} — {x['at']}" for x in rows[:80]]
                 if len(rows) > 80:
-                    lines.append(f"- … {len(rows) - 80} more in _meta/inventory.json")
+                    lines.append(f"- … {len(rows) - 80} more in _meta/generated/inventory.json")
     return "\n".join(lines) + "\n"

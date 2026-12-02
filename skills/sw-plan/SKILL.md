@@ -21,21 +21,29 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    Refuse a feature that is not accepted with a current approval.
 2. `_shared/scripts/stack.py show`. Missing or unlocked → say so once; tasks still get written.
 3. `graph.py context FEAT-NNN`; read only the listed files, the diagram and every local visual.
-4. Plan from `assets/plan.md`: approach, constraints, rules, dependencies, evidence. A claim about
-   code needs a path, else `UNKNOWN`.
-5. Tasks from `assets/tasks.md`: `TASK-<n>-<k>`, one `[layer]` prefix, one outcome. Fields:
-   Traces to (an AC; L-048), Stack (code layers; value from `stack.py show`), Visuals (UI tasks when the
-   story has visuals), Depends on, Touches (existing paths, embedded only), Done when (the AC's
-   observable result), Stop and ask if. A task that touches more files than the project's
-   `session` budget (small 4, medium 8, large 15) is split now into tasks that each end testable.
-   Tasks never carry an open question: a gap goes back to sw-spec as a Q.
+4. Tasks from `assets/tasks.md` (`references/task-format.md`): `TASK-<n>-<k>`, one `[layer]`
+   prefix, one outcome. Fields: Traces to (an AC; L-048), Depends on, Visuals (UI tasks when the
+   story has visuals), Do (ordered steps in the product's words, no file names), Done when (the
+   AC's observable result), Stop and ask if. Tasks never carry an open question: a gap goes back
+   to sw-spec as a Q.
+5. Plan from `assets/plan.md` (`references/plan-detail.md`): Context once (Approach, Read first,
+   Commands, Shared shapes, Rules), Feature DoD, Design docs (UI tasks with design documents on),
+   Open Dev questions, then one section per task: Files, Change, Tests. A claim about code needs
+   a path, else `UNKNOWN`. A task whose Files pass the project's `session` budget (small 4,
+   medium 8, large 15) is split now into tasks that each end testable.
 6. Copy the story's `Draft hash` to `spec_hash`. `scripts/check_tasks.py --feat FEAT-NNN`; fix;
-   then `--mark-ready`.
+   then `--mark-ready` (marks the tasks file, and a passing plan, `ready`).
 7. Several features → one worker per FEAT; lead runs finish once (`_shared/references/parallel-writers.md`).
 
 `finish.py` runs the stack check and writes the prompts (`scripts/task_prompts.py`) for ready
 tasks: one `TASK-*.md` per task (tracking) and `SESSION-n.md` files that pack them by the
 `session` budget. Hand the coding agent one SESSION file at a time, in `_order.md` order.
+
+While the code is built, record each task's state with `scripts/task_status.py set TASK-…
+in-progress|done|blocked|not-started` (`done` needs `--evidence "<command> -> <result>"`,
+`blocked` needs `--reason`). The plan, the story and its epics follow by themselves
+(`_shared/references/status-map.md`); never edit their `status:` by hand. `task_status.py show
+--feat FEAT-NNN` prints every state.
 
 ## Stop when
 
@@ -54,7 +62,9 @@ rerun with `--repaired`; `confirm` → ask once; `stop` → ask what `waiting` n
 | Need | File |
 | --- | --- |
 | Task field rules, examples | references/task-format.md |
+| Plan sections, Files/Change/Tests | references/plan-detail.md |
 | Stack lock, changes, check | references/stack.md |
 | Agent prompt layout | references/task-prompts.md |
+| Status sets, what follows the tasks | _shared/references/status-map.md |
 | Several features | _shared/references/parallel-writers.md |
 | A step above is unclear or a script errors | references/procedure.md |

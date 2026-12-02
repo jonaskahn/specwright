@@ -56,7 +56,16 @@ def intent(
     """Record what is about to happen. Call this before the external request is sent."""
     _append(
         Path(path),
-        [utc_stamp(now), "INTENT", f"run={run}", f"op={op}", skill, action, target, *detail],
+        [
+            utc_stamp(now),
+            "INTENT",
+            f"run={run}",
+            f"op={op}",
+            skill,
+            action,
+            target,
+            *detail,
+        ],
     )
 
 
@@ -69,7 +78,10 @@ def result(
     now: datetime | None = None,
 ) -> None:
     """Record how the operation ended; outcome is 'ok' or 'error'."""
-    _append(Path(path), [utc_stamp(now), "RESULT", f"run={run}", f"op={op}", outcome, *detail])
+    _append(
+        Path(path),
+        [utc_stamp(now), "RESULT", f"run={run}", f"op={op}", outcome, *detail],
+    )
 
 
 @dataclass
@@ -175,7 +187,9 @@ def operation(
 
 
 # Shared state several tools rewrite, and files a worker (not a script) owns, are not judged.
-SHARED_STATE = frozenset({"_meta/id-registry.md", "_meta/rtm.md", "_meta/asset-registry.md"})
+SHARED_STATE = frozenset(
+    {"_meta/id-registry.md", "_meta/generated/rtm.md", "_meta/asset-registry.md"}
+)
 WORKER_OWNED = ("01-analysis/candidates/",)
 
 

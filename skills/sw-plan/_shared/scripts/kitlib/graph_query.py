@@ -14,7 +14,12 @@ from kitlib import graph, hashing, ids, schema, workspace
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 200
-UP_RELATIONS = {("has_ac", "in"), ("has_task", "in"), ("member_of", "out"), ("realizes", "out")}
+UP_RELATIONS = {
+    ("has_ac", "in"),
+    ("has_task", "in"),
+    ("member_of", "out"),
+    ("realizes", "out"),
+}
 DOWN_RELATIONS = {("has_ac", "out"), ("has_task", "out"), ("member_of", "in")}
 
 
@@ -238,7 +243,13 @@ def _index_lines(store: Store, key: str) -> list[str]:
                 f"{r['legacy_id'] or '-'} -> {r['internal_key'] or '-'}",
                 f"match={r['match']}",
             ]
-            for field in ("parent_group", "source_ids", "remote_id", "tracker_keys", "open_q"):
+            for field in (
+                "parent_group",
+                "source_ids",
+                "remote_id",
+                "tracker_keys",
+                "open_q",
+            ):
                 if r.get(field):
                     parts.append(f"{field}={r[field]}")
             lines.append("crosswalk: " + " · ".join(parts))

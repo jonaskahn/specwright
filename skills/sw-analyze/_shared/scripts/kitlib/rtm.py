@@ -6,7 +6,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from kitlib import frontmatter, fsio, ids, markdown, schema, tables, workspace
+from kitlib import (
+    frontmatter,
+    fsio,
+    ids,
+    markdown,
+    paths,
+    plan_doc,
+    schema,
+    tables,
+    workspace,
+)
 
 
 class OwnershipError(ValueError):
@@ -38,7 +48,11 @@ def documents(base: Path):
     """Imported snapshot text cannot establish local definitions."""
     for folder in ("00-inbox", "01-analysis", "02-drafts", "records", "snapshots"):
         for path in sorted((base / folder).rglob("*.md")):
-            if "raw" not in path.relative_to(base).parts and not path.is_symlink():
+            if (
+                "raw" not in path.relative_to(base).parts
+                and not path.is_symlink()
+                and not paths.is_view(path, base)
+            ):
                 parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
                 if parsed.error:
                     raise ValueError(f"{path}: {parsed.error}")
@@ -117,6 +131,8 @@ def _scan_tasks(path: Path, scope: str, entities: dict[str, Entity], findings: l
         return
     parent = qualify(feat, scope)
     blocks = markdown.task_blocks(parsed.body, parsed.body_line)
+    # Files are the plan's: `03-plan/FEAT-NNN.tasks.md` → the scope base is two up.
+    plan = plan_doc.load(path.parents[1], feat.split(":")[-1]) if len(path.parents) > 1 else None
     removed = markdown.task_tombstones(parsed.body)
     for task in [*blocks, *removed]:
         key = qualify(task, scope)
@@ -133,9 +149,15 @@ def _scan_tasks(path: Path, scope: str, entities: dict[str, Entity], findings: l
         if block:
             details["title"] = block.title
             details["traces"] = block.field_line("Traces to")
-            details["touches"] = block.field_line("Touches")
+            planned = plan.tasks.get(task) if plan else None
+            details["touches"] = ", ".join(planned.touches()) if planned else ""
+            if planned:
+                details["touches_file"] = str(plan.path)
+                details["touches_line"] = planned.files_line
             details["visuals"] = block.field_line("Visuals")
             details["layer"] = markdown.task_layer(block.title) or ""
+            details["progress"] = markdown.task_progress(block)
+            details["evidence"] = block.field_line("Evidence")
             refs |= {qualify(str(r), scope) for r in ids.find_refs(details["traces"])}
         refs.discard(key)
         entities[key] = Entity(key, "task", path, details, "", refs, task in removed, parent)
@@ -159,7 +181,10 @@ def read_table(path: Path, header: list[str]) -> tables.Document:
 
 
 def rtm_header() -> list[str]:
-    return [schema.RTM_ID_COLUMN, *[f"{name} [{owner}]" for name, owner in schema.RTM_COLUMNS]]
+    return [
+        schema.RTM_ID_COLUMN,
+        *[f"{name} [{owner}]" for name, owner in schema.RTM_COLUMNS],
+    ]
 
 
 def rebuild(root: Path, scope: str) -> list[str]:
@@ -167,7 +192,7 @@ def rebuild(root: Path, scope: str) -> list[str]:
     if any("duplicate" in finding for finding in findings):
         raise ValueError("; ".join(findings))
     base = workspace.scope_dir(root, scope)
-    matrix = read_table(base / "_meta/rtm.md", rtm_header())
+    matrix = read_table(base / "_meta/generated/rtm.md", rtm_header())
     registry = read_table(base / "_meta/id-registry.md", list(schema.REGISTRY_COLUMNS))
     for key, entity in sorted(entities.items()):
         if key.split(":")[0] != scope:
@@ -178,7 +203,7 @@ def rebuild(root: Path, scope: str) -> list[str]:
             registry.table.upsert(
                 key, {"Kind": "story" if entity.kind == "feature" else entity.kind}
             )
-    fsio.atomic_write(base / "_meta/rtm.md", matrix.render())
+    fsio.atomic_write(base / "_meta/generated/rtm.md", matrix.render())
     fsio.atomic_write(base / "_meta/id-registry.md", registry.render())
     return findings
 
@@ -192,7 +217,7 @@ def set_cell(root: Path, scope: str, key: str, column: str, value: str, skill: s
     key = qualify(key, scope)
     if key.split(":")[0] != scope:
         raise ValueError("row scope differs from write scope")
-    path = workspace.scope_dir(root, scope) / "_meta/rtm.md"
+    path = workspace.scope_dir(root, scope) / "_meta/generated/rtm.md"
     doc = read_table(path, rtm_header())
     if doc.table.find(key) is None:
         raise ValueError(f"unknown row: {key}; rebuild first")
@@ -286,10 +311,10 @@ def check(root: Path, scope: str | None = None) -> list[str]:
             continue
         base = workspace.scope_dir(root, scope_name)
         for filename, header in (
-            ("rtm.md", rtm_header()),
-            ("id-registry.md", list(schema.REGISTRY_COLUMNS)),
+            (paths.RTM, rtm_header()),
+            (paths.ID_REGISTRY, list(schema.REGISTRY_COLUMNS)),
         ):
-            doc = read_table(base / "_meta" / filename, header)
+            doc = read_table(base / filename, header)
             for row in doc.table.rows:
                 if row[0] not in entities:
                     findings.append(

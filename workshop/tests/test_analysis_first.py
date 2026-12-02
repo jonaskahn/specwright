@@ -188,14 +188,14 @@ class SessionPackingTests(WorkflowTestCase):
         self.tp = _load(SKILLS / "sw-plan/scripts/task_prompts.py", "sw_task_prompts")
 
     @staticmethod
-    def block(title, touches):
-        return SimpleNamespace(
-            title=title, field_line=lambda name: touches if name == "Touches" else ""
-        )
+    def block(title, files):
+        # Session weight is the number of files the task's plan section names.
+        return SimpleNamespace(title=title, files=[f.strip() for f in files.split(",")])
 
     def pack(self, blocks, budget):
         written = [Path(f"{tid}.md") for tid in blocks]
-        return self.tp._sessions(list(blocks), blocks, written, budget)
+        weights = {tid: len(b.files) for tid, b in blocks.items()}
+        return self.tp._sessions(list(blocks), blocks, written, budget, weights)
 
     def test_a_small_feature_becomes_one_session(self):
         blocks = {

@@ -83,7 +83,12 @@ class HttpTransport:
             code = exc.code
             exc.close()
             raise WikiError(f"wiki HTTP {code}") from None
-        except (TimeoutError, error.URLError, http.client.HTTPException, ConnectionError):
+        except (
+            TimeoutError,
+            error.URLError,
+            http.client.HTTPException,
+            ConnectionError,
+        ):
             raise WikiError("connection to the wiki failed") from None
         except (ValueError, UnicodeError):
             raise WikiError("the wiki returned invalid JSON") from None
@@ -204,14 +209,20 @@ class Client:
         while queue:
             page_id, depth, parent = queue.pop(0)
             if len(pages) >= max_pages:
-                complete, note = False, f"stopped at {max_pages} pages; the tree is larger"
+                complete, note = (
+                    False,
+                    f"stopped at {max_pages} pages; the tree is larger",
+                )
                 break
             page = self.page(page_id, depth, parent)
             self.enrich(page, comments)
             pages.append(page)
             if depth >= max_depth:
                 if self.children(page_id):
-                    complete, note = False, f"children below depth {max_depth} were not read"
+                    complete, note = (
+                        False,
+                        f"children below depth {max_depth} were not read",
+                    )
                 continue
             queue.extend((str(c["id"]), depth + 1, page.id) for c in self.children(page_id))
         return Pull(pages, complete, self.requests, note)

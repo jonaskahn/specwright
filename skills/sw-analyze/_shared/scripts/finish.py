@@ -28,13 +28,23 @@ from kitlib import workspace  # noqa: E402
 CONF = {
     "sw-start": {"gate": "draft", "data": ["scopes"], "status": True, "style": []},
     "sw-ingest": {"gate": "draft", "data": ["sources"], "style": []},
-    "sw-analyze": {"gate": "draft", "data": [], "style": ["01-analysis/as-is/"], "analyze": True},
+    "sw-analyze": {
+        "gate": "draft",
+        "data": [],
+        "style": ["01-analysis/as-is/"],
+        "analyze": True,
+    },
     "sw-discover": {"gate": "draft", "data": [], "style": ["01-analysis/ideas/"]},
     "sw-shape": {"gate": "draft", "data": [], "style": ["01-analysis/"]},
     "sw-spec": {"gate": "review", "data": ["registry"], "style": ["02-drafts/"]},
     "sw-draw": {"gate": "draft", "data": [], "style": ["diagrams/"]},
     "sw-review": {"gate": "review", "data": ["quality"], "style": []},
-    "sw-plan": {"gate": "review", "data": ["tasks"], "style": ["03-plan/"], "plan": True},
+    "sw-plan": {
+        "gate": "review",
+        "data": ["tasks"],
+        "style": ["03-plan/"],
+        "plan": True,
+    },
     "sw-publish": {"gate": "publish", "data": ["registry", "quality"], "style": []},
 }
 LINT_BLOCKED = {10, 20, 30}
@@ -158,14 +168,24 @@ def main(argv=None):
         scripts = _skill_scripts(a.skill)
         report["stack"], report["prompts"] = {}, {}
         for feat in feats:
-            done = _run([f"{s}/stack.py", "check", "--feat", feat, "--cwd", str(base), *sc], base)
+            done = _run(
+                [f"{s}/stack.py", "check", "--feat", feat, "--cwd", str(base), *sc],
+                base,
+            )
             try:
                 report["stack"][feat] = json.loads(done.stdout).get("findings", [])
             except ValueError:
                 report["stack"][feat] = _tail(done.stderr) or ["stack check failed"]
             if scripts and (scripts / "task_prompts.py").is_file():
                 done = _run(
-                    [str(scripts / "task_prompts.py"), "--feat", feat, "--cwd", str(base), *sc],
+                    [
+                        str(scripts / "task_prompts.py"),
+                        "--feat",
+                        feat,
+                        "--cwd",
+                        str(base),
+                        *sc,
+                    ],
                     base,
                 )
                 report["prompts"][feat] = (
@@ -216,7 +236,19 @@ def main(argv=None):
     for kind in conf["data"]:
         step(
             f"data {kind}",
-            _run([f"{s}/data.py", "export", kind, "--as", a.skill, "--cwd", str(base), *sc], base),
+            _run(
+                [
+                    f"{s}/data.py",
+                    "export",
+                    kind,
+                    "--as",
+                    a.skill,
+                    "--cwd",
+                    str(base),
+                    *sc,
+                ],
+                base,
+            ),
         )
 
     if not a.no_checkpoint:
@@ -241,16 +273,25 @@ def main(argv=None):
         scripts = _skill_scripts(a.skill)
         results = {}
         for item in a.item:
-            done = _run([str(scripts / "analyze.py"), "check", item, "--cwd", str(base), *sc], base)
+            done = _run(
+                [str(scripts / "analyze.py"), "check", item, "--cwd", str(base), *sc],
+                base,
+            )
             try:
                 results[item] = json.loads(done.stdout)
             except ValueError:
-                results[item] = {"findings": _tail(done.stderr, 2) or ["check failed"], "ask": []}
+                results[item] = {
+                    "findings": _tail(done.stderr, 2) or ["check failed"],
+                    "ask": [],
+                }
         report["analysis"] = results
         findings = [f"{i}: {f}" for i, r in results.items() for f in r.get("findings", [])]
         asks = [{"item": i, **q} for i, r in results.items() for q in r.get("ask", [])]
         if not a.item:
-            handoff = {"mode": "stop", "reason": "choose a candidate to analyse (inventory.md)"}
+            handoff = {
+                "mode": "stop",
+                "reason": "choose a candidate to analyse (inventory.md)",
+            }
         elif findings and not a.repaired:
             handoff = {"mode": "repair", "reason": "; ".join(findings[:4])}
         elif findings:
@@ -293,10 +334,17 @@ def main(argv=None):
     try:
         handoff = json.loads(done.stdout)
     except ValueError:
-        handoff = {"mode": "stop", "reason": "hand-off failed: " + " ".join(_tail(done.stderr, 2))}
+        handoff = {
+            "mode": "stop",
+            "reason": "hand-off failed: " + " ".join(_tail(done.stderr, 2)),
+        }
     if blocked and not a.repaired:
         report["repair"] = "fix the lint findings once, then rerun finish.py with --repaired"
-        handoff = {**handoff, "mode": "repair", "say": "Repairing lint findings (one pass)."}
+        handoff = {
+            **handoff,
+            "mode": "repair",
+            "say": "Repairing lint findings (one pass).",
+        }
     elif blocked:
         handoff = {
             **handoff,

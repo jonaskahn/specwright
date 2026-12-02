@@ -10,7 +10,18 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from kitlib import blockers, frontmatter, fsio, hashing, ids, review, tables, workspace, writelog
+from kitlib import (
+    blockers,
+    frontmatter,
+    fsio,
+    hashing,
+    ids,
+    review,
+    tables,
+    workspace,
+    writelog,
+)
+from kitlib.paths import is_view
 
 VERSION = 1
 ACTIONS = {
@@ -81,7 +92,7 @@ def approval_state(base: Path, feat: str, text: str) -> str:
             return "invalidated"
         old = set(invalidation.get("signoffs") or [])
         signoffs = [s for s in signoffs if s not in old]
-    if (base / "_meta/lifecycle-pending.json").exists():
+    if (base / "_meta/run/lifecycle-pending.json").exists():
         return "invalidated"
     digest = hashing.short(hashing.draft_hash(text))
     return "fresh" if any(review.line_counts(s, digest, mode) for s in signoffs) else "stale"
@@ -136,7 +147,7 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
         return result
     try:
         history = decisions(base, key)
-        if (base / "_meta/lifecycle-pending.json").exists():
+        if (base / "_meta/run/lifecycle-pending.json").exists():
             raise ValueError("incomplete lifecycle transaction; inspect lifecycle-pending.json")
         if text and (parsed.error or not parsed.fm):
             raise ValueError("invalid story front matter")
@@ -156,14 +167,24 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
             result.update(condition="in-progress", available=["sw-spec", "submit-review"])
         elif status == "in-review" or result["approval"] in ("stale", "invalidated"):
             result.update(station="review", condition="in-progress", available=["sw-review"])
-        elif status in ("ready-to-publish", "published", "ready-for-dev"):
+        elif status == "done":
+            # Every task is done with evidence: no further station runs.
+            result.update(station="plan", condition="complete", available=[])
+            if not result["publication"]["published"]:
+                result["available"].append("request-publish")
+        elif status in ("ready-to-publish", "published", "ready-for-dev", "in-development"):
             from kitlib import task_validation
 
             planning = task_validation.planning(base, feat)
             result["planning"] = planning
+            # `in-development` follows the tasks (task_status.py): building is under way.
             result.update(
                 station="plan",
-                condition="complete" if planning["passing"] else "blocked",
+                condition="in-progress"
+                if status == "in-development"
+                else "complete"
+                if planning["passing"]
+                else "blocked",
                 blockers=planning["findings"],
                 available=["sw-plan"],
             )
@@ -172,7 +193,9 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
                 result["available"].append("request-publish")
                 if action == "request-publish":
                     result.update(
-                        station="publish", condition="in-progress", available=["sw-publish"]
+                        station="publish",
+                        condition="in-progress",
+                        available=["sw-publish"],
                     )
         else:
             raise ValueError(f"unknown feature status: {status}")
@@ -188,8 +211,14 @@ def input_hash(base: Path) -> str:
     """Bind confirmation to current artifacts, decisions and mappings, not a cache."""
     paths = []
     for folder in ("01-analysis", "02-drafts", "03-plan", "records", "snapshots"):
-        paths.extend(p for p in (base / folder).rglob("*.md") if not p.is_symlink())
-    paths += [base / "project.yaml", base / "_meta/id-registry.md", base / "_meta/lint-report.md"]
+        paths.extend(
+            p for p in (base / folder).rglob("*.md") if not p.is_symlink() and not is_view(p, base)
+        )
+    paths += [
+        base / "project.yaml",
+        base / "_meta/id-registry.md",
+        base / "_meta/generated/lint-report.md",
+    ]
     payload = [
         (str(p.relative_to(base)), hashing.bytes_hash(p.read_bytes()))
         for p in sorted(set(paths))
@@ -199,7 +228,12 @@ def input_hash(base: Path) -> str:
 
 
 def transition(
-    base: Path, key: str, action: str, *, confirm: str | None = None, destination: str | None = None
+    base: Path,
+    key: str,
+    action: str,
+    *,
+    confirm: str | None = None,
+    destination: str | None = None,
 ) -> dict:
     """Preview unless the exact current token is supplied. No remote operations."""
     scope = str(workspace.load(base / "project.yaml")["scope"])
@@ -258,12 +292,17 @@ def transition(
     if not story.is_file():
         raise ValueError("create the reserved feature story before transitioning")
     if action == "submit-review":
-        report = base / "_meta/lint-report.md"
+        report = base / "_meta/generated/lint-report.md"
         if not report.is_file() or "0 blocking error(s)" not in report.read_text(encoding="utf-8"):
             raise ValueError("a passing lint gate is required before submission")
     history = decisions(base, key)
     fingerprint = input_hash(base)
-    payload = {"target": key, "action": action, "destination": destination, "inputs": fingerprint}
+    payload = {
+        "target": key,
+        "action": action,
+        "destination": destination,
+        "inputs": fingerprint,
+    }
     digest = hashing.short(hashing.text_hash(json.dumps(payload, sort_keys=True)))
     token = f"TRANSITION {key} {action} {digest}"
     result = {**payload, "confirm": token, "applied": False}
@@ -271,12 +310,12 @@ def transition(
         return result
     if confirm != token:
         raise ValueError("confirmation does not match the current transition")
-    lock = base / "_meta/lifecycle.lock"
+    lock = base / "_meta/run/lifecycle.lock"
     with lock.open("x", encoding="utf-8"):
         try:
             if input_hash(base) != fingerprint:
                 raise ValueError("workspace changed; regenerate transition preview")
-            pending = base / "_meta/lifecycle-pending.json"
+            pending = base / "_meta/run/lifecycle-pending.json"
             if pending.exists():
                 raise ValueError("an incomplete lifecycle transaction needs recovery")
             text = story.read_text(encoding="utf-8")

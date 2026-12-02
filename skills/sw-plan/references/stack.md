@@ -21,7 +21,8 @@ Layers: backend, frontend, mobile, data, devops (code layers); qa, design, docs 
 ## Rules
 - A locked profile changes only with `--reason`; the change unlocks it and is logged in
   `history`. Lock again after the user's yes.
-- Every code-layer task carries `Stack:` with the layer line from `stack.py show`.
-- A task naming a technology outside the profile, or a forbidden library, is a finding;
+- The plan's Context `Commands:` come from `stack.py show`; prompts add the layer line from
+  the locked profile. Tasks carry no `Stack:` line.
+- A task or its plan section naming a technology outside the profile, or a forbidden library, is a finding;
   finish.py stops the run on it. A needs-approval library is a stop-and-ask.
 - No profile or not locked: reported once as advice; the run continues.

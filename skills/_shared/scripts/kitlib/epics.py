@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from kitlib import frontmatter, ids
+from kitlib.paths import is_view
 
 DEFAULT_TEMPLATE = """---
 id: EPIC-NNN
@@ -48,7 +49,7 @@ def objectives(root: Path, scope: str, values: list[str] | None) -> list[str]:
             if ref.scope not in (None, scope):
                 text = ref.qualified
             else:
-                cards = (root / "01-analysis").rglob("*.md")
+                cards = (c for c in (root / "01-analysis").rglob("*.md") if not is_view(c))
                 if not any(ids.id_from_name(c.name) == ref.id for c in cards):
                     raise ValueError(f"{ref.id} is not a business objective of {scope}")
                 text = ref.id

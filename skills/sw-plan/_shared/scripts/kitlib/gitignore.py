@@ -1,10 +1,14 @@
 """Keep generated folders out of git without touching the repository's own .gitignore.
 
-A folder the kit generates (``_meta/data``, ``console``) gets a ``.gitignore`` holding ``*``. A
-``*`` file ignores itself too, so git sees nothing in the folder: no stray file, no empty tracked
-folder. The file is written only when the folder is created, so a team that wants the folder in
-git deletes that one file and it stays deleted. The checks here only read git; they never run
+A folder the kit generates (``_meta/generated/data``, ``console``) gets a ``.gitignore`` holding
+``*``. A ``*`` file ignores itself too, so git sees nothing in the folder: no stray file, no empty
+tracked folder. The file is written only when the folder is created, so a team that wants the folder
+in git deletes that one file and it stays deleted. The checks here only read git; they never run
 ``git add`` or ``git rm``.
+
+``ensure_spec_ignores`` is the one exception to "only inside generated folders": it appends the
+kit's lines (``_meta/generated/``, ``_meta/run/`` and the folder ``index.md`` views) to the
+spec base's own ``.gitignore``, under a header, and never removes or reorders a line.
 """
 
 from __future__ import annotations
@@ -70,3 +74,39 @@ def git_findings(folder: Path, probes: list[str]) -> list[str]:
                 f"{folder / probe} is not git-ignored; add a `*` .gitignore to {folder}"
             )
     return findings
+
+
+SPEC_IGNORE_HEADER = "# Specwright: generated and run-time files. Rebuild them with graph.py build."
+
+
+def spec_ignore_lines() -> list[str]:
+    """The lines a spec base's own `.gitignore` needs: generated, run and folder views."""
+    from kitlib import paths
+
+    return [
+        f"/{paths.GENERATED}/",
+        f"/{paths.RUN}/",
+        *(f"/{folder}/{paths.VIEW_NAME}" for folder in paths.VIEW_FOLDERS),
+    ]
+
+
+def ensure_spec_ignores(base: Path) -> bool:
+    """Add any missing Specwright lines to ``base/.gitignore``; True when the file changed.
+
+    The file belongs to the spec folder, not to the repository: lines a person added stay, and
+    a line is only ever appended, never removed or reordered.
+    """
+    path = base / ".gitignore"
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    have = {line.strip() for line in text.splitlines()}
+    missing = [line for line in spec_ignore_lines() if line not in have]
+    if not missing:
+        return False
+    if text and not text.endswith("\n"):
+        text += "\n"
+    if SPEC_IGNORE_HEADER not in have:
+        text += ("\n" if text else "") + SPEC_IGNORE_HEADER + "\n"
+    text += "\n".join(missing) + "\n"
+    base.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return True

@@ -44,7 +44,10 @@ def _rest_of_scope(answer, store, root, scope, rules, flow, args) -> dict:
     rows = [r for r in graph_query.board(store) if r.get("id") != args.item]
     rows = [r for r in rows if r.get("kind") != "epic" or r["condition"] != "complete"]
     rest = handoff.decide(
-        handoff.annotate(root, scope, rows), flow=flow, signoff=rules["signoff"], until=args.until
+        handoff.annotate(root, scope, rows),
+        flow=flow,
+        signoff=rules["signoff"],
+        until=args.until,
     )
     if rest.get("next_skill") and rest.get("items"):
         names = ", ".join(rest["items"])
@@ -93,7 +96,8 @@ def main(argv=None):
     )
     nxt.add_argument("--flow", choices=["auto", "guided", "step"], help="override for this run")
     nxt.add_argument(
-        "--fallback", help="the routed skill to continue with when the board is empty (sw-start)"
+        "--fallback",
+        help="the routed skill to continue with when the board is empty (sw-start)",
     )
     args = parser.parse_args(argv)
     try:
@@ -106,7 +110,10 @@ def main(argv=None):
         store = graph_query.Store(root, scope)
         freshness = store.freshness()
         if freshness == "incompatible":
-            answer = {"mode": "stop", "reason": "graph schema is older; sw-start shows the upgrade"}
+            answer = {
+                "mode": "stop",
+                "reason": "graph schema is older; sw-start shows the upgrade",
+            }
             print(json.dumps(answer, indent=2))
             return 0
         if freshness != "fresh":

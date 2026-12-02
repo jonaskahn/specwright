@@ -64,15 +64,17 @@ class CheckTasks(unittest.TestCase):
         data["libraries"]["forbidden"] = ["lombok"]
         body = (
             "### TASK-001-1 — [backend] Save request\nTraces to: AC-001-1\n"
-            "Stack: java 21 · spring-boot 3.3\nDone when: uses Django and lombok\n"
+            "Done when: uses Django and lombok\n"
             "### TASK-001-2 — [backend] Go back to list\nTraces to: AC-001-2\n"
             "Done when: go to the list\n"
         )
-        findings = stack.check_tasks(data, markdown.task_blocks(body), markdown.task_layer)
+        plan = {"TASK-001-2": "Change: add a Flask route"}
+        findings = stack.check_tasks(data, markdown.task_blocks(body), markdown.task_layer, plan)
         text = " ".join(findings)
         self.assertIn("django", text)
         self.assertIn("lombok", text)
-        self.assertIn("TASK-001-2: Stack line missing", text)
+        self.assertIn("TASK-001-2: names flask", text)  # technology named in the plan section
+        self.assertNotIn("Stack line missing", text)  # tasks carry no stack line any more
         self.assertNotIn("names go", text)  # "go" as a verb is not the language
 
 

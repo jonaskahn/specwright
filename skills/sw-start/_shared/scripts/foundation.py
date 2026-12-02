@@ -6,9 +6,15 @@
     foundation.py set --decline                  the owner declined; sw-start stops offering it
     foundation.py set --defaults | [--layer L --build B --format F --lint X --test T]
                       [--coverage N] [--ci C] [--hooks H] [--ai-workflow W]
+                      [--design none|foundation|per-story]
     foundation.py draft --feat FEAT-NNN [--bo BO-NNN]
                                                  fill the reserved story; write reference files
-                                                 02-drafts/foundation/{Makefile,AGENTS.md,CLAUDE.md}
+                                                 02-drafts/foundation/{Makefile,AGENTS.md,CLAUDE.md};
+                                                 with --design, DESIGN.md and docs/design/ with the
+                                                 mockup images copied in
+    foundation.py design-check [--dir PATH]      is the design set complete, confirmed and isolated
+                                                 (no UNKNOWN, no CSS/JS/framework, no outside link);
+                                                 default: 02-drafts/foundation
 
 Common: --cwd <project> [--scope S]. Tooling lives in stack.yaml `tooling` (outside the stack
 lock hash). Exit codes: 0 ok, 2 usage or file error.
@@ -25,7 +31,7 @@ import argparse  # noqa: E402
 import json  # noqa: E402
 import re  # noqa: E402
 
-from kitlib import foundation, frontmatter, fsio, stack, workspace  # noqa: E402
+from kitlib import design, foundation, frontmatter, fsio, paths, stack, workspace  # noqa: E402
 
 
 def _profile_path(root, scope):
@@ -56,7 +62,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("command", choices=["questions", "set", "draft"])
+    parser.add_argument("command", choices=["questions", "set", "draft", "design-check"])
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--scope")
     parser.add_argument("--defaults", action="store_true")
@@ -67,6 +73,12 @@ def main(argv=None):
     for opt in ("build", "format", "lint", "test", "ci", "hooks", "ai-workflow"):
         parser.add_argument(f"--{opt}")
     parser.add_argument("--coverage", type=int)
+    parser.add_argument(
+        "--design",
+        choices=list(design.MODES),
+        help="DESIGN.md + docs/design/: screens now from the mockups, later per story, or none",
+    )
+    parser.add_argument("--dir", help="design-check: a repository folder holding DESIGN.md")
     parser.add_argument("--feat")
     parser.add_argument("--bo")
     a = parser.parse_args(argv)
@@ -78,11 +90,14 @@ def main(argv=None):
         scope = workspace.resolve(root, a.scope, a.feat, cwd, a.command != "questions")
         base = workspace.scope_dir(root, scope)
         profile = stack.effective(root, scope)
+        ui = design.applies(profile, base)
         if a.command == "questions":
-            print(json.dumps({"questions": foundation.questions(profile)}, indent=2))
+            print(json.dumps({"questions": foundation.questions(profile, ui)}, indent=2))
             return 0
         path = _profile_path(root, scope)
         data = stack.load(path) or stack.empty()
+        if a.command == "design-check":
+            return _design_check(a, base, data)
         if a.command == "set":
             tooling = data.get("tooling") or foundation.default_tooling(profile)
             if a.defaults:
@@ -106,9 +121,20 @@ def main(argv=None):
                 if not 0 < a.coverage <= 100:
                     raise ValueError("--coverage must be 1-100")
                 tooling["coverage"] = a.coverage
-            for key, attr in (("ci", "ci"), ("hooks", "hooks"), ("ai_workflow", "ai_workflow")):
+            for key, attr in (
+                ("ci", "ci"),
+                ("hooks", "hooks"),
+                ("ai_workflow", "ai_workflow"),
+            ):
                 if getattr(a, attr):
                     tooling[key] = getattr(a, attr)
+            if a.design:
+                if a.design != "none" and not ui:
+                    raise ValueError(
+                        "DESIGN.md needs a UI layer in the stack and at least one captured "
+                        "mockup or image asset"
+                    )
+                tooling["design"] = a.design
             data["tooling"] = tooling
             stack.save(path, data)
             print(json.dumps({"saved": str(path.relative_to(root)), "tooling": tooling}, indent=2))
@@ -143,13 +169,21 @@ def main(argv=None):
             fsio.atomic_write(
                 out / "AGENTS.md",
                 foundation.agents_md(
-                    tooling, name, lines, ((profile or {}).get("locked") or {}).get("hash")
+                    tooling,
+                    name,
+                    lines,
+                    ((profile or {}).get("locked") or {}).get("hash"),
                 ),
             )
             written.append("AGENTS.md")
             if tooling.get("ai_workflow") == "agents+claude":
                 fsio.atomic_write(out / "CLAUDE.md", foundation.claude_md())
                 written.append("CLAUDE.md")
+        mode = tooling.get("design", "none")
+        if mode != "none":
+            if not ui:
+                raise ValueError("design is set but the scope has no UI layer or mockup asset")
+            written += design.write_skeleton(out, name, design.visual_assets(base), mode)
         print(
             json.dumps(
                 {
@@ -163,9 +197,24 @@ def main(argv=None):
     except workspace.AskUser as exc:
         print(f"{exc} options: {exc.options}", file=sys.stderr)
         return 2
-    except (OSError, ValueError, KeyError, workspace.WorkspaceError, stack.StackError) as exc:
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        workspace.WorkspaceError,
+        stack.StackError,
+    ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+
+
+def _design_check(a, base, data) -> int:
+    """Exit 0 when the design set is complete and isolated, 1 with findings, 2 on usage."""
+    folder = Path(a.dir).resolve() if a.dir else paths.foundation_dir(base)
+    mode = (data.get("tooling") or {}).get("design", "foundation")
+    findings = design.check(folder, mode if mode in design.SCREEN_MODES else "foundation")
+    print(json.dumps({"dir": str(folder), "findings": findings}, indent=2))
+    return 1 if findings else 0
 
 
 if __name__ == "__main__":

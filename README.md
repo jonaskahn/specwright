@@ -59,7 +59,7 @@ A rough idea goes in. A clear purpose, a story, a plan, and a task list come out
   <img src="docs/assets/feature.webp" alt="The Features page with a preview panel open on a draft story, showing its Visuals list and an embedded swimlane diagram of the invite, activate and remind flow" width="920" />
 </p>
 
-Every artifact has a stable ID, a title and aliases, and `graph.py show <any name>` finds it by a legacy ID, a remote page ID or a title fragment. The build also writes `_meta/INDEX.md`, `CROSSWALK.tsv` and `READ-FIRST.md`, so a new session can start from one short list instead of crawling folders. A project that already runs many capabilities starts from its legacy register (`sw-start` routes it), imports a page tree in one logged batch, and checks every citation by script.
+Every artifact has a stable ID, a title and aliases, and `graph.py show <any name>` finds it by a legacy ID, a remote page ID or a title fragment. The build also writes `_meta/generated/INDEX.md`, `CROSSWALK.tsv` and one `index.md` per spec folder (its owner and every item's status), and `_meta/READ-FIRST.md` gives a fixed reading order, so a new session can start from one short list instead of crawling folders. Git tracks only what nothing can rebuild: `_meta/generated/`, `_meta/run/` and the views are ignored and rebuilt by `graph.py build`. A project that already runs many capabilities starts from its legacy register (`sw-start` routes it), imports a page tree in one logged batch, and checks every citation by script.
 
 ## `02` — Install
 
@@ -259,8 +259,8 @@ After the stack step, a new project gets one story before any feature: project s
 ### Stack lock and agent prompts
 
 - `sw-start` reads your build files (Maven, Gradle, npm, Python, Go, Flutter, .NET, compose, Terraform) and proposes a stack profile. You lock it once; the lock is bound to the profile's hash.
-- Stories stay technology-free. Every code task carries a `Stack:` line, and a task that names a technology outside the lock stops the run.
-- `sw-plan` writes `03-plan/prompts/FEAT-NNN/TASK-…md`: goal, Done when, the criteria word for word, the rules, the stack line, inputs, the test command and when to stop. Hand them to Claude Code or another agent, one task per session.
+- Stories stay technology-free. The plan names the stack once in its Context, and a task or plan that names a technology outside the lock stops the run.
+- `sw-plan` writes `03-plan/prompts/FEAT-NNN/TASK-…md`: goal, the Do steps, Done when, the criteria word for word, the rules, the plan's Context and the task's Files/Change/Tests, the stack line, the test command and when to stop. Hand them to Claude Code or another agent, one task per session.
 - Artifacts are written for agents: concrete values, no hedges, no filler. A style check flags the rest.
 
 ### Back from files, not from memory

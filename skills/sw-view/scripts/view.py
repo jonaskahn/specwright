@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Open the Specwright console: unpack it, build it, and serve it on this machine.
 
-The console is a read-only dashboard over the data files in _meta/data. `prepare` unpacks the
-packed console into <spec root>/console, builds it with Node 24, and prints the command that
-serves it. `serve` runs a loopback-only server. `open` does both. `doctor` reports what is
-ready. Nothing here writes the data files, a spec, Jira or Confluence.
-Exit codes: 0 ok, 1 doctor found a problem, 2 error, 3 a user decision is needed (Node is
-missing), 4 data files are missing or stale (reported, not fixed).
+The console is a read-only dashboard over the data files in _meta/generated/data. `prepare` unpacks
+the packed console into <spec root>/console, builds it with Node 24, and prints the command that
+serves it. `serve` runs a loopback-only server. `open` does both. `doctor` reports what is ready.
+Nothing here writes the data files, a spec, Jira or Confluence. Exit codes: 0 ok, 1 doctor found a
+problem, 2 error, 3 a user decision is needed (Node is missing), 4 data files are missing or stale
+(reported, not fixed).
 """
 
 import sys

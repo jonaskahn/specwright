@@ -18,7 +18,7 @@ class RtmTests(unittest.TestCase):
     def test_orphan_and_empty_bo_survive_rebuild(self):
         rtm.rebuild(self.root, "REF")
         self.assertIn("REF:FEAT-002 orphan: no BO (L-005)", rtm.check(self.root))
-        doc = rtm.read_table(self.root / "_meta/rtm.md", rtm.rtm_header())
+        doc = rtm.read_table(self.root / "_meta/generated/rtm.md", rtm.rtm_header())
         self.assertEqual(doc.table.get("REF:FEAT-002", "BO [sw-spec]"), "—")
         self.assertIsNotNone(doc.table.find("REF:AC-002-1"))
 
@@ -28,12 +28,14 @@ class RtmTests(unittest.TestCase):
         rtm.registry_upsert(
             path, "REF:FEAT-001", {"Jira key": "PROJ-14", "State": "published"}, "sw-publish"
         )
-        before = (self.root / "_meta/rtm.md").read_bytes(), path.read_bytes()
+        before = (self.root / "_meta/generated/rtm.md").read_bytes(), path.read_bytes()
         rtm.rebuild(self.root, "REF")
-        self.assertEqual(before, ((self.root / "_meta/rtm.md").read_bytes(), path.read_bytes()))
+        self.assertEqual(
+            before, ((self.root / "_meta/generated/rtm.md").read_bytes(), path.read_bytes())
+        )
 
     def test_reject_ownership_without_writes(self):
-        path = self.root / "_meta/rtm.md"
+        path = self.root / "_meta/generated/rtm.md"
         before = path.read_bytes()
         with self.assertRaises(rtm.OwnershipError):
             rtm.set_cell(self.root, "REF", "FEAT-001", "Jira", "PROJ-14", "shared-trace")
@@ -69,7 +71,9 @@ class RtmTests(unittest.TestCase):
         self.assertIn("L-037", findings)
         self.assertIn("REF:AC-001-2 tombstone", findings)
         self.assertIsNotNone(
-            rtm.read_table(self.root / "_meta/rtm.md", rtm.rtm_header()).table.find("REF:AC-001-2")
+            rtm.read_table(self.root / "_meta/generated/rtm.md", rtm.rtm_header()).table.find(
+                "REF:AC-001-2"
+            )
         )
 
     def test_impact_includes_criteria_and_jira(self):
@@ -91,11 +95,11 @@ class RtmTests(unittest.TestCase):
         source = self.root / "02-drafts/FEAT-001.story.md"
         duplicate = source.with_name("duplicate.story.md")
         duplicate.write_bytes(source.read_bytes())
-        before = (self.root / "_meta/rtm.md").read_bytes()
+        before = (self.root / "_meta/generated/rtm.md").read_bytes()
         self.assertIn("duplicate definition", "\n".join(rtm.check(self.root)))
         with self.assertRaises(ValueError):
             rtm.rebuild(self.root, "REF")
-        self.assertEqual(before, (self.root / "_meta/rtm.md").read_bytes())
+        self.assertEqual(before, (self.root / "_meta/generated/rtm.md").read_bytes())
         duplicate.write_text("---\nid: [broken\n---\n")
         with self.assertRaises(ValueError):
             rtm.scan(self.root)

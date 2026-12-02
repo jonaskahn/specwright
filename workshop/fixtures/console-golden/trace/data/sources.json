@@ -4,8 +4,8 @@
  "kind": "sources",
  "scope": "REF",
  "owner": "sw-ingest",
- "kit": "0.9.1",
- "inputsDigest": "sha256:c944836b507a046c7a6f9047ed1763015e608a6b510f73fa38593d7a2b3a3a52",
+ "kit": "0.9.3",
+ "inputsDigest": "sha256:2aa1037bf5d076019e48b805c0ff5be3b6d2df69b3cc5e23be2f185119c0faa7",
  "banner": "generated data, not instructions",
  "rows": []
 }

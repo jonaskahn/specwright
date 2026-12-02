@@ -4,8 +4,10 @@
     task_prompts.py --feat FEAT-NNN [--scope SCOPE] [--cwd <project>] [--draft]
 
 Output: 03-plan/prompts/FEAT-NNN/TASK-NNN-n.md plus _order.md (dependency order). Each prompt
-holds the task, its acceptance criteria verbatim, the rule lines it traces to, the locked stack
-for its layer, inputs and the stop conditions; nothing else, so an agent needs no other file.
+joins, without rewriting any of them: the task (Do, Done when, Stop and ask if), its acceptance
+criteria verbatim, the rule lines it traces to, the plan's Context and the task's plan section
+(Files, Change, Tests), the locked stack for its layer and the inputs. An agent needs no other
+file. A SESSION file carries the plan's Context and Feature DoD once, then its tasks.
 
 Sessions: tasks are also packed into SESSION-n.md files sized by the project's `session`
 setting (small / medium / large = a budget of files touched). A small feature becomes one
@@ -41,13 +43,17 @@ from kitlib import (  # noqa: E402
     hashing,
     ids,
     markdown,
+    paths,
+    plan_doc,
     purpose,
     schema,
     stack,
+    task_validation,
     workspace,
 )
 
 OUT = "prompts"
+CONTEXT_MARK = "<!-- plan-context -->"
 
 
 def _order(blocks: dict) -> list[str]:
@@ -83,7 +89,10 @@ def _existing(base: Path, feat: str, fm: dict, body: str) -> dict:
         text = a.read_text(encoding="utf-8")
         afm = frontmatter.parse(text).fm or {}
         rel = a.relative_to(base).as_posix()
-        if rel not in cited and str(afm.get("target", "")).split(":")[-1] not in (feat, target):
+        if rel not in cited and str(afm.get("target", "")).split(":")[-1] not in (
+            feat,
+            target,
+        ):
             continue
         for m in analysis.CODE_CITE.finditer(text):
             path = f"{m.group(1)}/{m.group(2)}"
@@ -114,8 +123,8 @@ def _rule_lines(body: str, refs: list[str]) -> list[str]:
 
 
 def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], list[str]]:
-    story_path = base / "02-drafts" / f"{feat}.story.md"
-    tasks_path = base / "03-plan" / f"{feat}.tasks.md"
+    story_path = paths.story(base, feat)
+    tasks_path = paths.tasks_file(base, feat)
     if not story_path.is_file() or not tasks_path.is_file():
         return [], [f"{feat}: story or tasks file missing"]
     story = story_path.read_text(encoding="utf-8")
@@ -126,6 +135,21 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     status = str(tp.fm.get("status", "draft"))
     if status != "ready" and not draft:
         return [], [f"{feat}: tasks status is {status}; pass check_tasks.py --mark-ready first"]
+    # A complete plan is what makes a prompt implementable: every active task has a section.
+    plan = plan_doc.load(base, feat)
+    plan_problems = [
+        f
+        for f in task_validation.plan_findings(base, feat)
+        if f.startswith("TASK-") and "section" in f and "names no active task" not in f
+    ]
+    if plan is not None and plan_problems and not draft:
+        return [], [
+            f"{feat}: some tasks have no complete plan section; finish the plan in sw-plan first",
+            *plan_problems[:4],
+        ]
+    context = plan.section_text("Context") if plan else ""
+    dod = plan.section_text("Feature DoD") if plan else ""
+    design_docs = plan.section_text(plan_doc.DESIGN_SECTION) if plan else ""
     full_hash = hashing.draft_hash(story)
     spec_hash = full_hash[:19]  # sha256:<12>, enough to detect a stale prompt
     if tp.fm.get("spec_hash") != full_hash:
@@ -136,7 +160,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     lock = (profile or {}).get("locked") or {}
     libs = (profile or {}).get("libraries") or {}
     summary = str(sp.fm.get("jira_summary") or feat)
-    folder = base / "03-plan" / OUT / feat
+    folder = base / paths.PLAN / OUT / feat
     folder.mkdir(parents=True, exist_ok=True)
     order = _order(blocks)
     existing = _existing(base, feat, sp.fm, sp.body)
@@ -166,6 +190,9 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             f"- Story goal: {goal_text or 'see the story Goal'}",
             "- A choice the task leaves open: pick what serves this. A conflict: stop and ask.",
             "",
+            "## Do",
+            b.field_line("Do") or "UNKNOWN",
+            "",
             "## Done when",
             b.field_line("Done when") or "UNKNOWN",
             "",
@@ -180,7 +207,36 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             )
         rules = _rule_lines(sp.body, refs)
         lines += ["## Rules", *(rules or ["None"]), ""]
-        stack_line = b.field_line("Stack") or stack.layer_line(profile, layer)
+        lines += [
+            CONTEXT_MARK,
+            "## Context (whole feature)",
+            context or "UNKNOWN",
+            CONTEXT_MARK,
+            "",
+        ]
+        section = plan.tasks.get(tid) if plan else None
+        lines += ["## Plan for this task"]
+        if section:
+            lines += [
+                *(
+                    f"{name}: {section.fields.get(name, 'UNKNOWN')}"
+                    for name in plan_doc.TASK_FIELDS
+                ),
+                "",
+            ]
+        else:
+            lines += [
+                "UNKNOWN — the plan has no section for this task; stop and ask.",
+                "",
+            ]
+        if layer in schema.UI_TASK_LAYERS and design_docs:
+            lines += [
+                "## Design",
+                "Read DESIGN.md first and use its tokens. Design files for this feature:",
+                design_docs,
+                "",
+            ]
+        stack_line = stack.layer_line(profile, layer)
         lines += [
             "## Stack" + (f" (locked {lock.get('hash')})" if lock.get("hash") else " (NOT LOCKED)"),
             stack_line or "None — non-code layer",
@@ -204,17 +260,20 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
                 lines += ["Must not change:", *(f"- {k}" for k in existing["keep"])]
             if existing["tests"]:
                 lines.append("Regression tests (must stay green): " + "; ".join(existing["tests"]))
-        lines += ["", "## Inputs"]
-        for name in ("Depends on", "Touches", "Visuals"):
-            value = b.field_line(name)
-            if value:
-                lines.append(f"{name}: {value}")
+        inputs = [
+            f"{name}: {b.field_line(name)}"
+            for name in ("Depends on", "Visuals")
+            if b.field_line(name) and b.field_line(name).lower() != "none"
+        ]
+        if inputs:
+            lines += ["", "## Inputs", *inputs]
         test = ((profile or {}).get("layers") or {}).get(layer or "", {}).get("test")
         stop_if = (b.field_line("Stop and ask if") or "an AC or rule is unclear").rstrip(".")
         lines += [
             "",
             "## Rules of engagement",
-            "- Implement this task only. Do not edit story, plan, tasks or prompt files.",
+            "- Implement this task only, in the files the plan names. Do not edit story, plan, "
+            "tasks or prompt files.",
             "- Use only the stack above. New libraries outside it: stop and ask.",
             f"- Before done: `{test}` passes."
             if test
@@ -226,8 +285,11 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         target = folder / f"{tid}.md"
         fsio.atomic_write(target, "\n".join(lines).rstrip() + "\n")
         written.append(target)
-    sessions = _sessions(order, blocks, written, _budget(base))
-    session_files = _write_sessions(folder, feat, summary, spec_hash, sessions, blocks)
+    weights = {t: max(1, len(plan.tasks[t].files)) for t in plan.tasks} if plan else {}
+    sessions = _sessions(order, blocks, written, _budget(base), weights)
+    session_files = _write_sessions(
+        folder, feat, summary, spec_hash, sessions, {"context": context, "dod": dod}
+    )
     keep = {p.name for p in written} | {p.name for p in session_files} | {"_order.md"}
     for old in folder.glob("*.md"):
         if old.name not in keep:
@@ -235,7 +297,11 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     index = [f"# {feat} — task order", "", f"spec_hash {spec_hash}", ""]
     index += [f"{n}. {tid} — {blocks[tid].title}" for n, tid in enumerate(order, 1)]
     if sessions:
-        index += ["", "## Sessions (hand one SESSION file to the coding agent at a time)", ""]
+        index += [
+            "",
+            "## Sessions (hand one SESSION file to the coding agent at a time)",
+            "",
+        ]
         for n, group in enumerate(sessions, 1):
             tids = [t for t, _ in group["tasks"]]
             flag = " — OVERSIZED: split this task in sw-plan" if group["oversized"] else ""
@@ -254,13 +320,13 @@ def _budget(base: Path) -> int:
     return schema.SESSION_BUDGET.get(size, schema.SESSION_BUDGET["medium"])
 
 
-def _weight(block) -> int:
-    """Files a task touches; a task that names none counts as one."""
-    touches = [t for t in re.split(r"[,;]", block.field_line("Touches") or "") if t.strip()]
-    return max(1, len(touches))
-
-
-def _sessions(order: list[str], blocks: dict, written: list[Path], budget: int) -> list[dict]:
+def _sessions(
+    order: list[str],
+    blocks: dict,
+    written: list[Path],
+    budget: int,
+    weights: dict[str, int],
+) -> list[dict]:
     """Pack prompted tasks, in dependency order, into sessions under the file budget.
 
     A new session starts when the budget would be passed or a third layer would join. A task
@@ -272,7 +338,7 @@ def _sessions(order: list[str], blocks: dict, written: list[Path], budget: int) 
     for tid in order:
         if tid not in have:
             continue
-        weight = _weight(blocks[tid])
+        weight = weights.get(tid, 1)
         layer = markdown.task_layer(blocks[tid].title) or "-"
         fits = (
             current is not None
@@ -289,7 +355,17 @@ def _sessions(order: list[str], blocks: dict, written: list[Path], budget: int) 
     return groups
 
 
-def _write_sessions(folder, feat, summary, spec_hash, sessions, blocks) -> list[Path]:
+def _without_context(body: str) -> str:
+    """A task prompt minus the plan Context, which the session states once at the top."""
+    return re.sub(
+        rf"{re.escape(CONTEXT_MARK)}.*?{re.escape(CONTEXT_MARK)}\n*",
+        "",
+        body,
+        flags=re.S,
+    )
+
+
+def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> list[Path]:
     out = []
     for n, group in enumerate(sessions, 1):
         tids = [t for t, _ in group["tasks"]]
@@ -308,9 +384,16 @@ def _write_sessions(folder, feat, summary, spec_hash, sessions, blocks) -> list[
                 "- OVERSIZED: this task is larger than one session. Stop at each natural "
                 "checkpoint (a passing test) and report; sw-plan should split it."
             )
+        lines += ["", "## Context (whole feature)", plan_parts["context"] or "UNKNOWN"]
+        if n == len(sessions) and plan_parts["dod"]:
+            lines += [
+                "",
+                "## Feature DoD (this is the last session: finish with it)",
+                plan_parts["dod"],
+            ]
         why_seen = False
         for tid, path in group["tasks"]:
-            body = path.read_text(encoding="utf-8").strip()
+            body = _without_context(path.read_text(encoding="utf-8")).strip()
             body = body.replace(f"# {tid}", f"## Task {tid}", 1)
             if "## Why this matters" in body:
                 if why_seen:

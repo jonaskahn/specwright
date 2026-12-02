@@ -7,9 +7,10 @@ sorted and carries no timestamp, so the same inputs always give the same bytes.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from pathlib import Path
 
-from kitlib import schema, workspace
+from kitlib import paths, progress, schema, workspace
 from kitlib.graph import BANNER, Graph, Node, clean, md_escape
 
 INDEXED = (
@@ -27,7 +28,18 @@ INDEXED = (
     "amendment",
     "candidates",
 )
-COLUMNS = ["key", "kind", "name", "aliases", "origin", "path", "status", "hash", "parent", "links"]
+COLUMNS = [
+    "key",
+    "kind",
+    "name",
+    "aliases",
+    "origin",
+    "path",
+    "status",
+    "hash",
+    "parent",
+    "links",
+]
 CROSSWALK_COLUMNS = [
     "legacy_id",
     "internal_key",
@@ -42,10 +54,17 @@ CROSSWALK_COLUMNS = [
     "match",
 ]
 RELATED = {"q", "dec", "snapshot", "feat", "cr", "amendment"}
-STRUCTURAL = {"mentions", "has_ac", "has_task", "published_as", "last_snapshot", "external_parent"}
+STRUCTURAL = {
+    "mentions",
+    "has_ac",
+    "has_task",
+    "published_as",
+    "last_snapshot",
+    "external_parent",
+}
 REGISTER = "01-analysis/baseline/register.tsv"
 REGISTER_COLUMNS = ["legacy_id", "title", "group", "source_ref"]
-FILES = ("INDEX.md", "index.tsv", "CROSSWALK.tsv", "READ-FIRST.md")
+FILES = ("INDEX.md", "index.tsv", "CROSSWALK.tsv")
 
 
 def cell(value: object) -> str:
@@ -269,37 +288,8 @@ def index_md(rows_: list[list[str]], label: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def read_first(graph: Graph, label: str) -> str:
-    kinds: dict[str, int] = {}
-    for n in graph.nodes.values():
-        if n.kind in INDEXED:
-            kinds[n.kind] = kinds.get(n.kind, 0) + 1
-    counts = ", ".join(f"{n} {k}" for k, n in sorted(kinds.items())) or "no artifacts yet"
-    open_q = sum(1 for n in graph.nodes.values() if n.kind == "q" and n.status in schema.OPEN_Q)
-    return "\n".join(
-        [
-            f"# Read first — {md_escape(label)}",
-            "",
-            f"> {BANNER}. Read these in order; stop when the question is answered.",
-            "",
-            f"Kit {schema.KIT_VERSION} · graph schema {schema.GRAPH_SCHEMA_VERSION} · "
-            f"{counts} · {open_q} open question(s)",
-            "",
-            "1. Manifest: project.yaml (approvers, sources, limits, delivery target).",
-            "2. Standing rules: AGENTS.md at the repository root, the only copy.",
-            "3. Master index: _meta/INDEX.md, or _meta/index.tsv for scripts.",
-            "4. Crosswalk: _meta/CROSSWALK.tsv maps every legacy or external name to its record.",
-            "5. Status board: graph.py board.",
-            "6. Open questions: graph.py find --kind q --status open (also --status proposed).",
-            "7. Query the graph; do not open folders: graph.py show <any name>, "
-            "graph.py context <item>, graph.py map.",
-            "",
-        ]
-    )
-
-
 def render(graph: Graph, root: Path, scopes: list[str], label: str) -> dict[str, str]:
-    """The four generated files, keyed by file name inside `_meta/`."""
+    """The generated index files, keyed by file name inside `_meta/generated/`."""
     data = rows(graph)
     index_tsv = "\n".join([f"# {BANNER}", "# " + "\t".join(COLUMNS), *map(_line, data)]) + "\n"
     cross = crosswalk(graph, root, scopes)
@@ -310,5 +300,180 @@ def render(graph: Graph, root: Path, scopes: list[str], label: str) -> dict[str,
         "INDEX.md": index_md(data, label),
         "index.tsv": index_tsv,
         "CROSSWALK.tsv": cross_tsv,
-        "READ-FIRST.md": read_first(graph, label),
     }
+
+
+# ---------------------------------------------------------------------------- folder views
+
+# Who writes each folder, who reads it, and what it holds. Shown at the top of its view.
+VIEW_ROLES = {
+    paths.INBOX: ("Raw and imported sources", "sw-ingest", "sw-analyze, sw-discover"),
+    paths.ANALYSIS: (
+        "Ideas, epics, candidates, as-is analysis",
+        "sw-discover, sw-shape, sw-analyze",
+        "sw-spec, sw-plan",
+    ),
+    paths.DRAFTS: (
+        "Feature stories, cards, reviews, foundation",
+        "sw-spec, sw-review",
+        "sw-plan, sw-publish, sw-view",
+    ),
+    paths.PLAN: ("Task lists, plans and prompts", "sw-plan", "coding agents"),
+    "records": (
+        "Questions, decisions, change requests",
+        "every skill via record.py",
+        "every skill",
+    ),
+    "assets": (
+        "User references (mockups, images)",
+        "sw-ingest, sw-discover",
+        "sw-spec, sw-plan",
+    ),
+    "diagrams": ("Diagrams", "sw-draw", "sw-plan, sw-view"),
+}
+VIEW_COLUMNS = ["ID", "Title", "Kind", "Status", "Parent", "Hash", "File"]
+# Delivery files listed in a view besides the indexed kinds: a plan and a tasks file have a
+# status of their own.
+VIEW_ONLY = ("plan", "tasks-file")
+# The status set shown at the top of a view, per kind found in that folder.
+_STATUS_SET = {"feat": "feature", "tasks-file": "tasks"}
+_STATUS_ORDER = ("idea", "epic", "feat", "tasks-file", "task", "plan")
+# The folder an item's file belongs in, for items reserved before their file exists.
+_HOME = {
+    "epic": paths.ANALYSIS,
+    "idea": paths.ANALYSIS,
+    "feat": paths.DRAFTS,
+    "task": paths.PLAN,
+    "q": "records",
+    "dec": "records",
+    "cr": "records",
+    "risk": "records",
+    "amendment": "records",
+    "snapshot": paths.INBOX,
+    "asset": "assets",
+    "diagram": "diagrams",
+}
+
+
+def _short(key: str, scope: str) -> str:
+    return key[len(scope) + 1 :] if key.startswith(scope + ":") else key
+
+
+def _short_hash(value: str) -> str:
+    value = value.removeprefix("sha256:")
+    return value[:12] if value and value != "-" else ""
+
+
+def _view_row(cells: list[str]) -> str:
+    return "| " + " | ".join(clean(c, 160).replace("|", "\\|") or "—" for c in cells) + " |"
+
+
+def _task_states(graph: Graph, feat: str) -> list[str]:
+    return [
+        graph.nodes[e.dst].extra.get("progress", "not-started")
+        for e in graph.edges
+        if e.rel == "has_task"
+        and e.src == feat
+        and e.dst in graph.nodes
+        and graph.nodes[e.dst].status != "withdrawn"
+    ]
+
+
+def _status(graph: Graph, node: Node, superseded: set[str]) -> str:
+    """The view's Status cell: the item's own state, then how far its work has got."""
+    if node.kind == "task" and node.status != "withdrawn":
+        node = replace(node, status=node.extra.get("progress", "not-started"))
+    cell = _flags(graph, node, superseded)
+    if node.kind in ("feat", "plan", "tasks-file"):
+        feat = node.key if node.kind == "feat" else node.owner
+        done = progress.counts(_task_states(graph, feat))
+    elif node.kind == "epic":
+        members = [
+            graph.nodes[e.src].status
+            for e in graph.edges
+            if e.rel == "member_of" and e.dst == node.key and e.src in graph.nodes
+        ]
+        done = progress.counts(members).replace("done", "features done")
+    else:
+        done = ""
+    return f"{cell} · {done}" if done else cell
+
+
+def _status_legend(kinds: set[str]) -> list[str]:
+    lines = []
+    for kind in _STATUS_ORDER:
+        if kind in kinds:
+            states = schema.STATUSES.get(_STATUS_SET.get(kind, kind), [])
+            name = {"feat": "story (feat)", "tasks-file": "tasks file"}.get(kind, kind)
+            lines.append(f"- Status of {name}: {' · '.join(states)}")
+    return lines
+
+
+def views(graph: Graph, root: Path, scope: str, digest: str) -> dict[str, str]:
+    """One `index.md` per top-level spec folder of one scope, keyed by folder name."""
+    base = workspace.scope_dir(root, scope)
+    prefix = base.resolve().relative_to(root.resolve()).as_posix()
+    prefix = "" if prefix == "." else prefix + "/"
+    superseded = {e.dst for e in graph.edges if e.rel == "supersedes"}
+    grouped: dict[str, list[list[str]]] = {folder: [] for folder in paths.VIEW_FOLDERS}
+    for key in sorted(graph.nodes):
+        n = graph.nodes[key]
+        if not key.startswith(scope + ":") or n.kind not in (*INDEXED, *VIEW_ONLY):
+            continue
+        rel = n.path[len(prefix) :] if n.path.startswith(prefix) else n.path
+        if rel in ("", "-") or rel.startswith(paths.META + "/"):
+            # Reserved in the registry, no file yet: list it where its file will land.
+            folder, file = _HOME.get(n.kind, ""), "(reserved, no file yet)"
+        else:
+            folder = rel.split("/", 1)[0]
+            file = (rel.split("/", 1)[1] if "/" in rel else rel) + (
+                f":{n.line}" if n.line and n.kind == "task" else ""
+            )
+        if folder not in grouped:
+            continue
+        grouped[folder].append(
+            [
+                _short(key, scope),
+                n.title,
+                n.kind,
+                _status(graph, n, superseded),
+                _short(_parent(graph, n), scope),
+                _short_hash(n.hash),
+                file,
+            ]
+        )
+    out = {}
+    for folder in paths.VIEW_FOLDERS:
+        if not (base / folder).is_dir():
+            continue
+        title, owner, readers = VIEW_ROLES[folder]
+        rows_ = grouped[folder]
+        counts: dict[str, int] = {}
+        for r in rows_:
+            first = r[3].split(",")[0].split(" · ")[0] or "unknown"
+            counts[first] = counts.get(first, 0) + 1
+        summary = ", ".join(f"{n} {k}" for k, n in sorted(counts.items()))
+        lines = [
+            f"# {folder}/ — {title}",
+            "",
+            f"> {BANNER}. Built by `graph.py build` from spec digest "
+            f"`{_short_hash(digest)}`; never edit. If `graph.py check` reports stale, rebuild "
+            "before trusting this view.",
+            "",
+            f"- Scope: {md_escape(scope)}",
+            f"- Owner (writes): {owner}",
+            f"- Read by: {readers}",
+            f"- Items: {len(rows_)}" + (f" ({summary})" if summary else ""),
+            *_status_legend({r[2] for r in rows_}),
+            "",
+        ]
+        if rows_:
+            lines += [
+                _view_row(VIEW_COLUMNS),
+                "|" + "|".join("---" for _ in VIEW_COLUMNS) + "|",
+            ]
+            lines += [_view_row(r) for r in rows_]
+        else:
+            lines.append("No items yet.")
+        out[folder] = "\n".join(lines) + "\n"
+    return out

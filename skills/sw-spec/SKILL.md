@@ -75,5 +75,6 @@ rerun with `--repaired`; `confirm` → ask once; `stop` → ask what `waiting` n
 | Several features at once | references/parallel-spec.md |
 | Gherkin export | scripts/export_feature.py --help |
 | Foundation story (structure, lint, format, coverage, CI, AGENTS.md) | _shared/references/foundation.md; _shared/scripts/foundation.py --help |
+| Design set for a UI codebase with mockups (DESIGN.md, docs/design/) | _shared/references/design-docs.md; `foundation.py design-check` |
 | Version 1, change, fix, ship, merge | references/change-fix.md; scripts/merge.py --help |
 | A step above is unclear or a script errors | references/procedure.md |

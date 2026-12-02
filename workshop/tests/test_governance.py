@@ -25,6 +25,7 @@ from kitlib import (
     task_validation,
     workspace,
 )
+from tests.support import PLAN, task_block
 from tests.test_lint_rules import GOOD, doc, lint, update
 from tests.test_workflow import FakePort, WorkflowTestCase
 
@@ -61,12 +62,8 @@ class SoloTestCase(WorkflowTestCase):
 
     def write_plan(self):
         text = self.draft.read_text()
-        (self.base / "03-plan/FEAT-001.plan.md").write_text("# Plan\nImplement criteria.\n")
-        tasks = "\n".join(
-            f"### TASK-001-{n} — [backend] Criterion\nTraces to: AC-001-{n}\n"
-            "Done when: observable criterion verified\n"
-            for n in (1, 2)
-        )
+        (self.base / "03-plan/FEAT-001.plan.md").write_text(PLAN)
+        tasks = "\n".join(task_block(n, done="observable criterion verified") for n in (1, 2))
         (self.base / "03-plan/FEAT-001.tasks.md").write_text(
             frontmatter.render(
                 {"feat": "FEAT-001", "status": "ready", "spec_hash": hashing.draft_hash(text)},
@@ -208,7 +205,9 @@ class AcceptTests(SoloTestCase):
             review.accept(self.draft, "REF:FEAT-001", self.manifest)
 
     def test_accept_needs_a_passing_lint_gate(self):
-        (self.base / "_meta/lint-report.md").write_text("# Lint report\n\n2 blocking error(s).\n")
+        (self.base / "_meta/generated/lint-report.md").write_text(
+            "# Lint report\n\n2 blocking error(s).\n"
+        )
         with self.assertRaisesRegex(review.ApprovalError, "lint"):
             review.accept(self.draft, "REF:FEAT-001", self.manifest)
 

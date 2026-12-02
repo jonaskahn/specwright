@@ -5,7 +5,7 @@ from __future__ import annotations
 SKILL_PREFIX = "sw-"
 KIT_NAME = "specwright"
 # Mirrors pyproject.toml (tools/validate.py checks it) so a running skill can name its version.
-KIT_VERSION = "0.9.1"
+KIT_VERSION = "0.9.3"
 
 STORY_SECTIONS = [
     "Goal",
@@ -31,6 +31,8 @@ STATUSES = {
         "ready-to-publish",
         "published",
         "ready-for-dev",
+        "in-development",
+        "done",
         "superseded",
         "withdrawn",
     ],
@@ -43,8 +45,14 @@ STATUSES = {
     "candidates": ["raw", "verified", "withdrawn"],
     "dec": ["accepted", "superseded"],
     "idea": ["draft", "accepted", "withdrawn"],
-    "epic": ["draft", "approved", "superseded", "withdrawn"],
-    "task": ["draft", "ready", "withdrawn"],
+    # The four delivery kinds. Early states are set by people; in-progress, in-development
+    # and done follow the tasks (kitlib/progress.py).
+    "epic": ["draft", "approved", "in-progress", "done", "superseded", "withdrawn"],
+    # The tasks file as a whole: draft until check_tasks.py --mark-ready.
+    "tasks": ["draft", "ready"],
+    # One task: its `Status:` line (markdown.TASK_PROGRESS).
+    "task": ["not-started", "in-progress", "done", "blocked", "withdrawn"],
+    "plan": ["draft", "ready", "in-progress", "done", "superseded"],
     "bo": _CARD_STATUSES,
     "br": _CARD_STATUSES,
     "fr": _CARD_STATUSES,
@@ -89,7 +97,16 @@ RTM_COLUMNS = [
 
 # Delivery layers a task may carry as a title prefix: `### TASK-001-1 — [backend] Title`.
 # One layer per task; work that spans layers is split into one task per layer.
-TASK_LAYERS = ("backend", "frontend", "mobile", "devops", "data", "qa", "design", "docs")
+TASK_LAYERS = (
+    "backend",
+    "frontend",
+    "mobile",
+    "devops",
+    "data",
+    "qa",
+    "design",
+    "docs",
+)
 # Layers that build what a user sees; they cite the visual reference they implement.
 UI_TASK_LAYERS = ("frontend", "mobile", "design")
 # Asset kinds (asset-kind.md) that show a design: a story or task links them, never fetches them.
@@ -136,7 +153,6 @@ SCOPE_DIRS = [
     "snapshots/jira",
     "snapshots/confluence",
     "_meta",
-    "_meta/work",
 ]
 
 OUTPUT_CHOICES = ("ask", "markdown", "jira", "both")
@@ -156,7 +172,12 @@ SESSION_SIZES = ("medium", "small", "large")
 SESSION_BUDGET = {"small": 4, "medium": 8, "large": 15}
 # Who confirmed an agreement or an accept: the person, the agent on its own, or both together.
 CONFIRMERS = ("human", "agent", "both")
-DEFAULT_GOVERNANCE = {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium"}
+DEFAULT_GOVERNANCE = {
+    "signoff": "optional",
+    "flow": "auto",
+    "depth": "full",
+    "session": "medium",
+}
 GOVERNANCE_CHOICES = {
     "signoff": SIGNOFF_MODES,
     "flow": FLOW_MODES,
@@ -166,9 +187,9 @@ GOVERNANCE_CHOICES = {
 
 # The stored status keeps its name so no data migrates; readers see the plain word.
 STATE_LABELS = {"ready-to-publish": "accepted"}
-GRAPH_DIR = "_meta/graph"
+GRAPH_DIR = "_meta/generated/graph"
 # Derived, git-ignored views of the spec for the console and any other reader (dataformat.py).
-DATA_DIR = "_meta/data"
+DATA_DIR = "_meta/generated/data"
 GRAPH_SCHEMA_VERSION = 3
 
 # The closed set of graph relations; a link outside this set is never recorded.

@@ -8,6 +8,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from kitlib.paths import is_view
+
 TYPE_PATTERNS = {
     "feature": r"FEAT-\d{3}",
     "bo": r"BO-\d{3}",
@@ -195,6 +197,9 @@ def taken_ids(base: Path) -> list[str]:
     found: list[str] = []
     for path in sorted(base.rglob("*.md")):
         if _SKIP_DIRS & set(path.relative_to(base).parts) or path.is_symlink():
+            continue
+        # Generated folder views only repeat IDs their folders already hold.
+        if is_view(path, base):
             continue
         found.extend(ref.id for ref in find_refs(path.name))
         found.extend(ref.id for ref in find_refs(path.read_text(encoding="utf-8")))

@@ -49,7 +49,8 @@ class Foundation(unittest.TestCase):
         self.assertIn("Example: 84.9% fails, 85.0% passes", s["Business rules"])
         t["ci"], t["ai_workflow"] = "none", "none"
         acs = re.findall(
-            r"### AC-", foundation.story_sections(t, "BO-001", "007")["Acceptance criteria"]
+            r"### AC-",
+            foundation.story_sections(t, "BO-001", "007")["Acceptance criteria"],
         )
         self.assertEqual(len(acs), 6)
 

@@ -1,15 +1,32 @@
 """Read-only task coverage and planning checks shared by board, CLI and publish."""
 
+import re
 from pathlib import Path
 
-from kitlib import frontmatter, hashing, ids, markdown, rtm, schema
+from kitlib import (
+    frontmatter,
+    hashing,
+    ids,
+    markdown,
+    paths,
+    plan_doc,
+    rtm,
+    schema,
+    workspace,
+)
 
-APPROVED = ("ready-to-publish", "published", "ready-for-dev")
+APPROVED = ("ready-to-publish", "published", "ready-for-dev", "in-development", "done")
+# A task says what must happen; the plan says which code changes. A code file name in a task is
+# a sign the two are mixed up.
+CODE_FILE = re.compile(
+    r"\b[\w./-]+\.(?:py|ts|tsx|js|jsx|java|kt|go|rs|dart|rb|php|cs|swift|cpp|c|h|vue|svelte"
+    r"|css|scss|sql|yaml|yml|json|toml|gradle)\b"
+)
 
 
 def asset_rows(base: Path) -> dict[str, tuple[str, str]]:
     """ASSET id to (kind, refs) from the scope's asset registry; empty when there is none."""
-    path = base / "_meta/asset-registry.md"
+    path = base / paths.ASSET_REGISTRY
     if not path.is_file():
         return {}
     try:
@@ -18,6 +35,19 @@ def asset_rows(base: Path) -> dict[str, tuple[str, str]]:
         return {}
     kind, refs = doc.table.col("Kind"), doc.table.col("Refs")
     return {row[0].split(":")[-1]: (row[kind] or "other", row[refs]) for row in doc.table.rows}
+
+
+def asset_files(base: Path) -> dict[str, str]:
+    """ASSET id to its file, relative to the scope base; empty when there is no registry."""
+    path = base / paths.ASSET_REGISTRY
+    if not path.is_file():
+        return {}
+    try:
+        doc = rtm.read_table(path, list(schema.ASSET_REGISTRY_COLUMNS))
+    except (OSError, ValueError):
+        return {}
+    col = doc.table.col("File")
+    return {row[0].split(":")[-1]: row[col] for row in doc.table.rows}
 
 
 def asset_kinds(base: Path) -> dict[str, str]:
@@ -29,7 +59,9 @@ def _visual_findings(base: Path, tid: str, block, layer: str | None, story_visua
     """A task's Visuals must name registered assets or existing diagrams; UI tasks must cite one."""
     text = block.field_line("Visuals")
     cited = [r.id for r in ids.find_refs(text) if r.id.startswith("ASSET-")]
-    paths = [p.rstrip(".,;") for p in text.replace(",", " ").split() if p.startswith("diagrams/")]
+    diagrams = [
+        p.rstrip(".,;") for p in text.replace(",", " ").split() if p.startswith("diagrams/")
+    ]
     kinds = asset_kinds(base)
     out = [
         f"{tid}: Visuals names {a}, which is not in the asset registry"
@@ -37,9 +69,11 @@ def _visual_findings(base: Path, tid: str, block, layer: str | None, story_visua
         if a not in kinds
     ]
     out += [
-        f"{tid}: Visuals names {p}, which does not exist" for p in paths if not (base / p).is_file()
+        f"{tid}: Visuals names {p}, which does not exist"
+        for p in diagrams
+        if not (base / p).is_file()
     ]
-    if layer in schema.UI_TASK_LAYERS and story_visuals and not (cited or paths):
+    if layer in schema.UI_TASK_LAYERS and story_visuals and not (cited or diagrams):
         out.append(
             f"{tid}: a {layer} task needs Visuals: cite the mockup or diagram it builds "
             f"({', '.join(sorted(story_visuals))})"
@@ -47,11 +81,78 @@ def _visual_findings(base: Path, tid: str, block, layer: str | None, story_visua
     return out
 
 
+def workspace_root(base: Path):
+    """The spec root that holds base, or None when base is not inside a workspace."""
+    try:
+        return workspace.find_root(base)
+    except workspace.AskUser:
+        return None
+
+
+def _dep_ids(block) -> set[str]:
+    raw = block.field_line("Depends on").strip() if block else ""
+    if not raw or raw.lower() == "none":
+        return set()
+    return {part.strip() for part in raw.replace(",", " ").split() if part.startswith("TASK-")}
+
+
+def overlap_findings(files: dict[str, list[str]], blocks) -> list[str]:
+    """Two tasks whose plan sections write the same file must name each other in Depends on."""
+    items = [(tid, {p.removeprefix("new:") for p in paths_}) for tid, paths_ in files.items()]
+    found = []
+    for index, (tid, touched) in enumerate(items):
+        for other, other_paths in items[index + 1 :]:
+            if not touched & other_paths:
+                continue
+            if other not in _dep_ids(blocks.get(tid)) and tid not in _dep_ids(blocks.get(other)):
+                found.append(
+                    f"{tid} and {other} change the same file and neither Depends on the other"
+                )
+    return found
+
+
+def new_path_findings(root: Path, scope: str, files: dict[str, list[str]]) -> list[str]:
+    """A `(new)` file is legal only under a registered code root whose parent folder exists."""
+    from kitlib import coderoots
+
+    try:
+        registered = coderoots.registered(root, scope)
+        folder = workspace.code_root(root, scope)
+        repo = workspace.code_repo_root(root)
+    except (workspace.WorkspaceError, workspace.AskUser):
+        registered, folder, repo = [], None, None
+    found = []
+    for tid, items in files.items():
+        for item in items:
+            if not item.startswith("new:"):
+                continue
+            parent = Path(item[4:]).parent.as_posix()
+            if parent in ("", "."):
+                parent = item[4:]
+            ok = bool(registered) and folder is not None and repo is not None
+            if ok:
+                try:
+                    target = workspace.safe_join(repo, parent)
+                    ok = target.is_dir() and (target == folder or folder in target.parents)
+                except workspace.WorkspaceError:
+                    ok = False
+            if not ok:
+                found.append(
+                    f"{tid}: new file {item[4:]} needs a registered code root and an existing "
+                    "parent folder"
+                )
+    return found
+
+
+def _block_lines(body: str, block) -> list[str]:
+    return body.splitlines()[block.line - 1 : block.end]
+
+
 def check(base: Path, feat: str):
     """Keep the CLI's (path, findings, parsed) contract without writing files."""
     findings = []
-    story = base / "02-drafts" / f"{feat}.story.md"
-    tasks_path = base / "03-plan" / f"{feat}.tasks.md"
+    story = paths.story(base, feat)
+    tasks_path = paths.tasks_file(base, feat)
     if not story.is_file():
         return None, [f"{feat}: story draft not found"], None
     text = story.read_text(encoding="utf-8")
@@ -67,10 +168,18 @@ def check(base: Path, feat: str):
     if approval_state(base, feat, text) != "fresh":
         findings.append(f"{feat}: active approval is absent, stale or invalidated")
     if not tasks_path.is_file():
-        return tasks_path, [*findings, f"{feat}: no tasks file at 03-plan/{feat}.tasks.md"], None
+        return (
+            tasks_path,
+            [*findings, f"{feat}: no tasks file at 03-plan/{feat}.tasks.md"],
+            None,
+        )
     tp = frontmatter.parse(tasks_path.read_text(encoding="utf-8"))
     if tp.error or not tp.fm:
-        return tasks_path, [*findings, f"tasks file front matter: {tp.error or 'missing'}"], None
+        return (
+            tasks_path,
+            [*findings, f"tasks file front matter: {tp.error or 'missing'}"],
+            None,
+        )
     if tp.fm.get("feat") not in (feat, f"{parsed.fm.get('scope')}:{feat}"):
         findings.append("tasks file belongs to another feature")
     if tp.fm.get("spec_hash") != hashing.draft_hash(text):
@@ -106,8 +215,32 @@ def check(base: Path, feat: str):
                 covered.add(ref.id)
                 if ref.id not in acs or (ref.scope and ref.scope != parsed.fm.get("scope")):
                     findings.append(f"{tid}: traces to {ref}, which is not an active criterion")
+        raw_state = (block.field_line("Status") or "").strip().lower()
+        if raw_state and raw_state.split()[0] not in markdown.TASK_PROGRESS:
+            findings.append(
+                f"{tid}: Status {raw_state.split()[0]} is not one of "
+                f"{', '.join(markdown.TASK_PROGRESS)}"
+            )
+        elif raw_state.startswith("done") and not block.field_line("Evidence"):
+            findings.append(f"{tid}: Status done needs an Evidence line")
+        if not block.field_line("Do"):
+            findings.append(f"{tid}: Do is empty; list the steps that complete this piece")
         if not block.field_line("Done when"):
             findings.append(f"{tid}: Done when is empty")
+        for line in _block_lines(tp.body, block):
+            retired = markdown.RETIRED_TASK_FIELDS.match(line)
+            if retired:
+                findings.append(
+                    f"{tid}: {retired.group(1)} belongs in the plan (Files and Context), "
+                    "not the task; remove it"
+                )
+        for name in ("Do", "Done when"):
+            hit = CODE_FILE.search(block.field_line(name))
+            if hit:
+                findings.append(
+                    f"{tid}: {name} names the code file {hit.group(0)}; say what must happen "
+                    "and leave files to the plan"
+                )
     for ac in sorted(acs - covered):
         findings.append(f"{ac}: no task covers this criterion")
     number = ids.feat_number(feat)
@@ -119,17 +252,123 @@ def check(base: Path, feat: str):
 
 
 def planning(base: Path, feat: str) -> dict:
-    """A plan is deliverable only when both artifacts and current coverage exist."""
+    """A plan is deliverable when the tasks pass and the plan covers every active task."""
     _, findings, _ = check(base, feat)
-    path = base / "03-plan" / f"{feat}.plan.md"
-    if not path.is_file() or not frontmatter.parse(path.read_text(encoding="utf-8")).body.strip():
+    plan = plan_doc.load(base, feat)
+    if plan is None or not plan.body.strip():
         findings.append(f"{feat}: implementation plan is missing or empty")
+    else:
+        findings += plan_findings(base, feat)
     return {"passing": not findings, "findings": findings}
+
+
+def _task_blocks(base: Path, feat: str) -> dict:
+    path = paths.tasks_file(base, feat)
+    if not path.is_file():
+        return {}
+    return markdown.task_blocks(frontmatter.parse(path.read_text(encoding="utf-8")).body)
+
+
+def _design_mode(base: Path) -> str:
+    from kitlib import stack
+
+    root = workspace_root(base)
+    if root is None:
+        return "none"
+    try:
+        scope = workspace.resolve(root, None, None, base, False)
+        data = stack.load(stack.path_for(root, scope)) or {}
+    except (OSError, ValueError, workspace.WorkspaceError, workspace.AskUser):
+        return "none"
+    return str((data.get("tooling") or {}).get("design") or "none")
+
+
+def section_findings(section: plan_doc.TaskPlan) -> list[str]:
+    """What one task's plan section lacks."""
+    out = []
+    for name in plan_doc.TASK_FIELDS:
+        if not section.fields.get(name):
+            out.append(f"{section.id}: plan section has no {name}: line")
+    if section.fields.get("Files") and not section.files:
+        out.append(f"{section.id}: Files names no file; write `path (new|changed)`")
+    return out
+
+
+def plan_findings(base: Path, feat: str) -> list[str]:
+    """What keeps a plan from being handed to a builder agent.
+
+    Sections: Context (Approach, Read first, Commands), Feature DoD, Open Dev questions, and
+    Design docs when design documents are on and a task draws UI. One task section, with
+    Files, Change and Tests, for every active task and none for a gone task. Two tasks changing
+    one file depend on each other; a new file sits under a registered code root.
+    """
+    plan = plan_doc.load(base, feat)
+    if plan is None:
+        return [f"{feat}: implementation plan is missing"]
+    if plan.error:
+        return [f"{feat}: plan front matter: {plan.error}"]
+    out = [
+        f"{feat}: plan section '{n}' is missing"
+        for n in plan_doc.SECTIONS
+        if n not in plan.sections
+    ]
+    state = str(plan.fm.get("status", "draft"))
+    if state not in schema.STATUSES["plan"]:
+        out.append(
+            f"{feat}: plan status {state} is not one of {', '.join(schema.STATUSES['plan'])}"
+        )
+    if "Context" in plan.sections:
+        for name in plan_doc.CONTEXT_FIELDS:
+            if not plan.context_field(name):
+                out.append(f"{feat}: Context has no {name}: line")
+    if "Feature DoD" in plan.sections and not plan.section_text("Feature DoD"):
+        out.append(f"{feat}: Feature DoD is empty")
+    tasks_path = paths.tasks_file(base, feat)
+    linked = plan.fm.get("tasks_hash")
+    if (
+        linked
+        and tasks_path.is_file()
+        and linked != hashing.draft_hash(tasks_path.read_text(encoding="utf-8"))
+    ):
+        out.append(f"{feat}: plan is stale: the tasks changed since it was written; update it")
+    blocks = _task_blocks(base, feat)
+    planned = set(blocks)
+    for tid in sorted(blocks):
+        section = plan.tasks.get(tid)
+        if section is None:
+            out.append(f"{tid}: plan section is missing")
+            continue
+        out += section_findings(section)
+    for name in sorted(set(plan.tasks) - set(blocks)):
+        out.append(f"{name}: plan section names no active task")
+    listed = {str(t) for t in plan.fm.get("tasks") or []}
+    have = {t for t in plan.tasks if t in planned}
+    if listed != have:
+        missing = ", ".join(sorted(have ^ listed))
+        out.append(f"{feat}: plan front matter `tasks` must list every section ({missing})")
+    ui = any(markdown.task_layer(blocks[t].title) in schema.UI_TASK_LAYERS for t in planned)
+    if ui and _design_mode(base) != "none" and plan_doc.DESIGN_SECTION not in plan.sections:
+        out.append(
+            f"{feat}: plan section '{plan_doc.DESIGN_SECTION}' is missing; name the docs/design "
+            "files the UI tasks add or update, or None with a reason"
+        )
+    files = {t: plan.tasks[t].touches() for t in plan.tasks if t in planned}
+    out += overlap_findings(files, blocks)
+    root = workspace_root(base)
+    if root is not None:
+        scope = ""
+        story = paths.story(base, feat)
+        if story.is_file():
+            scope = str(
+                (frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}).get("scope") or ""
+            )
+        out += new_path_findings(root, scope, files)
+    return out
 
 
 def label(base: Path, feat: str) -> str:
     """`FEAT-001 — Request a refund (LEG-100)`: the ID with the names a reader knows it by."""
-    story = base / "02-drafts" / f"{feat}.story.md"
+    story = paths.story(base, feat)
     fm = (frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}) if story.is_file() else {}
     name = str(fm.get("title") or fm.get("jira_summary") or "")
     aliases = [str(a) for a in fm.get("aliases") or []]

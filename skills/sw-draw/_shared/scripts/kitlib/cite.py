@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kitlib import frontmatter, ids
+from kitlib.paths import is_view
 
 CITATION = re.compile(
     r"(?<![\w-])(?:([A-Z]{2,5}):)?(SRC-\d{4}):L(\d+)(?:-L?(\d+))?(?:#([0-9a-f]{4}))?\b"
@@ -104,7 +105,12 @@ def problems(sources: Sources, text: str, require_hash: bool = False) -> list[Pr
         lines = sources.lines(c.source)
         if lines is None:
             out.append(
-                Problem(c.line, "missing-source", f"{c.text()}: no snapshot {c.source}", "error")
+                Problem(
+                    c.line,
+                    "missing-source",
+                    f"{c.text()}: no snapshot {c.source}",
+                    "error",
+                )
             )
             continue
         if c.start < 1 or c.end < c.start or c.end > len(lines):
@@ -136,7 +142,12 @@ def problems(sources: Sources, text: str, require_hash: bool = False) -> list[Pr
             )
         if c.source in sources.superseded():
             out.append(
-                Problem(c.line, "superseded-source", f"{c.text()}: source was superseded", "warn")
+                Problem(
+                    c.line,
+                    "superseded-source",
+                    f"{c.text()}: source was superseded",
+                    "warn",
+                )
             )
         if sources.header(c.source).get("content_class") in ("index-only", "empty"):
             out.append(
@@ -157,7 +168,9 @@ def documents(target: Path) -> list[Path]:
     return [
         p
         for p in sorted(target.rglob("*.md"))
-        if not SKIP_PARTS & set(p.relative_to(target).parts) and not p.is_symlink()
+        if not SKIP_PARTS & set(p.relative_to(target).parts)
+        and not p.is_symlink()
+        and not is_view(p)
     ]
 
 
@@ -200,7 +213,11 @@ def stamp(sources: Sources, citation: Citation) -> str:
 
 
 def rebase(
-    old: Sources, new: Sources, old_id: str, new_id: str, citing: list[tuple[str, Citation]]
+    old: Sources,
+    new: Sources,
+    old_id: str,
+    new_id: str,
+    citing: list[tuple[str, Citation]],
 ) -> list[tuple[str, int, str, str, str]]:
     """Proposed `(file, line, old citation, new citation, note)` rows; nothing is written."""
     new_lines = new.lines(new_id) or []

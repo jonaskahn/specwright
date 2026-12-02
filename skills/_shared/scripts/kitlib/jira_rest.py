@@ -86,7 +86,11 @@ class JiraREST(Port):
         if timeout <= 0 or attachment_cap < 0 or max_pages < 1:
             raise ValueError("invalid request bounds")
         self._auth = "Basic " + base64.b64encode(f"{email}:{token}".encode()).decode("ascii")
-        self.timeout, self.attachment_cap, self.max_pages = timeout, attachment_cap, max_pages
+        self.timeout, self.attachment_cap, self.max_pages = (
+            timeout,
+            attachment_cap,
+            max_pages,
+        )
         self._opener = request.build_opener(_NoRedirect())
 
     def _request(self, method, path, data=None, headers=None, raw=False):
@@ -125,7 +129,12 @@ class JiraREST(Port):
             if method != "GET" and status >= 500:
                 raise Timeout("server failure; write outcome unknown") from None
             raise JiraError(f"Jira HTTP {status}") from None
-        except (TimeoutError, error.URLError, http.client.HTTPException, ConnectionError):
+        except (
+            TimeoutError,
+            error.URLError,
+            http.client.HTTPException,
+            ConnectionError,
+        ):
             raise Timeout("connection interrupted", ambiguous=method != "GET") from None
         except (ValueError, UnicodeError):
             if method != "GET":

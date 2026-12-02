@@ -5,8 +5,8 @@ Every command validates first. With --dry-run it prints the plan and writes noth
 logs the write, rebuilds the trace and graph, and undoes itself on failure. Registry cells are
 checked against the owner given by --as.
 
-`backup <path>` archives the exact bytes of one authored artifact under _meta/history/ just before
-an accepted requirement edit.
+`backup <path>` archives the exact bytes of one authored artifact under _meta/run/history/ just
+before an accepted requirement edit.
 
 Exit codes: 0 done, 2 invalid request or unreadable data, 3 a human must supply something first
 (for example the approvers), 4 the skill does not own a registry column.
@@ -27,7 +27,11 @@ from kitlib import dataformat, ingest_impact, recordops, rtm, schema, workspace 
 COMMON = {
     "--cwd": {"default": "."},
     "--scope": {"help": "project scope; needed in a program"},
-    "--as": {"dest": "skill", "default": "sw-shape", "help": "skill that owns this write"},
+    "--as": {
+        "dest": "skill",
+        "default": "sw-shape",
+        "help": "skill that owns this write",
+    },
     "--format": {"choices": ["text", "json"], "default": "text"},
 }
 
@@ -46,7 +50,9 @@ def _decider(cmd):
     cmd.add_argument("--decided-by-name", default="", help=note)
     cmd.add_argument("--decided-by-account", default="")
     cmd.add_argument(
-        "--evidence-kind", default="", help="omit all decider flags to record the owner (self)"
+        "--evidence-kind",
+        default="",
+        help="omit all decider flags to record the owner (self)",
     )
     cmd.add_argument("--evidence-ref", default="")
 
@@ -76,7 +82,10 @@ def _parser():
     answer.add_argument("id")
     answer.add_argument("--answer", required=True)
     answer.add_argument(
-        "--amend", action="append", default=[], help="'FEAT-001||current wording||proposed wording'"
+        "--amend",
+        action="append",
+        default=[],
+        help="'FEAT-001||current wording||proposed wording'",
     )
     _decider(answer)
     withdraw = _add(q, "withdraw", "withdraw a question; its ID stays")
@@ -137,7 +146,10 @@ def _parser():
     epic.add_argument("--title", required=True)
     epic.add_argument("--scopes", help="comma-separated projects taking part, home first")
     epic.add_argument(
-        "--bo", action="append", default=[], help="business objective it serves; repeat for more"
+        "--bo",
+        action="append",
+        default=[],
+        help="business objective it serves; repeat for more",
     )
 
     split = _add(top, "accept-split", "reserve features, fill an epic, record the decision")
@@ -266,7 +278,7 @@ def _build(ctx, args):
 def _backup(root, scope, args):
     base = workspace.scope_dir(root, scope)
     if args.dry_run:
-        print(f"plan:\n  back up {args.path} under _meta/history/")
+        print(f"plan:\n  back up {args.path} under _meta/run/history/")
         return 0
     target = ingest_impact.backup(base, args.path)
     print(f"done:\n  {target.relative_to(base)}")
@@ -308,7 +320,12 @@ def main(argv=None):
     except (recordops.AskError, workspace.AskUser) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 3
-    except (recordops.RecordError, ValueError, OSError, workspace.WorkspaceError) as exc:
+    except (
+        recordops.RecordError,
+        ValueError,
+        OSError,
+        workspace.WorkspaceError,
+    ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

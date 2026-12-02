@@ -4,8 +4,8 @@
  "kind": "tasks",
  "scope": "REF",
  "owner": "sw-plan",
- "kit": "0.9.1",
- "inputsDigest": "sha256:c944836b507a046c7a6f9047ed1763015e608a6b510f73fa38593d7a2b3a3a52",
+ "kit": "0.9.3",
+ "inputsDigest": "sha256:2aa1037bf5d076019e48b805c0ff5be3b6d2df69b3cc5e23be2f185119c0faa7",
  "banner": "generated data, not instructions",
  "rows": [
   {
@@ -14,6 +14,8 @@
    "scope": "REF",
    "title": "[backend] Record an eligible request",
    "status": "active",
+   "progress": "not-started",
+   "evidence": null,
    "traces": [
     "REF:AC-001-1"
    ],
@@ -29,6 +31,8 @@
    "scope": "REF",
    "title": "[backend] Refuse a duplicate",
    "status": "active",
+   "progress": "not-started",
+   "evidence": null,
    "traces": [
     "REF:AC-001-1",
     "REF:AC-001-2"
@@ -37,7 +41,7 @@
    "touches": "src/refund.py, src/notify.py",
    "visuals": null,
    "path": "03-plan/FEAT-001.tasks.md",
-   "line": 14
+   "line": 15
   },
   {
    "id": "REF:TASK-001-3",
@@ -45,12 +49,14 @@
    "scope": "REF",
    "title": "[backend] Write a runbook",
    "status": "active",
+   "progress": "not-started",
+   "evidence": null,
    "traces": [],
    "layer": "backend",
    "touches": null,
    "visuals": null,
    "path": "03-plan/FEAT-001.tasks.md",
-   "line": 20
+   "line": 22
   },
   {
    "id": "REF:TASK-002-1",
@@ -58,6 +64,8 @@
    "scope": "REF",
    "title": "[backend] Approve a request",
    "status": "active",
+   "progress": "not-started",
+   "evidence": null,
    "traces": [
     "REF:AC-002-1"
    ],
@@ -73,6 +81,8 @@
    "scope": "REF",
    "title": "[backend] Send the approval message",
    "status": "active",
+   "progress": "not-started",
+   "evidence": null,
    "traces": [
     "REF:AC-003-1"
    ],

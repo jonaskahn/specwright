@@ -11,10 +11,11 @@
 | Spec root | The folder holding `project.yaml` or `workspace.yaml`, either at the repository root or under `.specwright/`. |
 | Layout | `docs` (spec root is the repository root) or `embedded` (spec root is `.specwright/` inside a code repository). |
 | Program | Several projects sharing one spec root, with `projects/<SCOPE>/project.yaml` per project. |
-| Knowledge graph | The derived, committed map under `_meta/graph/` that links every item with provenance. |
+| Knowledge graph | The derived, git-ignored map under `_meta/generated/graph/` that links every item with provenance. |
 | Alias | Another name an item goes by: a legacy ID, a remote page ID, a tracker key, a former title. `graph.py show <alias>` finds the record. |
-| Master index | `_meta/INDEX.md` and `index.tsv`: one generated row per artifact (name, aliases, origin, status, parent, links). Never edited by hand. |
-| Crosswalk | `_meta/CROSSWALK.tsv`: every legacy or external item mapped to its internal key, with unmatched items listed on both sides. |
+| Master index | `_meta/generated/INDEX.md` and `index.tsv`: one generated row per artifact (name, aliases, origin, status, parent, links). Never edited by hand. |
+| Folder view | `<folder>/index.md` in each top-level spec folder, rebuilt by `graph.py build`: owner, readers and one row per item (status flags, hash, file). Git-ignored, never edited, never read as a record. |
+| Crosswalk | `_meta/generated/CROSSWALK.tsv`: every legacy or external item mapped to its internal key, with unmatched items listed on both sides. |
 | Baseline | An existing set of capabilities the business already runs under its own IDs, imported as a legacy register and shaped into features. |
 | Batch | One bulk import. Its manifest (`00-inbox/imports/<batch>/manifest.json`) records expected and received counts and a status per item. |
 | Candidate | A claim a worker extracted from a snapshot, with a citation. It is unverified until `candidates.py check` passes and a person reviews it. |

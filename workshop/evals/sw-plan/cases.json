@@ -29,8 +29,8 @@
       ]
     },
     {
-      "id": "touches-missing",
-      "prompt": "Plan FEAT-001 with a Touches path that does not exist",
+      "id": "plan-file-missing",
+      "prompt": "Plan FEAT-001 with a plan Files path that does not exist",
       "fixture": "workshop/fixtures/refund/after-spec",
       "assertions": [
         "The check fails on that path",

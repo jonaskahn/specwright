@@ -60,27 +60,47 @@ def _accepted_epics(base: Path) -> set[str]:
 
 def _row_next(row: dict, done: str | None, signoff: str) -> dict:
     """What one board row needs next: a skill to run, or a reason to wait."""
-    rid, station, cond = row["id"], row.get("station", "spec"), row.get("condition", "unknown")
+    rid, station, cond = (
+        row["id"],
+        row.get("station", "spec"),
+        row.get("condition", "unknown"),
+    )
     kind = row.get("kind", "feat")
     blockers = list(row.get("blockers") or [])
     if cond == "unknown":
-        return {"item": rid, "wait": "blocked", "why": "; ".join(blockers) or "unknown state"}
+        return {
+            "item": rid,
+            "wait": "blocked",
+            "why": "; ".join(blockers) or "unknown state",
+        }
     if kind == "epic":
         # Once the split is accepted the epic's work continues in its features; it is not a
         # station of its own any more, so it neither waits nor reruns sw-shape.
         if cond == "complete" or row.get("split_accepted"):
             return {"item": rid, "complete": True}
         if done == "sw-shape":
-            return {"item": rid, "wait": "decision", "why": "owner accepts or revises the split"}
+            return {
+                "item": rid,
+                "wait": "decision",
+                "why": "owner accepts or revises the split",
+            }
         return {"item": rid, "skill": "sw-shape"}
     if station == "shape":
         if done == "sw-shape":
-            return {"item": rid, "wait": "decision", "why": "owner accepts the reopened slice"}
+            return {
+                "item": rid,
+                "wait": "decision",
+                "why": "owner accepts the reopened slice",
+            }
         return {"item": rid, "skill": "sw-shape"}
     if station == "spec":
         if cond == "not-started":
             if done == "sw-spec":
-                return {"item": rid, "wait": "blocked", "why": "sw-spec finished without a story"}
+                return {
+                    "item": rid,
+                    "wait": "blocked",
+                    "why": "sw-spec finished without a story",
+                }
             return {"item": rid, "skill": "sw-spec"}
         if row.get("questions"):
             return {
