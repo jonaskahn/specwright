@@ -19,7 +19,7 @@
   "scripts/chain.py": "5e1094ff3e3d",
   "scripts/checkpoint.py": "92ff545c0144",
   "scripts/data.py": "e195f8ffc023",
-  "scripts/finish.py": "340a23d5d9ab",
+  "scripts/finish.py": "e09f86a84f7b",
   "scripts/graph.py": "f171ef7a7df0",
   "scripts/handoff.py": "99d910f7c09f",
   "scripts/kitlib/__init__.py": "bff2f23bd7d1",
