@@ -75,6 +75,20 @@ class CheckTasks(unittest.TestCase):
         self.assertIn("TASK-001-2: Stack line missing", text)
         self.assertNotIn("names go", text)  # "go" as a verb is not the language
 
+    def test_tooling_values_count_as_the_locked_stack(self):
+        """`tooling.ci` is the project's own stack; a Stack line naming it is not a stray tech."""
+        data = stack.empty()
+        data["status"] = "locked"
+        data["layers"] = {"backend": {"language": "rust"}}
+        data["tooling"] = {"ci": "github-actions", "hooks": "pre-commit"}
+        body = (
+            "### TASK-001-1 — [devops] Add the workflow\nTraces to: AC-001-1\n"
+            "Stack: rust 1.100.1 · ci: github-actions\nDone when: the job runs\n"
+        )
+        findings = stack.check_tasks(data, markdown.task_blocks(body), markdown.task_layer)
+        self.assertEqual(findings, [])
+        self.assertIn("github-actions", stack._profile_words(data))
+
 
 class Style(unittest.TestCase):
     def test_flags_hedge_and_vague_but_not_quotes_or_measured_lines(self):

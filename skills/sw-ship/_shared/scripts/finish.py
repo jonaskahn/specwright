@@ -39,7 +39,8 @@ CONF = {
     },
     "sw-forge": {
         "gate": "review",
-        "data": ["tasks", "registry"],
+        # `registry` is owned by sw-craft; sw-forge may not write it (dataformat.KINDS).
+        "data": ["tasks"],
         "style": ["tasks/", "plans/"],
         "plan": True,
     },

@@ -99,6 +99,10 @@ def empty() -> dict[str, Any]:
         "libraries": {"allowed": [], "forbidden": [], "needs_approval": []},
         "conventions": [],
         "history": [],
+        # `tooling` is the part of the stack a project declares without a build file: ci,
+        # hooks, per-layer build/format/lint/test commands. `effective()` carries it, so a task
+        # Stack line naming it is not reported as a stray technology.
+        "tooling": {},
     }
 
 
@@ -137,6 +141,7 @@ def effective(root: Path, scope: str | None) -> dict[str, Any] | None:
                 set(merged["libraries"][key]) | set((part.get("libraries") or {}).get(key) or [])
             )
         merged["conventions"] += [c for c in part.get("conventions") or [] if c]
+        merged["tooling"].update(part.get("tooling") or {})
     owner = project or program
     merged["status"] = owner.get("status", "proposed")
     merged["locked"] = owner.get("locked")
@@ -520,6 +525,15 @@ def _profile_words(profile: dict[str, Any]) -> set[str]:
                     words |= _canon(item)
     for lib in (profile.get("libraries") or {}).get("allowed") or []:
         words |= _canon(lib)
+    # `tooling` names the stack a project really runs on (ci, hooks, ai_workflow, per-layer
+    # build/format/lint/test). A task whose Stack line says `ci: github-actions` is naming the
+    # locked profile, so those values count as known, exactly like a layer value.
+    tooling = profile.get("tooling") or {}
+    for value in tooling.values():
+        for item in value.values() if isinstance(value, dict) else [value]:
+            for leaf in item if isinstance(item, list) else [item]:
+                if isinstance(leaf, str):
+                    words |= _canon(leaf)
     for name in list(words):
         words |= IMPLIES.get(name, set())
     return words
