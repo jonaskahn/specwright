@@ -54,7 +54,7 @@
   "scripts/kitlib/view_server.py": "75fe3993cdd4",
   "scripts/kitlib/workspace.py": "40e634e618ff",
   "scripts/kitlib/writelog.py": "8f469a60595a",
-  "scripts/runtime-pins.tsv": "ce9b02898b76",
+  "scripts/runtime-pins.tsv": "0f5aa7d4506e",
   "scripts/runtime.ps1": "771f91a98c4b",
   "scripts/runtime.sh": "0728558e61b1",
   "scripts/style_check.py": "52dc70162707"

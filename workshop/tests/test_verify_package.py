@@ -1,4 +1,5 @@
 import importlib.util
+import re
 import shutil
 import sys
 import tempfile
@@ -35,6 +36,18 @@ class VerifyPackageTests(unittest.TestCase):
 
     def test_every_real_zip_is_self_contained(self):
         self.assertEqual(verify.verify_zips(self.dist), [])
+
+    def test_ci_smoke_scripts_exist_in_packaged_skills(self):
+        workflow = (ROOT / ".github/workflows/tests.yml").read_text()
+        scripts = re.findall(r'python "\$S/([^"\n]+\.py)"', workflow)
+        self.assertTrue(scripts)
+        for script in scripts:
+            skill, relative = script.split("/", 1)
+            with (
+                self.subTest(script=script),
+                zipfile.ZipFile(self.dist / f"{skill}.zip") as archive,
+            ):
+                self.assertIn(f"{skill}/{relative}", archive.namelist())
 
     def test_a_skill_without_its_shared_folder_is_reported(self):
         with tempfile.TemporaryDirectory() as raw:
