@@ -2,7 +2,7 @@
 
 Use this when the sources are larger than one reading session, for example a wiki of dozens of
 pages. The general fan-out rules (one writer per file, lead-owned shared state, the write guard,
-verify before trust, smallest capable model, at most 8 workers at a time) are in
+verify before trust, smallest capable model, at most 5 workers at a time) are in
 `_shared/references/parallel-writers.md`. This page adds only what ingest changes.
 
 1. **Partition.** Import first (`bulk_import.py`), then run `candidates.py assign`. It groups

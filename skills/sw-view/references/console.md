@@ -2,7 +2,7 @@
 
 A Svelte project, packed in `assets/console.zip`, built on the user's machine with Node 24
 and served by `scripts/view.py`. It reads generated metadata from `data/*.json`, which the server takes from
-`.metadata/data/`, and selected documents through the same server’s read-only `/doc/` route.
+`.metadata/generated/data/`, and selected documents through the same server’s read-only `/doc/` route.
 It makes no external network request, and its page policy allows scripts, styles,
 images, fonts and fetches from its own address only.
 
@@ -99,7 +99,7 @@ shared background and the value chips are worked out when the file is read; the 
   keeps its text as written.
 
 A plan's task file gets the same treatment: a "Tasks" heading with a count, chips for each layer, and
-cards or the table. A card shows Done when, Traces to, Depends on, Visuals, Touches and Stop and ask
+cards or the table. A card shows Do, Done when, Traces to, Depends on, Visuals and Stop and ask
 if, and leaves out a field that says only "None". A task marked `[P]` carries a Parallel marker. A
 task whose lines are not labelled keeps its text as written.
 

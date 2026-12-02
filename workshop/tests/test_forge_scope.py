@@ -8,12 +8,15 @@ TASKS = (
     "### TASK-001-1 — [backend] Record a refund\n"
     "Status: {one}\n"
     "Traces to: AC-001-1\n"
-    "Touches: src/refunds/request.py\n"
+    "Do:\n"
+    "  1. Record the request as pending.\n"
     "Done when: one pending request exists\n"
     "{evidence_one}\n"
     "### TASK-001-2 — [backend] Refuse a late refund\n"
     "Status: {two}\n"
     "Traces to: AC-001-2\n"
+    "Do:\n"
+    "  1. Refuse a request after the window.\n"
     "Done when: a late request is refused\n"
     "{evidence_two}\n"
 )
@@ -50,7 +53,11 @@ class ForgeScopeTests(WorkflowTestCase):
         )
         self.draft.write_text(head + sep + body)
 
-    def plan(self, feat="FEAT-001", fmt=2, tasks=None):
+    def plan(self, feat="FEAT-001", tasks=None, files="src/refunds/request.py (new)"):
+        sections = "".join(
+            f"### {t} — [backend] x\n\nFiles: {files}\nChange: c\nTests: t\n\n"
+            for t in (tasks or [])
+        )
         put(
             self.base / "plans" / feat / f"{feat}.plan.md",
             frontmatter.render(
@@ -58,10 +65,10 @@ class ForgeScopeTests(WorkflowTestCase):
                     "feat": feat,
                     "type": "plan",
                     "status": "draft",
-                    "plan_format": fmt,
-                    "tasks": list(tasks or ["TASK-001-1", "TASK-001-2"]),
+                    "tasks": list(tasks or []),
                 },
-                "## Approach\n\nx\n\n## Tasks\n\n",
+                "## Context\n\nApproach: x\nRead first: None — new module\nCommands: make test\n\n"
+                "## Feature DoD\n\n- done\n\n## Open Dev questions\n\nNone\n\n" + sections,
             ),
         )
 
@@ -173,7 +180,7 @@ class ForgeScopeTests(WorkflowTestCase):
         answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
         state = answer["items"][0]["plan"]
         self.assertTrue(state["exists"])
-        self.assertEqual(state["format"], 2)
+        self.assertEqual((state["planned"], state["partial"]), ([], False))
 
     def test_stale_approval_means_ineligible(self):
         self.accepted()
@@ -277,12 +284,9 @@ class ForgeScopeTests(WorkflowTestCase):
         self.accepted()
         (self.base / "src").mkdir()
         (self.base / "src" / "existing.py").write_text("x = 1\n")
-        path = self.tasks()
-        path.write_text(
-            path.read_text().replace(
-                "Touches: src/refunds/request.py", "Touches: src/existing.py, new:src/new.py"
-            )
-        )
+        self.tasks()
+        # Files come from the plan's task section; a task's own text names none.
+        self.plan(tasks=["TASK-001-1"], files="src/existing.py (changed) · src/new.py (new)")
         answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
         states = {t["path"]: t["state"] for t in answer["items"][0]["tasks"][0]["touches"]}
         self.assertEqual(states, {"src/existing.py": "exists", "new:src/new.py": "new-ok"})

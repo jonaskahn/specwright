@@ -11,8 +11,8 @@ and settle every open question before anything is split or written as a task. Ac
 further than the finalize; hand the plan to sw-forge only when the user asks.
 
 Depth (`workspace.py governance show`): `light` = discover, clear stories, the owner's accept;
-`full` = adds the three-reviewer debate (skippable only with a recorded reason) and, when
-needed, the foundation story.
+`full` = adds the three-reviewer debate (skippable only with a recorded reason). The foundation
+story is offered at any depth (`_shared/references/foundation.md`).
 
 Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 `_shared/references/agent-style.md`.
@@ -74,10 +74,12 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    '<Title|aliases>' --dry-run` (or `--epic EPIC-NNN`), then run
    (it needs a fresh Purpose agreement; `--new-epic`, `--bo` only when evidence names one, decider flags only under `signoff:
    required`). The foundation (EPIC-000 / FEAT-000) is never part of a product split: it is
-   its own `accept-split --foundation`, after the user chose which missing pieces they want. It refuses while a
+   its own `accept-split --foundation`, after the user chose which missing pieces they want
+   (or `foundation.py set --defer` when they want to decide in sw-forge). It refuses while a
    blocking question on the idea is open.
    **Epics layer.** Write each new epic's outcome, scope and features, show it, and confirm it:
-   `_shared/scripts/chain.py confirm EPIC-NNN --by human|agent|both`. Stories start only when
+   `_shared/scripts/chain.py confirm EPIC-NNN --by human|agent|both` (this also approves it:
+   `draft` → `approved`; later states follow its stories, `_shared/references/status-map.md`). Stories start only when
    the whole layer is confirmed: `_shared/scripts/chain.py gate stories` (exit 1 lists what
    still holds it).
 4. **Stories layer (parallel).** Every feature of the confirmed epics is written at once, one
@@ -134,7 +136,8 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    `_shared/scripts/chain.py gate tasks`. Then one worker per feature writes
    `tasks/FEAT-NNN/FEAT-NNN.tasks.md` at once, at most 5 at a time
    (`references/parallel-spec.md`, tasks round; `references/task-format.md`): `TASK-<n>-<k>`,
-   one `[layer]` prefix, one outcome, `Touches` and `Depends on` per that file, the story's
+   one `[layer]` prefix, one outcome, ordered `Do:` steps and `Depends on`, no file names (those
+   are the plan's), the story's
    `draft_hash` as `spec_hash`. Show the tasks and confirm each feature's set:
    `_shared/scripts/chain.py confirm FEAT-NNN --tasks --by human|agent|both`. When
    `chain.py gate plans` passes, the batch is ready for sw-forge; sw-forge refuses earlier.
@@ -189,6 +192,7 @@ On `done`: Report accepted stories and tasks. Say "Say **forge** to plan FEAT-00
 | Source provenance, original bytes | scripts/provenance.py --help |
 | Gherkin export; diagram render and embed | scripts/export_feature.py --help; scripts/render_diagram.py --help; scripts/embed_diagram.py --help |
 | Foundation story (structure, lint, format, coverage, CI, AGENTS.md) | _shared/references/foundation.md; _shared/scripts/foundation.py --help |
+| Design set for a UI codebase with mockups (DESIGN.md, docs/design/) | _shared/references/design-docs.md; `foundation.py design-check` |
 | Version 1, change, fix, ship, merge, CR | references/change-fix.md; scripts/merge.py --help; scripts/cr.py --help |
 | Debate roles, rounds, severity, independence | references/debate.md |
 | Formal sign-off evidence | references/approval-evidence.md |

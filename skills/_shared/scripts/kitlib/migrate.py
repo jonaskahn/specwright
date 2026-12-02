@@ -1,6 +1,8 @@
 """Move a project written in an earlier layout to one folder per item.
 
     _meta/                          -> .metadata/
+    .metadata/<generated file>      -> .metadata/generated/   (graph, data, index, rtm, reports)
+    .metadata/<run-time file>       -> .metadata/run/         (work, history, locks, publish plan)
     01-analysis/epics/EPIC-N--s.md  -> epics/EPIC-N/EPIC-N--s.md
     02-drafts/FEAT-N.*              -> features/FEAT-N/
     02-drafts/review/FEAT-N.*       -> features/FEAT-N/review/
@@ -43,12 +45,52 @@ def _foundation_feature(base: Path) -> str | None:
     return None
 
 
-def plan(base: Path) -> list[tuple[Path, Path]]:
-    """Every (source, destination) file move this project needs, in a stable order."""
+# Files that sat flat in `.metadata/` before truth, generated and run-time files were split.
+_GENERATED_DIRS = ("graph", "data")
+_GENERATED_FILES = (
+    "INDEX.md",
+    "index.tsv",
+    "ready.tsv",
+    "CROSSWALK.tsv",
+    "rtm.md",
+    "status.md",
+    "inventory.json",
+    "drift-report.md",
+)
+_RUN_DIRS = ("work", "history")
+_RUN_FILES = ("lifecycle.lock", "lifecycle-pending.json", "publish-plan.md")
+
+
+def relocate(rel: Path) -> Path:
+    """Where a file at `rel` (relative to `.metadata/`, old flat layout) lives now."""
+    top = rel.parts[0]
+    if top in _GENERATED_DIRS or top in _GENERATED_FILES or top.startswith("lint-report"):
+        return Path(paths.GENERATED).relative_to(paths.META) / rel
+    if top in _RUN_DIRS or top in _RUN_FILES:
+        return Path(paths.RUN).relative_to(paths.META) / rel
+    return rel
+
+
+def _meta_moves(base: Path) -> list[tuple[Path, Path]]:
+    meta = base / paths.META
     moves: list[tuple[Path, Path]] = []
     old_meta = base / "_meta"
     if old_meta.is_dir():
-        moves += [(p, base / ".metadata" / p.relative_to(old_meta)) for p in _files(old_meta)]
+        moves += [(p, meta / relocate(p.relative_to(old_meta))) for p in _files(old_meta)]
+    if meta.is_dir():
+        for p in _files(meta):
+            rel = p.relative_to(meta)
+            if rel.parts[0] in ("generated", "run"):
+                continue
+            new = relocate(rel)
+            if new != rel:
+                moves.append((p, meta / new))
+    return moves
+
+
+def plan(base: Path) -> list[tuple[Path, Path]]:
+    """Every (source, destination) file move this project needs, in a stable order."""
+    moves: list[tuple[Path, Path]] = _meta_moves(base)
     for path in _files(base / paths.LEGACY_EPICS):
         match = _EPIC.match(path.name)
         if match:
@@ -113,6 +155,7 @@ def apply(base: Path) -> tuple[list[tuple[Path, Path]], list[tuple[Path, Path]]]
         paths.LEGACY_PLAN,
         paths.LEGACY_INBOX,
         paths.LEGACY_ANALYSIS,
+        *(f"{paths.META}/{d}" for d in (*_GENERATED_DIRS, *_RUN_DIRS)),
     ):
         _prune(base / old)
     return moved, skipped

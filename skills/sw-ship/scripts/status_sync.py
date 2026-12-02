@@ -5,10 +5,11 @@
     status_sync.py plan    [--feat FEAT-NNN ...] [--remote KEY=Status ...]
     status_sync.py confirm --confirm "SYNC <SCOPE> <hash>" [same --feat/--remote]
 
-The plan derives each published feature's local state from its files (spec, review, accepted,
-planned, shipped, withdrawn), maps it to a Jira status (manifest `jira.status_map`, else the
-default below) and compares it with the remote status the agent read with jira-read and passed
-as --remote. Rows: `transition` (remote behind), `none`, `drift` (Jira ahead of the files:
+The plan derives each published feature's delivery state from its files (spec, review,
+accepted, planned, in-development, done, shipped, withdrawn: `progress.jira_state`), maps it to
+a Jira status (`schema.DEFAULT_STATUS_MAP`, with manifest `status_map` entries on top) and
+compares it with the remote status the agent read with jira-read and passed as --remote.
+Rows: `transition` (remote behind), `none`, `drift` (Jira says Done, the files do not:
 reported, never pulled back), `read` (remote status not supplied). Execution is a session
 jira-write transition per row, only after a fresh yes to this exact plan (its token).
 
@@ -30,15 +31,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, fsio, miniyaml, paths, workspace  # noqa: E402
-
-DEFAULT_MAP = {
-    "accepted": "To Do",
-    "planned": "Ready for Dev",
-    "shipped": "Done",
-    "withdrawn": "Won't Do",
-}
-ACCEPTED = ("ready-to-publish", "published", "ready-for-dev", "in-development")
+from kitlib import fsio, miniyaml, progress, workspace  # noqa: E402
 
 
 def _registry(base: Path) -> dict[str, str]:
@@ -62,29 +55,7 @@ def _registry(base: Path) -> dict[str, str]:
 
 
 def local_state(base: Path, feat: str) -> str:
-    story = paths.story(base, feat)
-    if not story.is_file():
-        return "unknown"
-    fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
-    status = fm.get("status")
-    if status == "withdrawn":
-        return "withdrawn"
-    if fm.get("shipped") or fm.get("merged_into"):
-        return "shipped"
-    if fm.get("origin") == "as-is" and status in ACCEPTED:
-        return "shipped"  # version 1 of a live feature
-    if status in ACCEPTED:
-        tasks = paths.tasks_file(base, feat)
-        if tasks.is_file():
-            tfm = frontmatter.parse(tasks.read_text(encoding="utf-8")).fm or {}
-            if tfm.get("status") == "ready":
-                return "planned"
-        return "accepted"
-    if status == "in-review":
-        return "review"
-    if status == "superseded":
-        return "withdrawn"
-    return "spec"
+    return progress.story_jira_state(base, feat)
 
 
 def plan(base: Path, scope: str, manifest: dict, feats: list[str], remote: dict[str, str]) -> dict:
@@ -94,7 +65,7 @@ def plan(base: Path, scope: str, manifest: dict, feats: list[str], remote: dict[
         blocked.append("Jira is not configured (workspace.py jira set)")
     if jira.get("status_sync") is not True:
         blocked.append("status sync is off (status_sync.py enable, after the owner's yes)")
-    mapping = {**DEFAULT_MAP, **(jira.get("status_map") or {})}
+    mapping = progress.jira_map(manifest)
     keys = _registry(base)
     rows = []
     for feat in sorted(feats or keys):
@@ -110,7 +81,7 @@ def plan(base: Path, scope: str, manifest: dict, feats: list[str], remote: dict[
             action = "read"
         elif have == want:
             action = "none"
-        elif state != "shipped" and have == mapping.get("shipped"):
+        elif state not in ("done", "shipped") and have == mapping.get("done"):
             action = "drift"
         else:
             action = "transition"

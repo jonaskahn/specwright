@@ -116,16 +116,18 @@ def confirm_epic(base: Path, epic: str, by: str = "human") -> str:
     path = epic_path(base, epic)
     if path is None:
         raise ValueError(f"{epic}: no epic file")
-    _, text = _read(path)
+    fm, text = _read(path)
     digest = hashing.draft_hash(text)
-    _write_fm(
-        path,
-        {
-            "confirmed_by": by,
-            "confirmed_hash": digest,
-            "decisions": applicable(base, epic, []),
-        },
-    )
+    updates = {
+        "confirmed_by": by,
+        "confirmed_hash": digest,
+        "decisions": applicable(base, epic, []),
+    }
+    # Confirming the epic is its approval. Later states (in-progress, done) follow its
+    # stories (kitlib/progress.py); a superseded or withdrawn epic keeps its status.
+    if str(fm.get("status", "draft")) == "draft":
+        updates["status"] = "approved"
+    _write_fm(path, updates)
     return digest
 
 

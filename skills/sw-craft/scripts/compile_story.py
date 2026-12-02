@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compile catalogue features into stories, or propose how to bundle them.
 
-`split` writes `.metadata/work/split-<SRC>.json` and does not create stories.
+`split` writes `.metadata/run/work/split-<SRC>.json` and does not create stories.
 `compile` writes one already reserved feature from `--legacy` ids in `--from`.
 
 Exit codes: 0 done, 1 the source or the reservation is unusable, 2 usage or workspace error.
@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError(f"no snapshot {args.source}")
         if args.command == "split":
             payload = compiler.propose(source.read_text(encoding="utf-8"), args.source)
-            target = base / ".metadata/work" / f"split-{args.source}.json"
+            target = base / ".metadata/run/work" / f"split-{args.source}.json"
             text = json.dumps(payload, indent=1) + "\n"
             if args.dry_run:
                 print(text, end="")

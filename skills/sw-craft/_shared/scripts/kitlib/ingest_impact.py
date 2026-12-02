@@ -124,7 +124,7 @@ def backup(base: Path, relative: str) -> Path:
     fm = frontmatter.parse(data.decode("utf-8")).fm or {}
     revision = str(fm.get("revision", "unversioned"))
     revision = re.sub(r"[^A-Za-z0-9_.-]", "_", revision)
-    target = workspace.safe_join(base, f".metadata/history/{relative}/{revision}-{digest}.bak")
+    target = workspace.safe_join(base, f".metadata/run/history/{relative}/{revision}-{digest}.bak")
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
         with target.open("xb") as handle:

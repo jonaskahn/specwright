@@ -9,7 +9,7 @@ holds every field later skills resolve.
 | `name` | Display name. |
 | `code` | Code folder this project owns (relative to the repository). |
 | `jira` | `site`, `project_key`, `epic`; `TBD` until the user supplies them. |
-| `status_map` | Repository-to-Jira status mapping. |
+| `status_map` | Overrides for the story-to-Jira mapping, keyed by delivery state (`accepted`, `planned`, `in-development`, `done`, `shipped`, `withdrawn`; `_shared/references/status-map.md`). |
 | `governance` | `signoff`: `optional` (default) or `required`; `flow`: `auto` (default; stations hand off on their own and stop only for a human decision or a blocker), `guided` (one plain "continue?" per station) or `step`. Change with `workspace.py governance set`. See `_shared/references/governance.md`. |
 | `approvers` | `role`, `name`, `account_id` entries. Needed only when `signoff: required`; only these may then record sign-off or decide. Add with `workspace.py approvers add`; blank or `TBD` values are refused. |
 | `publish` | `transitions` (must stay false), `sandbox`, `attach_diagrams`. |

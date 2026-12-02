@@ -20,6 +20,7 @@ Add `--cwd <project>` and, in a program, `--scope <SCOPE>`.
 | Gate | When | Do |
 | --- | --- | --- |
 | `stop` | Nothing eligible: no current approval, stale tasks, a blocking question, or no tasks file | Show each `why_not` with options. Ask for the missing input or route to sw-craft. Write nothing. |
+| `foundation` | The owner deferred the foundation decision and a selected feature writes code (`foundation.waiting`) | Ask the three `foundation.options` once: set up now, decline, not now (`_shared/references/foundation.md`). Write no plan before the answer. |
 | `confirm` | Any selected feature has an `in-progress`/`done` task or an existing plan | Always ask the in-flight question below before a write, even when the scope was named. |
 | `menu` | More than one eligible feature and no in-flight work | Show the scope menu below; recommend the next wave. |
 | `proceed` | One eligible feature, named, no in-flight work and no plan | Read back `FEAT-NNN (story) — title`, then plan. |
@@ -60,7 +61,7 @@ features in earlier waves. Unfinished foundation work defers coding features; do
 (`code: false`) are exempt. Dependencies shape the recommendation; they never forbid planning.
 
 Tasks within one feature, or within one selected wave, are planned together in dependency order.
-A dependent task copies its prerequisite's `Interfaces:` line. A dependency outside the selection
+A dependent task uses the `Shared shapes:` its prerequisite's plan Context defines. A dependency outside the selection
 stays explicit:
 
 - offer to add the prerequisite to the scope;
@@ -75,8 +76,10 @@ Before writing a section:
 
 1. `graph.py context FEAT-NNN`; read only the listed story, rules, records, diagrams and assets.
 2. Open every local visual. Carry external links as links; never fetch them.
-3. Read each `Touches` path in a registered code root, read-only. Record `path:line` anchors,
-   the pattern to follow and the symbols to reuse in `Existing code:`. No code root means
-   `Existing code: None — no registered code root` and the task's `Touches` stays `UNKNOWN`.
-4. Read prerequisite plan sections for shared interfaces. Never re-invent a signature.
-5. Feed answered Q records and DEC records for the feature into `Constraints`.
+3. Read the code the tasks will change, in a registered code root, read-only. Record the
+   `path:line` anchors, the pattern to follow and the symbols to reuse in Context's
+   `Read first:`. No code root means `Read first: None — no registered code root`, and new
+   files wait for one.
+4. Read prerequisite plans for `Shared shapes:`. Never re-invent a signature.
+5. Feed answered Q records and DEC records for the feature into Context's `Rules:` and the
+   Open Dev questions section.

@@ -31,6 +31,8 @@ from kitlib import (  # noqa: E402
     illustration,
     invest,
     markdown,
+    paths,
+    progress,
     review,
     schema,
     story_lint,
@@ -60,6 +62,7 @@ REVIEW = {f"L-{n:03}" for n in range(5, 16)} | {
     "L-081",
     "L-082",
     "L-083",
+    "L-084",
 }
 WARN_ONLY = {
     "L-009",
@@ -76,7 +79,8 @@ WARN_ONLY = {
 PUBLISH = {"L-018", "L-037", "L-045", "L-046"}
 SYNC = set()
 RULE_IDS = {
-    f"L-{n:03}" for n in (*range(1, 19), 24, *range(37, 71), 71, 72, 74, 75, 77, 78, 80, 81, 82, 83)
+    f"L-{n:03}"
+    for n in (*range(1, 19), 24, *range(37, 71), 71, 72, 74, 75, 77, 78, 80, 81, 82, 83, 84)
 }
 RULE_HELP = {
     "L-001": "Front matter needs a mapping with non-empty id, type, status (scope in a program).",
@@ -113,7 +117,7 @@ RULE_HELP = {
     "L-049": "The knowledge graph is missing or stale; run graph.py build.",
     "L-050": "An epic reference does not resolve to an EPIC.",
     "L-051": "The epic's scopes list omits this project.",
-    "L-052": "A `Touches` path is missing or unsafe.",
+    "L-052": "A file in a plan's `Files:` line is missing or unsafe.",
     "L-053": "A registry path must be relative, never absolute.",
     "L-054": "A named item needs a title and an aliases list (possibly empty).",
     "L-055": "The title is a placeholder; name the item.",
@@ -140,8 +144,12 @@ RULE_HELP = {
     "L-078": "None needs a reason. A compiled story also cites the source span it searched.",
     "L-080": "Bundle stories that share an actor and a screen. More than 7 criteria warns.",
     "L-081": "An epic needs exit criteria, in/out scope, and a Features table that matches.",
-    "L-082": "A story ready for development has a plan, real Touches paths, and task dependencies.",
+    "L-082": (
+        "A story ready for development has a complete plan: Context, Feature DoD, and a "
+        "section per planned task with real files."
+    ),
     "L-083": "A business question that names this feature is still open; answer it before review.",
+    "L-084": "The foundation's design set is incomplete, unconfirmed or names code (design-check).",
 }
 # Artifacts a reader looks up by name; each needs a title and an alias list (possibly empty).
 NAMED_TYPES = {
@@ -627,6 +635,9 @@ def lint_document(doc, ctx):
             and blockers.stage_of(d.fm) == "spec"
             and doc.spec_id in {r.id for r in ids.find_refs(str(d.fm.get("affects", "")))}
         )
+        if fm.get("kind") == "foundation":
+            for problem in _design_findings(ctx, doc.spec_id):
+                emit("L-084", problem)
         if asking:
             emit(
                 "L-083",
@@ -723,7 +734,7 @@ def lint_document(doc, ctx):
         ]
         if not bo_refs and ctx.gate == "publish":
             emit("L-005", "feature needs at least one BO reference to publish")
-    if fm["type"] == "epic" and fm["status"] in {"draft", "approved"}:
+    if fm["type"] == "epic" and fm["status"] in {"draft", "approved", "in-progress", "done"}:
         serves = [r for v in sequence(fm.get("bo")) for r in ids.find_refs(str(v))]
         if not any(r.id.startswith("BO-") for r in serves) and ctx.gate == "publish":
             emit("L-068", "epic needs at least one business objective in bo:", 1, doc.spec_id)
@@ -929,18 +940,13 @@ def lint_document(doc, ctx):
         elif hashing.draft_hash(doc.raw) != published:
             emit("L-042", "published draft body changed without a CR")
     if doc.snapshot:
-        status_map = ctx.manifest.get("status_map") or schema.DEFAULT_STATUS_MAP
-        expected = status_map.get(fm.get("repo_status", ""))
-        if not expected:
-            draft = next(
-                (
-                    d
-                    for d in ctx.docs
-                    if not d.snapshot and d.story and d.spec_id == ctx.feature(doc)
-                ),
-                None,
-            )
-            expected = status_map.get(draft.fm.get("status")) if draft else None
+        # The one story-to-Jira mapping (progress.jira_state, schema.DEFAULT_STATUS_MAP).
+        status_map = progress.jira_map(ctx.manifest)
+        if fm.get("repo_status"):
+            expected = status_map.get(progress.jira_state(str(fm["repo_status"])))
+        else:
+            feat = str(ctx.feature(doc) or "").split(":")[-1]
+            expected = status_map.get(progress.story_jira_state(ctx.base, feat)) if feat else None
         if fm.get("jira_status") and expected and fm["jira_status"] != expected:
             emit("L-044", f"Jira status differs from mapped repository status ({expected})")
     if fm["type"] == "feature" and not doc.card:
@@ -1076,6 +1082,9 @@ def discover(base, ignore=()):
             continue
         # Spec-root reading guide. Example IDs in it are not specification records.
         if path.name == workspace.DOC_INDEX_NAME and path.parent == base:
+            continue
+        # Generated folder views list items; they are not specification records.
+        if paths.is_view(path, base):
             continue
         if path.is_symlink():
             raise workspace.WorkspaceError(f"refusing symbolic link {path}")
@@ -1254,7 +1263,7 @@ def graph_findings(ctx):
             add(
                 "L-049",
                 "warn",
-                ".metadata/graph",
+                ".metadata/generated/graph",
                 1,
                 "no workspace manifest; the graph cannot be checked",
                 ctx.scope,
@@ -1267,7 +1276,7 @@ def graph_findings(ctx):
             add(
                 "L-049",
                 "warn",
-                ".metadata/graph",
+                ".metadata/generated/graph",
                 1,
                 "knowledge graph could not be built; the workspace has unreadable content",
                 ctx.scope,
@@ -1312,7 +1321,7 @@ def graph_findings(ctx):
                 node = built.nodes.get(feat_key)
                 if node is not None and node.extra.get("code") is False:
                     severity = "warn"
-            add("L-052", severity, e.file, e.line, f"Touches path is {e.res}: {e.dst}", e.src)
+            add("L-052", severity, e.file, e.line, f"plan file is {e.res}: {e.dst}", e.src)
 
     serves: dict[str, set[str]] = {}
     for e in built.edges:
@@ -1365,7 +1374,7 @@ def _graph_state(ctx, root, add):
         add(
             "L-049",
             "warn",
-            ".metadata/graph",
+            ".metadata/generated/graph",
             1,
             "knowledge graph is missing; run graph.py build",
             ctx.scope,
@@ -1380,7 +1389,7 @@ def _graph_state(ctx, root, add):
         add(
             "L-049",
             "warn",
-            ".metadata/graph",
+            ".metadata/generated/graph",
             1,
             "knowledge graph is stale; run graph.py build",
             ctx.scope,
@@ -1440,9 +1449,9 @@ def collect(ctx):
         if not doc.snapshot and not doc.card:
             for acid in [*doc.ac, *ids.tombstones(doc.body)]:
                 owners.setdefault(acid, set()).add(doc.path)
-    for acid, paths in owners.items():
-        if len(paths) > 1:
-            for path in sorted(paths):
+    for acid, holders in owners.items():
+        if len(holders) > 1:
+            for path in sorted(holders):
                 findings.append(
                     Finding("L-003", "draft", "error", path, 1, f"{acid} has multiple owners", acid)
                 )
@@ -1466,6 +1475,18 @@ def report_text(ctx, findings):
     return header + table.render() + "\n## Recognized waivers\n\n" + waivers.render()
 
 
+def _design_findings(ctx, spec_id: str) -> list[str]:
+    """design-check findings for the foundation story when the owner chose design documents."""
+    from kitlib import design, stack
+
+    root = workspace.find_root(ctx.base)
+    data = stack.load(stack.path_for(root, ctx.scope)) if root else None
+    mode = ((data or {}).get("tooling") or {}).get("design", "none")
+    if mode not in design.SCREEN_MODES:
+        return []
+    return design.check(paths.foundation_dir(ctx.base, spec_id.split(":")[-1]), mode)
+
+
 def run(root, gate="review", scope=None):
     start = Path(root).resolve()
     if not start.is_dir():
@@ -1480,7 +1501,7 @@ def run(root, gate="review", scope=None):
     if (
         base.is_symlink()
         or (base / ".metadata").is_symlink()
-        or (base / ".metadata/lint-report.md").is_symlink()
+        or (base / ".metadata/generated/lint-report.md").is_symlink()
     ):
         raise workspace.WorkspaceError("report destination must not be a symbolic link")
     manifest = workspace.load(base / workspace.FLAT_MANIFEST)
@@ -1521,14 +1542,14 @@ def run(root, gate="review", scope=None):
     findings = sorted(
         [*collect(ctx), *extra], key=lambda f: (f.path, f.line, f.rule, f.subject, f.msg)
     )
-    report = base / ".metadata/lint-report.md"
+    report = base / ".metadata/generated/lint-report.md"
     fsio.atomic_write(report, report_text(ctx, findings))
     errors = sum(f.sev == "error" and not f.waiver for f in findings)
     return (GATES[gate] if errors else 0), {
         "scope": selected,
         "gate": gate,
         "errors": errors,
-        "report": ".metadata/lint-report.md",
+        "report": ".metadata/generated/lint-report.md",
         "findings": [asdict(f) for f in findings],
         "waivers": [list(w) for w in ctx.waivers],
     }

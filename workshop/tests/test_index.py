@@ -1,6 +1,6 @@
 """The master index, crosswalk and read-first list are generated, deterministic and complete."""
 
-from kitlib import frontmatter, graph, rtm
+from kitlib import frontmatter, graph, paths, rtm
 from tests.test_workflow import WorkflowTestCase
 
 REGISTER = (
@@ -60,13 +60,16 @@ class IndexTests(WorkflowTestCase):
         )
 
     def table(self, name):
-        lines = (self.base / ".metadata" / name).read_text().splitlines()
+        lines = (self.base / paths.GENERATED / name).read_text().splitlines()
         head = lines[1][2:].split("\t")
         return [dict(zip(head, ln.split("\t"), strict=False)) for ln in lines[2:]]
 
     def test_every_generated_file_is_written(self):
-        for name in ("INDEX.md", "index.tsv", "CROSSWALK.tsv", "READ-FIRST.md", "ready.tsv"):
-            self.assertTrue((self.base / ".metadata" / name).is_file(), name)
+        for name in ("INDEX.md", "index.tsv", "CROSSWALK.tsv", "ready.tsv"):
+            self.assertTrue((self.base / paths.GENERATED / name).is_file(), name)
+        for folder in paths.VIEW_FOLDERS:
+            if (self.base / folder).is_dir():
+                self.assertTrue(paths.view(self.base, folder).is_file(), folder)
 
     def test_rows_carry_name_aliases_status_and_links(self):
         rows = {r["key"]: r for r in self.table("index.tsv")}
@@ -105,25 +108,49 @@ class IndexTests(WorkflowTestCase):
         self.assertEqual(rows[("", "no-register")]["source_ids"], "REF:SRC-0002")
 
     def test_read_first_names_the_fixed_reading_order(self):
-        text = (self.base / ".metadata/READ-FIRST.md").read_text()
-        order = ["project.yaml", "epics/", "INDEX.md", "CROSSWALK.tsv", "graph.py board"]
+        text = (self.base / paths.READ_FIRST).read_text()
+        order = [
+            "graph.py build",
+            "project.yaml",
+            "epics/",
+            "INDEX.md",
+            "CROSSWALK.tsv",
+            "graph.py board",
+        ]
         positions = [text.index(item) for item in order]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn("do not open folders", text)
+        self.assertIn("Read the view, not the folder", text)
+
+    def test_read_first_is_static_so_git_tracks_a_stable_file(self):
+        before = (self.base / paths.READ_FIRST).read_text()
+        self.write(
+            "records/Q-002.md", {"id": "Q-002", "type": "q", "title": "More?", "status": "open"}
+        )
+        graph.build(self.root, "REF")
+        self.assertEqual((self.base / paths.READ_FIRST).read_text(), before)
+        self.assertNotIn("open question", before)
 
     def test_a_second_build_changes_nothing(self):
-        before = {p: p.read_bytes() for p in (self.base / ".metadata").glob("*") if p.is_file()}
+        def snapshot():
+            out = {
+                p: p.read_bytes() for p in (self.base / paths.GENERATED).glob("*") if p.is_file()
+            }
+            out |= {p: p.read_bytes() for p in self.base.glob(f"*/{paths.VIEW_NAME}")}
+            return out
+
+        before = snapshot()
         self.assertEqual(graph.build(self.root, "REF"), [])
-        after = {p: p.read_bytes() for p in (self.base / ".metadata").glob("*") if p.is_file()}
+        after = snapshot()
         self.assertEqual(before, after)
 
     def test_hand_edits_to_generated_files_are_reported(self):
         marker = "was edited by hand"
         self.assertFalse([f for f in graph.check(self.root, "REF") if marker in f])
-        path = self.base / ".metadata/INDEX.md"
+        path = self.base / ".metadata/generated/INDEX.md"
         path.write_text(path.read_text() + "| hand | edit |\n")
         self.assertIn(
-            "REF: .metadata/INDEX.md was edited by hand; run build", graph.check(self.root, "REF")
+            "REF: .metadata/generated/INDEX.md was edited by hand; run build",
+            graph.check(self.root, "REF"),
         )
         graph.build(self.root, "REF")
         self.assertFalse([f for f in graph.check(self.root, "REF") if marker in f])

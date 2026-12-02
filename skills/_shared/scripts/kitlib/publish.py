@@ -59,7 +59,7 @@ def context(root: Path, feat: str, scope: str | None = None) -> Context:
         draft,
         paths.card(base, feat),
         base / ".metadata/id-registry.md",
-        base / ".metadata/rtm.md",
+        base / ".metadata/generated/rtm.md",
         base / ".metadata/write-log.md",
         manifest,
     )
@@ -76,7 +76,7 @@ def preconditions(ctx: Context, lint_report: str = "") -> list[str]:
     fm, _ = frontmatter.split(draft)
     if fm.get("status") != "ready-to-publish":
         errors.append("draft is not accepted (ready-to-publish)")
-    report = ctx.base / ".metadata/lint-report.md"
+    report = ctx.base / ".metadata/generated/lint-report.md"
     if lint_report:
         if "0 blocking error(s)" not in lint_report:
             errors.append("publish lint gate is not clean")
@@ -387,11 +387,11 @@ def record_levels(base: Path, plan: dict, keys: dict[str, str], draft_hash: str)
             "sw-ship",
         )
         written.append(f"{row['id']} → {key}")
-    matrix = rtm.read_table(base / ".metadata/rtm.md", rtm.rtm_header())
+    matrix = rtm.read_table(base / ".metadata/generated/rtm.md", rtm.rtm_header())
     matrix.table.upsert(plan["scope_id"], {"Jira [sw-ship]": keys.get(plan["scope_id"], "")})
     from kitlib import fsio
 
-    fsio.atomic_write(base / ".metadata/rtm.md", matrix.render())
+    fsio.atomic_write(base / ".metadata/generated/rtm.md", matrix.render())
     return written
 
 

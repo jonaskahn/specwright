@@ -85,15 +85,30 @@ class CheckpointTests(unittest.TestCase):
 
     def test_derived_folders_are_not_committed(self):
         self.draft()
-        for folder in (".metadata/graph", ".metadata/work"):
+        for folder in (".metadata/generated/graph", ".metadata/run/work"):
             (self.root / folder).mkdir(parents=True, exist_ok=True)
             (self.root / folder / "x.json").write_text("{}\n")
-        (self.root / ".metadata/lint-report.md").write_text("report\n")
+        (self.root / ".metadata/generated/lint-report.md").write_text("report\n")
         self.run_commit()
         files = git(self.repo, "show", "--name-only", "--format=", "HEAD")
-        self.assertNotIn(".metadata/graph", files)
-        self.assertNotIn(".metadata/work", files)
+        self.assertNotIn(".metadata/generated/graph", files)
+        self.assertNotIn(".metadata/run/work", files)
         self.assertNotIn("lint-report", files)
+
+    def test_views_and_derived_files_stay_out_even_when_nothing_ignores_them(self):
+        # A team may delete the kit's .gitignore lines; the checkpoint must still skip them.
+        (self.root / ".gitignore").unlink()
+        self.draft()
+        (self.root / "features/index.md").write_text("# view\n")
+        (self.root / ".metadata/generated/INDEX.md").write_text("# index\n")
+        (self.root / ".metadata/run/lifecycle.lock").write_text("")
+        (self.root / ".metadata/id-registry.md").write_text("# ID registry\n\nchanged\n")
+        self.assertEqual(self.run_commit().status, "committed")
+        files = git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
+        self.assertIn(".specwright/.metadata/id-registry.md", files)
+        self.assertIn(".specwright/features/FEAT-001/FEAT-001.story.md", files)
+        for skipped in ("features/index.md", ".metadata/generated/", ".metadata/run/"):
+            self.assertFalse([f for f in files if skipped in f], skipped)
 
     def test_nothing_changed_makes_no_commit(self):
         before = git(self.repo, "rev-parse", "HEAD")

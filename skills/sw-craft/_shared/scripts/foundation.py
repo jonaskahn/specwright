@@ -4,13 +4,21 @@
 
     foundation.py questions                      ≤ 5 questions, prefilled from the stack
     foundation.py set --decline                  the owner declined; sw-start stops offering it
+    foundation.py set --defer                    decide later: sw-forge asks before it plans
+                                                 the first feature that writes code
     foundation.py set --defaults | [--layer L --build B --format F --lint X --test T]
                       [--coverage N] [--ci C] [--hooks H] [--ai-workflow W]
+                      [--design none|foundation|per-story]
     foundation.py analyze                        what each code folder already has (names only)
     foundation.py draft --feat FEAT-NNN [--bo BO-NNN]
                                                  fill the reserved story; write reference files
                                                  features/FEAT-NNN/foundation/{Makefile,AGENTS.md}
-                                                 and <layer>/AGENTS.md when there are several layers
+                                                 and <layer>/AGENTS.md for several layers; with
+                                                 --design, DESIGN.md and docs/design/ with the
+                                                 mockup images copied in
+    foundation.py design-check [--feat FEAT-NNN | --dir PATH]
+                                                 is the design set complete, confirmed and isolated
+                                                 (no UNKNOWN, no CSS/JS/framework, no outside link)
 
 Common: --cwd <project> [--scope S]. Tooling lives in stack.yaml `tooling` (outside the stack
 lock hash). Exit codes: 0 ok, 2 usage or file error.
@@ -29,6 +37,7 @@ import re  # noqa: E402
 
 from kitlib import (  # noqa: E402
     coderoots,
+    design,
     foundation,
     frontmatter,
     fsio,
@@ -66,12 +75,17 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("command", choices=["questions", "set", "draft", "analyze"])
+    parser.add_argument("command", choices=["questions", "set", "draft", "analyze", "design-check"])
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--scope")
     parser.add_argument("--defaults", action="store_true")
     parser.add_argument(
         "--decline", action="store_true", help="the owner declined; never offer again"
+    )
+    parser.add_argument(
+        "--defer",
+        action="store_true",
+        help="decide later; sw-forge asks before planning the first coding feature",
     )
     parser.add_argument("--layer")
     parser.add_argument(
@@ -82,6 +96,12 @@ def main(argv=None):
     for opt in ("build", "format", "lint", "test", "ci", "hooks", "ai-workflow"):
         parser.add_argument(f"--{opt}")
     parser.add_argument("--coverage", type=int)
+    parser.add_argument(
+        "--design",
+        choices=list(design.MODES),
+        help="DESIGN.md + docs/design/: screens now from the mockups, later per story, or none",
+    )
+    parser.add_argument("--dir", help="design-check: a repository folder holding DESIGN.md")
     parser.add_argument("--feat")
     parser.add_argument("--bo")
     a = parser.parse_args(argv)
@@ -93,25 +113,40 @@ def main(argv=None):
         scope = workspace.resolve(root, a.scope, a.feat, cwd, a.command != "questions")
         base = workspace.scope_dir(root, scope)
         profile = stack.effective(root, scope)
+        ui = design.applies(profile, base)
         if a.command == "questions":
-            print(json.dumps({"questions": foundation.questions(profile)}, indent=2))
+            print(json.dumps({"questions": foundation.questions(profile, ui)}, indent=2))
             return 0
         if a.command == "analyze":
             roots = coderoots.all_roots(root, scope) or [root.parent]
-            print(json.dumps(foundation.setup_report(roots), indent=2))
+            print(json.dumps(foundation.setup_report(roots, ui), indent=2))
             return 0
+        if a.command == "design-check":
+            return _design_check(a, base, stack.load(_profile_path(root, scope)) or {})
         path = _profile_path(root, scope)
         data = stack.load(path) or stack.empty()
         if a.command == "set":
-            tooling = data.get("tooling") or foundation.default_tooling(profile)
+            tooling = data.get("tooling") or {}
+            if not set(tooling) - {"deferred", "declined"}:
+                # Only a decision flag so far, no answers: start from the stack's defaults.
+                tooling = {**foundation.default_tooling(profile), **tooling}
             if a.defaults:
                 tooling = foundation.default_tooling(profile)
             if a.shape:
                 # Rebuild the per-app tools for the new shape; keep every other answer.
                 rest = {k: v for k, v in tooling.items() if k not in ("layers", "shape")}
                 tooling = {**foundation.default_tooling(profile, a.shape), **rest}
+            if a.decline and a.defer:
+                raise ValueError("--decline and --defer exclude each other")
             if a.decline:
                 tooling = {"declined": True}
+            elif a.defer:
+                # Keep any answers already given; only the decision waits.
+                tooling = {**(data.get("tooling") or {}), "deferred": True}
+                tooling.pop("declined", None)
+            else:
+                # Any other answer is the decision being made: it is no longer deferred.
+                tooling.pop("deferred", None)
             if a.layer:
                 entry = tooling.setdefault("layers", {}).setdefault(a.layer, {})
                 lang = foundation.language_of(profile, a.layer)
@@ -132,6 +167,13 @@ def main(argv=None):
             for key, attr in (("ci", "ci"), ("hooks", "hooks"), ("ai_workflow", "ai_workflow")):
                 if getattr(a, attr):
                     tooling[key] = getattr(a, attr)
+            if a.design:
+                if a.design != "none" and not ui:
+                    raise ValueError(
+                        "DESIGN.md needs a UI layer in the stack and at least one captured "
+                        "mockup or image asset"
+                    )
+                tooling["design"] = a.design
             data["tooling"] = tooling
             stack.save(path, data)
             print(json.dumps({"saved": str(path.relative_to(root)), "tooling": tooling}, indent=2))
@@ -144,6 +186,11 @@ def main(argv=None):
         tooling = data.get("tooling")
         if tooling and tooling.get("declined"):
             raise ValueError("the foundation was declined in this scope")
+        if tooling and tooling.get("deferred"):
+            # Drafting the story is the decision being made.
+            tooling.pop("deferred")
+            data["tooling"] = tooling
+            stack.save(path, data)
         if not tooling:
             tooling = foundation.default_tooling(profile)
             data["tooling"] = tooling
@@ -177,6 +224,11 @@ def main(argv=None):
                         out / layer / "AGENTS.md", foundation.layer_agents_md(tooling, layer)
                     )
                     written.append(f"{layer}/AGENTS.md")
+        mode = tooling.get("design", "none")
+        if mode != "none":
+            if not ui:
+                raise ValueError("design is set but the scope has no UI layer or mockup asset")
+            written += design.write_skeleton(out, name, design.visual_assets(base), mode)
         print(
             json.dumps(
                 {
@@ -193,6 +245,20 @@ def main(argv=None):
     except (OSError, ValueError, KeyError, workspace.WorkspaceError, stack.StackError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+
+
+def _design_check(a, base, data) -> int:
+    """Exit 0 when the design set is complete and isolated, 1 with findings, 2 on usage."""
+    if a.dir:
+        folder = Path(a.dir).resolve()
+    elif a.feat:
+        folder = paths.foundation_dir(base, a.feat.split(":")[-1])
+    else:
+        raise ValueError("design-check needs --feat FEAT-NNN or --dir PATH")
+    mode = (data.get("tooling") or {}).get("design", "foundation")
+    findings = design.check(folder, mode if mode in design.SCREEN_MODES else "foundation")
+    print(json.dumps({"dir": str(folder), "findings": findings}, indent=2))
+    return 1 if findings else 0
 
 
 if __name__ == "__main__":

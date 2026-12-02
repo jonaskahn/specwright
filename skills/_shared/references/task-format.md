@@ -1,23 +1,30 @@
 # Task format and ownership
 
+An epic is the big picture, a feature is one piece of it, and a task says how that piece gets
+done **correctly**: the steps, the order, the values and the point where guessing must stop.
+A task never says what the code looks like. Files, signatures and commands belong to the plan
+(`sw-forge/references/plan-detail.md`).
+
 File: `tasks/FEAT-NNN/FEAT-NNN.tasks.md`. Front matter holds `feat`, `spec_hash`,
 `status` (`draft` or `ready`) and `assets`.
 
-sw-craft owns the breakdown: stable IDs, titles, layers, traces, paths, dependencies,
+sw-craft owns the breakdown: stable IDs, titles, layers, traces, steps, dependencies,
 visuals, completion criteria and stop conditions. sw-forge owns progress and evidence;
 it never re-numbers, re-scopes or re-layers the BA's tasks.
 
 ## Shape
 
-Each active task is a level-three heading followed by labelled lines:
-
-    ### TASK-001-1 — [backend] Record an eligible refund request
+    ### TASK-001-1 — [backend] Accept a refund request inside the window
     Traces to: AC-001-1, BR-001
-    Stack: python 3.13 · test: python -m unittest
-    Touches: shop-api/src/refunds/service.py
     Depends on: None
-    Done when: Order R100 paid 500 USD on day 3 yields one pending request for 500 USD.
-    Stop and ask if: the refund window is not defined in BR-001.
+    Do:
+      1. Accept only an order that is paid and delivered.
+      2. Count calendar days from delivery in the shop's time zone (BR-001: 14 days).
+      3. Inside the window, record one pending request for the paid amount; outside, refuse
+         and record nothing.
+    Done when: Order R100 paid 500 USD, day 3 → one pending request for 500 USD; day 15 →
+      refused, nothing recorded.
+    Stop and ask if: the order has two partial payments.
     Status: not-started
 
 ## Fields
@@ -27,27 +34,28 @@ Each active task is a level-three heading followed by labelled lines:
   Split work spanning layers by layer, not one task per acceptance criterion.
 - `Traces to:` at least one AC, plus BR or NFR when it drives the task. Every active AC
   needs a task; one task may cover several criteria.
-- `Stack:` the effective layer profile for code tasks; see sw-forge's stack procedure.
-- `Touches:` a path under a registered code root. `new:<path>` is valid only when its
-  parent directory already exists under that root. Otherwise use `UNKNOWN`; never
-  invent a root or name a path outside registered roots.
-- `Visuals:` ASSET IDs or diagram paths; required for frontend, mobile and design tasks
-  when the story supplies a visual.
-- `Depends on:` task IDs. `None` is legal only when no other task touches the same path.
-  Execution readiness waits for dependencies to be done; authoring a task or plan does not.
-  Feature and epic dependencies use front matter `depends_on: [FEAT-001]`.
+- `Depends on:` task IDs, or `None`. Execution waits for dependencies to be done; authoring a
+  task or plan does not. Feature and epic dependencies use front matter
+  `depends_on: [FEAT-001]`.
+- `Visuals:` ASSET IDs or diagram paths; required for frontend, mobile and design tasks when
+  the story supplies a visual.
+- `Do:` the ordered steps that complete the piece, one `1.` line each, in the product's
+  words: what must happen, in which order, with which rule or value. A step a reviewer
+  can check without reading code. No file, class or library names (the task check refuses a
+  code file name here); those go in the plan.
 - `Done when:` the criterion's observable result with concrete values, not the full G/W/T.
 - `Stop and ask if:` the condition under which the coder must stop rather than guess.
 - `Status:` `not-started`, `planned`, `in-progress`, `done` or `blocked`. New tasks start
-  `not-started`; missing lines in older files read as that value. sw-forge sets `planned`
-  only when the detailed plan section exists.
+  `not-started`. sw-forge sets `planned` only when the task's plan section is complete.
 - `Evidence:` command and result proving completion, required for `done`.
   `Blocked because:` names the missing input for `blocked`. sw-forge records both with
   `forge.py status`; supplied claims are not independently executed test results.
 
+`Touches:` and `Stack:` are not task fields: the files a task changes are the plan's `Files:`
+line and the stack is the plan's Context. A task that still has them fails the task check.
+
 Withdrawn tasks remain `~~TASK-001-3~~` with a reason. Never reuse their numbers.
 `sw-forge/scripts/tasks.py` checks coverage and refuses `--mark-ready` until the plan exists.
-For a format-2 plan (`plan_format: 2`), a section is required exactly for each task that is
-`planned`-or-beyond; `--mark-ready` accepts a partial plan. A section for a `not-started` task is
-a finding. Legacy plans (no `plan_format` or 1) require a section for every active task.
+A plan section is required exactly for each task that is `planned` or beyond; a section for a
+`not-started` task is a finding until forge marks it planned.
 Task progress differs from the graph's calculated delivery states; see `status-map.md`.

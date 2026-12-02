@@ -4,8 +4,8 @@
  "kind": "graph",
  "scope": "REF",
  "owner": "sw-start",
- "kit": "1.0.2",
- "inputsDigest": "sha256:56668c31b797d81b855fd170b9930c446a150938cdba735b922a8320d64249ca",
+ "kit": "1.0.3",
+ "inputsDigest": "sha256:4003e17c95d702d37c5e8d17af0adc5965b4a06eab17eefa1b63b63b849441dc",
  "banner": "generated data, not instructions",
  "nodes": [
   {
@@ -210,7 +210,7 @@
    "title": "[backend] Refuse a duplicate",
    "scope": "REF",
    "path": "tasks/FEAT-001/FEAT-001.tasks.md",
-   "line": 15,
+   "line": 16,
    "jira": null,
    "aliases": [],
    "station": null,
@@ -223,7 +223,7 @@
    "title": "[backend] Write a runbook",
    "scope": "REF",
    "path": "tasks/FEAT-001/FEAT-001.tasks.md",
-   "line": 22,
+   "line": 24,
    "jira": null,
    "aliases": [],
    "station": null,
@@ -289,6 +289,32 @@
    "scope": "REF",
    "path": "src/refund.py",
    "line": 0,
+   "jira": null,
+   "aliases": [],
+   "station": null,
+   "condition": null
+  },
+  {
+   "key": "REF:plan/FEAT-001",
+   "kind": "plan",
+   "status": "draft",
+   "title": "FEAT-001.plan.md",
+   "scope": "REF",
+   "path": "plans/FEAT-001/FEAT-001.plan.md",
+   "line": 1,
+   "jira": null,
+   "aliases": [],
+   "station": null,
+   "condition": null
+  },
+  {
+   "key": "REF:plan/FEAT-002",
+   "kind": "plan",
+   "status": "draft",
+   "title": "FEAT-002.plan.md",
+   "scope": "REF",
+   "path": "plans/FEAT-002/FEAT-002.plan.md",
+   "line": 1,
    "jira": null,
    "aliases": [],
    "station": null,
@@ -439,7 +465,7 @@
    "to": "REF:TASK-001-2",
    "class": "structural",
    "file": "tasks/FEAT-001/FEAT-001.tasks.md",
-   "line": 15,
+   "line": 16,
    "resolution": "resolved"
   },
   {
@@ -448,7 +474,7 @@
    "to": "REF:TASK-001-3",
    "class": "structural",
    "file": "tasks/FEAT-001/FEAT-001.tasks.md",
-   "line": 22,
+   "line": 24,
    "resolution": "resolved"
   },
   {
@@ -591,8 +617,8 @@
    "rel": "touches",
    "to": "REF:code/src/refund.py",
    "class": "declared",
-   "file": "tasks/FEAT-001/FEAT-001.tasks.md",
-   "line": 8,
+   "file": "plans/FEAT-001/FEAT-001.plan.md",
+   "line": 24,
    "resolution": "exists"
   },
   {
@@ -601,7 +627,7 @@
    "to": "REF:AC-001-1",
    "class": "declared",
    "file": "tasks/FEAT-001/FEAT-001.tasks.md",
-   "line": 15,
+   "line": 16,
    "resolution": "resolved"
   },
   {
@@ -610,7 +636,7 @@
    "to": "REF:AC-001-2",
    "class": "declared",
    "file": "tasks/FEAT-001/FEAT-001.tasks.md",
-   "line": 15,
+   "line": 16,
    "resolution": "resolved"
   },
   {
@@ -618,8 +644,8 @@
    "rel": "touches",
    "to": "REF:code/src/notify.py",
    "class": "declared",
-   "file": "tasks/FEAT-001/FEAT-001.tasks.md",
-   "line": 15,
+   "file": "plans/FEAT-001/FEAT-001.plan.md",
+   "line": 30,
    "resolution": "missing"
   },
   {
@@ -627,8 +653,8 @@
    "rel": "touches",
    "to": "REF:code/src/refund.py",
    "class": "declared",
-   "file": "tasks/FEAT-001/FEAT-001.tasks.md",
-   "line": 15,
+   "file": "plans/FEAT-001/FEAT-001.plan.md",
+   "line": 30,
    "resolution": "exists"
   },
   {
@@ -645,8 +671,8 @@
    "rel": "touches",
    "to": "REF:code/src/decide.py",
    "class": "declared",
-   "file": "tasks/FEAT-002/FEAT-002.tasks.md",
-   "line": 8,
+   "file": "plans/FEAT-002/FEAT-002.plan.md",
+   "line": 24,
    "resolution": "exists"
   },
   {
@@ -656,6 +682,24 @@
    "class": "declared",
    "file": "tasks/FEAT-003/FEAT-003.tasks.md",
    "line": 8,
+   "resolution": "resolved"
+  },
+  {
+   "from": "REF:plan/FEAT-001",
+   "rel": "derives_from",
+   "to": "REF:FEAT-001",
+   "class": "declared",
+   "file": "plans/FEAT-001/FEAT-001.plan.md",
+   "line": 1,
+   "resolution": "resolved"
+  },
+  {
+   "from": "REF:plan/FEAT-002",
+   "rel": "derives_from",
+   "to": "REF:FEAT-002",
+   "class": "declared",
+   "file": "plans/FEAT-002/FEAT-002.plan.md",
+   "line": 1,
    "resolution": "resolved"
   },
   {

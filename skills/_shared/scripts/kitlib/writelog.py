@@ -176,7 +176,7 @@ def operation(
 
 # Shared state several tools rewrite, and files a worker (not a script) owns, are not judged.
 SHARED_STATE = frozenset(
-    {".metadata/id-registry.md", ".metadata/rtm.md", ".metadata/asset-registry.md"}
+    {".metadata/id-registry.md", ".metadata/generated/rtm.md", ".metadata/asset-registry.md"}
 )
 WORKER_OWNED = ("analysis/candidates/",)
 

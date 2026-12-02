@@ -13,9 +13,11 @@ by the lead; a worker never runs it.
 
 ## What it does
 
-1. Stages only this project's spec files (and the program manifest). Derived output
-   (`.metadata/graph`, `.metadata/data`, `.metadata/work`, lint and index reports) is left out. Other work in the
-   same repository, staged or not, is neither committed nor unstaged.
+1. Stages only this project's spec files (and the program manifest): the authored folders and
+   the truth flat in `.metadata/`. Everything in `.metadata/generated/` and `.metadata/run/`
+   and every folder `index.md` view is left out, even when the spec `.gitignore` lines that
+   ignore them were removed. Other work in the same repository, staged or not, is neither
+   committed nor unstaged.
 2. Commits them as `<skill>: <subject>`, at most 72 characters, with no trailer. Hooks run; it
    never skips one.
 3. When the mode is `push` and a remote is set up, pushes the current branch: to its upstream, or

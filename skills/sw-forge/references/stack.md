@@ -24,7 +24,7 @@ it has both screens and server code; do not add a second "backend" or "frontend"
 ## Rules
 - A locked profile changes only with `--reason`; the change unlocks it and is logged in
   `history`. Lock again after the user's yes.
-- Every code-layer task carries `Stack:` with the layer line from `stack.py show`.
-- A task naming a technology outside the profile, or a forbidden library, is a finding;
+- The plan's Context names the commands from `stack.py show`; tasks carry no stack line.
+- A task or plan section naming a technology outside the profile, or a forbidden library, is a finding;
   finish.py stops the run on it. A needs-approval library is a stop-and-ask.
 - No profile or not locked: reported once as advice; the run continues.

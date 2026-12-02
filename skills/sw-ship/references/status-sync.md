@@ -7,14 +7,11 @@ Ask the owner once. On yes: `scripts/status_sync.py enable` (sets `jira.status_s
 Off again: `status_sync.py enable --off`. Story publication rules are unchanged; status sync
 never edits text and never creates issues.
 
-## Mapping (manifest `jira.status_map` overrides)
-| Local state (from files) | Jira status |
-| --- | --- |
-| accepted (finalized) | To Do |
-| planned (tasks ready) | Ready for Dev |
-| shipped (change merged, or version 1 of a live feature) | Done |
-| withdrawn / superseded without merge | Won't Do |
-| spec, review | not synced |
+## Mapping
+
+The one mapping in `_shared/references/status-map.md` (Jira mapping): accepted → To Do, planned
+→ Ready for Dev, in-development → In Progress, done and shipped → Done, withdrawn → Won't Do;
+spec and review are not synced. Manifest `status_map` overrides single entries.
 
 ## Run
 1. `status_sync.py plan` → keys with `read`: read each with jira-read.

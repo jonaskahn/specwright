@@ -436,6 +436,7 @@ FULL_STACK = {
     "react-native",
 }
 SHAPES = ("single", "split")
+FORMAT_NOTE = "DESIGN.md format, google-labs-code/design.md alpha"
 
 
 def _framework(profile: dict[str, Any] | None, layer: str) -> str:
@@ -468,8 +469,37 @@ def primary_layer(profile: dict[str, Any] | None) -> str | None:
     return layers[0] if layers else None
 
 
-def questions(profile: dict[str, Any] | None) -> list[dict[str, Any]]:
-    """At most five questions, options first-is-default, prefilled from the stack."""
+AGENT_FILES_WITH_DESIGN = [
+    "AGENTS.md + DESIGN.md, screens written now from the mockups",
+    "AGENTS.md + DESIGN.md, screens written later by each story",
+    "AGENTS.md only",
+    "none",
+]
+
+
+def decision(tooling: dict[str, Any] | None) -> str:
+    """Where the owner's foundation decision stands, from stack.yaml `tooling`.
+
+    `declined`  never offer it again in this scope.
+    `deferred`  the owner chose not to decide at sw-start or sw-craft; sw-forge asks before it
+                plans the first feature that writes code.
+    `chosen`    tooling answers are saved; the story is reserved and drafted in sw-craft.
+    `open`      nothing decided yet.
+    """
+    tooling = tooling or {}
+    if tooling.get("declined"):
+        return "declined"
+    if tooling.get("deferred"):
+        return "deferred"
+    return "chosen" if tooling else "open"
+
+
+def questions(profile: dict[str, Any] | None, design: bool = False) -> list[dict[str, Any]]:
+    """At most five questions, options first-is-default, prefilled from the stack.
+
+    `design` (a UI layer and at least one mockup) widens the last question so DESIGN.md is
+    offered with AGENTS.md instead of costing a sixth question.
+    """
     out = []
     layers = code_layers(profile)
     if len(layers) > 1:
@@ -539,8 +569,13 @@ def questions(profile: dict[str, Any] | None) -> list[dict[str, Any]]:
     out.append(
         {
             "key": "ai_workflow",
-            "q": "AI workflow file for coding agents in the repo?",
-            "options": COMMON["ai_workflow"],
+            "q": (
+                "Files for coding agents in the repo? DESIGN.md holds the visual rules from your "
+                "mockups, with one file per component and per screen under docs/design/."
+                if design
+                else "AI workflow file for coding agents in the repo?"
+            ),
+            "options": AGENT_FILES_WITH_DESIGN if design else COMMON["ai_workflow"],
             "default": 0,
         }
     )
@@ -702,6 +737,18 @@ def agents_md(
             "## Coding conventions",
             *conventions,
             "",
+            *(
+                [
+                    "## Design",
+                    "- UI work reads `DESIGN.md` first: tokens, rules, and a map of "
+                    "`docs/design/components/` and `docs/design/screens/`.",
+                    "- Use the tokens; never invent a color, size or radius. A screen or "
+                    "component that is not documented is added to docs/design/ in the same task.",
+                    "",
+                ]
+                if tooling.get("design", "none") != "none"
+                else []
+            ),
             "## Definition of done",
             "- Every acceptance criterion the task traces to has a test.",
             f"- `make check` passes; coverage ≥ {cov}%.",
@@ -749,6 +796,7 @@ EXISTING = {
     "tests": ["tests", "test", "spec", "__tests__", "src/test"],
     "ci": [".github/workflows", ".gitlab-ci.yml"],
     "agents": ["AGENTS.md"],
+    "design": ["DESIGN.md"],
     "hooks": [".pre-commit-config.yaml", "lefthook.yml", ".husky", ".githooks"],
     "ignore": [".gitignore"],
     "readme": ["README.md", "README.rst", "README"],
@@ -767,10 +815,14 @@ def existing_setup(code_root: Path) -> dict[str, list[str]]:
     return found
 
 
-def setup_report(roots: list[Path]) -> dict[str, Any]:
+def setup_report(roots: list[Path], ui: bool = False) -> dict[str, Any]:
     """What each code folder has and lacks. `complete` means no folder lacks any concern, so the
-    foundation story would add nothing and is not offered."""
+    foundation story would add nothing and is not offered. `ui` (a UI layer with mockups) adds
+    DESIGN.md as a concern; a codebase without a user interface never lacks it."""
     existing = {str(r): existing_setup(r) for r in roots}
+    if not ui:
+        for found in existing.values():
+            found.pop("design", None)
     missing = {
         path: [concern for concern, names in found.items() if not names]
         for path, found in existing.items()
@@ -894,6 +946,18 @@ def story_sections(tooling: dict[str, Any], bo: str | None, feat_num: str) -> di
                 "principles, the definition of done, and a pointer to `.specwright/index.md`",
             )
         )
+    design = tooling.get("design", "none")
+    if design != "none":
+        acs.append(
+            ac(
+                "UI work has one design source",
+                "a coding agent starts a UI task",
+                "it reads `DESIGN.md`",
+                "it finds the color, type, spacing, radius and component tokens with their "
+                "purpose, and a Map whose every row opens a file under `docs/design/` that "
+                "names no CSS, JavaScript or framework and needs no other file",
+            )
+        )
     acs.append(
         ac(
             "Structure follows the convention",
@@ -913,6 +977,11 @@ def story_sections(tooling: dict[str, Any], bo: str | None, feat_num: str) -> di
             f"{tooling.get('hooks', 'none')}. Reference files: "
             "`features/FEAT-NNN/foundation/Makefile`, "
             "`features/FEAT-NNN/foundation/AGENTS.md`"
+            + (
+                ", `features/FEAT-NNN/foundation/DESIGN.md` and `.../foundation/docs/design/`"
+                if design != "none"
+                else ""
+            )
             + ". Tool versions: current stable from official docs, pinned in the lockfiles."
         ),
         "Acceptance criteria": "\n".join(acs),
@@ -928,10 +997,26 @@ def story_sections(tooling: dict[str, Any], bo: str | None, feat_num: str) -> di
             "- NFR: run time of `make check` on the skeleton ≤ 120 s on a standard CI runner, "
             "measured from the CI job log."
         ),
-        "UI/UX": "None — no user interface in the foundation.",
+        "UI/UX": (
+            "Design rules only, no screens are built: `DESIGN.md` (tokens and rules, "
+            f"{FORMAT_NOTE}) and `docs/design/` drawn from the confirmed mockups"
+            + (
+                "; every mockup screen gets its file now."
+                if design == "foundation"
+                else "; screen files are added by each story's UI tasks."
+            )
+            if design != "none"
+            else "None — no user interface in the foundation."
+        ),
         "Out of scope": (
             "- Deployment and environments — reason: a later story per target.\n"
             "- Feature code — reason: each feature has its own story."
+            + (
+                "\n- Screen documents — reason: each story writes its own when its UI "
+                "tasks are planned in sw-forge."
+                if design == "per-story"
+                else ""
+            )
         ),
         "Dependencies and relations": "None — the first story of the codebase.",
         "Open questions": "None — the foundation story has no catalogue source.",

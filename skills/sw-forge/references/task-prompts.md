@@ -1,15 +1,16 @@
 # Agent task prompts
 
 `scripts/task_prompts.py --feat FEAT-NNN` (finish.py runs it for ready tasks) writes
-`tasks/FEAT-NNN/prompts/TASK-NNN-k.md` and `_order.md` (dependency order). Format-2 plans
-(`plan_format: 2`) support partial planning: only tasks that are `planned`-or-beyond get a prompt;
-the others stay `not-started` and are listed under "Not planned yet" in `_order.md`. A legacy plan
-(no `plan_format` or 1) keeps the all-tasks rule.
+`tasks/FEAT-NNN/prompts/TASK-NNN-k.md` and `_order.md` (dependency order). Only tasks that are
+`planned` or beyond get a prompt; the others stay `not-started` and are listed under "Not planned
+yet" in `_order.md`.
 
-Each prompt is self-contained, in this order: Goal · Done when · Acceptance criteria (verbatim)
-· Rules (traced BR/NFR lines) · Implementation plan (the task's own plan section) · Stack (layer line, lock hash, forbidden, needs-approval,
-conventions) · Inputs (Depends on, Touches, Visuals) · Rules of engagement (scope, stack only,
-test command, stop conditions, report format).
+Each prompt joins, without rewriting, what each file owns, in this order: Goal · Do (the task's
+steps) · Done when · Acceptance criteria (verbatim) · Rules (traced BR/NFR lines) · Answered
+questions · Context (the plan's, whole feature) · Plan for this task (Files, Change, Tests) ·
+Design (UI tasks with design documents) · Stack (layer line, lock hash, forbidden,
+needs-approval, conventions) · Existing code · Inputs (Depends on, Visuals) · Rules of
+engagement (scope, stack only, test command, stop conditions, report format).
 
 - Derived files: never edit; change the story or tasks, then regenerate. Withdrawn tasks'
   prompts are removed on regeneration.
@@ -27,5 +28,6 @@ small|medium|large` = about 4, 8 or 15 files touched). A session closes when the
 would pass the budget or bring in a third layer. So a small feature becomes one session,
 related tasks share one, and a task over the budget gets its own session marked OVERSIZED in
 `_order.md`: split it in the tasks file (with the BA) and regenerate. Each session lists the
-tasks it covers, keeps every task's full prompt, and tells the agent to finish and test one
-task before the next. The per-task `TASK-*.md` files stay the tracking contract.
+tasks it covers and states the plan's Context once at the top (the last session also
+carries the Feature DoD); each task's prompt follows without its Context copy. It tells the
+agent to finish and test one task before the next. The per-task `TASK-*.md` files stay the tracking contract.

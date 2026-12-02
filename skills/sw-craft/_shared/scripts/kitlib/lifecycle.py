@@ -92,7 +92,7 @@ def approval_state(base: Path, feat: str, text: str) -> str:
             return "invalidated"
         old = set(invalidation.get("signoffs") or [])
         signoffs = [s for s in signoffs if s not in old]
-    if (base / ".metadata/lifecycle-pending.json").exists():
+    if (base / ".metadata/run/lifecycle-pending.json").exists():
         return "invalidated"
     digest = hashing.short(hashing.draft_hash(text))
     return "fresh" if any(review.line_counts(s, digest, mode) for s in signoffs) else "stale"
@@ -147,7 +147,7 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
         return result
     try:
         history = decisions(base, key)
-        if (base / ".metadata/lifecycle-pending.json").exists():
+        if (base / ".metadata/run/lifecycle-pending.json").exists():
             raise ValueError("incomplete lifecycle transaction; inspect lifecycle-pending.json")
         if text and (parsed.error or not parsed.fm):
             raise ValueError("invalid story front matter")
@@ -180,11 +180,10 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
 
             planning = task_validation.planning(base, feat)
             result["planning"] = planning
-            fmt = planning.get("format", task_validation.PLAN_LEGACY)
-            partial = bool(planning.get("partial")) and fmt == task_validation.PLAN_PARTIAL
+            partial = bool(planning.get("partial"))
             # `in-development` comes from sw-forge's task ledger: the story is accepted and
-            # the tasks decide whether planning has finished. A partial format-2 plan is a
-            # deliberate stop point: some tasks are planned, the rest wait just-in-time.
+            # the tasks decide whether planning has finished. A partial plan is a deliberate
+            # stop point: some tasks are planned, the rest wait just-in-time.
             result.update(
                 station="plan",
                 condition=(
@@ -216,11 +215,15 @@ def input_hash(base: Path) -> str:
     """Bind confirmation to current artifacts, decisions and mappings, not a cache."""
     files = []
     for folder in ("analysis", *paths.ITEM_FOLDERS, "records", "snapshots"):
-        files.extend(p for p in (base / folder).rglob("*.md") if not p.is_symlink())
+        files.extend(
+            p
+            for p in (base / folder).rglob("*.md")
+            if not p.is_symlink() and not paths.is_view(p, base)
+        )
     files += [
         base / "project.yaml",
         base / ".metadata/id-registry.md",
-        base / ".metadata/lint-report.md",
+        base / ".metadata/generated/lint-report.md",
     ]
     payload = [
         (str(p.relative_to(base)), hashing.bytes_hash(p.read_bytes()))
@@ -295,7 +298,7 @@ def transition(
     if not story.is_file():
         raise ValueError("create the reserved feature story before transitioning")
     if action == "submit-review":
-        report = base / ".metadata/lint-report.md"
+        report = base / ".metadata/generated/lint-report.md"
         if not report.is_file() or "0 blocking error(s)" not in report.read_text(encoding="utf-8"):
             raise ValueError("a passing lint gate is required before submission")
     history = decisions(base, key)
@@ -308,12 +311,12 @@ def transition(
         return result
     if confirm != token:
         raise ValueError("confirmation does not match the current transition")
-    lock = base / ".metadata/lifecycle.lock"
+    lock = base / ".metadata/run/lifecycle.lock"
     with lock.open("x", encoding="utf-8"):
         try:
             if input_hash(base) != fingerprint:
                 raise ValueError("workspace changed; regenerate transition preview")
-            pending = base / ".metadata/lifecycle-pending.json"
+            pending = base / ".metadata/run/lifecycle-pending.json"
             if pending.exists():
                 raise ValueError("an incomplete lifecycle transaction needs recovery")
             text = story.read_text(encoding="utf-8")

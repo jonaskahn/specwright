@@ -24,6 +24,7 @@ from kitlib import (  # noqa: E402
     hashing,
     ids,
     illustration,
+    paths,
     review,
     rtm,
     schema,
@@ -42,13 +43,13 @@ def age_days(value, today):
         return UNKNOWN
 
 
-def report_cell(base, filename, key):
-    path = base / ".metadata" / filename
+def report_cell(base, rel, key):
+    path = base / rel
     if not path.exists():
         return UNKNOWN
     text = path.read_text(encoding="utf-8")
     doc = tables.parse(text)
-    if filename == "lint-report.md" and doc.table and "Severity" in doc.table.header:
+    if rel == paths.LINT_REPORT and doc.table and "Severity" in doc.table.header:
         gate = re.search(r"Gate:\s*([a-z-]+)", text)
         if not gate:
             return UNKNOWN
@@ -147,15 +148,15 @@ def build_report(root: Path, scopes=None, today=None):
         registry = rtm.read_table(
             base / ".metadata/id-registry.md", list(schema.REGISTRY_COLUMNS)
         ).table
-        matrix = rtm.read_table(base / ".metadata/rtm.md", rtm.rtm_header()).table
+        matrix = rtm.read_table(base / paths.RTM, rtm.rtm_header()).table
         for key, entity in sorted(entities.items()):
             if not key.startswith(scope + ":") or entity.kind != "feature":
                 continue
             state = str(entity.fm.get("status") or UNKNOWN)
-            lint = report_cell(base, "lint-report.md", key)
+            lint = report_cell(base, paths.LINT_REPORT, key)
             drift = matrix.get(key, "Drift [sw-ship]")
             if drift in (None, "", "—"):
-                drift = report_cell(base, "drift-report.md", key)
+                drift = report_cell(base, paths.DRIFT_REPORT, key)
             related = {key} | {e.key for e in entities.values() if e.parent == key}
             linked = [e for e in entities.values() if related & e.refs]
             questions = sorted(
@@ -252,7 +253,10 @@ def main(argv=None):
     parser.add_argument(
         "--save",
         action="store_true",
-        help="write .metadata/status.md and refresh data/features.json; needs an unambiguous scope",
+        help=(
+            "write .metadata/generated/status.md and refresh data/features.json; "
+            "needs an unambiguous scope"
+        ),
     )
     args = parser.parse_args(argv)
     try:
@@ -272,7 +276,8 @@ def main(argv=None):
         report = build_report(root, scopes)
         if args.save:
             fsio.atomic_write(
-                workspace.scope_dir(root, scopes[0]) / ".metadata/status.md", render(report)
+                workspace.scope_dir(root, scopes[0]) / ".metadata/generated/status.md",
+                render(report),
             )
             dataformat.refresh(root, "features", scopes[0])
         print(

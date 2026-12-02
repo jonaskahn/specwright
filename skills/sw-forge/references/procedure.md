@@ -18,25 +18,26 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
 2. Read the graph context for the feature (`_shared/references/query-cookbook.md`) and only the
    listed story, rules, diagrams, records and asset files. Open every local mockup, image or
    diagram; carry a Figma or other link as a link, never fetch it.
-3. Check the code a task touches, read-only. A `Touches` path is a real file, `new:<path>`
-   when the parent directory already exists under a registered code root, or `UNKNOWN`.
-   Do not require a `new:` file to exist. Never write inside a code root. A claim about
+3. Read the code each task's steps will change, read-only, in the registered code roots. Note
+   `path:line` anchors for the Context's `Read first:` line. A file the plan creates needs a
+   registered root whose parent folder exists. Never write inside a code root. A claim about
    code needs a file path as evidence, otherwise UNKNOWN.
-4. Fill `assets/plan.md`: approach, visual references, constraints, dependencies, evidence and
-   open Dev questions, then one per-task section in dependency order
-   (`references/plan-detail.md`). Set `Status: planned` on each task as its section is written
+4. Fill `assets/plan.md` (`references/plan-detail.md`): Context, Feature DoD, Design docs for
+   UI work with design documents (`_shared/references/design-docs.md`), Open Dev questions,
+   then one task section (Files, Change, Tests) per task in dependency order. Set `Status: planned` on each task as its section is written
    (`scripts/forge.py plan TASK-001-1`, or `scripts/forge.py plan --feat FEAT-NNN`), and keep
    every section in dependency order.
 5. Run the BA contract check `scripts/tasks.py --feat FEAT-NNN`: it confirms coverage and
-   that the plan has one section per active task, the six plan sections and a
-   `Files:`/`Change:`/`Test:`/`DoD:`/`Accepts:`/`Coverage:` line in each and a `tasks:` front-matter list of every active task. Fix findings and rerun.
+   that the plan has its sections, a Files, Change and Tests line in each planned task's
+   section and a `tasks:` front-matter list of every section. Fix findings and rerun.
 6. Copy nothing in the tasks file except the `Status:` and `Evidence:` lines; the BA's text is
    the contract. Withdraw a task only with the user's word, as a `~~TASK-001-3~~` tombstone.
 7. `_shared/scripts/finish.py --skill sw-forge` regenerates `tasks/FEAT-NNN/prompts/` from the
    ready tasks (`references/task-prompts.md`) and reports the stack check.
-8. Status: `scripts/forge.py status <TASK> <state>` rewrites the task line and the story's
-   condition together (`in-development` while a task is `in-progress`, `done` only when every
-   task is `done` and every AC has evidence). `done` without `--evidence` is refused.
+8. Status: `scripts/forge.py status <TASK> <state>` rewrites the task line, then the plan, the
+   story and its epics follow (`_shared/references/status-map.md`): the story is
+   `in-development` once a task starts and `done` only when every task is `done` and every AC
+   has evidence. `done` without `--evidence` is refused. Never edit their `status:` by hand.
 
 ## Several features
 
@@ -51,7 +52,7 @@ own `plans/FEAT-NNN/FEAT-NNN.plan.md` and its task `Status:` lines, runs steps 2
 `_shared/scripts/parallel_guard.py` (allow `FEAT-NNN=plans/FEAT-NNN/FEAT-NNN.*,tasks/FEAT-NNN/FEAT-NNN.*`), then runs step 7
 once. Rules: _shared/references/parallel-writers.md. A worker for a feature that fails step 1
 writes nothing and reports why. A dependent feature's worker receives the prerequisite wave's
-`Interfaces:` lines; tasks of one feature stay with one worker.
+`Shared shapes:` lines; tasks of one feature stay with one worker.
 
 ## After the batch
 

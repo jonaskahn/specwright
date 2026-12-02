@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kitlib import frontmatter, hashing, jira_port, publish, review, tables, workspace
+from kitlib import frontmatter, hashing, jira_port, paths, publish, review, tables, workspace
 from tests.support import put
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -96,9 +96,9 @@ class WorkflowTestCase(unittest.TestCase):
             "home: repo\nlinks: [https://example.test/card]\n---\n## Summary\nRefund request.\n"
         )
         put(self.root / "features" / "FEAT-001" / "FEAT-001.card.md", card)
-        (self.root / ".metadata" / "lint-report.md").write_text(
-            "# Lint report\n\nScope: REF · Gate: publish\n\n0 blocking error(s).\n"
-        )
+        report = self.root / paths.LINT_REPORT
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text("# Lint report\n\nScope: REF · Gate: publish\n\n0 blocking error(s).\n")
         self.manifest = self.root / "project.yaml"
 
 

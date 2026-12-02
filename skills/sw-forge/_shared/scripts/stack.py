@@ -24,7 +24,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import markdown, paths, stack, workspace  # noqa: E402
+from kitlib import markdown, paths, plan_doc, stack, workspace  # noqa: E402
 
 
 def _out(data, fmt):
@@ -116,7 +116,11 @@ def main(argv=None):
             if not path.is_file():
                 raise stack.StackError(f"no tasks file at {path}")
             blocks = markdown.task_blocks(path.read_text(encoding="utf-8"))
-            findings = stack.check_tasks(stack.effective(root, scope), blocks, markdown.task_layer)
+            plan = plan_doc.load(workspace.scope_dir(root, scope), feat)
+            plan_text = {t: tp.text for t, tp in (plan.tasks if plan else {}).items()}
+            findings = stack.check_tasks(
+                stack.effective(root, scope), blocks, markdown.task_layer, plan_text
+            )
             _out({"feat": feat, "findings": findings, "pass": not findings}, a.format)
             return 1 if findings else 0
         stack.save(target, data)

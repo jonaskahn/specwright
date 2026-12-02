@@ -13,10 +13,14 @@ _TASK_HEADING = re.compile(r"^### +(TASK-\d{3}-\d+)\b\s*(?:[—–-]+\s*(.*))?$"
 _TASK_TOMBSTONE = re.compile(r"~~(TASK-\d{3}-\d+)~~")
 _TASK_FIELD = re.compile(
     r"^\s*(?:[-*]\s+)?"
-    r"(Traces to|Stack|Touches|Depends on|Done when|Stop and ask if|Visuals"
+    r"(Traces to|Depends on|Do|Done when|Stop and ask if|Visuals"
     r"|Status|Evidence|Blocked because)"
     r"\s*:\s*(.*)$"
 )
+# Fields moved out of the tasks file: files and stack belong to the plan, not the BA's tasks.
+RETIRED_TASK_FIELDS = re.compile(r"^\s*(?:[-*]\s+)?(Touches|Stack)\s*:")
+# `Do:` holds ordered steps, one per following `1.` line.
+_STEP = re.compile(r"^\s*\d+[.)]\s+\S")
 # A task without a Status line predates per-task status; it reads as not started.
 TASK_PROGRESS = ("not-started", "planned", "in-progress", "done", "blocked", "withdrawn")
 DEFAULT_PROGRESS = "not-started"
@@ -120,6 +124,7 @@ def task_blocks(body: str, first_line: int = 1) -> dict[str, TaskBlock]:
     blocks: dict[str, TaskBlock] = {}
     current: TaskBlock | None = None
     fenced = False
+    last: str | None = None
     for number, line in enumerate(body.splitlines(), first_line):
         if _FENCE.match(line):
             fenced = not fenced
@@ -137,7 +142,12 @@ def task_blocks(body: str, first_line: int = 1) -> dict[str, TaskBlock]:
             current.end = number
             field_match = _TASK_FIELD.match(line)
             if field_match:
-                current.fields.setdefault(field_match.group(1), field_match.group(2).strip())
+                last = field_match.group(1)
+                current.fields.setdefault(last, field_match.group(2).strip())
+            elif last == "Do" and _STEP.match(line):
+                current.fields["Do"] = (current.fields.get("Do", "") + "\n" + line.strip()).strip()
+            elif line.strip():
+                last = None
     return blocks
 
 

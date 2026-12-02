@@ -49,6 +49,16 @@ class ChainTests(WorkflowTestCase):
         self.epic.write_text(self.epic.read_text() + "\nA new scope line.\n")
         self.assertIn("stale", chain.gate(self.base, "stories")[0])
 
+    def test_confirming_an_epic_approves_it_once(self):
+        from kitlib import progress
+
+        self.assertEqual(progress.status_of(self.epic), "draft")
+        chain.confirm_epic(self.base, "EPIC-001")
+        self.assertEqual(progress.status_of(self.epic), "approved")
+        progress.set_status(self.epic, "in-progress")
+        chain.confirm_epic(self.base, "EPIC-001")  # a later confirm never resets the status
+        self.assertEqual(progress.status_of(self.epic), "in-progress")
+
     def test_editing_the_epic_makes_its_accepted_story_stale(self):
         chain.confirm_epic(self.base, "EPIC-001")
         self.accept_story()
@@ -137,12 +147,25 @@ class PlanSizeTests(WorkflowTestCase):
     signoff = "optional"
 
     def write(self, *tasks):
+        """Tasks with no plan yet: each Do step weighs one file until the plan names them."""
         body = "".join(
-            f"### {tid} — [backend] Step\nStatus: not-started\nTraces to: AC-001-1\n"
-            f"Touches: {touches}\nDone when: it works\n"
-            for tid, touches in tasks
+            f"### {tid} — [backend] Step\nStatus: not-started\nTraces to: AC-001-1\nDo:\n"
+            + "".join(f"  {n + 1}. step {n + 1}\n" for n in range(len(files.split(","))))
+            + "Done when: it works\n"
+            for tid, files in tasks
         )
         put(self.base / "tasks/FEAT-001/FEAT-001.tasks.md", "---\nfeat: FEAT-001\n---\n" + body)
+
+    def test_a_planned_task_weighs_its_plan_files_not_its_steps(self):
+        self.write(("TASK-001-1", "one"))
+        files = " · ".join(f"src/a{n}.py (new)" for n in range(9))
+        put(
+            self.base / "plans/FEAT-001/FEAT-001.plan.md",
+            "---\nfeat: FEAT-001\n---\n### TASK-001-1 — [backend] Step\n"
+            f"Files: {files}\nChange: x\nTests: y\n",
+        )
+        size = self.size()
+        self.assertEqual((size["mode"], size["too_big"]), ("split", ["TASK-001-1"]))
 
     def size(self, budget=8):
         from kitlib import forge_scope

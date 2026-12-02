@@ -1,14 +1,14 @@
 {
- "bytes": 593814,
- "console": "1.0.2",
+ "bytes": 593854,
+ "console": "1.0.3",
  "files": {
   ".nvmrc": "sha256:68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
-  "README.md": "sha256:e28199d89a7910029c7eb222d10012470bcdc8e1e21672cec9687cc7bd32e3e2",
+  "README.md": "sha256:699583b5ff60fa8ac49cd727050b7bbf516f2987868f8dfa49ba1d529a2ef651",
   "contract/console-data.schema.json": "sha256:bf04b05136b18e8d34dfeb2af821fecb13300c627985662dd1846ee9ee0ec72e",
   "contract/types.ts": "sha256:1ab2980e872513ec2b99eb579e89a03eeca2e5492d4495e4df6b492bf1986e4e",
   "index.html": "sha256:fdda151a641aa12223ccfc96a24c3c29e3abf742e5d5c91c3387d3718274670b",
-  "package-lock.json": "sha256:71cd89db4e0855cd107cfea73c743d397873109ce5874853d206a58a3fcb025f",
-  "package.json": "sha256:31fa69c652aa63e6c7c0eb3cf2c53497126c4f9c499a64681e7284fe7c9a515e",
+  "package-lock.json": "sha256:1106daac2eb2d8734126b8d6791dcb36262fe7d2f2dc5e0125854b5e0ce89c39",
+  "package.json": "sha256:59fbf920294eaa1ef2d14697de034b74121428e66e1600e9ee13a7f3e3613c55",
   "src/App.svelte": "sha256:d7e246fcf771c10897c328b0fc895459135e2fdc31cbd9e2ef31525031021f30",
   "src/assets/fonts/ibm-plex-mono-latin-400-normal.woff2": "sha256:08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7",
   "src/assets/fonts/ibm-plex-mono-latin-500-normal.woff2": "sha256:01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22",
@@ -97,9 +97,9 @@
   "tests/tree.test.ts": "sha256:3214094257803b8073622856019521607aaba51fea50cf54a9a901716fcf8326",
   "tests/vocabulary.test.ts": "sha256:64853fc338fe138b5dae441dad762e7e62d83d74a79fc31f201cc0752a873b81",
   "tsconfig.json": "sha256:570966f0723394c2a3e120ea1198f9ec9d153380ae6c9ac3c303579c311ea8df",
-  "vite.config.ts": "sha256:4274f312e9067ecce9f38b37cced4ccecbc40902ae6bd30a1d5496ba2bc4d5ae"
+  "vite.config.ts": "sha256:4de61798e95d9ea3cf3879ff2b4973a72f5b7938a31272670eb177a9c319709c"
  },
  "formatVersion": 1,
- "tree": "sha256:74fba4fdd1b948e29af70639c1d69e55aba745661badbff259454ae134097a2a",
- "zip": "sha256:124c991f0a3208eb3b6a6d8efa1e031366407fffdc1fb1948f84140f593400f0"
+ "tree": "sha256:c1f0a1ec2878a4f34f8c929fe8f55969e8a1496d3decbe053190b646083742dd",
+ "zip": "sha256:aa152e823e3045afc33443fa6247344706e5a2c8f841a4ac80a1cd5e009230f0"
 }

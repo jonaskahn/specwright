@@ -16,12 +16,15 @@ TASKS = (
     "### TASK-001-1 — [backend] Record a refund\n"
     "Status: {one}\n"
     "Traces to: AC-001-1\n"
-    "Touches: src/refunds/request.py\n"
+    "Do:\n"
+    "  1. Record the request as pending.\n"
     "Done when: one pending request exists\n"
     "{evidence_one}\n"
     "### TASK-001-2 — [backend] Refuse a late refund\n"
     "Status: {two}\n"
     "Traces to: AC-001-2\n"
+    "Do:\n"
+    "  1. Refuse a request after the window.\n"
     "Done when: a late request is refused\n"
     "{evidence_two}\n"
 )
@@ -129,6 +132,17 @@ class TaskProgressTests(WorkflowTestCase):
                     "affects": ["TASK-001-2"],
                 },
                 "# Q\n",
+            )
+        )
+
+        plan_path = self.base / "plans/FEAT-001/FEAT-001.plan.md"
+        plan_path.parent.mkdir(parents=True, exist_ok=True)
+        plan_path.write_text(
+            "---\nfeat: FEAT-001\ntype: plan\n---\n"
+            + "".join(
+                f"### {t} — [backend] x\nFiles: src/refunds/{t[-1]}.py (new)\n"
+                "Change: c\nTests: t\n\n"
+                for t in ("TASK-001-1", "TASK-001-2")
             )
         )
 

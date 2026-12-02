@@ -53,7 +53,8 @@ error, or the case is an edge case named below. Kernel rules
    evidence URL (exit 3: set up approvers). See `_shared/references/governance.md`.
 6. The foundation is not part of this split. When `foundation.py analyze` reports missing
    pieces (at any depth), it gets its own split, EPIC-000 / FEAT-000, after the user confirmed
-   which pieces they want (`_shared/references/foundation.md`).
+   which pieces they want (`_shared/references/foundation.md`). If the user wants to decide
+   later, `foundation.py set --defer`: sw-forge asks before it plans the first coding feature.
 
 ## Existing baseline
 

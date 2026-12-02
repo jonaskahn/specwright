@@ -46,11 +46,16 @@ split, accept the story, answer a blocking question.
 │  plans/         how to build it     FEAT-001/FEAT-001.plan.md          │
 │  records/       decisions           Q-001 · DEC-001 · CR-001           │
 │  diagrams/      pictures            FEAT-001.swimlane.svg              │
-│  .metadata/         start here          READ-FIRST.md                  │
+│  .metadata/     start here          READ-FIRST.md · registries         │
+│    generated/   rebuilt, ignored    INDEX.md · graph/ · data/          │
+│    run/         scratch, ignored    work/ · locks · backups            │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
 A new chat reads `.metadata/READ-FIRST.md` and carries on. Nothing depends on remembering this one.
+Every folder above carries a generated `index.md`: who owns it and every item's status, ready
+flag and blocker, so an agent checks one short file instead of opening the folder. Git tracks
+only what nothing can rebuild; `generated/`, `run/` and the views are rebuilt by `graph.py build`.
 
 ---
 
@@ -105,7 +110,8 @@ so `FEAT-004` can sit in spec while `FEAT-002` already has a plan.
 
 Reads the build files (Maven, Gradle, npm, Python, Go, Flutter, .NET, compose, Terraform) and
 proposes a stack profile. You lock it once, bound to the profile's hash. Stories stay
-technology-free; every code task carries a `Stack:` line, and a task outside the lock stops the run.
+technology-free; the plan names the stack once in its Context, and a task or plan naming technology
+outside the lock stops the run.
 
 Every project keeps **EPIC-000 / FEAT-000** for the foundation: structure, format, lint, tests
 with a coverage floor, one `make check`, CI, git hooks, `.gitignore`, README and an `AGENTS.md`.

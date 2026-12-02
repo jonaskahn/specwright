@@ -10,7 +10,8 @@ scope and the host can run sub-agents. It gives speed without shared-write races
   (sw-craft "Several features").
 - Stay serial for one item, an amendment of published text (CR and snapshot gate), a scope
   that is ambiguous, or a host without sub-agents. Say which, in one line.
-- One worker per item. Run up to 8 at a time; the rest follow in the next wave.
+- One worker per item. Run at most 5 at a time, for every kind of fan-out (extraction,
+  stories, tasks, plans); the rest follow in the next wave.
 - Workers on items that share a decision wait until the lead has recorded it, so no two
   workers invent different rules.
 
@@ -26,7 +27,7 @@ Do not initialize Git or configure hooks solely to make delegation work.
 ## Rules
 
 1. **One writer per file.** A worker owns its item's files only (the skill names them).
-   It never writes records, registry rows, RTM, graph, `.metadata/data/`, status, snapshots,
+   It never writes records, registry rows, RTM, graph, `.metadata/generated/data/`, status, snapshots,
    or a sibling's files.
 2. **The lead owns shared state** and writes it once, after the workers (and commits once with
    `checkpoint.py`; a worker never does): questions

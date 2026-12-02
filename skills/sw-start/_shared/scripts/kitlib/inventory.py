@@ -13,6 +13,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from kitlib import paths
+
 SKIP = {
     ".git",
     "node_modules",
@@ -311,7 +313,12 @@ def scan_docs(folders: list[tuple[Path, str]]) -> list[dict[str, Any]]:
         if not folder.is_dir() and not folder.is_file():
             continue
         for p in [folder] if folder.is_file() else sorted(folder.rglob("*.md"))[:400]:
-            if p.is_symlink() or p.resolve() in seen or p.stat().st_size > MAX_BYTES:
+            if (
+                p.is_symlink()
+                or paths.is_view(p)
+                or p.resolve() in seen
+                or p.stat().st_size > MAX_BYTES
+            ):
                 continue
             seen.add(p.resolve())
             rel = p.relative_to(folder).as_posix() if p != folder else ""
@@ -401,5 +408,5 @@ def render(inv: dict[str, Any]) -> str:
                 lines += ["", f"## {r['name']} {kind}", ""]
                 lines += [f"- {x['name']} — {x['at']}" for x in rows[:80]]
                 if len(rows) > 80:
-                    lines.append(f"- … {len(rows) - 80} more in .metadata/inventory.json")
+                    lines.append(f"- … {len(rows) - 80} more in .metadata/generated/inventory.json")
     return "\n".join(lines) + "\n"

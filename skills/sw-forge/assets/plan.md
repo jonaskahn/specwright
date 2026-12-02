@@ -3,46 +3,32 @@ feat: FEAT-NNN
 type: plan
 status: draft
 tasks: [TASK-NNN-1]
-plan_format: 2
 plan_hash: <draft hash of the story the plan was written from>
 assets: []
 ---
 
-## Approach
+## Context
 
-<How the work will be done, in terms of observable behaviour.>
+Approach: <two to four lines: how the feature is built, in terms of the code's shape>
+Read first: <path:line — what to copy or reuse> · <at most five anchors>
+Commands: test `<from stack.py show>` · gate `make check`
+Shared shapes: <signatures or types more than one task uses, or None>
+Rules: <BR and NFR IDs that constrain the code; the prompt pulls their text>
 
-## Visual references
+## Feature DoD
 
-<Each ASSET ID or diagram from the story's UI/UX list with the tasks that build from it, or None with a reason.>
+- <what is true when every task is done: criteria proven, gate green, nothing else changed>
 
-## Constraints
+## Design docs
 
-<Rules and limits taken from BR and NFR items, with their IDs.>
-
-## Dependencies
-
-<Other features, systems or decisions this work needs, or None with a reason.>
-
-## Evidence from the codebase
-
-<File paths backing each claim, or UNKNOWN.>
+<UI features with design documents only: each docs/design/ file the tasks add or update and the task that does it, or None with a reason. Delete this section otherwise.>
 
 ## Open Dev questions
 
-<Questions for the product owner or QA, linked to Q records (`--stage dev`), or None. An
-answered question is replaced by `None — resolved:` and a `- Q-001 → DEC-004: <answer>` line.>
-
-## Tasks
+<None, or Q records (`--stage dev`) that must be answered before the tasks they block.>
 
 ### TASK-NNN-1 — [<layer>] <the task's title, copied>
 
 Files: <code-root>/<path> (new|changed) · …
-Change: <the behaviour and shape; the AC or BR it satisfies>
-Test: <the test that proves Done when, with concrete values>
-Command: <test command for this layer from stack.py show>
-DoD: <observable conditions that make this task done, with concrete values>
-Accepts: <the AC IDs from the task's Traces to, each as the check that passes>
-Coverage: <what the tests must cover: metric and target, e.g. line 80%, branch 70% on the changed files>
-Order: <what must exist first; which tasks depend on this>
-Stop and ask if: <the one condition to stop rather than guess>
+Change: <what changes and its shape: signature, type, field; how it meets the task's Do steps>
+Tests: <input → expected> · <the task's Done when values> · <one edge> · <one negative>
