@@ -6,7 +6,7 @@ jira:
   project_key: PROJ
   epic: None
 status_map:
-  published: To Do
+  accepted: To Do
 approvers: []
 publish:
   transitions: false

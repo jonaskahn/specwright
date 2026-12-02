@@ -24,7 +24,7 @@ folders is read as evidence; `graph build` and the quality gate report any other
 | `plans/` | one folder per feature holding its implementation plan `FEAT-NNN.plan.md` | sw-forge |
 | `records/` | questions, decisions, change requests, amendments | `record.py`, sw-craft |
 | `diagrams/`, `assets/`, `snapshots/` | diagrams, user assets, remote snapshots | their capabilities |
-| `.metadata/` | registry, RTM, write log, generated index and graph; `work/` is ephemeral, ignored by version control and the graph | shared scripts |
+| `.metadata/` | truth, tracked: registry, asset registry, write log, scan decisions, provenance, `READ-FIRST.md`. `generated/` (index, graph, data, RTM, reports) and `run/` (scratch, locks) are git-ignored (`_shared/references/graph-model.md`) | shared scripts |
 
 One folder per item is the address an agent works with. The graph, the console and the ready list
 are the way to *find* an item; the folder is what to open once it is named:

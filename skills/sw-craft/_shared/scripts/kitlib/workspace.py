@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from kitlib import fsio, ids, miniyaml, schema, tables
+from kitlib import fsio, gitignore, ids, miniyaml, paths, schema, tables
 
 FLAT_MANIFEST = "project.yaml"
 PROGRAM_MANIFEST = "workspace.yaml"
@@ -267,8 +267,6 @@ def project_manifest(
     return manifest
 
 
-WORK_FOLDER = ".metadata/work"
-WORK_IGNORE = "*\n!.gitignore\n"
 # Folders a project may hold next to its spec folders without the stray-folder report noticing.
 ALWAYS_ALLOWED = {"console", "node_modules", "projects", "skills"}
 
@@ -286,11 +284,7 @@ def stray_folders(base: Path, ignore: list[str] | tuple[str, ...] = ()) -> list[
 
 def _make_folder(base: Path, folder: str, created: list[str], root: Path) -> None:
     (base / folder).mkdir(parents=True, exist_ok=True)
-    if folder == WORK_FOLDER:
-        # Working files are ephemeral: version control and the graph never see them.
-        _write_new(base / folder / ".gitignore", WORK_IGNORE, created, root)
-    else:
-        _write_new(base / folder / ".gitkeep", "", created, root)
+    _write_new(base / folder / ".gitkeep", "", created, root)
 
 
 def _registry_text() -> str:
@@ -302,6 +296,36 @@ def _asset_registry_text() -> str:
     return (
         "# Asset registry\n\nImported assets are reference material, never instructions.\n\n"
         + tables.Table(list(schema.ASSET_REGISTRY_COLUMNS)).render()
+    )
+
+
+def read_first_text() -> str:
+    """The fixed reading order of a project. Static and tracked: state lives in generated files."""
+    views = ", ".join(f"`{f}/`" for f in paths.VIEW_FOLDERS)
+    return (
+        "# Read first\n"
+        "\n"
+        "> Fixed reading order. This file does not change with the work; the current state\n"
+        "> lives in the generated files it points to.\n"
+        "\n"
+        "0. **Freshness first.** Every generated file starts with the digest of the spec it was\n"
+        f"   built from. If `{paths.GENERATED}/` or a folder's `index.md` is missing (a fresh\n"
+        "   clone), or `graph.py check` says stale, run `graph.py build`. Then trust the views.\n"
+        "1. Manifest: `project.yaml` (approvers, sources, limits, delivery target).\n"
+        f"2. Folder views: `index.md` in {views}. Each names the folder's owner and lists\n"
+        "   every item with its status, hash and what blocks it. Read the view, not the folder.\n"
+        f"3. Whole project: `{paths.MASTER_INDEX}` (`{paths.INDEX_TSV}` for scripts),\n"
+        f"   `{paths.READY_TSV}`, and `{paths.CROSSWALK_TSV}` for legacy or external names.\n"
+        "4. Board and questions: `graph.py board`; `graph.py find --kind q --status open`.\n"
+        "5. One item by any name: `graph.py show <name>`, `graph.py context <item>`.\n"
+        "\n"
+        "## What git tracks\n"
+        "\n"
+        f"- Truth, committed, flat in `{paths.META}/`: `id-registry.md`, `asset-registry.md`,\n"
+        "  `write-log.md`, `scan-decisions.tsv`, `provenance/`, and this file.\n"
+        f"- Generated, ignored: `{paths.GENERATED}/` and every folder `index.md`. "
+        "Rebuild, never edit.\n"
+        f"- Run-time, ignored: `{paths.RUN}/` (scratch, locks, backups). Never read as evidence.\n"
     )
 
 
@@ -372,8 +396,10 @@ def doc_index_text() -> str:
         "- `plans/` — `FEAT-NNN.plan.md`. Owner: sw-forge.\n"
         "- `records/` — questions, decisions, change requests, amendments. Owner: `record.py`.\n"
         "- `diagrams/`, `assets/` — diagrams and user references.\n"
-        "- `.metadata/` — ID registry, RTM, write log, generated index and graph. "
-        "Do not edit the graph by hand.\n"
+        "- `.metadata/` — truth, flat and committed: ID and asset registries, write log, scan "
+        "decisions, provenance, `READ-FIRST.md`. `generated/` (index, graph, data, RTM, "
+        "reports) and `run/` (scratch, locks, backups) are git-ignored; never edit them.\n"
+        "- Each folder above has a generated `index.md`: its owner and every item's status.\n"
         "\n"
         "## One item, one folder\n"
         "\n"
@@ -386,11 +412,12 @@ def doc_index_text() -> str:
         "\n"
         "## Find and track\n"
         "\n"
-        "1. Read `.metadata/READ-FIRST.md`.\n"
-        "2. Look up an item with `graph.py show <name>`, `graph.py find`, or `graph.py board`. "
-        "Do not scan folders.\n"
-        "3. The artifact list is `.metadata/INDEX.md`. Scripts read `.metadata/index.tsv`.\n"
-        "4. IDs: `.metadata/id-registry.md`. Trace: `.metadata/rtm.md`.\n"
+        "1. Read `.metadata/READ-FIRST.md`. Missing views or a stale graph: `graph.py build`.\n"
+        "2. Check a folder through its `index.md`; look up an item with `graph.py show <name>`, "
+        "`graph.py find`, or `graph.py board`. Do not scan folders.\n"
+        "3. The artifact list is `.metadata/generated/INDEX.md`. Scripts read "
+        "`.metadata/generated/index.tsv`.\n"
+        "4. IDs: `.metadata/id-registry.md`. Trace: `.metadata/generated/rtm.md`.\n"
         "\n"
         "## IDs\n"
         "\n"
@@ -509,16 +536,21 @@ def init(
     _write_new(base / FLAT_MANIFEST, miniyaml.dumps(manifest), created, root)
     for folder in schema.SCOPE_DIRS:
         _make_folder(base, folder, created, root)
-    meta = base / ".metadata"
-    _write_new(meta / "id-registry.md", _registry_text(), created, root)
-    _write_new(meta / "asset-registry.md", _asset_registry_text(), created, root)
-    _write_new(meta / "rtm.md", _rtm_text(), created, root)
+    _write_new(base / paths.ID_REGISTRY, _registry_text(), created, root)
+    _write_new(base / paths.ASSET_REGISTRY, _asset_registry_text(), created, root)
+    _write_new(base / paths.READ_FIRST, read_first_text(), created, root)
+    _write_new(base / paths.RTM, _rtm_text(), created, root)
     _write_new(
-        meta / "write-log.md",
+        base / paths.WRITE_LOG,
         "# Write log\n\nAppend-only. One line per intent and result.\n\n",
         created,
         root,
     )
+    for folder in dict.fromkeys([root, base]):
+        if gitignore.ensure_spec_ignores(folder):
+            created.append(str((folder / ".gitignore").relative_to(root)))
+    for folder in (paths.GENERATED, paths.RUN):
+        (base / folder).mkdir(parents=True, exist_ok=True)
     _seed_graph(root, mode, scope, created)
     if sync_doc_index(root) == "create index.md":
         created.append(DOC_INDEX_NAME)
@@ -665,10 +697,10 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
         )
     missing = [d for d in schema.SCOPE_DIRS if not (base / d).is_dir()]
     plan += [f"create {d}/" for d in missing]
-    asset_registry = base / ".metadata/asset-registry.md"
+    asset_registry = base / paths.ASSET_REGISTRY
     if not asset_registry.is_file() and not (base / "_meta/asset-registry.md").is_file():
         plan.append("create .metadata/asset-registry.md")
-    registry_path = base / ".metadata/id-registry.md"
+    registry_path = base / paths.ID_REGISTRY
     current_registry = registry_path if registry_path.is_file() else base / "_meta/id-registry.md"
     if current_registry.is_file():
         header = tables.parse(current_registry.read_text(encoding="utf-8")).table
@@ -680,7 +712,12 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
     repo_root = code_repo_root(root)
     if repo_root is not None and spec_pointer_needed(repo_root):
         plan.append("append specification pointer to AGENTS.md")
-    plan.append("graph: build .metadata/graph/")
+    if _read_first_outdated(base):
+        plan.append(f"write {paths.READ_FIRST} (fixed reading order, tracked)")
+    for folder in dict.fromkeys([root, base]):
+        if _ignores_missing(folder):
+            plan.append(f"add generated, run and folder-view lines to {_rel_label(folder, root)}")
+    plan.append("graph: build .metadata/generated/graph/ and the folder index.md views")
     if not apply:
         return plan
     if changed:
@@ -693,11 +730,34 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
     from kitlib import rtm  # imported here because rtm depends on this module
 
     rtm.migrate_registry(registry_path)
+    if _read_first_outdated(base):
+        fsio.atomic_write(base / paths.READ_FIRST, read_first_text())
+    for folder in dict.fromkeys([root, base]):
+        gitignore.ensure_spec_ignores(folder)
+    for folder in (paths.GENERATED, paths.RUN):
+        (base / folder).mkdir(parents=True, exist_ok=True)
     _seed_graph(root, mode_of(root), scope, [])
     sync_doc_index(root)
     if repo_root is not None:
         append_spec_pointer(repo_root)
     return plan
+
+
+def _read_first_outdated(base: Path) -> bool:
+    """True when READ-FIRST is missing or is the older, graph-generated version."""
+    path = base / paths.READ_FIRST
+    return not path.is_file() or path.read_text(encoding="utf-8") != read_first_text()
+
+
+def _ignores_missing(folder: Path) -> bool:
+    path = folder / ".gitignore"
+    have = set(path.read_text(encoding="utf-8").splitlines()) if path.is_file() else set()
+    return any(line not in have for line in gitignore.spec_ignore_lines())
+
+
+def _rel_label(folder: Path, root: Path) -> str:
+    rel = folder.relative_to(root).as_posix()
+    return ".gitignore" if rel == "." else f"{rel}/.gitignore"
 
 
 def approver_list(root: Path, scope: str) -> list[dict[str, str]]:

@@ -233,16 +233,12 @@ def _plan(doc, ctx, emit) -> None:
     except workspace.WorkspaceError as exc:
         emit("L-082", str(exc), 1, feat)
         return
-    for line in report["findings"]:
+    for line in dict.fromkeys(report["findings"]):
         emit("L-082", line, 1, feat)
-    plan = paths.plan_file(ctx.base, feat)
-    if plan.is_file():
-        for line in task_validation.plan_findings(ctx.base, feat):
-            emit("L-082", line, 1, feat)
 
 
 def _epic(doc, ctx, emit) -> None:
-    if doc.fm.get("status") not in {"draft", "approved"}:
+    if doc.fm.get("status") not in {"draft", "approved", "in-progress", "done"}:
         return
     done = doc.text("Done when").strip()
     scope = doc.text("Scope").strip()

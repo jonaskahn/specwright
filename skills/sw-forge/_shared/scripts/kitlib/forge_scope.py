@@ -18,11 +18,13 @@ from kitlib import (
     lifecycle,
     markdown,
     paths,
+    plan_doc,
     readiness,
     stack,
     task_validation,
     workspace,
 )
+from kitlib import foundation as foundation_lib
 from kitlib import (
     graph as graph_lib,
 )
@@ -42,28 +44,29 @@ def _session_budget(base: Path) -> int:
 
 
 def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
-    """How to plan this feature, from the files its open tasks touch and the session budget.
+    """How to plan this feature, from the size of its open tasks and the session budget.
 
     whole:    every open task fits one session together → one plan covering all of them.
     by-task:  together they pass the budget → plan task by task (or a few at a time).
     split:    one task alone passes the budget → split it in sw-craft before planning.
+
+    Tasks name no files, so a task already planned weighs its plan's Files, and one not planned
+    yet weighs one file per Do step (at least one): an estimate the plan then corrects.
     """
     path = paths.tasks_file(base, feat)
     if not path.is_file():
         return {"mode": "none", "why": "no tasks yet"}
     blocks = markdown.task_blocks(frontmatter.parse(path.read_text(encoding="utf-8")).body)
+    planned_files = plan_doc.task_files(base, feat)
     files: set[str] = set()
     weights: dict[str, int] = {}
     for tid, block in blocks.items():
         if (block.field_line("Status") or "not-started").strip() not in ("not-started", "planned"):
             continue
-        touches = {
-            t.strip()
-            for t in (block.field_line("Touches") or "").replace(";", ",").split(",")
-            if t.strip()
-        }
-        weights[tid] = max(1, len(touches))
-        files |= touches
+        known = {p.removeprefix("new:") for p in planned_files.get(tid, [])}
+        steps = [s for s in (block.field_line("Do") or "").splitlines() if s.strip()]
+        weights[tid] = len(known) if known else max(1, len(steps))
+        files |= known or {f"{tid}#{n}" for n in range(weights[tid])}
     if not weights:
         return {"mode": "none", "why": "no open tasks"}
     total = max(len(files), len(weights))
@@ -188,14 +191,12 @@ class ScopeGate:
             for tid, block in blocks.items()
             if tid not in sections and markdown.task_progress(block) != "not-started"
         ]
-        fmt = task_validation.plan_format_of(self.base, feat)
         return {
             "exists": bool(path.is_file() and text.strip()),
-            "format": fmt,
             "planned": planned,
             "pending": pending,
             "sectionless_in_flight": sectionless,
-            "partial": fmt == task_validation.PLAN_PARTIAL and bool(planned and pending),
+            "partial": bool(planned and pending),
             "findings": task_validation.plan_findings(self.base, feat) if text else [],
         }
 
@@ -240,6 +241,7 @@ class ScopeGate:
     def task_rows(self, feat: str) -> list[dict[str, Any]]:
         """Per-task dependencies and code-path facts, without opening source files."""
         blocks = self.tasks(feat)
+        planned_files = plan_doc.task_files(self.base, feat)
         rows = []
         for tid, block in blocks.items():
             depends = [r.id for r in ids.find_refs(block.field_line("Depends on"))]
@@ -255,7 +257,9 @@ class ScopeGate:
                         d for d in internal if markdown.task_progress(blocks[d]) != "done"
                     ],
                     "external_unmet": [d for d in depends if d not in blocks],
-                    "touches": _touch_state(self.root, self.scope, block.field_line("Touches")),
+                    "touches": _touch_state(
+                        self.root, self.scope, ", ".join(planned_files.get(tid, []))
+                    ),
                     "frozen": state in FROZEN,
                 }
             )
@@ -422,6 +426,21 @@ def _menu(items: list[dict], suggestion: list[str], epics: dict[str, str]) -> li
     ]
 
 
+# Asked when the foundation decision was deferred and a feature that writes code is selected.
+FOUNDATION_OPTIONS = [
+    {
+        "choice": "set up now",
+        "then": "foundation.py questions, then set; sw-craft reserves, drafts and reviews "
+        "FEAT-000; forge plans it in the first wave",
+    },
+    {"choice": "decline", "then": "foundation.py set --decline; plan the features as asked"},
+    {
+        "choice": "not now",
+        "then": "forge.py scope ... --foundation-later; still deferred, asked again next run",
+    },
+]
+
+
 def detect_scope(
     root: Path,
     scope: str,
@@ -429,8 +448,13 @@ def detect_scope(
     epic: str | None = None,
     task_id: str | None = None,
     all_items: bool = False,
+    foundation_later: bool = False,
 ) -> dict[str, Any]:
-    """Detect the current state of one scope and recommend what to plan. Read-only."""
+    """Detect the current state of one scope and recommend what to plan. Read-only.
+
+    `foundation_later`: the owner deferred the foundation decision once more for this run, so
+    coding features may be planned without asking.
+    """
     base = workspace.scope_dir(root, scope)
     graph = graph_lib.build_graph(root, [scope])
     gate = ScopeGate(base, scope, graph)
@@ -500,6 +524,21 @@ def detect_scope(
             }
         )
 
+    decision = (
+        "story"
+        if foundation
+        else foundation_lib.decision((stack.load(stack.path_for(root, scope)) or {}).get("tooling"))
+    )
+    # Features that write code wait on the foundation decision; `code: false` ones do not.
+    waiting = [
+        i["feature"]
+        for i in items
+        if i["eligible"]
+        and graph.nodes.get(f"{scope}:{i['feature']}") is not None
+        and graph.nodes[f"{scope}:{i['feature']}"].extra.get("code") is not False
+    ]
+    ask_foundation = decision == "deferred" and bool(waiting) and not foundation_later
+
     eligible = sorted(
         (i for i in items if i["eligible"]),
         key=lambda i: (i["wave"] or WAVES_LIMIT + 1, i["feature"]),
@@ -519,6 +558,10 @@ def detect_scope(
     )
     if not eligible or frozen_task:
         gate_label = "stop"
+    elif ask_foundation:
+        # The owner put the foundation off at sw-start or sw-craft; it is decided here, before
+        # the first feature that writes code is planned (_shared/references/foundation.md).
+        gate_label = "foundation"
     elif in_flight or existing:
         gate_label = "confirm"
         confirm = _confirm("in-flight" if in_flight else "existing-plan", in_flight or existing)
@@ -547,6 +590,11 @@ def detect_scope(
         },
         "gate": gate_label,
         "confirm": confirm,
+        "foundation": {
+            "decision": decision,
+            "waiting": waiting if decision == "deferred" else [],
+            "options": FOUNDATION_OPTIONS if ask_foundation else [],
+        },
         "menu": _menu(eligible, suggestion, epics) if gate_label == "menu" else [],
         "workers": min(MAX_WORKERS, len(suggestion)) if len(suggestion) > 1 else 1,
     }

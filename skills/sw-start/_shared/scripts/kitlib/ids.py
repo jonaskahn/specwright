@@ -208,6 +208,9 @@ def taken_ids(base: Path) -> list[str]:
         # Spec-root reading guide (workspace.DOC_INDEX_NAME). Example IDs in it are not allocated.
         if path.name == "index.md" and path.parent == base:
             continue
+        # Generated folder views only repeat IDs their folders already hold.
+        if path.name == "index.md" and path.parent.parent == base:
+            continue
         found.extend(ref.id for ref in find_refs(path.name))
         found.extend(ref.id for ref in find_refs(path.read_text(encoding="utf-8")))
     return found

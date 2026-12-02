@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from kitlib import frontmatter, ids
+from kitlib import frontmatter, ids, paths
 
 CITATION = re.compile(
     r"(?<![\w-])(?:([A-Z]{2,5}):)?(SRC-\d{4}):L(\d+)(?:-L?(\d+))?(?:#([0-9a-f]{4}))?\b"
@@ -157,7 +157,9 @@ def documents(target: Path) -> list[Path]:
     return [
         p
         for p in sorted(target.rglob("*.md"))
-        if not SKIP_PARTS & set(p.relative_to(target).parts) and not p.is_symlink()
+        if not SKIP_PARTS & set(p.relative_to(target).parts)
+        and not p.is_symlink()
+        and not paths.is_view(p)
     ]
 
 

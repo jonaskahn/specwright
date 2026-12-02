@@ -101,7 +101,7 @@ def cmd_area(base, roots, words, limit):
             if folder.is_dir()
             else []
         ):
-            if p.is_symlink() or p.stat().st_size > inventory.MAX_BYTES:
+            if p.is_symlink() or paths.is_view(p, base) or p.stat().st_size > inventory.MAX_BYTES:
                 continue
             if "raw" in p.relative_to(folder).parts[:-1]:
                 continue  # original bytes; the snapshot beside them is the citable text
@@ -197,12 +197,10 @@ def main(argv=None):
                 "docs": docs,
                 "candidates": inventory.candidates(code, docs),
             }
-            fsio.atomic_write(
-                base / ".metadata" / "inventory.json", json.dumps(inv, indent=1, ensure_ascii=False)
-            )
+            fsio.atomic_write(base / paths.INVENTORY, json.dumps(inv, indent=1, ensure_ascii=False))
             fsio.atomic_write(base / FOLDER / "inventory.md", inventory.render(inv))
             summary = {
-                "written": [f"{FOLDER}/inventory.md", ".metadata/inventory.json"],
+                "written": [f"{FOLDER}/inventory.md", ".metadata/generated/inventory.json"],
                 "roots": [r["name"] for r in inv["roots"]],
                 "candidates": [c["name"] for c in inv["candidates"][:15]],
                 "detected_unregistered": [d["path"] for d in coderoots.detect(root, scope)],

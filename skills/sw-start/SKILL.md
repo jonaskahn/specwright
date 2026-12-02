@@ -10,6 +10,13 @@ Entry point. Read state from files, brief the user, set up, route, keep the run 
 Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 `_shared/references/agent-style.md`.
 
+## Writes
+
+Setup only: the workspace and its settings (`scripts/workspace.py`), the stack profile
+(`stack.py detect --write`, `lock`), the foundation decision (`foundation.py set`) and, on the
+owner's yes, the foundation reservation and draft (EPIC-000 / FEAT-000), which sw-craft takes
+over. Never a product story, task, plan or Jira issue.
+
 ## Steps
 
 0. `sh _shared/scripts/runtime.sh check` (Windows: `runtime.ps1 check`). No Python → follow the Runtimes step before any Python command.
@@ -43,6 +50,8 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    guidance, ask `_shared/scripts/foundation.py questions` in one message, save answers
    (`foundation.py set`), reserve EPIC-000 / FEAT-000 (`record.py accept-split --foundation`,
    on its own), draft it, continue in sw-craft. Declined → never offer again in this scope.
+   "Later" or "not sure yet" → `foundation.py set --defer`; sw-forge asks before it plans the
+   first feature that writes code. Do not ask the tooling questions now.
 7. Route by `handoff` (`references/routing.md`): `continue` → load `../<next_skill>/SKILL.md` for
    `items` now; "continue", "next", "resume" with no item → whole scope, station by station;
    a named item → `start.py --item <key> --pack`, read the listed files, run its station.

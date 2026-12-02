@@ -4,7 +4,8 @@ Every project keeps two fixed IDs for its repository foundation: **EPIC-000** "P
 foundation" and **FEAT-000** "Set up project foundation". Product epics start at EPIC-001 and
 features at FEAT-001, whatever was reserved first. The foundation covers structure, format,
 lint, tests with a coverage floor, one `make check` gate, CI, git hooks, `.gitignore`, a README
-and `AGENTS.md` for coding agents. Every later task prompt relies on `make check` and
+and `AGENTS.md` for coding agents, plus `DESIGN.md` with `docs/design/` when the codebase has a
+user interface and the user brought mockups (`design-docs.md`). Every later task prompt relies on `make check` and
 `AGENTS.md`.
 
 ## When (any depth)
@@ -13,8 +14,28 @@ and `AGENTS.md` for coding agents. Every later task prompt relies on `make check
   lacks among gate, format, lint, tests, ci, agents, hooks, ignore, readme. Offer only the
   missing pieces, as an update; never replace a working setup.
 - `complete: true` → no EPIC-000 / FEAT-000 is created and nothing waits on it.
-- After the stack step (locked, proposed or skipped). Offer it once; the owner may decline
-  (`foundation.py set --decline`; sw-start stops offering it).
+- After the stack step (locked, proposed or skipped). Offer it once. The owner has three
+  answers: set it up (below), decline (`foundation.py set --decline`; never offered again in
+  this scope), or **decide later** (`foundation.py set --defer`).
+
+## Decide later (deferred)
+
+The owner may not want to choose tools at sw-start or sw-craft time, for example before the
+first feature is even shaped. `foundation.py set --defer` records that, keeps any answer
+already given, and stops sw-start and sw-craft from offering it again.
+
+The decision then waits for sw-forge. `forge.py scope` returns `gate: foundation` when the
+selection holds a feature that writes code (`code:` not false) and the decision is still
+deferred, and lists the features waiting on it. Ask once, with three options:
+
+| Choice | Then |
+| --- | --- |
+| Set up now | `foundation.py questions`, then `set` with the answers (this clears the deferral). Hand over to sw-craft: reserve EPIC-000 / FEAT-000, draft, review. Forge plans FEAT-000 in the first wave; coding features wait for it (`readiness`) |
+| Decline | `foundation.py set --decline`; plan the features as asked |
+| Not now | `forge.py scope … --foundation-later`; plan as asked. Still deferred: the next forge run asks again |
+
+Documentation-only features (`code: false`) never wait on the decision. Drafting the story
+(`foundation.py draft`) also clears the deferral.
 
 ## One app or separate apps
 
@@ -41,6 +62,15 @@ entry exists for each app the user has, not for each part of one app.
 3. Record their choice with the split decision (`--by human|agent|both` as everywhere; `agent`
    only when the user told you to decide).
 
+## Design documents (UI codebases with mockups)
+
+`foundation.py questions` widens its last question when the stack has a frontend, mobile or
+design layer and at least one mockup or image asset is captured: AGENTS.md + DESIGN.md with
+screens written now, AGENTS.md + DESIGN.md with screens written per story, AGENTS.md only, or
+none. Save the answer with `--ai-workflow` and `--design foundation|per-story|none`. Pick
+`foundation` only when the mockups cover the confirmed features; otherwise `per-story`.
+`foundation.py analyze` lists `design` as missing only for such a codebase.
+
 ## Explore before asking (runtime)
 - Run `foundation.py analyze`: it names which of the gate, formatter, linter, tests, CI and
   AGENTS.md each code folder already has. The story adds only what is missing and never
@@ -62,7 +92,10 @@ entry exists for each app the user has, not for each part of one app.
    items or another epic is refused, and a second foundation is refused.
 3. `new_story.py --reserved FEAT-000`, set `links:`, then `foundation.py draft --feat FEAT-000`.
    It fills the story sections and writes reference files: `features/FEAT-000/foundation/Makefile`
-   and `AGENTS.md`. It does not write `CLAUDE.md` or `GEMINI.md`.
+   and `AGENTS.md`. It does not write `CLAUDE.md` or `GEMINI.md`. With a design mode set, it
+   also writes the `DESIGN.md` skeleton and copies the mockups into `docs/design/screens/images/`;
+   fill the set from the mockups by `_shared/references/design-docs.md` until
+   `foundation.py design-check --feat FEAT-000` prints no findings.
 4. Continue as any story: consumer checks, illustration check, hash, card, finish → review.
 
 ## Rust tooling
@@ -106,7 +139,9 @@ Do not pin tool versions from memory. Verify supported releases and setup before
 `make setup | fmt | fmt-check | lint | typecheck | test | build | check`; coverage below the floor
 fails; CI runs `make check` and blocks merges; `AGENTS.md` holds the working principles, the
 locked stack, commands, structure, coding conventions, definition of done, and a two-line
-pointer to `.specwright/index.md`; structure follows the stack convention.
+pointer to `.specwright/index.md`; structure follows the stack convention. With design
+documents, `AGENTS.md` sends UI work to `DESIGN.md` first and the design set passes
+`design-check`: complete, confirmed, and isolated from code.
 
 ## One root file, small nested files
 The root `AGENTS.md` opens with four working principles, then the shared rules: stack, commands,

@@ -2,11 +2,11 @@
 
 Covers three defects found while writing a greenfield tasks file:
 
-- `Touches: UNKNOWN` is the task contract's value when no code-root parent exists; the graph
-  used to resolve it as a literal path, so L-052 reported a missing file.
+- `UNKNOWN` (a plan file with no code-root parent yet) used to be resolved by the graph as a
+  literal path, so L-052 reported a missing file.
 - Rules (BR/NFR/FR) live only as registry rows, so every edge to one stayed "unresolved" and
   L-048 refused a task that cited the rule it implements.
-- `record.py backup` writes `.metadata/history/<artifact>/<rev>-<sha>.bak`, a folder whose name
+- `record.py backup` writes `.metadata/run/history/<artifact>/<rev>-<sha>.bak`, a folder whose name
   ends in `.md`; `taken_ids` read it as a document and every later ID allocation crashed.
 """
 
@@ -46,10 +46,9 @@ REGISTRY = (
 
 class TouchEdges(unittest.TestCase):
     def edges(self, touches):
-        body = TASKS.replace("Touches: UNKNOWN", f"Touches: {touches}")
-        blocks = markdown.task_blocks(body.split("---", 2)[2])
-        details = {"line": 1, "title": blocks["TASK-001-1"].title}
-        details["touches"] = blocks["TASK-001-1"].field_line("Touches")
+        # The files come from the plan's task section (rtm fills details["touches"] from it).
+        blocks = markdown.task_blocks(TASKS.split("---", 2)[2])
+        details = {"line": 1, "title": blocks["TASK-001-1"].title, "touches": touches}
         seen = []
 
         class FakeGraph:
@@ -107,7 +106,7 @@ class BackupFolders(unittest.TestCase):
             story = base / "features/FEAT-001/FEAT-001.story.md"
             story.parent.mkdir(parents=True)
             story.write_text("id: FEAT-001\n")
-            backup = base / ".metadata/history/features/FEAT-001/FEAT-001.story.md"
+            backup = base / ".metadata/run/history/features/FEAT-001/FEAT-001.story.md"
             backup.mkdir(parents=True)
             (backup / "r1-abc.bak").write_text("id: FEAT-009\n")
             found = ids.taken_ids(base)

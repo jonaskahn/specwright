@@ -421,7 +421,9 @@ def board(store: Store, target: str | None = None, station: str | None = None) -
                         "status": node["status"],
                         "kind": "epic",
                         "station": shard.get("station", "shape"),
-                        "condition": "complete" if node["status"] == "approved" else "in-progress",
+                        "condition": "complete"
+                        if node["status"] in ("approved", "done")
+                        else "in-progress",
                         "blockers": [],
                         "available": ["sw-craft"],
                     }

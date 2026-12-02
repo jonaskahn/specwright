@@ -44,7 +44,7 @@ class RecordTests(WorkflowTestCase):
         return {
             p.relative_to(self.base).as_posix(): p.read_bytes()
             for p in sorted(self.base.rglob("*"))
-            if p.is_file() and ".metadata/graph" not in p.as_posix()
+            if p.is_file() and ".metadata/generated/graph" not in p.as_posix()
         }
 
     def cli(self, *args):
@@ -58,7 +58,7 @@ class RecordTests(WorkflowTestCase):
     def test_backup_cli_archives_an_authored_artifact_only(self):
         done = self.cli("backup", "features/FEAT-001/FEAT-001.story.md")
         self.assertEqual(done.returncode, 0, done.stderr)
-        self.assertEqual(len(list((self.base / ".metadata/history").rglob("*.bak"))), 1)
+        self.assertEqual(len(list((self.base / ".metadata/run/history").rglob("*.bak"))), 1)
         refused = self.cli("backup", "sources/SRC-0001.md")
         self.assertEqual(refused.returncode, 2)
         planned = self.cli("backup", "features/FEAT-001/FEAT-001.story.md", "--dry-run")

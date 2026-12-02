@@ -5,7 +5,7 @@ from __future__ import annotations
 SKILL_PREFIX = "sw-"
 KIT_NAME = "specwright"
 # Mirrors pyproject.toml (tools/validate.py checks it) so a running skill can name its version.
-KIT_VERSION = "1.0.2"
+KIT_VERSION = "1.0.3"
 
 STORY_SECTIONS = [
     "Goal",
@@ -66,8 +66,12 @@ STATUSES = {
     "candidates": ["raw", "verified", "withdrawn"],
     "dec": ["accepted", "superseded"],
     "idea": ["draft", "accepted", "withdrawn"],
-    "epic": ["draft", "approved", "superseded", "withdrawn"],
+    # The four delivery kinds. Early states are set by people; in-progress, in-development
+    # and done follow the tasks (kitlib/progress.py).
+    "epic": ["draft", "approved", "in-progress", "done", "superseded", "withdrawn"],
+    # One task: its `Status:` line (markdown.TASK_PROGRESS).
     "task": ["not-started", "planned", "in-progress", "done", "blocked", "withdrawn"],
+    "plan": ["draft", "ready", "in-progress", "done", "superseded"],
     "bo": _CARD_STATUSES,
     "br": _CARD_STATUSES,
     "fr": _CARD_STATUSES,
@@ -88,11 +92,15 @@ EVIDENCE_KINDS = (*DEFAULT_EVIDENCE_KINDS, "chat", SESSION_EVIDENCE)
 OPEN_Q = frozenset({"proposed", "candidate", "open"})
 ANSWERABLE_Q = OPEN_Q | {"assumed"}
 
+# The one story-to-Jira mapping, keyed by the delivery state `progress.jira_state` derives from
+# the files. Manifest `status_map` overrides single entries. spec and review are never synced.
+JIRA_STATES = ("accepted", "planned", "in-development", "done", "shipped", "withdrawn")
 DEFAULT_STATUS_MAP = {
-    "published": "To Do",
-    "ready-for-dev": "Ready for Dev",
+    "accepted": "To Do",
+    "planned": "Ready for Dev",
     "in-development": "In Progress",
-    "superseded": "Won't Do",
+    "done": "Done",
+    "shipped": "Done",
     "withdrawn": "Won't Do",
 }
 
@@ -160,7 +168,6 @@ SCOPE_DIRS = [
     "snapshots/jira",
     "snapshots/confluence",
     ".metadata",
-    ".metadata/work",
 ]
 
 OUTPUT_CHOICES = ("ask", "markdown", "jira", "both")
@@ -190,9 +197,9 @@ GOVERNANCE_CHOICES = {
 
 # The stored status keeps its name so no data migrates; readers see the plain word.
 STATE_LABELS = {"ready-to-publish": "accepted"}
-GRAPH_DIR = ".metadata/graph"
+GRAPH_DIR = ".metadata/generated/graph"
 # Derived, git-ignored views of the spec for the console and any other reader (dataformat.py).
-DATA_DIR = ".metadata/data"
+DATA_DIR = ".metadata/generated/data"
 GRAPH_SCHEMA_VERSION = 4
 
 # The closed set of graph relations; a link outside this set is never recorded.

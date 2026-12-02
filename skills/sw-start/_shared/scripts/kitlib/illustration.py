@@ -366,7 +366,11 @@ def _scope_ids(base: Path, scope: str) -> tuple[set[str], set[str]]:
         if not root.is_dir():
             continue
         for path in sorted(root.rglob("*.md")):
-            if path.is_symlink() or "raw" in path.relative_to(base).parts:
+            if (
+                path.is_symlink()
+                or "raw" in path.relative_to(base).parts
+                or paths.is_view(path, base)
+            ):
                 continue
             try:
                 text = path.read_text(encoding="utf-8")

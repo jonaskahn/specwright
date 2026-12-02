@@ -14,8 +14,9 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 ## Writes
 
 `plans/FEAT-NNN/FEAT-NNN.plan.md`, `tasks/FEAT-NNN/prompts/` (derived), the `Status:` and
-`Evidence:` lines of its own tasks in `tasks/FEAT-NNN/FEAT-NNN.tasks.md`, and the story's condition
-through `scripts/forge.py status`.
+`Evidence:` lines of its own tasks in `tasks/FEAT-NNN/FEAT-NNN.tasks.md`, and the `status:` of the
+plan, the story and its epics, which follow the tasks through `scripts/forge.py plan|status`. When the owner decides a deferred foundation here, the
+`tooling` answers in `stack.yaml` through `_shared/scripts/foundation.py set` (nothing else).
 
 ## Steps
 
@@ -29,6 +30,12 @@ through `scripts/forge.py status`.
 3. `scripts/forge.py scope` gate: named scope and clean state proceeds; any in-flight work or an
    existing plan stops for a confirm first; no scope named shows the scope menu (next wave
    recommended, one feature, one task, whole epic).
+   **Foundation.** `gate: foundation` means the owner put the foundation decision off at
+   sw-start or sw-craft and a selected feature writes code. Ask once, with `foundation.options`
+   (set up now, decline, not now) and the `foundation.waiting` features, before anything else
+   (`_shared/references/foundation.md`, Decide later). Set up now →
+   `_shared/scripts/foundation.py questions` and `set`, then sw-craft drafts and reviews
+   FEAT-000 and forge plans it first. Decline → `_shared/scripts/foundation.py set --decline`. Not now → rerun `forge.py scope … --foundation-later`.
    **Plan size.** Each feature carries `plan_size` from a scan of its open tasks against the
    `session` budget: `whole` (all tasks fit one session → one plan for the whole story),
    `by-task` (together they pass it → plan a task, or the next few, at a time), `split` (one
@@ -43,15 +50,15 @@ through `scripts/forge.py status`.
    Existing root docs or plans not linked yet → use sw-craft's repository-context procedure,
    not an automatic import or replacement plan. Ask with evidence and options for missing
    decisions in any state; leave unanswered choices open and plan only independent work.
-5. Plan from `assets/plan.md`: approach, constraints, ordering, risks, then **one detailed
-   section per task** (`### TASK-NNN-k`) answering only for that task:
-   exact files to create or change and where (`<code-root>/<path>`, or `new:<path>` only when
-   that parent directory already exists under a registered code root; otherwise `UNKNOWN`),
-   the change described concretely enough to apply without judgement,
-   the test that proves it and the command that runs it (from the locked stack), the order
-   against other tasks and what must exist first (tasks that touch the same path name each
-   other in `Depends on`; `None` is not the default), and the condition under which a coder
-   must stop and ask. A claim about code needs a path from `Touches`, else `UNKNOWN`.
+5. Plan from `assets/plan.md`, then **one section per task** (`### TASK-NNN-k`) answering only
+   for that task: exact files to create or change (`<code-root>/<path> (new|changed)`; a new
+   file only when its parent folder exists under a registered code root, otherwise stop and
+   ask), the change described concretely enough to apply without judgement and
+   the tests that prove it (`references/plan-detail.md`): Context once (approach, files to read
+   first, commands, shared shapes), Feature DoD, then Files, Change and Tests per task. Never
+   copy the task's Do, Done when or Stop and ask if, or the criteria: the prompt joins them.
+   Two tasks changing one file depend on each other. A claim about code needs a `path:line`
+   anchor read from a registered code root, else `UNKNOWN`.
    `scripts/tasks.py --mark-ready` refuses until this plan exists.
 6. Tasks as the BA wrote them are the contract (except an over-budget task, which goes back to
    sw-craft for a split, below): do not re-number, re-scope or re-layer. Set
@@ -64,9 +71,11 @@ through `scripts/forge.py status`.
    tasks: one `TASK-*.md` per task and `SESSION-n.md` files that pack them by the `session`
    budget (a small feature becomes one session); its output carries the stack check. Run `_shared/scripts/stack.py check --feat
    FEAT-NNN` directly only when you need the findings on their own.
-8. The story's condition follows its tasks: `forge.py status` recomputes `in-development`
-   while any task is `in-progress`, and `done` when every task is `done` **and** every
-   acceptance criterion has evidence.
+8. Status follows the tasks (`_shared/references/status-map.md`): after `forge.py plan` or
+   `forge.py status`, the plan is `ready` once every task is planned, the story is
+   `in-development` once a task starts and `done` when every task is `done` **and** every
+   acceptance criterion has evidence, and its epics follow their stories. Never edit these by
+   hand.
 
 Decisions made while planning: record them as DEC (affecting the FEAT or EPIC) and send the
 change up the chain: story first, then tasks, then this plan (`_shared/references/chain.md`).
@@ -86,7 +95,7 @@ once with `scripts/forge.py plan --feat FEAT-NNN`.
 
 ## Stop when
 
-Feature not accepted; tasks stale; an AC with no plan section; plan/story conflict; tasks break
+Feature not accepted; tasks stale; a planned task with no plan section; plan/story conflict; tasks break
 the locked stack; a change request must be applied first; in-flight work or an existing plan
 until the user confirms what to plan.
 
@@ -106,5 +115,6 @@ On `done`: Report the targeted code roots, plan and prompts. State that implemen
 | Stack lock, changes, check | references/stack.md |
 | Agent prompt layout | references/task-prompts.md |
 | Scope detection, gate and waves | references/scope-gate.md |
+| Deferred foundation decision | _shared/references/foundation.md |
 | Several features | _shared/references/parallel-writers.md |
 | A step above is unclear or a script errors | references/procedure.md |

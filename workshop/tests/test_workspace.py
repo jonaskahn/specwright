@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kitlib import ids, miniyaml, schema, tables, workspace
+from kitlib import ids, miniyaml, paths, schema, tables, workspace
 
 
 class WorkspaceTestCase(unittest.TestCase):
@@ -47,7 +47,7 @@ class FlatTests(WorkspaceTestCase):
         registry = tables.parse((self.root / ".metadata" / "id-registry.md").read_text())
         self.assertEqual(registry.table.header, schema.REGISTRY_COLUMNS)
         self.assertEqual(registry.table.rows, [])
-        rtm = tables.parse((self.root / ".metadata" / "rtm.md").read_text())
+        rtm = tables.parse((self.root / paths.RTM).read_text())
         self.assertEqual(rtm.table.header[0], "Spec ID")
         self.assertIn("Jira [sw-ship]", rtm.table.header)
         index = (self.root / "index.md").read_text()
@@ -191,12 +191,21 @@ class FlatTests(WorkspaceTestCase):
         self.assertEqual(sum("project.yaml: add" in line for line in plan), 3)
         self.assertEqual(miniyaml.loads(path.read_text())["sources"], [])
 
-    def test_init_makes_import_and_work_folders_and_ignores_the_work_folder(self):
+    def test_init_makes_import_folders_and_ignores_generated_and_run_files(self):
         self.init_flat()
         self.assertTrue((self.root / "sources/imports").is_dir())
         self.assertTrue((self.root / "analysis/candidates").is_dir())
-        self.assertEqual((self.root / ".metadata/work/.gitignore").read_text(), "*\n!.gitignore\n")
-        self.assertFalse((self.root / ".metadata/work/.gitkeep").exists())
+        for folder in (paths.GENERATED, paths.RUN):
+            self.assertTrue((self.root / folder).is_dir(), folder)
+            self.assertFalse((self.root / folder / ".gitkeep").exists(), folder)
+        ignored = (self.root / ".gitignore").read_text().splitlines()
+        self.assertIn(f"/{paths.GENERATED}/", ignored)
+        self.assertIn(f"/{paths.RUN}/", ignored)
+        self.assertIn("/features/index.md", ignored)
+        # Truth stays flat and is never ignored.
+        for truth in (paths.ID_REGISTRY, paths.WRITE_LOG, paths.READ_FIRST):
+            self.assertTrue((self.root / truth).is_file(), truth)
+            self.assertNotIn(f"/{truth}", ignored)
 
     def test_stray_folders_are_reported_but_known_and_hidden_ones_are_not(self):
         self.init_flat()
@@ -211,12 +220,49 @@ class FlatTests(WorkspaceTestCase):
         self.init_flat()
         import shutil
 
-        shutil.rmtree(self.root / ".metadata/work")
         shutil.rmtree(self.root / "sources/imports")
         plan = workspace.upgrade(self.root, "REF", apply=True)
-        self.assertIn("create .metadata/work/", plan)
-        self.assertTrue((self.root / ".metadata/work/.gitignore").is_file())
+        self.assertIn("create sources/imports/", plan)
         self.assertTrue((self.root / "sources/imports/.gitkeep").is_file())
+
+    def test_upgrade_moves_a_flat_metadata_folder_into_generated_and_run(self):
+        self.init_flat()
+        import shutil
+
+        meta = self.root / ".metadata"
+        shutil.rmtree(meta / "generated")
+        shutil.rmtree(meta / "run")
+        (meta / "READ-FIRST.md").write_text("# Read first — REF\n\n> generated data\n")
+        old = {
+            "rtm.md": "# rtm\n",
+            "INDEX.md": "# old index\n",
+            "lint-report.md": "# lint\n",
+            "graph/manifest.json": "{}\n",
+            "data/features.json": "{}\n",
+            "work/split-SRC-0001.json": "{}\n",
+            "history/features/x.bak": "old\n",
+            "lifecycle-pending.json": "{}\n",
+        }
+        for rel, text in old.items():
+            (meta / rel).parent.mkdir(parents=True, exist_ok=True)
+            (meta / rel).write_text(text)
+        plan = workspace.upgrade(self.root, "REF", apply=False)
+        self.assertIn("move .metadata/rtm.md -> .metadata/generated/rtm.md", plan)
+        self.assertIn(
+            "move .metadata/work/split-SRC-0001.json -> .metadata/run/work/split-SRC-0001.json",
+            plan,
+        )
+        self.assertIn(f"write {paths.READ_FIRST} (fixed reading order, tracked)", plan)
+        workspace.upgrade(self.root, "REF", apply=True)
+        self.assertEqual((meta / "generated/lint-report.md").read_text(), "# lint\n")
+        self.assertEqual((meta / "run/history/features/x.bak").read_text(), "old\n")
+        self.assertEqual((meta / "run/lifecycle-pending.json").read_text(), "{}\n")
+        for gone in ("rtm.md", "INDEX.md", "graph", "data", "work", "history"):
+            self.assertFalse((meta / gone).exists(), gone)
+        self.assertEqual((meta / "READ-FIRST.md").read_text(), workspace.read_first_text())
+        self.assertTrue((meta / "id-registry.md").is_file())
+        again = workspace.upgrade(self.root, "REF", apply=False)
+        self.assertEqual([line for line in again if line.startswith(("move", "write"))], [])
 
     def test_init_refuses_to_overwrite(self):
         self.init_flat()

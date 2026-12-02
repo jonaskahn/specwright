@@ -100,8 +100,8 @@ def empty() -> dict[str, Any]:
         "conventions": [],
         "history": [],
         # `tooling` is the part of the stack a project declares without a build file: ci,
-        # hooks, per-layer build/format/lint/test commands. `effective()` carries it, so a task
-        # Stack line naming it is not reported as a stray technology.
+        # hooks, per-layer build/format/lint/test commands. `effective()` carries it, so a plan
+        # naming it is not reported as a stray technology.
         "tooling": {},
     }
 
@@ -526,8 +526,8 @@ def _profile_words(profile: dict[str, Any]) -> set[str]:
     for lib in (profile.get("libraries") or {}).get("allowed") or []:
         words |= _canon(lib)
     # `tooling` names the stack a project really runs on (ci, hooks, ai_workflow, per-layer
-    # build/format/lint/test). A task whose Stack line says `ci: github-actions` is naming the
-    # locked profile, so those values count as known, exactly like a layer value.
+    # build/format/lint/test). A plan that says `github-actions` is naming the locked
+    # profile, so those values count as known, exactly like a layer value.
     tooling = profile.get("tooling") or {}
     for value in tooling.values():
         for item in value.values() if isinstance(value, dict) else [value]:
@@ -539,8 +539,11 @@ def _profile_words(profile: dict[str, Any]) -> set[str]:
     return words
 
 
-def check_tasks(profile: dict[str, Any] | None, blocks: dict, layer_of) -> list[str]:
-    """Findings for one tasks file: missing Stack lines, stray or forbidden technology."""
+def check_tasks(
+    profile: dict[str, Any] | None, blocks: dict, layer_of, plan_text: dict[str, str] | None = None
+) -> list[str]:
+    """Findings for one feature: technology outside the locked stack, or forbidden, named in a
+    task or in its plan section (`plan_text`, task ID to section text)."""
     if profile is None:
         return ["no stack profile: run stack.py detect --write, review it, then lock it"]
     findings = []
@@ -549,14 +552,7 @@ def check_tasks(profile: dict[str, Any] | None, blocks: dict, layer_of) -> list[
     known = _profile_words(profile)
     libs = profile.get("libraries") or {}
     for tid, block in blocks.items():
-        layer = layer_of(block.title)
-        text = " ".join([block.title, *block.fields.values()])
-        if (
-            layer in CODE_LAYERS
-            and layer in (profile.get("layers") or {})
-            and not block.field_line("Stack")
-        ):
-            findings.append(f"{tid}: Stack line missing (layer {layer})")
+        text = " ".join([block.title, *block.fields.values(), (plan_text or {}).get(tid, "")])
         for tech in sorted(_mentions(text) - known):
             findings.append(f"{tid}: names {tech}, which is not in the locked stack")
         low = text.lower()

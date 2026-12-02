@@ -502,8 +502,15 @@ def foundation_state(root, scope, code):
         if fm.get("kind") == "foundation":
             return {"suggest": False, "story": fm.get("id"), "status": fm.get("status")}
     own = stack.load(stack.path_for(root, scope)) or {}
-    if (own.get("tooling") or {}).get("declined"):
+    decision = foundation.decision(own.get("tooling"))
+    if decision == "declined":
         return {"suggest": False, "reason": "declined by the owner"}
+    if decision == "deferred":
+        return {
+            "suggest": False,
+            "deferred": True,
+            "reason": "deferred by the owner; sw-forge asks before the first coding feature",
+        }
     roots = coderoots.all_roots(root, scope) or [root.parent]
     report = foundation.setup_report(roots)
     if report["complete"]:

@@ -9,15 +9,15 @@
     forge.py show --feat FEAT-NNN
 
 Writes only the task's `Status:`, `Evidence:` and `Blocked because:` lines in
-tasks/FEAT-NNN/FEAT-NNN.tasks.md and, when the status changes, the story's own condition:
-`in-development` while any task is in-progress, `done` only when every task is done AND every
-acceptance criterion has evidence, back to the accepted status otherwise. Exit codes: 0 written,
+tasks/FEAT-NNN/FEAT-NNN.tasks.md, then the `status:` of the plan, the story and its epics when
+the tasks move them (kitlib/progress.py, _shared/references/status-map.md): the plan is ready
+once every task is planned, the story is `in-development` once a task starts and `done` only
+when every task is done AND every acceptance criterion has evidence. Exit codes: 0 written,
 1 refused (no evidence, unknown task), 2 usage or unreadable data.
 """
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -41,110 +41,34 @@ from kitlib import (  # noqa: E402
     ids,
     markdown,
     paths,
+    plan_doc,
+    progress,
     task_validation,
     workspace,
 )
 
 STATES = ("not-started", "planned", "in-progress", "done", "blocked")
-FIELDS = ("Status", "Evidence", "Blocked because")
 
 
-def _rewrite_block(text: str, tid: str, values: dict) -> str:
-    """Set or drop labelled lines inside one task block; everything else stays as written."""
-    lines = text.splitlines()
-    heading = re.compile(r"^###\s+" + re.escape(tid) + r"\b")
-    start = end = None
-    for number, line in enumerate(lines):
-        if heading.match(line):
-            start = number
-        elif start is not None and re.match(r"^#{1,3}\s", line):
-            end = number
-            break
-    if start is None:
-        raise ValueError(f"no task block {tid}")
-    end = len(lines) if end is None else end
-    field = re.compile(r"^\s*-?\s*(" + "|".join(FIELDS) + r")\s*:")
-    kept = [line for line in lines[start + 1 : end] if not field.match(line)]
-    while kept and not kept[-1].strip():
-        kept.pop()
-    for name in FIELDS:
-        if values.get(name):
-            kept.append(f"{name}: {values[name]}")
-    tail = lines[end:]
-    return "\n".join([*lines[: start + 1], *kept, "", *tail]).rstrip("\n") + "\n"
-
-
-def _criterion_evidence(story_body: str, blocks: dict) -> list:
-    """ACs whose every covering task is done and has proof; the rest is listed here."""
-    section = markdown.sections(story_body).get("Acceptance criteria")
-    acs = markdown.ac_blocks(section)
-    covering = {ac: [] for ac in acs}
-    for tid, block in blocks.items():
-        for ref in ids.find_refs(block.field_line("Traces to")):
-            if ref.id in covering:
-                covering[ref.id].append(tid)
-    missing = []
-    for ac in sorted(covering):
-        tasks = covering[ac]
-        if not tasks:
-            missing.append(f"{ac}: no task covers it")
-            continue
-        for tid in tasks:
-            state = markdown.task_progress(blocks[tid])
-            if state != "done":
-                missing.append(f"{ac}: {tid} is {state}")
-            elif not blocks[tid].field_line("Evidence"):
-                missing.append(f"{ac}: {tid} is done without Evidence")
-    return missing
-
-
-def sync_story(base: Path, feat: str) -> dict:
-    """Recompute the story condition from the tasks; write it only when it changes."""
-    tasks_path = paths.tasks_file(base, feat)
-    story_path = paths.story(base, feat)
-    if not tasks_path.is_file() or not story_path.is_file():
-        return {"story": "missing", "changed": False}
-    blocks = markdown.task_blocks(frontmatter.parse(tasks_path.read_text(encoding="utf-8")).body)
-    story = story_path.read_text(encoding="utf-8")
-    parsed = frontmatter.parse(story)
-    status = str((parsed.fm or {}).get("status", "draft"))
-    states = {tid: markdown.task_progress(b) for tid, b in blocks.items()}
-    open_tasks = [tid for tid, state in states.items() if state != "done"]
-    missing = _criterion_evidence(parsed.body, blocks)
+def sync_story(base: Path, feat: str, root: Path | None = None) -> dict:
+    """Recompute plan, story and epic status from the tasks (kitlib/progress.py)."""
     scope = str(workspace.load(base / "project.yaml")["scope"])
-    asking = [q for q, _ in blockers.open_questions(base, scope, feat)]
-    if "in-progress" in states.values():
-        condition = "in-development"
-    elif (
-        blocks
-        and not open_tasks
-        and not missing
-        and status in ("ready-to-publish", "published", "ready-for-dev", "in-development")
-    ):
-        condition = "done"
-    elif status == "done" and (open_tasks or missing):
-        # A reopened task means the work is under way again, not that the story lost its
-        # acceptance: keep it in development so the board shows why it is no longer done.
-        condition = "in-development"
-    else:
-        condition = status
-    changed = condition != status
-    if changed:
-        head, sep, body = story.partition("\n---\n")
-        if re.search(r"^status:.*$", head, re.M):
-            head = re.sub(r"^status:.*$", f"status: {condition}", head, count=1, flags=re.M)
-        else:
-            head += f"\nstatus: {condition}"
-        fsio.atomic_write(story_path, head + sep + body)
-    return {
-        "story": condition,
-        "previous": status,
-        "changed": changed,
-        "tasks": states,
-        "open_tasks": sorted(open_tasks),
-        "criteria_missing_evidence": missing,
-        "open_questions": asking,
-    }
+    root = root or workspace.find_root(base) or base
+    data = progress.sync(root, scope, feat)
+    data["open_questions"] = [q for q, _ in blockers.open_questions(base, scope, feat)]
+    return data
+
+
+def _ready_plan(base: Path, feat: str) -> None:
+    """A draft plan becomes ready once every active task is planned and the plan passes."""
+    plan = paths.plan_file(base, feat)
+    if progress.status_of(plan) != "draft":
+        return
+    blocks = progress.task_blocks(base, feat)
+    if not blocks or any(markdown.task_progress(b) == "not-started" for b in blocks.values()):
+        return
+    if not task_validation.plan_findings(base, feat):
+        progress.set_status(plan, "ready")
 
 
 def mark_planned(root: Path, args) -> dict:
@@ -174,13 +98,9 @@ def mark_planned(root: Path, args) -> dict:
     targets = targets or sorted(
         tid for tid, block in blocks.items() if markdown.task_progress(block) == "not-started"
     )
-    fmt = task_validation.plan_format_of(base, feat)
-    detail = ""
-    if fmt == task_validation.PLAN_PARTIAL:
-        plan_path = paths.plan_file(base, feat)
-        if not plan_path.is_file():
-            raise ValueError(f"{feat}: write the detailed plan section first")
-        detail = plan_path.read_text(encoding="utf-8")
+    plan = plan_doc.load(base, feat)
+    if plan is None:
+        raise ValueError(f"{feat}: write the detailed plan section first")
     for tid in targets:
         if tid not in blocks:
             raise ValueError(f"{feat} has no active task {tid}")
@@ -194,20 +114,18 @@ def mark_planned(root: Path, args) -> dict:
         state = markdown.task_progress(blocks[tid])
         if state in ("in-progress", "done", "blocked"):
             raise ValueError(f"{tid} is {state}; forge never rewrites frozen task status")
-        if fmt == task_validation.PLAN_PARTIAL:
-            sections = task_validation.task_sections(detail)
-            if tid not in sections:
-                raise ValueError(
-                    f"{feat}: no plan section for {tid}; write the detailed plan section first"
-                )
-            problems = [
-                f for f in task_validation.plan_findings(base, feat) if f.startswith(f"{tid}:")
-            ]
-            if problems:
-                raise ValueError(f"{tid}: incomplete plan section: {'; '.join(problems[:3])}")
-        text = _rewrite_block(text, tid, {"Status": "planned"})
+        section = plan.tasks.get(tid)
+        if section is None:
+            raise ValueError(
+                f"{feat}: no plan section for {tid}; write the detailed plan section first"
+            )
+        problems = task_validation.section_findings(section)
+        if problems:
+            raise ValueError(f"{tid}: incomplete plan section: {'; '.join(problems[:3])}")
+        text = progress.rewrite_block(text, tid, {"Status": "planned"})
     fsio.atomic_write(path, text)
-    return {"feature": feat, "planned": targets, **sync_story(base, feat)}
+    _ready_plan(base, feat)
+    return {"feature": feat, "planned": targets, **sync_story(base, feat, root)}
 
 
 def scope_detect(root: Path, args) -> dict:
@@ -221,7 +139,13 @@ def scope_detect(root: Path, args) -> dict:
     task = ids.story_alias(args.task).split(":")[-1] if args.task else None
     scope = workspace.resolve(root, args.scope, feat or epic or task, cwd, False)
     return forge_scope.detect_scope(
-        root, scope, feat=feat, epic=epic, task_id=task, all_items=args.all
+        root,
+        scope,
+        feat=feat,
+        epic=epic,
+        task_id=task,
+        all_items=args.all,
+        foundation_later=args.foundation_later,
     )
 
 
@@ -246,6 +170,11 @@ def main(argv=None):
     scop.add_argument("--epic", help="an epic: EPIC-NNN")
     scop.add_argument("--task", help="one task: TASK-NNN-n, plans its feature")
     scop.add_argument("--all", action="store_true", help="every feature of the scope")
+    scop.add_argument(
+        "--foundation-later",
+        action="store_true",
+        help="the owner put off the deferred foundation decision again, for this run only",
+    )
     scop.add_argument("--cwd", default=".")
     scop.add_argument("--scope")
     show = sub.add_parser("show", help="print every task's state and the story condition")
@@ -263,7 +192,9 @@ def main(argv=None):
             scope = workspace.resolve(root, args.scope, args.feat, cwd, False)
             print(
                 json.dumps(
-                    sync_story(workspace.scope_dir(root, scope), feat), indent=2, sort_keys=True
+                    sync_story(workspace.scope_dir(root, scope), feat, root),
+                    indent=2,
+                    sort_keys=True,
                 )
             )
             return 0
@@ -296,8 +227,8 @@ def main(argv=None):
             "Evidence": (args.evidence or "").strip(),
             "Blocked because": (args.reason or "").strip(),
         }
-        fsio.atomic_write(path, _rewrite_block(text, tid, values))
-        data = sync_story(base, feat)
+        fsio.atomic_write(path, progress.rewrite_block(text, tid, values))
+        data = sync_story(base, feat, root)
         print(json.dumps({"task": tid, **data}, indent=2, sort_keys=True))
         return 0
     except workspace.AskUser as exc:

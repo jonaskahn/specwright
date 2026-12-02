@@ -64,28 +64,32 @@ class CheckTasks(unittest.TestCase):
         data["libraries"]["forbidden"] = ["lombok"]
         body = (
             "### TASK-001-1 — [backend] Save request\nTraces to: AC-001-1\n"
-            "Stack: java 21 · spring-boot 3.3\nDone when: uses Django and lombok\n"
+            "Done when: uses Django and lombok\n"
             "### TASK-001-2 — [backend] Go back to list\nTraces to: AC-001-2\n"
             "Done when: go to the list\n"
         )
-        findings = stack.check_tasks(data, markdown.task_blocks(body), markdown.task_layer)
+        plan = {"TASK-001-2": "Change: add a Flask route"}
+        findings = stack.check_tasks(data, markdown.task_blocks(body), markdown.task_layer, plan)
         text = " ".join(findings)
         self.assertIn("django", text)
         self.assertIn("lombok", text)
-        self.assertIn("TASK-001-2: Stack line missing", text)
+        self.assertIn("TASK-001-2: names flask", text)  # technology named in the plan section
+        self.assertNotIn("Stack line missing", text)  # tasks carry no stack line any more
         self.assertNotIn("names go", text)  # "go" as a verb is not the language
 
     def test_tooling_values_count_as_the_locked_stack(self):
-        """`tooling.ci` is the project's own stack; a Stack line naming it is not a stray tech."""
+        """`tooling.ci` is the project's own stack; a plan naming it is not a stray tech."""
         data = stack.empty()
         data["status"] = "locked"
         data["layers"] = {"backend": {"language": "rust"}}
         data["tooling"] = {"ci": "github-actions", "hooks": "pre-commit"}
         body = (
             "### TASK-001-1 — [devops] Add the workflow\nTraces to: AC-001-1\n"
-            "Stack: rust 1.100.1 · ci: github-actions\nDone when: the job runs\n"
+            "Do:\n  1. Run the checks on every push.\nDone when: the job runs\n"
         )
-        findings = stack.check_tasks(data, markdown.task_blocks(body), markdown.task_layer)
+        # The stack is named in the plan section now, not in a task Stack line.
+        plan = {"TASK-001-1": "Change: add a github-actions workflow that runs rust tests"}
+        findings = stack.check_tasks(data, markdown.task_blocks(body), markdown.task_layer, plan)
         self.assertEqual(findings, [])
         self.assertIn("github-actions", stack._profile_words(data))
 

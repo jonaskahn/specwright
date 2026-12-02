@@ -5,10 +5,11 @@ jira:
   project_key: PROJ
   epic: None
 status_map:
-  published: To Do
-  ready-for-dev: Ready for Dev
+  accepted: To Do
+  planned: Ready for Dev
   in-development: In Progress
-  superseded: Won't Do
+  done: Done
+  shipped: Done
   withdrawn: Won't Do
 approvers: []
 publish:
