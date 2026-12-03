@@ -55,6 +55,8 @@ class FakeRunner:
                 "id": 9000 + self.next,
                 "node_id": f"I_{self.next}",
             }
+        if method == "GET" and path.endswith(("/dependencies/blocked_by", "/links")):
+            return []
         if method == "GET" and "/issues/" in path:
             n = int(path.rsplit("/", 1)[1])
             issue = self.issues.get(n, {"state": "open", "labels": []})
@@ -242,6 +244,46 @@ class PublishToGitHubTests(test_workflow.WorkflowTestCase):
         links = [c for c in runner.calls if c[1].endswith("/sub_issues")]
         self.assertEqual(len(links), 2)
         self.assertTrue(all(c[1].startswith("repos/acme/shop/issues/42/") for c in links))
+
+
+class BlockedByTests(PublishToGitHubTests):
+    """Depends on is published as a blocking link, never a plain relation."""
+
+    def test_a_dependent_task_is_blocked_by_its_dependency(self):
+        from kitlib import publish
+
+        path = self.base / "tasks/FEAT-001/FEAT-001.tasks.md"
+        text = path.read_text()
+        head, _, tail = text.partition("### TASK-001-2")
+        path.write_text(
+            head
+            + "### TASK-001-2"
+            + tail.replace("Traces to:", "Depends on: TASK-001-1\nTraces to:", 1)
+        )
+        ctx, levels = self.token()
+        runner = FakeRunner("gh")
+        found = tracker.of(self.manifest)
+        publish.record_levels(
+            ctx.base, levels, tracker_apply.apply(ctx, levels, found, runner), levels["draft_hash"]
+        )
+        _, tasks = self.token("task")
+        first = {r["id"]: r for r in tasks["rows"]}
+        self.assertEqual(first["REF:TASK-001-2"]["blocked_by_unpublished"], ["REF:TASK-001-1"])
+        publish.record_levels(
+            ctx.base, tasks, tracker_apply.apply(ctx, tasks, found, runner), tasks["draft_hash"]
+        )
+        _, again = self.token("task")
+        row = {r["id"]: r for r in again["rows"]}["REF:TASK-001-2"]
+        self.assertEqual(row["blocked_by"], ["acme/shop#43"])
+        title, body = publish.content(ctx.base, row)
+        self.assertIn("Blocked by: acme/shop#43 (must be done first)", body)
+        tracker_apply.apply(ctx, again, found, runner)
+        links = [
+            c for c in runner.calls if c[1].endswith("/dependencies/blocked_by") and c[0] == "POST"
+        ]
+        self.assertEqual(len(links), 1)
+        self.assertEqual(links[0][2], {"issue_id": 9043})
+        self.assertFalse([c for c in runner.calls if "relates_to" in json.dumps(c[2] or {})])
 
 
 class PublishToGitLabTests(PublishToGitHubTests):

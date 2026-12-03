@@ -42,7 +42,10 @@ over. Never a product story, task, plan or tracker issue.
    Existing work is reconciled, not replaced. On resume ask only about new gaps or changed evidence.
 5. Stack (`stack.status`): `missing` with code → `_shared/scripts/stack.py detect --write`, show
    the layers, ask lock/edit; `proposed` → show and ask once; on yes run
-   `stack.py lock --confirm <hash shown>`. Docs-only and no answer → leave it; plan reports it.
+   `stack.py lock --confirm <hash shown>`. `advise` (nothing to read, nothing decided) → offer the
+   stack advisor: questions about the app, then 2–3 stacks with tradeoffs
+   (`_shared/references/stack-advisor.md`). "Decide later" → `stack.py advise defer`; sw-forge
+   asks before the first plan that writes code. `deferred` → do not ask again.
 6. Foundation (any depth, whenever `foundation.suggest` is true: a new repo, or an existing one
    missing pieces such as AGENTS.md, CI, Makefile, formatter, linter, tests, git hooks,
    .gitignore or README; `_shared/references/foundation.md`). Show what is missing and ask the

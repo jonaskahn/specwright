@@ -88,6 +88,22 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(progress.status_of(self.draft), "in-development")
         self.assertEqual(progress.status_of(self.epic), "in-progress")
 
+    def test_a_task_starts_only_after_its_dependencies_are_done(self):
+        path = self.base / "tasks/FEAT-001/FEAT-001.tasks.md"
+        text = path.read_text()
+        head, _, tail = text.partition("### TASK-001-2")
+        path.write_text(
+            head + "### TASK-001-2" + tail.replace("Do:", "Depends on: TASK-001-1\nDo:", 1)
+        )
+        self.forge("plan", "--feat", "FEAT-001")
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), __import__("contextlib").redirect_stderr(err):
+            code = forge.main(["status", "TASK-001-2", "in-progress", "--cwd", str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("waits for TASK-001-1 (planned) to be done", err.getvalue())
+        self.forge("status", "TASK-001-1", "done", "--evidence", "make test -> ok")
+        self.assertEqual(self.forge("status", "TASK-001-2", "in-progress")[0], 0)
+
     def test_an_in_development_story_still_plans(self):
         self.forge("plan", "--feat", "FEAT-001")
         self.forge("status", "TASK-001-1", "in-progress")

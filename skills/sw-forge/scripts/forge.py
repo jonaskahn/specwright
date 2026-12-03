@@ -218,6 +218,11 @@ def main(argv=None):
         text = path.read_text(encoding="utf-8")
         if tid not in markdown.task_blocks(frontmatter.parse(text).body):
             raise ValueError(f"{feat} has no active task {tid}")
+        if args.state in ("in-progress", "done"):
+            # Depends on means "complete first": a task starts only after its dependencies.
+            waits = progress.unmet_dependencies(root, scope, tid)
+            if waits:
+                raise ValueError(f"{tid} waits for {', '.join(waits)} to be done (Depends on)")
         if args.state == "done" and not (args.evidence or "").strip():
             raise ValueError("done needs --evidence: the command and its result")
         if args.state == "blocked" and not (args.reason or "").strip():

@@ -27,6 +27,20 @@ class ForgeScopeTests(WorkflowTestCase):
 
     signoff = "optional"
 
+    def setUp(self):
+        super().setUp()
+        self.lock_stack()
+
+    def lock_stack(self):
+        """A locked stack, so the stack gate stays out of the way of the other rules."""
+        from kitlib import stack
+
+        path = stack.path_for(self.root, "REF")
+        data = stack.load(path) or stack.empty()
+        data["layers"] = {"backend": {"language": "python", "version": "3.12"}}
+        stack.lock(data, stack.content_hash(data))
+        stack.save(path, data)
+
     def tasks(self, feat="FEAT-001", one="not-started", two="not-started", evidence_one=""):
         body = TASKS.format(one=one, two=two, evidence_one=evidence_one, evidence_two="")
         path = self.base / "tasks" / feat / f"{feat}.tasks.md"
@@ -236,16 +250,53 @@ class ForgeScopeTests(WorkflowTestCase):
             [(i["feature"], i["wave"]) for i in answer["items"]], [("FEAT-001", 1), ("FEAT-002", 2)]
         )
         self.assertEqual(answer["suggestion"], ["FEAT-001"])
-        self.assertEqual(answer["suggestion_detail"]["later_waves"], ["FEAT-002"])
+        waiting = next(i for i in answer["items"] if i["feature"] == "FEAT-002")
+        self.assertFalse(waiting["eligible"])
 
-    def test_outside_feature_dependency_needs_confirmation(self):
+    def test_a_feature_waits_until_its_dependency_is_done(self):
+        """Depends on means complete first: FEAT-002 is not planned while FEAT-001 is open."""
         self.accepted()
         self.tasks()
         self.add_feature("FEAT-002", depends_on=["FEAT-001"])
         answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-002")
-        self.assertEqual(answer["gate"], "confirm")
-        self.assertEqual(answer["confirm"]["kind"], "dependency")
-        self.assertEqual(answer["confirm"]["options"][0]["id"], "add")
+        self.assertEqual(answer["gate"], "stop")
+        self.assertIn("waits for FEAT-001 to be done (Depends on)", answer["items"][0]["why_not"])
+
+    def test_one_plan_at_a_time(self):
+        """No new plan while another plan still has a task that is not done."""
+        self.accepted()
+        self.tasks()
+        self.plan()
+        self.add_feature("FEAT-002")
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-002")
+        self.assertEqual(answer["gate"], "stop")
+        self.assertEqual(sorted(answer["open_plans"]), ["FEAT-001"])
+        self.assertTrue(
+            answer["items"][0]["why_not"][0].startswith("finish the open plan of FEAT-001")
+        )
+        # The open plan's own feature can still be planned further (with the in-flight confirm).
+        again = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertEqual(again["gate"], "confirm")
+
+    def test_several_eligible_features_plan_one_at_a_time(self):
+        self.accepted()
+        self.tasks()
+        self.add_feature("FEAT-003", code="false")
+        answer = forge_scope.detect_scope(self.root, "REF", all_items=True)
+        self.assertEqual(answer["gate"], "menu")
+        self.assertEqual((answer["suggestion"], answer["workers"]), (["FEAT-001"], 1))
+
+    def test_an_unlocked_stack_stops_the_first_code_plan(self):
+        from kitlib import stack
+
+        path = stack.path_for(self.root, "REF")
+        path.unlink()
+        self.accepted()
+        self.tasks()
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertEqual(answer["gate"], "stack")
+        self.assertEqual(answer["stack"]["decision"], "open")
+        self.assertEqual(answer["stack"]["options"][0]["choice"], "choose now")
 
     def test_unfinished_foundation_defers_code_but_not_docs(self):
         self.accepted()
@@ -255,7 +306,9 @@ class ForgeScopeTests(WorkflowTestCase):
         answer = forge_scope.detect_scope(self.root, "REF")
         waves = {i["feature"]: i["wave"] for i in answer["items"]}
         self.assertEqual(waves, {"FEAT-001": 2, "FEAT-002": 1, "FEAT-003": 1})
-        self.assertEqual(answer["suggestion"], ["FEAT-002", "FEAT-003"])
+        eligible = {i["feature"] for i in answer["items"] if i["eligible"]}
+        self.assertEqual(eligible, {"FEAT-002", "FEAT-003"})  # coding FEAT-001 waits
+        self.assertEqual(answer["suggestion"], ["FEAT-002"])
 
     def test_one_task_selection_does_not_expand_to_the_feature(self):
         self.accepted()

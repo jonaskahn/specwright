@@ -21,6 +21,7 @@ from kitlib import (
     plan_doc,
     readiness,
     stack,
+    stack_advisor,
     task_validation,
     workspace,
 )
@@ -441,6 +442,44 @@ FOUNDATION_OPTIONS = [
 ]
 
 
+def unfinished_plans(gate: ScopeGate, graph: graph_lib.Graph, scope: str) -> dict[str, list]:
+    """Features of this project whose plan exists and still has a task that is not done.
+
+    One plan at a time: no new feature is planned while one of these is open.
+    """
+    out = {}
+    for node in graph.nodes.values():
+        if node.kind != "feat" or not node.key.startswith(f"{scope}:"):
+            continue
+        feat = node.key.split(":")[-1]
+        if not gate.plan_state(feat)["exists"]:
+            continue
+        open_tasks = [t["id"] for t in gate.task_rows(feat) if t["status"] != "done"]
+        if open_tasks:
+            out[feat] = open_tasks
+    return out
+
+
+# Asked when a selected feature writes code and the stack is not locked yet.
+STACK_OPTIONS = {
+    "proposed": [
+        {
+            "choice": "lock it",
+            "then": "show `stack.py show`; on yes `stack.py lock --confirm <hash>`",
+        },
+        {"choice": "change it", "then": "`stack.py advise` again, or `stack.py set ... --reason`"},
+    ],
+    "open": [
+        {
+            "choice": "choose now",
+            "then": "the stack advisor: questions about the app, then 2-3 options with tradeoffs "
+            "(_shared/references/stack-advisor.md); lock the chosen one on yes",
+        }
+    ],
+}
+STACK_OPTIONS["deferred"] = STACK_OPTIONS["open"]
+
+
 def detect_scope(
     root: Path,
     scope: str,
@@ -524,6 +563,29 @@ def detect_scope(
             }
         )
 
+    # Depends on means "complete first": a feature whose dependencies are not done is not
+    # planned yet, and no new feature is planned while another plan is unfinished.
+    open_plans = unfinished_plans(gate, graph, scope)
+    for item in items:
+        if not item["eligible"]:
+            continue
+        waits = [
+            d.split(":")[-1]
+            for d in gate.delivery.get(f"{scope}:{item['feature']}", {}).get("blocked_by", [])
+            if ":FEAT-" in d
+        ]
+        if waits:
+            item["eligible"] = False
+            item["why_not"] = [f"waits for {', '.join(waits)} to be done (Depends on)"]
+            continue
+        others = sorted(f for f in open_plans if f != item["feature"])
+        if others:
+            item["eligible"] = False
+            item["why_not"] = [
+                f"finish the open plan of {', '.join(others)} first "
+                f"({sum(len(open_plans[f]) for f in others)} tasks not done)"
+            ]
+
     decision = (
         "story"
         if foundation
@@ -544,13 +606,19 @@ def detect_scope(
         key=lambda i: (i["wave"] or WAVES_LIMIT + 1, i["feature"]),
     )
     frontier = [i for i in eligible if i["wave"] == 1]
-    suggested = frontier or eligible
+    # One plan at a time: suggest the single next feature.
+    suggested = (frontier or eligible)[:1]
     suggestion = [i["feature"] for i in suggested]
     later_waves = [i["feature"] for i in eligible if i["feature"] not in suggestion]
     task_count = sum(t["status"] == "not-started" for i in suggested for t in i["tasks"])
     in_flight = [i for i in eligible if i["in_flight"]["in_progress_or_done"]]
     existing = [i for i in eligible if i["plan"]["exists"]]
-    dependencies = [i for i in eligible if i["wave"] is None and i["blocked_by"]]
+    stack_decision = (
+        "locked"
+        if gate.locked
+        else stack_advisor.decision(stack.load(stack.path_for(root, scope)) or {})
+    )
+    ask_stack = bool(waiting) and stack_decision != "locked"
 
     confirm = None
     frozen_task = task_scope and any(
@@ -562,20 +630,25 @@ def detect_scope(
         # The owner put the foundation off at sw-start or sw-craft; it is decided here, before
         # the first feature that writes code is planned (_shared/references/foundation.md).
         gate_label = "foundation"
+    elif ask_stack:
+        # Plans name the stack's commands: it is chosen and locked before the first code plan.
+        gate_label = "stack"
     elif in_flight or existing:
         gate_label = "confirm"
         confirm = _confirm("in-flight" if in_flight else "existing-plan", in_flight or existing)
-    elif dependencies:
-        gate_label = "confirm"
-        confirm = _confirm("dependency", dependencies)
-    elif named:
+    elif named and len(eligible) == 1:
         gate_label = "proceed"
     else:
         gate_label = "menu"
 
     return {
         "scope": scope,
-        "stack": {"locked": gate.locked},
+        "stack": {
+            "locked": gate.locked,
+            "decision": stack_decision,
+            "options": STACK_OPTIONS.get(stack_decision, []) if ask_stack else [],
+        },
+        "open_plans": open_plans,
         "code_roots": gate.code_roots,
         "items": items,
         "in_flight_any": bool(in_flight),
@@ -596,5 +669,5 @@ def detect_scope(
             "options": FOUNDATION_OPTIONS if ask_foundation else [],
         },
         "menu": _menu(eligible, suggestion, epics) if gate_label == "menu" else [],
-        "workers": min(MAX_WORKERS, len(suggestion)) if len(suggestion) > 1 else 1,
+        "workers": 1,
     }

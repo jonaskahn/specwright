@@ -34,9 +34,10 @@ it never re-numbers, re-scopes or re-layers the BA's tasks.
   Split work spanning layers by layer, not one task per acceptance criterion.
 - `Traces to:` at least one AC, plus BR or NFR when it drives the task. Every active AC
   needs a task; one task may cover several criteria.
-- `Depends on:` task IDs, or `None`. Execution waits for dependencies to be done; authoring a
-  task or plan does not. Feature and epic dependencies use front matter
-  `depends_on: [FEAT-001]`.
+- `Depends on:` task IDs, or `None`. It means **must be complete first**, never "related to": the
+  task starts only when every task it names is done (`forge.py status` refuses otherwise).
+  Feature and epic dependencies use front matter `depends_on: [FEAT-001]`: the feature is
+  planned only when those features are done. Use it only for a real "cannot start before".
 - `Visuals:` ASSET IDs or diagram paths; required for frontend, mobile and design tasks when
   the story supplies a visual.
 - `Do:` the ordered steps that complete the piece, one `1.` line each, in the product's

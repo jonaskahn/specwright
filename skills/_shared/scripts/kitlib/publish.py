@@ -13,6 +13,7 @@ from kitlib import (
     adf,
     frontmatter,
     hashing,
+    ids,
     jira_diff,
     jira_port,
     miniyaml,
@@ -304,6 +305,35 @@ def epic_of(store, key: str) -> str | None:
     return None
 
 
+def dependencies(base: Path, row: dict) -> list[str]:
+    """Qualified IDs this item must wait for: front matter `depends_on` of an epic or story,
+    the `Depends on:` line of a task."""
+    from kitlib import progress
+
+    scope, _, ident = row["id"].partition(":")
+    if row["level"] == "task":
+        feat = "FEAT-" + ident.split("-")[1]
+        block = progress.task_blocks(base, feat).get(ident)
+        refs = ids.find_refs(block.field_line("Depends on")) if block else []
+        return sorted({f"{r.scope or scope}:{r.id}" for r in refs if r.id.startswith("TASK-")})
+    root = workspace.find_root(base) or base
+    path = (
+        progress.epic_file(root, scope, ident)
+        if row["level"] == "epic"
+        else paths.story(base, ident)
+    )
+    if path is None or not path.is_file():
+        return []
+    fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
+    raw = fm.get("depends_on") or []
+    out = set()
+    for item in raw if isinstance(raw, list) else [raw]:
+        dep_scope, _, dep = str(item).rpartition(":")
+        if dep:
+            out.add(f"{dep_scope or scope}:{dep}")
+    return sorted(out)
+
+
 def content(base: Path, row: dict) -> tuple[str, str]:
     """Title and Markdown body a GitHub or GitLab issue gets for one plan row. The body ends
     with the hidden identity marker; Jira bodies are converted by the Jira tool instead."""
@@ -333,7 +363,11 @@ def content(base: Path, row: dict) -> tuple[str, str]:
         parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
         title = str((parsed.fm or {}).get("title") or ident)
         text = parsed.body.strip()
-    return title[:250], f"{text}\n\n{tracker_lib.marker(row['id'])}\n"
+    waits = ""
+    if row.get("blocked_by"):
+        # Plain text too, so every tier shows it: GitLab Free has no blocking link.
+        waits = "\n\nBlocked by: " + ", ".join(row["blocked_by"]) + " (must be done first)"
+    return title[:250], f"{text}{waits}\n\n{tracker_lib.marker(row['id'])}\n"
 
 
 def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
@@ -404,6 +438,14 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
                     "status": markdown.task_progress(blocks[tid]),
                 }
             )
+    # Depends on means "complete first": each row names the published keys it waits on, so the
+    # tracker shows a blocking link, never a plain relation.
+    for row in rows:
+        waits = dependencies(base, row)
+        row["blocked_by"] = [k for k in (_registry_cell(base, d, column) for d in waits) if k]
+        unpublished = [d for d in waits if not _registry_cell(base, d, column)]
+        if unpublished:
+            row["blocked_by_unpublished"] = unpublished
     if found.kind != "jira":
         for row in rows:
             if row["level"] == "task" and not row["parent"]:
@@ -470,6 +512,13 @@ def render_levels(plan: dict) -> str:
         parent = f" of {row['parent']}" if row.get("parent") else ""
         target = f" {row['key']}" if row.get("key") else ""
         lines.append(f"{row['id']} → {row['action']}{target} ({row['type']}{parent})")
+        if row.get("blocked_by"):
+            lines.append(f"    blocked by: {', '.join(row['blocked_by'])}")
+        if row.get("blocked_by_unpublished"):
+            lines.append(
+                f"    waits on unpublished {', '.join(row['blocked_by_unpublished'])}: "
+                "publish them first, or the link is added on a later update"
+            )
         if row.get("labels"):
             lines.append(f"    labels: {', '.join(row['labels'])} · body {row['body_hash']}")
     return "\n".join(lines) + "\n"

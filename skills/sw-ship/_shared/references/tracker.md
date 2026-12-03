@@ -38,6 +38,21 @@ the task level.
 Image files are not uploaded to GitHub (it has no upload API): diagrams stay as Mermaid, which
 GitHub and GitLab draw, and images stay as links.
 
+## Dependencies are blocking links
+
+`depends_on` / `Depends on` means "must be complete first", so it is published as a blocking
+link, never a "relates to" link. Each row of the plan lists `blocked by:` keys.
+
+| Tracker | How |
+| --- | --- |
+| Jira | an "is blocked by" issue link (the operation's `blocked_by`, through the Jira tool) |
+| GitHub | an issue dependency: "blocked by" (`POST …/issues/{n}/dependencies/blocked_by`) |
+| GitLab | an `is_blocked_by` issue link with `--blocking-links true` (a paid tier); always also a "Blocked by:" line in the body, the only record on Free |
+
+Every GitHub and GitLab body also ends with "Blocked by: …" above the marker, so the meaning is
+readable on every tier. A dependency that is not published yet has no key: the dry-run says so,
+and the link is added on a later update. Existing links are never removed.
+
 ## Status
 
 The story's delivery state (`progress.delivery_state`, `status-map.md`) decides what the

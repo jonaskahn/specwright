@@ -1,7 +1,7 @@
 # Scope gate
 
 `forge.py scope` is the first read-only action. It detects saved state, recommends a scope, and
-returns one of four gates. It never writes a story, task, plan or prompt.
+returns one gate. It never writes a story, task, plan or prompt.
 
 ## Run
 
@@ -19,10 +19,11 @@ Add `--cwd <project>` and, in a program, `--scope <SCOPE>`.
 
 | Gate | When | Do |
 | --- | --- | --- |
-| `stop` | Nothing eligible: no current approval, stale tasks, a blocking question, or no tasks file | Show each `why_not` with options. Ask for the missing input or route to sw-craft. Write nothing. |
+| `stop` | Nothing eligible: no current approval, stale tasks, a blocking question, no tasks file, a dependency not done yet, or another plan still open | Show each `why_not` with options. Ask for the missing input, route to sw-craft, or name what must be finished first. Write nothing. |
 | `foundation` | The owner deferred the foundation decision and a selected feature writes code (`foundation.waiting`) | Ask the three `foundation.options` once: set up now, decline, not now (`_shared/references/foundation.md`). Write no plan before the answer. |
-| `confirm` | Any selected feature has an `in-progress`/`done` task or an existing plan | Always ask the in-flight question below before a write, even when the scope was named. |
-| `menu` | More than one eligible feature and no in-flight work | Show the scope menu below; recommend the next wave. |
+| `stack` | A selected feature writes code and the stack is not locked (`stack.decision`: open, deferred or proposed) | Run the stack advisor or lock the proposed stack with `stack.options` (`_shared/references/stack-advisor.md`). Write no plan before it is locked. |
+| `confirm` | The selected feature has an `in-progress`/`done` task or an existing plan | Always ask the in-flight question below before a write, even when the scope was named. |
+| `menu` | More than one eligible feature, or none named | Show the scope menu below; recommend the next feature. |
 | `proceed` | One eligible feature, named, no in-flight work and no plan | Read back `FEAT-NNN (story) — title`, then plan. |
 
 An epic selection with only one eligible feature is `proceed`. A task selection is always
@@ -32,11 +33,11 @@ An epic selection with only one eligible feature is `proceed`. A task selection 
 
 Offer at most four choices in one question:
 
-1. **Next wave (recommended)** — `FEAT-001, FEAT-003 (7 tasks)`. Later: FEAT-002 waits on FEAT-001.
-2. **One feature** — list eligible `FEAT-NNN (story) — title` choices.
+1. **Next feature (recommended)** — `FEAT-001 (4 tasks)`. Later: FEAT-002 waits on FEAT-001.
+2. **Another feature** — list eligible `FEAT-NNN (story) — title` choices.
 3. **One task** — list `TASK-NNN-n — title`, with any unplanned prerequisites.
-4. **Whole epic EPIC-NNN** — every feature and task, planned in dependency waves. Also offer
-   **everything plannable** when there is more than one epic.
+
+One feature is planned per run; the rest follow once its tasks are done.
 
 The recommendation is advice, never a preselected answer. `FEAT-NNN (story)` is the one feature
 concept; artifacts keep the canonical `FEAT` ID. `STORY-NNN` is accepted on every command.
@@ -54,21 +55,23 @@ Always ask before writing, even after a named request:
 `in-progress`, `done` and `blocked` tasks are frozen. A `planned` task is rewritten only in B.
 Never re-number, re-scope or re-layer a BA task.
 
-## Waves
+## Order
 
-Wave 1 is every eligible feature with no unmet outside dependency. Wave *n* depends only on
-features in earlier waves. Unfinished foundation work defers coding features; docs-only features
-(`code: false`) are exempt. Dependencies shape the recommendation; they never forbid planning.
+`Depends on` means "complete first", for features and for tasks:
 
-Tasks within one feature, or within one selected wave, are planned together in dependency order.
-A dependent task uses the `Shared shapes:` its prerequisite's plan Context defines. A dependency outside the selection
-stays explicit:
+- A feature is planned only when every feature it depends on is **done** (all its tasks done
+  with evidence), and when no other plan of the project still has a task that is not done. The
+  foundation feature counts like any other: coding features wait for it; documentation-only
+  features (`code: false`) do not.
+- Inside one feature, all tasks are planned together in dependency order. A task starts
+  (`forge.py status … in-progress`) only when every task it depends on is done; the command
+  refuses otherwise.
+- `wave` orders the features for the recommendation: wave 1 has no unmet dependency.
 
-- offer to add the prerequisite to the scope;
-- or plan with `UNKNOWN` and save an open Dev question.
+A dependent task uses the `Shared shapes:` its prerequisite's plan Context defines. A dependency
+outside the project stays explicit: plan with `UNKNOWN` and save an open Dev question.
 
-After each wave, run `finish.py` once. The next wave starts after the lead has verified the
-earlier wave's plan and `Interfaces`. No automatic code execution is part of planning.
+Run `finish.py` once after the plan. No automatic code execution is part of planning.
 
 ## Context to read
 

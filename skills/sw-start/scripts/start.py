@@ -39,6 +39,7 @@ from kitlib import (  # noqa: E402
     runtime,
     schema,
     stack,
+    stack_advisor,
     workspace,
 )
 
@@ -547,16 +548,30 @@ def code_state(root, scope):
 
 
 def stack_state(root, scope):
-    """Locked, proposed or missing; with a one-line summary per layer for the brief."""
+    """Locked, proposed, deferred or missing; with a one-line summary per layer for the brief.
+
+    `advise` is true when nothing can be read from build files and nothing was decided: offer
+    the stack advisor (questions about the app, then 2-3 options), or let the owner decide later
+    (`_shared/references/stack-advisor.md`).
+    """
+    own = stack.load(stack.path_for(root, scope)) or {}
+    decided = stack_advisor.decision(own) if own else "open"
     profile = stack.effective(root, scope)
-    if profile is None:
-        code = workspace.code_root(root, scope)
-        return {"status": "missing", "detectable": bool(code and coderoots._has_build(code))}
+    code = workspace.code_root(root, scope)
+    detectable = bool(code and coderoots._has_build(code))
+    if profile is None or not profile.get("layers"):
+        status = "deferred" if decided == "deferred" else "missing"
+        return {
+            "status": status,
+            "detectable": detectable,
+            "advise": status == "missing" and not detectable,
+        }
     layers = {k: stack.layer_line(profile, k) for k in sorted(profile.get("layers") or {})}
     return {
         "status": profile["status"],
         "hash": (profile.get("locked") or {}).get("hash"),
         "layers": layers,
+        "advise": False,
     }
 
 

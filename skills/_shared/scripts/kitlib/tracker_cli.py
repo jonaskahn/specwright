@@ -96,6 +96,26 @@ class GitHub:
             )
         return key
 
+    def block(self, key: str, blockers: list[str]) -> list[str]:
+        """Add a "blocked by" dependency for each blocker not already linked."""
+        number = tracker_lib.number(key)
+        have = self.run.api("GET", f"repos/{self.repo}/issues/{number}/dependencies/blocked_by")
+        linked = {i.get("number") for i in have or []}
+        added = []
+        for blocker in blockers:
+            if not blocker.startswith(f"{self.repo}#"):
+                continue  # another repository: the body line names it
+            if tracker_lib.number(blocker) in linked:
+                continue
+            issue = self.run.api("GET", f"repos/{self.repo}/issues/{tracker_lib.number(blocker)}")
+            self.run.api(
+                "POST",
+                f"repos/{self.repo}/issues/{number}/dependencies/blocked_by",
+                {"issue_id": issue["id"]},
+            )
+            added.append(blocker)
+        return added
+
     def update(self, row: dict, key: str, title: str, body: str) -> None:
         number = tracker_lib.number(key)
         self.run.api("PATCH", f"repos/{self.repo}/issues/{number}", {"title": title, "body": body})
@@ -259,6 +279,33 @@ class GitLab:
             else:
                 self._set_parent(f"gid://gitlab/WorkItem/{made['id']}", parent)
         return key
+
+    def block(self, key: str, blockers: list[str]) -> list[str]:
+        """`is_blocked_by` links when `blocking_links` is on (a paid tier); otherwise the body's
+        "Blocked by" line is the record. Never a plain `relates_to` link."""
+        if not self.t.get("blocking_links") or "&" in key:
+            return []
+        iid = tracker_lib.number(key)
+        have = self.run.api("GET", f"projects/{self.pid}/issues/{iid}/links")
+        linked = {
+            (str(i.get("references", {}).get("full", "")), i.get("link_type")) for i in have or []
+        }
+        added = []
+        for blocker in blockers:
+            if "#" not in blocker or (blocker, "is_blocked_by") in linked:
+                continue
+            project, _, target = blocker.rpartition("#")
+            self.run.api(
+                "POST",
+                f"projects/{self.pid}/issues/{iid}/links",
+                {
+                    "target_project_id": project,
+                    "target_issue_iid": int(target),
+                    "link_type": "is_blocked_by",
+                },
+            )
+            added.append(blocker)
+        return added
 
     def update(self, row: dict, key: str, title: str, body: str) -> None:
         if "&" in key:
