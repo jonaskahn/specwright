@@ -109,7 +109,10 @@ so `FEAT-004` can sit in spec while `FEAT-002` already has a plan.
 | Keep the run moving | `continue` |
 
 Reads the build files (Maven, Gradle, npm, Python, Go, Flutter, .NET, compose, Terraform) and
-proposes a stack profile. You lock it once, bound to the profile's hash. Stories stay
+proposes a stack profile. With no code yet, the **stack advisor** asks plain questions about the
+app (who uses it, on what, what it keeps, budget, who looks after it), then proposes two or three
+complete stacks with their tradeoffs, and you pick one. You may also decide later: sw-forge asks
+before the first plan that writes code. You lock it once, bound to the profile's hash. Stories stay
 technology-free; the plan names the stack once in its Context, and a task or plan naming technology
 outside the lock stops the run.
 
@@ -155,7 +158,10 @@ Nothing is invented to fill a template: an unknown stays `Unknown — Q-NNN` unt
 
 Work moves **one layer at a time**: all epics confirmed, then every story written in parallel
 and accepted, then every feature's tasks written in parallel and confirmed, and only then
-implementation plans. Each layer keeps the hash of the one above it, and a decision made at
+implementation plans, **one feature at a time**: a new plan starts only when every task of the
+open plan is done, and a feature that depends on another waits until that one is done
+("depends on" always means "must be complete first", never "related to"). Each layer keeps
+the hash of the one above it, and a decision made at
 any stage flows back to every epic, story, task list and plan it touches
 (`_shared/scripts/chain.py status`).
 

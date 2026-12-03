@@ -5,6 +5,10 @@ Run this order whenever the work is more than one feature.
 
 ## Order
 
+`depends_on` / `Depends on` always means **must be complete first**: story 3 that depends on
+stories 1 and 2 is not planned or built until 1 and 2 are done; the same for tasks. It is never a
+"related to" link. Two items that are only related get no dependency.
+
 1. **Epics.** Create every epic first (`scripts/new_epic.py`). When one epic needs another to be
    done first, set `depends_on: [EPIC-001]` in its front matter. State the link once, on the
    dependent epic; the reverse link is generated.

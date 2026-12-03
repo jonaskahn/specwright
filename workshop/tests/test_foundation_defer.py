@@ -28,9 +28,11 @@ class DeferTests(test_workflow.WorkflowTestCase):
     signoff = "optional"
     tasks = test_forge_scope.ForgeScopeTests.tasks
     accepted = test_forge_scope.ForgeScopeTests.accepted
+    lock_stack = test_forge_scope.ForgeScopeTests.lock_stack
 
     def setUp(self):
         super().setUp()
+        self.lock_stack()
         self.ready()
 
     def ready(self, writes_code=True):

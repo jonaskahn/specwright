@@ -27,9 +27,15 @@ plan, the story and its epics, which follow the tasks through `scripts/forge.py 
    still hold an unconfirmed tasks file anywhere (`_shared/scripts/chain.py gate plans`).
    Never write a plan before the whole tasks layer is confirmed: send the user back to
    sw-craft (`_shared/references/chain.md`).
-3. `scripts/forge.py scope` gate: named scope and clean state proceeds; any in-flight work or an
-   existing plan stops for a confirm first; no scope named shows the scope menu (next wave
-   recommended, one feature, one task, whole epic).
+3. `scripts/forge.py scope` gate: one named, eligible feature with a clean state proceeds; its own
+   in-flight work or an existing plan stops for a confirm first; otherwise the scope menu (the next
+   feature recommended). **One plan at a time:** no other feature is planned while a plan has a
+   task that is not done (`open_plans`); finish it first. **Depends on means complete first:** a
+   feature waits until every feature it depends on is done; it shows as not eligible, never as a
+   confirm.
+   **Stack.** `gate: stack` means a selected feature writes code and the stack is not locked:
+   run the stack advisor or lock the proposed stack with `stack.options`
+   (`_shared/references/stack-advisor.md`) before any plan.
    **Foundation.** `gate: foundation` means the owner put the foundation decision off at
    sw-start or sw-craft and a selected feature writes code. Ask once, with `foundation.options`
    (set up now, decline, not now) and the `foundation.waiting` features, before anything else
@@ -42,9 +48,9 @@ plan, the story and its epics, which follow the tasks through `scripts/forge.py 
    task alone passes it → back to sw-craft to split it first). Show the suggestion with its
    reason in one line per feature and ask once. The user's command wins over the suggestion:
    "plan FEAT-001" plans the whole story, "plan TASK-001-2" plans that task only.
-   **Parallel.** Two or more features selected → one worker per feature at once, at most
-   `workers` (max 5) at a time, wave by wave (`references/procedure.md`, Several features).
-   Tasks of one feature stay with one worker, because they share one plan file.
+   **One feature per run.** Several features selected (an epic, `--all`) → plan the recommended
+   one; the others follow, one at a time, once its tasks are done (`references/procedure.md`,
+   Several features).
 4. `graph.py context FEAT-NNN`; read only the listed files, the diagram and every local
     visual. Read code roots read-only to check a claim; never write there.
    Existing root docs or plans not linked yet → use sw-craft's repository-context procedure,

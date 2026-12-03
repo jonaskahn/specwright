@@ -259,3 +259,24 @@ def story_delivery_state(base: Path, feat: str) -> str:
         shipped=bool(fm.get("shipped") or fm.get("merged_into")),
         as_is=fm.get("origin") == "as-is",
     )
+
+
+def unmet_dependencies(root: Path, scope: str, tid: str) -> list[str]:
+    """Tasks this task depends on that are not done yet. `Depends on` means "complete first":
+    a task starts (in-progress or done) only when this is empty."""
+    feat = "FEAT-" + tid.split("-")[1]
+    block = task_blocks(workspace.scope_dir(root, scope), feat).get(tid)
+    if block is None:
+        return []
+    unmet = []
+    for ref in ids.find_refs(block.field_line("Depends on")):
+        if not ref.id.startswith("TASK-"):
+            continue
+        other_scope = ref.scope or scope
+        other_feat = "FEAT-" + ref.id.split("-")[1]
+        other = task_blocks(workspace.scope_dir(root, other_scope), other_feat).get(ref.id)
+        state = markdown.task_progress(other) if other else "missing"
+        if state != "done":
+            label = ref.id if other_scope == scope else f"{other_scope}:{ref.id}"
+            unmet.append(f"{label} ({state})")
+    return unmet

@@ -8,6 +8,10 @@
     stack.py convention <text> [--reason TEXT]
     stack.py lock [--confirm sha256:<12>]         preview the hash; lock with that exact hash
     stack.py check --feat FEAT-NNN                tasks against the locked stack
+    stack.py advise questions                     plain questions about the app (no tech words)
+    stack.py advise answer users="our customers" devices="web, phone" ...
+    stack.py advise options --file options.json   2-3 researched stacks with tradeoffs
+    stack.py advise show | choose <id> | defer     review, pick one (proposed), or decide later
 
 Common: --cwd <project> [--scope SCOPE] [--program] [--format json]. A locked profile changes
 only with --reason, which unlocks it and logs the change; lock again afterwards.
@@ -24,7 +28,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import markdown, paths, plan_doc, stack, workspace  # noqa: E402
+from kitlib import markdown, paths, plan_doc, stack, stack_advisor, workspace  # noqa: E402
 
 
 def _out(data, fmt):
@@ -39,7 +43,8 @@ def main(argv=None):
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     parser.add_argument(
-        "command", choices=["detect", "show", "set", "lib", "convention", "lock", "check"]
+        "command",
+        choices=["detect", "show", "set", "lib", "convention", "lock", "check", "advise"],
     )
     parser.add_argument("args", nargs="*")
     parser.add_argument("--cwd", default=".")
@@ -50,6 +55,7 @@ def main(argv=None):
     parser.add_argument("--reason")
     parser.add_argument("--confirm")
     parser.add_argument("--feat")
+    parser.add_argument("--file", help="advise options: a JSON list of 2-3 options")
     parser.add_argument("--format", choices=["text", "json"], default="json")
     a = parser.parse_args(argv)
     try:
@@ -61,7 +67,11 @@ def main(argv=None):
             None
             if a.program
             else workspace.resolve(
-                root, a.scope, a.feat, cwd, a.command not in ("show", "check", "detect") or a.write
+                root,
+                a.scope,
+                a.feat,
+                cwd,
+                a.command not in ("show", "check", "detect", "advise") or a.write,
             )
         )
         target = stack.path_for(root, scope)
@@ -85,6 +95,58 @@ def main(argv=None):
             _out(
                 stack.effective(root, scope)
                 or {"status": "missing", "hint": "run stack.py detect --write"},
+                a.format,
+            )
+            return 0
+        if a.command == "advise":
+            action = a.args[0] if a.args else "show"
+            if action == "questions":
+                _out(
+                    {
+                        "questions": stack_advisor.QUESTIONS,
+                        "required": list(stack_advisor.REQUIRED_ANSWERS),
+                    },
+                    a.format,
+                )
+                return 0
+            if action == "show":
+                advisor = stack_advisor.section(data)
+                _out(
+                    {
+                        "decision": stack_advisor.decision(data),
+                        **advisor,
+                        "missing_answers": stack_advisor.missing_answers(data),
+                    },
+                    a.format,
+                )
+                return 0
+            if action == "answer":
+                pairs = dict(arg.split("=", 1) for arg in a.args[1:] if "=" in arg)
+                if not pairs:
+                    raise stack.StackError('usage: advise answer users="..." devices="..."')
+                stack_advisor.record_answers(data, pairs)
+            elif action == "options":
+                if not a.file:
+                    raise stack.StackError("advise options needs --file options.json")
+                options = json.loads(Path(a.file).read_text(encoding="utf-8"))
+                stack_advisor.record_options(data, options if isinstance(options, list) else [])
+            elif action == "choose":
+                if len(a.args) != 2:
+                    raise stack.StackError("usage: advise choose <option id>")
+                stack_advisor.choose(data, a.args[1])
+            elif action == "defer":
+                stack_advisor.defer(data)
+            else:
+                raise stack.StackError(
+                    "advise: questions | answer | options | show | choose | defer"
+                )
+            stack.save(target, data)
+            _out(
+                {
+                    "saved": str(target),
+                    "decision": stack_advisor.decision(data),
+                    "missing_answers": stack_advisor.missing_answers(data),
+                },
                 a.format,
             )
             return 0
@@ -132,7 +194,13 @@ def main(argv=None):
     except workspace.AskUser as exc:
         print(f"{exc} options: {exc.options}", file=sys.stderr)
         return 3
-    except (stack.StackError, OSError, ValueError, workspace.WorkspaceError) as exc:
+    except (
+        stack.StackError,
+        stack_advisor.AdvisorError,
+        OSError,
+        ValueError,
+        workspace.WorkspaceError,
+    ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 

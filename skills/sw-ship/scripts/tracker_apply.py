@@ -71,6 +71,7 @@ def operations(ctx, levels) -> list[dict]:
                 "type": row["type"],
                 "parent": row.get("parent"),
                 "labels": row.get("labels", []),
+                "blocked_by": row.get("blocked_by", []),
                 "title": title,
                 "body": body,
             }
@@ -113,6 +114,13 @@ def apply(ctx, levels, found, runner=None) -> dict[str, str]:
                 )
             raise
         writelog.result(log, run, serial, "ok", keys[op["id"]])
+        if op["blocked_by"]:
+            serial += 1000  # a separate, logged write for the blocking links
+            writelog.intent(
+                log, run, serial, "sw-ship", "block", keys[op["id"]], ",".join(op["blocked_by"])
+            )
+            added = remote.block(keys[op["id"]], op["blocked_by"])
+            writelog.result(log, run, serial, "ok", ",".join(added) or "none new")
     return keys
 
 

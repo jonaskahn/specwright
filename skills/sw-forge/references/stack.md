@@ -27,4 +27,6 @@ it has both screens and server code; do not add a second "backend" or "frontend"
 - The plan's Context names the commands from `stack.py show`; tasks carry no stack line.
 - A task or plan section naming a technology outside the profile, or a forbidden library, is a finding;
   finish.py stops the run on it. A needs-approval library is a stop-and-ask.
-- No profile or not locked: reported once as advice; the run continues.
+- Not locked: `forge.py scope` stops at `gate: stack` before the first plan of a feature that
+  writes code; choose with the stack advisor (`_shared/references/stack-advisor.md`) or lock the
+  proposed profile. Documentation-only features do not wait.

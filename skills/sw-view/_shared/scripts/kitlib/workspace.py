@@ -636,7 +636,7 @@ def tracker_of(root: Path, scope: str) -> dict[str, Any]:
 TRACKER_FIELDS = {
     "jira": ("site", "project_key", "epic"),
     "github": ("repo", "project", "project_owner", "issue_types"),
-    "gitlab": ("site", "project", "group", "epics", "status"),
+    "gitlab": ("site", "project", "group", "epics", "status", "blocking_links"),
 }
 
 
@@ -654,6 +654,8 @@ def set_tracker(root: Path, scope: str, kind: str, settings: dict[str, Any]) -> 
         raise WorkspaceError("tracker set: " + "; ".join(problems))
     if "project" in clean and kind == "github":
         clean["project"] = int(clean["project"])
+    if "blocking_links" in clean:
+        clean["blocking_links"] = str(clean["blocking_links"]).lower() in ("true", "yes", "1")
     if "issue_types" in clean:
         clean["issue_types"] = str(clean["issue_types"]).lower() not in ("false", "no", "0")
     path = scope_dir(root, scope) / FLAT_MANIFEST
@@ -921,6 +923,9 @@ def _build_parser() -> argparse.ArgumentParser:
     trk.add_argument("--group", help="gitlab: the group that holds epics")
     trk.add_argument("--epics", choices=["label", "work-item"], help="gitlab epic form")
     trk.add_argument("--status", choices=["labels", "native"], help="gitlab status form")
+    trk.add_argument(
+        "--blocking-links", help="gitlab: true on a paid tier, for is_blocked_by links"
+    )
     trk.add_argument("--cwd", default=".")
     trk.add_argument("--scope")
     appr = sub.add_parser("approvers", help="list or add the people who may approve")
@@ -1025,6 +1030,7 @@ def main(argv: list[str] | None = None) -> int:
                     "group": args.group,
                     "epics": args.epics,
                     "status": args.status,
+                    "blocking_links": args.blocking_links,
                 }
                 set_tracker(root, scope, args.kind, settings)
             print(json.dumps(tracker_of(root, scope), sort_keys=True))
