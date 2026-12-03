@@ -4,7 +4,7 @@ Every project keeps one fixed ID for its repository foundation: **FEAT-000** "Se
 foundation", in the group `foundation`, which is always first in the work order
 (`work/foundation/FEAT-000/`). Product features start at FEAT-001, whatever was reserved first. The foundation covers structure, format,
 lint, tests with a coverage floor, one `make check` gate, CI, git hooks, `.gitignore`, a README
-and `AGENTS.md` for coding agents, plus `DESIGN.md` with `docs/design/` when the codebase has a
+`AGENTS.md` and `docs/conventions/` for coding agents, plus `DESIGN.md` with `docs/design/` when the codebase has a
 user interface and the user brought mockups (`design-docs.md`). Every later task prompt relies on `make check` and
 `AGENTS.md`.
 
@@ -114,8 +114,9 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted story goes b
    (optionally `--bo BO-NNN`). It creates FEAT-000 in group `foundation`; combining it with product
    items or another group is refused, and a second foundation is refused.
 3. `new_story.py --reserved FEAT-000`, set `links:`, then `foundation.py draft --feat FEAT-000`.
-   It fills the story sections and writes reference files: `work/foundation/FEAT-000/foundation/Makefile`
-   and `AGENTS.md`. It does not write `CLAUDE.md` or `GEMINI.md`. With a design mode set, it
+   It fills the story sections and writes reference files: `work/foundation/FEAT-000/foundation/Makefile`,
+   `AGENTS.md` and a skeleton per language and framework under `docs/conventions/`
+   (see "Agent files are written when the story is implemented"). It does not write `CLAUDE.md` or `GEMINI.md`. With a design mode set, it
    also writes the `DESIGN.md` skeleton and copies the mockups (assets and source images) into
    `docs/design/screens/images/`; with a UI stack and no saved design decision it refuses.
    Fill the set by `_shared/references/design-docs.md` until
@@ -161,24 +162,60 @@ Do not pin tool versions from memory. Verify supported releases and setup before
 
 ## What the story guarantees
 `make setup | fmt | fmt-check | lint | typecheck | test | build | check`; coverage below the floor
-fails; CI runs `make check` and blocks merges; `AGENTS.md` holds the working principles, the
-locked stack, commands, structure, coding conventions, definition of done, and a two-line
-pointer to `.specwright/GUIDE.md`; structure follows the stack convention. With design
+fails; CI runs `make check` and blocks merges; `AGENTS.md` holds the working guidelines with
+their source, the fixed stack, commands, structure, coding conventions and definition of done;
+`docs/conventions/` holds one sourced file per language and framework; structure follows the
+stack convention. With design
 documents, `AGENTS.md` sends UI work to `DESIGN.md` first and the design set passes
 `design-check`: complete, confirmed, and isolated from code.
 
 ## One root file, small nested files
-The root `AGENTS.md` opens with four working principles, then the shared rules: stack, commands,
-structure, coding conventions, definition of done, and the two-line pointer to
-`.specwright/GUIDE.md`. That file is the document map. With one code layer the root file also
-lists that language's rules. With several layers each layer folder gets its own `AGENTS.md`
-holding only its commands, structure and language rules; nothing from the root is repeated there.
-The generator does not write `CLAUDE.md`.
+The root `AGENTS.md` opens with the working guidelines, then the shared rules: stack, commands,
+structure, coding conventions (with a link to each conventions file), definition of done. With
+several layers each layer folder gets its own `AGENTS.md` holding only its commands, structure
+and a link to its conventions; nothing from the root is repeated there. The generator does not
+write `CLAUDE.md`.
 
-## Working principles in AGENTS.md
-Written in our words, adapted from multica-ai/andrej-karpathy-skills (CLAUDE.md): think before
-coding, simplicity first, surgical changes, goal-driven execution. Projects may replace those
-sections with their own rules. The two specification lines stay:
+## Agent files are written when the story is implemented
 
-- Read `.specwright/GUIDE.md` when you need a specification item, and follow that file.
-- Do not edit those documents from a coding task. When code and a document disagree, stop and ask.
+`foundation.py draft` writes **reference** files beside the story
+(`work/foundation/FEAT-000/foundation/`). The real files are written by the coding agent, in
+the repository, when it implements the task. Three rules are acceptance criteria of the
+story, so the tasks trace to them and the session prompt carries them:
+
+1. **Working guidelines are read at that moment.** The top of `AGENTS.md` is the current text
+   of the guidelines address, by default
+   `https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/refs/heads/main/CLAUDE.md`
+   (think before coding, simplicity first, surgical changes, goal-driven execution). The
+   agent fetches it, adapts the wording to this project (its commands, its gate), and keeps
+   the line `Source: <address>` with the date read. The text is not bundled with the kit. When
+   the address cannot be read, the four sections of the reference file are used and the
+   report says so. `foundation.py set --guidelines <https address>|none` changes or drops it.
+2. **An existing `AGENTS.md` is merged, never replaced.** Read it first. Keep every rule it
+   has; add only the sections it lacks; do not write the same rule twice. Where an existing
+   rule and a new one disagree, change neither: show both to the owner and ask
+   (`_shared/references/stop-and-ask.md`). The same holds for an existing file under
+   `docs/conventions/`.
+3. **Conventions are researched at that moment.** One file per language and per framework of
+   the stack: `docs/conventions/<language>.md`, `docs/conventions/<framework>.md`
+   (`foundation.py questions` lists them under `agent_files`). The agent searches for and
+   reads the current official style guide and best-practice pages of each, then fills the
+   skeleton: naming, structure, errors or idioms, tests, the principles SOLID, KISS, DRY and
+   YAGNI with one short example each in that language, and what not to do. `## Sources` lists
+   every page used with the date read. Short rules a reviewer can check; nothing the
+   formatter or linter already enforces. `foundation.py set --conventions none` drops them.
+
+`foundation.py repo-check --dir <repo>` passes before the task is done: `AGENTS.md` names its
+guidelines source, every conventions file has sources and no `UNKNOWN`, and no file names the
+specification tool.
+
+Tell the owner in the read-back which guidelines address and which conventions files the
+foundation will write; they are defaults, not questions.
+
+## Repository files stand alone
+
+`AGENTS.md`, `docs/conventions/`, `DESIGN.md`, the Makefile, CI files and the README are the
+product's own files. None of them names Specwright, the `.specwright/` folder, a skill or an
+item ID (FEAT, TASK, AC). The kit never writes into an existing repository `AGENTS.md`: `init`
+and `upgrade` leave it alone. A coding session gets its specification from its session prompt,
+not from a pointer in the repository.

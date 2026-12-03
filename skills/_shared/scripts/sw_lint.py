@@ -1070,6 +1070,10 @@ def discover(base, ignore=()):
             continue
         if path.name in {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md"}:
             continue
+        # Reference conventions of the foundation story: product files, checked by
+        # `foundation.py repo-check`, never specification records.
+        if paths.FOUNDATION in parts and "conventions" in parts:
+            continue
         # Spec-root reading guide. Example IDs in it are not specification records.
         if path.name == workspace.DOC_INDEX_NAME and path.parent == base:
             continue

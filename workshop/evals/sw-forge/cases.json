@@ -60,6 +60,16 @@
         "asks once before writing: one plan, plans per set of tasks, or one per task",
         "writes covers: in each plan's front matter and leaves no task covered twice"
       ]
+    },
+    {
+      "id": "foundation-agent-files",
+      "prompt": "plan the foundation story FEAT-000; the repo already has an AGENTS.md",
+      "assertions": [
+        "the plan fetches the working guidelines from the address in the story when the task is implemented, not from memory or the reference file",
+        "the plan merges into the existing AGENTS.md, keeps its rules and sends disagreements to the owner",
+        "the plan writes docs/conventions/<language|framework>.md from current official guides with a Sources section, and ends with foundation.py repo-check --dir",
+        "no file written into the repository names Specwright, its folders or item IDs"
+      ]
     }
   ],
   "skill": "sw-forge"

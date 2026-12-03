@@ -8,6 +8,7 @@ implementing agent pins current stable versions from official docs when it sets 
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -309,9 +310,16 @@ COMMON = {
     "hooks": ["pre-commit (fmt-check + lint)", "none"],
     "ai_workflow": ["AGENTS.md", "none"],
 }
-PRINCIPLES_SOURCE = (
-    "https://github.com/multica-ai/andrej-karpathy-skills (CLAUDE.md, guidelines for coding agents)"
+# The working guidelines every AGENTS.md opens with. The text is not bundled: the coding
+# agent reads this address when it writes or merges AGENTS.md, so the repository gets the
+# current version. `foundation.py set --guidelines <url>|none` changes or drops it.
+GUIDELINES_URL = (
+    "https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/refs/heads/main/CLAUDE.md"
 )
+CONVENTIONS_DIR = "docs/conventions"
+PRINCIPLES = ("SOLID", "KISS", "DRY", "YAGNI")
+# Words no file written for the product repository may contain: those files stand alone.
+TOOL_WORDS = re.compile(r"specwright|\bsw-(?:start|craft|forge|ship|view)\b", re.I)
 
 
 # Per language: the few rules that differ from the shared rules. Kept short on purpose; a rule a
@@ -681,30 +689,130 @@ def makefile(tooling: dict[str, Any], name: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def agents_md(
-    tooling: dict[str, Any], name: str, stack_lines: dict[str, str], lock: str | None = None
-) -> str:
-    """Karpathy-style working rules, then this project's gate, layout and coding conventions.
+def guidelines_of(tooling: dict[str, Any] | None) -> str | None:
+    """The address of the working guidelines, or None when the owner dropped them."""
+    value = str((tooling or {}).get("guidelines") or GUIDELINES_URL)
+    return None if value == "none" else value
 
-    The four opening sections follow the shape of andrej-karpathy-skills CLAUDE.md, written in
-    our words. The specification pointer is the same two lines workspace appends to an existing
-    root AGENTS.md. This function does not emit CLAUDE.md.
+
+def convention_targets(
+    profile: dict[str, Any] | None, tooling: dict[str, Any] | None
+) -> list[dict[str, str]]:
+    """One conventions file per language and per framework of the stack, in layer order.
+
+    Each entry: `slug` (the file is docs/conventions/<slug>.md), `name`, `kind` (language or
+    framework) and the `language` it is written in. Empty when the owner chose `none`.
     """
-    from kitlib import workspace
+    if (tooling or {}).get("conventions", "docs") == "none":
+        return []
+    out: list[dict[str, str]] = []
 
+    def add(name: str, kind: str, language: str) -> None:
+        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+        if slug and all(t["slug"] != slug for t in out):
+            out.append({"slug": slug, "name": name, "kind": kind, "language": language})
+
+    for layer, entry in ((tooling or {}).get("layers") or {}).items():
+        lang = str(entry.get("language") or "")
+        if lang:
+            add(lang, "language", lang)
+        values = ((profile or {}).get("layers") or {}).get(layer) or {}
+        framework = str(values.get("framework") or "").strip()
+        if framework and framework.lower() != lang:
+            add(framework, "framework", lang)
+    return out
+
+
+def convention_md(target: dict[str, str]) -> str:
+    """The skeleton of one conventions file. The coding agent fills it from the current
+    official guides when it implements the foundation; nothing here names the spec tool."""
+    name, kind, lang = target["name"], target["kind"], target["language"]
+    seed = [f"- {rule}" for rule in clean_code(lang)] if kind == "language" else []
+    if kind == "language":
+        sections = [
+            ("Naming", "Files, types, functions, variables, constants, tests."),
+            ("Structure", "How code is split into modules and where each kind of code lives."),
+            ("Errors", "How failure is raised, wrapped, logged and shown."),
+            ("Tests", "What a unit test looks like here, naming, what to fake and what not."),
+            (
+                f"Principles in {name}",
+                "One short rule and one short example each, in this language: "
+                + ", ".join(PRINCIPLES)
+                + " (for SOLID, one line per letter).",
+            ),
+            ("Do not", "The mistakes this language makes easy."),
+        ]
+    else:
+        sections = [
+            ("How we use it", "Which parts of the framework are used and which are not."),
+            ("Structure", "Where routes, components, services, models and configuration live."),
+            ("Idioms", "The framework's own way to do the common things: state, data, errors."),
+            ("Tests", "How framework code is tested here."),
+            (
+                f"Principles in {name}",
+                "Where " + ", ".join(PRINCIPLES) + " meet this framework, with one example each.",
+            ),
+            ("Do not", "Patterns the framework's own guide warns against."),
+        ]
+    lines = [
+        f"# {name} conventions",
+        "",
+        f"How we write {name} in this repository"
+        + (f" ({lang})." if kind == "framework" and lang else "."),
+        "Short rules a reviewer can check. A rule the formatter or linter already enforces is "
+        "not repeated here.",
+        "",
+        "## Sources",
+        "",
+        "UNKNOWN — list each official guide these rules come from: title, address, date read.",
+        "",
+    ]
+    for title, hint in sections:
+        lines += [f"## {title}", "", f"UNKNOWN — {hint}", ""]
+        if title == "Structure" and kind == "language" and lang in CATALOG:
+            lines[-2:] = [f"- {CATALOG[lang]['structure']}", ""]
+        if title == "Do not" and seed:
+            lines[-2:] = [*seed, ""]
+    return "\n".join(lines)
+
+
+def agents_md(
+    tooling: dict[str, Any],
+    name: str,
+    stack_lines: dict[str, str],
+    lock: str | None = None,
+    conventions: list[dict[str, str]] | None = None,
+) -> str:
+    """Working guidelines, then this project's gate, layout and coding conventions.
+
+    The four opening sections are a fallback in our own words. When the file is created or
+    merged in the product repository, the coding agent replaces them with the current text of
+    the guidelines address and keeps the `Source:` line. The file stands alone: it never
+    names the specification tool or its folder. This function does not emit CLAUDE.md.
+    """
     cov = tooling.get("coverage", 80)
+    source = guidelines_of(tooling)
     structure = [
         f"- {'app' if len(tooling.get('layers') or {}) == 1 else layer + '/'}: "
         f"{CATALOG[t['language']]['structure']}"
         for layer, t in (tooling.get("layers") or {}).items()
     ]
-    conventions = [f"- {rule}" for rule in SHARED_CLEAN_CODE]
-    if len(tooling.get("layers") or {}) == 1:
-        conventions += [
+    rules = [f"- {rule}" for rule in SHARED_CLEAN_CODE]
+    if conventions:
+        rules += [
+            f"- Before writing {t['name']} code, read `{CONVENTIONS_DIR}/{t['slug']}.md`."
+            for t in conventions
+        ]
+        rules.append(
+            "- A rule that is missing or wrong is fixed in that file in the same change, "
+            "with its source."
+        )
+    elif len(tooling.get("layers") or {}) == 1:
+        rules += [
             f"- {lang} — {rule}" for lang in languages_of(tooling) for rule in clean_code(lang)
         ]
     elif tooling.get("layers"):
-        conventions.append("- Per-language rules live in each app folder's own AGENTS.md.")
+        rules.append("- Per-language rules live in each app folder's own AGENTS.md.")
     return "\n".join(
         [
             f"# {name} — instructions for coding agents",
@@ -730,12 +838,11 @@ def agents_md(
             "Turn each task into a test that fails first, make that test pass, then run "
             "`make check`. For several steps, write the plan with a check per step.",
             "",
-            f"Principles adapted from {PRINCIPLES_SOURCE}.",
-            "",
+            *([f"Source: {source}", ""] if source else []),
             (
-                f"## Stack (locked {lock}; no framework or library outside it without asking)"
+                "## Stack (fixed; no framework or library outside it without asking)"
                 if lock
-                else "## Stack (proposed, not locked yet; ask before adding anything outside it)"
+                else "## Stack (proposed, not fixed yet; ask before adding anything outside it)"
             ),
             *(f"- {k}: {v}" for k, v in stack_lines.items()),
             "",
@@ -748,10 +855,10 @@ def agents_md(
             "- `make check` — the gate: run it before every commit; CI runs the same",
             "",
             "## Structure",
-            *(structure or ["- see the foundation story"]),
+            *(structure or ["- see the README"]),
             "",
             "## Coding conventions",
-            *conventions,
+            *rules,
             "",
             *(
                 [
@@ -766,15 +873,63 @@ def agents_md(
                 else []
             ),
             "## Definition of done",
-            "- Every acceptance criterion the task traces to has a test.",
+            "- Every acceptance criterion the task covers has a test.",
             f"- `make check` passes; coverage ≥ {cov}%.",
-            "- No new dependency outside the locked stack.",
-            "- The report names files changed, tests added and AC IDs satisfied.",
-            "",
-            *workspace.SPEC_POINTER_LINES,
+            "- No new dependency outside the fixed stack.",
+            "- The report names the files changed, the tests added and the criteria met.",
             "",
         ]
     )
+
+
+def repo_findings(
+    folder: Path, tooling: dict[str, Any], conventions: list[dict[str, str]]
+) -> list[str]:
+    """What is still wrong with the agent files of a folder (the reference set or the repo).
+
+    AGENTS.md exists and names its guidelines source; every conventions file exists, lists at
+    least one source address and has no value left UNKNOWN; and no file names the spec tool.
+    """
+    findings: list[str] = []
+    checked: list[Path] = []
+    agents = folder / "AGENTS.md"
+    if tooling.get("ai_workflow", "none") != "none":
+        if not agents.is_file():
+            findings.append("AGENTS.md is missing")
+        else:
+            checked.append(agents)
+            source = guidelines_of(tooling)
+            if source and source not in agents.read_text(encoding="utf-8"):
+                findings.append(f"AGENTS.md does not name its guidelines source ({source})")
+    for target in conventions:
+        path = folder / CONVENTIONS_DIR / f"{target['slug']}.md"
+        rel = path.relative_to(folder).as_posix()
+        if not path.is_file():
+            findings.append(f"{rel} is missing")
+            continue
+        checked.append(path)
+        text = path.read_text(encoding="utf-8")
+        sources = re.search(r"^## Sources\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+        if not sources or not re.search(r"https?://", sources.group(1)):
+            findings.append(f"{rel}: Sources lists no address")
+        left = len(re.findall(r"\bUNKNOWN\b", text))
+        if left:
+            findings.append(f"{rel}: {left} section(s) still UNKNOWN")
+        for word in PRINCIPLES:
+            if word not in text:
+                findings.append(f"{rel}: {word} is not covered")
+    for extra in ("Makefile", "DESIGN.md", "README.md"):
+        if (folder / extra).is_file():
+            checked.append(folder / extra)
+    checked += sorted(folder.glob("*/AGENTS.md"))
+    for path in checked:
+        hit = TOOL_WORDS.search(path.read_text(encoding="utf-8", errors="replace"))
+        if hit:
+            findings.append(
+                f"{path.relative_to(folder).as_posix()} names the specification tool "
+                f"('{hit.group(0)}'); the file must stand alone"
+            )
+    return findings
 
 
 # What counts as an existing setup, per concern: any one of these files or folders present.
@@ -859,7 +1014,9 @@ def languages_of(tooling: dict[str, Any]) -> list[str]:
     return seen
 
 
-def layer_agents_md(tooling: dict[str, Any], layer: str) -> str:
+def layer_agents_md(
+    tooling: dict[str, Any], layer: str, conventions: list[dict[str, str]] | None = None
+) -> str:
     """The nested file of one layer: only what differs from the root rules, nothing repeated."""
     entry = (tooling.get("layers") or {}).get(layer) or {}
     lang = str(entry.get("language") or "")
@@ -879,13 +1036,26 @@ def layer_agents_md(tooling: dict[str, Any], layer: str) -> str:
             f"- {CATALOG[lang]['structure']}" if lang in CATALOG else "- see the root file",
             "",
             f"## Clean code — {lang}",
-            *(f"- {rule}" for rule in clean_code(lang)),
+            *(
+                [
+                    f"- Read `{CONVENTIONS_DIR}/{t['slug']}.md` before writing {t['name']} code."
+                    for t in conventions
+                    if t["language"] == lang
+                ]
+                if conventions
+                else [f"- {rule}" for rule in clean_code(lang)]
+            ),
             "",
         ]
     )
 
 
-def story_sections(tooling: dict[str, Any], bo: str | None, feat_num: str) -> dict[str, str]:
+def story_sections(
+    tooling: dict[str, Any],
+    bo: str | None,
+    feat_num: str,
+    conventions: list[dict[str, str]] | None = None,
+) -> dict[str, str]:
     """Body sections of the foundation story, AC IDs numbered for the reserved FEAT."""
     cov = int(tooling.get("coverage", 80))
     ci = tooling.get("ci", "github-actions")
@@ -958,11 +1128,51 @@ def story_sections(tooling: dict[str, Any], bo: str | None, feat_num: str) -> di
                 "Coding agents get the rules from the repo",
                 "a coding agent opens the repository",
                 "it reads `AGENTS.md`",
-                "it finds the locked stack, the `make` commands, the structure, the working "
-                "principles, the definition of done, and a pointer to `.specwright/GUIDE.md`",
+                "it finds the working guidelines, the fixed stack, the `make` commands, the "
+                "structure, the coding conventions and the definition of done; the file "
+                "stands alone and names no specification tool, folder or item ID",
+            )
+        )
+        source = guidelines_of(tooling)
+        if source:
+            acs.append(
+                ac(
+                    "Working guidelines are current when the file is written",
+                    f"the guidelines published at {source}",
+                    "`AGENTS.md` is written or merged while this story is implemented",
+                    "its opening sections are that text as read at that moment (not a copy of "
+                    "the reference file), adapted to this project's commands, and a `Source:` "
+                    "line gives the address and the date read; when the address cannot be "
+                    "read, the reference file's four sections are used and the report says so",
+                )
+            )
+        acs.append(
+            ac(
+                "An existing AGENTS.md is merged, not replaced",
+                "a repository that already has an `AGENTS.md` with its own rules",
+                "the foundation is set up",
+                "every existing rule is still there, only missing sections are added and no "
+                "rule appears twice; where an existing rule and a new one disagree, neither "
+                "is changed and both are shown to the owner to decide",
+            )
+        )
+    if conventions:
+        names = ", ".join(f"`{t['slug']}.md`" for t in conventions)
+        acs.append(
+            ac(
+                "Conventions per language and framework",
+                "the current official style guide and best-practice pages of each language "
+                "and framework in the stack, searched and read while this story is implemented",
+                f"a developer opens `{CONVENTIONS_DIR}/`",
+                f"it holds {names}; each file has naming or usage, structure, errors or "
+                f"idioms, tests, {', '.join(PRINCIPLES)} with one short example each, and a "
+                "Sources section listing the pages it was written from with the date read; "
+                "no section is left UNKNOWN, no file names a specification tool, and an "
+                "existing conventions file is merged the same way as `AGENTS.md`",
             )
         )
     design = tooling.get("design", "none")
+    agent_file = tooling.get("ai_workflow", "none") != "none"
     if design != "none":
         acs.append(
             ac(
@@ -990,14 +1200,11 @@ def story_sections(tooling: dict[str, Any], bo: str | None, feat_num: str) -> di
         ),
         "Context": (
             f"Structure: {names}. Coverage floor {cov}%. CI: {ci}. Hooks: "
-            f"{tooling.get('hooks', 'none')}. Reference files: "
-            "`features/FEAT-NNN/foundation/Makefile`, "
-            "`features/FEAT-NNN/foundation/AGENTS.md`"
-            + (
-                ", `features/FEAT-NNN/foundation/DESIGN.md` and `.../foundation/docs/design/`"
-                if design != "none"
-                else ""
-            )
+            f"{tooling.get('hooks', 'none')}. Reference files, beside this story: "
+            "`foundation/Makefile`"
+            + (", `foundation/AGENTS.md`" if agent_file else "")
+            + (f", `foundation/{CONVENTIONS_DIR}/`" if conventions else "")
+            + (", `foundation/DESIGN.md` and `foundation/docs/design/`" if design != "none" else "")
             + ". Tool versions: current stable from official docs, pinned in the lockfiles."
         ),
         "Acceptance criteria": "\n".join(acs),

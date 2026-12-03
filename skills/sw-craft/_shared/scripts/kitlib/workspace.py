@@ -25,12 +25,6 @@ PROGRAM_MANIFEST = "workspace.yaml"
 EMBED_DIR = ".specwright"
 DOC_INDEX_NAME = paths.GUIDE_NAME
 DOC_INDEX_BANNER = "> Specwright reading guide. Upgrade refreshes this file."
-SPEC_POINTER_MARK = f".specwright/{paths.GUIDE_NAME}"
-SPEC_POINTER_LINES = (
-    f"- Read `{SPEC_POINTER_MARK}` when you need a specification item, and follow that file.",
-    "- Do not edit those documents from a coding task. "
-    "When code and a document disagree, stop and ask.",
-)
 
 EXIT_ERROR = 2
 EXIT_ASK = 3
@@ -460,29 +454,6 @@ def sync_doc_index(spec_root: Path) -> str | None:
     return action
 
 
-def spec_pointer_needed(repo: Path) -> bool:
-    """True when the repository root already has AGENTS.md and it does not mention the guide."""
-    path = repo / "AGENTS.md"
-    if not path.is_file():
-        return False
-    return SPEC_POINTER_MARK not in path.read_text(encoding="utf-8")
-
-
-def append_spec_pointer(repo: Path) -> bool:
-    """Append the two-line pointer. Never creates AGENTS.md or appends twice."""
-    if not spec_pointer_needed(repo):
-        return False
-    path = repo / "AGENTS.md"
-    text = path.read_text(encoding="utf-8")
-    if text and not text.endswith("\n"):
-        text += "\n"
-    if text and not text.endswith("\n\n"):
-        text += "\n"
-    text += "\n".join(SPEC_POINTER_LINES) + "\n"
-    fsio.atomic_write(path, text)
-    return True
-
-
 def init(
     root: Path,
     mode: str,
@@ -574,9 +545,6 @@ def init(
     _seed_graph(root, mode, scope, created)
     if sync_doc_index(root) == f"create {DOC_INDEX_NAME}":
         created.append(DOC_INDEX_NAME)
-    repo_root = code_repo_root(root)
-    if repo_root is not None:
-        append_spec_pointer(repo_root)
     return created
 
 
@@ -730,9 +698,6 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
     index_action = doc_index_plan(root)
     if index_action:
         plan.append(index_action)
-    repo_root = code_repo_root(root)
-    if repo_root is not None and spec_pointer_needed(repo_root):
-        plan.append("append specification pointer to AGENTS.md")
     if _read_first_outdated(base):
         plan.append(f"write {paths.READ_FIRST} (fixed reading order, tracked)")
     for folder in dict.fromkeys([root, base]):
@@ -758,8 +723,6 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
         (base / folder).mkdir(parents=True, exist_ok=True)
     _seed_graph(root, mode_of(root), scope, [])
     sync_doc_index(root)
-    if repo_root is not None:
-        append_spec_pointer(repo_root)
     return plan
 
 

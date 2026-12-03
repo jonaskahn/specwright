@@ -99,13 +99,14 @@ class Foundation(unittest.TestCase):
         self.assertIn("\tcd backend && ./gradlew --quiet spotlessCheck", mk)
         self.assertFalse(re.search(r"^ {2,}\S", mk, re.M), "recipes must use tabs")
 
-    def test_agents_md_states_lock_and_credits_source(self):
+    def test_agents_md_names_its_guidelines_source_and_stands_alone(self):
         t = foundation.default_tooling(PROFILE)
         unlocked = foundation.agents_md(t, "Demo", {"backend": "java 21"})
-        self.assertIn("not locked yet", unlocked)
+        self.assertIn("not fixed yet", unlocked)
         locked = foundation.agents_md(t, "Demo", {"backend": "java 21"}, "sha256:abc")
-        self.assertIn("locked sha256:abc", locked)
-        self.assertIn("andrej-karpathy-skills", locked)
+        self.assertIn("## Stack (fixed;", locked)
+        self.assertNotIn("sha256:abc", locked)
+        self.assertIn(f"Source: {foundation.GUIDELINES_URL}", locked)
         for heading in (
             "## 1. Think before coding",
             "## 2. Simplicity first",
@@ -113,10 +114,9 @@ class Foundation(unittest.TestCase):
             "## 4. Goal-driven execution",
             "## Coding conventions",
             "`make lint`",
-            ".specwright/GUIDE.md",
         ):
             self.assertIn(heading, locked)
-        self.assertNotIn("## Documentary proof", locked)
+        self.assertIsNone(foundation.TOOL_WORDS.search(locked))
         self.assertNotIn("Don't assume. Don't hide confusion.", locked)
 
     def test_story_sections(self):
@@ -125,7 +125,7 @@ class Foundation(unittest.TestCase):
         s = foundation.story_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
-        self.assertEqual(len(acs), 8)
+        self.assertEqual(len(acs), 10)
         self.assertIn("Example: 84.9% fails, 85.0% passes", s["Business rules"])
         t["ci"], t["ai_workflow"] = "none", "none"
         acs = re.findall(

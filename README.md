@@ -168,7 +168,7 @@ technology-free; the plan names the stack once in its Context, and a task or pla
 outside the lock stops the run.
 
 Every project keeps **FEAT-000** (group `foundation`) for the foundation: structure, format, lint, tests
-with a coverage floor, one `make check`, CI, git hooks, `.gitignore`, README and an `AGENTS.md`.
+with a coverage floor, one `make check`, CI, git hooks, `.gitignore`, README, an `AGENTS.md` and `docs/conventions/`.
 A new repo gets it set up; an existing repo gets only the pieces it is missing. Nothing is
 written until you confirm which pieces you want. A repository that already has all of it skips it.
 

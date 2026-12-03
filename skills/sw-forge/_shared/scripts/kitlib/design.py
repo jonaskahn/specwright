@@ -166,11 +166,9 @@ def design_md(name: str, assets: list[tuple[str, str, Path]], screens: str) -> s
     """The DESIGN.md skeleton. Every value starts UNKNOWN; the agent fills it from the mockups."""
     pictures = [a for a, k, _ in assets if k != "figma"]
     if not pictures:
-        origin = "taken from the confirmed experience rules of the spec; no mockup was captured"
-    elif len(pictures) > 8:
-        origin = f"taken from the confirmed mockups ({len(pictures)} images)"
+        origin = "taken from the confirmed experience rules; no mockup was captured"
     else:
-        origin = f"taken from the confirmed mockups ({', '.join(pictures)})"
+        origin = f"taken from the confirmed mockups ({len(pictures)} image(s))"
     screen_rule = (
         "Every screen in the mockups has a file in docs/design/screens/."
         if screens == "foundation"
