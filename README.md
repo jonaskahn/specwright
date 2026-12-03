@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/jonaskahn/specwright/main/install.s
   <img src="docs/diagrams/chat-session.svg" alt="A chat thread: the person asks for a refunds spec; sw-start reports the workspace and asks three prefilled questions; sw-craft freezes the policy snapshot, proposes FEAT-001 and FEAT-002, records the accepted story at hash 7c1a9f3d2e41 and says forge to continue." width="920" />
 </p>
 
-A few prefilled questions on a first run (which work layout, how far, how heavy, where the spec
+A few prefilled questions on a first run (what material you have, how far, how heavy, where the spec
 history lives, session size, name). After that the
 stations hand off on their own and stop only for a person: agree the idea's purpose, accept the
 split, accept the story, answer a blocking question.
@@ -38,28 +38,29 @@ split, accept the story, answer a blocking question.
 ```text
 ┌─ WHERE IT LANDS ───────────────────────────────────────────── FILE MAP ┐
 │  your-repo/.specwright/                                                │
-│  sources/       frozen sources      SRC-0001--policy.md                │
-│  analysis/      problem, evidence   BO-001 · IDEA-refunds              │
-│  epics/         outcomes            EPIC-001/EPIC-001.md               │
-│  features/      what to build       FEAT-001/FEAT-001.story.md         │
-│  tasks/         the work            FEAT-001/FEAT-001.tasks.md         │
-│    prompts/     sessions, ignored   SESSION-1.md                       │
-│  plans/         how to build it     FEAT-001/FEAT-001.plan.md          │
-│  records/       decisions           Q-001 · DEC-001 · CR-001           │
-│  diagrams/      pictures            FEAT-001.swimlane.svg              │
-│  .metadata/     start here          READ-FIRST.md · registries         │
-│    generated/   rebuilt, ignored    INDEX.md · graph/ · data/          │
-│    run/         scratch, ignored    work/ · locks · backups            │
+│  INDEX.md         the board           stages, groups, what is next     │
+│  inputs/          what came in        sources/ · assets/ · snapshots/  │
+│  analysis/        what we understood  ideas/ · baseline/ · candidates/ │
+│  work/            what we build       <group>/FEAT-001/                │
+│    FEAT-001/      one feature         .story.md · .tasks.md · .card.md │
+│      plans/       how to build it     FEAT-001.plan.md · prompts/      │
+│      review/      the review          debate · pack · brief            │
+│      diagrams/    pictures            FEAT-001.swimlane.svg            │
+│  records/         what was decided    questions/ · decisions/ · changes/│
+│  .metadata/       start here          READ-FIRST.md · registries       │
+│    generated/     rebuilt, ignored    graph/ · data/ · reports         │
+│    run/           scratch, ignored    work/ · locks · backups          │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
-That is the `layered` layout. A small project picks `compact` instead and gets no `epics/` or
-`tasks/` folder: each feature's tasks sit beside its story ([two work layouts](#two-work-layouts)).
+The four top folders are the four stages, in order. A feature is one folder that holds
+everything about it, inside the folder of its group ([one model](#one-model-groups-rounds-plans)).
 
 A new chat reads `.metadata/READ-FIRST.md` and carries on. Nothing depends on remembering this one.
-Every folder above carries a generated `index.md`: who owns it and every item's status, ready
-flag and blocker, so an agent checks one short file instead of opening the folder. Git tracks
-only what nothing can rebuild; `generated/`, `run/` and the views are rebuilt by `graph.py build`,
+Every folder above carries a generated `INDEX.md` board with the same six lines on top (path,
+`Up:`, `Holds:`, `Owner:`, `State:`, `Next:`) and one row per child, so an agent starts at the
+root board and follows `Next:` down instead of opening folders. Git tracks
+only what nothing can rebuild; `generated/`, `run/` and the boards are rebuilt by `graph.py build`,
 and the hand-off files (session prompts, the review pack and reviewer brief) are written again on
 demand, so they are git-ignored too.
 
@@ -86,7 +87,7 @@ loads `sw-start` first and routes from there. `/sw-continue` resumes from wherev
 | `sw-view` | see | the files | a read-only console |
 
 Two roles, five skills. The BA and the Dev may be different people — then one word switches over.
-One feature walks the rail after its epic split is accepted; its siblings mind their own stations,
+One feature walks the rail after its split is accepted; its siblings mind their own stations,
 so `FEAT-004` can sit in spec while `FEAT-002` already has a plan.
 
 ```text
@@ -98,7 +99,7 @@ so `FEAT-004` can sit in spec while `FEAT-002` already has a plan.
 │  [2] SPEC     criteria, rules, clarity gate   accept the story         │
 │  [3] REVIEW   your yes (+reviewers if full)   your plain yes           │
 │  [4] PLAN     files, the change, the test     hand to a coder          │
-│  [5] SHIP     tracker epics, stories, tasks   a fresh yes              │
+│  [5] SHIP     tracker stories and tasks       a fresh yes              │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -106,44 +107,40 @@ so `FEAT-004` can sit in spec while `FEAT-002` already has a plan.
   <img src="docs/diagrams/lifecycle.svg" alt="Per-item lifecycle: Shape, Spec and Review advance on saved evidence; the owner says forge to start Plan, which delivers Markdown; publication branches from the accepted story on an explicit request and a fresh confirmation." width="920" />
 </p>
 
-### Two work layouts
+### One model: groups, rounds, plans
 
-Not every project needs four layers. A project picks how its work is broken down, and can
-change its mind at any time:
+There is one way to break work down: **story → tasks → plans**, worked one **group** at a time.
 
 ```text
-┌─ TWO WORK LAYOUTS ──────────────────────────────────── SWITCH ANY TIME ┐
-│               LAYERED                      COMPACT                     │
+┌─ ONE MODEL ──────────────────────────────────────────── GROUP BY GROUP ┐
+│  GROUP        a free label: refunds, checkout, admin                   │
+│               a folder work/<group>/ and a line in project.yaml        │
+│  ROUND 1      every story of the group, in parallel   you accept each  │
+│  ROUND 2      every tasks file of the group, parallel you confirm each │
+│  THEN         the next group, in the order of project.yaml             │
+│  PLANS        per feature, when its story and tasks are confirmed      │
+│               one plan = a feature, one task, or a set of tasks        │
+│  ORDER        depends_on (stories) · Depends on (tasks) → waves        │
 ├────────────────────────────────────────────────────────────────────────┤
-│  chain        epic ▸ story ▸ tasks ▸ plan  feature ▸ plan              │
-│  fits         several outcomes, teams      a small project, one team   │
-│  epic         required, confirmed first    optional group, not a gate  │
-│  feature      story, then its tasks        story + tasks, one accept   │
-│  plan waits   the epic's whole tasks       this feature only           │
-│  tasks file   tasks/FEAT-001/              features/FEAT-001/          │
-│  prompts      tasks/FEAT-001/prompts/      plans/FEAT-001/prompts/     │
-├────────────────────────────────────────────────────────────────────────┤
-│  workspace.py layout set compact           a dry run: every move       │
-│  workspace.py layout set compact --apply   moves files, edits nothing  │
+│  chain.py status                  groups, rounds, every feature        │
+│  workspace.py group list|add|order                the work order       │
+│  record.py regroup FEAT-004 --group checkout      move a feature       │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Layered** is the full line: every epic is confirmed, then every story is accepted, then
-  every task list is confirmed, then plans. It suits several outcomes, many features or teams.
-- **Compact** is for a small project. There is no epic layer. A feature is a self-contained
-  unit: its story carries its own context and its tasks sit beside it, and one accept covers
-  both. Then comes the plan. Discovery, questions, the clarity gate and review stay the same.
-- **The switch is a script, not a rewrite.** `sw-start` shows the dry run and applies it after
-  your yes; you can also run `workspace.py layout set` yourself. It moves the tasks files and
-  prompts, fixes the paths that point at them and sets `layout:` in `project.yaml`. No content
-  is edited, a failure undoes itself, and every approval stays valid because both layouts hash
-  alike. Switching back restores the same tree.
-- **What a script cannot decide is left for the agent**, and listed on every start until it is
-  settled: two different task lists for one feature, or, going back to layered, features that
-  no epic groups yet (grouping is your decision).
-
-`sw-start` asks on the first run and recommends compact for a small project. On an older
-workspace it may suggest the other layout once, with its reasons. It never switches by itself.
+- **A group is a label you choose**, in free text. It is named when a split is accepted, it is
+  stored in `project.yaml`, and the list grows and can be reordered as features come. There
+  is nothing above a feature except its group; other labels go in the story's `tags:`.
+- **Two rounds per group.** All stories of the group are written first, in parallel, and you
+  accept each. Then all tasks files are written, in parallel, and you confirm each. Then the
+  next group starts. The foundation (`FEAT-000`, group `foundation`) is always first.
+- **Order survives parallel agents.** A story says what it needs in `depends_on`, a task in
+  `Depends on:`. The scripts turn these into waves; agents of one wave run together and the
+  next wave waits. A dependency that points to a later group, or a cycle, is reported before
+  anyone starts.
+- **A plan fits the amount of work.** `sw-forge` looks at the open tasks and the session size
+  and suggests the cut: one plan for the feature, one per task, or one per set of tasks. You
+  decide. A plan goes stale only when a task it covers changes.
 
 ### `sw-start` · the door
 
@@ -156,9 +153,9 @@ workspace it may suggest the other layout once, with its reasons. It never switc
 | Start in a repo with an idea | `start a spec for the refunds flow` |
 | Know what the kit can do | `what can you do?` |
 | Pick up old work | `resume REF:FEAT-004` |
-| See the board for an epic | `show the board for EPIC-001` |
+| See the board for a group | `show the board for the refunds group` |
 | Pin the tech stack | `lock the stack` |
-| Change how work is broken down | `switch to the compact layout` |
+| Change the order of work | `work on checkout before admin` |
 | Keep the spec out of the code's remote | `keep the spec local` |
 | Keep the run moving | `continue` |
 
@@ -170,7 +167,7 @@ before the first plan that writes code. You lock it once, bound to the profile's
 technology-free; the plan names the stack once in its Context, and a task or plan naming technology
 outside the lock stops the run.
 
-Every project keeps **EPIC-000 / FEAT-000** for the foundation: structure, format, lint, tests
+Every project keeps **FEAT-000** (group `foundation`) for the foundation: structure, format, lint, tests
 with a coverage floor, one `make check`, CI, git hooks, `.gitignore`, README and an `AGENTS.md`.
 A new repo gets it set up; an existing repo gets only the pieces it is missing. Nothing is
 written until you confirm which pieces you want. A repository that already has all of it skips it.
@@ -178,7 +175,7 @@ written until you confirm which pieces you want. A repository that already has a
 **Already have a codebase?** Say `add a feature to this project`. Specwright offers three
 paths: discover existing repository docs and plans, use selected files or existing items, or
 describe the change first. Discovery asks before scanning, works before `.specwright/` exists,
-and leaves original files untouched. It proposes matches to existing epics, features, tasks
+and leaves original files untouched. It proposes matches to existing groups, features, tasks
 and plans; the owner confirms what to reuse, change, create or exclude. Discovery reviews
 documents in batches of 50, with explicit coverage limits and source-change detection.
 
@@ -214,15 +211,15 @@ Existing tooling is reused; Foundation proposes missing controls rather than rep
 
 Nothing is invented to fill a template: an unknown stays `Unknown — Q-NNN` until you answer it.
 
-In the layered layout, work moves **one layer at a time**: all epics confirmed, then every story written in parallel
-and accepted, then every feature's tasks written in parallel and confirmed, and only then
-implementation plans, **one feature at a time**: a new plan starts only when every task of the
+Work moves **one group at a time, one round at a time**: every story of the group written in
+parallel and accepted, then every feature's tasks written in parallel and confirmed, then the
+next group. Implementation plans come **one feature at a time**: a new plan starts only when every task of the
 open plan is done, and a feature that depends on another waits until that one is done
 ("depends on" always means "must be complete first", never "related to"). Each layer keeps
 the hash of the one above it, and a decision made at
-any stage flows back to every epic, story, task list and plan it touches
-(`_shared/scripts/chain.py status`). In the compact layout a feature's story and tasks are written
-and accepted together, and each feature reaches its plan on its own.
+any stage flows back to every story, task list and plan it touches
+(`_shared/scripts/chain.py status`). A feature reaches its plans on its own, as soon as its own
+story and tasks are confirmed.
 
 What a story carries: a one-sentence purpose, Given/When/Then criteria with real values,
 business rules with a worked example, measurable NFRs, a diagram when it helps, and tasks traced to
@@ -261,8 +258,8 @@ task prompts packed into session-sized `SESSION-n.md` files; hand over one sessi
 
 | Start from | Say | Lands on disk |
 | --- | --- | --- |
-| An accepted story | `plan FEAT-004` | `plans/FEAT-004/FEAT-004.plan.md` |
-| The finished plan | *(automatic)* | `tasks/FEAT-004/prompts/TASK-004-1.md` + `_order.md` (compact: `plans/FEAT-004/prompts/`) |
+| An accepted story | `plan FEAT-004` | `work/<group>/FEAT-004/plans/FEAT-004.plan.md` |
+| The finished plan | *(automatic)* | `work/<group>/FEAT-004/plans/prompts/TASK-004-1.md` + `_order.md` |
 | Real work | `TASK-004-1 is done — make test: 42 passed` | status and evidence in `FEAT-004.tasks.md` |
 
 Each plan section names the exact files, the change itself, the test that proves it, the command
@@ -291,18 +288,16 @@ GitHub Project for status) or GitLab issues and work items. Each project picks i
 (`workspace.py tracker set`). It writes through a session MCP tool or, for GitHub and GitLab,
 the `gh` / `glab` CLI, and it never runs on its own.
 
-It follows the work layout. A layered story is created under its epic; a compact feature has no
-epic, so the question offers `feature only · tasks only · feature + tasks` and the story lands at
-the top level. **A layout switch changes nothing in the tracker:** every key stays in the
-registry, and an update rewrites title, body, labels and blocking links but never moves or
-re-parents what is already published. Only items created after the switch are filed the new way.
+The question offers `feature only · tasks only · feature + tasks`. A story has no parent item
+in the tracker: its group and tags travel as labels (`group:refunds`, `tag:mobile`). Every key
+stays in the registry, and an update rewrites title, body, labels and blocking links but never
+moves or re-parents what is already published.
 
 ```text
 ┌─ THE DRY RUN ─────────────────────────────────────────────── THREE-WAY ┐
-│  level?   epic only · story only · tasks only · all three (layered)    │
+│  level?   feature only · tasks only · feature + tasks                  │
 │           default: story only                                          │
 ├────────────────────────────────────────────────────────────────────────┤
-│  EPIC-001    →  create (Epic)                                          │
 │  FEAT-004    →  update (Story, hash 7c1a9f3d2e41)                      │
 │  TASK-004-1  →  create (Sub-task of PROJ-123)                          │
 │  TASK-004-2  →  create (Sub-task of PROJ-123)                          │
@@ -330,7 +325,7 @@ A local, read-only console. It writes nothing but its own git-ignored build fold
 | Overview | What needs a person, right now |
 | Features | Every story, its station, its acceptance |
 | Tasks | Real task status, with evidence |
-| Board | Epic swimlanes, one column per task status |
+| Board | Group swimlanes in work order, one column per task status |
 | Graph | Trace, network, table and outline views |
 | Records | Questions, decisions, change requests |
 | Quality | Lint and drift, per item |
@@ -422,9 +417,9 @@ The full matrix — offline mirrors, archives and verification — is in
   (`<skill>: <what changed>`) and, with a remote, pushed: never forced, never past a failing hook,
   never touching your other work. Set `checkpoint: commit` or `off` in the manifest to stop, or
   keep the spec in its own local repository (`workspace.py repo set local`).
-- **The spec's shape is its own.** The work layout is asked first and chosen from the size of the
-  work. A backlog export, a document's chapters or the code's folders are material to cite; they
-  never decide the layout or the split, and the kit never restructures your code.
+- **The spec's shape is its own.** Groups and the split come from your analysis and your yes.
+  A backlog export, a document's chapters or the code's folders are material to cite; they
+  never decide the groups or the split, and the kit never restructures your code.
 - **Approval is bound to the content.** A plain accept with the matching hash, or under
   `signoff: required` a named role, item, URL and matching hash.
 - **Named items move alone.** `resume FEAT-004` moves only FEAT-004; `continue` moves the whole

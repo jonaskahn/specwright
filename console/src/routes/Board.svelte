@@ -17,20 +17,20 @@
   import { layerWords } from '../lib/vocabulary';
 
   const query = $derived(app.route.query);
-  const filters = $derived<LaneFilters>({ text: query.get('q') ?? '', epic: query.get('epic') ?? '', retired: query.get('retired') === '1' });
+  const filters = $derived<LaneFilters>({ text: query.get('q') ?? '', group: query.get('group') ?? '', retired: query.get('retired') === '1' });
   const order = $derived<StoryOrder>(query.get('order') === 'attention' ? 'attention' : 'id');
   const closed = $derived(parseClosed(query.get('closed')));
   const several = $derived(app.scopes.length > 1 && app.scope === '*');
 
   const everyLane = $derived(buildLanes(app.loaded, app.scope));
   const lanes = $derived(filterLanes(everyLane, filters));
-  const filtering = $derived(!!filters.text || !!filters.epic || filters.retired);
+  const filtering = $derived(!!filters.text || !!filters.group || filters.retired);
 
-  /** Every story once, even when it belongs to two epics, so the summary counts each piece of work once. */
+  /** Every story once, even when it belongs to two groups, so the summary counts each piece of work once. */
   const everyStory = $derived([...new Map(everyLane.flatMap((l) => l.stories).filter((s) => !s.retired).map((s) => [s.id, s])).values()]);
   const total = $derived(countsOf(everyStory));
   const columns = $derived(columnCounts(everyStory));
-  const epics = $derived(everyLane.filter((l) => l.key !== LOOSE && l.key !== UNPLACED).length);
+  const groups = $derived(everyLane.filter((l) => l.key !== LOOSE && l.key !== UNPLACED).length);
   const looseStories = $derived(everyLane.find((l) => l.key === LOOSE)?.stories.filter((s) => !s.retired).length ?? 0);
   const cards = $derived(needsAttention(everyLane));
   const allShut = $derived(lanes.length > 0 && lanes.every((l) => closed.has(l.key)));
@@ -40,7 +40,7 @@
   let copied = $state<string | null>(null);
 
   const set = (changes: Record<string, string | null>) => app.setQuery(changes);
-  const clear = () => set({ q: null, epic: null, retired: null });
+  const clear = () => set({ q: null, group: null, retired: null });
   function toggle(key: string) {
     const next = new Set(closed);
     if (next.has(key)) next.delete(key);
@@ -59,11 +59,13 @@
   }
   const open = (c: AttentionCard) => { if (c.target.kind === 'task') preview.openKey(c.target.key); };
   const icon = (c: AttentionCard) => (c.key.startsWith('task:') || c.key.startsWith('blocked:') ? 'warn' : c.key.startsWith('lint:') ? 'lintfail' : c.key.startsWith('gap:') ? 'gap' : 'help');
-  const eyebrow = (key: string) => (key === LOOSE || key === UNPLACED ? 'Unassigned' : 'Epic');
+  const eyebrow = (key: string) => (key === LOOSE || key === UNPLACED ? 'Unassigned' : 'Group');
+  /** The round a group is in: its stories are written and accepted, then its tasks, then it is open for plans. */
+  const ROUND_WORDS: Record<string, string> = { stories: 'stories round', tasks: 'tasks round', done: 'ready to plan and build', empty: 'no feature yet' };
   const columnLook = (col: (typeof PROGRESS_COLUMNS)[number]) => wordLook(col);
 </script>
 
-<PageHead title="Board" lede="Epics are lanes, stories are rows, and every task sits in the column of the status its plan records." />
+<PageHead title="Board" lede="Groups are lanes in work order, stories are rows by wave, and every task sits in the column of the status its plan records." />
 {#if everyLane.length}
   <div class="bd">
     <StaleBanner />
@@ -72,7 +74,7 @@
       <div class="bcard">
         <span class="bcard-l">Stories</span>
         <span class="bcard-n num">{total.stories}</span>
-        <span class="bcard-s">{plural(epics, 'epic')}{looseStories ? ` · ${plural(looseStories, 'story', 'stories')} without an epic` : ''}</span>
+        <span class="bcard-s">{plural(groups, 'group')}{looseStories ? ` · ${plural(looseStories, 'story', 'stories')} without a group` : ''}</span>
       </div>
       <div class="bcard wide">
         <div class="bcard-top"><span class="bcard-l">Tasks done</span><span class="bcard-s num">{percentDone(total.done, total.tasks)}%</span></div>
@@ -120,9 +122,9 @@
         <Icon name="query" size="sm" />
         <input type="search" placeholder="Find a story, criterion or task" aria-label="Find a story, criterion or task" value={filters.text} oninput={(e) => set({ q: e.currentTarget.value })} />
       </label>
-      <label class="bpick">Epic
-        <select aria-label="Epic" value={filters.epic} onchange={(e) => set({ epic: e.currentTarget.value })}>
-          <option value="">All epics</option>
+      <label class="bpick">Group
+        <select aria-label="Group" value={filters.group} onchange={(e) => set({ group: e.currentTarget.value })}>
+          <option value="">All groups</option>
           {#each everyLane as l (l.key)}<option value={l.key}>{l.title}</option>{/each}
         </select>
       </label>
@@ -140,8 +142,9 @@
             <span class="chev" aria-hidden="true"></span>
           </button>
           <div class="klane-t">
-            <span class="eyebrow">{eyebrow(lane.key)}{#if lane.scope && several} · {lane.scope}{/if}</span>
+            <span class="eyebrow">{eyebrow(lane.key)}{#if lane.order} {lane.order}{/if}{#if lane.scope && several} · {lane.scope}{/if}{#if lane.round} · {ROUND_WORDS[lane.round] ?? lane.round}{/if}</span>
             <h2 id={`lane-${lane.key}`}>{lane.title}</h2>
+            {#if lane.goal}<span class="sub">{lane.goal}</span>{/if}
           </div>
           <div class="klane-pills">
             <span class="count-pill soft">{plural(lane.counts.stories, 'story', 'stories')}</span>
@@ -172,7 +175,7 @@
                 <div class="story-card" role="cell">
                   {#if s.feature}
                     <div class="story-top">
-                      <span class="mono sub"><a class="story-id" href={href('features', s.id)}>{shortKey(s.id)}</a>{#if several} · {s.scope}{/if}</span>
+                      <span class="mono sub"><a class="story-id" href={href('features', s.id)}>{shortKey(s.id)}</a>{#if several} · {s.scope}{/if}{#if s.wave} · wave {s.wave}{/if}</span>
                       <Pill look={stateLook(s.feature.state, s.feature.condition)} />
                     </div>
                     <h3><a href={href('features', s.id)}>{s.title}</a></h3>

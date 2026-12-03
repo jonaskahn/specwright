@@ -46,12 +46,7 @@ BATCHABLE = {"spec": "sw-craft", "review": "sw-craft", "plan": "sw-forge"}
 def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
     """Add the open business questions of each feature row (read from records, not the graph)."""
     base = workspace.scope_dir(root, scope)
-    accepted = _accepted_epics(base)
-    # compact layout: an epic is an optional group, never a station that waits for anything.
-    grouping_only = paths.work_layout(base) == paths.COMPACT
     for row in rows:
-        if row.get("kind") == "epic":
-            row["split_accepted"] = grouping_only or row.get("id") in accepted
         if row.get("kind", "feat") == "feat" and ":FEAT-" in row.get("id", ""):
             feat = row["id"].split(":")[-1]
             found = blockers.open_questions(base, scope, feat, stage="spec")
@@ -63,32 +58,12 @@ def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
     return rows
 
 
-def _accepted_epics(base: Path) -> set[str]:
-    """Epics whose feature split the owner accepted (an accepted DEC of subtype accepted-split)."""
-    found: set[str] = set()
-    for path in sorted((base / "records").glob("DEC-*.md")):
-        fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
-        if fm.get("subtype") == "accepted-split" and fm.get("status") == "accepted":
-            epics = fm.get("epics") or []
-            found.update(str(e) for e in (epics if isinstance(epics, list) else [epics]))
-    return found
-
-
 def _row_next(row: dict, done: str | None, signoff: str) -> dict:
     """What one board row needs next: a skill to run, or a reason to wait."""
     rid, station, cond = row["id"], row.get("station", "spec"), row.get("condition", "unknown")
-    kind = row.get("kind", "feat")
     blockers = list(row.get("blockers") or [])
     if cond == "unknown":
         return {"item": rid, "wait": "blocked", "why": "; ".join(blockers) or "unknown state"}
-    if kind == "epic":
-        # Once the split is accepted the epic's work continues in its features; it is not a
-        # station of its own any more, so it neither waits nor reruns sw-craft.
-        if cond == "complete" or row.get("split_accepted"):
-            return {"item": rid, "complete": True}
-        if done == STATION_SKILL["shape"]:
-            return {"item": rid, "wait": "decision", "why": "owner accepts or revises the split"}
-        return {"item": rid, "skill": STATION_SKILL["shape"]}
     if station == "shape":
         if done == STATION_SKILL["shape"]:
             return {"item": rid, "wait": "decision", "why": "owner accepts the reopened slice"}

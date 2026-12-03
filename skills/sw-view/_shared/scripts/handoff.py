@@ -63,7 +63,7 @@ def main(argv=None):
     nxt = sub.add_parser("next", help="decide the step after a station")
     nxt.add_argument("--cwd", default=".")
     nxt.add_argument("--scope")
-    nxt.add_argument("--item", help="named epic or feature; omit for the whole scope")
+    nxt.add_argument("--item", help="named feature; omit for the whole scope")
     nxt.add_argument("--done", choices=SKILLS, help="the skill that just finished")
     nxt.add_argument(
         "--until",
@@ -91,7 +91,6 @@ def main(argv=None):
         rules = workspace.governance(root, scope)
         flow = args.flow or rules["flow"]
         rows = graph_query.board(store, args.item) if args.item else graph_query.board(store)
-        rows = [r for r in rows if r.get("kind") != "epic" or r["condition"] != "complete"]
         rows = handoff.annotate(root, scope, rows)
         answer = handoff.decide(
             rows,

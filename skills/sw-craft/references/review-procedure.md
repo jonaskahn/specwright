@@ -23,10 +23,6 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    --scope-id <S> --manifest <m> --hash <hash shown> --by human` only on the owner's yes
    (`--by both` when you checked it and they agreed; `--by agent` only when you decided alone,
    and say so). Never record `human` without the person's yes.
-   Compact layout (`_shared/references/layout.md`): show the feature's tasks with the story.
-   The one yes covers both: `review.py accept` confirms the fresh tasks with the same `--by`,
-   refuses while they are stale against the story, and prints `"tasks": "missing"` when the
-   story has none yet.
    Changed content requires a new pack and acceptance. Formal evidence follows below;
    a plain yes never proves someone else's approval (`_shared/references/governance.md`).
 2. Formal sign-off (optional under `optional`, the only path under `required`): run

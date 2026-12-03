@@ -39,7 +39,7 @@ class CheckTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.base = Path(tmp.name)
         for name in (
-            "features/FEAT-001",
+            "work/general/FEAT-001",
             "tasks/FEAT-001",
             "plans/FEAT-001",
             ".metadata",
@@ -53,15 +53,15 @@ class CheckTests(unittest.TestCase):
     def registry(self, kind="mockup"):
         table = tables.Table(list(schema.ASSET_REGISTRY_COLUMNS))
         table.rows = [
-            ["ASSET-001", "assets/ASSET-001.png", kind, "sha", "now", "user", "", "captured"]
+            ["ASSET-001", "inputs/assets/ASSET-001.png", kind, "sha", "now", "user", "", "captured"]
         ]
         (self.base / ".metadata/asset-registry.md").write_text("# registry\n\n" + table.render())
 
     def write(self, tasks, assets=()):
         story = frontmatter.update(GOOD, {"assets": list(assets)})
-        put(self.base / "features/FEAT-001/FEAT-001.story.md", story)
+        put(self.base / "work/general/FEAT-001/FEAT-001.story.md", story)
         fm = {"feat": "FEAT-001", "status": "draft", "spec_hash": hashing.draft_hash(story)}
-        put(self.base / "tasks/FEAT-001/FEAT-001.tasks.md", frontmatter.render(fm, tasks))
+        put(self.base / "work/general/FEAT-001/FEAT-001.tasks.md", frontmatter.render(fm, tasks))
 
     def findings(self):
         return task_validation.check(self.base, "FEAT-001")[1]

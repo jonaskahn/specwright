@@ -297,7 +297,7 @@ button.o-row:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 @media (max-width: 900px) { .hide-narrow { display: none; } }
 .o-row .chip { flex: none; }
 
-/* board: one lane per epic; columns are task statuses; a story is a row, a task a card in its status column */
+/* board: one lane per group; columns are task statuses; a story is a row, a task a card in its status column */
 .bd { display: flex; flex-direction: column; gap: 1.5rem; }
 .eyebrow { font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .eyebrow.sm { font-size: 0.6875rem; }

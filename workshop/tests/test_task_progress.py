@@ -35,7 +35,7 @@ class TaskProgressTests(WorkflowTestCase):
 
     def tasks(self, one="not-started", two="not-started", evidence_one="", evidence_two=""):
         body = TASKS.format(one=one, two=two, evidence_one=evidence_one, evidence_two=evidence_two)
-        path = self.base / "tasks" / "FEAT-001" / "FEAT-001.tasks.md"
+        path = self.base / "work" / "general" / "FEAT-001" / "FEAT-001.tasks.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             frontmatter.render(
@@ -118,7 +118,7 @@ class TaskProgressTests(WorkflowTestCase):
 
     def test_planning_a_task_waits_for_a_blocking_question_that_names_it(self):
         self.tasks()
-        question = self.base / "records/Q-001.md"
+        question = self.base / "records/questions/Q-001.md"
         question.write_text(
             frontmatter.render(
                 {
@@ -135,7 +135,7 @@ class TaskProgressTests(WorkflowTestCase):
             )
         )
 
-        plan_path = self.base / "plans/FEAT-001/FEAT-001.plan.md"
+        plan_path = self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md"
         plan_path.parent.mkdir(parents=True, exist_ok=True)
         plan_path.write_text(
             "---\nfeat: FEAT-001\ntype: plan\n---\n"

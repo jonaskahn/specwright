@@ -23,7 +23,7 @@ class AmendmentTests(WorkflowTestCase):
         return identity
 
     def record(self, ident):
-        path = next((self.base / "records").glob(f"{ident}--*.md"))
+        path = next((self.base / "records").glob(f"*/{ident}--*.md"))
         return frontmatter.split(path.read_text())
 
     def test_a_new_amendment_names_the_feature_and_both_wordings(self):

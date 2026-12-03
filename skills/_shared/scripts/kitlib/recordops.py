@@ -16,10 +16,10 @@ from typing import Any
 from kitlib import (
     candidates,
     cite,
-    epics,
     frontmatter,
     fsio,
     graph,
+    groups,
     hashing,
     ids,
     paths,
@@ -102,9 +102,8 @@ IDEA_ID = re.compile(r"IDEA-[a-z0-9-]+")
 
 def open_idea_questions(ctx: Ctx, ideas: list[str] | None = None) -> list[str]:
     """Open, blocking business questions on idea briefs (all ideas, or the named ones)."""
-    folder = ctx.base / "records"
     found = []
-    for path in sorted(folder.glob("Q-*.md")) if folder.is_dir() else []:
+    for path in paths.record_files(ctx.base, "Q"):
         fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
         if fm.get("type") != "q" or fm.get("status") not in schema.OPEN_Q:
             continue
@@ -320,14 +319,14 @@ def question_new(
     if default.strip():
         body.append(f"Suggested answer (not applied): {default.strip()}.\n")
     body.append("Default if unanswered: stay unresolved; not approval.\n")
-    path = ctx.base / "records" / ids.record_filename(identity, title)
+    path = paths.record_dir(ctx.base, identity) / ids.record_filename(identity, title)
     plan.creates[path] = frontmatter.render(fm, "\n".join(body))
     plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()} ({status})")
     return plan
 
 
 def _record(ctx: Ctx, identity: str) -> tuple[Path, dict[str, Any], str]:
-    path = ids.find_record(ctx.base / "records", identity)
+    path = ids.find_record(paths.record_dir(ctx.base, identity), identity)
     if path is None:
         raise RecordError(f"no record {identity} in records/")
     fm, body = frontmatter.split(path.read_text(encoding="utf-8"))
@@ -369,25 +368,22 @@ def question_stage(ctx: Ctx, identity: str, stage: str, reason: str) -> Plan:
     return plan
 
 
-# ---- writing an outcome back into the epic, story and plan that named the question ------------
+# ---- writing an outcome back into the story and plan that named the question ------------
 
 _RESOLVED_LINE = re.compile(r"^\s*-\s*Q-\d{3}\s*→\s")
 _NONE_LINE = re.compile(r"(?i)^\s*none\b")
 
 
-def _local(ctx: Ctx, affects: Any) -> tuple[list[str], list[str]]:
-    """Features and epics of this project that a question names; other projects write their own."""
+def _local(ctx: Ctx, affects: Any) -> list[str]:
+    """Features of this project that a question names; other projects write their own."""
     feats: list[str] = []
-    epic_ids: list[str] = []
     for raw in affects or []:
         ref = ids.parse_ref(str(raw))
         if ref is None or ref.scope not in (None, ctx.scope):
             continue
         if ids.matches_type("feature", ref.id):
             feats.append(ref.id)
-        elif ids.matches_type("epic", ref.id):
-            epic_ids.append(ref.id)
-    return list(dict.fromkeys(feats)), list(dict.fromkeys(epic_ids))
+    return list(dict.fromkeys(feats))
 
 
 def close_listing(
@@ -398,7 +394,7 @@ def close_listing(
     The question's line is dropped. When no open question is left the section reads
     `None — resolved:` and keeps one `- Q-001 → <outcome>` line per closed question, which is a
     reasoned None for the lint. `always` records the outcome even when the section never listed
-    the question, as long as no other open question is listed there (an epic, or a plan, that the
+    the question, as long as no other open question is listed there (a plan that the
     question named but did not quote).
     """
     match = re.search(rf"(?m)^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)", text, re.S)
@@ -425,12 +421,12 @@ def close_listing(
 
 
 def _write_back(ctx: Ctx, plan: Plan, fm: dict[str, Any], qid: str, outcome: str) -> list[str]:
-    """Reflect a closed question in what it named: the draft story, its epic and its plan.
+    """Reflect a closed question in what it named: the draft story and its plans.
 
     A story that is no longer a draft keeps its approved text; its change goes through an
     amendment and a change request. A dev-stage question is never written into the story.
     """
-    feats, epic_ids = _local(ctx, fm.get("affects"))
+    feats = _local(ctx, fm.get("affects"))
     cites = " ".join(str(c) for c in fm.get("raised_from") or [])
     dev = str(fm.get("stage", "spec")).lower() == "dev"
     touched: list[str] = []
@@ -451,10 +447,8 @@ def _write_back(ctx: Ctx, plan: Plan, fm: dict[str, Any], qid: str, outcome: str
             status = (frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}).get("status")
             if status == "draft":
                 rewrite(story, "Open questions", always=False, restamp=True)
-        rewrite(paths.plan_file(ctx.base, feat), "Open Dev questions", always=dev)
-    for epic in epic_ids:
-        for path in sorted(paths.epic_dir(ctx.base, epic).glob("*.md")):
-            rewrite(path, "Open questions", always=True)
+        for plan_path in paths.plans_of(ctx.base, feat):
+            rewrite(plan_path, "Open Dev questions", always=dev)
     if touched:
         plan.summary.append(f"record {qid} in {', '.join(touched)}")
     return touched
@@ -526,7 +520,7 @@ def decision_new(
         f"## Context\n\n{context.strip() or 'See the linked records.'}\n\n"
         f"## Decision\n\n{decision.strip() or title}\n"
     )
-    path = ctx.base / "records" / ids.record_filename(identity, title)
+    path = paths.record_dir(ctx.base, identity) / ids.record_filename(identity, title)
     plan.creates[path] = frontmatter.render(fm, body)
     plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()}")
     return plan, identity
@@ -574,7 +568,7 @@ def question_answer(
     amend: list[str] | None = None,
     no_change: list[str] | None = None,
 ) -> Plan:
-    """Record the decision and write it back into the features, epics and plans it names."""
+    """Record the decision and write it back into the features and plans it names."""
     path, fm, body = _record(ctx, identity)
     if fm.get("type") != "q" or fm.get("status") not in schema.ANSWERABLE_Q:
         raise RecordError(f"{identity} is not an open or assumed question")
@@ -586,7 +580,7 @@ def question_answer(
             f"'{answer}' does not answer {identity}: record what was decided, or leave the "
             "question open (a blocking one keeps holding the split)"
         )
-    feats, _ = _local(ctx, fm.get("affects"))
+    feats = _local(ctx, fm.get("affects"))
     amendments, unchanged = _dispositions(ctx, feats, amend or [], no_change or [])
     plan, decision = decision_new(
         ctx,
@@ -676,7 +670,7 @@ def amendment_new(
     )
     if live:
         body += "\nThis feature is already published: raise a change request before revising it.\n"
-    path = ctx.base / "records" / ids.record_filename(identity, title)
+    path = paths.record_dir(ctx.base, identity) / ids.record_filename(identity, title)
     plan.creates[path] = frontmatter.render(fm, body)
     plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()} for {feat_id}")
     return plan, identity
@@ -749,79 +743,38 @@ def reserve_foundation(ctx: Ctx, plan: Plan | None = None) -> Plan:
     return plan
 
 
-def reserve_foundation_epic(ctx: Ctx, plan: Plan, bo: list[str] | None = None) -> str:
-    """Reserve EPIC-000 for the foundation; reuse it when it already exists."""
-    identity = ids.FOUNDATION_EPIC
-    if identity in plan.taken:
-        return identity
-    try:
-        _, path, text = epics.build(
-            ctx.base,
-            ctx.scope,
-            ids.FOUNDATION_EPIC_TITLE,
-            template=epics.FOUNDATION_TEMPLATE,
-            taken=plan.taken,
-            bo=bo,
-            identity=identity,
-        )
-    except ValueError as exc:
-        raise RecordError(str(exc)) from None
-    plan.taken.append(identity)
-    plan.made.append(identity)
-    plan.creates[path] = text
-    plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()}")
-    return identity
-
-
-def reserve_epic(
-    ctx: Ctx,
-    title: str,
-    scopes: list[str] | None = None,
-    plan: Plan | None = None,
-    bo: list[str] | None = None,
-):
-    plan = plan or new_plan(ctx)
-    try:
-        identity, path, text = epics.build(
-            ctx.base, ctx.scope, title, scopes, taken=plan.taken, bo=bo
-        )
-    except ValueError as exc:
-        raise RecordError(str(exc)) from None
-    plan.taken.append(identity)
-    plan.made.append(identity)
-    plan.creates[path] = text
-    plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()}")
-    return plan, identity
-
-
 def accept_split(
     ctx: Ctx,
     items: list[str],
     existing: list[str],
-    epic_ids: list[str],
-    new_epic: str,
+    group: str,
     who: dict[str, Any],
     bo: list[str] | None = None,
     foundation: bool = False,
     ideas: list[str] | None = None,
+    goal: str = "",
 ) -> Plan:
+    """Reserve the features of one group and record the owner's accept of the split.
+
+    Every feature gets its folder, `work/<group>/FEAT-NNN/`, at once: the folder is what says
+    which group a feature belongs to. A new group joins the work order in project.yaml.
+    """
     if workspace.governance(ctx.root, ctx.scope)["signoff"] == "required":
         if not who.get("evidence_url"):
             raise RecordError("an accepted split needs url evidence (an https evidence_ref)")
     elif not who.get("evidence_kind"):
         raise RecordError("an accepted split needs evidence; use the session or a link")
-    if foundation and (items or existing or epic_ids or new_epic or ideas):
+    if foundation and (items or existing or group or ideas):
         raise RecordError(
-            "the foundation is its own split (EPIC-000 / FEAT-000): run accept-split --foundation "
-            "alone, then split the product features separately"
+            "the foundation is its own split (FEAT-000 in group foundation): run accept-split "
+            "--foundation alone, then split the product features separately"
         )
     if not (items or existing or foundation):
         raise RecordError("name the features: --item 'Title|aliases' or --existing FEAT-NNN")
-    # layered: every feature sits under an epic. compact: a feature stands alone; an epic is an
-    # optional group, so a split may name none and the foundation gets no EPIC-000.
-    compact = paths.work_layout(ctx.base) == paths.COMPACT
-    if not (epic_ids or new_epic or foundation or compact):
-        raise RecordError("name the epic: --epic EPIC-NNN or --new-epic 'Title'")
+    if foundation:
+        group = paths.FOUNDATION_GROUP
+    if not str(group or "").strip():
+        raise RecordError("name the group these features are worked under: --group '<name>'")
     for idea in ideas or []:
         # The owner agreed to this exact Purpose card (discover.py agree), and it still passes.
         depth = workspace.governance(ctx.root, ctx.scope)["depth"]
@@ -845,23 +798,13 @@ def accept_split(
             + " — answer them (record.py q answer) or mark one non-blocking with the owner"
         )
     plan = new_plan(ctx)
-    entities, _ = rtm.scan(ctx.root)
-    epic_keys = []
-    for raw in epic_ids:
-        key = rtm.qualify(raw, ctx.scope)
-        found = entities.get(key)
-        if (
-            not found
-            or found.kind != "epic"
-            or found.fm.get("status") in ("withdrawn", "superseded")
-        ):
-            raise RecordError(f"{raw} is not an active epic")
-        epic_keys.append(key)
-    if new_epic:
-        plan, identity = reserve_epic(ctx, new_epic, plan=plan, bo=bo)
-        epic_keys.append(f"{ctx.scope}:{identity}")
-    if foundation and not compact:
-        epic_keys.append(f"{ctx.scope}:{reserve_foundation_epic(ctx, plan, bo)}")
+    try:
+        slug, manifest_text = groups.with_group(ctx.base, group, goal)
+    except groups.GroupError as exc:
+        raise RecordError(str(exc)) from None
+    if manifest_text is not None:
+        plan.rewrites[ctx.base / workspace.FLAT_MANIFEST] = manifest_text
+        plan.summary.append(f"add group {slug} to the work order in project.yaml")
     before = len(plan.registry)
     if foundation:
         reserve_foundation(ctx, plan)
@@ -874,14 +817,26 @@ def accept_split(
         if key not in known or ":FEAT-" not in key:
             raise RecordError(f"{raw} is not a defined or reserved feature")
         features.append(key)
-    plan = _split_decision(ctx, plan, who, epic_keys, features)
+    for key in features:
+        feat = key.split(":")[-1]
+        home = paths.group_of(ctx.base, feat)
+        if home is None:
+            keep = paths.group_dir(ctx.base, slug) / feat / ".gitkeep"
+            plan.creates[keep] = ""
+            plan.summary.append(f"create {keep.parent.relative_to(ctx.base).as_posix()}/")
+        elif home != slug:
+            raise RecordError(
+                f"{feat} already lies in group {home}; move it with record.py regroup {feat} "
+                f"--group {slug} first"
+            )
+    plan = _split_decision(ctx, plan, who, slug, features)
     return plan
 
 
-def _split_decision(ctx: Ctx, plan: Plan, who: dict[str, Any], epic_keys: list[str], features):
+def _split_decision(ctx: Ctx, plan: Plan, who: dict[str, Any], group: str, features):
     """The accepted-split decision; its targets are only now reserved, so it skips the lookup."""
     identity = plan.next_id("DEC")
-    title = "Accepted split: " + ", ".join(k.split(":")[1] for k in epic_keys or features)
+    title = f"Accepted split of group {group}: " + ", ".join(k.split(":")[1] for k in features)
     fm = {
         "id": identity,
         "type": "dec",
@@ -892,22 +847,35 @@ def _split_decision(ctx: Ctx, plan: Plan, who: dict[str, Any], epic_keys: list[s
         "status": "accepted",
         **who,
         "date": ctx.today,
-        "affects": [*epic_keys, *features],
+        "affects": list(features),
         "supersedes": [],
-        "epics": epic_keys,
+        "group": group,
         "features": features,
         "created": ctx.today,
     }
-    context = (
-        "Features grouped under the named epics."
-        if epic_keys
-        else "Features that each stand alone (compact layout: no epic)."
+    body = (
+        f"## Context\n\nFeatures worked under group `{group}`.\n\n"
+        "## Decision\n\nThe named decider accepted this split.\n"
     )
-    body = f"## Context\n\n{context}\n\n## Decision\n\nThe named decider accepted this split.\n"
-    path = ctx.base / "records" / ids.record_filename(identity, title)
+    path = paths.record_dir(ctx.base, identity) / ids.record_filename(identity, title)
     plan.creates[path] = frontmatter.render(fm, body)
     plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()}")
     return plan
+
+
+def regroup(ctx: Ctx, feat: str, group: str) -> dict[str, str]:
+    """Move one feature's folder to another group. IDs, hashes and links inside it stay."""
+    feat = feat.split(":")[-1]
+    home = paths.group_of(ctx.base, feat)
+    if home is None:
+        raise RecordError(f"{feat} has no folder to move")
+    slug = groups.ensure(ctx.base, group)
+    if slug == home:
+        return {"feature": feat, "group": slug, "moved": "no"}
+    target = paths.group_dir(ctx.base, slug) / feat
+    target.parent.mkdir(parents=True, exist_ok=True)
+    (paths.group_dir(ctx.base, home) / feat).rename(target)
+    return {"feature": feat, "group": slug, "from": home, "moved": "yes"}
 
 
 def register_group(ctx: Ctx, group: str) -> tuple[list[str], list[str]]:

@@ -1,6 +1,6 @@
 ---
 name: sw-view
-description: Opens the local read-only console: overview, features, tasks, epic board, graph, records and quality. Use when opening the console, showing the dashboard, board or graph, browsing work, or checking progress. Never advances an item. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or publishing (use sw-ship).
+description: Opens the local read-only console: overview, features, tasks, group board, graph, records and quality. Use when opening the console, showing the dashboard, board or graph, browsing work, or checking progress. Never advances an item. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or publishing (use sw-ship).
 ---
 
 # sw-view

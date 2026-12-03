@@ -35,7 +35,6 @@ from kitlib import (  # noqa: E402
     hashing,
     index,
     invest,
-    layout,
     paths,
     runtime,
     schema,
@@ -63,7 +62,7 @@ CODE_MARKERS = (
 def _status_counts(folder, pattern):
     counts = {}
     for path in sorted(folder.glob(pattern)) if folder.is_dir() else []:
-        if path.is_symlink() or path.name.endswith(".card.md"):
+        if path.is_symlink() or path.name.endswith(".card.md") or path.name == paths.VIEW_NAME:
             continue
         parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
         status = str((parsed.fm or {}).get("status", "unknown"))
@@ -74,7 +73,7 @@ def _status_counts(folder, pattern):
 def baseline_state(root, scope, base, store, fresh):
     """Where an existing-baseline start stands: sources, snapshots and the legacy register."""
     sources = workspace.source_list(root, scope)
-    snapshots = [p for p in (base / "sources").glob("SRC-*.md") if not p.is_symlink()]
+    snapshots = [p for p in (base / paths.SOURCES).glob("SRC-*.md") if not p.is_symlink()]
     register = index.read_register(base / baseline.REGISTER)
     mapped = set()
     if fresh:
@@ -120,17 +119,17 @@ def baseline_step(state):
 
 def scope_state(root, scope):
     base = workspace.scope_dir(root, scope)
-    raw = base / "sources/raw"
+    raw = base / paths.SOURCES / "raw"
     sources = (
         sum(1 for p in raw.rglob("*") if p.is_file() and p.name != ".gitkeep")
         if raw.is_dir()
         else 0
     )
     tasks = paths.tasks_ids(base)
-    feats = _status_counts(base / "features", "FEAT-*/*.story.md")
+    feats = _status_counts(base / paths.WORK, "*/FEAT-*/*.story.md")
     drafts = paths.story_ids(base)
     open_q = sum(
-        n for s, n in _status_counts(base / "records", "Q-*.md").items() if s in schema.OPEN_Q
+        n for s, n in _status_counts(base / paths.QUESTIONS, "Q-*.md").items() if s in schema.OPEN_Q
     )
     store = graph_query.Store(root, scope)
     freshness = store.freshness()
@@ -141,7 +140,7 @@ def scope_state(root, scope):
         "setup": setup_needed(root, scope),
         "scope": scope,
         "sources": sources,
-        "ideas": _status_counts(base / "analysis/ideas", "*.md"),
+        "ideas": _status_counts(base / paths.IDEAS, "*.md"),
         "feats": feats,
         "feat_ids": drafts,
         "with_tasks": sorted(tasks),
@@ -152,24 +151,50 @@ def scope_state(root, scope):
         "signoff": rules["signoff"],
         "governance": rules["signoff"],  # alias of signoff, kept for one release
         "flow": rules["flow"],
-        "work_layout": work_layout_state(root, scope),
+        "work": work_state(root, scope),
         "board": graph_query.board(graph_query.Store(root, scope)) if freshness == "fresh" else [],
     }
 
 
-def work_layout_state(root, scope):
-    """The project's work layout, the layout its size points to, and what its files still owe it.
+def work_state(root, scope):
+    """Where the work stands: the groups in work order, the current group and its round.
 
-    `suggested` is advice. `chosen` is false for a workspace set up before layouts existed:
-    only then offer the suggested switch unasked, once; a chosen layout is questioned only when
-    the user asks. A switch runs after a yes (`workspace.py layout set <layout>`, dry run
-    first). `conflicts` marked `by: agent` are left over from a switch and wait for the agent;
-    `by: script` ones go away by running the switch again.
+    Work goes one group at a time: its stories round, then its tasks round, then the next
+    group (`_shared/scripts/chain.py status`). `order_problems` lists dependencies that point
+    at a later group; settle them (reorder the groups or move a feature) before new work.
     """
-    found = layout.status(root, scope)
-    found.pop("scope", None)
-    found["switch"] = "scripts/workspace.py layout set layered|compact [--apply]"
-    return found
+    from kitlib import chain, groups, waves
+
+    base = workspace.scope_dir(root, scope)
+    found = chain.status(base)
+    rows = []
+    for group in found["groups"]:
+        wave = waves.stories(base, group["group"])
+        rows.append(
+            {
+                "group": group["group"],
+                "goal": group.get("goal", ""),
+                "round": group["round"],
+                "features": [
+                    {
+                        "id": feat,
+                        "wave": wave.get(feat, 0),
+                        "story": row["story"]["state"],
+                        "tasks": row["tasks"]["state"],
+                        "plans": f"{row['plan']['covered']}/{row['plan']['tasks']}",
+                    }
+                    for feat, row in group["features"].items()
+                ],
+            }
+        )
+    return {
+        "board": f"{paths.VIEW_NAME} at the project root (follow its Next: line)",
+        "current_group": found["current"],
+        "groups": rows,
+        "order": groups.names(base),
+        "order_problems": waves.order_problems(base),
+        "reorder": "scripts/workspace.py group order <name> <name> ...",
+    }
 
 
 def setup_needed(root, scope):
@@ -211,7 +236,7 @@ def rank(root, scope, board, store):
     base = workspace.scope_dir(root, scope)
     nodes = [n for n in store.nodes() if n["kind"] == "feat"]
     cells = {}
-    for brief in sorted((base / "analysis/ideas").glob("*.md")):
+    for brief in sorted(p for p in (base / paths.IDEAS).glob("*.md") if p.name != paths.VIEW_NAME):
         body = frontmatter.parse(brief.read_text(encoding="utf-8")).body
         rows, _ = invest.parse(body) if invest.has_section(body) else ([], [])
         for row in rows:
@@ -223,8 +248,6 @@ def rank(root, scope, board, store):
                     cells[node["key"]] = invest.row_summary(row)
     ranked = []
     for item in board:
-        if item.get("kind") == "epic":
-            continue
         key = item["id"]
         feat_id = key.split(":")[-1]
         blocked, asked = item.get("blocked_by_q") or [], item.get("open_q") or []
@@ -283,9 +306,7 @@ def route(state):
     step = baseline_step(state)
     if step:
         return (step[0], "existing baseline: " + step[1])
-    board = [
-        r for r in state.get("board", []) if r.get("kind") != "epic" or r["condition"] != "complete"
-    ]
+    board = list(state.get("board", []))
     if len(board) > 1:
         top = state.get("ranking") or []
         hint = f"; most ready: {top[0]['id']} ({'; '.join(top[0]['reasons'])})" if top else ""
@@ -413,7 +434,7 @@ def action_for(item):
     skill, reason = item["next"][0], item["next"][1]
     if reason.startswith("existing baseline"):
         return baseline_step(item)[2]
-    active = [r for r in item.get("board", []) if r.get("kind") != "epic"]
+    active = list(item.get("board", []))
     if skill.startswith("batch "):
         names = ", ".join(r["id"] for r in active)
         return f"run {skill.removeprefix('batch ')} for {names} together (the default), or name one"
@@ -497,12 +518,6 @@ def report(cwd, target=None, pack=False):
             scopes[0]["pack"] = context_pack(
                 root, scopes[0]["scope"], selected, graph_query.Store(root, scopes[0]["scope"]), row
             )
-        if ":EPIC-" in selected:
-            scopes[0]["next"] = [
-                "choose item",
-                "named epic; select a feature slice or request shaping",
-            ]
-            return {**info, "fresh_setup": False, "scopes_state": scopes}
     for item in scopes:
         item["stack"] = stack_state(root, item["scope"])
         item["code"] = code_state(root, item["scope"])
@@ -566,7 +581,7 @@ def code_state(root, scope):
             if r["exists"] and (r["path"] or coderoots._has_build(Path(r["abs"])))
         ],
         "detected": [d["path"] for d in coderoots.detect(root, scope)],
-        "inventory": (base / "analysis" / "as-is" / "inventory.md").is_file(),
+        "inventory": (base / paths.ANALYSIS / "as-is" / "inventory.md").is_file(),
     }
 
 
@@ -612,55 +627,6 @@ MATERIAL_QUESTION = {
     ],
     "multi": True,
     "default": "nothing yet, just the idea",
-}
-
-
-# Asked on every first run. Either answer can be changed later without losing work: the switch
-# is a script (`workspace.py layout set`), so the choice is cheap and never a trap.
-LAYOUT_QUESTION = {
-    "q": "How should the work be broken down?",
-    "options": [
-        "compact: feature → plan. A feature carries its own tasks and is accepted whole "
-        "(small project, one team, up to about a dozen features)",
-        "layered: epic → story → tasks → plan. Each layer is confirmed before the next "
-        "(several outcomes, many features or teams, required sign-off)",
-    ],
-    # Used only when the message says nothing about the size of the work.
-    "default": "compact: feature → plan. A feature carries its own tasks and is accepted whole "
-    "(small project, one team, up to about a dozen features)",
-    "ask_first": True,
-    "suggest": (
-        "Analyse the idea before asking: how many separate outcomes, about how many features, "
-        "how many teams, required sign-off or not. Run `workspace.py layout suggest --outcomes "
-        "N --features N --teams N` with your reading. Show both options, mark one "
-        "'(suggested)', and say why in one or two lines built from what the user said, plus "
-        "what would change the suggestion. The other option stays one tap away. If the message "
-        "does not say enough to size the work, ask that one thing first; do not guess."
-    ),
-    "sets": "workspace.py init --layout compact|layered",
-    "change_later": "workspace.py layout set compact|layered (a script; nothing goes stale)",
-    "basis": (
-        "the size and shape of the work as the user describes it. Never the structure of a "
-        "source, a backlog, a mockup or the code: an imported backlog with epics does not make "
-        "the project layered, and a flat folder of code does not make it compact."
-    ),
-    # Everything after this question is worded and ordered for the layout that was chosen.
-    "then": {
-        "compact": [
-            "Talk in features: never ask the user to name or confirm an epic.",
-            "How far: features written (story and tasks) / accepted features / plan and prompts.",
-            "Discover covers one purpose; Shape proposes the fewest features that each ship "
-            "and stand alone, each with its own context.",
-            "One accept per feature covers its story and its tasks.",
-        ],
-        "layered": [
-            "Talk in outcomes first: each outcome becomes an epic, then its features.",
-            "How far: stories written / accepted stories / plan, tasks and prompts.",
-            "Discover covers each outcome; Shape groups features under epics and the owner "
-            "confirms every epic before any story is written.",
-            "Stories are accepted first, then their tasks are confirmed.",
-        ],
-    },
 }
 
 
@@ -716,9 +682,6 @@ def intake_questions(detected, surface=None):
             "default": "an idea in words",
         }
     questions = [
-        # The work layout comes first: it is chosen from the size and shape of the work the
-        # user describes, before any material is looked at, so no source shapes it.
-        LAYOUT_QUESTION,
         start,
         MATERIAL_QUESTION,
         {
@@ -729,17 +692,6 @@ def intake_questions(detected, surface=None):
                 "plan, tasks and agent prompts",
             ],
             "default": "accepted stories (review)",
-            # Worded for the layout the user just chose; the stations are the same.
-            "by_layout": {
-                "compact": {
-                    "options": [
-                        "features written: story and tasks (spec)",
-                        "accepted features (review)",
-                        "plan and agent prompts",
-                    ],
-                    "default": "accepted features (review)",
-                },
-            },
         },
         {
             "q": "How heavy should the process be?",
@@ -805,7 +757,7 @@ def brief(data):
         "- shape: problem-led brief and a feature split you accept",
         "- spec: Given/When/Then criteria, rules with numbers, diagrams when they help",
         "- review: your plain accept, bound to the content hash",
-        "- plan: layered tasks traced to criteria, checked against a locked tech stack",
+        "- plan: tasks by code layer, traced to criteria, checked against a locked tech stack",
         "- ingest: documents, Jira or Confluence exports as cited snapshots",
         "- view: a local read-only console; publish: guarded write to Jira, GitHub or GitLab on "
         "request",
@@ -820,8 +772,8 @@ def brief(data):
         feats = ", ".join(f"{n} {s}" for s, n in sorted(item["feats"].items())) or "no features"
         st = item.get("stack", {})
         lock = st.get("status", "missing") + (f" {st['hash']}" if st.get("hash") else "")
-        shape = (item.get("work_layout") or {}).get("layout", schema.DEFAULT_LAYOUT)
-        lines.append(f"Here: {item['scope']}: {feats}; stack {lock}; layout {shape}.")
+        now = (item.get("work") or {}).get("current_group") or "none open"
+        lines.append(f"Here: {item['scope']}: {feats}; stack {lock}; current group {now}.")
         h = item.get("handoff") or {}
         if h.get("say"):
             lines.append("Next: " + h["say"])
@@ -844,9 +796,7 @@ def handoff_for(root, item, named=False):
         return {"mode": "stop", "reason": "graph is not fresh; rebuild it", "flow": item["flow"]}
     if item["next"][1].startswith("existing baseline"):
         return {"mode": "stop", "reason": item["next"][1], "flow": item["flow"]}
-    rows = [
-        r for r in item.get("board", []) if r.get("kind") != "epic" or r["condition"] != "complete"
-    ]
+    rows = list(item.get("board", []))
     rows = handoff.annotate(root, item["scope"], [dict(r) for r in rows])
     answer = handoff.decide(
         rows, flow=item["flow"], signoff=item["signoff"], named=named, fallback=item["next"][0]
@@ -936,7 +886,7 @@ def hook_lines(data):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cwd", default=".")
-    parser.add_argument("--item", help="qualified epic or feature to resume")
+    parser.add_argument("--item", help="qualified feature to resume")
     parser.add_argument("--pack", action="store_true", help="with --item: files to read, in order")
     parser.add_argument("--hook", action="store_true", help="short session summary")
     parser.add_argument("--brief", action="store_true", help="capability card for this workspace")

@@ -211,9 +211,7 @@ class GitLab:
         self.project = str(tracker.get("project"))
         self.pid = quote(self.project, safe="")
 
-    def key(self, iid: int, epic: bool = False) -> str:
-        if epic:
-            return f"{self.t.get('group')}&{iid}"
+    def key(self, iid: int) -> str:
         return f"{self.project}#{iid}"
 
     def find(self, item_id: str) -> list[str]:
@@ -244,40 +242,13 @@ class GitLab:
         )
 
     def create(self, row: dict, title: str, body: str, parent: str | None) -> str:
-        if row["level"] == "epic" and not self.t.epics_as_labels():
-            group = str(self.t.get("group"))
-            types = self.run.graphql(
-                """query($g: ID!) { namespace(fullPath: $g) {
-                  workItemTypes(name: EPIC) { nodes { id } } } }""",
-                {"g": group},
-            )
-            type_id = types["namespace"]["workItemTypes"]["nodes"][0]["id"]
-            made = self.run.graphql(
-                """mutation($g: ID!, $t: WorkItemsTypeID!, $title: String!, $d: String!) {
-                  workItemCreate(input: {namespacePath: $g, workItemTypeId: $t, title: $title,
-                  descriptionWidget: {description: $d}}) { workItem { iid } errors } }""",
-                {"g": group, "t": type_id, "title": title, "d": body},
-            )
-            return self.key(int(made["workItemCreate"]["workItem"]["iid"]), epic=True)
         payload = {"title": title, "description": body, "labels": ",".join(row["labels"])}
         if row["level"] == "task":
             payload["issue_type"] = "task"
         made = self.run.api("POST", f"projects/{self.pid}/issues", payload)
         key = self.key(made["iid"])
         if parent:
-            if "#" in parent and row["level"] == "story":
-                # An epic kept as a labelled issue cannot be a parent: link them instead.
-                self.run.api(
-                    "POST",
-                    f"projects/{self.pid}/issues/{made['iid']}/links",
-                    {
-                        "target_project_id": self.project,
-                        "target_issue_iid": tracker_lib.number(parent),
-                        "link_type": "relates_to",
-                    },
-                )
-            else:
-                self._set_parent(f"gid://gitlab/WorkItem/{made['id']}", parent)
+            self._set_parent(f"gid://gitlab/WorkItem/{made['id']}", parent)
         return key
 
     def block(self, key: str, blockers: list[str]) -> list[str]:

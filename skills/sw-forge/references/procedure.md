@@ -32,10 +32,10 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    section and a `tasks:` front-matter list of every section. Fix findings and rerun.
 6. Copy nothing in the tasks file except the `Status:` and `Evidence:` lines; the BA's text is
    the contract. Withdraw a task only with the user's word, as a `~~TASK-001-3~~` tombstone.
-7. `_shared/scripts/finish.py --skill sw-forge` regenerates `tasks/FEAT-NNN/prompts/` (compact layout: `plans/FEAT-NNN/prompts/`) from the
+7. `_shared/scripts/finish.py --skill sw-forge` regenerates `work/<group>/FEAT-NNN/plans/prompts/` from the
    ready tasks (`references/task-prompts.md`) and reports the stack check.
-8. Status: `scripts/forge.py status <TASK> <state>` rewrites the task line, then the plan, the
-   story and its epics follow (`_shared/references/status-map.md`): the story is
+8. Status: `scripts/forge.py status <TASK> <state>` rewrites the task line, then its plan and the
+   story follow (`_shared/references/status-map.md`): the story is
    `in-development` once a task starts and `done` only when every task is `done` and every AC
    has evidence. `done` without `--evidence` is refused. Never edit their `status:` by hand.
 
@@ -43,7 +43,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
 
 Features are planned **one at a time**. A new plan starts only when every task of the open plan
 is done (`forge.py scope` lists `open_plans`; any other feature shows "finish the open plan of
-FEAT-NNN first"). A feature whose `depends_on` features are not done waits too. When an epic or
+FEAT-NNN first"). A feature whose `depends_on` features are not done waits too. When a group or
 the whole scope is selected, plan the recommended feature (`suggestion`), finish it, then run
 `forge.py scope` again for the next one. A dependent feature's plan reuses the `Shared shapes:`
 its prerequisite's plan defined.

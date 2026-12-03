@@ -8,7 +8,6 @@
   },
   "expect": [
    "REF:BO-001",
-   "REF:EPIC-001",
    "REF:FEAT-001",
    "REF:FEAT-002",
    "REF:Q-001",
@@ -108,7 +107,7 @@
    ],
    [
     2,
-    "REF:EPIC-001",
+    "REF:group/general",
     "member_of"
    ]
   ]
@@ -194,7 +193,7 @@
    ],
    [
     2,
-    "REF:EPIC-001",
+    "REF:group/general",
     "member_of"
    ]
   ]
@@ -275,13 +274,8 @@
    ],
    [
     2,
-    "REF:EPIC-001",
+    "REF:group/general",
     "member_of"
-   ],
-   [
-    3,
-    "REF:BO-001",
-    "realizes"
    ]
   ]
  },
@@ -300,13 +294,17 @@
   },
   "expect": {
    "features": [
-    "REF:FEAT-002"
+    "REF:FEAT-002",
+    "REF:FEAT-003"
    ],
    "criteria": [
-    "REF:AC-002-1"
+    "REF:AC-002-1",
+    "REF:AC-003-1",
+    "REF:AC-003-2"
    ],
    "tasks": [
-    "REF:TASK-002-1"
+    "REF:TASK-002-1",
+    "REF:TASK-003-1"
    ],
    "tracker": []
   }
@@ -358,6 +356,11 @@
     2,
     "REF:BO-002",
     "realizes"
+   ],
+   [
+    2,
+    "REF:group/notify",
+    "member_of"
    ]
   ]
  },
@@ -428,6 +431,11 @@
     2,
     "REF:BO-002",
     "realizes"
+   ],
+   [
+    2,
+    "REF:group/notify",
+    "member_of"
    ]
   ]
  },
@@ -468,13 +476,6 @@
    [
     "in",
     "realizes",
-    "REF:EPIC-001",
-    "declared",
-    "resolved"
-   ],
-   [
-    "in",
-    "realizes",
     "REF:FEAT-001",
     "declared",
     "resolved"
@@ -512,22 +513,18 @@
   },
   "expect": {
    "features": [
-    "REF:FEAT-001",
-    "REF:FEAT-002"
+    "REF:FEAT-001"
    ],
    "criteria": [
     "REF:AC-001-1",
-    "REF:AC-001-2",
-    "REF:AC-002-1"
+    "REF:AC-001-2"
    ],
    "tasks": [
     "REF:TASK-001-1",
     "REF:TASK-001-2",
-    "REF:TASK-001-3",
-    "REF:TASK-002-1"
+    "REF:TASK-001-3"
    ],
    "tracker": [
-    "PROJ-100",
     "PROJ-101"
    ]
   }
@@ -707,16 +704,16 @@
      "REF:FEAT-001",
      "out",
      "member_of",
-     "REF:EPIC-001",
+     "REF:group/general",
      "declared",
      "resolved"
     ],
     [
-     "REF:EPIC-001",
-     "out",
-     "mentions",
+     "REF:group/general",
+     "in",
+     "member_of",
      "REF:FEAT-002",
-     "mentioned",
+     "declared",
      "resolved"
     ],
     [
@@ -737,8 +734,49 @@
    "to": "REF:AC-003-1"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-001-1",
+     "in",
+     "has_ac",
+     "REF:FEAT-001",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-001",
+     "out",
+     "member_of",
+     "REF:group/general",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:group/general",
+     "in",
+     "member_of",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "in",
+     "depends_on",
+     "REF:FEAT-003",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "has_ac",
+     "REF:AC-003-1",
+     "structural",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -748,8 +786,49 @@
    "to": "REF:AC-003-2"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-001-1",
+     "in",
+     "has_ac",
+     "REF:FEAT-001",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-001",
+     "out",
+     "member_of",
+     "REF:group/general",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:group/general",
+     "in",
+     "member_of",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "in",
+     "depends_on",
+     "REF:FEAT-003",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "has_ac",
+     "REF:AC-003-2",
+     "structural",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -787,8 +866,49 @@
    "to": "REF:BO-002"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-001-1",
+     "in",
+     "has_ac",
+     "REF:FEAT-001",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-001",
+     "out",
+     "member_of",
+     "REF:group/general",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:group/general",
+     "in",
+     "member_of",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "in",
+     "depends_on",
+     "REF:FEAT-003",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "realizes",
+     "REF:BO-002",
+     "declared",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -812,16 +932,16 @@
      "REF:FEAT-001",
      "out",
      "member_of",
-     "REF:EPIC-001",
+     "REF:group/general",
      "declared",
      "resolved"
     ],
     [
-     "REF:EPIC-001",
-     "out",
-     "mentions",
+     "REF:group/general",
+     "in",
+     "member_of",
      "REF:FEAT-002",
-     "mentioned",
+     "declared",
      "resolved"
     ],
     [
@@ -856,16 +976,16 @@
      "REF:FEAT-001",
      "out",
      "member_of",
-     "REF:EPIC-001",
+     "REF:group/general",
      "declared",
      "resolved"
     ],
     [
-     "REF:EPIC-001",
-     "out",
-     "mentions",
+     "REF:group/general",
+     "in",
+     "member_of",
      "REF:FEAT-002",
-     "mentioned",
+     "declared",
      "resolved"
     ],
     [
@@ -886,8 +1006,49 @@
    "to": "REF:AC-003-1"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-001-2",
+     "in",
+     "has_ac",
+     "REF:FEAT-001",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-001",
+     "out",
+     "member_of",
+     "REF:group/general",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:group/general",
+     "in",
+     "member_of",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "in",
+     "depends_on",
+     "REF:FEAT-003",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "has_ac",
+     "REF:AC-003-1",
+     "structural",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -897,8 +1058,49 @@
    "to": "REF:AC-003-2"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-001-2",
+     "in",
+     "has_ac",
+     "REF:FEAT-001",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-001",
+     "out",
+     "member_of",
+     "REF:group/general",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:group/general",
+     "in",
+     "member_of",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "in",
+     "depends_on",
+     "REF:FEAT-003",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "has_ac",
+     "REF:AC-003-2",
+     "structural",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -936,8 +1138,49 @@
    "to": "REF:BO-002"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-001-2",
+     "in",
+     "has_ac",
+     "REF:FEAT-001",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-001",
+     "out",
+     "member_of",
+     "REF:group/general",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:group/general",
+     "in",
+     "member_of",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "in",
+     "depends_on",
+     "REF:FEAT-003",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "realizes",
+     "REF:BO-002",
+     "declared",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -961,16 +1204,16 @@
      "REF:FEAT-001",
      "out",
      "member_of",
-     "REF:EPIC-001",
+     "REF:group/general",
      "declared",
      "resolved"
     ],
     [
-     "REF:EPIC-001",
-     "out",
-     "mentions",
+     "REF:group/general",
+     "in",
+     "member_of",
      "REF:FEAT-002",
-     "mentioned",
+     "declared",
      "resolved"
     ],
     [
@@ -991,8 +1234,33 @@
    "to": "REF:AC-003-1"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-002-1",
+     "in",
+     "has_ac",
+     "REF:FEAT-002",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "in",
+     "depends_on",
+     "REF:FEAT-003",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "has_ac",
+     "REF:AC-003-1",
+     "structural",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -1002,8 +1270,33 @@
    "to": "REF:AC-003-2"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-002-1",
+     "in",
+     "has_ac",
+     "REF:FEAT-002",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "in",
+     "depends_on",
+     "REF:FEAT-003",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "has_ac",
+     "REF:AC-003-2",
+     "structural",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -1027,12 +1320,20 @@
      "REF:FEAT-002",
      "out",
      "member_of",
-     "REF:EPIC-001",
+     "REF:group/general",
      "declared",
      "resolved"
     ],
     [
-     "REF:EPIC-001",
+     "REF:group/general",
+     "in",
+     "member_of",
+     "REF:FEAT-001",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-001",
      "out",
      "realizes",
      "REF:BO-001",
@@ -1049,8 +1350,33 @@
    "to": "REF:BO-002"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-002-1",
+     "in",
+     "has_ac",
+     "REF:FEAT-002",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "in",
+     "depends_on",
+     "REF:FEAT-003",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "realizes",
+     "REF:BO-002",
+     "declared",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -1116,8 +1442,49 @@
    "to": "REF:BO-001"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-003-1",
+     "in",
+     "has_ac",
+     "REF:FEAT-003",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "depends_on",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "out",
+     "member_of",
+     "REF:group/general",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:group/general",
+     "in",
+     "member_of",
+     "REF:FEAT-001",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-001",
+     "out",
+     "realizes",
+     "REF:BO-001",
+     "declared",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -1155,8 +1522,33 @@
    "to": "REF:CR-001"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-003-1",
+     "in",
+     "has_ac",
+     "REF:FEAT-003",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "depends_on",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "out",
+     "mentions",
+     "REF:CR-001",
+     "mentioned",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -1166,8 +1558,49 @@
    "to": "REF:BO-001"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-003-2",
+     "in",
+     "has_ac",
+     "REF:FEAT-003",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "depends_on",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "out",
+     "member_of",
+     "REF:group/general",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:group/general",
+     "in",
+     "member_of",
+     "REF:FEAT-001",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-001",
+     "out",
+     "realizes",
+     "REF:BO-001",
+     "declared",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -1205,8 +1638,33 @@
    "to": "REF:CR-001"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:AC-003-2",
+     "in",
+     "has_ac",
+     "REF:FEAT-003",
+     "structural",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "depends_on",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "out",
+     "mentions",
+     "REF:CR-001",
+     "mentioned",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -1216,8 +1674,49 @@
    "to": "REF:BO-002"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:BO-001",
+     "in",
+     "realizes",
+     "REF:FEAT-001",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-001",
+     "out",
+     "member_of",
+     "REF:group/general",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:group/general",
+     "in",
+     "member_of",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "in",
+     "depends_on",
+     "REF:FEAT-003",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "realizes",
+     "REF:BO-002",
+     "declared",
+     "resolved"
+    ]
+   ]
   }
  },
  {
@@ -1233,16 +1732,24 @@
      "REF:BO-001",
      "in",
      "realizes",
-     "REF:EPIC-001",
+     "REF:FEAT-001",
      "declared",
      "resolved"
     ],
     [
-     "REF:EPIC-001",
+     "REF:FEAT-001",
      "out",
-     "mentions",
+     "member_of",
+     "REF:group/general",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:group/general",
+     "in",
+     "member_of",
      "REF:FEAT-002",
-     "mentioned",
+     "declared",
      "resolved"
     ],
     [
@@ -1263,8 +1770,33 @@
    "to": "REF:CR-001"
   },
   "expect": {
-   "found": false,
-   "hops": []
+   "found": true,
+   "hops": [
+    [
+     "REF:BO-002",
+     "in",
+     "realizes",
+     "REF:FEAT-003",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-003",
+     "out",
+     "depends_on",
+     "REF:FEAT-002",
+     "declared",
+     "resolved"
+    ],
+    [
+     "REF:FEAT-002",
+     "out",
+     "mentions",
+     "REF:CR-001",
+     "mentioned",
+     "resolved"
+    ]
+   ]
   }
  }
 ]

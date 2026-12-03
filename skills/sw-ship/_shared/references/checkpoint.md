@@ -15,7 +15,7 @@ by the lead; a worker never runs it.
 
 1. Stages only this project's spec files (and the program manifest): the authored folders and
    the truth flat in `.metadata/`. Everything in `.metadata/generated/` and `.metadata/run/`,
-   every folder `index.md` view, and the hand-off files a script writes again (session prompts
+   every `INDEX.md` board, and the hand-off files a script writes again (session prompts
    in `tasks/*/prompts/` or `plans/*/prompts/`, the review `*.pack.md` and `*.brief.md`) is
    left out, even when the spec `.gitignore` lines that ignore them were removed. A file git
    already tracks stays tracked; the kit never untracks anything. Other work in the same repository, staged or not, is neither

@@ -1,4 +1,4 @@
-"""Every epic, story, task and plan has one status set; the late states follow the tasks."""
+"""Every story, task and plan has one status set; the late states follow the tasks."""
 
 import importlib.util
 import io
@@ -16,21 +16,6 @@ _spec = importlib.util.spec_from_file_location("forge", ROOT / "skills/sw-forge/
 forge = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(forge)
 
-EPIC = """---
-id: EPIC-001
-type: epic
-scope: REF
-title: Refunds
-status: approved
-bo: [BO-001]
-scopes: [REF]
----
-
-## Outcome
-
-Customers get money back.
-"""
-
 FULL_PLAN = PLAN.replace("tasks: []", "tasks: [TASK-001-1, TASK-001-2]") + "".join(
     f"\n### TASK-001-{n} — [backend] Criterion\n\nFiles: src/criterion_{n}.py (changed)\n"
     f"Change: meet criterion {n}.\nTests: criterion {n} input → verified\n"
@@ -45,12 +30,11 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
 
     def setUp(self):
         super().setUp()
-        text = self.draft.read_text().replace("bo: [BO-001]\n", "bo: [BO-001]\nepic: [EPIC-001]\n")
+        text = self.draft.read_text()
         self.draft.write_text(text)
-        self.epic = put(self.root / "epics/EPIC-001/EPIC-001.md", EPIC)
         self.approve()
         self.plan()
-        self.plan_path = put(self.base / "plans/FEAT-001/FEAT-001.plan.md", FULL_PLAN)
+        self.plan_path = put(self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md", FULL_PLAN)
 
     def forge(self, *argv):
         out = io.StringIO()
@@ -58,8 +42,8 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
             code = forge.main([*argv, "--cwd", str(self.root)])
         return code, (json.loads(out.getvalue()) if code == 0 else None)
 
-    def test_the_four_kinds_each_have_a_status_set(self):
-        for kind in ("epic", "feature", "task", "plan"):
+    def test_the_three_kinds_each_have_a_status_set(self):
+        for kind in ("feature", "task", "plan"):
             self.assertIn("done", schema.STATUSES[kind])
         self.assertEqual(tuple(schema.STATUSES["task"]), markdown.TASK_PROGRESS)
 
@@ -70,26 +54,23 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(self.forge("plan", "TASK-001-2")[0], 0)
         self.assertEqual(progress.status_of(self.plan_path), "ready")
 
-    def test_tasks_move_plan_story_and_epic(self):
+    def test_tasks_move_plan_and_story(self):
         self.forge("plan", "--feat", "FEAT-001")
         code, data = self.forge("status", "TASK-001-1", "in-progress")
         self.assertEqual(code, 0)
         self.assertEqual(progress.status_of(self.plan_path), "in-progress")
         self.assertEqual(progress.status_of(self.draft), "in-development")
-        self.assertEqual(progress.status_of(self.epic), "in-progress")
-        self.assertEqual(data["epics"][0]["status"], "in-progress")
+        self.assertEqual(data["plans"][0]["status"], "in-progress")
         for tid in ("TASK-001-1", "TASK-001-2"):
             self.forge("status", tid, "done", "--evidence", "make test -> ok")
         self.assertEqual(progress.status_of(self.plan_path), "done")
         self.assertEqual(progress.status_of(self.draft), "done")
-        self.assertEqual(progress.status_of(self.epic), "done")
         self.forge("status", "TASK-001-2", "in-progress")
         self.assertEqual(progress.status_of(self.plan_path), "in-progress")
         self.assertEqual(progress.status_of(self.draft), "in-development")
-        self.assertEqual(progress.status_of(self.epic), "in-progress")
 
     def test_a_task_starts_only_after_its_dependencies_are_done(self):
-        path = self.base / "tasks/FEAT-001/FEAT-001.tasks.md"
+        path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
         text = path.read_text()
         head, _, tail = text.partition("### TASK-001-2")
         path.write_text(
@@ -113,17 +94,18 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.forge("plan", "--feat", "FEAT-001")
         self.forge("status", "TASK-001-1", "done", "--evidence", "make test -> ok")
         graph.build(self.root, "REF")
-        tasks = (self.root / "tasks/index.md").read_text()
-        self.assertRegex(tasks, r"\| TASK-001-1 \|[^\n]*\| task \| done \|")
-        self.assertRegex(tasks, r"\| TASK-001-2 \|[^\n]*\| task \| planned \|")
-        self.assertIn("- Status of task: not-started · planned · in-progress · done", tasks)
-        plans = (self.root / "plans/index.md").read_text()
-        self.assertRegex(plans, r"\| plan \| in-progress · 1/2 done \|")
-        self.assertIn("- Status of plan: draft · ready · in-progress · done", plans)
-        features = (self.root / "features/index.md").read_text()
-        self.assertRegex(features, r"\| feat \| in-development · 1/2 done \|")
-        epics = (self.root / "epics/index.md").read_text()
-        self.assertRegex(epics, r"\| epic \| in-progress · 0/1 features done \|")
+        board = (self.root / "work/general/FEAT-001/INDEX.md").read_text()
+        self.assertEqual(board.splitlines()[0], "# work/general/FEAT-001")
+        self.assertRegex(board, r"\| 1 \| TASK-001-1 \| backend \| done \|[^\n]*make test -> ok \|")
+        self.assertRegex(board, r"\| 1 \| TASK-001-2 \| backend \| planned \|")
+        self.assertIn("Next: confirm the tasks of FEAT-001", board)
+        plans = (self.root / "work/general/FEAT-001/plans/INDEX.md").read_text()
+        self.assertRegex(plans, r"\| FEAT-001.plan.md \| all tasks \| fresh \|")
+        group = (self.root / "work/general/INDEX.md").read_text()
+        self.assertRegex(group, r"\| \[FEAT-001\]\(FEAT-001/INDEX.md\) \|[^\n]*\| 2/2 \| 1/2 \|")
+        root = (self.root / "INDEX.md").read_text().splitlines()
+        self.assertEqual(root[1], "Up: none (this is the root board)")
+        self.assertTrue(root[5].startswith("Next: "))
 
 
 class JiraStateTests(unittest.TestCase):

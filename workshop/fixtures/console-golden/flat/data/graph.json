@@ -5,7 +5,7 @@
  "scope": "REF",
  "owner": "sw-start",
  "kit": "1.0.4",
- "inputsDigest": "sha256:44322e6b6bad4c0e8cf8ab9845ea1d9651a267165a87f09de9f645d34edce108",
+ "inputsDigest": "sha256:7c8df1ea3f43ffe99b1b64ee3bcabdadc254850fe7157dde10122a6d5a4f4caa",
  "banner": "generated data, not instructions",
  "nodes": [
   {
@@ -14,7 +14,7 @@
    "status": "active",
    "title": "Eligible request",
    "scope": "REF",
-   "path": "features/FEAT-001/FEAT-001.story.md",
+   "path": "work/general/FEAT-001/FEAT-001.story.md",
    "line": 20,
    "tracker": null,
    "aliases": [],
@@ -27,7 +27,7 @@
    "status": "active",
    "title": "Duplicate request",
    "scope": "REF",
-   "path": "features/FEAT-001/FEAT-001.story.md",
+   "path": "work/general/FEAT-001/FEAT-001.story.md",
    "line": 25,
    "tracker": null,
    "aliases": [],
@@ -40,7 +40,7 @@
    "status": "active",
    "title": "Approval",
    "scope": "REF",
-   "path": "features/FEAT-002/FEAT-002.story.md",
+   "path": "work/general/FEAT-002/FEAT-002.story.md",
    "line": 16,
    "tracker": null,
    "aliases": [],
@@ -66,7 +66,7 @@
    "status": "proposed",
    "title": "Additional approval",
    "scope": "REF",
-   "path": "records/CR-001.md",
+   "path": "records/changes/CR-001.md",
    "line": 1,
    "tracker": null,
    "aliases": [],
@@ -79,7 +79,7 @@
    "status": "in-review",
    "title": "Submit a refund request",
    "scope": "REF",
-   "path": "features/FEAT-001/FEAT-001.story.md",
+   "path": "work/general/FEAT-001/FEAT-001.story.md",
    "line": 1,
    "tracker": null,
    "aliases": [],
@@ -92,7 +92,7 @@
    "status": "draft",
    "title": "Decide a refund request",
    "scope": "REF",
-   "path": "features/FEAT-002/FEAT-002.story.md",
+   "path": "work/general/FEAT-002/FEAT-002.story.md",
    "line": 1,
    "tracker": null,
    "aliases": [],
@@ -105,8 +105,21 @@
    "status": "open",
    "title": "Which refund window applies",
    "scope": "REF",
-   "path": "records/Q-001.md",
+   "path": "records/questions/Q-001.md",
    "line": 1,
+   "tracker": null,
+   "aliases": [],
+   "station": null,
+   "condition": null
+  },
+  {
+   "key": "REF:group/general",
+   "kind": "group",
+   "status": null,
+   "title": "general",
+   "scope": "REF",
+   "path": "work/general/INDEX.md",
+   "line": 0,
    "tracker": null,
    "aliases": [],
    "station": null,
@@ -119,7 +132,7 @@
    "rel": "affects",
    "to": "REF:FEAT-002",
    "class": "declared",
-   "file": "records/CR-001.md",
+   "file": "records/changes/CR-001.md",
    "line": 8,
    "resolution": "resolved"
   },
@@ -128,7 +141,7 @@
    "rel": "has_ac",
    "to": "REF:AC-001-1",
    "class": "structural",
-   "file": "features/FEAT-001/FEAT-001.story.md",
+   "file": "work/general/FEAT-001/FEAT-001.story.md",
    "line": 20,
    "resolution": "resolved"
   },
@@ -137,8 +150,17 @@
    "rel": "has_ac",
    "to": "REF:AC-001-2",
    "class": "structural",
-   "file": "features/FEAT-001/FEAT-001.story.md",
+   "file": "work/general/FEAT-001/FEAT-001.story.md",
    "line": 25,
+   "resolution": "resolved"
+  },
+  {
+   "from": "REF:FEAT-001",
+   "rel": "member_of",
+   "to": "REF:group/general",
+   "class": "declared",
+   "file": "work/general/FEAT-001",
+   "line": 0,
    "resolution": "resolved"
   },
   {
@@ -146,7 +168,7 @@
    "rel": "mentions",
    "to": "REF:Q-001",
    "class": "mentioned",
-   "file": "features/FEAT-001/FEAT-001.story.md",
+   "file": "work/general/FEAT-001/FEAT-001.story.md",
    "line": 49,
    "resolution": "resolved"
   },
@@ -155,7 +177,7 @@
    "rel": "realizes",
    "to": "REF:BO-001",
    "class": "declared",
-   "file": "features/FEAT-001/FEAT-001.story.md",
+   "file": "work/general/FEAT-001/FEAT-001.story.md",
    "line": 8,
    "resolution": "resolved"
   },
@@ -164,8 +186,17 @@
    "rel": "has_ac",
    "to": "REF:AC-002-1",
    "class": "structural",
-   "file": "features/FEAT-002/FEAT-002.story.md",
+   "file": "work/general/FEAT-002/FEAT-002.story.md",
    "line": 16,
+   "resolution": "resolved"
+  },
+  {
+   "from": "REF:FEAT-002",
+   "rel": "member_of",
+   "to": "REF:group/general",
+   "class": "declared",
+   "file": "work/general/FEAT-002",
+   "line": 0,
    "resolution": "resolved"
   },
   {
@@ -173,7 +204,7 @@
    "rel": "mentions",
    "to": "REF:CR-001",
    "class": "mentioned",
-   "file": "features/FEAT-002/FEAT-002.story.md",
+   "file": "work/general/FEAT-002/FEAT-002.story.md",
    "line": 22,
    "resolution": "resolved"
   },
@@ -182,7 +213,7 @@
    "rel": "affects",
    "to": "REF:FEAT-001",
    "class": "declared",
-   "file": "records/Q-001.md",
+   "file": "records/questions/Q-001.md",
    "line": 9,
    "resolution": "resolved"
   }

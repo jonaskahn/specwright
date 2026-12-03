@@ -24,7 +24,7 @@ GOOD = (ROOT / "workshop/fixtures/lint/good-story.md").read_text()
 BO = (ROOT / "workshop/fixtures/lint/BO-001.md").read_text()
 
 
-def doc(text=GOOD, path="features/FEAT-001/FEAT-001.story.md"):
+def doc(text=GOOD, path="work/general/FEAT-001/FEAT-001.story.md"):
     return lint.Doc.from_text(path, text)
 
 
@@ -172,15 +172,15 @@ class RuleTests(unittest.TestCase):
         broken = snapshot().replace("## Acceptance criteria\n", "## Criteria\n")
         self.check_rule(
             "L-038",
-            doc(broken, "snapshots/jira/PROJ-14@1.md"),
-            doc(snapshot(), "snapshots/jira/PROJ-14@1.md"),
+            doc(broken, "inputs/snapshots/jira/PROJ-14@1.md"),
+            doc(snapshot(), "inputs/snapshots/jira/PROJ-14@1.md"),
         )
 
     def test_l039(self):
         self.check_rule(
             "L-039",
-            doc(snapshot(GOOD.replace("reason:", "because")), "snapshots/jira/PROJ-14@1.md"),
-            doc(snapshot(), "snapshots/jira/PROJ-14@1.md"),
+            doc(snapshot(GOOD.replace("reason:", "because")), "inputs/snapshots/jira/PROJ-14@1.md"),
+            doc(snapshot(), "inputs/snapshots/jira/PROJ-14@1.md"),
         )
 
     def test_l040(self):
@@ -193,8 +193,8 @@ class RuleTests(unittest.TestCase):
         )
         self.check_rule(
             "L-040",
-            doc(update(card, links=[]), "features/FEAT-001/FEAT-001.card.md"),
-            doc(card, "features/FEAT-001/FEAT-001.card.md"),
+            doc(update(card, links=[]), "work/general/FEAT-001/FEAT-001.card.md"),
+            doc(card, "work/general/FEAT-001/FEAT-001.card.md"),
         )
 
     def test_l040_names_the_failed_condition(self):
@@ -204,7 +204,7 @@ class RuleTests(unittest.TestCase):
                 "home: jira\n---\n## Summary\nReturn requests.\n",
                 links=[],
             ),
-            "features/FEAT-001/FEAT-001.card.md",
+            "work/general/FEAT-001/FEAT-001.card.md",
         )
         finding = next(f for f in self.findings(card) if f.rule == "L-040")
         self.assertIn("links", finding.msg)
@@ -230,16 +230,16 @@ class RuleTests(unittest.TestCase):
             "REF:FEAT-001",
             {
                 "Last published draft hash": hashing.draft_hash(GOOD),
-                "Last snapshot": "snapshots/jira/PROJ-14@1.md",
+                "Last snapshot": "inputs/snapshots/jira/PROJ-14@1.md",
             },
         )
         self.check_rule(
             "L-041",
             doc(
                 snapshot(GOOD.replace("the original price", "the paid price")),
-                "snapshots/jira/PROJ-14@1.md",
+                "inputs/snapshots/jira/PROJ-14@1.md",
             ),
-            doc(snapshot(), "snapshots/jira/PROJ-14@1.md"),
+            doc(snapshot(), "inputs/snapshots/jira/PROJ-14@1.md"),
             registry=registry,
         )
 
@@ -254,8 +254,8 @@ class RuleTests(unittest.TestCase):
     def test_l044(self):
         self.check_rule(
             "L-044",
-            doc(update(snapshot(), jira_status="Done"), "snapshots/jira/PROJ-14@1.md"),
-            doc(snapshot(), "snapshots/jira/PROJ-14@1.md"),
+            doc(update(snapshot(), jira_status="Done"), "inputs/snapshots/jira/PROJ-14@1.md"),
+            doc(snapshot(), "inputs/snapshots/jira/PROJ-14@1.md"),
         )
 
     def test_l045(self):
@@ -269,8 +269,8 @@ class RuleTests(unittest.TestCase):
             self.base.mkdir(parents=True, exist_ok=True)
             (self.base / "project.yaml").write_text("scope: REF\n")
             (self.base / ".metadata").mkdir(parents=True, exist_ok=True)
-            (self.base / "features/FEAT-001").mkdir(parents=True, exist_ok=True)
-            put(self.base / "features/FEAT-001/FEAT-001.story.md", GOOD)
+            (self.base / "work/general/FEAT-001").mkdir(parents=True, exist_ok=True)
+            put(self.base / "work/general/FEAT-001/FEAT-001.story.md", GOOD)
         return self.context([doc()], built=built)
 
     def test_l047(self):
@@ -280,7 +280,7 @@ class RuleTests(unittest.TestCase):
             "feature-file",
             "-",
             "x",
-            "features/FEAT-001/FEAT-001.feature",
+            "work/general/FEAT-001/FEAT-001.feature",
             1,
             1,
             "-",
@@ -292,7 +292,7 @@ class RuleTests(unittest.TestCase):
             "feat",
             "-",
             "x",
-            "features/FEAT-001/FEAT-001.story.md",
+            "work/general/FEAT-001/FEAT-001.story.md",
             1,
             1,
             hashing.draft_hash(GOOD),
@@ -309,7 +309,7 @@ class RuleTests(unittest.TestCase):
                     "implements",
                     "REF:AC-001-1",
                     "declared",
-                    "tasks/FEAT-001/x.md",
+                    "work/general/FEAT-001/x.md",
                     1,
                     "unresolved",
                 )
@@ -317,7 +317,15 @@ class RuleTests(unittest.TestCase):
             inputs={},
         )
         g.nodes["REF:TASK-001-1"] = graph.Node(
-            "REF:TASK-001-1", "task", "-", "x", "tasks/FEAT-001/x.md", 1, 1, "-", "REF:FEAT-001"
+            "REF:TASK-001-1",
+            "task",
+            "-",
+            "x",
+            "work/general/FEAT-001/x.md",
+            1,
+            1,
+            "-",
+            "REF:FEAT-001",
         )
         self.assertIn("L-048", {f.rule for f in lint.graph_findings(self.graph_ctx(g))})
 
@@ -326,95 +334,34 @@ class RuleTests(unittest.TestCase):
         (self.base / ".metadata").mkdir(parents=True, exist_ok=True)
         self.assertIn("L-049", {f.rule for f in lint.graph_findings(self.graph_ctx(g, root=True))})
 
+    def _write(self, rel, text):
+        path = self.base / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
     def test_l050(self):
-        g = graph.Graph(
-            nodes={},
-            edges=[
-                graph.Edge(
-                    "REF:FEAT-001",
-                    "member_of",
-                    "REF:EPIC-001",
-                    "declared",
-                    "features/FEAT-001/x.md",
-                    1,
-                    "unresolved",
-                )
-            ],
-            inputs={},
+        self._write(
+            "work/general/FEAT-001/FEAT-001.story.md",
+            "---\nid: FEAT-001\ntype: feature\ndepends_on: [FEAT-009]\n---\n## Goal\nx\n",
         )
-        g.nodes["REF:FEAT-001"] = graph.Node(
-            "REF:FEAT-001", "feat", "-", "x", "features/FEAT-001/x.md", 1, 1, "-", "REF:FEAT-001"
-        )
-        self.assertIn("L-050", {f.rule for f in lint.graph_findings(self.graph_ctx(g))})
+        empty = graph.Graph(nodes={}, edges=[], inputs={})
+        found = [f for f in lint.graph_findings(self.graph_ctx(empty)) if f.rule == "L-050"]
+        self.assertEqual(len(found), 1)
+        self.assertIn("FEAT-009, which has no folder", found[0].msg)
 
     def test_l051(self):
-        g = graph.Graph(
-            nodes={},
-            edges=[
-                graph.Edge(
-                    "REF:FEAT-001",
-                    "member_of",
-                    "REF:EPIC-001",
-                    "declared",
-                    "features/FEAT-001/x.md",
-                    1,
-                    "resolved",
-                )
-            ],
-            inputs={},
+        self._write(
+            "work/general/FEAT-001/FEAT-001.tasks.md",
+            "---\nfeat: FEAT-001\n---\n### TASK-001-1 — [backend] A\nStatus: not-started\n",
         )
-        g.nodes["REF:FEAT-001"] = graph.Node(
-            "REF:FEAT-001", "feat", "-", "x", "features/FEAT-001/x.md", 1, 1, "-", "REF:FEAT-001"
+        self._write(
+            "work/general/FEAT-001/plans/TASK-001-9.plan.md",
+            "---\nfeat: FEAT-001\ntype: plan\ncovers: [TASK-001-9]\n---\n## Context\nx\n",
         )
-        g.nodes["REF:EPIC-001"] = graph.Node(
-            "REF:EPIC-001",
-            "epic",
-            "-",
-            "x",
-            "epics/EPIC-001/EPIC-001.md",
-            1,
-            1,
-            "-",
-            "REF:EPIC-001",
-            {"scopes": ["ORD"]},
-        )
-        self.assertIn("L-051", {f.rule for f in lint.graph_findings(self.graph_ctx(g))})
-
-    def test_l068(self):
-        def epic(bo):
-            return doc(
-                "---\nid: EPIC-001\ntype: epic\nscope: REF\ntitle: Refunds\naliases: []\n"
-                f"status: draft\nbo: {bo}\nscopes: [REF]\n---\n## Outcome\n\nFewer waits.\n",
-                "epics/EPIC-001/EPIC-001.md",
-            )
-
-        bare = [f for f in self.findings(epic("[]")) if f.rule == "L-068"]
-        self.assertEqual([f.sev for f in bare], ["warn"])
-        self.assertEqual(bare[0].gate, "review")
-        self.assertNotIn("L-068", {f.rule for f in self.findings(epic("[BO-001, ORD:BO-002]"))})
-
-    def test_l069(self):
-        def link(serves):
-            g = graph.Graph(nodes={}, edges=[], inputs={})
-            g.edges.append(
-                graph.Edge(
-                    "REF:FEAT-001",
-                    "member_of",
-                    "REF:EPIC-001",
-                    "declared",
-                    "features/FEAT-001/x.md",
-                    3,
-                )
-            )
-            for src, dst in serves:
-                g.edges.append(graph.Edge(src, "realizes", dst, "declared", "x.md", 1))
-            return {f.rule for f in lint.graph_findings(self.graph_ctx(g))}
-
-        apart = [("REF:FEAT-001", "REF:BO-001"), ("REF:EPIC-001", "REF:BO-002")]
-        self.assertIn("L-069", link(apart))
-        shared = [("REF:FEAT-001", "REF:BO-001"), ("REF:EPIC-001", "REF:BO-001")]
-        self.assertNotIn("L-069", link(shared))
-        self.assertNotIn("L-069", link([("REF:FEAT-001", "REF:BO-001")]))
+        empty = graph.Graph(nodes={}, edges=[], inputs={})
+        found = [f for f in lint.graph_findings(self.graph_ctx(empty)) if f.rule == "L-051"]
+        self.assertEqual(len(found), 1)
+        self.assertIn("TASK-001-9, which is not an active task", found[0].msg)
 
     def test_l052(self):
         g = graph.Graph(
@@ -425,7 +372,7 @@ class RuleTests(unittest.TestCase):
                     "touches",
                     "REF:code/x.py",
                     "declared",
-                    "tasks/FEAT-001/x.md",
+                    "work/general/FEAT-001/x.md",
                     1,
                     "missing",
                 )
@@ -433,7 +380,15 @@ class RuleTests(unittest.TestCase):
             inputs={},
         )
         g.nodes["REF:TASK-001-1"] = graph.Node(
-            "REF:TASK-001-1", "task", "-", "x", "tasks/FEAT-001/x.md", 1, 1, "-", "REF:FEAT-001"
+            "REF:TASK-001-1",
+            "task",
+            "-",
+            "x",
+            "work/general/FEAT-001/x.md",
+            1,
+            1,
+            "-",
+            "REF:FEAT-001",
         )
         self.assertIn("L-052", {f.rule for f in lint.graph_findings(self.graph_ctx(g))})
 
@@ -447,7 +402,7 @@ class RuleTests(unittest.TestCase):
         self.check_rule("L-054", doc(GOOD.replace("aliases: []\n", "")))
         self.check_rule("L-054", doc(GOOD.replace("title: Submit a return request\n", "")))
         old_snapshot = snapshot().replace("aliases: []\n", "")
-        found = [f for f in self.findings(doc(old_snapshot, "sources/SRC-0001.md"))]
+        found = [f for f in self.findings(doc(old_snapshot, "inputs/sources/SRC-0001.md"))]
         self.assertEqual([f.sev for f in found if f.rule == "L-054"], ["warn"])
 
     def test_l055(self):
@@ -476,14 +431,14 @@ class RuleTests(unittest.TestCase):
         reg.upsert("REF:FEAT-009", {"Aliases": "LEG-200"})
         mapped = self.context([doc(listed)], manifest=manifest, registry=reg)
         self.assertEqual(lint.legacy_findings(mapped), [])
-        snap = doc(snapshot(text), "sources/SRC-0001.md")
+        snap = doc(snapshot(text), "inputs/sources/SRC-0001.md")
         self.assertEqual(lint.legacy_findings(self.context([snap], manifest=manifest)), [])
 
     def test_l057(self):
         from kitlib import cite
 
-        inbox = self.base / "sources"
-        inbox.mkdir()
+        inbox = self.base / "inputs/sources"
+        inbox.mkdir(parents=True)
         lines = ["---", "id: SRC-0001", "---", "Refunds close after 14 days.", ""]
         (inbox / "SRC-0001.md").write_text("\n".join(lines) + "\n")
         stamp = cite.quote_hash([lines[3]])
@@ -497,8 +452,8 @@ class RuleTests(unittest.TestCase):
             self.check_rule("L-057", doc(GOOD + f"\nSource: {bad_text}\n"), good)
 
     def test_l057_weak_evidence_is_only_a_warning(self):
-        inbox = self.base / "sources"
-        inbox.mkdir()
+        inbox = self.base / "inputs/sources"
+        inbox.mkdir(parents=True)
         (inbox / "SRC-0001.md").write_text(
             "---\nid: SRC-0001\ncontent_class: index-only\n---\ntext\n"
         )
@@ -516,10 +471,12 @@ class RuleTests(unittest.TestCase):
 
     def test_l059(self):
         head = "---\nid: Q-001\ntype: q\nscope: REF\ntitle: Window\naliases: []\nstatus: open\n"
-        bad = doc(head + "---\n# Window\n", "records/Q-001.md")
-        good = doc(head + "affects: [FEAT-001]\n---\n# Window\n", "records/Q-001.md")
+        bad = doc(head + "---\n# Window\n", "records/questions/Q-001.md")
+        good = doc(head + "affects: [FEAT-001]\n---\n# Window\n", "records/questions/Q-001.md")
         self.check_rule("L-059", bad, good)
-        withdrawn = doc(head.replace("open", "withdrawn") + "---\n# Window\n", "records/Q-001.md")
+        withdrawn = doc(
+            head.replace("open", "withdrawn") + "---\n# Window\n", "records/questions/Q-001.md"
+        )
         self.assertNotIn("L-059", {f.rule for f in self.findings(withdrawn)})
 
     def decision(self, extra):
@@ -527,7 +484,7 @@ class RuleTests(unittest.TestCase):
             "---\nid: DEC-001\ntype: dec\nscope: REF\ntitle: Window\naliases: []\n"
             "status: accepted\n"
         )
-        return doc(head + extra + "---\n# Decision\n", "records/DEC-001.md")
+        return doc(head + extra + "---\n# Decision\n", "records/decisions/DEC-001.md")
 
     GOOD_WHO = (
         "decided_by:\n  role: PO\n  name: Lan\nevidence_kind: url\nevidence_ref: https://e.test/1\n"
@@ -592,8 +549,8 @@ class RuleTests(unittest.TestCase):
         self.assertIn("0 blocking error(s)", lint.report_text(self.context([bad]), found))
 
     def test_l065(self):
-        (self.base / "diagrams").mkdir()
-        (self.base / "diagrams/flow.json").write_text(
+        (self.base / "work/general/FEAT-001/diagrams").mkdir(parents=True)
+        (self.base / "work/general/FEAT-001/diagrams/flow.json").write_text(
             '{"title": "Return", "spec_ids": ["AC-001-1"]}\n'
         )
         old = (
@@ -612,21 +569,21 @@ class RuleTests(unittest.TestCase):
         )
 
     def test_l070(self):
-        (self.base / "diagrams").mkdir()
-        (self.base / "diagrams/flow.json").write_text(
+        (self.base / "work/general/FEAT-001/diagrams").mkdir(parents=True)
+        (self.base / "work/general/FEAT-001/diagrams/flow.json").write_text(
             '{"title": "Return", "spec_ids": ["AC-001-1"]}\n'
         )
-        (self.base / "diagrams/flow.svg").write_text("<svg/>\n")
+        (self.base / "work/general/FEAT-001/diagrams/flow.svg").write_text("<svg/>\n")
         shown = GOOD.replace(
-            "## UI/UX\n", "## UI/UX\n\n![Return flow (AC-001-1)](../../diagrams/flow.svg)\n", 1
+            "## UI/UX\n", "## UI/UX\n\n![Return flow (AC-001-1)](diagrams/flow.svg)\n", 1
         )
         self.assertNotEqual(shown, GOOD)
         self.check_rule("L-070", doc(), doc(shown))
         found = [f for f in self.findings(doc()) if f.rule == "L-070"]
         self.assertEqual([f.sev for f in found], ["warn"])
-        gone = shown.replace("../diagrams/flow.svg", "../diagrams/gone.svg")
+        gone = shown.replace("diagrams/flow.svg", "diagrams/gone.svg")
         self.assertIn("L-070", {f.rule for f in self.findings(doc(gone))})
-        (self.base / "diagrams/flow.svg").unlink()
+        (self.base / "work/general/FEAT-001/diagrams/flow.svg").unlink()
         self.assertNotIn("L-070", {f.rule for f in self.findings(doc())})
 
     def registry(self, *rows):
@@ -639,7 +596,7 @@ class RuleTests(unittest.TestCase):
     def test_l066(self):
         row = (
             "ASSET-001",
-            "assets/ASSET-001.png",
+            "inputs/assets/ASSET-001.png",
             "mockup",
             "sha",
             "now",
@@ -661,7 +618,7 @@ class RuleTests(unittest.TestCase):
     def test_l067(self):
         row = (
             "ASSET-001",
-            "assets/ASSET-001.url",
+            "inputs/assets/ASSET-001.url",
             "figma",
             "sha",
             "now",
@@ -683,7 +640,7 @@ class RuleTests(unittest.TestCase):
         amendment = doc(
             "---\nid: AMD-001\ntype: amendment\nscope: REF\ntitle: Amend FEAT-001\naliases: []\n"
             "status: proposed\naffects: [FEAT-001]\n---\n## Current wording\n\n> a\n",
-            "records/AMD-001.md",
+            "records/changes/AMD-001.md",
         )
         feature = doc()
         self.assertIn(
@@ -691,7 +648,8 @@ class RuleTests(unittest.TestCase):
             {f.rule for f in lint.lint_document(feature, self.context([feature, amendment]))},
         )
         done = doc(
-            amendment.raw.replace("status: proposed", "status: applied"), "records/AMD-001.md"
+            amendment.raw.replace("status: proposed", "status: applied"),
+            "records/changes/AMD-001.md",
         )
         self.assertNotIn(
             "L-062", {f.rule for f in lint.lint_document(feature, self.context([feature, done]))}
@@ -787,18 +745,10 @@ class RuleTests(unittest.TestCase):
         self.assertEqual([f.sev for f in found], ["warn"])
         self.assertNotIn("L-080", {f.rule for f in self.findings(doc())})
 
-    def test_l081(self):
-        epic = doc(
-            "---\nid: EPIC-001\ntype: epic\nscope: REF\ntitle: Refunds\naliases: []\n"
-            "status: draft\nbo: [BO-001]\nscopes: [REF]\n---\n## Outcome\n\nFewer waits.\n",
-            "epics/EPIC-001/EPIC-001.md",
-        )
-        self.assertIn("L-081", {f.rule for f in self.findings(epic)})
-
     def test_l082(self):
         text = GOOD.replace("status: ready-to-publish", "status: ready-for-dev")
         document = doc(text)
-        put(self.base / "features/FEAT-001/FEAT-001.story.md", text)
+        put(self.base / "work/general/FEAT-001/FEAT-001.story.md", text)
         self.assertIn("L-082", {f.rule for f in self.findings(document)})
         self.assertNotIn("L-082", {f.rule for f in self.findings(doc())})
 
@@ -843,7 +793,7 @@ class RuleTests(unittest.TestCase):
             "---\nid: DEC-001\ntype: dec\nstatus: accepted\nwaives: [L-013]\n"
             "applies_to: [FEAT-001]\nevidence: https://approval.test/1\n---\n"
             "Accepted exclusion.\n",
-            "records/DEC-001.md",
+            "records/decisions/DEC-001.md",
         )
         ctx = self.context([bad, decision])
         lint.load_waivers(ctx)
@@ -859,7 +809,7 @@ class RuleTests(unittest.TestCase):
         cr = doc(
             "---\nid: CR-001\ntype: cr\nstatus: proposed\naffected_ids: [FEAT"
             "-001]\n---\nReturn amount changes.\n",
-            "records/CR-001.md",
+            "records/changes/CR-001.md",
         )
         registry = tables.Table(list(schema.REGISTRY_COLUMNS))
         registry.upsert("REF:FEAT-001", {"Last published draft hash": hashing.draft_hash(GOOD)})
@@ -877,7 +827,7 @@ class CompilerGateTests(unittest.TestCase):
         root = Path(tmp.name).resolve() / ".specwright"
         workspace.init(root, "flat", "GL", "GitLanes")
         source = (ROOT / "workshop/fixtures/compile/SRC-0010.md").read_text()
-        put(root / "sources/SRC-0010.md", source)
+        put(root / "inputs/sources/SRC-0010.md", source)
         put(
             root / "analysis/BO-002.md",
             "---\nid: BO-002\ntype: bo\nscope: GL\nstatus: approved\naliases: []\n"
@@ -892,7 +842,6 @@ aliases: [F04.06]
 legacy_ids: [F04.06]
 status: ready-for-dev
 priority: should
-epic: [EPIC-001]
 bo: [BO-002]
 br: []
 nfr: []
@@ -928,24 +877,19 @@ None
 ## Open questions
 None
 """
-        put(root / "features/FEAT-001/FEAT-001.story.md", story)
+        put(root / "work/general/FEAT-001/FEAT-001.story.md", story)
         put(
-            root / "features/FEAT-001/FEAT-001.coverage.json",
+            root / "work/general/FEAT-001/FEAT-001.coverage.json",
             '{"profile":"heading-feature","source":"SRC-0010","legacy_ids":["F04.06"],'
             '"actor":"a user","page":"Accounts page","sizing_dec":null,"items":[]}\n',
         )
         other = story.replace("FEAT-001", "FEAT-002").replace("F04.06", "F04.07")
         other = other.replace("AC-001-", "AC-002-")
-        put(root / "features/FEAT-002/FEAT-002.story.md", other)
+        put(root / "work/general/FEAT-002/FEAT-002.story.md", other)
         put(
-            root / "features/FEAT-002/FEAT-002.coverage.json",
+            root / "work/general/FEAT-002/FEAT-002.coverage.json",
             '{"profile":"heading-feature","source":"SRC-0010","legacy_ids":["F04.07"],'
             '"actor":"a user","page":"Accounts page","sizing_dec":null,"items":[]}\n',
-        )
-        put(
-            root / "epics/EPIC-001/EPIC-001.md",
-            "---\nid: EPIC-001\ntype: epic\nscope: GL\ntitle: Accounts\naliases: []\n"
-            "status: draft\nbo: [BO-002]\nscopes: [GL]\n---\n## Outcome\n\nKeep identities.\n",
         )
         tasks = """---
 feat: FEAT-001
@@ -968,15 +912,15 @@ Status: not-started
         tasks = tasks.replace(
             "spec_hash: placeholder",
             "spec_hash: "
-            + hashing.draft_hash((root / "features/FEAT-001/FEAT-001.story.md").read_text()),
+            + hashing.draft_hash((root / "work/general/FEAT-001/FEAT-001.story.md").read_text()),
         )
-        put(root / "tasks/FEAT-001/FEAT-001.tasks.md", tasks)
+        put(root / "work/general/FEAT-001/FEAT-001.tasks.md", tasks)
         code, text, err = self._lint(root)
         self.assertEqual(err, "")
         self.assertEqual(code, 20)
         rules = {item["rule"] for item in json.loads(text)["findings"]}
         self.assertTrue(
-            {"L-071", "L-074", "L-075", "L-077", "L-078", "L-080", "L-081", "L-082"} <= rules,
+            {"L-071", "L-074", "L-075", "L-077", "L-078", "L-080", "L-082"} <= rules,
             rules,
         )
         self.assertNotIn("L-076", rules)
@@ -998,7 +942,7 @@ class CommandTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve() / ".specwright"
         workspace.init(self.root, "flat", "REF", "Returns")
-        put(self.root / "features/FEAT-001/FEAT-001.story.md", GOOD)
+        put(self.root / "work/general/FEAT-001/FEAT-001.story.md", GOOD)
         (self.root / "analysis/BO-001.md").write_text(BO)
 
     def cli(self, *args):
@@ -1023,12 +967,12 @@ class CommandTests(unittest.TestCase):
 
     def test_bad_story_and_all_gate_codes(self):
         bad = (ROOT / "workshop/fixtures/lint/bad-story.md").read_text()
-        put(self.root / "features/FEAT-001/FEAT-001.story.md", bad)
+        put(self.root / "work/general/FEAT-001/FEAT-001.story.md", bad)
         code, text, _ = self.cli("--format", "json")
         self.assertEqual(code, 20)
         rules = {f["rule"] for f in json.loads(text)["findings"]}
         self.assertTrue({"L-008", "L-009", "L-013"} <= rules)
-        put(self.root / "features/FEAT-001/FEAT-001.story.md", "---\nid: [\n---\n")
+        put(self.root / "work/general/FEAT-001/FEAT-001.story.md", "---\nid: [\n---\n")
         for gate, expected in lint.GATES.items():
             self.assertEqual(self.cli("--gate", gate)[0], expected)
 
@@ -1048,7 +992,7 @@ class CommandTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as raised:
             lint.main(["--help"])
         self.assertEqual(raised.exception.code, 0)
-        shutil.rmtree(self.root / "features")
+        shutil.rmtree(self.root / "work")
         (self.root / "project.yaml").unlink()
         self.assertEqual(self.cli()[0], 2)
 
@@ -1066,7 +1010,10 @@ class CommandTests(unittest.TestCase):
         workspace.init(self.root, "program", "REF", "Returns")
         workspace.init(self.root, "program", "ORD", "Orders")
         selected = self.root / "projects/REF"
-        put(selected / "features/FEAT-001/FEAT-001.story.md", GOOD.replace("BO-001", "ORD:BO-001"))
+        put(
+            selected / "work/general/FEAT-001/FEAT-001.story.md",
+            GOOD.replace("BO-001", "ORD:BO-001"),
+        )
         (self.root / "projects/ORD/analysis/BO-001.md").write_text(BO.replace("REF", "ORD"))
         self.assertEqual(self.cli()[0], 2)
         code, text, _ = self.cli("--scope", "REF", "--format", "json")

@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from kitlib import cite, frontmatter, fsio, ids, tables
+from kitlib import cite, frontmatter, fsio, ids, paths, tables
 
 FOLDER = "analysis/candidates"
 ASSIGNMENT = "assignment.tsv"
@@ -152,7 +152,7 @@ def plan_assignment(
     done = {r["snapshot"] for r in read_assignment(base)}
     headers: dict[str, dict] = {}
     words: dict[str, int] = {}
-    for path in sorted((base / "sources").glob("SRC-*.md")):
+    for path in sorted((base / paths.SOURCES).glob("SRC-*.md")):
         fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
         if fm.get("id") and fm.get("status") != "withdrawn":
             headers[str(fm["id"])] = fm
@@ -224,7 +224,7 @@ def check(base: Path) -> list[str]:
     rows = read_assignment(base)
     snapshots = sorted(
         ids.id_from_name(p.name)
-        for p in (base / "sources").glob("SRC-*.md")
+        for p in (base / paths.SOURCES).glob("SRC-*.md")
         if (frontmatter.parse(p.read_text(encoding="utf-8")).fm or {}).get("status") != "withdrawn"
     )
     counts: dict[str, int] = {}

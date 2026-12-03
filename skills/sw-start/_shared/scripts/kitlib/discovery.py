@@ -7,7 +7,7 @@ import os
 import re
 from pathlib import Path
 
-from kitlib import frontmatter, inventory, workspace
+from kitlib import frontmatter, inventory, paths, workspace
 
 DOC_EXT = {".md", ".mdx", ".rst", ".txt", ".adoc"}
 DOC_DIRS = {
@@ -130,10 +130,10 @@ def _existing(spec_root: Path | None, scope: str | None) -> list[dict]:
         for path in _files(base, spec=True):
             # Sources and analysis are evidence, not items to merge by inferred identity.
             rel = path.relative_to(base)
-            if rel.parts[0] not in {"epics", "features", "tasks", "plans", "records"}:
+            if rel.parts[0] not in {paths.WORK, paths.RECORDS}:
                 continue
             if any(
-                p in {"review", "foundation", "prompts"} for p in rel.parts
+                p in {"review", "foundation", "prompts", "diagrams"} for p in rel.parts
             ) or path.name.endswith(".card.md"):
                 continue
             text = path.read_text(encoding="utf-8", errors="replace")

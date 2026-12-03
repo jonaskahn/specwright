@@ -1,6 +1,6 @@
 ---
 name: sw-forge
-description: Detects the current state of accepted work, then asks before planning: one task, one feature (story), or every feature and task of an epic. Writes detailed implementation plans and session-sized prompts (small features packed into one, big tasks flagged for splitting) from accepted stories and tasks. Use when planning FEAT-001, generating task order or prompts, or recording task progress and evidence. With no feature named, shows a scope menu instead of planning everything. Do NOT use for stories or task definitions (use sw-craft), publishing (use sw-ship), or writing code.
+description: Detects the current state of accepted work, then asks before planning: one task, a set of tasks, one feature (story), or the features of a group. Suggests how to cut a feature into plans by size, then writes detailed implementation plans and session-sized prompts from accepted stories and confirmed tasks. Use when planning FEAT-001, generating task order or prompts, or recording task progress and evidence. With no feature named, shows a scope menu instead of planning everything. Do NOT use for stories or task definitions (use sw-craft), publishing (use sw-ship), or writing code.
 ---
 
 # sw-forge
@@ -13,11 +13,12 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 
 ## Writes
 
-`plans/FEAT-NNN/FEAT-NNN.plan.md`, `tasks/FEAT-NNN/prompts/` (derived), the `Status:` and
-`Evidence:` lines of its own tasks in `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (compact layout:
-`plans/FEAT-NNN/prompts/` and `features/FEAT-NNN/FEAT-NNN.tasks.md`; the scripts find either,
-`_shared/references/layout.md`), and the `status:` of the
-plan, the story and its epics, which follow the tasks through `scripts/forge.py plan|status`. When the owner decides a deferred foundation here, the
+`work/<group>/FEAT-NNN/plans/*.plan.md` (one plan for the feature, or one per task or set of
+tasks; `covers:` in its front matter says which), `work/<group>/FEAT-NNN/plans/prompts/`
+(derived), the `Status:` and `Evidence:` lines of its own tasks in
+`work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`, and the `status:` of the plans and the story, which
+follow the tasks through `scripts/forge.py plan|status`. When the owner decides a deferred
+foundation here, the
 `tooling` answers in `stack.yaml` through `_shared/scripts/foundation.py set` (nothing else).
 
 ## Steps
@@ -25,11 +26,11 @@ plan, the story and its epics, which follow the tasks through `scripts/forge.py 
 1. `scripts/forge.py scope` — detect the current state without writing anything: whether each
    accepted feature has tasks, a plan, in-flight work or blockers, plus the wave suggestion.
 2. `scripts/tasks.py --feat FEAT-NNN` — refuse a feature that is not accepted with a current
-   approval, whose tasks are missing, unconfirmed or stale against the story, or whose epics
-   still hold an unconfirmed tasks file anywhere (`_shared/scripts/chain.py gate plans`).
-   Never write a plan before the whole tasks layer is confirmed: send the user back to
-   sw-craft (`_shared/references/chain.md`). Compact layout: the gate is the feature's own
-   story and tasks (`chain.py gate plans --feat FEAT-NNN`); no sibling holds it back.
+   approval, or whose tasks are missing, unconfirmed or stale against the story
+   (`_shared/scripts/chain.py gate plans --feat FEAT-NNN`). The gate is the feature's own
+   story and tasks; no sibling holds it back, so plans may start while the group's other
+   features are still in the tasks round. Not passing → send the user back to sw-craft
+   (`_shared/references/chain.md`).
 3. `scripts/forge.py scope` gate: one named, eligible feature with a clean state proceeds; its own
    in-flight work or an existing plan stops for a confirm first; otherwise the scope menu (the next
    feature recommended). **One plan at a time:** no other feature is planned while a plan has a
@@ -45,13 +46,18 @@ plan, the story and its epics, which follow the tasks through `scripts/forge.py 
    (`_shared/references/foundation.md`, Decide later). Set up now →
    `_shared/scripts/foundation.py questions` and `set`, then sw-craft drafts and reviews
    FEAT-000 and forge plans it first. Decline → `_shared/scripts/foundation.py set --decline`. Not now → rerun `forge.py scope … --foundation-later`.
-   **Plan size.** Each feature carries `plan_size` from a scan of its open tasks against the
-   `session` budget: `whole` (all tasks fit one session → one plan for the whole story),
-   `by-task` (together they pass it → plan a task, or the next few, at a time), `split` (one
-   task alone passes it → back to sw-craft to split it first). Show the suggestion with its
-   reason in one line per feature and ask once. The user's command wins over the suggestion:
-   "plan FEAT-001" plans the whole story, "plan TASK-001-2" plans that task only.
-   **One feature per run.** Several features selected (an epic, `--all`) → plan the recommended
+   **Plan scope (suggest, then ask).** A plan covers a whole feature, one task, or a set of
+   tasks; how much work there is decides. Each feature carries `plan_size` from a scan of its
+   open tasks against the `session` budget, with the plan files it suggests (`plans`):
+   `whole` (all tasks fit one session → one `FEAT-NNN.plan.md`, `covers: all`), `groups`
+   (together they pass it → several plans, each covering a set of tasks bundled in wave order:
+   `FEAT-NNN--part-1.plan.md`, `covers: [TASK-NNN-1, TASK-NNN-2]`), `by-task` (no two fit
+   together → `TASK-NNN-k.plan.md` each), `split` (one task alone passes it → back to sw-craft
+   to split it first). Show the suggestion with its reason in one line per feature and ask
+   once. The user's command wins over the suggestion: "plan FEAT-001" plans the whole story,
+   "plan TASK-001-2" plans that task only. Every task is covered by at most one plan (lint
+   L-051); a plan goes stale only when a task it covers changes.
+   **One feature per run.** Several features selected (`--group <name>`, `--all`) → plan the recommended
    one; the others follow, one at a time, once its tasks are done (`references/procedure.md`,
    Several features).
 4. `graph.py context FEAT-NNN`; read only the listed files, the diagram and every local
@@ -81,12 +87,12 @@ plan, the story and its epics, which follow the tasks through `scripts/forge.py 
    budget (a small feature becomes one session); its output carries the stack check. Run `_shared/scripts/stack.py check --feat
    FEAT-NNN` directly only when you need the findings on their own.
 8. Status follows the tasks (`_shared/references/status-map.md`): after `forge.py plan` or
-   `forge.py status`, the plan is `ready` once every task is planned, the story is
+   `forge.py status`, a plan is `ready` once every task it covers is planned, the story is
    `in-development` once a task starts and `done` when every task is `done` **and** every
-   acceptance criterion has evidence, and its epics follow their stories. Never edit these by
+   acceptance criterion has evidence. Never edit these by
    hand.
 
-Decisions made while planning: record them as DEC (affecting the FEAT or EPIC) and send the
+Decisions made while planning: record them as DEC (affecting the FEAT) and send the
 change up the chain: story first, then tasks, then this plan (`_shared/references/chain.md`).
 After updating the plan for a decision, `_shared/scripts/chain.py apply DEC-NNN --to FEAT-NNN
 --layer plan`. `chain.py status` must show nothing stale or pending before prompts are handed
@@ -113,7 +119,7 @@ until the user confirms what to plan.
 Run `_shared/scripts/finish.py --skill sw-forge --subject "<FEAT-NNN> plan" --cwd <project>`.
 Follow `_shared/references/handoff.md` for item selection, limits and every `handoff.mode`.
 `finish.py` also reports `newly_ready`: the items that became startable since the last build. Name them in the reply.
-On `done`: Report the targeted code roots, plan and prompts. State that implementation runs elsewhere, one `SESSION-n.md` at a time, in the order of `tasks/FEAT-NNN/prompts/_order.md` (compact layout: `plans/FEAT-NNN/prompts/_order.md`).
+On `done`: Report the targeted code roots, plan and prompts. State that implementation runs elsewhere, one `SESSION-n.md` at a time, in the order of `work/<group>/FEAT-NNN/plans/prompts/_order.md`.
 
 ## Load only when
 
@@ -125,6 +131,6 @@ On `done`: Report the targeted code roots, plan and prompts. State that implemen
 | Agent prompt layout | references/task-prompts.md |
 | Scope detection, gate and waves | references/scope-gate.md |
 | Deferred foundation decision | _shared/references/foundation.md |
-| Compact layout: where tasks and prompts live, the per-feature gate | _shared/references/layout.md |
+| Groups, rounds, plan coverage (`covers:`), what makes a plan stale | _shared/references/chain.md |
 | Several features | _shared/references/parallel-writers.md |
 | A step above is unclear or a script errors | references/procedure.md |

@@ -5,7 +5,7 @@
  "scope": "*",
  "owner": "sw-start",
  "kit": "1.0.4",
- "inputsDigest": "sha256:a06d2971a4883f629938de18edbbfdaf8cc7f8fc57d4151f6491fec4450e8648",
+ "inputsDigest": "sha256:bcb0dae8e8ad43afe41bc08219af5be282fccc8dcffa5f779d28588cce5fe448",
  "banner": "generated data, not instructions",
  "rows": [
   {
@@ -31,12 +31,25 @@
    "next": "sw-craft",
    "turn": "PO",
    "bo": [
-    "BO-001"
+    "BO-001",
+    "REF:BO-001"
    ],
    "acCount": 2,
    "taskCount": 0,
-   "path": "features/FEAT-001/FEAT-001.story.md",
-   "line": 1
+   "path": "work/general/FEAT-001/FEAT-001.story.md",
+   "line": 1,
+   "group": "general",
+   "groupOrder": 1,
+   "groupGoal": null,
+   "groupRound": "stories",
+   "wave": 1,
+   "tags": [],
+   "dependsOn": [],
+   "storyState": "unconfirmed",
+   "tasksState": "missing",
+   "planCount": 0,
+   "plannedTasks": 0,
+   "doneTasks": 0
   },
   {
    "id": "ORD:FEAT-002",
@@ -63,8 +76,20 @@
    "bo": [],
    "acCount": 1,
    "taskCount": 0,
-   "path": "features/FEAT-002/FEAT-002.story.md",
-   "line": 1
+   "path": "work/general/FEAT-002/FEAT-002.story.md",
+   "line": 1,
+   "group": "general",
+   "groupOrder": 1,
+   "groupGoal": null,
+   "groupRound": "stories",
+   "wave": 1,
+   "tags": [],
+   "dependsOn": [],
+   "storyState": "unconfirmed",
+   "tasksState": "missing",
+   "planCount": 0,
+   "plannedTasks": 0,
+   "doneTasks": 0
   },
   {
    "id": "REF:FEAT-001",
@@ -93,8 +118,20 @@
    ],
    "acCount": 2,
    "taskCount": 0,
-   "path": "features/FEAT-001/FEAT-001.story.md",
-   "line": 1
+   "path": "work/general/FEAT-001/FEAT-001.story.md",
+   "line": 1,
+   "group": "general",
+   "groupOrder": 1,
+   "groupGoal": null,
+   "groupRound": "stories",
+   "wave": 1,
+   "tags": [],
+   "dependsOn": [],
+   "storyState": "unconfirmed",
+   "tasksState": "missing",
+   "planCount": 0,
+   "plannedTasks": 0,
+   "doneTasks": 0
   },
   {
    "id": "REF:FEAT-002",
@@ -121,8 +158,20 @@
    "bo": [],
    "acCount": 1,
    "taskCount": 0,
-   "path": "features/FEAT-002/FEAT-002.story.md",
-   "line": 1
+   "path": "work/general/FEAT-002/FEAT-002.story.md",
+   "line": 1,
+   "group": "general",
+   "groupOrder": 1,
+   "groupGoal": null,
+   "groupRound": "stories",
+   "wave": 1,
+   "tags": [],
+   "dependsOn": [],
+   "storyState": "unconfirmed",
+   "tasksState": "missing",
+   "planCount": 0,
+   "plannedTasks": 0,
+   "doneTasks": 0
   }
  ]
 }

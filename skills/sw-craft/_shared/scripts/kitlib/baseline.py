@@ -12,7 +12,7 @@ import io
 import re
 from pathlib import Path
 
-from kitlib import frontmatter, ids
+from kitlib import frontmatter, ids, paths
 
 REGISTER = "analysis/baseline/register.tsv"
 PROPOSAL = "analysis/baseline/split-proposal.tsv"
@@ -105,7 +105,7 @@ def sources_for(base: Path, rows: list[dict[str, str]]) -> list[str]:
     wanted = {r["source_ref"].casefold() for r in rows if r.get("source_ref")}
     wanted |= {r["legacy_id"].casefold() for r in rows}
     found = []
-    for path in sorted((base / "sources").glob("SRC-*.md")):
+    for path in sorted((base / paths.SOURCES).glob("SRC-*.md")):
         fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
         names = {str(a).casefold() for a in fm.get("aliases") or []}
         names.add(str(fm.get("remote_id", "")).casefold())

@@ -34,10 +34,10 @@ class LifecycleTests(WorkflowTestCase):
 
     def plan(self):
         text = self.draft.read_text()
-        put(self.base / "plans/FEAT-001/FEAT-001.plan.md", PLAN)
+        put(self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md", PLAN)
         tasks = "\n".join(task_block(n, done="observable criterion verified") for n in (1, 2))
         put(
-            self.base / "tasks/FEAT-001/FEAT-001.tasks.md",
+            self.base / "work/general/FEAT-001/FEAT-001.tasks.md",
             frontmatter.render(
                 {"feat": "FEAT-001", "status": "ready", "spec_hash": hashing.draft_hash(text)},
                 tasks,
@@ -60,10 +60,12 @@ class LifecycleTests(WorkflowTestCase):
         self.approve()
         self.plan()
         digest = hashing.draft_hash(self.draft.read_text())
-        tasks = (self.base / "tasks/FEAT-001/FEAT-001.tasks.md").read_bytes()
+        tasks = (self.base / "work/general/FEAT-001/FEAT-001.tasks.md").read_bytes()
         self.apply("return-spec")
         self.assertEqual(hashing.draft_hash(self.draft.read_text()), digest)
-        self.assertEqual((self.base / "tasks/FEAT-001/FEAT-001.tasks.md").read_bytes(), tasks)
+        self.assertEqual(
+            (self.base / "work/general/FEAT-001/FEAT-001.tasks.md").read_bytes(), tasks
+        )
         self.assertEqual(
             lifecycle.approval_state(self.base, "FEAT-001", self.draft.read_text()), "invalidated"
         )
@@ -104,7 +106,7 @@ class LifecycleTests(WorkflowTestCase):
 
     def test_forked_records_are_not_ordered_by_filename(self):
         self.apply("return-spec")
-        path = next((self.base / "records").glob("DEC-001*.md"))
+        path = next((self.base / "records" / "decisions").glob("DEC-001*.md"))
         fm, body = frontmatter.split(path.read_text())
         fm["id"] = "DEC-002"
         (path.parent / "DEC-002.md").write_text(frontmatter.render(fm, body))
@@ -171,7 +173,9 @@ class LifecycleTests(WorkflowTestCase):
     def test_mixed_stations_and_explicit_resume_do_not_move_siblings(self):
         from pathlib import Path
 
-        other = self.base / "features/FEAT-002/FEAT-002.story.md"
+        other = self.base / "work/general/FEAT-002/FEAT-002.story.md"
+
+        other.parent.mkdir(parents=True, exist_ok=True)
         other.write_text(frontmatter.update(DRAFT, {"id": "FEAT-002", "status": "draft"}))
         self.approve()
         self.plan()
@@ -189,38 +193,6 @@ class LifecycleTests(WorkflowTestCase):
         self.assertEqual(
             module.report(self.root, "FEAT-002")["scopes_state"][0]["next"][0], "sw-craft"
         )
-
-    def test_accepted_split_keeps_reserved_membership_visible(self):
-        from kitlib import rtm
-
-        epic = self.base / "epics/EPIC-001/EPIC-001.md"
-        epic.write_text(
-            frontmatter.render(
-                {"id": "EPIC-001", "type": "epic", "scope": "REF", "status": "approved"},
-                "# Refunds\n",
-            )
-        )
-        rtm.registry_upsert(
-            self.base / ".metadata/id-registry.md", "REF:FEAT-002", {"Kind": "story"}, "sw-craft"
-        )
-        (self.base / "records/DEC-001.md").write_text(
-            frontmatter.render(
-                {
-                    "id": "DEC-001",
-                    "type": "dec",
-                    "status": "accepted",
-                    "subtype": "accepted-split",
-                    "scope": "REF",
-                    "epic": "REF:EPIC-001",
-                    "features": ["REF:FEAT-002"],
-                    "evidence_url": "https://example.test/split/1",
-                },
-                "# Accepted split\n",
-            )
-        )
-        graph.build(self.root, "REF")
-        rows = graph_query.board(graph_query.Store(self.root, "REF"), "REF:EPIC-001")
-        self.assertEqual({r["id"] for r in rows}, {"REF:EPIC-001", "REF:FEAT-002"})
 
     def test_remote_uncertainty_refuses_local_rollback(self):
         from kitlib import writelog

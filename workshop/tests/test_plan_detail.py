@@ -41,7 +41,10 @@ class PlanDetailTests(TaskProgressTests):
         (self.root.parent / "src/refunds").mkdir(parents=True, exist_ok=True)  # code root
         text = head + "".join(task_section(t, skip, files) for t in tasks)
         fm = {"feat": "FEAT-001", "type": "plan", "tasks": list(listed or tasks)}
-        put(self.base / "plans" / "FEAT-001" / "FEAT-001.plan.md", frontmatter.render(fm, text))
+        put(
+            self.base / "work" / "general" / "FEAT-001" / "plans" / "FEAT-001.plan.md",
+            frontmatter.render(fm, text),
+        )
         return task_validation.plan_findings(self.base, "FEAT-001")
 
     def test_a_complete_plan_has_no_findings(self):
@@ -100,7 +103,7 @@ class PlanDetailTests(TaskProgressTests):
 
     def test_the_task_must_not_name_code_files(self):
         self.tasks()
-        path = self.base / "tasks/FEAT-001/FEAT-001.tasks.md"
+        path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
         path.write_text(
             path.read_text()
             .replace("  1. Record the request as pending.", "  1. Edit refunds/service.py.")

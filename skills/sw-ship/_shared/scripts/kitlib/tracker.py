@@ -9,8 +9,7 @@ project.yaml carries one `tracker:` block; without it the older `jira:` block me
       kind: jira                       kind: github                  kind: gitlab
       site: https://x.atlassian.net    repo: acme/shop               site: https://gitlab.com
       project_key: SHOP                project: 7     # optional     project: acme/shop
-                                       project_owner: acme           group: acme    # epics
-                                                                     epics: work-item | label
+                                       project_owner: acme
                                                                      status: native | labels
 """
 
@@ -21,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 KINDS = ("jira", "github", "gitlab")
-LEVELS = ("epic", "story", "task")
+LEVELS = ("story", "task")
 KEY_COLUMN = "Tracker key"
 RTM_COLUMN = "Tracker"
 BASE_LABEL = "specwright"
@@ -96,10 +95,6 @@ class Tracker:
             else self.get("repo" if self.kind == "github" else "project", "UNKNOWN")
         )
 
-    def epics_as_labels(self) -> bool:
-        """GitLab Free has no epics: the epic becomes an issue labelled `type::epic`."""
-        return self.kind == "gitlab" and self.get("epics", "label") != "work-item"
-
     def status_mode(self) -> str:
         """How status shows: `jira`, `project` or `open-closed` (GitHub), `native` or
         `labels` (GitLab)."""
@@ -137,10 +132,6 @@ def validate(kind: str, settings: dict) -> list[str]:
     if kind == "gitlab":
         if not re.fullmatch(r"[\w.-]+(/[\w.-]+)+", str(settings.get("project") or "")):
             problems.append("gitlab needs --project group/name")
-        if settings.get("epics") == "work-item" and not settings.get("group"):
-            problems.append("epics as work items need --group (epics live in a group)")
-        if settings.get("epics") not in (None, "label", "work-item"):
-            problems.append("--epics is label or work-item")
         if settings.get("status") not in (None, "labels", "native"):
             problems.append("--status is labels or native")
     return problems
@@ -150,7 +141,6 @@ def key_pattern(kind: str) -> re.Pattern:
     return {
         "jira": re.compile(r"^[A-Z][A-Z0-9]+-\d+$"),
         "github": re.compile(r"^[\w.-]+/[\w.-]+#\d+$"),
-        # An issue or task is project#iid; a group epic is group&iid.
         "gitlab": re.compile(r"^[\w.-]+(/[\w.-]+)*[#&]\d+$"),
     }[kind]
 
@@ -171,28 +161,17 @@ def marker(item_id: str) -> str:
 
 def labels(tracker: Tracker, item_id: str, level: str) -> list[str]:
     scope, _, ident = item_id.partition(":")
-    feat = ident if ident.startswith(("FEAT-", "EPIC-")) else "FEAT-" + ident.split("-")[1]
-    out = [BASE_LABEL, f"proj:{scope}"]
-    if level != "epic":
-        out.append(f"feat:{feat}")
-    if level == "epic" and tracker.kind == "gitlab" and tracker.epics_as_labels():
-        out.append("type::epic")
-    if level == "epic" and tracker.kind == "github" and not tracker.get("issue_types", True):
-        out.append("type:epic")
-    return out
+    feat = ident if ident.startswith("FEAT-") else "FEAT-" + ident.split("-")[1]
+    return [BASE_LABEL, f"proj:{scope}", f"feat:{feat}"]
 
 
 def item_type(tracker: Tracker, level: str, overrides: dict | None = None) -> str:
     """The tracker's own word for each level."""
     defaults = {
-        "jira": {"epic": "Epic", "story": "Story", "task": "Sub-task"},
+        "jira": {"story": "Story", "task": "Sub-task"},
         # GitHub issue types exist for organizations; a personal repo keeps plain issues.
-        "github": {"epic": "Epic", "story": "Feature", "task": "Task"},
-        "gitlab": {
-            "epic": "Issue" if tracker.epics_as_labels() else "Epic",
-            "story": "Issue",
-            "task": "Task",
-        },
+        "github": {"story": "Feature", "task": "Task"},
+        "gitlab": {"story": "Issue", "task": "Task"},
     }[tracker.kind]
     return {**defaults, **(overrides or {})}[level]
 

@@ -34,6 +34,8 @@ def _tree(root: Path) -> dict[str, str]:
         rel = path.relative_to(root)
         if SKIP_PARTS & set(rel.parts) or path.is_symlink() or not path.is_file():
             continue
+        if path.name == "INDEX.md":  # a generated board, rewritten by every graph build
+            continue
         digests[rel.as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
     return digests
 

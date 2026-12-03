@@ -85,17 +85,14 @@ class WorkflowTestCase(unittest.TestCase):
             governance={"signoff": self.signoff},
         )
         self.base = self.root
-        self.draft = self.root / "features" / "FEAT-001" / "FEAT-001.story.md"
-        for feat in ("FEAT-001", "FEAT-002"):
-            for kind in ("features", "tasks", "plans"):
-                (self.root / kind / feat).mkdir(parents=True, exist_ok=True)
-        (self.root / "epics" / "EPIC-001").mkdir(parents=True, exist_ok=True)
+        self.draft = self.root / "work" / "general" / "FEAT-001" / "FEAT-001.story.md"
+        (self.root / "work" / "general" / "FEAT-001" / "plans").mkdir(parents=True, exist_ok=True)
         self.draft.write_text(DRAFT)
         card = (
             "---\nid: FEAT-001\ntype: feature\nscope: REF\nstatus: in-review\ncard: true\n"
             "home: repo\nlinks: [https://example.test/card]\n---\n## Summary\nRefund request.\n"
         )
-        put(self.root / "features" / "FEAT-001" / "FEAT-001.card.md", card)
+        put(self.root / "work" / "general" / "FEAT-001" / "FEAT-001.card.md", card)
         report = self.root / paths.LINT_REPORT
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text("# Lint report\n\nScope: REF · Gate: publish\n\n0 blocking error(s).\n")
@@ -287,11 +284,11 @@ class PublishTests(WorkflowTestCase):
         )
         self.draft.write_text(text)
         put(
-            self.root / "plans/FEAT-001/FEAT-001.plan.md",
+            self.root / "work/general/FEAT-001/plans/FEAT-001.plan.md",
             "# Implementation plan\n\nImplement both acceptance criteria.\n",
         )
         put(
-            self.root / "tasks/FEAT-001/FEAT-001.tasks.md",
+            self.root / "work/general/FEAT-001/FEAT-001.tasks.md",
             frontmatter.render(
                 {"feat": "FEAT-001", "status": "ready", "spec_hash": hashing.draft_hash(text)},
                 "\n".join(

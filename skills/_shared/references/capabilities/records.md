@@ -17,9 +17,9 @@ writes nothing. Exit 0 done, 2 invalid, 3 a human must supply something (for exa
 | Withdraw it (the ID and file stay) | `q withdraw Q-001 --reason ...` |
 | Record a decision | `dec new --title ... --affects FEAT-001 --decided-by-role ... --evidence-kind ... --evidence-ref ...` |
 | Reserve features with their legacy names | `reserve feat --item "Title\|LEG-100,alias"` |
-| Create an epic | `reserve epic --title ... --bo BO-001` |
-| Reserve, fill an epic and record the split | `accept-split --item "Title\|alias" --new-epic "Title" ...evidence flags...` |
-| Reserve the project foundation as FEAT-000 | `accept-split --foundation --new-epic "Project foundation" --bo BO-001 ...evidence flags...` |
+| Reserve the features of a group and record the split | `accept-split --group "name" [--goal "one line"] --item "Title\|alias" ...evidence flags...` |
+| Move a feature to another group | `regroup FEAT-NNN --group "name"` |
+| Reserve the project foundation as FEAT-000 | `accept-split --foundation [--bo BO-001] ...evidence flags...` (group `foundation`) |
 | Track a wording change an answer implies | `q answer ... --amend "FEAT-001\|\|current wording\|\|proposed wording"` or `amend new --feat FEAT-001 --quote ... --proposed ...` |
 | Close it once the draft carries the change | `amend apply AMD-001` (refused while the old wording remains); `amend reject AMD-001 --reason ...` |
 | Set a registry cell you own | `register FEAT-001 --set "Title=..." --as sw-craft` |

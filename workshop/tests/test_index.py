@@ -19,7 +19,7 @@ class IndexTests(WorkflowTestCase):
         self.snapshot("SRC-0001", "page-1", "Refund policy page")
         self.snapshot("SRC-0002", "page-9", "Unrelated page")
         self.write(
-            "records/Q-001.md",
+            "records/questions/Q-001.md",
             {
                 "id": "Q-001",
                 "type": "q",
@@ -46,7 +46,7 @@ class IndexTests(WorkflowTestCase):
 
     def snapshot(self, ident, remote, title):
         self.write(
-            f"sources/{ident}.md",
+            f"inputs/sources/{ident}.md",
             {
                 "id": ident,
                 "type": "snapshot",
@@ -67,7 +67,7 @@ class IndexTests(WorkflowTestCase):
     def test_every_generated_file_is_written(self):
         for name in ("INDEX.md", "index.tsv", "CROSSWALK.tsv", "ready.tsv"):
             self.assertTrue((self.base / paths.GENERATED / name).is_file(), name)
-        for folder in paths.VIEW_FOLDERS:
+        for folder in ("", "inputs", "inputs/sources", "analysis", "work", "records"):
             if (self.base / folder).is_dir():
                 self.assertTrue(paths.view(self.base, folder).is_file(), folder)
 
@@ -112,19 +112,20 @@ class IndexTests(WorkflowTestCase):
         order = [
             "graph.py build",
             "project.yaml",
-            "epics/",
-            "INDEX.md",
+            "Boards:",
+            "Whole project:",
             "CROSSWALK.tsv",
             "graph.py board",
         ]
         positions = [text.index(item) for item in order]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn("Read the view, not the folder", text)
+        self.assertIn("read the board, not the folder", text)
 
     def test_read_first_is_static_so_git_tracks_a_stable_file(self):
         before = (self.base / paths.READ_FIRST).read_text()
         self.write(
-            "records/Q-002.md", {"id": "Q-002", "type": "q", "title": "More?", "status": "open"}
+            "records/questions/Q-002.md",
+            {"id": "Q-002", "type": "q", "title": "More?", "status": "open"},
         )
         graph.build(self.root, "REF")
         self.assertEqual((self.base / paths.READ_FIRST).read_text(), before)

@@ -26,7 +26,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, ids, provenance, workspace, writelog  # noqa: E402
+from kitlib import frontmatter, ids, paths, provenance, workspace, writelog  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
             ) as op:
                 provenance.append(target, line)
                 op.wrote(target)
-        path = ids.find_record(base / "sources", src_id)
+        path = ids.find_record(base / paths.SOURCES, src_id)
         if path is None:
             raise provenance.ProvenanceError(f"no snapshot {src_id}")
         fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}

@@ -16,7 +16,7 @@ _SKIP = {".git", ".metadata", "raw", "node_modules", "__pycache__"}
 
 def _file_named(base: Path, spec_id: str) -> Path | None:
     """`<id>.md` or `<id>--<slug>.md` anywhere under base, except generated and raw trees."""
-    for folder in ("sources", "analysis", "epics", "features", "records", "assets"):
+    for folder in (paths.SOURCES, paths.ANALYSIS, paths.WORK, paths.RECORDS, paths.ASSETS):
         found = ids.find_record(base / folder, spec_id)
         if found is not None:
             return found
@@ -67,14 +67,11 @@ def resolve(spec_id: str, base: Path) -> tuple[Path, str] | None:
     if ids.matches_type("feature", spec_id):
         path = paths.story(base, spec_id)
         return (path, "") if path.is_file() else None
-    if ids.matches_type("epic", spec_id):
-        path = ids.find_record(paths.epic_dir(base, spec_id), spec_id)
-        return (path, "") if path is not None else None
     if spec_id.startswith("ASSET-"):
         path = _asset_file(base, spec_id)
         return (path, "") if path is not None else None
     if spec_id.startswith(("Q-", "DEC-", "CR-", "AMD-", "RISK-")):
-        path = ids.find_record(base / "records", spec_id)
+        path = ids.find_record(paths.record_dir(base, spec_id), spec_id)
         return (path, "") if path is not None else None
     path = _file_named(base, spec_id)
     if path is None or _SKIP & set(path.relative_to(base).parts):

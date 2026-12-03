@@ -3,7 +3,6 @@ name: Refund requests
 jira:
   site: https://example.atlassian.net
   project_key: PROJ
-  epic: None
 status_map:
   accepted: To Do
   planned: Ready for Dev

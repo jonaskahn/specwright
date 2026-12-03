@@ -34,9 +34,9 @@ describe('metrics', async () => {
     ]);
   });
 
-  it('counts epics and records', () => {
-    expect(computeMetrics(trace, '*').epics).toBe(2);
-    expect(computeMetrics(flat, '*').epics).toBe(0);
+  it('counts groups and records', () => {
+    expect(computeMetrics(trace, '*').groups).toBe(2);
+    expect(computeMetrics(flat, '*').groups).toBe(1);
     expect(computeMetrics(flat, '*').records).toBe(2);
   });
 

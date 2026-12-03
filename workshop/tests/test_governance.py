@@ -62,10 +62,10 @@ class SoloTestCase(WorkflowTestCase):
 
     def write_plan(self):
         text = self.draft.read_text()
-        put(self.base / "plans/FEAT-001/FEAT-001.plan.md", PLAN)
+        put(self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md", PLAN)
         tasks = "\n".join(task_block(n, done="observable criterion verified") for n in (1, 2))
         put(
-            self.base / "tasks/FEAT-001/FEAT-001.tasks.md",
+            self.base / "work/general/FEAT-001/FEAT-001.tasks.md",
             frontmatter.render(
                 {"feat": "FEAT-001", "status": "ready", "spec_hash": hashing.draft_hash(text)},
                 tasks,
@@ -113,13 +113,12 @@ class ManifestTests(unittest.TestCase):
             self.root,
             "REF",
             "jira",
-            {"site": "https://x.atlassian.net", "project_key": "REF", "epic": "REF-1"},
+            {"site": "https://x.atlassian.net", "project_key": "REF"},
         )
         want = {
             "kind": "jira",
             "site": "https://x.atlassian.net",
             "project_key": "REF",
-            "epic": "REF-1",
             "configured": True,
         }
         self.assertEqual(got, want)
@@ -318,7 +317,7 @@ class PublishWithoutPlanTests(SoloTestCase):
     def test_publishing_an_accepted_story_needs_no_tasks(self):
         self.assertTrue(publish.preconditions(self.ctx()))
         self.accept()
-        self.assertFalse((self.base / "tasks/FEAT-001/FEAT-001.tasks.md").exists())
+        self.assertFalse((self.base / "work/general/FEAT-001/FEAT-001.tasks.md").exists())
         self.assertEqual(publish.preconditions(self.ctx()), [])
 
     def test_a_stale_accept_blocks_publishing(self):
@@ -360,7 +359,7 @@ class PublishWithoutPlanTests(SoloTestCase):
 class RecordTests(SoloTestCase):
     def setUp(self):
         super().setUp()
-        (self.base / "sources/SRC-0001.md").write_text(SNAPSHOT)
+        (self.base / "inputs/sources/SRC-0001.md").write_text(SNAPSHOT)
         self.ctx = recordops.Ctx(self.root, "REF", "sw-craft", today="2026-11-12")
 
     def cli(self, *args):
@@ -385,11 +384,9 @@ class RecordTests(SoloTestCase):
             recordops.evidence(self.ctx, "session", "")
 
     def test_accept_split_runs_without_role_name_or_evidence(self):
-        result = self.cli(
-            "accept-split", "--item", "Refund request|refund", "--new-epic", "Refunds"
-        )
+        result = self.cli("accept-split", "--item", "Refund request|refund", "--group", "Refunds")
         self.assertEqual(result.returncode, 0, result.stderr)
-        records = sorted((self.base / "records").glob("DEC-*.md"))
+        records = sorted((self.base / "records" / "decisions").glob("DEC-*.md"))
         fm, _ = frontmatter.split(records[-1].read_text())
         self.assertEqual(fm["subtype"], "accepted-split")
         self.assertEqual(fm["decided_by"], {"role": "owner", "name": "self", "account_id": ""})
@@ -397,7 +394,7 @@ class RecordTests(SoloTestCase):
 
     def test_accept_split_in_required_mode_still_asks_for_an_approver(self):
         self.set_mode("required")
-        result = self.cli("accept-split", "--item", "Refund request", "--new-epic", "Refunds")
+        result = self.cli("accept-split", "--item", "Refund request", "--group", "Refunds")
         self.assertEqual(result.returncode, 3)
 
     def test_an_open_non_blocking_question_does_not_apply_its_suggestion(self):
@@ -411,7 +408,7 @@ class RecordTests(SoloTestCase):
             status="open",
         )
         recordops.execute(self.ctx, plan, "q-new", "REF:Q-001")
-        record = next((self.base / "records").glob("Q-001*.md"))
+        record = next((self.base / "records" / "questions").glob("Q-001*.md"))
         fm, body = frontmatter.split(record.read_text())
         self.assertEqual(fm["status"], "open")
         self.assertIn("Suggested answer (not applied): VND", body)
@@ -443,7 +440,7 @@ class RecordTests(SoloTestCase):
             status="open",
         )
         recordops.execute(self.ctx, plan, "q-new", "REF:Q-001")
-        record = next((self.base / "records").glob("Q-001*.md"))
+        record = next((self.base / "records" / "questions").glob("Q-001*.md"))
         record.write_text(frontmatter.update(record.read_text(), {"status": "assumed"}))
         who = recordops.decision_fields(self.ctx, "", "", "", "", "")
         answer = recordops.question_answer(self.ctx, "Q-001", "USD", who, no_change=["FEAT-001"])
@@ -471,7 +468,7 @@ class LintTests(unittest.TestCase):
             "---\nid: DEC-001\ntype: dec\nscope: REF\ntitle: Window\naliases: []\n"
             "status: accepted\n"
         )
-        return doc(head + extra + "---\n# Decision\n", "records/DEC-001.md")
+        return doc(head + extra + "---\n# Decision\n", "records/decisions/DEC-001.md")
 
     def severities(self, document, rule, manifest):
         return {f.sev for f in self.findings(document, manifest) if f.rule == rule}

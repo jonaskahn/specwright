@@ -10,7 +10,7 @@ import json
 from collections.abc import Iterator
 from pathlib import Path
 
-from kitlib import graph, hashing, ids, schema, workspace
+from kitlib import graph, hashing, ids, paths, schema, workspace
 
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 200
@@ -404,30 +404,12 @@ def board(store: Store, target: str | None = None, station: str | None = None) -
         raise QueryError("board requires a fresh compatible graph; rebuild it", 3)
     key = store.resolve(target) if target else None
     members = None
-    if key and ":EPIC-" in key:
+    if key and ":group/" in key:
         members = {e.src for e in store.edges_for({key}, "in") if e.rel == "member_of"}
     if key and store.node(key) is None:
         raise QueryError(f"unknown item: {key}", 3)
     rows = []
     for node in store.nodes():
-        if node["kind"] == "epic" and (not key or key == node["key"]):
-            shard = store.shard(node)
-            if node["status"] not in ("withdrawn", "superseded") and (
-                not station or shard.get("station") == station
-            ):
-                rows.append(
-                    {
-                        "id": node["key"],
-                        "status": node["status"],
-                        "kind": "epic",
-                        "station": shard.get("station", "shape"),
-                        "condition": "complete"
-                        if node["status"] in ("approved", "done")
-                        else "in-progress",
-                        "blockers": [],
-                        "available": ["sw-craft"],
-                    }
-                )
         if node["kind"] != "feat":
             continue
         if key and (node["key"] not in members if members is not None else node["key"] != key):
@@ -445,7 +427,7 @@ def find(
     kind: str | None,
     status: str | None,
     jira: str | None,
-    epic: str | None,
+    group: str | None,
     offset: int,
     limit: int,
 ) -> list[str]:
@@ -454,9 +436,9 @@ def find(
         allowed = {
             e.src for e in store.edges_for({f"tracker:{jira}"}, "in") if e.rel == "published_as"
         }
-    if epic:
-        epic_key = store.resolve(epic)
-        members = {e.src for e in store.edges_for({epic_key}, "in") if e.rel == "member_of"}
+    if group:
+        group_node = group_key(store, group)
+        members = {e.src for e in store.edges_for({group_node}, "in") if e.rel == "member_of"}
         allowed = members if allowed is None else allowed & members
     needle = (text or "").lower()
 
@@ -507,7 +489,7 @@ def context(store: Store, key: str, with_text: bool, budget: int) -> list[str]:
             "sourced_from": "source",
             "last_snapshot": "snapshot",
             "touches": "code",
-            "member_of": "epic",
+            "member_of": "group",
         }.get(e.rel)
         if role:
             related.setdefault(e.dst, role)
@@ -588,9 +570,16 @@ def stats(store: Store) -> list[str]:
     ]
 
 
-def read_map(store: Store, epic: str | None) -> str:
-    if epic:
-        key = store.resolve(epic)
+def group_key(store: Store, name: str) -> str:
+    """The graph key of a group, from its name (`refunds`) or its key (`REF:group/refunds`)."""
+    if ":" in name:
+        return name
+    return graph.group_key(store.scope, paths.group_slug(name.removeprefix("group/")))
+
+
+def read_map(store: Store, group: str | None) -> str:
+    if group:
+        key = group_key(store, group)
         page_path = store.dir / "maps" / f"{graph._safe(key)}.md"
     else:
         page_path = store.dir / "KNOWLEDGE-MAP.md"

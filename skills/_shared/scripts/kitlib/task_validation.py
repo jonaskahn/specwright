@@ -334,14 +334,16 @@ def plan_findings(base: Path, feat: str) -> list[str]:
                 out.append(f"{feat}: Context has no {name}: line")
     if "Feature DoD" in plan.sections and not plan.section_text("Feature DoD"):
         out.append(f"{feat}: Feature DoD is empty")
-    tasks_path = paths.tasks_file(base, feat)
-    linked = plan.fm.get("tasks_hash")
-    if (
-        linked
-        and tasks_path.is_file()
-        and linked != hashing.draft_hash(tasks_path.read_text(encoding="utf-8"))
-    ):
-        out.append(f"{feat}: plan is stale: the tasks changed since it was written; update it")
+    # Each plan answers for the tasks it covers (kitlib/chain.py); a task belongs to one plan.
+    from kitlib import chain
+
+    for row in chain.feature_state(base, feat)["plans"]:
+        if row["state"] == "stale-tasks":
+            out.append(
+                f"{feat}: {row['file']} is stale: the tasks it covers changed since it was "
+                "written; update it"
+            )
+    out += [f"{feat}: {problem}" for problem in chain.coverage_problems(base, feat)]
     blocks = _task_blocks(base, feat)
     planned = {t for t, b in blocks.items() if markdown.task_progress(b) != "not-started"}
     for tid in sorted(blocks):

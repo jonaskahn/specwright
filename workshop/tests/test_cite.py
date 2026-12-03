@@ -18,10 +18,10 @@ SNAPSHOT = (
 class CiteTests(WorkflowTestCase):
     def setUp(self):
         super().setUp()
-        (self.base / "sources/SRC-0001.md").write_text(SNAPSHOT)
+        (self.base / "inputs/sources/SRC-0001.md").write_text(SNAPSHOT)
         self.sources = cite.Sources(self.base)
 
-    def note(self, text, name="records/Q-001.md"):
+    def note(self, text, name="records/questions/Q-001.md"):
         path = self.base / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(frontmatter.render({"id": "Q-001", "type": "q", "status": "open"}, text))
@@ -67,11 +67,13 @@ class CiteTests(WorkflowTestCase):
         newer = SNAPSHOT.replace("SRC-0001", "SRC-0002").replace(
             "status: raw", "status: raw\nsupersedes: [SRC-0001]"
         )
-        (self.base / "sources/SRC-0002.md").write_text(newer)
+        (self.base / "inputs/sources/SRC-0002.md").write_text(newer)
         stale = cite.problems(cite.Sources(self.base), "SRC-0001:L8")
         self.assertEqual([(p.code, p.severity) for p in stale], [("superseded-source", "warn")])
         index_only = SNAPSHOT.replace("status: raw", "status: raw\ncontent_class: index-only")
-        (self.base / "sources/SRC-0003.md").write_text(index_only.replace("SRC-0001", "SRC-0003"))
+        (self.base / "inputs/sources/SRC-0003.md").write_text(
+            index_only.replace("SRC-0001", "SRC-0003")
+        )
         weak = cite.problems(cite.Sources(self.base), "SRC-0003:L8")
         self.assertEqual([(p.code, p.severity) for p in weak], [("weak-source", "warn")])
 
@@ -79,7 +81,7 @@ class CiteTests(WorkflowTestCase):
         self.note("Window: SRC-0001:L99\n")
         found = cite.verify(self.base, self.base)
         self.assertEqual(
-            [(f, p.code) for f, p in found], [("records/Q-001.md", "line-out-of-range")]
+            [(f, p.code) for f, p in found], [("records/questions/Q-001.md", "line-out-of-range")]
         )
 
     def test_rebase_proposes_new_lines_and_flags_what_it_cannot_move(self):
@@ -88,7 +90,7 @@ class CiteTests(WorkflowTestCase):
             .replace("SRC-0001", "SRC-0002")
             .replace("Payout needs approval.", "Payout needs sign-off.")
         )
-        (self.base / "sources/SRC-0002.md").write_text(moved)
+        (self.base / "inputs/sources/SRC-0002.md").write_text(moved)
         citing = [("a.md", c) for c in cite.find("SRC-0001:L8 and SRC-0001:L10")]
         rows = cite.rebase(self.sources, cite.Sources(self.base), "SRC-0001", "SRC-0002", citing)
         self.assertRegex(rows[0][3], r"^SRC-0002:L9#[0-9a-f]{4}$")
@@ -117,11 +119,13 @@ class CiteTests(WorkflowTestCase):
         self.assertEqual(self.run_cli("quote", "SRC-0001:L99").returncode, 2)
 
     def test_the_old_snapshot_is_left_untouched_by_a_rebase(self):
-        before = (self.base / "sources/SRC-0001.md").read_bytes()
+        before = (self.base / "inputs/sources/SRC-0001.md").read_bytes()
         note = self.note("cites SRC-0001:L8\n")
         note_before = note.read_bytes()
-        (self.base / "sources/SRC-0002.md").write_text(SNAPSHOT.replace("SRC-0001", "SRC-0002"))
+        (self.base / "inputs/sources/SRC-0002.md").write_text(
+            SNAPSHOT.replace("SRC-0001", "SRC-0002")
+        )
         result = self.run_cli("rebase", "SRC-0001", "SRC-0002")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.base / "sources/SRC-0001.md").read_bytes(), before)
+        self.assertEqual((self.base / "inputs/sources/SRC-0001.md").read_bytes(), before)
         self.assertEqual(note.read_bytes(), note_before)

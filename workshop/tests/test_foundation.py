@@ -114,7 +114,7 @@ class Foundation(unittest.TestCase):
             "## 4. Goal-driven execution",
             "## Coding conventions",
             "`make lint`",
-            ".specwright/index.md",
+            ".specwright/GUIDE.md",
         ):
             self.assertIn(heading, locked)
         self.assertNotIn("## Documentary proof", locked)
@@ -130,7 +130,7 @@ class Foundation(unittest.TestCase):
         self.assertIn("Constructor injection", backend)
         self.assertIn("Root AGENTS.md rules apply", backend)
         self.assertNotIn("Think first", backend)
-        self.assertNotIn(".specwright/index.md", backend)
+        self.assertNotIn(".specwright/GUIDE.md", backend)
         single = foundation.default_tooling({"layers": {"backend": {"language": "python"}}})
         self.assertIn("bare except", foundation.agents_md(single, "Demo", {}))
         for lang in foundation.CATALOG:

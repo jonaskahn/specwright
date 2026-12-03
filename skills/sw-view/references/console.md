@@ -13,9 +13,9 @@ images, fonts and fetches from its own address only.
 | Workspace | Overview | What needs a person first (a story that is blocked, fails lint or waits on a question; a task marked blocked), then each project's progress bar over its tasks, then totals and the lint gate. |
 | | Features | Every feature with its place on the lifecycle; View reads the story. |
 | | Feature | Criteria, tasks, records, links, blockers, sign-off state and its own trace map. |
-| Plan | Board | A Jira-style board. A summary and a Needs attention panel, then one horizontal lane per epic with a row per story and five status columns (not started, planned, in progress, blocked, done); each task is a card in the column its plan records. Read-only: nothing is dragged, and a story shows the command that moves it on. |
+| Plan | Board | A Jira-style board. A summary and a Needs attention panel, then one horizontal lane per group, in work order, with a row per story and five status columns (not started, planned, in progress, blocked, done); each task is a card in the column its plan records. Read-only: nothing is dragged, and a story shows the command that moves it on. |
 | | Tasks | Tasks by feature, with what each traces to. |
-| Knowledge | Graph | One page: an outline beside the trace map (business objective, epic, feature, acceptance criterion, task, optionally code files), with coverage counts and placeholders for missing links; a network view; a table; the outline full width. A project select shows one project at a time, each project in turn, or only the links across projects. |
+| Knowledge | Graph | One page: an outline beside the trace map (business objective, group, feature, acceptance criterion, task, optionally code files), with coverage counts and placeholders for missing links; a network view; a table; the outline full width. A project select shows one project at a time, each project in turn, or only the links across projects. |
 | Governance | Records | Questions, decisions, change requests, amendments. |
 | | Quality | Lint gate, results, findings and drift. |
 
@@ -28,37 +28,37 @@ The page opens with a summary (stories, tasks done as a bar with a word and coun
 status, and blocked work), then a "Needs attention" panel: a blocked task, an open question or
 change request, a failing lint gate, a criterion no task covers. Each card is a link to the item.
 
-A lane is an epic. Its columns are the five task statuses, each headed by its shape, word and
-the number of tasks in it. Each row is a story card (state, a progress bar, its acceptance
+A lane is a group; lanes follow the work order of `project.yaml`, and a lane head shows the
+group's goal and its round (stories, tasks, done). Its columns are the five task statuses, each headed by its shape, word and
+the number of tasks in it. Each row is a story card (state, its wave in the group, a progress bar, its acceptance
 criteria with "2 tasks", "Met" or "No task", and the command that moves it on, which copies on
 click); each task is a card in the column of the status its plan records, with the criteria it
-implements. A story in two epics appears in both lanes. Stories in no epic share a dashed lane
-at the end, and a task that names a story no file lists has a lane of its own, so nothing is
-dropped. An epic with no story draws no lane. "Collapse all" folds every lane.
+implements. A task that names a story no file lists has a lane of its own, so nothing is
+dropped. A group with no story draws no lane. "Collapse all" folds every lane.
 
 Gaps are said in words where they occur: a criterion no task implements reads "No task"; a task
 that implements no criterion reads "Not tied to an acceptance criterion"; a task the graph knows
 but `tasks.json` does not reads "Status not recorded". Choosing a criterion lights the tasks that
 implement it and dims the rest. Retired (superseded or withdrawn) stories are hidden until "Show
-retired stories" is on; withdrawn tasks are never shown. The text filter, epic select, order
+retired stories" is on; withdrawn tasks are never shown. The text filter, group select, order
 (identifier, or blocked first, from the Blocked card), retired switch and the folded lanes are
 all kept in the address, so a reload or a pasted link returns to them.
 
 ## Trace map folding
 
-The trace map draws objectives, epics and features by default. A feature's criteria and tasks are
+The trace map draws objectives, groups and features by default. A feature's criteria and tasks are
 folded into counts on its card (`2 criteria · 3 tasks`, with `▲` and the number of open items:
 a criterion no task covers, a task no criterion owns, or no criterion at all). Choosing a feature
 opens its own criteria and tasks beside it and lights the chain; choosing it again, or the arrow
 on its card, folds it. The arrow keeps a feature open while you look at others. Open all is
 offered up to 150 criteria and tasks. Coverage, Find and the outline still reach folded items: a
 match inside a folded feature marks that feature, and choosing a criterion or task from the
-outline or an address opens its feature. A map with more than 250 objectives, epics and features
+outline or an address opens its feature. A map with more than 250 objectives, groups and features
 shows the chain around one chosen item instead.
 
 ## Graph page views
 
-The outline lists projects and epics open and each feature closed, with its criterion and task
+The outline lists projects and groups open and each feature closed, with its criterion and task
 counts on the row; a closed branch draws nothing below it. Choosing a feature (here or on the
 trace map) opens its own criteria and tasks.
 
@@ -109,18 +109,18 @@ state is kept in the address (`t.<table>.q`, `.f.<column>`, `.s`, `.p`, `.n`).
 ## The graph page
 
 The select at the top of the page chooses one project, each project in turn, or the links across
-projects. A project's graph also shows the epics and objectives of other projects that its features
+projects. A project's graph also shows the groups and objectives of other projects that its features
 belong to, dashed and labelled with their project, so a link across projects is drawn instead of
 reported as missing. The outline on the left (also the Outline view, and where the old `#/tree`
 address goes) selects the same item as the map.
 
 ## The trace map
 
-Left to right: business objective, epic, feature, acceptance criterion, task. An epic serves one or more
-business objectives and its features serve them through it, so a feature's own link to the same objective is not
-drawn again; an epic with no objective shows a placeholder. Choosing an item lights up
+Left to right: business objective, group, feature, acceptance criterion, task. A feature belongs to exactly one group (its folder)
+and names the business objectives it serves itself; a group is a label for work order, so it
+needs no objective of its own. Choosing an item lights up
 everything it connects to, above and below. Only links the data holds are drawn. Where one is
-missing, a dashed placeholder says so ("No epic yet", "No task covers this criterion") and names
+missing, a dashed placeholder says so ("No objective yet", "No task covers this criterion") and names
 the skill that fills it, because the console only reads. The strip above the map counts each kind
 of gap; choose a measure to point at the items that miss the link. Code files that tasks say they
 change are hidden until you switch them on. Jira issue keys come from the identifier registry and

@@ -91,7 +91,6 @@ def spec_ignore_lines() -> list[str]:
     return [
         f"/{paths.GENERATED}/",
         f"/{paths.RUN}/",
-        *(f"/{folder}/{paths.VIEW_NAME}" for folder in paths.VIEW_FOLDERS),
         *(f"/{folder}/" for folder in paths.REGENERATED),
         *(f"/{name}" for name in paths.REGENERATED_FILES),
     ]

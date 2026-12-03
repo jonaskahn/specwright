@@ -113,7 +113,7 @@ class Foundation(unittest.TestCase):
             "## 4. Goal-driven execution",
             "## Coding conventions",
             "`make lint`",
-            ".specwright/index.md",
+            ".specwright/GUIDE.md",
         ):
             self.assertIn(heading, locked)
         self.assertNotIn("## Documentary proof", locked)

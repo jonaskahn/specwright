@@ -32,7 +32,7 @@ describe('the network answers the pointer', () => {
 describe('the outline folds criteria and tasks under their feature', () => {
   const node = read('components/OutlineNode.svelte');
   const pane = read('components/OutlinePane.svelte');
-  it('opens only the project and its epics by default', () => {
+  it('opens only the project and its groups by default', () => {
     expect(node).toContain("expand === 'auto' && depth < 2");
   });
   it('draws nothing below a closed branch, and slides the rest in and out', () => {

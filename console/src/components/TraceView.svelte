@@ -47,9 +47,9 @@
     if (own) out.add(own);
     return out;
   });
-  const chainCount = $derived(nodes.filter((n) => n.kind === 'bo' || n.kind === 'epic' || n.kind === 'feat').length);
+  const chainCount = $derived(nodes.filter((n) => n.kind === 'bo' || n.kind === 'group' || n.kind === 'feat').length);
   const big = $derived(chainCount > TRACE_LIMIT);
-  const picks = $derived(nodes.filter((n) => (n.kind === 'epic' || n.kind === 'feat') && !foreign.has(n.key)));
+  const picks = $derived(nodes.filter((n) => (n.kind === 'group' || n.kind === 'feat') && !foreign.has(n.key)));
   const known = $derived(new Set(nodes.map((n) => n.key)));
   const start = $derived(focusKey ?? (selected && known.has(selected) ? selected : (picks[0]?.key ?? null)));
   const tracker = $derived(new Map(app.registry.filter((r) => r.trackerKey).map((r) => [r.id, r.trackerKey as string])));
@@ -100,7 +100,7 @@
 <div class="stack-sm">
   {#if coverage}<CoverageStrip {measures} active={measure} onpick={(id) => (measure = id)} broken={model.broken.length} items={chainCount + below} />{/if}
   {#if big}
-    <div class="banner warn"><div><p>This project has {chainCount} objectives, epics and features, too many to read at once. Showing the chain around the item chosen here.</p></div></div>
+    <div class="banner warn"><div><p>This project has {chainCount} objectives, groups and features, too many to read at once. Showing the chain around the item chosen here.</p></div></div>
     <select class="select table-pick" aria-label="Show the chain around" value={start} onchange={(e) => { focusKey = e.currentTarget.value; onselect(null); }}>
       {#each picks as p (p.key)}<option value={p.key}>{kindWords(p.kind)}: {p.title}</option>{/each}
     </select>

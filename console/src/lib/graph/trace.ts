@@ -1,6 +1,6 @@
 // The trace map: the work chain laid out left to right, from why to how.
 //
-//   Business objective > Epic > Feature > Acceptance criterion > Task > Code file
+//   Business objective > Group > Feature > Acceptance criterion > Task > Code file
 //
 // Only links the data already holds are drawn. Where a link is missing, a hollow placeholder says
 // so and names the skill that fills it. Everything here is pure and deterministic.
@@ -8,18 +8,17 @@
 import type { GraphEdge, GraphNode } from '../../../contract/types';
 import { relationWords } from '../vocabulary';
 
-export const LEVEL_KINDS: Record<string, number> = { bo: 0, epic: 1, feat: 2, ac: 3, task: 4, code: 5 };
-export const LEVEL_NAMES = ['bo', 'epic', 'feat', 'ac', 'task', 'code'];
+export const LEVEL_KINDS: Record<string, number> = { bo: 0, group: 1, feat: 2, ac: 3, task: 4, code: 5 };
+export const LEVEL_NAMES = ['bo', 'group', 'feat', 'ac', 'task', 'code'];
 /** Links that make up the chain. Each is drawn from the lower level to the higher one. */
 export const CHAIN_RELS = new Set(['realizes', 'member_of', 'has_ac', 'implements', 'touches']);
 const RETIRED = new Set(['withdrawn', 'superseded']);
 
-export type GapKind = 'epic' | 'bo' | 'epic-bo' | 'ac' | 'task' | 'task-criterion';
+export type GapKind = 'group' | 'bo' | 'ac' | 'task' | 'task-criterion';
 
 const GAP_WORDS: Record<GapKind, { title: string; next: string; level: number; kind: string }> = {
-  epic: { title: 'No epic yet', next: 'sw-craft', level: 1, kind: 'epic' },
+  group: { title: 'No group yet', next: 'sw-craft', level: 1, kind: 'group' },
   bo: { title: 'No business objective', next: 'sw-craft', level: 0, kind: 'bo' },
-  'epic-bo': { title: 'No business objective', next: 'sw-craft', level: 0, kind: 'bo' },
   ac: { title: 'No acceptance criterion', next: 'sw-craft', level: 3, kind: 'ac' },
   task: { title: 'No task covers this criterion', next: 'sw-forge', level: 4, kind: 'task' },
   'task-criterion': { title: 'Not tied to an acceptance criterion', next: 'sw-forge', level: 3, kind: 'ac' },
@@ -68,7 +67,7 @@ export interface TraceLink {
   gap: boolean;
   /** True when the stored link points from the right-hand item to the left-hand one. */
   reversed: boolean;
-  /** A feature's own link to an objective that its epic already serves: kept for the chain, not drawn. */
+  /** A feature's own link to an objective that its group already serves: kept for the chain, not drawn. */
   implied: boolean;
   sentence: string;
 }
@@ -177,12 +176,11 @@ export function traceCoverage(nodes: GraphNode[], edges: GraphEdge[], foreign: S
     measures.push({ id, label, have: items.length - gaps.length, total: items.length, gaps });
   };
   const some = (kind: string) => [...chain.values()].some((n) => n.kind === kind && !retired(n));
-  if (some('epic') && features.length) add('epic', 'Features in an epic', features, out('member_of', 'from'));
+  if (some('group') && features.length) add('group', 'Features in a group', features, out('member_of', 'from'));
   const served = out('realizes', 'from');
-  const viaEpic = new Set(links.filter((e) => e.rel === 'member_of' && served.has(e.to)).map((e) => e.from));
-  const serving = new Set([...served, ...viaEpic]);
+  const viaGroup = new Set(links.filter((e) => e.rel === 'member_of' && served.has(e.to)).map((e) => e.from));
+  const serving = new Set([...served, ...viaGroup]);
   if (some('bo') && features.length) add('bo', 'Features serving a business objective', features, serving);
-  if (some('bo') && live('epic').length) add('epic-bo', 'Epics serving a business objective', live('epic'), served);
   if (features.length) add('ac', 'Features with an acceptance criterion', features, out('has_ac', 'from'));
   if (tasks.length && criteria.length) add('covered', 'Acceptance criteria covered by a task', criteria, out('implements', 'to'));
   if (tasks.length) add('tied', 'Tasks tied to an acceptance criterion', tasks, out('implements', 'from'));
@@ -216,16 +214,16 @@ export function buildTrace(nodes: GraphNode[], edges: GraphEdge[], opts: TraceOp
   markImplied(model.links);
 
   if (opts.gaps !== false) {
-    const hasEpics = [...chain.values()].some((n) => n.kind === 'epic');
+    const hasGroups = [...chain.values()].some((n) => n.kind === 'group');
     const hasObjectives = [...chain.values()].some((n) => n.kind === 'bo');
     const hasTasks = [...chain.values()].some((n) => n.kind === 'task');
     const origin = (l: TraceLink) => (l.reversed ? l.right : l.left);
     const target = (l: TraceLink) => (l.reversed ? l.left : l.right);
     const linked = (rel: string, side: 'from' | 'to') => new Set(model.links.filter((l) => l.rel === rel).map(side === 'from' ? origin : target));
-    const inEpic = linked('member_of', 'from');
+    const inGroup = linked('member_of', 'from');
     const serving = linked('realizes', 'from');
-    const epicOf = new Map(model.links.filter((l) => l.rel === 'member_of').map((l) => [origin(l), target(l)]));
-    const viaEpic = (key: string) => serving.has(epicOf.get(key) ?? '');
+    const groupOf = new Map(model.links.filter((l) => l.rel === 'member_of').map((l) => [origin(l), target(l)]));
+    const viaGroup = (key: string) => serving.has(groupOf.get(key) ?? '');
     const withCriterion = linked('has_ac', 'from');
     const covered = linked('implements', 'to');
     const tied = linked('implements', 'from');
@@ -248,11 +246,9 @@ export function buildTrace(nodes: GraphNode[], edges: GraphEdge[], opts: TraceOp
     for (const n of chain.values()) {
       if (retired(n) || opts.foreign?.has(n.key)) continue;
       if (n.kind === 'feat') {
-        if (hasEpics && !inEpic.has(n.key)) add('epic', n.key, 'left', n.key, 'member_of');
-        if (hasObjectives && !serving.has(n.key) && !viaEpic(n.key)) add('bo', n.key, 'left', n.key, 'realizes');
+        if (hasGroups && !inGroup.has(n.key)) add('group', n.key, 'left', n.key, 'member_of');
+        if (hasObjectives && !serving.has(n.key) && !viaGroup(n.key)) add('bo', n.key, 'left', n.key, 'realizes');
         if (!withCriterion.has(n.key)) add('ac', n.key, 'right', n.key, 'has_ac');
-      } else if (n.kind === 'epic') {
-        if (hasObjectives && !serving.has(n.key)) add('epic-bo', n.key, 'left', n.key, 'realizes');
       } else if (n.kind === 'ac' && hasTasks && !covered.has(n.key)) {
         add('task', n.key, 'right', n.key, 'implements');
       } else if (n.kind === 'task' && !tied.has(n.key)) {
@@ -273,7 +269,7 @@ export function buildTrace(nodes: GraphNode[], edges: GraphEdge[], opts: TraceOp
         }
       }
     }
-    if (!hasEpics && [...chain.values()].some((n) => n.kind === 'feat')) model.notes.push('No epic is defined, so features are shown without one.');
+    if (!hasGroups && [...chain.values()].some((n) => n.kind === 'feat')) model.notes.push('No group is defined, so features are shown without one.');
     if (!hasTasks && [...chain.values()].some((n) => n.kind === 'ac')) model.notes.push('No task is planned yet, so criteria are shown without tasks.');
   }
 
@@ -339,16 +335,16 @@ function fold(model: TraceModel, present: Map<string, TraceNode>, chain: Map<str
   model.anchored = true;
 }
 
-/** A feature's direct link to an objective is implied when one of its epics already serves it. */
+/** A feature's direct link to an objective is implied when one of its groups already serves it. */
 function markImplied(links: TraceLink[]): void {
   const origin = (l: TraceLink) => (l.reversed ? l.right : l.left);
   const target = (l: TraceLink) => (l.reversed ? l.left : l.right);
-  const epicsOf = new Map<string, string[]>();
-  for (const l of links) if (l.rel === 'member_of') epicsOf.set(origin(l), [...(epicsOf.get(origin(l)) ?? []), target(l)]);
+  const groupsOf = new Map<string, string[]>();
+  for (const l of links) if (l.rel === 'member_of') groupsOf.set(origin(l), [...(groupsOf.get(origin(l)) ?? []), target(l)]);
   const serves = new Set(links.filter((l) => l.rel === 'realizes').map((l) => `${origin(l)}|${target(l)}`));
   for (const l of links) {
     if (l.rel !== 'realizes') continue;
-    if ((epicsOf.get(origin(l)) ?? []).some((epic) => serves.has(`${epic}|${target(l)}`))) l.implied = true;
+    if ((groupsOf.get(origin(l)) ?? []).some((group) => serves.has(`${group}|${target(l)}`))) l.implied = true;
   }
 }
 

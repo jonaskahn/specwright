@@ -18,7 +18,7 @@ needs current task coverage and a plan before it is complete in plan. Published 
 without tasks remain incomplete. A tracker mapping alone does not prove publication.
 
 Request publication explicitly once the story is accepted; a plan is not required. sw-ship
-asks which levels to publish (epic, story, tasks, or a combination) and publishes nothing
+asks which levels to publish (story, tasks, or both) and publishes nothing
 at a level the user did not choose. A stored tracker preference is neither a publication
 request nor remote permission. Deferral is a durable decision, so rebuilding the graph
 cannot undo it. Markdown is the default for new workspaces and there is no destination
@@ -59,9 +59,10 @@ Task-only repair remains in plan.
 ## Accepted split membership
 
 At accepted feature-ID reservation, record an accepted DEC with subtype accepted-split,
-qualified epic, features list, decider, date and evidence (an evidence_url under required
+group, features list, decider, date and evidence (an evidence_url under required
 sign-off; the owner's session when optional). This declared mapping
-makes reserved features visible under the epic before story files exist. Missing or
+makes reserved features visible in their group before story files exist (each also gets its
+folder `work/<group>/FEAT-NNN/` at once). Missing or
 conflicting membership must be resolved, never inferred from loose mentions.
 
 ## Completion

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Link bare ids in epic feature tables and dependency lines.
+"""Link bare ids in dependency lines.
 
 A second run changes nothing. Ids inside an existing link or code span are left alone.
 Exit codes: 0 done, 2 usage or workspace error.
@@ -20,7 +20,7 @@ from kitlib import links, paths, workspace  # noqa: E402
 
 
 def fix_text(text: str, from_path: Path, base: Path) -> str:
-    """Link ids in an epic Features table and in dependency lines."""
+    """Link ids in dependency lines."""
     section = ""
     fenced = False
     out = []
@@ -47,9 +47,6 @@ def fix_text(text: str, from_path: Path, base: Path) -> str:
 def fix_tree(base: Path) -> list[str]:
     changed = []
     targets = list(paths.stories(base))
-    epic_root = paths.epics_dir(base)
-    if epic_root.is_dir():
-        targets += sorted(epic_root.glob("EPIC-*/*.md"))
     targets += paths.tasks_files(base)
     for path in targets:
         original = path.read_text(encoding="utf-8")

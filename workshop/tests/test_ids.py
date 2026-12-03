@@ -87,7 +87,7 @@ class NamingTests(unittest.TestCase):
         self.assertEqual(ids.record_filename("Q-001", "???"), "Q-001.md")
 
     def test_id_is_read_back_from_every_name_form(self):
-        for name in ("Q-001.md", "Q-001--why-so.md", "Q-001", "records/Q-001--x.md"):
+        for name in ("Q-001.md", "Q-001--why-so.md", "Q-001", "records/questions/Q-001--x.md"):
             self.assertEqual(ids.id_from_name(name), "Q-001", name)
         self.assertEqual(ids.id_from_name("FEAT-001.story.md"), "FEAT-001")
         self.assertEqual(ids.id_from_name("SRC-0007--po-email.md"), "SRC-0007")
@@ -107,14 +107,16 @@ class NamingTests(unittest.TestCase):
     def test_taken_ids_include_names_text_and_tombstones(self):
         with tempfile.TemporaryDirectory() as raw:
             base = Path(raw)
-            (base / "records").mkdir()
-            (base / "records/Q-004--old.md").write_text("withdrawn\n")
+            (base / "records/questions").mkdir(parents=True)
+            (base / "records/questions/Q-004--old.md").write_text("withdrawn\n")
             (base / ".metadata").mkdir()
             (base / ".metadata/id-registry.md").write_text("| REF:FEAT-009 |\n")
-            (base / "features/FEAT-001").mkdir(parents=True)
-            (base / "features/FEAT-001/FEAT-001.story.md").write_text("~~AC-001-3~~ and DEC-007\n")
-            (base / "sources/raw").mkdir(parents=True)
-            (base / "sources/raw/ignored.md").write_text("Q-999\n")
+            (base / "work/general/FEAT-001").mkdir(parents=True)
+            (base / "work/general/FEAT-001/FEAT-001.story.md").write_text(
+                "~~AC-001-3~~ and DEC-007\n"
+            )
+            (base / "inputs/sources/raw").mkdir(parents=True)
+            (base / "inputs/sources/raw/ignored.md").write_text("Q-999\n")
             taken = ids.taken_ids(base)
             for wanted in ("Q-004", "FEAT-009", "FEAT-001", "AC-001-3", "DEC-007"):
                 self.assertIn(wanted, taken)

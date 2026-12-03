@@ -30,7 +30,7 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 - The two owned task-format schemas become pointers to the shared union of their rules.
 - Obsolete automatic craft-to-forge instructions and examples are replaced by the role boundary.
 - The unimplemented builder-profile debate bypass is removed, not implemented.
-- Story-only publishing claims are removed; explicitly selected task/epic levels remain supported.
+- Story-only publishing claims are removed; explicitly selected story and task levels remain supported.
 - Legacy skill names in evaluations map to their current owners, not new skill folders.
 - Calculated delivery states are distinguished from stored task progress; dependencies gate
   execution, not authoring work whose prerequisite story exists.

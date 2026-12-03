@@ -251,7 +251,7 @@ def _paths(base: Path, feat: str) -> dict[str, Path]:
 
 def _questions(base: Path, feat: str) -> list[str]:
     out = []
-    for path in sorted((base / "records").glob("Q-*.md")):
+    for path in paths.record_files(base, "Q"):
         fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
         affects = " ".join(str(x) for x in (fm.get("affects") or []))
         if re.search(rf"\b{feat}\b", affects) and fm.get("status") not in ("answered", "withdrawn"):
@@ -266,7 +266,7 @@ def _analyses(base: Path, feat: str, fm: dict) -> list[str]:
     texts = [_paths(base, f)["story"] for f in (feat, target) if f]
     cited = " ".join(t.read_text(encoding="utf-8") for t in texts if t.is_file())
     out = []
-    for a in sorted((base / "analysis" / "as-is").glob("*.analysis.md")):
+    for a in sorted((base / paths.ANALYSIS / "as-is").glob("*.analysis.md")):
         rel = a.relative_to(base).as_posix()
         afm = frontmatter.parse(a.read_text(encoding="utf-8")).fm or {}
         if rel in cited or str(afm.get("target", "")).split(":")[-1] in (feat, target):
@@ -412,7 +412,7 @@ def brief(base: Path, feat: str, chosen: list[str] | None = None) -> Path:
     if p["card"].is_file():
         files.append(p["card"].relative_to(base).as_posix())
     for s in srcs:
-        files += [x.relative_to(base).as_posix() for x in (base / "sources").glob(f"{s}--*.md")]
+        files += [x.relative_to(base).as_posix() for x in (base / paths.SOURCES).glob(f"{s}--*.md")]
     if fm.get("changes"):
         t = str(fm["changes"]).split(":")[-1]
         files.append(paths.story(base, t).relative_to(base).as_posix())

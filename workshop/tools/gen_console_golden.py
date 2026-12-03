@@ -2,7 +2,7 @@
 """Write the console's golden files: real data files plus the answers graph_query.py gives.
 
 For a flat project (refund), a two-project program and a "trace" project that carries the whole
-chain (business objective, epic, features, criteria, tasks, code, Jira) with deliberate gaps, this
+chain (business objective, group, features, criteria, tasks, code, Jira) with deliberate gaps, this
 builds the graph, writes every data kind through the shared writer, and records the expected
 result of many graph queries computed by the Python implementation. The console's tests replay
 the same queries in TypeScript.
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "skills" / "_shared" / "scripts"))
 
-from kitlib import dataformat, graph, graph_query, paths  # noqa: E402
+from kitlib import dataformat, graph, graph_query, groups, paths  # noqa: E402
 
 FIXTURE = ROOT / "workshop" / "fixtures" / "refund" / "after-spec"
 OUT = ROOT / "workshop" / "fixtures" / "console-golden"
@@ -44,57 +44,19 @@ def make_program(base: Path) -> Path:
             for path in target.rglob("*"):
                 if path.is_file() and path.suffix in {".md", ".yaml", ".tsv"}:
                     path.write_text(path.read_text().replace("REF", "ORD"), encoding="utf-8")
-    # One epic lives in REF and groups a feature of each project, so the program has links that
-    # cross projects.
-    epics = root / "projects" / "REF" / "epics" / "EPIC-001"
-    epics.mkdir(parents=True)
-    (epics / "EPIC-001.md").write_text(SHARED_EPIC, encoding="utf-8")
-    for scope, ref in (("REF", "EPIC-001"), ("ORD", "REF:EPIC-001")):
-        story = root / "projects" / scope / "features" / "FEAT-001" / "FEAT-001.story.md"
-        story.write_text(
-            story.read_text().replace("bo: [BO-001]\n", f"bo: [BO-001]\nepic: [{ref}]\n", 1),
-            encoding="utf-8",
-        )
+    # One ORD feature also serves an objective of REF, so the program has a link that crosses
+    # projects.
+    story = root / "projects" / "ORD" / "work" / "general" / "FEAT-001" / "FEAT-001.story.md"
+    story.write_text(
+        story.read_text().replace("bo: [BO-001]\n", "bo: [BO-001, REF:BO-001]\n", 1),
+        encoding="utf-8",
+    )
     (root / "workspace.yaml").write_text(
         "mode: program\nprojects:\n- ORD\n- REF\ndefault_scope: ORD\n"
     )
     return root
 
 
-TRACE_EPIC = """---
-id: EPIC-001
-type: epic
-scope: REF
-status: approved
-title: Self-service refunds
-bo: [BO-001]
-updated: 2026-11-10
----
-# Self-service refunds
-"""
-TRACE_EPIC_BARE = """---
-id: EPIC-002
-type: epic
-scope: REF
-status: draft
-title: Approval desk
-bo: []
-updated: 2026-11-10
----
-# Approval desk
-"""
-SHARED_EPIC = """---
-id: EPIC-001
-type: epic
-scope: REF
-status: approved
-title: Shared refunds
-bo: [ORD:BO-001]
-scopes: [REF, ORD]
-updated: 2026-11-10
----
-# Shared refunds
-"""
 TRACE_BO = """---
 id: BO-002
 type: bo
@@ -115,6 +77,7 @@ title: Tell the buyer the outcome
 aliases: []
 status: draft
 bo: [BO-002]
+depends_on: [FEAT-002]
 updated: 2026-11-10
 ---
 # Tell the buyer the outcome
@@ -191,8 +154,9 @@ def task(
 def make_trace(base: Path) -> Path:
     """An embedded project whose graph holds the full chain, with gaps a reader should see.
 
-    Gaps on purpose: FEAT-003 is in no epic, EPIC-002 names no business objective, AC-003-2 has
-    no task, TASK-001-3 implements nothing, one touched code file is missing, and FEAT-002
+    Two groups (general, notify), three features (two serve BO-001), criteria, tasks and code
+    files. Gaps on purpose: group notify has no goal, AC-003-2 has no task, TASK-001-3
+    implements nothing, one touched code file is missing, and FEAT-002
     mentions FEAT-009, which nothing defines.
     """
     root = base / "trace" / ".specwright"
@@ -201,31 +165,22 @@ def make_trace(base: Path) -> Path:
     code.mkdir()
     (code / "refund.py").write_text("# refund handling\n", encoding="utf-8")
     (code / "decide.py").write_text("# decisions\n", encoding="utf-8")
-    for epic, text in (("EPIC-001", TRACE_EPIC), ("EPIC-002", TRACE_EPIC_BARE)):
-        (root / "epics" / epic).mkdir(parents=True)
-        (root / "epics" / epic / f"{epic}.md").write_text(text, encoding="utf-8")
     (root / "analysis" / "BO-002.md").write_text(TRACE_BO, encoding="utf-8")
-    drafts = root / "features"
-    first = drafts / "FEAT-001" / "FEAT-001.story.md"
-    first.write_text(
-        first.read_text().replace("bo: [BO-001]\n", "bo: [BO-001]\nepic: EPIC-001\n"),
-        encoding="utf-8",
-    )
+    drafts = root / "work" / "general"
+    groups.ensure(root, "general", "Customers get money back")
+    groups.ensure(root, "notify")
     second = drafts / "FEAT-002" / "FEAT-002.story.md"
     second.write_text(
-        second.read_text()
-        .replace("status: draft\n", "status: draft\nepic: EPIC-001\n")
-        .replace(
+        second.read_text().replace(
             "## Open questions",
             "## Dependencies and relations\nNeeds FEAT-009.\n\n## Open questions",
         ),
         encoding="utf-8",
     )
-    (drafts / "FEAT-003").mkdir()
-    (drafts / "FEAT-003" / "FEAT-003.story.md").write_text(TRACE_NOTIFY, encoding="utf-8")
-    plan = root / "tasks"
-    for feat in ("FEAT-001", "FEAT-002", "FEAT-003"):
-        (plan / feat).mkdir(parents=True, exist_ok=True)
+    third = root / "work" / "notify" / "FEAT-003"
+    third.mkdir(parents=True)
+    (third / "FEAT-003.story.md").write_text(TRACE_NOTIFY, encoding="utf-8")
+    plan = drafts
     (plan / "FEAT-001" / "FEAT-001.tasks.md").write_text(
         tasks_file(
             "FEAT-001",
@@ -271,13 +226,13 @@ def make_trace(base: Path) -> Path:
         ),
         encoding="utf-8",
     )
-    (plan / "FEAT-003" / "FEAT-003.tasks.md").write_text(
+    (third / "FEAT-003.tasks.md").write_text(
         tasks_file("FEAT-003", [task("003-1", "Send the approval message", "AC-003-1")]),
         encoding="utf-8",
     )
     for feat, numbers in (("FEAT-001", ["001-1", "001-2"]), ("FEAT-002", ["002-1"])):
-        (root / "plans" / feat).mkdir(parents=True, exist_ok=True)
-        (root / "plans" / feat / f"{feat}.plan.md").write_text(
+        (drafts / feat / "plans").mkdir(parents=True, exist_ok=True)
+        (drafts / feat / "plans" / f"{feat}.plan.md").write_text(
             plans_file(feat, numbers), encoding="utf-8"
         )
     registry = root / paths.ID_REGISTRY
@@ -292,8 +247,6 @@ def make_trace(base: Path) -> Path:
         f"| REF:AC-003-1 | ac |{blank}",
         f"| REF:AC-003-2 | ac |{blank}",
         f"| REF:BO-002 | bo |{blank}",
-        f"| REF:EPIC-001 | epic | PROJ-100 |{' — |' * 9}",
-        f"| REF:EPIC-002 | epic |{blank}",
         f"| REF:FEAT-003 | story |{blank}",
     ]
     registry.write_text("\n".join(out + extra) + "\n", encoding="utf-8")

@@ -1,6 +1,6 @@
 # Implementation plan
 
-`plans/FEAT-NNN/FEAT-NNN.plan.md` is written for a builder agent that starts with nothing. It
+`work/<group>/FEAT-NNN/plans/FEAT-NNN.plan.md` is written for a builder agent that starts with nothing. It
 must leave no doubt, and it must not make the agent read anything twice. So each fact has one
 home, and the plan points at the others by ID:
 

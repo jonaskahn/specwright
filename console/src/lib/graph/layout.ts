@@ -14,12 +14,12 @@ export interface Link extends SimulationLinkDatum<Vertex> {
   cls: string;
 }
 
-const RANK: Record<string, number> = { bo: 0, epic: 1, feat: 2, ac: 3, task: 4, code: 5 };
+const RANK: Record<string, number> = { bo: 0, group: 1, feat: 2, ac: 3, task: 4, code: 5 };
 /** How hard a link pulls its ends together: written-down structure beats a passing mention. */
 const PULL: Record<string, number> = { structural: 1, declared: 0.7, registry: 0.5, mentioned: 0.08 };
 
 export const KIND_HUE: Record<string, number> = {
-  feat: 25, ac: 55, task: 150, epic: 262, bo: 192, idea: 225, q: 78, dec: 8, cr: 40, amendment: 330,
+  feat: 25, ac: 55, task: 150, group: 262, bo: 192, idea: 225, q: 78, dec: 8, cr: 40, amendment: 330,
   src: 110, snapshot: 110, risk: 20, br: 280, nfr: 300, fr: 300, stk: 170, plan: 205, tracker: 240,
 };
 
@@ -28,7 +28,7 @@ export function hue(kind: string): number {
 }
 
 export function radius(kind: string, links = 0): number {
-  const base = kind === 'feat' ? 8 : kind === 'epic' || kind === 'bo' ? 7.5 : 5;
+  const base = kind === 'feat' ? 8 : kind === 'group' || kind === 'bo' ? 7.5 : 5;
   return base + Math.min(4, Math.sqrt(links) * 0.9);
 }
 

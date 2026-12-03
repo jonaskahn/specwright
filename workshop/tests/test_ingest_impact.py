@@ -7,7 +7,7 @@ from tests.test_workflow import WorkflowTestCase
 class ImpactTests(WorkflowTestCase):
     def setUp(self):
         super().setUp()
-        self.source = self.base / "sources/SRC-0001.md"
+        self.source = self.base / "inputs/sources/SRC-0001.md"
         self.source.write_text(
             frontmatter.render(
                 {"id": "SRC-0001", "type": "snapshot", "scope": "REF", "status": "raw"},
@@ -40,10 +40,10 @@ class ImpactTests(WorkflowTestCase):
 
     def test_backup_is_exact_idempotent_and_excluded_from_scan(self):
         before = self.draft.read_bytes()
-        path = ingest_impact.backup(self.base, "features/FEAT-001/FEAT-001.story.md")
+        path = ingest_impact.backup(self.base, "work/general/FEAT-001/FEAT-001.story.md")
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(
-            ingest_impact.backup(self.base, "features/FEAT-001/FEAT-001.story.md"), path
+            ingest_impact.backup(self.base, "work/general/FEAT-001/FEAT-001.story.md"), path
         )
         from kitlib import rtm
 

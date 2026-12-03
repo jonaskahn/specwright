@@ -4,11 +4,9 @@ Each project tracks its work in one tracker, set in its `project.yaml` (`kitlib/
 
     workspace.py tracker set --kind jira   --site https://acme.atlassian.net --project-key SHOP
     workspace.py tracker set --kind github --repo acme/shop [--project 7] [--project-owner acme]
-    workspace.py tracker set --kind gitlab --project acme/shop [--group acme --epics work-item]
-                                           [--status native]
+    workspace.py tracker set --kind gitlab --project acme/shop [--status native]
 
-A program can mix trackers: each project uses its own, and a cross-project epic lives in the
-tracker of its home project. Setting a tracker configures sw-ship; it never permits a write.
+A program can mix trackers: each project uses its own. Setting a tracker configures sw-ship; it never permits a write.
 
 ## The rules do not change with the tracker
 
@@ -22,13 +20,13 @@ tracker of its home project. Setting a tracker configures sw-ship; it never perm
 
 | Ours | Jira | GitHub | GitLab |
 | --- | --- | --- | --- |
-| Epic | Epic | Issue of type Epic (an organization's issue types); with `--issue-types false`, a plain issue labelled `type:epic` | Epic work item in `--group` (`--epics work-item`, Premium and up); by default an issue labelled `type::epic` |
-| Story | Story under the epic | Issue of type Feature, sub-issue of the epic | Issue, child of the epic (linked as related when the epic is a labelled issue) |
+| Story | Story | Issue of type Feature | Issue |
 | Task | Sub-task | Issue of type Task, sub-issue of the story | Task work item, child of the issue |
 | Body | Markdown converted by the Jira tool | Markdown as written | Markdown as written |
-| Key | `SHOP-123` | `acme/shop#45` | `acme/shop#12`, an epic `acme&5` |
+| Key | `SHOP-123` | `acme/shop#45` | `acme/shop#12` |
 
-Labels on every item: `specwright`, `proj:<SCOPE>`, and `feat:FEAT-NNN` below the epic. Labels
+Labels on every item: `specwright`, `proj:<SCOPE>`, `feat:FEAT-NNN`, `group:<name>` and one
+`tag:<tag>` per story tag. There is no item above a story: the group is a label. Labels
 are only added, never removed. GitHub and GitLab have no entity property, so the body ends with
 a hidden marker, `<!-- specwright:REF:FEAT-001 -->`, which finds the item again when the
 registry has no key. A plan creates nothing whose marker already exists: it stops and asks to
@@ -38,27 +36,15 @@ the task level.
 Image files are not uploaded to GitHub (it has no upload API): diagrams stay as Mermaid, which
 GitHub and GitLab draw, and images stay as links.
 
-## Work layouts
+## Levels
 
-Publishing follows the project's work layout (`_shared/references/layout.md`). The tracker,
-the keys and the rules above are the same in both.
+`publish.py levels` (sw-ship) lists the levels one feature can publish now: the story, then
+its tasks (under the story, once the story has a key).
 
-| | `layered` | `compact` |
-| --- | --- | --- |
-| Epic level | the story's epic | offered only when the feature has an epic (an optional group) |
-| A new story | created under its epic, when the epic has a key | created at the top level of the tracker |
-| A new task | created under its story | created under its story |
-| Tasks read from | `tasks/FEAT-NNN/` | `features/FEAT-NNN/` |
-
-`publish.py levels` (sw-ship) lists the levels one feature can publish now.
-
-**A switch of layout changes nothing in the tracker.** The registry keeps every `Tracker key`,
-`State` and published hash; no issue is moved, re-parented, relabelled, closed or deleted. An
-update of a published item writes its title, body, labels and blocking links and leaves its
-parent alone, so a story published at the top level stays there after its project turns
-layered, and a story published under an epic stays there after its project turns compact.
-Only items created after the switch are filed the new way. To group already published stories
-under a new epic in the tracker, do it in the tracker; it is reported as drift, never undone.
+An update of a published item writes its title, body, labels and blocking links and leaves its
+parent alone. No issue is moved, re-parented, closed or deleted. A feature moved to another
+group gets the new `group:` label on its next update; the old label stays, because labels are
+only added.
 
 ## Dependencies are blocking links
 

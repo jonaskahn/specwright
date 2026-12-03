@@ -49,7 +49,7 @@ class AssetStoreTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         asset_id = result.stdout.split()[0]
         self.assertEqual(asset_id, "ASSET-001")
-        self.assertTrue((self.root / "assets" / "ASSET-001.md").is_file())
+        self.assertTrue((self.root / "inputs" / "assets" / "ASSET-001.md").is_file())
         registry = tables.parse(
             (self.root / ".metadata/asset-registry.md").read_text(encoding="utf-8")
         )
@@ -61,8 +61,8 @@ class AssetStoreTests(unittest.TestCase):
         for text in ("first", "second"):
             result = self.run_store("--root", str(self.root), "--kind", "raw-idea", "--text", text)
             self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(sorted((self.root / "assets").glob("ASSET-*.md")).__len__(), 2)
-        self.assertTrue((self.root / "assets" / "ASSET-002.md").is_file())
+        self.assertEqual(sorted((self.root / "inputs" / "assets").glob("ASSET-*.md")).__len__(), 2)
+        self.assertTrue((self.root / "inputs" / "assets" / "ASSET-002.md").is_file())
 
     def test_graph_builds_asset_node(self):
         result = self.run_store(

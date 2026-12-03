@@ -63,7 +63,9 @@ class TouchEdges(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 (root / "repo").mkdir()
-                graph._add_task(g, make_entity(details), root, "tasks/FEAT-001/FEAT-001.tasks.md")
+                graph._add_task(
+                    g, make_entity(details), root, "work/general/FEAT-001/FEAT-001.tasks.md"
+                )
         finally:
             graph._touch_edge = original
         return seen
@@ -103,10 +105,10 @@ class BackupFolders(unittest.TestCase):
     def test_a_folder_named_like_a_document_is_skipped(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            story = base / "features/FEAT-001/FEAT-001.story.md"
+            story = base / "work/general/FEAT-001/FEAT-001.story.md"
             story.parent.mkdir(parents=True)
             story.write_text("id: FEAT-001\n")
-            backup = base / ".metadata/run/history/features/FEAT-001/FEAT-001.story.md"
+            backup = base / ".metadata/run/history/work/general/FEAT-001/FEAT-001.story.md"
             backup.mkdir(parents=True)
             (backup / "r1-abc.bak").write_text("id: FEAT-009\n")
             found = ids.taken_ids(base)

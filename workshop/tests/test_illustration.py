@@ -72,7 +72,7 @@ class ChipTests(unittest.TestCase):
         self.base = Path(self.tmp.name)
 
     def write_story(self, text, name="FEAT-009.story.md"):
-        path = self.base / "features" / name.split(".")[0] / name
+        path = self.base / "work" / "general" / name.split(".")[0] / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
         return path
@@ -90,8 +90,8 @@ class ChipTests(unittest.TestCase):
             DRAW.replace("FEAT-009", "FEAT-001").replace("AC-009-", "AC-001-"),
             "FEAT-001.story.md",
         )
-        diagrams = self.base / "diagrams"
-        diagrams.mkdir()
+        diagrams = self.base / "analysis/diagrams"
+        diagrams.mkdir(parents=True)
         current = diagrams / "flow.json"
         shutil.copy(CURRENT, current)
         result = illustration.state(self.base, "FEAT-001")
@@ -105,14 +105,14 @@ class ChipTests(unittest.TestCase):
     def test_a_fresh_graph_reports_the_same_chip_as_the_json(self):
         root = self.base / "refund"
         shutil.copytree(FIXTURES / "refund/after-spec", root)
-        shutil.copy(CURRENT, root / "diagrams/flow.json")
+        shutil.copy(CURRENT, root / "analysis/diagrams/flow.json")
         before = illustration.state(root, "FEAT-001")
         self.assertEqual(before["chip"], illustration.ILLUSTRATED)
         graph.build(root, "REF")
         after = illustration.state(root, "FEAT-001")
         self.assertEqual(after["chip"], illustration.ILLUSTRATED)
         self.assertEqual(after["stale"], [])
-        shutil.copy(STALE, root / "diagrams/flow.json")
+        shutil.copy(STALE, root / "analysis/diagrams/flow.json")
         graph.build(root, "REF")
         checked = illustration.state(root, "FEAT-001")
         self.assertEqual(checked["chip"], illustration.CHECK)
@@ -121,18 +121,22 @@ class ChipTests(unittest.TestCase):
     def test_a_diagram_node_opens_its_svg_and_cites_from_the_json(self):
         root = self.base / "refund"
         shutil.copytree(FIXTURES / "refund/after-spec", root)
-        shutil.copy(CURRENT, root / "diagrams/flow.json")
+        shutil.copy(CURRENT, root / "analysis/diagrams/flow.json")
         graph.build(root, "REF")
         store = graph_query.Store(root, "REF")
-        self.assertTrue(store.node("REF:diagram/flow")["loc"].startswith("diagrams/flow.json"))
-        (root / "diagrams/flow.svg").write_text("<svg/>\n")
+        self.assertTrue(
+            store.node("REF:diagram/flow")["loc"].startswith("analysis/diagrams/flow.json")
+        )
+        (root / "analysis/diagrams/flow.svg").write_text("<svg/>\n")
         self.assertNotEqual(graph_query.Store(root, "REF").freshness(), "fresh")
         graph.build(root, "REF")
         store = graph_query.Store(root, "REF")
-        self.assertTrue(store.node("REF:diagram/flow")["loc"].startswith("diagrams/flow.svg"))
+        self.assertTrue(
+            store.node("REF:diagram/flow")["loc"].startswith("analysis/diagrams/flow.svg")
+        )
         edges = [e for e in store.edges("out") if e.rel == "illustrates"]
         self.assertTrue(edges)
-        self.assertEqual({e.file for e in edges}, {"diagrams/flow.json"})
+        self.assertEqual({e.file for e in edges}, {"analysis/diagrams/flow.json"})
 
     def test_dismissal_changes_only_front_matter_and_keeps_the_draft_hash(self):
         path = self.write_story(DRAW)
@@ -163,7 +167,7 @@ class CommandTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
-        story = self.base / "features/FEAT-009/FEAT-009.story.md"
+        story = self.base / "work/general/FEAT-009/FEAT-009.story.md"
         story.parent.mkdir(parents=True)
         story.write_text(DRAW)
 
@@ -194,7 +198,7 @@ class CommandTests(unittest.TestCase):
         )
         self.assertEqual(dismissed.returncode, 0, dismissed.stderr)
         self.assertIn("no illustration", dismissed.stdout)
-        story = (self.base / "features/FEAT-009/FEAT-009.story.md").read_text()
+        story = (self.base / "work/general/FEAT-009/FEAT-009.story.md").read_text()
         self.assertEqual(hashing.draft_hash(story), hashing.draft_hash(DRAW))
 
     def test_usage_and_missing_files_exit_2(self):

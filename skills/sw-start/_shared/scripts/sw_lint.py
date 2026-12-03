@@ -50,8 +50,6 @@ REVIEW = {f"L-{n:03}" for n in range(5, 16)} | {
     "L-065",
     "L-066",
     "L-067",
-    "L-068",
-    "L-069",
     "L-070",
     "L-071",
     "L-072",
@@ -60,7 +58,6 @@ REVIEW = {f"L-{n:03}" for n in range(5, 16)} | {
     "L-077",
     "L-078",
     "L-080",
-    "L-081",
     "L-082",
     "L-083",
     "L-084",
@@ -73,15 +70,13 @@ WARN_ONLY = {
     "L-064",
     "L-065",
     "L-067",
-    "L-068",
-    "L-069",
     "L-070",
 }
 PUBLISH = {"L-018", "L-037", "L-045", "L-046"}
 SYNC = set()
 RULE_IDS = {
     f"L-{n:03}"
-    for n in (*range(1, 19), 24, *range(37, 71), 71, 72, 74, 75, 77, 78, 80, 81, 82, 83, 84)
+    for n in (*range(1, 19), 24, *range(37, 68), 70, 71, 72, 74, 75, 77, 78, 80, 82, 83, 84)
 }
 RULE_HELP = {
     "L-001": "Front matter needs a mapping with non-empty id, type, status (scope in a program).",
@@ -116,8 +111,8 @@ RULE_HELP = {
     "L-047": "A `.feature` export is stale; regenerate it from the draft.",
     "L-048": "A task traces to an acceptance criterion that is unresolved or withdrawn.",
     "L-049": "The knowledge graph is missing or stale; run graph.py build.",
-    "L-050": "An epic reference does not resolve to an EPIC.",
-    "L-051": "The epic's scopes list omits this project.",
+    "L-050": "A dependency breaks the work order: a later group, a missing feature, a cycle.",
+    "L-051": "A task is covered by two plans, or a plan covers a task the feature lacks.",
     "L-052": "A file in a plan's `Files:` line is missing or unsafe.",
     "L-053": "A registry path must be relative, never absolute.",
     "L-054": "A named item needs a title and an aliases list (possibly empty).",
@@ -134,8 +129,6 @@ RULE_HELP = {
     "L-065": "A diagram cites an ID that is withdrawn or missing.",
     "L-066": "Each ASSET in `assets:` must be registered and cited in Context or UI/UX.",
     "L-067": "A mockup, link or image registered for this feature is missing from `assets:`.",
-    "L-068": "To publish, an active epic names a business objective in `bo:`.",
-    "L-069": "A feature and its epic share no business objective.",
     "L-070": "A picture of this feature is not embedded in its story, or an image is missing.",
     "L-071": "A compiled story's coverage map must account for every source line it cites.",
     "L-072": "A relative Markdown link must resolve to a file inside the project.",
@@ -144,7 +137,6 @@ RULE_HELP = {
     "L-077": "Front matter lists must match the body, and derived Jira fields are not stored.",
     "L-078": "None needs a reason. A compiled story also cites the source span it searched.",
     "L-080": "Bundle stories that share an actor and a screen. More than 7 criteria warns.",
-    "L-081": "An epic needs exit criteria, in/out scope, and a Features table that matches.",
     "L-082": (
         "A story ready for development has a complete plan: Context, Feature DoD, and a "
         "section per planned task with real files."
@@ -156,7 +148,6 @@ RULE_HELP = {
 NAMED_TYPES = {
     "feature",
     "idea",
-    "epic",
     "q",
     "dec",
     "cr",
@@ -538,7 +529,7 @@ def lint_document(doc, ctx):
             if rule == "L-012" and ctx.gate == "review":
                 sev = "warn"
             # Imported snapshots are immutable evidence: they are reported but never block a gate.
-            if doc.path.startswith("sources/") and sev == "error":
+            if doc.path.startswith(f"{paths.SOURCES}/") and sev == "error":
                 sev = "warn"
             findings.append(
                 Finding(
@@ -735,10 +726,6 @@ def lint_document(doc, ctx):
         ]
         if not bo_refs and ctx.gate == "publish":
             emit("L-005", "feature needs at least one BO reference to publish")
-    if fm["type"] == "epic" and fm["status"] in {"draft", "approved", "in-progress", "done"}:
-        serves = [r for v in sequence(fm.get("bo")) for r in ids.find_refs(str(v))]
-        if not any(r.id.startswith("BO-") for r in serves) and ctx.gate == "publish":
-            emit("L-068", "epic needs at least one business objective in bo:", 1, doc.spec_id)
     if doc.story:
         if len(doc.ac) < 1:
             emit(
@@ -1194,7 +1181,7 @@ def load_waivers(ctx):
     """Only decision records with explicit targets and evidence can excuse findings."""
     for doc in ctx.docs:
         if (
-            not re.fullmatch(r"records/DEC-\d{3}(--[^/]*)?\.md", doc.path)
+            not re.fullmatch(r"records/decisions/DEC-\d{3}(--[^/]*)?\.md", doc.path)
             or doc.fm.get("type") != "dec"
             or doc.fm.get("status") != "accepted"
             or doc.parsed.error
@@ -1240,7 +1227,7 @@ def apply_waivers(findings, ctx):
 
 
 def graph_findings(ctx):
-    """Links across epics, tasks, exports and the graph; never trusts the graph blindly."""
+    """Links across stories, tasks, exports and the graph; never trusts the graph blindly."""
     root = workspace.find_root(ctx.base)
     out = []
 
@@ -1291,31 +1278,19 @@ def graph_findings(ctx):
             return out
 
     prefix = f"{ctx.scope}:"
-    epic_scopes = {k: n.extra.get("scopes", []) for k, n in built.nodes.items() if n.kind == "epic"}
+    from kitlib import chain, waves
+
+    for problem in waves.order_problems(ctx.base):
+        feat = problem.split(":")[0]
+        where = paths.story(ctx.base, feat).relative_to(ctx.base).as_posix()
+        add("L-050", "error", where, 1, problem.split(": ", 1)[-1], f"{ctx.scope}:{feat}")
+    for feat in sorted(paths.tasks_ids(ctx.base)):
+        for problem in chain.coverage_problems(ctx.base, feat):
+            where = paths.plan_dir(ctx.base, feat).relative_to(ctx.base).as_posix()
+            add("L-051", "error", where, 1, problem, f"{ctx.scope}:{feat}")
     for e in built.edges:
         if not e.src.startswith(prefix) or e.cls == "mentioned":
             continue
-        if e.rel == "member_of" and e.cls == "declared":
-            if e.res == "unresolved" or (
-                e.dst in built.nodes and built.nodes[e.dst].kind != "epic"
-            ):
-                add(
-                    "L-050",
-                    "error",
-                    e.file,
-                    e.line,
-                    "epic reference does not resolve to an EPIC",
-                    e.src,
-                )
-            elif e.dst in epic_scopes and ctx.scope not in epic_scopes[e.dst]:
-                add(
-                    "L-051",
-                    "error",
-                    e.file,
-                    e.line,
-                    "the epic's scopes list omits this project",
-                    e.src,
-                )
         if e.rel == "implements" and e.res in ("unresolved", "withdrawn"):
             add(
                 "L-048", "error", e.file, e.line, f"task traces to {e.dst}, which is {e.res}", e.src
@@ -1329,24 +1304,6 @@ def graph_findings(ctx):
                 if node is not None and node.extra.get("code") is False:
                     severity = "warn"
             add("L-052", severity, e.file, e.line, f"plan file is {e.res}: {e.dst}", e.src)
-
-    serves: dict[str, set[str]] = {}
-    for e in built.edges:
-        if e.rel == "realizes" and e.cls == "declared":
-            serves.setdefault(e.src, set()).add(e.dst)
-    for e in built.edges:
-        if e.rel != "member_of" or e.cls != "declared" or not e.src.startswith(prefix):
-            continue
-        feature, epic = serves.get(e.src, set()), serves.get(e.dst, set())
-        if feature and epic and not feature & epic:
-            add(
-                "L-069",
-                "warn",
-                e.file,
-                e.line,
-                f"no business objective in common with {e.dst}",
-                e.src,
-            )
 
     for key, node in built.nodes.items():
         if not key.startswith(prefix):

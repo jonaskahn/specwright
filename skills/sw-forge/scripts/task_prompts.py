@@ -3,8 +3,8 @@
 
     task_prompts.py --feat FEAT-NNN [--scope SCOPE] [--cwd <project>] [--draft]
 
-Output: tasks/FEAT-NNN/prompts/TASK-NNN-n.md plus _order.md (dependency order); the compact
-work layout keeps the folder at plans/FEAT-NNN/prompts/ (kitlib/paths.py). Each prompt
+Output: work/<group>/FEAT-NNN/plans/prompts/TASK-NNN-n.md plus _order.md (dependency order).
+Each prompt
 joins, without rewriting any of them: the task (Do, Done when, Stop and ask if), its acceptance
 criteria verbatim, the rule lines it traces to, the plan's Context and the task's plan section
 (Files, Change, Tests), the locked stack for its layer and the inputs. An agent needs no other
@@ -80,7 +80,7 @@ def _existing(base: Path, feat: str, fm: dict, body: str) -> dict:
         tbody = frontmatter.parse((paths.story(base, target)).read_text(encoding="utf-8")).body
         cited += tbody
     code, tests = [], []
-    for a in sorted((base / "analysis" / "as-is").glob("*.analysis.md")):
+    for a in sorted((base / paths.ANALYSIS / "as-is").glob("*.analysis.md")):
         text = a.read_text(encoding="utf-8")
         afm = frontmatter.parse(text).fm or {}
         rel = a.relative_to(base).as_posix()
@@ -106,7 +106,7 @@ CONTEXT_MARK = "<!-- plan-context -->"
 
 def _answered(base: Path, feat: str) -> list[str]:
     """Answers already recorded for this feature, so a coder does not reopen them."""
-    folder = base / "records"
+    folder = base / paths.QUESTIONS
     if not folder.is_dir():
         return []
     found = []

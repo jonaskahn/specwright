@@ -127,8 +127,34 @@ def parse(path: Path) -> Plan | None:
     return Plan(path, parsed.fm or {}, parsed.body, sections, tasks, parsed.error)
 
 
+def load_all(base: Path, feat: str) -> list[Plan]:
+    """Every plan of a feature (whole feature, one task, a set of tasks), whole-feature first."""
+    whole = paths.plan_file(base, feat)
+    found = [p for p in paths.plans_of(base, feat) if p != whole]
+    plans = [parse(p) for p in ([whole] if whole.is_file() else []) + found]
+    return [p for p in plans if p is not None]
+
+
 def load(base: Path, feat: str) -> Plan | None:
-    return parse(paths.plan_file(base, feat))
+    """The feature's plans read as one: every task section, wherever its plan file lies.
+
+    Shared sections (Context, Feature DoD) come from the first plan that has them. `path`, `fm`
+    and `body` are the first plan's. A task planned in two files keeps its first section.
+    """
+    plans = load_all(base, feat)
+    if not plans:
+        return None
+    first = plans[0]
+    sections = dict(first.sections)
+    tasks = dict(first.tasks)
+    error = first.error
+    for other in plans[1:]:
+        for name, section in other.sections.items():
+            sections.setdefault(name, section)
+        for tid, task in other.tasks.items():
+            tasks.setdefault(tid, task)
+        error = error or other.error
+    return Plan(first.path, first.fm, first.body, sections, tasks, error)
 
 
 def task_files(base: Path, feat: str) -> dict[str, list[str]]:

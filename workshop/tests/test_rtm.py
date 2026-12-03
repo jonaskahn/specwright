@@ -54,7 +54,7 @@ class RtmTests(unittest.TestCase):
             rtm.set_cell(self.root, "REF", "FEAT-099", "Test ref", "x", "qa")
 
     def test_dangling_duplicate_jira_and_tombstone(self):
-        path = self.root / "features/FEAT-001/FEAT-001.story.md"
+        path = self.root / "work/general/FEAT-001/FEAT-001.story.md"
         path.write_text(path.read_text() + "\nSee BR-099.\n")
         for feat in ("FEAT-001", "FEAT-002"):
             rtm.registry_upsert(
@@ -93,7 +93,7 @@ class RtmTests(unittest.TestCase):
             rtm.impact(self.root, "BO-099", "REF")
 
     def test_duplicate_definitions_block_rebuild_and_bad_yaml_fails(self):
-        source = self.root / "features/FEAT-001/FEAT-001.story.md"
+        source = self.root / "work/general/FEAT-001/FEAT-001.story.md"
         duplicate = source.with_name("duplicate.story.md")
         duplicate.write_bytes(source.read_bytes())
         before = (self.root / ".metadata/generated/rtm.md").read_bytes()
@@ -115,13 +115,13 @@ class RtmTests(unittest.TestCase):
             frontmatter.render({"id": "BO-001", "type": "bo"}, "# Outcome\n")
         )
         put(
-            ref / "features/FEAT-001/FEAT-001.story.md",
+            ref / "work/general/FEAT-001/FEAT-001.story.md",
             frontmatter.render(
                 {"id": "FEAT-001", "type": "feature", "bo": ["ORD:BO-001"]},
                 "## Acceptance criteria\n### AC-001-1 — Works\nDone.\n",
             ),
         )
-        (ref / "snapshots/jira/source.md").write_text(
+        (ref / "inputs/snapshots/jira/source.md").write_text(
             frontmatter.render(
                 {"id": "SRC-0001", "type": "snapshot"}, "FEAT-099 BR-099 are quoted text."
             )
@@ -131,7 +131,7 @@ class RtmTests(unittest.TestCase):
         self.assertNotIn("REF:FEAT-099", rtm.scan(root)[0])
 
     def test_historical_rows_are_retained_and_bad_tables_fail(self):
-        (self.root / "features/FEAT-002/FEAT-002.story.md").unlink()
+        (self.root / "work/general/FEAT-002/FEAT-002.story.md").unlink()
         rtm.rebuild(self.root, "REF")
         self.assertIn("historical row", "\n".join(rtm.check(self.root)))
         path = self.root / ".metadata/id-registry.md"
@@ -177,7 +177,7 @@ class RegistryColumnTests(unittest.TestCase):
     def test_ingest_owns_snapshot_and_source_ref_only(self):
         cells = {
             "Kind": "snapshot",
-            "Last snapshot": "sources/SRC-0001.md",
+            "Last snapshot": "inputs/sources/SRC-0001.md",
             "Source ref": "wiki:12",
         }
         rtm.registry_upsert(self.path, "REF:SRC-0001", cells, "sw-craft")

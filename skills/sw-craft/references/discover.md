@@ -2,7 +2,7 @@
 
 Discover is a conversation, not a form. The user often brings a mockup and a few sentences.
 Your job is to understand what they really need, offer other ways to see it, and push back
-where it helps, before anything is split into epics, stories or tasks.
+where it helps, before anything is split into stories or tasks.
 
 Nothing here writes a FEAT ID. The output is one idea brief (`assets/idea-brief.md`) with a
 purpose the owner agrees with, and Q/DEC records for every choice that was made.
@@ -23,21 +23,14 @@ purpose the owner agrees with, and Q/DEC records for every choice that was made.
 - Save every real choice as a Q record (`record.py q new --affects IDEA-<slug>`), and its
   answer with `q answer`. A choice that shapes the product becomes a DEC.
 
-## Fit the conversation to the work layout
+## Talk in features and groups
 
-The layout was chosen before Discover (`_shared/scripts/chain.py status` prints it;
-`_shared/references/layout.md`, After the choice). Run the same ground below in its words.
+There is one work model (`_shared/references/chain.md`): features, worked in groups. Cover one
+purpose, and gather enough context that each feature can stand alone later: who uses it, what
+it needs, what it must not touch. When the idea holds several separate outcomes, cover
+Purpose, People and Success per outcome and note them: each is a likely group at Shape. Never
+shape the groups or the split to match a source.
 
-- `compact`: talk in features. Cover one purpose, and gather enough context that each feature
-  can stand alone later: who uses it, what it needs, what it must not touch. Do not ask the
-  owner to name outcomes to group by, and never mention confirming an epic.
-- `layered`: talk in outcomes first. When the idea holds several, cover Purpose, People and
-  Success per outcome, and note what the features of one outcome will share: that goes into
-  its epic, not into every story.
-
-If the talk shows the layout no longer fits (a second separate outcome in a compact project,
-or a layered project that is really three features), say so with the reason and offer the
-switch once through sw-start. Never change the layout or the split to match a source.
 
 ## The ground to cover (in roughly this order, skip what is already clear)
 
@@ -143,7 +136,7 @@ evidence to read critically, not a structure to copy.
 - **Extract, don't mirror.** Pull out facts (with their source), proposals (someone's idea of a
   solution), constraints and unknowns. Then build the brief from the analysis: the purpose,
   the people, the pain. A source's headings, order, screen list or ticket breakdown never
-  becomes the epic/feature split.
+  becomes the feature split.
 - **Question the source.** For each proposal ask what problem it solves and whether a simpler
   option solves it better. A detailed spec can still be wrong, incomplete or out of date.
 - **Look for what is missing.** The other side of the flow, error and bad-day paths, money,

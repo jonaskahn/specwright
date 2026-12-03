@@ -135,17 +135,15 @@ def _parser():
     res = top.add_parser("reserve", help="reserve IDs").add_subparsers(dest="verb", required=True)
     feat = _add(res, "feat", "reserve features")
     feat.add_argument("--item", action="append", default=[], help="'Title|alias1,alias2'")
-    epic = _add(res, "epic", "create an epic")
-    epic.add_argument("--title", required=True)
-    epic.add_argument("--scopes", help="comma-separated projects taking part, home first")
-    epic.add_argument(
-        "--bo", action="append", default=[], help="business objective it serves; repeat for more"
-    )
+
+    regroup = _add(top, "regroup", "move one feature's folder to another group")
+    regroup.add_argument("feat")
+    regroup.add_argument("--group", required=True)
 
     split = _add(
         top,
         "accept-split",
-        "reserve features, fill an epic (optional in the compact layout), record the decision",
+        "reserve the features of one group and record the owner's accept of the split",
     )
     split.add_argument(
         "--by",
@@ -157,9 +155,9 @@ def _parser():
     split.add_argument("--existing", action="append", default=[], help="an already reserved FEAT")
     split.add_argument("--from-register", metavar="GROUP", help="every legacy item of this group")
     split.add_argument("--proposal", type=Path, help="split JSON from compile_story.py split")
-    split.add_argument("--epic", action="append", default=[])
-    split.add_argument("--new-epic", default="")
-    split.add_argument("--bo", action="append", default=[], help="objectives of the new epic")
+    split.add_argument("--group", default="", help="the group these features are worked under")
+    split.add_argument("--goal", default="", help="one line on what the group is for")
+    split.add_argument("--bo", action="append", default=[], help="business objectives served")
     split.add_argument(
         "--idea",
         action="append",
@@ -246,10 +244,6 @@ def _build(ctx, args):
     if args.noun == "reserve" and args.verb == "feat":
         plan = recordops.reserve_features(ctx, args.item)
         return plan, "reserve-feat", ", ".join(plan.made)
-    if args.noun == "reserve":
-        scopes = [s.strip() for s in args.scopes.split(",")] if args.scopes else None
-        plan, identity = recordops.reserve_epic(ctx, args.title, scopes, bo=args.bo)
-        return plan, "reserve-epic", f"{ctx.scope}:{identity}"
     if args.noun == "accept-split":
         items, existing = list(args.item), list(args.existing)
         if args.proposal:
@@ -264,12 +258,12 @@ def _build(ctx, args):
             ctx,
             items,
             existing,
-            args.epic,
-            args.new_epic,
+            args.group,
             {**_who(ctx, args), "confirmed_by": args.by},
             args.bo,
             args.foundation,
             args.idea or None,
+            args.goal,
         )
         return plan, "accept-split", ", ".join(plan.made)
     cells = {}
@@ -307,15 +301,17 @@ def main(argv=None):
         scope = workspace.resolve(root, args.scope, None, cwd, True)
         if args.noun == "backup":
             return _backup(root, scope, args)
+        if args.noun == "regroup":
+            moved = recordops.regroup(recordops.Ctx(root, scope, args.skill), args.feat, args.group)
+            print(json.dumps(moved))
+            return 0
         ctx = recordops.Ctx(root, scope, args.skill)
         plan, action, target = _build(ctx, args)
         warnings = [] if args.dry_run else recordops.execute(ctx, plan, action, target)
         if not args.dry_run and action == "accept-split" and ids.FOUNDATION_FEAT in plan.made:
-            # EPIC-000 shows FEAT-000 at once: create the story stub under it. A compact
-            # project has no EPIC-000; its foundation story stands alone.
+            # The foundation story exists as soon as its split is accepted.
             foundation.create_story(ctx.base, scope, ids.FOUNDATION_FEAT, _here)
-            under = " under EPIC-000" if ids.FOUNDATION_EPIC in plan.made else ""
-            plan.summary.append(f"create features/{ids.FOUNDATION_FEAT} story{under}")
+            plan.summary.append(f"create the {ids.FOUNDATION_FEAT} story in group foundation")
         if not args.dry_run:
             for kind in ("records", "registry"):
                 dataformat.refresh(root, kind, scope)

@@ -93,9 +93,7 @@ class TrackerSettingsTests(test_workflow.WorkflowTestCase):
         manifest = workspace.load(self.root / "project.yaml")
         self.assertNotIn("jira", manifest)
         with self.assertRaises(workspace.WorkspaceError):
-            workspace.set_tracker(
-                self.root, "REF", "gitlab", {"project": "acme/shop", "epics": "work-item"}
-            )
+            workspace.set_tracker(self.root, "REF", "gitlab", {"project": "shop"})
         got = workspace.set_tracker(self.root, "REF", "gitlab", {"project": "acme/shop"})
         self.assertEqual(tracker.of(workspace.load(self.root / "project.yaml")).kind, "gitlab")
 
@@ -159,7 +157,9 @@ class PublishToGitHubTests(test_workflow.WorkflowTestCase):
         row = levels["rows"][0]
         self.assertEqual((levels["tracker"], levels["place"]), ("github", "acme/shop"))
         self.assertEqual(row["type"], "Feature")
-        self.assertEqual(row["labels"], ["specwright", "proj:REF", "feat:FEAT-001"])
+        self.assertEqual(
+            row["labels"], ["specwright", "proj:REF", "feat:FEAT-001", "group:general"]
+        )
         self.assertEqual(len(row["body_hash"]), 12)
 
     def test_a_stale_token_is_refused(self):
@@ -252,7 +252,7 @@ class BlockedByTests(PublishToGitHubTests):
     def test_a_dependent_task_is_blocked_by_its_dependency(self):
         from kitlib import publish
 
-        path = self.base / "tasks/FEAT-001/FEAT-001.tasks.md"
+        path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
         text = path.read_text()
         head, _, tail = text.partition("### TASK-001-2")
         path.write_text(

@@ -1,8 +1,8 @@
-# Foundation story (EPIC-000 / FEAT-000)
+# Foundation story (FEAT-000)
 
-Every project keeps two fixed IDs for its repository foundation: **EPIC-000** "Project
-foundation" and **FEAT-000** "Set up project foundation". Product epics start at EPIC-001 and
-features at FEAT-001, whatever was reserved first. The foundation covers structure, format,
+Every project keeps one fixed ID for its repository foundation: **FEAT-000** "Set up project
+foundation", in the group `foundation`, which is always first in the work order
+(`work/foundation/FEAT-000/`). Product features start at FEAT-001, whatever was reserved first. The foundation covers structure, format,
 lint, tests with a coverage floor, one `make check` gate, CI, git hooks, `.gitignore`, a README
 and `AGENTS.md` for coding agents, plus `DESIGN.md` with `docs/design/` when the codebase has a
 user interface and the user brought mockups (`design-docs.md`). Every later task prompt relies on `make check` and
@@ -13,7 +13,7 @@ user interface and the user brought mockups (`design-docs.md`). Every later task
 - Existing repository: `foundation.py analyze` lists what each code folder (or the repo) has and
   lacks among gate, format, lint, tests, ci, agents, hooks, ignore, readme. Offer only the
   missing pieces, as an update; never replace a working setup.
-- `complete: true` → no EPIC-000 / FEAT-000 is created and nothing waits on it.
+- `complete: true` → no FEAT-000 is created and nothing waits on it.
 - After the stack step (locked, proposed or skipped). Offer it once. The owner has three
   answers: set it up (below), decline (`foundation.py set --decline`; never offered again in
   this scope), or **decide later** (`foundation.py set --defer`).
@@ -30,7 +30,7 @@ deferred, and lists the features waiting on it. Ask once, with three options:
 
 | Choice | Then |
 | --- | --- |
-| Set up now | `foundation.py questions`, then `set` with the answers (this clears the deferral). Hand over to sw-craft: reserve EPIC-000 / FEAT-000, draft, review. Forge plans FEAT-000 in the first wave; coding features wait for it (`readiness`) |
+| Set up now | `foundation.py questions`, then `set` with the answers (this clears the deferral). Hand over to sw-craft: reserve FEAT-000, draft, review. Forge plans FEAT-000 in the first wave; coding features wait for it (`readiness`) |
 | Decline | `foundation.py set --decline`; plan the features as asked |
 | Not now | `forge.py scope … --foundation-later`; plan as asked. Still deferred: the next forge run asks again |
 
@@ -88,10 +88,10 @@ none. Save the answer with `--ai-workflow` and `--design foundation|per-story|no
    `--coverage N`, `--ci`, `--hooks`, `--ai-workflow AGENTS.md|none` per answer.
    Tooling lives in `stack.yaml` under `tooling`, outside the stack lock hash.
 2. Reserve it with the owner's yes, on its own: `record.py accept-split --foundation`
-   (optionally `--bo BO-NNN`). It creates EPIC-000 and FEAT-000; combining it with product
-   items or another epic is refused, and a second foundation is refused.
+   (optionally `--bo BO-NNN`). It creates FEAT-000 in group `foundation`; combining it with product
+   items or another group is refused, and a second foundation is refused.
 3. `new_story.py --reserved FEAT-000`, set `links:`, then `foundation.py draft --feat FEAT-000`.
-   It fills the story sections and writes reference files: `features/FEAT-000/foundation/Makefile`
+   It fills the story sections and writes reference files: `work/foundation/FEAT-000/foundation/Makefile`
    and `AGENTS.md`. It does not write `CLAUDE.md` or `GEMINI.md`. With a design mode set, it
    also writes the `DESIGN.md` skeleton and copies the mockups into `docs/design/screens/images/`;
    fill the set from the mockups by `_shared/references/design-docs.md` until
@@ -139,14 +139,14 @@ Do not pin tool versions from memory. Verify supported releases and setup before
 `make setup | fmt | fmt-check | lint | typecheck | test | build | check`; coverage below the floor
 fails; CI runs `make check` and blocks merges; `AGENTS.md` holds the working principles, the
 locked stack, commands, structure, coding conventions, definition of done, and a two-line
-pointer to `.specwright/index.md`; structure follows the stack convention. With design
+pointer to `.specwright/GUIDE.md`; structure follows the stack convention. With design
 documents, `AGENTS.md` sends UI work to `DESIGN.md` first and the design set passes
 `design-check`: complete, confirmed, and isolated from code.
 
 ## One root file, small nested files
 The root `AGENTS.md` opens with four working principles, then the shared rules: stack, commands,
 structure, coding conventions, definition of done, and the two-line pointer to
-`.specwright/index.md`. That file is the document map. With one code layer the root file also
+`.specwright/GUIDE.md`. That file is the document map. With one code layer the root file also
 lists that language's rules. With several layers each layer folder gets its own `AGENTS.md`
 holding only its commands, structure and language rules; nothing from the root is repeated there.
 The generator does not write `CLAUDE.md`.
@@ -156,5 +156,5 @@ Written in our words, adapted from multica-ai/andrej-karpathy-skills (CLAUDE.md)
 coding, simplicity first, surgical changes, goal-driven execution. Projects may replace those
 sections with their own rules. The two specification lines stay:
 
-- Read `.specwright/index.md` when you need a specification item, and follow that file.
+- Read `.specwright/GUIDE.md` when you need a specification item, and follow that file.
 - Do not edit those documents from a coding task. When code and a document disagree, stop and ask.

@@ -27,19 +27,19 @@
       ]
     },
     {
-      "id": "publish-compact",
-      "prompt": "publish FEAT-002 to GitHub in a compact project",
+      "id": "publish-levels",
+      "prompt": "publish FEAT-002 to GitHub",
       "assertions": [
         "runs publish.py levels and offers feature only, tasks only, feature + tasks, nothing",
-        "offers no epic level",
+        "creates no parent item above the story; the group and tags are labels",
         "requires a dry-run and a fresh yes"
       ]
     },
     {
-      "id": "publish-after-layout-switch",
-      "prompt": "we switched to the layered layout; update the published story FEAT-001",
+      "id": "publish-after-regroup",
+      "prompt": "FEAT-001 moved to the checkout group; update the published story",
       "assertions": [
-        "plans an update that keeps the item's place",
+        "plans an update that keeps the item's place and adds the group:checkout label",
         "does not re-parent, move or close the published issue",
         "creates only items that were never published"
       ]

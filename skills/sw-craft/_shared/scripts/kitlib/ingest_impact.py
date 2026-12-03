@@ -16,7 +16,7 @@ def candidates(store: graph_query.Store, text: str) -> list[dict]:
     words = set(re.findall(r"[\w-]{4,}", text.lower()))
     results = []
     for node in store.nodes():
-        if node["kind"] not in ("feat", "epic") or node["status"] in ("withdrawn", "superseded"):
+        if node["kind"] != "feat" or node["status"] in ("withdrawn", "superseded"):
             continue
         overlap = words & set(re.findall(r"[\w-]{4,}", node["title"].lower()))
         if overlap:
@@ -38,7 +38,7 @@ def propose(base: Path, source: str, target: str, source_quote: str, claim_quote
         or not source_ref.id.startswith("SRC-")
     ):
         raise ValueError("impact requires a local source snapshot")
-    snapshot = ids.find_record(base / "sources", source_ref.id)
+    snapshot = ids.find_record(base / paths.SOURCES, source_ref.id)
     if snapshot is None:
         raise ValueError(f"no snapshot file for {source_ref.id}")
     story = paths.story(base, ref.id)
@@ -60,7 +60,7 @@ def propose(base: Path, source: str, target: str, source_quote: str, claim_quote
     identity = hashing.text_hash(
         json.dumps([source_ref.id, key, source_quote, claim_quote, hashing.draft_hash(story_text)])
     )
-    records = base / "records"
+    records = base / paths.CHANGES
     records.mkdir(parents=True, exist_ok=True)
     for path in records.glob("CR-*.md"):
         fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
@@ -117,7 +117,7 @@ def backup(base: Path, relative: str) -> Path:
     path = workspace.safe_join(base, relative)
     if path.is_symlink() or not path.is_file():
         raise ValueError("backup requires an existing local artifact")
-    if path.parts[len(base.resolve().parts)] not in ("analysis", *paths.ITEM_FOLDERS):
+    if path.parts[len(base.resolve().parts)] not in (paths.ANALYSIS, paths.WORK):
         raise ValueError("only authored artifacts may be revision-backed up")
     data = path.read_bytes()
     digest = hashing.bytes_hash(data)

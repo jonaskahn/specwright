@@ -39,7 +39,7 @@ approves, advances a station or writes to a tracker.
 | Lint L-045 | Met by a fresh accept line or fresh sign-offs. | Fresh sign-offs for every approver role. |
 | Setup | No approver question. | sw-start asks for approvers. |
 | Plan | Needs an accepted story with a current approval. | Needs a fresh verified sign-off. |
-| Publish | Needs an accepted story and a clean publish lint. A plan is not required; the level published (epic, story, tasks) is the user's explicit choice. | Same, with a fresh verified sign-off. |
+| Publish | Needs an accepted story and a clean publish lint. A plan is not required; the level published (story, tasks) is the user's explicit choice. | Same, with a fresh verified sign-off. |
 
 `ready-to-publish` is the stored status value, kept so no data migrates. Show it as
 **accepted** everywhere (`status-map.md`).
