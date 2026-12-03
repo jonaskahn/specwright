@@ -469,6 +469,11 @@ def primary_layer(profile: dict[str, Any] | None) -> str | None:
     return layers[0] if layers else None
 
 
+AGENT_FILES_DESIGN_RULES_ONLY = [
+    "AGENTS.md + DESIGN.md: the design rules now, each screen written by its story",
+    "AGENTS.md only",
+    "none",
+]
 AGENT_FILES_WITH_DESIGN = [
     "AGENTS.md + DESIGN.md, screens written now from the mockups",
     "AGENTS.md + DESIGN.md, screens written later by each story",
@@ -494,11 +499,14 @@ def decision(tooling: dict[str, Any] | None) -> str:
     return "chosen" if tooling else "open"
 
 
-def questions(profile: dict[str, Any] | None, design: bool = False) -> list[dict[str, Any]]:
+def questions(
+    profile: dict[str, Any] | None, design: bool = False, mockups: bool = True
+) -> list[dict[str, Any]]:
     """At most five questions, options first-is-default, prefilled from the stack.
 
-    `design` (a UI layer and at least one mockup) widens the last question so DESIGN.md is
-    offered with AGENTS.md instead of costing a sixth question.
+    `design` (the stack has a UI layer) widens the last question so DESIGN.md is offered with
+    AGENTS.md instead of costing a sixth question. Without `mockups` the screens cannot be
+    written now, so only the design rules are offered, with each screen left to its story.
     """
     out = []
     layers = code_layers(profile)
@@ -572,10 +580,18 @@ def questions(profile: dict[str, Any] | None, design: bool = False) -> list[dict
             "q": (
                 "Files for coding agents in the repo? DESIGN.md holds the visual rules from your "
                 "mockups, with one file per component and per screen under docs/design/."
+                if design and mockups
+                else "Files for coding agents in the repo? DESIGN.md holds the visual rules "
+                "(colours, type, shapes, states); no mockup is captured, so each story adds "
+                "its own screens under docs/design/."
                 if design
                 else "AI workflow file for coding agents in the repo?"
             ),
-            "options": AGENT_FILES_WITH_DESIGN if design else COMMON["ai_workflow"],
+            "options": (
+                (AGENT_FILES_WITH_DESIGN if mockups else AGENT_FILES_DESIGN_RULES_ONLY)
+                if design
+                else COMMON["ai_workflow"]
+            ),
             "default": 0,
         }
     )

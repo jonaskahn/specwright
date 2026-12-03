@@ -62,14 +62,37 @@ entry exists for each app the user has, not for each part of one app.
 3. Record their choice with the split decision (`--by human|agent|both` as everywhere; `agent`
    only when the user told you to decide).
 
-## Design documents (UI codebases with mockups)
+## Design documents (UI codebases)
 
 `foundation.py questions` widens its last question when the stack has a frontend, mobile or
-design layer and at least one mockup or image asset is captured: AGENTS.md + DESIGN.md with
-screens written now, AGENTS.md + DESIGN.md with screens written per story, AGENTS.md only, or
-none. Save the answer with `--ai-workflow` and `--design foundation|per-story|none`. Pick
-`foundation` only when the mockups cover the confirmed features; otherwise `per-story`.
-`foundation.py analyze` lists `design` as missing only for such a codebase.
+design layer. Its output then carries `design` (`ui_layers`, `mockups`, `saved`, `undecided`).
+
+- With at least one mockup or image (an asset, or an image file under `inputs/sources/`):
+  AGENTS.md + DESIGN.md with screens written now, AGENTS.md + DESIGN.md with screens written
+  per story, AGENTS.md only, or none.
+- With no picture: AGENTS.md + DESIGN.md with the design rules now and each screen written by
+  its story, AGENTS.md only, or none.
+
+Save the answer with `--ai-workflow` and `--design foundation|per-story|none`. **The decision
+is always saved, `none` included**; a UI stack with no `design` in `stack.yaml` is undecided.
+Pick `foundation` only when the mockups cover the confirmed features. When the spec lists
+behaviours no mockup shows, pick `per-story` and say why in the story's Out of scope.
+`per-story` still writes `DESIGN.md` in the foundation: the design system (colours, type,
+shapes, states, confirmation levels) from the confirmed experience rules and any mockups; a
+value nothing proves stays `UNKNOWN` until the owner confirms it. `foundation.py analyze`
+lists `design` as missing only for a UI codebase.
+
+**The question depends on the stack, so it is asked again when the stack gets a UI layer.**
+Questions asked while the stack was deferred or had no UI layer never showed the design
+option. Afterwards:
+
+- `stack.py lock` prints `foundation: …` when the locked stack has a UI layer and the saved
+  answers hold no design decision;
+- `start.py` shows `foundation.design: undecided` with the action;
+- `foundation.py draft` refuses (exit 2) and `foundation.py design-check` reports it.
+
+In each case: run `foundation.py questions`, ask only its last question, save `--design`, and
+run `foundation.py draft --feat FEAT-000` again (a changed accepted story goes back to review).
 
 ## Explore before asking (runtime)
 - Run `foundation.py analyze`: it names which of the gate, formatter, linter, tests, CI and
@@ -93,8 +116,9 @@ none. Save the answer with `--ai-workflow` and `--design foundation|per-story|no
 3. `new_story.py --reserved FEAT-000`, set `links:`, then `foundation.py draft --feat FEAT-000`.
    It fills the story sections and writes reference files: `work/foundation/FEAT-000/foundation/Makefile`
    and `AGENTS.md`. It does not write `CLAUDE.md` or `GEMINI.md`. With a design mode set, it
-   also writes the `DESIGN.md` skeleton and copies the mockups into `docs/design/screens/images/`;
-   fill the set from the mockups by `_shared/references/design-docs.md` until
+   also writes the `DESIGN.md` skeleton and copies the mockups (assets and source images) into
+   `docs/design/screens/images/`; with a UI stack and no saved design decision it refuses.
+   Fill the set by `_shared/references/design-docs.md` until
    `foundation.py design-check --feat FEAT-000` prints no findings.
 4. Continue as any story: consumer checks, illustration check, hash, card, finish → review.
 

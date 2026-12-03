@@ -95,3 +95,15 @@ class AssetStoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_an_image_file_is_copied_and_registered_with_its_hash(self):
+        picture = self.root.parent / "home screen.png"
+        picture.write_bytes(b"\x89PNG fake")
+        result = self.run_store(
+            "--root", str(self.root), "--kind", "mockup", "--source", str(picture)
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        stored = list((self.root / "inputs/assets").glob("ASSET-001*.png"))
+        self.assertEqual(len(stored), 1)
+        registry = (self.root / ".metadata/asset-registry.md").read_text(encoding="utf-8")
+        self.assertRegex(registry, r"ASSET-001.*mockup.*sha256:[0-9a-f]{64}")

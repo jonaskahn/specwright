@@ -27,6 +27,7 @@ import json
 from kitlib import (  # noqa: E402
     baseline,
     coderoots,
+    design,
     foundation,
     frontmatter,
     graph_query,
@@ -539,7 +540,18 @@ def foundation_state(root, scope, code):
     for story in paths.stories(base):
         fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
         if fm.get("kind") == "foundation":
-            return {"suggest": False, "story": fm.get("id"), "status": fm.get("status")}
+            state = {"suggest": False, "story": fm.get("id"), "status": fm.get("status")}
+            tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling")
+            profile = stack.effective(root, scope)
+            if design.undecided(profile, tooling):
+                # The questions were asked before the stack had a UI layer.
+                state["design"] = "undecided"
+                state["action"] = (
+                    "ask the design question (foundation.py questions), save "
+                    "foundation.py set --design foundation|per-story|none, then "
+                    f"foundation.py draft --feat {fm.get('id')} again"
+                )
+            return state
     own = stack.load(stack.path_for(root, scope)) or {}
     decision = foundation.decision(own.get("tooling"))
     if decision == "declined":

@@ -86,7 +86,7 @@ def store(
             raise ValueError(f"asset exceeds the {MAX_BYTES} byte cap")
         target = assets / _safe_name(asset_id, source)
         shutil.copyfile(source_path, target)
-        digest = hashing.file_hash(target)
+        digest = "sha256:" + hashing.bytes_hash(target.read_bytes())
         row = _registry_row(asset_id, target.name, kind, digest, source_path.name, refs, "captured")
         _append_registry(root, row)
         return asset_id, target
