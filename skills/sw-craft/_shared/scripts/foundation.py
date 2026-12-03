@@ -9,16 +9,27 @@
     foundation.py set --defaults | [--layer L --build B --format F --lint X --test T]
                       [--coverage N] [--ci C] [--hooks H] [--ai-workflow W]
                       [--design none|foundation|per-story]
+                      [--guidelines URL|none] [--conventions docs|none]
     foundation.py analyze                        what each code folder already has (names only)
     foundation.py draft --feat FEAT-NNN [--bo BO-NNN]
                                                  fill the reserved story; write reference files
-                                                 features/FEAT-NNN/foundation/{Makefile,AGENTS.md}
+                                                 beside it: foundation/{Makefile,AGENTS.md},
+                                                 foundation/docs/conventions/<language|framework>.md
                                                  and <layer>/AGENTS.md for several layers; with
                                                  --design, DESIGN.md and docs/design/ with the
                                                  mockup images copied in
+    foundation.py repo-check [--feat FEAT-NNN | --dir PATH]
+                                                 are the agent files done: AGENTS.md names its
+                                                 guidelines source, every conventions file has
+                                                 sources and nothing UNKNOWN, and no file names
+                                                 the specification tool
     foundation.py design-check [--feat FEAT-NNN | --dir PATH]
                                                  is the design set complete, confirmed and isolated
                                                  (no UNKNOWN, no CSS/JS/framework, no outside link)
+
+AGENTS.md opens with working guidelines whose text is read from --guidelines (default: the
+andrej-karpathy-skills CLAUDE.md) when the coding agent implements the story, and the
+conventions are written then from the current official guides. An existing AGENTS.md is merged.
 
 Common: --cwd <project> [--scope S]. Tooling lives in stack.yaml `tooling` (outside the stack
 lock hash). Exit codes: 0 ok, 2 usage or file error.
@@ -75,7 +86,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("command", choices=["questions", "set", "draft", "analyze", "design-check"])
+    parser.add_argument(
+        "command", choices=["questions", "set", "draft", "analyze", "design-check", "repo-check"]
+    )
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--scope")
     parser.add_argument("--defaults", action="store_true")
@@ -101,7 +114,17 @@ def main(argv=None):
         choices=list(design.MODES),
         help="DESIGN.md + docs/design/: screens now from the mockups, later per story, or none",
     )
-    parser.add_argument("--dir", help="design-check: a repository folder holding DESIGN.md")
+    parser.add_argument(
+        "--guidelines",
+        help="address of the working guidelines AGENTS.md opens with, read when the story is "
+        "implemented; `none` drops them",
+    )
+    parser.add_argument(
+        "--conventions",
+        choices=["docs", "none"],
+        help="docs: one docs/conventions/<language|framework>.md per language and framework",
+    )
+    parser.add_argument("--dir", help="design-check, repo-check: a repository folder")
     parser.add_argument("--feat")
     parser.add_argument("--bo")
     a = parser.parse_args(argv)
@@ -127,6 +150,17 @@ def main(argv=None):
                     "saved": saved.get("design"),
                     "undecided": "design" not in saved,
                 }
+            shown = dict(saved if saved.get("layers") else foundation.default_tooling(profile))
+            if "conventions" in saved:
+                shown["conventions"] = saved["conventions"]
+            out["agent_files"] = {
+                "guidelines": foundation.guidelines_of(saved),
+                "conventions": [
+                    f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md"
+                    for t in foundation.convention_targets(profile, shown)
+                ],
+                "note": "written when the story is implemented; not a question, tell the owner",
+            }
             print(json.dumps(out, indent=2))
             return 0
         if a.command == "analyze":
@@ -135,6 +169,19 @@ def main(argv=None):
             return 0
         if a.command == "design-check":
             return _design_check(a, base, stack.load(_profile_path(root, scope)) or {}, ui)
+        if a.command == "repo-check":
+            saved = (stack.load(_profile_path(root, scope)) or {}).get("tooling") or {}
+            if a.dir:
+                folder = Path(a.dir).resolve()
+            elif a.feat:
+                folder = paths.foundation_dir(base, a.feat.split(":")[-1])
+            else:
+                raise ValueError("repo-check needs --feat FEAT-NNN or --dir PATH")
+            findings = foundation.repo_findings(
+                folder, saved, foundation.convention_targets(profile, saved)
+            )
+            print(json.dumps({"dir": str(folder), "findings": findings}, indent=2))
+            return 1 if findings else 0
         path = _profile_path(root, scope)
         data = stack.load(path) or stack.empty()
         if a.command == "set":
@@ -179,6 +226,12 @@ def main(argv=None):
             for key, attr in (("ci", "ci"), ("hooks", "hooks"), ("ai_workflow", "ai_workflow")):
                 if getattr(a, attr):
                     tooling[key] = getattr(a, attr)
+            if a.guidelines:
+                if a.guidelines != "none" and not a.guidelines.startswith("https://"):
+                    raise ValueError("--guidelines is an https address or none")
+                tooling["guidelines"] = a.guidelines
+            if a.conventions:
+                tooling["conventions"] = a.conventions
             if a.design:
                 problem = design.mode_problem(a.design, profile, base)
                 if problem:
@@ -216,7 +269,8 @@ def main(argv=None):
         text = story.read_text(encoding="utf-8")
         fm = frontmatter.parse(text).fm or {}
         bo = a.bo or next(iter(fm.get("bo") or []), None)
-        sections = foundation.story_sections(tooling, bo, feat.split("-")[1])
+        targets = foundation.convention_targets(profile, tooling)
+        sections = foundation.story_sections(tooling, bo, feat.split("-")[1], targets)
         text = _splice(text, sections)
         text = _set_fm(text, "kind", "foundation")
         if bo and not fm.get("bo"):
@@ -231,16 +285,27 @@ def main(argv=None):
             fsio.atomic_write(
                 out / "AGENTS.md",
                 foundation.agents_md(
-                    tooling, name, lines, ((profile or {}).get("locked") or {}).get("hash")
+                    tooling,
+                    name,
+                    lines,
+                    ((profile or {}).get("locked") or {}).get("hash"),
+                    targets,
                 ),
             )
             written.append("AGENTS.md")
             if len(tooling.get("layers") or {}) > 1:
                 for layer in tooling["layers"]:
                     fsio.atomic_write(
-                        out / layer / "AGENTS.md", foundation.layer_agents_md(tooling, layer)
+                        out / layer / "AGENTS.md",
+                        foundation.layer_agents_md(tooling, layer, targets),
                     )
                     written.append(f"{layer}/AGENTS.md")
+        for target in targets:
+            rel = f"{foundation.CONVENTIONS_DIR}/{target['slug']}.md"
+            # A file the agent already filled is kept: drafting again never wipes it.
+            if not (out / rel).is_file():
+                fsio.atomic_write(out / rel, foundation.convention_md(target))
+            written.append(rel)
         mode = tooling.get("design", "none")
         if mode != "none":
             problem = design.mode_problem(mode, profile, base)

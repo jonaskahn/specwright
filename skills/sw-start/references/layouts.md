@@ -106,6 +106,6 @@ code repository (`shared`) or its own local repository that the code repository 
 - A program manifest wins over nested project files when resolving the root.
 - Link projects with qualified IDs such as `REF:FEAT-001`.
 - Never write outside `.specwright/` unless asked. `workspace.py init` and `upgrade --apply`
-  may append a two-line pointer to an existing repository `AGENTS.md`. They do not create that
-  file. The full file comes from the foundation story. The document map is `.specwright/GUIDE.md`.
+  never create or change a repository `AGENTS.md`. That file comes from the foundation story,
+  stands alone and does not name the kit. The document map is `.specwright/GUIDE.md`.
 - `inputs/assets/` holds user-provided references; only the assets capability writes there.

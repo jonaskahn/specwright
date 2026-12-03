@@ -60,23 +60,13 @@ class FlatTests(WorkspaceTestCase):
         taken = ids.taken_ids(self.root)
         self.assertNotIn("FEAT-001", taken)
 
-    def test_init_appends_the_spec_pointer_once_and_leaves_layer_files(self):
+    def test_init_and_upgrade_never_touch_the_repository_agent_files(self):
         repo = self.root.parent / "with-agents"
         repo.mkdir()
         (repo / "AGENTS.md").write_text("# Rules\n\nKeep this.\n")
-        (repo / "backend").mkdir()
-        (repo / "backend" / "AGENTS.md").write_text("# layer\n")
         workspace.init(repo, "flat", "REF", "Refunds")
-        text = (repo / "AGENTS.md").read_text()
-        self.assertIn("# Rules", text)
-        self.assertIn("Keep this.", text)
-        self.assertEqual(text.count(workspace.SPEC_POINTER_MARK), 1)
-        self.assertIn(workspace.SPEC_POINTER_LINES[0], text)
-        self.assertIn(workspace.SPEC_POINTER_LINES[1], text)
-        self.assertEqual((repo / "backend" / "AGENTS.md").read_text(), "# layer\n")
-        spec = repo / ".specwright"
-        workspace.upgrade(spec, "REF", apply=True)
-        self.assertEqual((repo / "AGENTS.md").read_text().count(workspace.SPEC_POINTER_MARK), 1)
+        workspace.upgrade(repo / ".specwright", "REF", apply=True)
+        self.assertEqual((repo / "AGENTS.md").read_text(), "# Rules\n\nKeep this.\n")
 
     def test_upgrade_refreshes_a_banner_index_and_leaves_a_foreign_one(self):
         self.init_flat()

@@ -100,13 +100,14 @@ class Foundation(unittest.TestCase):
         self.assertIn("\tcd backend && ./gradlew --quiet spotlessCheck", mk)
         self.assertFalse(re.search(r"^ {2,}\S", mk, re.M), "recipes must use tabs")
 
-    def test_agents_md_states_lock_and_credits_source(self):
+    def test_agents_md_names_its_guidelines_source_and_stands_alone(self):
         t = foundation.default_tooling(PROFILE)
         unlocked = foundation.agents_md(t, "Demo", {"backend": "java 21"})
-        self.assertIn("not locked yet", unlocked)
+        self.assertIn("not fixed yet", unlocked)
         locked = foundation.agents_md(t, "Demo", {"backend": "java 21"}, "sha256:abc")
-        self.assertIn("locked sha256:abc", locked)
-        self.assertIn("andrej-karpathy-skills", locked)
+        self.assertIn("## Stack (fixed;", locked)
+        self.assertNotIn("sha256:abc", locked)
+        self.assertIn(f"Source: {foundation.GUIDELINES_URL}", locked)
         for heading in (
             "## 1. Think before coding",
             "## 2. Simplicity first",
@@ -114,11 +115,76 @@ class Foundation(unittest.TestCase):
             "## 4. Goal-driven execution",
             "## Coding conventions",
             "`make lint`",
-            ".specwright/GUIDE.md",
         ):
             self.assertIn(heading, locked)
-        self.assertNotIn("## Documentary proof", locked)
+        self.assertIsNone(foundation.TOOL_WORDS.search(locked))
         self.assertNotIn("Don't assume. Don't hide confusion.", locked)
+
+    def test_the_guidelines_address_can_be_changed_or_dropped(self):
+        t = {**foundation.default_tooling(PROFILE), "guidelines": "https://e.test/rules.md"}
+        self.assertIn("Source: https://e.test/rules.md", foundation.agents_md(t, "Demo", {}))
+        t["guidelines"] = "none"
+        self.assertNotIn("Source:", foundation.agents_md(t, "Demo", {}))
+        acs = foundation.story_sections(t, None, "000")["Acceptance criteria"]
+        self.assertNotIn("Working guidelines are current", acs)
+        self.assertIn("An existing AGENTS.md is merged, not replaced", acs)
+
+    def test_one_conventions_file_per_language_and_framework(self):
+        profile = {
+            "layers": {
+                "backend": {"language": "python", "framework": "FastAPI"},
+                "frontend": {"language": "typescript", "framework": "react"},
+            }
+        }
+        t = foundation.default_tooling(profile, "split")
+        targets = foundation.convention_targets(profile, t)
+        self.assertEqual([x["slug"] for x in targets], ["python", "fastapi", "typescript", "react"])
+        root = foundation.agents_md(t, "Demo", {}, None, targets)
+        self.assertIn("read `docs/conventions/fastapi.md`", root)
+        self.assertNotIn("Per-language rules live", root)
+        skeleton = foundation.convention_md(targets[0])
+        for part in ("## Sources", "## Naming", "## Principles in python", "SOLID", "KISS", "DRY"):
+            self.assertIn(part, skeleton)
+        self.assertIn("## Idioms", foundation.convention_md(targets[1]))
+        story = foundation.story_sections(t, None, "000", targets)
+        self.assertIn("Conventions per language and framework", story["Acceptance criteria"])
+        self.assertIn("official style guide", story["Acceptance criteria"])
+        self.assertIn("Working guidelines are current", story["Acceptance criteria"])
+        self.assertIn(foundation.GUIDELINES_URL, story["Acceptance criteria"])
+        self.assertEqual(foundation.convention_targets(profile, {**t, "conventions": "none"}), [])
+
+    def test_repo_check_wants_sources_no_unknowns_and_no_tool_names(self):
+        import tempfile
+        from pathlib import Path
+
+        profile = {"layers": {"backend": {"language": "python"}}}
+        t = foundation.default_tooling(profile)
+        targets = foundation.convention_targets(profile, t)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            found = foundation.repo_findings(folder, t, targets)
+            self.assertEqual(
+                found, ["AGENTS.md is missing", "docs/conventions/python.md is missing"]
+            )
+            (folder / "AGENTS.md").write_text(foundation.agents_md(t, "Demo", {}, None, targets))
+            (folder / "docs/conventions").mkdir(parents=True)
+            page = folder / "docs/conventions/python.md"
+            page.write_text(foundation.convention_md(targets[0]))
+            found = foundation.repo_findings(folder, t, targets)
+            self.assertTrue(any("Sources lists no address" in x for x in found), found)
+            self.assertTrue(any("still UNKNOWN" in x for x in found), found)
+            page.write_text(
+                "# python\n\n## Sources\n\n- PEP 8, https://peps.python.org/pep-0008/\n\n"
+                "## Principles in python\n\nSOLID KISS DRY YAGNI\n"
+            )
+            self.assertEqual(foundation.repo_findings(folder, t, targets), [])
+            hidden = ".spec" + "wright/GUIDE.md"
+            (folder / "AGENTS.md").write_text(
+                (folder / "AGENTS.md").read_text() + f"\nRead {hidden}\n"
+            )
+            found = foundation.repo_findings(folder, t, targets)
+            self.assertEqual(len(found), 1)
+            self.assertIn("names the specification tool", found[0])
 
     def test_clean_code_rules_are_per_language_and_nested_files_hold_only_the_difference(self):
         t = foundation.default_tooling(PROFILE)
@@ -176,7 +242,7 @@ class Foundation(unittest.TestCase):
         s = foundation.story_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
-        self.assertEqual(len(acs), 8)
+        self.assertEqual(len(acs), 10)
         self.assertIn("Example: 84.9% fails, 85.0% passes", s["Business rules"])
         t["ci"], t["ai_workflow"] = "none", "none"
         acs = re.findall(
