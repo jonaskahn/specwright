@@ -817,7 +817,10 @@ def accept_split(
         )
     if not (items or existing or foundation):
         raise RecordError("name the features: --item 'Title|aliases' or --existing FEAT-NNN")
-    if not (epic_ids or new_epic or foundation):
+    # layered: every feature sits under an epic. compact: a feature stands alone; an epic is an
+    # optional group, so a split may name none and the foundation gets no EPIC-000.
+    compact = paths.work_layout(ctx.base) == paths.COMPACT
+    if not (epic_ids or new_epic or foundation or compact):
         raise RecordError("name the epic: --epic EPIC-NNN or --new-epic 'Title'")
     for idea in ideas or []:
         # The owner agreed to this exact Purpose card (discover.py agree), and it still passes.
@@ -857,7 +860,7 @@ def accept_split(
     if new_epic:
         plan, identity = reserve_epic(ctx, new_epic, plan=plan, bo=bo)
         epic_keys.append(f"{ctx.scope}:{identity}")
-    if foundation:
+    if foundation and not compact:
         epic_keys.append(f"{ctx.scope}:{reserve_foundation_epic(ctx, plan, bo)}")
     before = len(plan.registry)
     if foundation:
@@ -878,7 +881,7 @@ def accept_split(
 def _split_decision(ctx: Ctx, plan: Plan, who: dict[str, Any], epic_keys: list[str], features):
     """The accepted-split decision; its targets are only now reserved, so it skips the lookup."""
     identity = plan.next_id("DEC")
-    title = "Accepted split: " + ", ".join(k.split(":")[1] for k in epic_keys)
+    title = "Accepted split: " + ", ".join(k.split(":")[1] for k in epic_keys or features)
     fm = {
         "id": identity,
         "type": "dec",
@@ -895,10 +898,12 @@ def _split_decision(ctx: Ctx, plan: Plan, who: dict[str, Any], epic_keys: list[s
         "features": features,
         "created": ctx.today,
     }
-    body = (
-        "## Context\n\nFeatures grouped under the named epics.\n\n"
-        "## Decision\n\nThe named decider accepted this split.\n"
+    context = (
+        "Features grouped under the named epics."
+        if epic_keys
+        else "Features that each stand alone (compact layout: no epic)."
     )
+    body = f"## Context\n\n{context}\n\n## Decision\n\nThe named decider accepted this split.\n"
     path = ctx.base / "records" / ids.record_filename(identity, title)
     plan.creates[path] = frontmatter.render(fm, body)
     plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()}")

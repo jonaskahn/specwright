@@ -25,9 +25,14 @@ default. Defaults are recommendations only.
    owner's accept); full for a product, money, regulation or many teams (adds the three-reviewer
    debate). The foundation is offered at any depth. Recommend light unless the message points
    to full.
-2b. Session size (`--session`): how much one coding-agent prompt may carry (small ≈ 4 files,
+2b. How the work is broken down (`--layout`, always ask; `_shared/references/layout.md`):
+   compact for a small project (feature → plan; a feature carries its own tasks and is accepted
+   whole), layered for several outcomes, many features or teams, or required sign-off (epic →
+   story → tasks → plan, each layer confirmed). Recommend compact unless the message points to
+   layered. Say that it can be switched later by script, with nothing lost.
+2c. Session size (`--session`): how much one coding-agent prompt may carry (small ≈ 4 files,
    medium ≈ 8, large ≈ 15). Recommend medium. Skip when the user stops at review.
-2c. Name and scope: propose both from the message ("Coffee pre-order", `CPO`); the user may
+2d. Name and scope: propose both from the message ("Coffee pre-order", `CPO`); the user may
    correct them. `workspace.py init` needs `--name`, `--scope` and `--mode` (use `flat` for one
    project; `program` only when the user names several). "How far" is not an init flag: pass it
    as `--until` to each `finish.py` call. Skip the "starting point" question when the message
@@ -41,7 +46,7 @@ Continue only independent work, including shaping a change the user already desc
 
 ## Read-back
 Before a run that writes more than one file, print one line:
-`I will: shape the refund idea → spec ~3 features → stop at review for your accept.`
+`I will: shape the refund idea → spec ~3 features (compact: story and tasks together) → stop at review for your accept.`
 This restates explicit choices, never invents missing ones. The user may correct it at any state.
 
 ## Questions at a stop

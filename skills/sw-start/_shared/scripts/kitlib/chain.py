@@ -1,7 +1,10 @@
 """The delivery chain: epic → story → tasks → plan, always connected.
 
-Each layer is confirmed as a whole before the next starts, and each item keeps the hash of the
-parent it was built on, so an edit anywhere marks everything below it stale:
+In the `layered` work layout each layer is confirmed as a whole before the next starts. In the
+`compact` layout (feature → plan) a feature is its story and its tasks, accepted together, and
+it is gated alone: an epic is an optional group that nothing waits for. Either way each item
+keeps the hash of the parent it was built on, so an edit anywhere marks everything below it
+stale:
 
 - epic:  `confirmed_by`, `confirmed_hash` (its own body) and `decisions` in its front matter.
 - story: accepted by review (approval hash) plus `epic_hash` {EPIC: hash} and `decisions`.
@@ -58,6 +61,11 @@ def epic_path(base: Path, epic: str) -> Path | None:
 
 def epics(base: Path) -> list[str]:
     return sorted({p.parent.name for p in paths.epic_files(base)})
+
+
+def compact(base: Path) -> bool:
+    """True when the project runs the compact work layout (feature → plan)."""
+    return paths.work_layout(base) == paths.COMPACT
 
 
 def story_epics(base: Path, feat: str) -> list[str]:
@@ -168,6 +176,17 @@ def confirm_tasks(base: Path, feat: str, by: str = "human") -> str:
     return digest
 
 
+def tasks_freshness(base: Path, feat: str) -> str:
+    """`missing`, `fresh` or `stale`: the tasks file against the story as it is now."""
+    path = paths.tasks_file(base, feat)
+    story = paths.story(base, feat)
+    if not path.is_file() or not story.is_file():
+        return "missing"
+    fm, _ = _read(path)
+    _, stext = _read(story)
+    return "fresh" if fm.get("spec_hash") == hashing.draft_hash(stext) else "stale"
+
+
 def stamp_plan(base: Path, feat: str) -> None:
     """Link the plan to the tasks it was written from."""
     plan = paths.plan_file(base, feat)
@@ -237,7 +256,8 @@ def feature_state(base: Path, feat: str, decs=None) -> dict[str, Any]:
     else:
         state = "confirmed"
         links = sfm.get("epic_hash") or {}
-        for epic in parents:
+        # A compact feature stands alone: an edited group epic does not make it stale.
+        for epic in [] if compact(base) else parents:
             path = epic_path(base, epic)
             if (
                 path
@@ -286,6 +306,12 @@ def feature_state(base: Path, feat: str, decs=None) -> dict[str, Any]:
     return out
 
 
+def ungrouped(base: Path) -> list[str]:
+    """Features with a story that no epic names: the normal case in compact, a gap in layered."""
+    grouped = {feat for epic in epics(base) for feat in features_of(base, epic)}
+    return [feat for feat in paths.story_ids(base) if feat not in grouped]
+
+
 def status(base: Path) -> dict[str, Any]:
     decs = decisions(base)
     rows = []
@@ -297,24 +323,73 @@ def status(base: Path) -> dict[str, Any]:
                 "features": {f: feature_state(base, f, decs) for f in features_of(base, epic)},
             }
         )
-    return {"epics": rows}
+    return {
+        "layout": paths.work_layout(base),
+        "epics": rows,
+        "features": {f: feature_state(base, f, decs) for f in ungrouped(base)},
+    }
 
 
 def _batch(base: Path, only: list[str] | None) -> list[str]:
     return [e for e in epics(base) if not only or e in only]
 
 
+def feature_problems(base: Path, feat: str, decs=None) -> list[str]:
+    """What holds one feature's plan back: its own story and tasks, nothing else."""
+    row = feature_state(base, feat, decs)
+    story, tasks = row["story"], row["tasks"]
+    problems = []
+    if story["state"] != "confirmed":
+        problems.append(f"{feat}: story is {story['state']}")
+    problems += [f"{feat}: story has not taken in decision {dec}" for dec in story["pending"]]
+    if tasks["state"] != "confirmed":
+        problems.append(f"{feat}: tasks are {tasks['state']}")
+    problems += [f"{feat}: tasks have not taken in decision {dec}" for dec in tasks["pending"]]
+    return problems
+
+
+def plan_gate(base: Path, feat: str) -> list[str]:
+    """What holds the implementation plan of one feature back.
+
+    layered: the whole tasks layer of the feature's epics (a feature under no epic answers for
+    its own tasks only). compact: the feature alone, whatever group it sits in.
+    """
+    parents = story_epics(base, feat)
+    if parents and not compact(base):
+        return gate(base, "plans", parents)
+    if compact(base):
+        return feature_problems(base, feat)
+    row = feature_state(base, feat)["tasks"]
+    return [] if row["state"] == "confirmed" else [f"{feat}: tasks are {row['state']}"]
+
+
+def _features_of_batch(base: Path, only: list[str] | None) -> list[str]:
+    if not only:
+        return paths.story_ids(base)
+    return sorted({feat for epic in _batch(base, only) for feat in features_of(base, epic)})
+
+
 def gate(base: Path, layer: str, only: list[str] | None = None) -> list[str]:
     """What still holds the next layer back, for the epics in the batch (all by default).
 
-    stories: every epic confirmed and fresh, no pending decision.
-    tasks:   every story of those epics accepted, fresh against its epic, no pending decision.
-    plans:   every tasks file confirmed, fresh against its story, no pending decision.
+    layered:
+      stories: every epic confirmed and fresh, no pending decision.
+      tasks:   every story of those epics accepted, fresh against its epic, no pending decision.
+      plans:   every tasks file confirmed, fresh against its story, no pending decision.
+    compact: there is no epic layer and a feature's tasks are written with its story, so
+      `stories` and `tasks` never hold. `plans` lists each feature whose own story or tasks
+      are not confirmed; one feature never holds another (`plan_gate`).
     """
     if layer not in LAYERS:
         raise ValueError("layer must be stories, tasks or plans")
     decs = decisions(base)
     problems: list[str] = []
+    if compact(base):
+        if layer != "plans":
+            return problems
+        for feat in _features_of_batch(base, only):
+            problems += feature_problems(base, feat, decs)
+        return problems
     for epic in _batch(base, only):
         state = epic_state(base, epic, decs)
         if state["state"] != EPIC_OK:

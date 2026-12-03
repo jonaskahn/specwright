@@ -1034,10 +1034,11 @@ def _new_story_script(shared_scripts: Path) -> Path:
 
 
 def create_story(base: Path, scope: str, feat: str, shared_scripts: Path) -> bool:
-    """Create the reserved foundation story under EPIC-000 when it is missing.
+    """Create the reserved foundation story when it is missing, under EPIC-000 when that exists.
 
     Returns True when a story was created. The epic's Features table is refreshed either way,
-    so EPIC-000 lists FEAT-000 as soon as the foundation split is accepted.
+    so EPIC-000 lists FEAT-000 as soon as the foundation split is accepted. A compact project
+    reserves no EPIC-000, and its foundation story names no epic.
     """
     import importlib.util
 
@@ -1054,7 +1055,9 @@ def create_story(base: Path, scope: str, feat: str, shared_scripts: Path) -> boo
             scope,
             ids.FOUNDATION_TITLE,
             template=module.default_template(),
-            epic=[ids.FOUNDATION_EPIC],
+            epic=[ids.FOUNDATION_EPIC]
+            if any(paths.epic_dir(base, ids.FOUNDATION_EPIC).glob("*.md"))
+            else None,
             reserved=feat,
         )
         created = True

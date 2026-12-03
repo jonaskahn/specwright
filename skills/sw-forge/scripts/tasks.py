@@ -45,14 +45,9 @@ def main(argv=None):
         scope = workspace.resolve(root, args.scope, args.feat, cwd, args.mark_ready)
         base = workspace.scope_dir(root, scope)
         path, findings, parsed = check(base, feat)
-        # The chain: the whole tasks layer of this feature's epics is confirmed before plans.
-        epics = chain.story_epics(base, feat)
-        if epics:
-            findings += [f"chain: {p}" for p in chain.gate(base, "plans", epics)]
-        else:
-            row = chain.feature_state(base, feat)["tasks"]
-            if row["state"] != "confirmed":
-                findings.append(f"chain: {feat}: tasks are {row['state']}")
+        # The chain. layered: the whole tasks layer of this feature's epics is confirmed before
+        # plans. compact: the feature answers for its own story and tasks only.
+        findings += [f"chain: {p}" for p in chain.plan_gate(base, feat)]
         print(task_validation.label(base, feat))
         plan_path = paths.plan_file(base, feat)
         if args.mark_ready and not plan_path.is_file():

@@ -17,3 +17,5 @@
 {"query": "we already have a legacy register and a wiki of requirements, where do we start", "should_trigger": true}
 {"query": "which of our features should we specify first", "should_trigger": true}
 {"query": "import this batch of 80 wiki pages as evidence", "should_trigger": false, "near_miss_of": "sw-craft"}
+{"query": "switch this project to the compact layout", "should_trigger": true}
+{"query": "this is a small project, we only need features and plans without epics", "should_trigger": true}

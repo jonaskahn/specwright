@@ -117,7 +117,9 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
     `flow: auto`), which refuses while a business (`stage: spec`) Q is unanswered, blocking or not. Never set
     ready-to-publish (shown as accepted) or ready-for-dev without sw-craft.
 12. Gherkin export, when requested: scripts/export_feature.py <story>.
-13. Tasks: write `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (format in `references/task-format.md`). Every new
+13. Tasks: write `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (compact layout:
+    `features/FEAT-NNN/FEAT-NNN.tasks.md`, in the same round as the story and before review;
+    format in `references/task-format.md`). Every new
     task carries `Status: not-started`; `Evidence:` is written only by sw-forge when the code
     elsewhere proves a task done. Coverage is checked by sw-forge, never by an edit of the story's status.
 14. Published story: never edit it in place. Open a `CR-NNN` (`assets/cr.md`) with the target's

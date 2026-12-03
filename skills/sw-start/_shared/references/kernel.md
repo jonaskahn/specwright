@@ -22,6 +22,11 @@ Read once per session. Every sw- skill assumes these rules; no skill repeats the
   tasks (parallel) → plans. A decision at any stage flows back to every layer it reaches
   (`_shared/references/chain.md`, `_shared/scripts/chain.py status`). Each confirmation records
   `confirmed_by: human | agent | both`.
+- The project's work layout sets the layers (`layout:` in the manifest; `_shared/references/layout.md`). `layered`
+  is the line above. `compact` is feature → plan: no epic layer, a feature's story and tasks
+  are written and accepted together, and each feature is gated alone. Analysis, the clarity
+  gate and approval are the same in both. Only `workspace.py layout set` switches a layout;
+  never move its files or edit the key by hand.
 - Never invent a number, user group, date or boundary to complete a section; unknown stays
   `Unknown — Q-NNN`.
 - Nothing open reaches a task: blocking questions close before the split, every question and

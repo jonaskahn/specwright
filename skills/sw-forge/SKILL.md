@@ -14,7 +14,9 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 ## Writes
 
 `plans/FEAT-NNN/FEAT-NNN.plan.md`, `tasks/FEAT-NNN/prompts/` (derived), the `Status:` and
-`Evidence:` lines of its own tasks in `tasks/FEAT-NNN/FEAT-NNN.tasks.md`, and the `status:` of the
+`Evidence:` lines of its own tasks in `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (compact layout:
+`plans/FEAT-NNN/prompts/` and `features/FEAT-NNN/FEAT-NNN.tasks.md`; the scripts find either,
+`_shared/references/layout.md`), and the `status:` of the
 plan, the story and its epics, which follow the tasks through `scripts/forge.py plan|status`. When the owner decides a deferred foundation here, the
 `tooling` answers in `stack.yaml` through `_shared/scripts/foundation.py set` (nothing else).
 
@@ -26,7 +28,8 @@ plan, the story and its epics, which follow the tasks through `scripts/forge.py 
    approval, whose tasks are missing, unconfirmed or stale against the story, or whose epics
    still hold an unconfirmed tasks file anywhere (`_shared/scripts/chain.py gate plans`).
    Never write a plan before the whole tasks layer is confirmed: send the user back to
-   sw-craft (`_shared/references/chain.md`).
+   sw-craft (`_shared/references/chain.md`). Compact layout: the gate is the feature's own
+   story and tasks (`chain.py gate plans --feat FEAT-NNN`); no sibling holds it back.
 3. `scripts/forge.py scope` gate: one named, eligible feature with a clean state proceeds; its own
    in-flight work or an existing plan stops for a confirm first; otherwise the scope menu (the next
    feature recommended). **One plan at a time:** no other feature is planned while a plan has a
@@ -110,7 +113,7 @@ until the user confirms what to plan.
 Run `_shared/scripts/finish.py --skill sw-forge --subject "<FEAT-NNN> plan" --cwd <project>`.
 Follow `_shared/references/handoff.md` for item selection, limits and every `handoff.mode`.
 `finish.py` also reports `newly_ready`: the items that became startable since the last build. Name them in the reply.
-On `done`: Report the targeted code roots, plan and prompts. State that implementation runs elsewhere, one `SESSION-n.md` at a time, in the order of `tasks/FEAT-NNN/prompts/_order.md`.
+On `done`: Report the targeted code roots, plan and prompts. State that implementation runs elsewhere, one `SESSION-n.md` at a time, in the order of `tasks/FEAT-NNN/prompts/_order.md` (compact layout: `plans/FEAT-NNN/prompts/_order.md`).
 
 ## Load only when
 
@@ -122,5 +125,6 @@ On `done`: Report the targeted code roots, plan and prompts. State that implemen
 | Agent prompt layout | references/task-prompts.md |
 | Scope detection, gate and waves | references/scope-gate.md |
 | Deferred foundation decision | _shared/references/foundation.md |
+| Compact layout: where tasks and prompts live, the per-feature gate | _shared/references/layout.md |
 | Several features | _shared/references/parallel-writers.md |
 | A step above is unclear or a script errors | references/procedure.md |

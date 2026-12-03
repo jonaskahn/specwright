@@ -47,9 +47,11 @@ def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
     """Add the open business questions of each feature row (read from records, not the graph)."""
     base = workspace.scope_dir(root, scope)
     accepted = _accepted_epics(base)
+    # compact layout: an epic is an optional group, never a station that waits for anything.
+    grouping_only = paths.work_layout(base) == paths.COMPACT
     for row in rows:
         if row.get("kind") == "epic":
-            row["split_accepted"] = row.get("id") in accepted
+            row["split_accepted"] = grouping_only or row.get("id") in accepted
         if row.get("kind", "feat") == "feat" and ":FEAT-" in row.get("id", ""):
             feat = row["id"].split(":")[-1]
             found = blockers.open_questions(base, scope, feat, stage="spec")

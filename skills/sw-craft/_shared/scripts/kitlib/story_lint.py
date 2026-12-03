@@ -38,7 +38,7 @@ def checks(doc, ctx, emit) -> None:
     """Emit L-071 and the later story, epic and plan findings for one document."""
     if doc.story and not doc.card:
         _story(doc, ctx, emit)
-    if str(doc.path).startswith("tasks/"):
+    if str(doc.path).startswith("tasks/") or str(doc.path).endswith(".tasks.md"):
         _filler(doc.raw, doc, emit)
     if doc.fm.get("type") == "epic":
         _epic(doc, ctx, emit)

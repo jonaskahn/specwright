@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """The delivery chain epic → story → tasks → plan: status, confirmations, gates, decisions.
 
+In the compact work layout (feature → plan) there is no epic layer: `gate stories` and
+`gate tasks` always pass, and `gate plans` answers per feature (`--feat`).
+
     chain.py status                                 every epic, feature, tasks and plan: state
                                                     and decisions not yet taken in
     chain.py confirm EPIC-NNN --by human|agent|both  confirm an epic (records its hash)
@@ -44,16 +47,28 @@ def _word(row: dict) -> str:
     return text
 
 
+def _feature_line(feat: str, row: dict, indent: str) -> str:
+    return (
+        f"{indent}{feat}: story {_word(row['story'])} · tasks {_word(row['tasks'])}"
+        f" · plan {_word(row['plan'])}"
+    )
+
+
 def _print(report: dict) -> None:
-    if not report["epics"]:
-        print("no epics yet")
+    compact = report.get("layout") == "compact"
+    loose = report.get("features") or {}
+    print(f"layout: {report.get('layout', 'layered')}")
+    if not report["epics"] and not loose:
+        print("no features yet" if compact else "no epics yet")
     for epic in report["epics"]:
-        print(f"{epic['epic']}: {_word(epic)}")
+        # A compact epic is a group: it is never confirmed and never holds a feature back.
+        print(f"{epic['epic']}: " + ("group" if compact else _word(epic)))
         for feat, row in epic["features"].items():
-            print(
-                f"  {feat}: story {_word(row['story'])} · tasks {_word(row['tasks'])}"
-                f" · plan {_word(row['plan'])}"
-            )
+            print(_feature_line(feat, row, "  "))
+    if loose and not compact:
+        print("no epic (layered needs one; group these in sw-craft):")
+    for feat, row in loose.items():
+        print(_feature_line(feat, row, "" if compact else "  "))
 
 
 def main(argv=None):
@@ -68,6 +83,7 @@ def main(argv=None):
     gt = sub.add_parser("gate")
     gt.add_argument("layer", choices=list(chain.LAYERS))
     gt.add_argument("--epic", action="append", default=[])
+    gt.add_argument("--feat", help="plans only: the gate of this one feature")
     ap = sub.add_parser("apply")
     ap.add_argument("dec")
     ap.add_argument("--to", required=True)
@@ -105,7 +121,12 @@ def main(argv=None):
             )
             return 0
         if args.action == "gate":
-            problems = chain.gate(base, args.layer, args.epic or None)
+            if args.feat:
+                if args.layer != "plans":
+                    raise ValueError("--feat applies to the plans gate only")
+                problems = chain.plan_gate(base, args.feat.split(":")[-1])
+            else:
+                problems = chain.gate(base, args.layer, args.epic or None)
             print(
                 json.dumps(
                     {"layer": args.layer, "ready": not problems, "holding": problems}, indent=1

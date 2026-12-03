@@ -5,7 +5,9 @@ done **correctly**: the steps, the order, the values and the point where guessin
 A task never says what the code looks like. Files, signatures and commands belong to the plan
 (`sw-forge/references/plan-detail.md`).
 
-File: `tasks/FEAT-NNN/FEAT-NNN.tasks.md`. Front matter holds `feat`, `spec_hash`,
+File: `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (layered layout) or
+`features/FEAT-NNN/FEAT-NNN.tasks.md`, beside the story (compact layout; `layout.md`). The
+format is the same in both. Front matter holds `feat`, `spec_hash`,
 `status` (`draft` or `ready`) and `assets`.
 
 sw-craft owns the breakdown: stable IDs, titles, layers, traces, steps, dependencies,

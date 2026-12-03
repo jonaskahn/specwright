@@ -41,7 +41,7 @@ GitHub and GitLab are in `tracker.md` (Status).
 
 ## Task statuses
 
-Every task carries `Status:` in `tasks/FEAT-NNN/FEAT-NNN.tasks.md`: `not-started` (the default when the
+Every task carries `Status:` in its tasks file (`tasks/FEAT-NNN/FEAT-NNN.tasks.md`, or `features/FEAT-NNN/FEAT-NNN.tasks.md` in the compact layout): `not-started` (the default when the
 line is absent), `planned` (sw-forge wrote its detailed plan section), `in-progress`, `done`
 (with an `Evidence:` line saying how it was proven) or `blocked` (with `Blocked because:`). A
 withdrawn task stays as a `~~TASK-001-3~~` tombstone.

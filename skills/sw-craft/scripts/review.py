@@ -149,24 +149,36 @@ def main(argv=None):
                     )
             _require_debate(args)
             _require_no_open_questions(args)
-            updated = review.accept(args.draft, args.scope_id, args.manifest)
             base = args.draft.resolve().parent.parent.parent
-            stamp = chain.story_stamp(
-                base, args.draft.name.split(".")[0], frontmatter.parse(updated).fm or {}
-            )
+            feat = args.draft.name.split(".")[0]
+            # compact layout: a feature is its story and its tasks, accepted together. Stale
+            # tasks refuse the accept before anything is written.
+            whole = chain.compact(base)
+            tasks = chain.tasks_freshness(base, feat) if whole else None
+            if tasks == "stale":
+                raise review.ApprovalError(
+                    f"{feat}: the tasks are stale against the story; update them and their "
+                    "spec_hash, then show the feature again"
+                )
+            updated = review.accept(args.draft, args.scope_id, args.manifest)
+            stamp = chain.story_stamp(base, feat, frontmatter.parse(updated).fm or {})
             updated = frontmatter.update(updated, {"confirmed_by": args.by, **stamp})
             fsio.atomic_write(args.draft, updated)
             digest = hashing.short(hashing.draft_hash(updated))
-            print(
-                json.dumps(
-                    {
-                        "status": "ready-to-publish",
-                        "accepted": True,
-                        "sha256": digest,
-                        "confirmed_by": args.by,
-                    }
-                )
-            )
+            result = {
+                "status": "ready-to-publish",
+                "accepted": True,
+                "sha256": digest,
+                "confirmed_by": args.by,
+            }
+            if tasks == "fresh":
+                chain.confirm_tasks(base, feat, args.by)
+                result["tasks"] = "confirmed"
+            elif whole:
+                # No tasks yet (an as-is story, or tasks still to write): the story is
+                # accepted; sw-forge refuses the feature until its tasks are confirmed.
+                result["tasks"] = "missing"
+            print(json.dumps(result))
             return 0
         missing = [f for f in ("author", "role", "name", "url", "kind") if not getattr(args, f)]
         if missing:

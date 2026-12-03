@@ -3,7 +3,8 @@
 
     task_prompts.py --feat FEAT-NNN [--scope SCOPE] [--cwd <project>] [--draft]
 
-Output: tasks/FEAT-NNN/prompts/TASK-NNN-n.md plus _order.md (dependency order). Each prompt
+Output: tasks/FEAT-NNN/prompts/TASK-NNN-n.md plus _order.md (dependency order); the compact
+work layout keeps the folder at plans/FEAT-NNN/prompts/ (kitlib/paths.py). Each prompt
 joins, without rewriting any of them: the task (Do, Done when, Stop and ask if), its acceptance
 criteria verbatim, the rule lines it traces to, the plan's Context and the task's plan section
 (Files, Change, Tests), the locked stack for its layer and the inputs. An agent needs no other

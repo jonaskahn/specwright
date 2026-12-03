@@ -142,7 +142,11 @@ def _parser():
         "--bo", action="append", default=[], help="business objective it serves; repeat for more"
     )
 
-    split = _add(top, "accept-split", "reserve features, fill an epic, record the decision")
+    split = _add(
+        top,
+        "accept-split",
+        "reserve features, fill an epic (optional in the compact layout), record the decision",
+    )
     split.add_argument(
         "--by",
         choices=["human", "agent", "both"],
@@ -307,9 +311,11 @@ def main(argv=None):
         plan, action, target = _build(ctx, args)
         warnings = [] if args.dry_run else recordops.execute(ctx, plan, action, target)
         if not args.dry_run and action == "accept-split" and ids.FOUNDATION_FEAT in plan.made:
-            # EPIC-000 shows FEAT-000 at once: create the story stub under it.
+            # EPIC-000 shows FEAT-000 at once: create the story stub under it. A compact
+            # project has no EPIC-000; its foundation story stands alone.
             foundation.create_story(ctx.base, scope, ids.FOUNDATION_FEAT, _here)
-            plan.summary.append(f"create features/{ids.FOUNDATION_FEAT} story under EPIC-000")
+            under = " under EPIC-000" if ids.FOUNDATION_EPIC in plan.made else ""
+            plan.summary.append(f"create features/{ids.FOUNDATION_FEAT} story{under}")
         if not args.dry_run:
             for kind in ("records", "registry"):
                 dataformat.refresh(root, kind, scope)

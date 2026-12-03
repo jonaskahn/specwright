@@ -8,6 +8,7 @@ holds every field later skills resolve.
 | `scope` | Project id, 2–5 uppercase letters. |
 | `name` | Display name. |
 | `code` | Code folder this project owns (relative to the repository). |
+| `layout` | Work layout: `layered` (epic → story → tasks → plan) or `compact` (feature → plan). Absent reads as `layered`. Set at `workspace.py init --layout`; change it only with `workspace.py layout set <layout> [--apply]`, which also moves the files. Never edit the key by hand. See `_shared/references/layout.md`. |
 | `tracker` | `kind` (`jira`, `github`, `gitlab`) and its settings: Jira `site`, `project_key`, `epic`; GitHub `repo`, `project`, `project_owner`, `issue_types`; GitLab `site`, `project`, `group`, `epics`, `status`; plus `status_sync`. `TBD` until the user supplies them (`workspace.py tracker set`; `_shared/references/tracker.md`). An older `jira` block still reads as Jira. |
 | `status_map` | Overrides for the story-to-tracker mapping, keyed by delivery state (`accepted`, `planned`, `in-development`, `done`, `shipped`, `withdrawn`; `_shared/references/status-map.md`). |
 | `governance` | `signoff`: `optional` (default) or `required`; `flow`: `auto` (default; stations hand off on their own and stop only for a human decision or a blocker), `guided` (one plain "continue?" per station) or `step`. Change with `workspace.py governance set`. See `_shared/references/governance.md`. |

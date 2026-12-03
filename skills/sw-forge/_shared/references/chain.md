@@ -1,6 +1,8 @@
 # The delivery chain: epic → story → tasks → plan
 
-Work moves one layer at a time, and every layer stays connected to the one above it.
+Work moves one layer at a time, and every layer stays connected to the one above it. This file
+describes the `layered` work layout in full; the `compact` layout (feature → plan) keeps the
+same links and decisions with fewer gates (Compact layout, below; `layout.md`).
 
 ## Layers and gates
 
@@ -43,6 +45,24 @@ items. It applies to those items **and everything below them**:
 
 A decision that changes nothing in a layer is still taken in there (confirm again, or `apply`),
 so the record shows that layer was checked.
+
+## Compact layout
+
+`chain.py status` starts with the layout. In `compact`:
+
+| Layer | Written by | Confirmed by | Next starts when |
+|---|---|---|---|
+| Feature (story and tasks) | sw-craft, one round | `review.py accept … --by …` accepts the story and confirms its fresh tasks | `chain.py gate plans --feat FEAT-NNN` passes: that feature's story and tasks |
+| Plan and prompts | sw-forge | — | — |
+
+- There is no epics layer. An epic that exists is a group: it is never confirmed, an edit of
+  it makes no story stale, and `gate stories` and `gate tasks` always pass.
+- A feature is gated alone; an unfinished sibling never holds it back.
+- Hashes are unchanged: tasks keep `spec_hash` and `confirmed_hash`, a plan keeps
+  `tasks_hash`. An edited story still makes its tasks stale, and stale tasks refuse the accept.
+- Tasks written or changed after the accept are confirmed with
+  `chain.py confirm FEAT-NNN --tasks --by …`.
+- Decisions flow back the same way: story, then tasks, then plan.
 
 ## Parallel rounds
 

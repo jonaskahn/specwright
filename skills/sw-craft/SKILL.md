@@ -14,13 +14,23 @@ Depth (`workspace.py governance show`): `light` = discover, clear stories, the o
 `full` = adds the three-reviewer debate (skippable only with a recorded reason). The foundation
 story is offered at any depth (`_shared/references/foundation.md`).
 
+Work layout (`_shared/scripts/chain.py status` prints it first;
+`_shared/references/layout.md`): `layered` runs every step below. `compact` (feature → plan)
+differs in four places. Step 3: the split names no epic (`accept-split --item` alone) and no
+Epics layer follows. Step 4: each worker also writes the feature's tasks beside its story,
+after stamping it (step 6's format; `references/parallel-spec.md`, Compact layout). Step 5: the
+finalize shows the tasks too, and one yes accepts the story and confirms its fresh tasks.
+Step 6: only for tasks still missing, or changed after the accept. Never switch a layout or
+move its files here; that is sw-start.
+
 Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 `_shared/references/agent-style.md`.
 
 ## Writes
 
 `sources/` snapshots and raw copies, `analysis/` (ideas, as-is), `epics/`,
-`features/FEAT-NNN/`, `tasks/FEAT-NNN/FEAT-NNN.tasks.md`, `diagrams/`, `records/` and reservations only via
+`features/FEAT-NNN/`, `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (compact layout:
+`features/FEAT-NNN/FEAT-NNN.tasks.md`), `diagrams/`, `records/` and reservations only via
 `_shared/scripts/record.py` (`--dry-run` first), registry rows and RTM columns via scripts.
 
 ## Steps
@@ -199,4 +209,5 @@ On `done`: Report accepted stories and tasks. Say "Say **forge** to plan FEAT-00
 | Gate table by sign-off mode | _shared/references/governance.md |
 | Several features in one station | _shared/references/parallel-writers.md; references/parallel-spec.md |
 | Hand-off details, stop rules; transitions | _shared/references/handoff.md; _shared/references/lifecycle.md |
+| Compact layout: stations, gates; conflicts a layout switch left | _shared/references/layout.md |
 | A step above is unclear or a script errors | references/procedure.md; references/story-procedure.md; references/review-procedure.md; references/ingest-procedure.md; references/analyze-procedure.md |
