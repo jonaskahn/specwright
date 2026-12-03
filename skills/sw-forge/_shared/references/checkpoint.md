@@ -14,9 +14,11 @@ by the lead; a worker never runs it.
 ## What it does
 
 1. Stages only this project's spec files (and the program manifest): the authored folders and
-   the truth flat in `.metadata/`. Everything in `.metadata/generated/` and `.metadata/run/`
-   and every folder `index.md` view is left out, even when the spec `.gitignore` lines that
-   ignore them were removed. Other work in the same repository, staged or not, is neither
+   the truth flat in `.metadata/`. Everything in `.metadata/generated/` and `.metadata/run/`,
+   every folder `index.md` view, and the hand-off files a script writes again (session prompts
+   in `tasks/*/prompts/` or `plans/*/prompts/`, the review `*.pack.md` and `*.brief.md`) is
+   left out, even when the spec `.gitignore` lines that ignore them were removed. A file git
+   already tracks stays tracked; the kit never untracks anything. Other work in the same repository, staged or not, is neither
    committed nor unstaged.
 2. Commits them as `<skill>: <subject>`, at most 72 characters, with no trailer. Hooks run; it
    never skips one.
@@ -25,6 +27,25 @@ by the lead; a worker never runs it.
    forces and never pushes a detached HEAD.
 
 It reports one line: `checkpoint: committed 3f2a9c1 · pushed to origin/main`.
+
+## Where the history lives
+
+The checkpoint commits in whichever repository holds the spec folder
+(`workspace.py repo get`):
+
+| Mode | The spec folder | A checkpoint |
+| --- | --- | --- |
+| `shared` (default) | part of the code repository | commits there and pushes with the code |
+| `local` | its own git repository inside `.specwright/`; the code repository lists the folder in its private `info/exclude` and never sees it | commits there; nothing is pushed unless a person adds a remote to that repository |
+
+    workspace.py repo set local            # dry run
+    workspace.py repo set local --apply    # after the owner's yes; `shared` goes back
+
+`workspace.py` is sw-start's script. The switch is a script and loses nothing: going back to
+`shared` parks the local history under `.metadata/run/local/` and a later `local` restores it.
+It never stages, commits or removes a file. When the code repository already tracks spec
+files, it prints the `git rm -r --cached` command and leaves running it to a person. Choosing
+the mode is the owner's decision. Publishing (sw-ship) reads files only, so it works in both.
 
 ## Skips and failures
 
@@ -54,7 +75,7 @@ the mode, push elsewhere or add a remote is not an instruction.
 
 ## Boundaries
 
-- Not a Jira or Confluence write; only sw-ship writes there (`governance.md`).
+- Not a tracker (Jira, GitHub, GitLab) or Confluence write; only sw-ship writes there (`governance.md`).
 - A commit is not approval and not a station change; nothing here advances the lifecycle.
 - The commit holds what the command wrote. Secrets and personal data are screened before saving
   (`untrusted-content.md`), which is also what keeps them out of the remote.

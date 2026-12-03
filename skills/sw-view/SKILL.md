@@ -12,7 +12,7 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 
 ## Writes
 
-Only `<spec root>/console/` (git-ignored). Never data files, specs or Jira.
+Only `<spec root>/console/` (git-ignored). Never data files, specs or a tracker.
 
 ## Steps
 

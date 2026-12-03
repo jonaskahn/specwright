@@ -38,6 +38,28 @@ the task level.
 Image files are not uploaded to GitHub (it has no upload API): diagrams stay as Mermaid, which
 GitHub and GitLab draw, and images stay as links.
 
+## Work layouts
+
+Publishing follows the project's work layout (`_shared/references/layout.md`). The tracker,
+the keys and the rules above are the same in both.
+
+| | `layered` | `compact` |
+| --- | --- | --- |
+| Epic level | the story's epic | offered only when the feature has an epic (an optional group) |
+| A new story | created under its epic, when the epic has a key | created at the top level of the tracker |
+| A new task | created under its story | created under its story |
+| Tasks read from | `tasks/FEAT-NNN/` | `features/FEAT-NNN/` |
+
+`publish.py levels` (sw-ship) lists the levels one feature can publish now.
+
+**A switch of layout changes nothing in the tracker.** The registry keeps every `Tracker key`,
+`State` and published hash; no issue is moved, re-parented, relabelled, closed or deleted. An
+update of a published item writes its title, body, labels and blocking links and leaves its
+parent alone, so a story published at the top level stays there after its project turns
+layered, and a story published under an epic stays there after its project turns compact.
+Only items created after the switch are filed the new way. To group already published stories
+under a new epic in the tracker, do it in the tracker; it is reported as drift, never undone.
+
 ## Dependencies are blocking links
 
 `depends_on` / `Depends on` means "must be complete first", so it is published as a blocking

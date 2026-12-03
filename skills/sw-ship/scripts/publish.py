@@ -23,12 +23,12 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import jira_diff, publish  # noqa: E402
+from kitlib import jira_diff, miniyaml, publish  # noqa: E402
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["plan", "confirm"])
+    parser.add_argument("command", choices=["levels", "plan", "confirm"])
     parser.add_argument("--root", default=".")
     parser.add_argument("--feat", required=True)
     parser.add_argument("--scope")
@@ -45,6 +45,11 @@ def main(argv=None):
         if errors:
             raise publish.PublishError("; ".join(errors))
         draft = ctx.draft.read_text(encoding="utf-8")
+        if args.command == "levels":
+            # What the scope question may offer for this feature, in its work layout.
+            manifest = miniyaml.loads((ctx.base / "project.yaml").read_text(encoding="utf-8"))
+            print(json.dumps(publish.level_options(ctx.base, ctx.scope_id, manifest), indent=1))
+            return 0
         if args.level:
             # One level at a time; the hash binds this table plus the story it names.
             levels = publish.confirmed_levels(ctx, args.level)

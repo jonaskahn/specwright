@@ -1,6 +1,6 @@
 ---
 name: sw-craft
-description: Discovers what the user really needs through conversation, then creates idea briefs, feature stories, diagrams and tasks, and reviews them for owner acceptance. Use when the user has a raw idea or mockup, when importing sources, analysing behaviour, shaping ideas, writing or changing stories, splitting tasks, drawing diagrams, or reviewing FEAT-001. Runs intake through review unless a station is named. Do NOT use for implementation plans (use sw-forge), Jira publishing (use sw-ship), or writing code.
+description: Discovers what the user really needs through conversation, then creates idea briefs, feature stories, diagrams and tasks, and reviews them for owner acceptance. Use when the user has a raw idea or mockup, when importing sources, analysing behaviour, shaping ideas, writing or changing stories, splitting tasks, drawing diagrams, or reviewing FEAT-001. Runs intake through review unless a station is named. Do NOT use for implementation plans (use sw-forge), publishing to Jira, GitHub or GitLab (use sw-ship), or writing code.
 ---
 
 # sw-craft
@@ -11,7 +11,8 @@ and settle every open question before anything is split or written as a task. Ac
 further than the finalize; hand the plan to sw-forge only when the user asks.
 
 Depth (`workspace.py governance show`): `light` = discover, clear stories, the owner's accept;
-`full` = adds the three-reviewer debate (skippable only with a recorded reason). The foundation
+`full` = adds the independent review: three roles plus the lenses each feature calls for
+(skippable only with a recorded reason). The foundation
 story is offered at any depth (`_shared/references/foundation.md`).
 
 Work layout (`_shared/scripts/chain.py status` prints it first;
@@ -20,8 +21,9 @@ differs in four places. Step 3: the split names no epic (`accept-split --item` a
 Epics layer follows. Step 4: each worker also writes the feature's tasks beside its story,
 after stamping it (step 6's format; `references/parallel-spec.md`, Compact layout). Step 5: the
 finalize shows the tasks too, and one yes accepts the story and confirms its fresh tasks.
-Step 6: only for tasks still missing, or changed after the accept. Never switch a layout or
-move its files here; that is sw-start.
+Step 6: only for tasks still missing, or changed after the accept. Discover and Shape use the
+layout's words too (compact: features, never epic talk; layered: outcomes, then features;
+`references/discover.md`). Never switch a layout or move its files here; that is sw-start.
 
 Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 `_shared/references/agent-style.md`.
@@ -130,7 +132,10 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
    failing gate sends the item back to the story step. `depth: light`: show purpose, criteria
    and hash, then ask for the yes below (no debate). `depth: full`: the independent review
    (`references/debate.md`):
-   `scripts/debate.py brief` and `start`; run the three reviewers (critic, builder, tester) as
+   `scripts/debate.py lenses` suggests extra reviewers from what this feature is about (security,
+   money, privacy, `domain:<field>` …, never a fixed list per project kind); choose up to three
+   and say why. `scripts/debate.py brief` and `start` (with `--lens <name>` for each); run the
+   reviewers (critic, builder, tester, plus one per lens) as
    separate subagents given only the brief; record their rows, answer each as the author
    (`accepted` → fix the draft, `rebutted` → evidence, `open` → Q record); round 2 seals and
    checks. At full depth only an explicit `--skip-debate "<reason>"` records an exception. Show `scripts/debate.py pack`, then ask once for the batch:
@@ -204,7 +209,7 @@ On `done`: Report accepted stories and tasks. Say "Say **forge** to plan FEAT-00
 | Foundation story (structure, lint, format, coverage, CI, AGENTS.md) | _shared/references/foundation.md; _shared/scripts/foundation.py --help |
 | Design set for a UI codebase with mockups (DESIGN.md, docs/design/) | _shared/references/design-docs.md; `foundation.py design-check` |
 | Version 1, change, fix, ship, merge, CR | references/change-fix.md; scripts/merge.py --help; scripts/cr.py --help |
-| Debate roles, rounds, severity, independence | references/debate.md |
+| Debate roles, lenses picked per feature, rounds, severity, independence | references/debate.md |
 | Formal sign-off evidence | references/approval-evidence.md |
 | Gate table by sign-off mode | _shared/references/governance.md |
 | Several features in one station | _shared/references/parallel-writers.md; references/parallel-spec.md |

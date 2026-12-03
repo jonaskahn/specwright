@@ -3,8 +3,17 @@
 reviewers, and a check of the debate record.
 
     debate.py pack  --feat FEAT-NNN    what the owner has not reviewed yet (writes review/…pack.md)
-    debate.py brief --feat FEAT-NNN    reviewer brief: roles, files to read, output format
-    debate.py start --feat FEAT-NNN    empty debate record bound to the current draft hash
+    debate.py lenses --feat FEAT-NNN   which extra reviewers this feature calls for, with the
+                                       lines that say so (advice; the agent and owner decide)
+    debate.py brief --feat FEAT-NNN [--lens NAME ...]
+                                       reviewer brief: roles, files to read, output format
+    debate.py start --feat FEAT-NNN [--lens NAME ...]
+                                       empty debate record bound to the current draft hash
+
+Three roles review every feature: critic, builder, tester. A lens is one more reviewer with a
+viewpoint this feature needs (security, privacy, money, compliance, data, experience,
+operations, performance, integration, or `domain:<field>`). Lenses come from what the idea and
+the story are about, never from a fixed list per project kind.
     debate.py seal  --feat FEAT-NNN    after fixes: bind the record to the current hash
     debate.py check --feat FEAT-NNN    validate the record; finalizable or not, open disputes
 
@@ -33,6 +42,180 @@ if str(_shared) not in sys.path:
 from kitlib import frontmatter, fsio, hashing, markdown, paths, workspace  # noqa: E402
 
 ROLES = ("critic", "builder", "tester")
+MAX_LENSES = 3
+DOMAIN_LENS = re.compile(r"^domain:[a-z][a-z0-9-]{1,30}$")
+# A lens: what its reviewer asks, and the words that show a story touches it. The words only
+# find evidence in English text; the agent adds a lens they miss and says why.
+LENSES: dict[str, tuple[str, tuple[str, ...]]] = {
+    "security": (
+        "Act as an attacker and as the person who answers for a breach. Who may do each action, "
+        "and what stops everyone else? List missing permission rules, secrets in the wrong "
+        "place, and actions with no trace of who did them.",
+        (
+            "login",
+            "log in",
+            "sign in",
+            "password",
+            "token",
+            "permission",
+            "role",
+            "access",
+            "admin",
+            "secret",
+            "encrypt",
+            "authenticat",
+            "authoriz",
+            "session",
+            "api key",
+        ),
+    ),
+    "privacy": (
+        "Act for the person the data is about. What personal data is collected, who sees it, "
+        "how long is it kept, how is it removed? List data with no stated purpose or end.",
+        (
+            "personal data",
+            "email address",
+            "phone number",
+            "date of birth",
+            "consent",
+            "gdpr",
+            "home address",
+            "delete my",
+            "anonymi",
+            "retention",
+            "identity document",
+        ),
+    ),
+    "money": (
+        "Act as the person who must explain every amount. Check each calculation, rounding, "
+        "currency, tax and limit against a worked example. List amounts that could be charged, "
+        "paid or refunded twice, wrongly or not at all.",
+        (
+            "payment",
+            "refund",
+            "invoice",
+            "price",
+            "pricing",
+            "tax",
+            "currency",
+            "balance",
+            "fee",
+            "discount",
+            "charge",
+            "payout",
+            "billing",
+            "wallet",
+            "credit",
+        ),
+    ),
+    "compliance": (
+        "Act as the auditor. Which rule, contract or policy does this answer to, and where is "
+        "the proof kept? List duties the story states without a source, and steps that leave "
+        "no record.",
+        (
+            "regulat",
+            "legal",
+            "law",
+            "audit",
+            "contract",
+            "policy",
+            "license",
+            "licence",
+            "terms of",
+            "compliance",
+            "statutory",
+            "obligation",
+        ),
+    ),
+    "data": (
+        "Act as the owner of the existing data. What happens to records that already exist, to "
+        "duplicates, to a run that stops half way? List changes with no way back.",
+        (
+            "migrat",
+            "import",
+            "export",
+            "backfill",
+            "schema",
+            "sync",
+            "duplicate",
+            "merge",
+            "history",
+            "archive",
+            "restore",
+            "existing records",
+        ),
+    ),
+    "experience": (
+        "Act as a first-time user on the smallest screen named. For each step: what do I see, "
+        "what can go wrong, how do I recover? List missing states, messages and ways back.",
+        (
+            "screen",
+            "button",
+            "form",
+            "page",
+            "mobile",
+            "tap",
+            "click",
+            "navigation",
+            "message is shown",
+            "empty state",
+            "loading",
+            "notification",
+            "accessib",
+        ),
+    ),
+    "operations": (
+        "Act as the person on call. How is this turned on, watched, rolled back and repaired? "
+        "List failures nobody would notice and steps only one person knows.",
+        (
+            "deploy",
+            "monitor",
+            "alert",
+            "backup",
+            "rollback",
+            "outage",
+            "on-call",
+            "rate limit",
+            "retry",
+            "queue",
+            "scheduled",
+            "cron",
+            "downtime",
+        ),
+    ),
+    "performance": (
+        "Act as the system under its busiest hour. Is every speed or size claim measurable, "
+        "with a load and a method? List limits that are missing or cannot be tested.",
+        (
+            "p95",
+            "latency",
+            "concurrent",
+            "throughput",
+            "per second",
+            "response time",
+            "timeout",
+            "large file",
+            "bulk",
+            "peak",
+        ),
+    ),
+    "integration": (
+        "Act as the other system. What exactly is sent and received, what if it is slow, down "
+        "or answers twice? List contracts the story assumes and does not state.",
+        (
+            "api",
+            "webhook",
+            "third-party",
+            "third party",
+            "external system",
+            "partner",
+            "provider",
+            "gateway",
+            "callback",
+            "integration",
+        ),
+    ),
+}
 SEVERITY = ("blocker", "major", "minor")
 RESPONSE = ("accepted", "rebutted", "open")
 EVIDENCE = re.compile(
@@ -137,6 +320,7 @@ def pack(base: Path, feat: str) -> Path:
         lines.append(
             f"Findings: {c['total']} · fixed {c['accepted']} · rebutted {c['rebutted']} · "
             f"open {c['open']} · independence: {result['independence']}"
+            + (f" · lenses: {', '.join(result['lenses'])}" if result.get("lenses") else "")
         )
         for d in result["disputes"]:
             lines.append(f"- {d}")
@@ -144,7 +328,82 @@ def pack(base: Path, feat: str) -> Path:
     return p["pack"]
 
 
-def brief(base: Path, feat: str) -> Path:
+def check_lenses(names: list[str] | None) -> list[str]:
+    """Lens names as given, validated and without repeats."""
+    found: list[str] = []
+    for raw in names or []:
+        name = raw.strip().lower()
+        if name not in LENSES and not DOMAIN_LENS.match(name):
+            raise ValueError(
+                f"unknown lens '{raw}': choose from {', '.join(LENSES)} or write domain:<field>"
+            )
+        if name not in found:
+            found.append(name)
+    return found
+
+
+def lens_brief(name: str) -> str:
+    if name in LENSES:
+        return LENSES[name][0]
+    field = name.split(":", 1)[1].replace("-", " ")
+    return (
+        f"Act as an expert in {field}. Judge the story against how that field really works: "
+        "list rules, terms, cases and limits it gets wrong or leaves out."
+    )
+
+
+def _idea_file(base: Path, fm: dict) -> Path | None:
+    idea = str(fm.get("idea") or "").split(":")[-1]
+    path = base / "analysis" / "ideas" / f"{idea}.md"
+    return path if idea and path.is_file() else None
+
+
+def lenses(base: Path, feat: str) -> dict:
+    """The lenses this feature's own text calls for, each with the lines that say so.
+
+    Read from the story and the idea brief it was shaped from: our analysis, not an imported
+    source. The result is advice. A lens the words miss (another language, a special field) is
+    added by the agent; one the owner does not want is dropped.
+    """
+    story = _paths(base, feat)["story"]
+    parsed = frontmatter.parse(story.read_text(encoding="utf-8"))
+    files = [story]
+    idea = _idea_file(base, parsed.fm or {})
+    if idea:
+        files.append(idea)
+    hits: dict[str, list[str]] = {}
+    for path in files:
+        body = frontmatter.parse(path.read_text(encoding="utf-8"))
+        rel = path.relative_to(base).as_posix()
+        for number, line in enumerate(body.body.splitlines(), body.body_line):
+            low = line.lower()
+            if not low.strip() or low.lstrip().startswith(("#", "|---", "<!--")):
+                continue
+            for name, (_, words) in LENSES.items():
+                if any(re.search(rf"(?<![a-z]){re.escape(w)}", low) for w in words):
+                    hits.setdefault(name, []).append(f"{rel}:{number}: {line.strip()[:110]}")
+    ranked = sorted(hits, key=lambda n: (-len(hits[n]), list(LENSES).index(n)))
+    suggested = [
+        {"lens": name, "lines": len(hits[name]), "evidence": hits[name][:3]}
+        for name in ranked[:MAX_LENSES]
+    ]
+    return {
+        "feature": feat,
+        "core": list(ROLES),
+        "suggested": suggested,
+        "also_seen": [{"lens": n, "lines": len(hits[n])} for n in ranked[MAX_LENSES:]],
+        "available": [*LENSES, "domain:<field>"],
+        "max": MAX_LENSES,
+        "note": (
+            "Advice from the feature's own words. Add a lens the idea needs and the words "
+            "missed (another language, a special field: domain:<field>), drop one that does "
+            "not matter here, and say why. No evidence and no need means no lens."
+        ),
+    }
+
+
+def brief(base: Path, feat: str, chosen: list[str] | None = None) -> Path:
+    chosen = check_lenses(chosen)
     p = _paths(base, feat)
     story = p["story"].read_text(encoding="utf-8")
     fm = frontmatter.parse(story).fm or {}
@@ -170,6 +429,12 @@ def brief(base: Path, feat: str) -> Path:
         "",
         "## Roles (one reviewer per role)",
         *(f"- {r}: {t}" for r, t in ROLE_BRIEF.items()),
+        *(
+            ["", "## Lenses for this feature (one more reviewer each)"]
+            + [f"- {name}: {lens_brief(name)}" for name in chosen]
+            if chosen
+            else []
+        ),
         "",
         "## Severity",
         "- blocker: building or testing would go wrong or stall.",
@@ -188,7 +453,8 @@ def brief(base: Path, feat: str) -> Path:
     return p["brief"]
 
 
-def start(base: Path, feat: str, independence: str) -> Path:
+def start(base: Path, feat: str, independence: str, chosen: list[str] | None = None) -> Path:
+    chosen = check_lenses(chosen)
     p = _paths(base, feat)
     digest = hashing.draft_hash(p["story"].read_text(encoding="utf-8"))
     if p["debate"].is_file():
@@ -211,6 +477,7 @@ def start(base: Path, feat: str, independence: str) -> Path:
         "---\n"
         f'kind: debate\nfeature: {feat}\nreviewed_hash: {digest}\nfinal_hash: ""\n'
         f"independence: {independence}\nrounds: 0\ndate: {datetime.date.today().isoformat()}\n"
+        f"lenses: [{', '.join(chosen)}]\n"
         "---\n\n## Findings\n\n"
         "| # | Role | Severity | Finding | Evidence | Response | Resolution |\n"
         "| --- | --- | --- | --- | --- | --- | --- |\n\n"
@@ -248,13 +515,18 @@ def check(base: Path, feat: str) -> dict:
     now = hashing.draft_hash(p["story"].read_text(encoding="utf-8"))
     rows = _rows(parsed.body)
     problems, disputes = [], []
+    # A finding may come from a core role or from a lens this record was started with.
+    extra = [str(x).lower() for x in (fm.get("lenses") or [])]
+    allowed = (*ROLES, *extra)
     counts = {"total": len(rows), "accepted": 0, "rebutted": 0, "open": 0, "blocker_open": 0}
     for r in rows:
         rid = r.get("#", "?")
         role, sev = r.get("role", "").lower(), r.get("severity", "").lower()
         resp, res = r.get("response", "").lower(), r.get("resolution", "")
-        if role not in ROLES or sev not in SEVERITY:
-            problems.append(f"{rid}: role must be {'/'.join(ROLES)}, severity {'/'.join(SEVERITY)}")
+        if role not in allowed or sev not in SEVERITY:
+            problems.append(
+                f"{rid}: role must be {'/'.join(allowed)}, severity {'/'.join(SEVERITY)}"
+            )
         if not EVIDENCE.search(r.get("evidence", "")):
             problems.append(
                 f"{rid}: finding has no evidence (ID, cite or line); drop it or add one"
@@ -290,6 +562,7 @@ def check(base: Path, feat: str) -> dict:
     return {
         "feature": feat,
         "independence": fm.get("independence", "unknown"),
+        "lenses": extra,
         "counts": counts,
         "disputes": disputes,
         "findings": problems,
@@ -313,7 +586,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("command", choices=["pack", "brief", "start", "seal", "check"])
+    parser.add_argument("command", choices=["pack", "lenses", "brief", "start", "seal", "check"])
+    parser.add_argument(
+        "--lens",
+        action="append",
+        default=[],
+        help="an extra reviewer for this feature (brief, start); repeat for more",
+    )
     parser.add_argument("--feat", required=True)
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--scope")
@@ -333,10 +612,13 @@ def main(argv=None):
             result = check(base, feat)
             print(json.dumps(result, indent=2))
             return 0 if result["finalizable"] else 1
+        if args.command == "lenses":
+            print(json.dumps(lenses(base, feat), indent=2))
+            return 0
         out = {
             "pack": lambda: pack(base, feat),
-            "brief": lambda: brief(base, feat),
-            "start": lambda: start(base, feat, args.independence),
+            "brief": lambda: brief(base, feat, args.lens),
+            "start": lambda: start(base, feat, args.independence, args.lens),
             "seal": lambda: seal(base, feat),
         }[args.command]()
         print(out.relative_to(base).as_posix() if isinstance(out, Path) else out)

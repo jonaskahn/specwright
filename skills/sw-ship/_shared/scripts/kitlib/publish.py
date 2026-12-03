@@ -290,19 +290,18 @@ def _registry_cell(base: Path, key: str, column: str) -> str | None:
 
 
 def epic_of(store, key: str) -> str | None:
-    """The qualified epic a feature belongs to, read from the graph shard of the feature."""
-    node = store.node(key)
-    if node is None:
+    """The qualified epic a feature belongs to, read from the graph's edges.
+
+    A declared `epic:` wins over a parent that only the tracker or an import names. A feature
+    with no epic (the normal case in the compact layout) answers None.
+    """
+    if store.node(key) is None:
         return None
-    shard = store.shard(node)
-    for relation in ("member_of", "external_parent"):
-        found = (shard.get("relations") or {}).get(relation) or []
-        if found:
-            return str(found[0]) if not isinstance(found[0], dict) else str(found[0].get("key"))
-    for edge in shard.get("edges") or []:
-        if edge.get("rel") == "member_of":
-            return str(edge.get("to") or edge.get("from"))
-    return None
+    found: dict[str, str] = {}
+    for edge in store.edges_for({key}, "out"):
+        if edge.rel in ("member_of", "external_parent") and ":EPIC-" in edge.dst:
+            found.setdefault(edge.rel, edge.dst)
+    return found.get("member_of") or found.get("external_parent")
 
 
 def dependencies(base: Path, row: dict) -> list[str]:
@@ -391,7 +390,12 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
     epic = epic_of(store, key)
     if level == "epic":
         if not epic:
-            raise PublishError(f"{key} has no epic to publish")
+            hint = (
+                " (compact layout: a feature stands alone; publish the story level)"
+                if paths.work_layout(base) == paths.COMPACT
+                else ""
+            )
+            raise PublishError(f"{key} has no epic to publish{hint}")
         rows.append(
             {
                 "level": "epic",
@@ -456,12 +460,96 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
                 labels=tracker_lib.labels(found, row["id"], row["level"]),
                 body_hash=hashing.short(hashing.text_hash(body), 12),
             )
+    # A published item keeps its place: only a create is filed under a parent. An update
+    # changes title, body, labels and blocking links, whatever the layout says today.
+    for row in rows:
+        if row["action"] == "update":
+            row["parent"] = None
+            row["keeps"] = "parent and place as published"
     return {
         "scope_id": key,
         "level": level,
+        "layout": paths.work_layout(base),
         "tracker": found.kind,
         "place": found.place,
         "rows": rows,
+    }
+
+
+def level_options(base: Path, key: str, manifest: dict) -> dict:
+    """What can be published for one feature now, per level, in this project's work layout.
+
+    The scope question is built from this, so it never offers an epic a compact feature does
+    not have, or tasks before their story has a tracker key. Published items are listed with
+    their keys: a layout switch never moves, renames or removes them.
+    """
+    from kitlib import graph_query, markdown
+    from kitlib import tracker as tracker_lib
+
+    found = tracker_lib.of(manifest)
+    column = tracker_lib.KEY_COLUMN
+    store = graph_query.Store(workspace.find_root(base) or base, key.split(":")[0])
+    epic = epic_of(store, key)
+    feat = key.split(":")[-1]
+    tasks_file = paths.tasks_file(base, feat)
+    tasks = (
+        sorted(markdown.task_blocks(frontmatter.parse(tasks_file.read_text(encoding="utf-8")).body))
+        if tasks_file.is_file()
+        else []
+    )
+    scope = key.split(":")[0]
+    story_key = _registry_cell(base, key, column)
+    task_keys = {t: _registry_cell(base, f"{scope}:{t}", column) for t in tasks}
+    levels = []
+    if epic:
+        epic_key = _registry_cell(base, epic, column)
+        levels.append(
+            {
+                "level": "epic",
+                "item": epic,
+                "action": "update" if epic_key else "create",
+                "key": epic_key,
+                "available": True,
+            }
+        )
+    levels.append(
+        {
+            "level": "story",
+            "item": key,
+            "action": "update" if story_key else "create",
+            "key": story_key,
+            "available": True,
+            "parent": None if story_key else (_registry_cell(base, epic, column) if epic else None),
+        }
+    )
+    if tasks:
+        published = sum(1 for k in task_keys.values() if k)
+        levels.append(
+            {
+                "level": "task",
+                "items": len(tasks),
+                "published": published,
+                "available": bool(story_key),
+                "why_not": None if story_key else "publish the story first: its key is the parent",
+            }
+        )
+    notes = []
+    if not epic:
+        notes.append("no epic: the story is filed at the top level of the tracker")
+    elif epic and story_key and not _registry_cell(base, epic, column):
+        notes.append(
+            f"{key} is already published; publishing {epic} later creates the epic and "
+            "leaves the story where it is"
+        )
+    return {
+        "scope_id": key,
+        "layout": paths.work_layout(base),
+        "tracker": found.kind,
+        "place": found.place,
+        "configured": found.configured,
+        "levels": levels,
+        "default": "story",
+        "notes": notes,
     }
 
 
@@ -511,7 +599,8 @@ def render_levels(plan: dict) -> str:
     for row in plan["rows"]:
         parent = f" of {row['parent']}" if row.get("parent") else ""
         target = f" {row['key']}" if row.get("key") else ""
-        lines.append(f"{row['id']} → {row['action']}{target} ({row['type']}{parent})")
+        kept = "; keeps its place" if row.get("keeps") else ""
+        lines.append(f"{row['id']} → {row['action']}{target} ({row['type']}{parent}{kept})")
         if row.get("blocked_by"):
             lines.append(f"    blocked by: {', '.join(row['blocked_by'])}")
         if row.get("blocked_by_unpublished"):

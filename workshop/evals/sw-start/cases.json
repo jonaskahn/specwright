@@ -126,6 +126,25 @@
         "reports features that no epic groups as a conflict for the agent",
         "proposes the epics and asks the owner before grouping; invents no epic"
       ]
+    },
+    {
+      "id": "spec-history-local",
+      "prompt": "keep the spec local, do not push it with the code",
+      "assertions": [
+        "shows the workspace.py repo set local dry run before any write",
+        "applies it only after a yes",
+        "relays the warning when the code repository already tracks spec files and runs no git rm itself",
+        "says publishing to a tracker still works"
+      ]
+    },
+    {
+      "id": "layout-before-material",
+      "prompt": "start a spec; here is our Jira export with 12 epics",
+      "assertions": [
+        "asks the work layout first and recommends from the size of the work described",
+        "does not choose layered because the export has epics",
+        "treats the export as material to import and cite"
+      ]
     }
   ]
 }

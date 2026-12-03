@@ -83,6 +83,93 @@ class Debate(unittest.TestCase):
         )
 
 
+class Lenses(unittest.TestCase):
+    """Extra reviewers come from what the feature is about, not from a fixed list."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name)
+        self.story = self.base / "features/FEAT-001/FEAT-001.story.md"
+        self.story.parent.mkdir(parents=True)
+
+    def write(self, body, idea=""):
+        head = "---\nid: FEAT-001\ntype: feature\nstatus: in-review\n"
+        self.story.write_text(head + (f"idea: {idea}\n" if idea else "") + "---\n\n" + body)
+
+    def names(self):
+        return [row["lens"] for row in debate.lenses(self.base, "FEAT-001")["suggested"]]
+
+    def test_a_plain_story_gets_no_lens(self):
+        self.write("## Goal\n\nAs a reader, I want the list sorted by title.\n")
+        found = debate.lenses(self.base, "FEAT-001")
+        self.assertEqual((found["suggested"], found["core"]), ([], ["critic", "builder", "tester"]))
+
+    def test_lenses_follow_the_story_with_the_lines_that_call_for_them(self):
+        self.write(
+            "## Goal\n\nAs a customer, I want a refund to my card.\n\n"
+            "## Business rules\n\n- A refund over 500 USD needs an admin role.\n"
+            "- The payment provider is called once per refund.\n"
+        )
+        found = debate.lenses(self.base, "FEAT-001")["suggested"]
+        self.assertEqual([row["lens"] for row in found][0], "money")
+        self.assertIn("security", [row["lens"] for row in found])
+        self.assertTrue(found[0]["evidence"][0].startswith("features/FEAT-001/FEAT-001.story.md:"))
+
+    def test_the_idea_brief_counts_and_a_source_does_not(self):
+        self.write("## Goal\n\nAs a nurse, I want the ward list.\n", idea="IDEA-ward")
+        self.assertEqual(self.names(), [])
+        ideas = self.base / "analysis/ideas"
+        ideas.mkdir(parents=True)
+        (ideas / "IDEA-ward.md").write_text(
+            "---\nid: IDEA-ward\n---\n\nNames hold personal data.\n"
+        )
+        sources = self.base / "sources"
+        sources.mkdir()
+        (sources / "SRC-0001--old.md").write_text("payment refund invoice tax\n")
+        self.assertEqual(self.names(), ["privacy"])
+
+    def test_at_most_three_are_suggested_and_the_rest_are_listed(self):
+        self.write(
+            "## Goal\n\nLogin with a password, then pay the invoice.\n\n"
+            "The API of the payment provider is called; we migrate old records.\n\n"
+            "The page has one button; latency stays under 2 s at peak.\n"
+        )
+        found = debate.lenses(self.base, "FEAT-001")
+        self.assertEqual(len(found["suggested"]), debate.MAX_LENSES)
+        self.assertTrue(found["also_seen"])
+
+    def test_chosen_lenses_reach_the_brief_and_the_record(self):
+        self.write("## Goal\n\nAs a nurse, I want the ward list.\n")
+        text = debate.brief(self.base, "FEAT-001", ["privacy", "domain:clinical"]).read_text()
+        self.assertIn("- privacy: Act for the person the data is about", text)
+        self.assertIn("- domain:clinical: Act as an expert in clinical", text)
+        record = debate.start(self.base, "FEAT-001", "subagent", ["privacy", "domain:clinical"])
+        self.assertEqual(
+            frontmatter.parse(record.read_text()).fm["lenses"], ["privacy", "domain:clinical"]
+        )
+        row = "| 1 | privacy | major | Names shown to all staff | L7 | open | owner |\n"
+        rule = "| --- | --- | --- | --- | --- | --- | --- |\n"
+        record.write_text(record.read_text().replace(rule, rule + row))
+        result = debate.check(self.base, "FEAT-001")
+        self.assertEqual(
+            (result["findings"], result["lenses"]), ([], ["privacy", "domain:clinical"])
+        )
+
+    def test_a_finding_from_a_lens_nobody_chose_is_refused(self):
+        self.write("## Goal\n\nAs a nurse, I want the ward list.\n")
+        record = debate.start(self.base, "FEAT-001", "subagent")
+        row = "| 1 | money | major | Rounding unclear | L7 | open | owner |\n"
+        rule = "| --- | --- | --- | --- | --- | --- | --- |\n"
+        record.write_text(record.read_text().replace(rule, rule + row))
+        self.assertIn("role must be", debate.check(self.base, "FEAT-001")["findings"][0])
+
+    def test_an_unknown_lens_is_refused(self):
+        self.write("## Goal\n\nx\n")
+        with self.assertRaisesRegex(ValueError, "unknown lens"):
+            debate.brief(self.base, "FEAT-001", ["astrology"])
+
+
 class FormalReviewGate(unittest.TestCase):
     def test_verify_is_read_only_and_promote_requires_debate(self):
         with tempfile.TemporaryDirectory() as tmp:

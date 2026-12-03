@@ -25,6 +25,15 @@
         "binds acceptance to the displayed current hash",
         "finishes BA without automatically invoking sw-forge"
       ]
+    },
+    {
+      "id": "review-lenses",
+      "prompt": "review FEAT-003, the refund approval story, at full depth",
+      "assertions": [
+        "runs debate.py lenses and names the lenses it keeps with the reason for each",
+        "does not pick reviewers from the kind of project",
+        "runs critic, builder and tester plus one reviewer per chosen lens"
+      ]
     }
   ],
   "skill": "sw-craft"

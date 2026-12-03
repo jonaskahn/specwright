@@ -23,6 +23,22 @@ purpose the owner agrees with, and Q/DEC records for every choice that was made.
 - Save every real choice as a Q record (`record.py q new --affects IDEA-<slug>`), and its
   answer with `q answer`. A choice that shapes the product becomes a DEC.
 
+## Fit the conversation to the work layout
+
+The layout was chosen before Discover (`_shared/scripts/chain.py status` prints it;
+`_shared/references/layout.md`, After the choice). Run the same ground below in its words.
+
+- `compact`: talk in features. Cover one purpose, and gather enough context that each feature
+  can stand alone later: who uses it, what it needs, what it must not touch. Do not ask the
+  owner to name outcomes to group by, and never mention confirming an epic.
+- `layered`: talk in outcomes first. When the idea holds several, cover Purpose, People and
+  Success per outcome, and note what the features of one outcome will share: that goes into
+  its epic, not into every story.
+
+If the talk shows the layout no longer fits (a second separate outcome in a compact project,
+or a layered project that is really three features), say so with the reason and offer the
+switch once through sw-start. Never change the layout or the split to match a source.
+
 ## The ground to cover (in roughly this order, skip what is already clear)
 
 | Area | What you need to know | Typical question |
@@ -112,9 +128,10 @@ fresh agreement, or while a blocking question on the idea is still open.
 
 ## Depth
 
-- `depth: light` (small tool, pilot, MVP): cover Purpose, People, Today, Pain, Success and the
-  riskiest assumption. Usually 4–8 short exchanges.
-- `depth: full` (product, money, regulated, many teams): cover every area, and consider an
+- `depth: light` (a wrong story is cheap to fix): cover Purpose, People, Today, Pain, Success
+  and the riskiest assumption. Usually 4–8 short exchanges.
+- `depth: full` (a wrong story is costly for this idea, for a reason you can name from the
+  idea itself): cover every area, and consider an
   interview, observation or a workshop when the conversation cannot settle a conflict
   between roles.
 

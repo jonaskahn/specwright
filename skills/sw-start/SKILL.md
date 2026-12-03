@@ -1,6 +1,6 @@
 ---
 name: sw-start
-description: Routes Specwright work from saved workspace state. Use when starting, requesting help, continuing or resuming, setting the stack, choosing or switching the work layout (epic → story → tasks → plan, or feature → plan), or naming no sw- skill. Handles setup and routes to sw-craft, sw-forge, sw-ship or sw-view; stops for decisions and blockers. Never crosses from BA to Dev without a request. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or Jira writes (use sw-ship).
+description: Routes Specwright work from saved workspace state. Use when starting, requesting help, continuing or resuming, setting the stack, choosing or switching the work layout (epic → story → tasks → plan, or feature → plan), or naming no sw- skill. Handles setup and routes to sw-craft, sw-forge, sw-ship or sw-view; stops for decisions and blockers. Never crosses from BA to Dev without a request. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or writes to Jira, GitHub or GitLab (use sw-ship).
 ---
 
 # sw-start
@@ -13,7 +13,8 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 ## Writes
 
 Setup only: the workspace and its settings (`scripts/workspace.py`), the work layout and a
-switch of it (`scripts/workspace.py layout set`, which moves files and edits no content), the
+switch of it (`scripts/workspace.py layout set`, which moves files and edits no content), where
+the spec history lives (`scripts/workspace.py repo set`), the
 stack profile (`stack.py detect --write`, `lock`), the foundation decision (`foundation.py
 set`) and, on the owner's yes, the foundation reservation and draft (EPIC-000 / FEAT-000;
 FEAT-000 alone in the compact layout), which sw-craft takes over. Never a product story, task,
@@ -28,13 +29,19 @@ plan or tracker issue.
 3. No workspace (`fresh_setup`): read `surface` first. If the user's message already names the
    change, that is the idea; do not ask them to retype it. Ask only the `intake` questions the
    message and the surface left open (options, recommendations, never automatic answers;
-   `references/intake.md`): the material they have (always asked: mockups, documents, tickets,
-   a running app, links, or nothing yet), how far, how heavy (`depth`), how the work is broken
-   down (`layout`: compact = feature → plan, layered = epic → story → tasks → plan; recommend
-   compact for a small project), session size. Propose the project
+   `references/intake.md`): first, in its own message, how the work is broken down (`layout`:
+   compact = feature → plan, layered = epic → story → tasks → plan). Analyse the idea, run
+   `scripts/workspace.py layout suggest`, show both options with one marked `(suggested)` and
+   the why in the user's own terms, before looking at any material and never from a source's
+   structure. Word every later question, the read-back and the hand-off to sw-craft for the
+   layout chosen (compact: features, no epic talk; layered: outcomes, then features). Then the
+   material they have (always asked: mockups, documents, tickets, a running app, links, or
+   nothing yet), how far, how heavy (`depth`; recommend from the idea, saying what you saw),
+   where the spec history lives (`repo`: with the code, or local only), session size. Propose the project
    name and a 2–5 letter scope from the message and ask in the same turn. An empty surface drops
    discover-docs and existing-system options. Read back one line ("I will: …"), then
-   `scripts/workspace.py init` with the shape and answers (`--depth`, `--layout`, `--session`).
+   `scripts/workspace.py init` with the shape and answers (`--depth`, `--layout`, `--repo`,
+   `--session`).
    Map "how far" to `--until`. A raw idea or mockup goes to sw-craft Discover first, never straight to
    stories.
 4. Adding or changing a feature in an existing project, with or without `.specwright/`:
@@ -80,11 +87,17 @@ plan or tracker issue.
    differs from `layout`: offer the switch once, with `reasons`. `conflicts` with `by: script`:
    rerun the switch for the current layout. `by: agent`: settle each as layout.md says before
    new work in the items it names; grouping features under an epic is the owner's decision.
+13. Spec history (`spec_repo`; `_shared/references/checkpoint.md`, Where the history lives).
+   "Do not push the spec with the code", "keep it local": `scripts/workspace.py repo set local`
+   (dry run), `--apply` after a yes; `repo set shared` goes back. Relay its warning when the
+   code repository already tracks spec files; never run `git rm` or `git add` yourself.
+   Publishing still works in both modes.
 
 ## Stop when
 
 Choice of scope or spec root, setup answers, stack lock, runtime install, upgrade, a layout
-switch (the dry run is shown, `--apply` waits for a yes), or `handoff.mode` is `stop`. At most
+or spec-history switch (the dry run is shown, `--apply` waits for a yes), or `handoff.mode` is
+`stop`. At most
 two questions at routing time.
 
 ## Finish
@@ -105,6 +118,7 @@ On `done`: Report the resulting state.
 | Foundation story: tooling questions, Makefile, AGENTS.md | _shared/references/foundation.md |
 | Project or program; folders; manifest fields | references/layouts.md; references/manifest-schema.md |
 | Work layout: choosing, switching, conflicts left for the agent | _shared/references/layout.md |
+| Spec history with the code or local only; what git ignores | _shared/references/checkpoint.md |
 | Step-back, reset, guarded transitions | _shared/references/lifecycle.md; scripts/transition.py --help |
 | Several items in one station | _shared/references/parallel-writers.md |
 | Hand-off details, stop rules; role boundary | _shared/references/handoff.md |

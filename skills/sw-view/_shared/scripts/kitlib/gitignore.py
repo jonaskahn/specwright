@@ -80,13 +80,20 @@ SPEC_IGNORE_HEADER = "# Specwright: generated and run-time files. Rebuild them w
 
 
 def spec_ignore_lines() -> list[str]:
-    """The lines a spec base's own `.gitignore` needs: generated, run and folder views."""
+    """The lines a spec base's own `.gitignore` needs.
+
+    Generated and run-time files, the folder views, and the hand-off files a script writes
+    again on demand: session prompts (finish.py for sw-forge) and the review pack and reviewer
+    brief (debate.py). A file git already tracks stays tracked; nothing is ever untracked here.
+    """
     from kitlib import paths
 
     return [
         f"/{paths.GENERATED}/",
         f"/{paths.RUN}/",
         *(f"/{folder}/{paths.VIEW_NAME}" for folder in paths.VIEW_FOLDERS),
+        *(f"/{folder}/" for folder in paths.REGENERATED),
+        *(f"/{name}" for name in paths.REGENERATED_FILES),
     ]
 
 
