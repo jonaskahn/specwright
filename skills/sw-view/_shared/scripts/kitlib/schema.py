@@ -162,6 +162,27 @@ SCOPE_DIRS = [
     ".metadata",
 ]
 
+# Work layout: how a project breaks work down, and where a feature's tasks and prompts live.
+#   layered  epic → story → tasks → plan. Each layer is confirmed before the next starts.
+#            tasks/FEAT-NNN/FEAT-NNN.tasks.md and tasks/FEAT-NNN/prompts/.
+#   compact  feature → plan. A feature is its story and its tasks, accepted together; an epic
+#            is optional and never a gate. features/FEAT-NNN/FEAT-NNN.tasks.md and
+#            plans/FEAT-NNN/prompts/.
+# A manifest without the key is `layered`, so no existing project migrates. The two layouts hash
+# alike (kitlib/hashing.py), so `workspace.py layout set` moves files and no approval goes stale.
+LAYOUTS = ("layered", "compact")
+DEFAULT_LAYOUT = "layered"
+# Folders only the layered layout needs; a compact project creates neither.
+LAYERED_ONLY_DIRS = ("epics", "tasks")
+
+
+def scope_dirs(layout: str = DEFAULT_LAYOUT) -> list[str]:
+    """The folders a new project of this layout starts with."""
+    if layout == "compact":
+        return [d for d in SCOPE_DIRS if d not in LAYERED_ONLY_DIRS]
+    return list(SCOPE_DIRS)
+
+
 OUTPUT_CHOICES = ("ask", "markdown", "tracker", "both")
 DEFAULT_OUTPUT = "markdown"
 

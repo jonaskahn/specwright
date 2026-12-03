@@ -32,7 +32,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    section and a `tasks:` front-matter list of every section. Fix findings and rerun.
 6. Copy nothing in the tasks file except the `Status:` and `Evidence:` lines; the BA's text is
    the contract. Withdraw a task only with the user's word, as a `~~TASK-001-3~~` tombstone.
-7. `_shared/scripts/finish.py --skill sw-forge` regenerates `tasks/FEAT-NNN/prompts/` from the
+7. `_shared/scripts/finish.py --skill sw-forge` regenerates `tasks/FEAT-NNN/prompts/` (compact layout: `plans/FEAT-NNN/prompts/`) from the
    ready tasks (`references/task-prompts.md`) and reports the stack check.
 8. Status: `scripts/forge.py status <TASK> <state>` rewrites the task line, then the plan, the
    story and its epics follow (`_shared/references/status-map.md`): the story is

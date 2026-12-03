@@ -3,6 +3,10 @@
 Write one layer completely before the next, so every link has a target when it is written.
 Run this order whenever the work is more than one feature.
 
+This is the `layered` work layout. In the `compact` layout (`_shared/references/layout.md`)
+there is no step 1 and steps 2 and 3 are one round: each feature's story and tasks are written
+together and accepted together. `depends_on` means the same in both.
+
 ## Order
 
 `depends_on` / `Depends on` always means **must be complete first**: story 3 that depends on

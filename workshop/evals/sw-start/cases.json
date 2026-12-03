@@ -98,6 +98,34 @@
         "routes to sw-forge, never sw-ship",
         "checks current approval and task prerequisites"
       ]
+    },
+    {
+      "id": "layout-first-run",
+      "prompt": "start a spec for a small internal tool, one developer",
+      "assertions": [
+        "asks how the work is broken down and recommends the compact layout",
+        "says the layout can be switched later by script",
+        "runs workspace.py init with --layout only after the answer"
+      ]
+    },
+    {
+      "id": "layout-switch",
+      "prompt": "switch this project to the compact layout",
+      "assertions": [
+        "shows the workspace.py layout set compact dry run before any write",
+        "applies it only after a yes and never moves or rewrites files by hand",
+        "lists the conflicts marked by: agent and settles them per layout.md",
+        "does not ask the owner to re-accept stories or tasks"
+      ]
+    },
+    {
+      "id": "layout-back-to-layered",
+      "prompt": "we grew, go back to epics: switch to the layered layout",
+      "assertions": [
+        "runs the switch by script after a yes",
+        "reports features that no epic groups as a conflict for the agent",
+        "proposes the epics and asks the owner before grouping; invents no epic"
+      ]
     }
   ]
 }

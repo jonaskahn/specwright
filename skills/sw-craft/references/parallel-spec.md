@@ -70,6 +70,28 @@ Give each worker only this, with its FEAT filled in:
 After the round the lead shows each feature's tasks and records the confirmation:
 `chain.py confirm FEAT-NNN --tasks --by human|agent|both`.
 
+## Compact layout
+
+In the compact layout (`_shared/references/layout.md`) a feature is written whole, in **one
+round**. `chain.py gate stories` and `gate tasks` always pass; there are no epics to confirm
+first and no separate tasks round.
+
+- Lead: as above. The guard allow-list of the one round is the story-round list; it already
+  covers `features/FEAT-NNN/FEAT-NNN.tasks.md`.
+- Worker: use the story brief with its "no tasks in this round" clause replaced by:
+
+> After `spec_hash.py --stamp`, write the tasks of this feature to
+> `features/FEAT-NNN/FEAT-NNN.tasks.md` (sw-craft `references/task-format.md`): `TASK-<n>-<k>`,
+> one `[layer]` prefix, one outcome, ordered `Do:` steps, `Depends on`, no file or code names,
+> the story's `draft_hash` as `spec_hash`. Every task traces to acceptance criteria. If you
+> edit the story afterwards, stamp it again and update `spec_hash`. Return the tasks file too.
+
+- Review shows the tasks with the story. `review.py accept` accepts the story and confirms its
+  fresh tasks; stale tasks refuse the accept, so repair them first. Its output
+  `"tasks": "missing"` means the tasks are still owed: write them, show them, then
+  `chain.py confirm FEAT-NNN --tasks --by human|agent|both`.
+- A question that surfaces while writing tasks changes the story first, then the tasks.
+
 ## Gotchas
 
 - A worker that needs a new BR number stops and asks the lead; it never allocates one.

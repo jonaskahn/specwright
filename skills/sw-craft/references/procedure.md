@@ -48,11 +48,14 @@ error, or the case is an edge case named below. Kernel rules
 4. **Stop: ask the owner to accept the split.** Show each slice with its outcome and why it
    ships alone.
 5. On yes: `record.py accept-split --idea IDEA-<slug> --new-epic '<title>' --item
-   '<Title|aliases>' ... --dry-run`, then run it. It refuses while a blocking question on the
+   '<Title|aliases>' ... --dry-run`, then run it. In the compact layout
+   (`_shared/references/layout.md`) leave `--new-epic` and `--epic` out: features stand alone
+   and no epic is written or confirmed. It refuses while a blocking question on the
    idea is open. With `signoff: required` pass the approver's role, name and an https
    evidence URL (exit 3: set up approvers). See `_shared/references/governance.md`.
 6. The foundation is not part of this split. When `foundation.py analyze` reports missing
-   pieces (at any depth), it gets its own split, EPIC-000 / FEAT-000, after the user confirmed
+   pieces (at any depth), it gets its own split, EPIC-000 / FEAT-000 (compact layout: FEAT-000
+   alone), after the user confirmed
    which pieces they want (`_shared/references/foundation.md`). If the user wants to decide
    later, `foundation.py set --defer`: sw-forge asks before it plans the first coding feature.
 

@@ -1089,6 +1089,10 @@ def discover(base, ignore=()):
         # Generated folder views list items; they are not specification records.
         if paths.is_view(path, base):
             continue
+        # A tasks file is checked by the task check, never as a record. The layered layout
+        # keeps it under tasks/ (skipped above); the compact layout keeps it beside its story.
+        if path.name.endswith(".tasks.md"):
+            continue
         if path.is_symlink():
             raise workspace.WorkspaceError(f"refusing symbolic link {path}")
         if path.is_file() and path.suffix in {".md", ".html", ".css", ".svg"}:

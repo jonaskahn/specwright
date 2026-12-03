@@ -135,9 +135,14 @@ class Operation:
     def __init__(self, log: Path) -> None:
         self.base = log.parent.parent
         self.files: list[Path] = []
+        self.gone: list[str] = []
 
     def wrote(self, *paths: Path) -> None:
         self.files.extend(paths)
+
+    def moved_away(self, *names: str) -> None:
+        """Project-relative names of logged files this operation moved elsewhere on purpose."""
+        self.gone.extend(names)
 
 
 @contextmanager
@@ -171,6 +176,7 @@ def operation(
                 file.relative_to(op.base).as_posix() if file.is_relative_to(op.base) else file.name
             )
             written.append(f"file={rel}@{file_hash(file)}")
+    written += [f"gone={name}" for name in dict.fromkeys(op.gone)]
     result(log, run, 1, "ok", *written, now=now)
 
 
@@ -181,6 +187,25 @@ SHARED_STATE = frozenset(
 WORKER_OWNED = ("analysis/candidates/",)
 
 
+def logged_files(path: str | Path) -> dict[str, str]:
+    """Each file a logged operation wrote, with the hash of its last logged write.
+
+    A file an operation moved away on purpose (`gone=`, a work-layout switch) leaves the set.
+    """
+    last: dict[str, str] = {}
+    for entry in read(Path(path)):
+        if entry.kind != "RESULT" or entry.fields[:1] != ["ok"]:
+            continue
+        for item in entry.fields[1:]:
+            if item.startswith("gone="):
+                last.pop(item[5:], None)
+        for item in entry.fields[1:]:
+            if item.startswith("file=") and "@" in item:
+                name, digest = item[5:].rsplit("@", 1)
+                last[name] = digest
+    return last
+
+
 def drift(path: str | Path) -> list[str]:
     """Logged files whose content changed after their last logged write (or that vanished).
 
@@ -189,14 +214,7 @@ def drift(path: str | Path) -> list[str]:
     """
     log = Path(path)
     base = log.parent.parent
-    last: dict[str, str] = {}
-    for entry in read(log):
-        if entry.kind != "RESULT" or entry.fields[:1] != ["ok"]:
-            continue
-        for item in entry.fields[1:]:
-            if item.startswith("file=") and "@" in item:
-                name, digest = item[5:].rsplit("@", 1)
-                last[name] = digest
+    last = logged_files(log)
     found = []
     for name, digest in sorted(last.items()):
         if name in SHARED_STATE or name.startswith(WORKER_OWNED):

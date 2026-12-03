@@ -21,7 +21,7 @@ does someone get value from it?**
 
 ## How many
 
-- `depth: light`: usually 1 epic, 1–3 features.
+- `depth: light`: usually 1 epic, 1–3 features (compact layout: 1–3 features, no epic).
 - `depth: full`: as many as the outcome needs, but challenge every slice past five: could
   two of them be one?
 

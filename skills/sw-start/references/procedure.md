@@ -13,7 +13,9 @@ anything else; every other step needs it.
 
 1. Run scripts/start.py --cwd <user project>. Read its JSON: kit version, layout, spec
    root, mode, scopes, counts, graph freshness, output default, suggested skill and
-   evidence. Per scope it also gives `signoff` (optional or required), `flow` (auto, guided or step)
+   evidence. Per scope it also gives `signoff` (optional or required), `flow` (auto, guided or step),
+   `work_layout` (the layout, the advice for it and what a switch left for the agent;
+   `_shared/references/layout.md`)
    and `setup` (what the project still lacks; empty when nothing), and `handoff` (how the run
    goes on: `continue`, `confirm`, `stop` or `done`, with `next_skill` and `items`). Begin your reply with `Specwright <kit_version>`. Exit 2 with "incomplete or
    mixed install" means skill files are missing or from two releases: print the reinstall
@@ -25,9 +27,10 @@ anything else; every other step needs it.
    folder, read its `index.md` view. Look items up with graph.py show <any name or legacy
    ID>. Never crawl the workspace folders. `graph.py ready` lists the epics, features and
    tasks that can start now; an item is blocked while anything in its `depends_on` is not done.
-3. Route with references/routing.md. With no workspace, pick fresh or existing work and
-   the project shape from references/layouts.md: one project, or a program of several. The
-   spec root is always `.specwright/`.
+3. Route with references/routing.md. With no workspace, pick fresh or existing work, the
+   project shape from references/layouts.md (one project, or a program of several) and the
+   work layout from `_shared/references/layout.md` (compact or layered). The spec root is
+   always `.specwright/`.
 4. State in two sentences: chosen skill, evidence, what it produces, then the JSON
    `action` as the one next step. For a named item run start.py --item <key> --pack and
    read the listed files in order, with the blocking questions first. When several items

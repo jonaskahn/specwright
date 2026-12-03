@@ -1,5 +1,10 @@
 # Layouts
 
+Two choices shape a workspace. The **shape** is one project or a program of several (this
+file). The **work layout** is how each project breaks its work down: `layered` (epic → story →
+tasks → plan) or `compact` (feature → plan). It is chosen per project, switched by script at
+any time, and described in `_shared/references/layout.md`.
+
 The spec root is always the `.specwright/` folder of the repository. It holds `project.yaml`
 (one project) or `workspace.yaml` (program). All spec paths are relative to it. There is no
 standalone spec folder at the repository root; an older one is read so `workspace.py upgrade`
@@ -18,16 +23,16 @@ folders is read as evidence; `graph build` and the quality gate report any other
 | --- | --- | --- |
 | `sources/` | `SRC-NNNN--slug.md` snapshots (immutable), `raw/` original bytes, `imports/<batch>/manifest.json` per import batch | sw-craft |
 | `analysis/` | `ideas/`, `candidates/` (worker files and `assignment.tsv`), `baseline/` (the legacy register) | sw-craft |
-| `epics/` | one folder per epic: `EPIC-NNN/EPIC-NNN--slug.md` | sw-craft |
-| `features/` | one folder per feature: `FEAT-NNN.story.md`, `.card.md`, `.feature`, `review/`, `foundation/` | sw-craft |
-| `tasks/` | one folder per feature: `FEAT-NNN.tasks.md`, `prompts/` (derived) | sw-craft writes the tasks, sw-forge the prompts |
-| `plans/` | one folder per feature holding its implementation plan `FEAT-NNN.plan.md` | sw-forge |
+| `epics/` | one folder per epic: `EPIC-NNN/EPIC-NNN--slug.md`. Compact: not created; an epic is an optional group | sw-craft |
+| `features/` | one folder per feature: `FEAT-NNN.story.md`, `.card.md`, `.feature`, `review/`, `foundation/`. Compact: also `FEAT-NNN.tasks.md` | sw-craft |
+| `tasks/` | layered only. One folder per feature: `FEAT-NNN.tasks.md`, `prompts/` (derived) | sw-craft writes the tasks, sw-forge the prompts |
+| `plans/` | one folder per feature holding its implementation plan `FEAT-NNN.plan.md`. Compact: also `prompts/` (derived) | sw-forge |
 | `records/` | questions, decisions, change requests, amendments | `record.py`, sw-craft |
 | `diagrams/`, `assets/`, `snapshots/` | diagrams, user assets, remote snapshots | their capabilities |
 | `.metadata/` | truth, tracked: registry, asset registry, write log, scan decisions, provenance, `READ-FIRST.md`. `generated/` (index, graph, data, RTM, reports) and `run/` (scratch, locks) are git-ignored (`_shared/references/graph-model.md`) | shared scripts |
 
 One folder per item is the address an agent works with. The graph, the console and the ready list
-are the way to *find* an item; the folder is what to open once it is named:
+are the way to *find* an item; the folder is what to open once it is named. Layered:
 
     epics/EPIC-001/EPIC-001--refunds.md
     features/FEAT-001/FEAT-001.story.md
@@ -36,6 +41,16 @@ are the way to *find* an item; the folder is what to open once it is named:
     tasks/FEAT-001/FEAT-001.tasks.md
     tasks/FEAT-001/prompts/TASK-001-1.md
     plans/FEAT-001/FEAT-001.plan.md
+
+Compact (the feature folder is the whole feature, the plan folder is how to build it):
+
+    features/FEAT-001/FEAT-001.story.md
+    features/FEAT-001/FEAT-001.tasks.md
+    plans/FEAT-001/FEAT-001.plan.md
+    plans/FEAT-001/prompts/TASK-001-1.md
+
+Scripts find a tasks file or a prompts folder in either home, so ask `graph.py show <item>`
+for the path instead of building it by hand.
 
 Pictures stay in `diagrams/FEAT-001.*`; a story embeds one as `../../diagrams/<file>`.
 `workspace.py upgrade` moves a project written with `02-drafts/`, `03-plan/`,

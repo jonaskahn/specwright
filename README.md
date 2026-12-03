@@ -28,7 +28,8 @@ curl -fsSL https://raw.githubusercontent.com/jonaskahn/specwright/main/install.s
   <img src="docs/diagrams/chat-session.svg" alt="A chat thread: the person asks for a refunds spec; sw-start reports the workspace and asks three prefilled questions; sw-craft freezes the policy snapshot, proposes FEAT-001 and FEAT-002, records the accepted story at hash 7c1a9f3d2e41 and says forge to continue." width="920" />
 </p>
 
-A few prefilled questions on a first run (how far, how heavy, session size, name). After that the
+A few prefilled questions on a first run (how far, how heavy, which work layout, session size,
+name). After that the
 stations hand off on their own and stop only for a person: agree the idea's purpose, accept the
 split, accept the story, answer a blocking question.
 
@@ -51,6 +52,9 @@ split, accept the story, answer a blocking question.
 │    run/         scratch, ignored    work/ · locks · backups            │
 └────────────────────────────────────────────────────────────────────────┘
 ```
+
+That is the `layered` layout. A small project picks `compact` instead and gets no `epics/` or
+`tasks/` folder: each feature's tasks sit beside its story ([two work layouts](#two-work-layouts)).
 
 A new chat reads `.metadata/READ-FIRST.md` and carries on. Nothing depends on remembering this one.
 Every folder above carries a generated `index.md`: who owns it and every item's status, ready
@@ -93,6 +97,45 @@ so `FEAT-004` can sit in spec while `FEAT-002` already has a plan.
   <img src="docs/diagrams/lifecycle.svg" alt="Per-item lifecycle: Shape, Spec and Review advance on saved evidence; the owner says forge to start Plan, which delivers Markdown; publication branches from the accepted story on an explicit request and a fresh confirmation." width="920" />
 </p>
 
+### Two work layouts
+
+Not every project needs four layers. A project picks how its work is broken down, and can
+change its mind at any time:
+
+```text
+┌─ TWO WORK LAYOUTS ──────────────────────────────────── SWITCH ANY TIME ┐
+│               LAYERED                      COMPACT                     │
+├────────────────────────────────────────────────────────────────────────┤
+│  chain        epic ▸ story ▸ tasks ▸ plan  feature ▸ plan              │
+│  fits         several outcomes, teams      a small project, one team   │
+│  epic         required, confirmed first    optional group, not a gate  │
+│  feature      story, then its tasks        story + tasks, one accept   │
+│  plan waits   the epic's whole tasks       this feature only           │
+│  tasks file   tasks/FEAT-001/              features/FEAT-001/          │
+│  prompts      tasks/FEAT-001/prompts/      plans/FEAT-001/prompts/     │
+├────────────────────────────────────────────────────────────────────────┤
+│  workspace.py layout set compact           a dry run: every move       │
+│  workspace.py layout set compact --apply   moves files, edits nothing  │
+└────────────────────────────────────────────────────────────────────────┘
+```
+
+- **Layered** is the full line: every epic is confirmed, then every story is accepted, then
+  every task list is confirmed, then plans. It suits several outcomes, many features or teams.
+- **Compact** is for a small project. There is no epic layer. A feature is a self-contained
+  unit: its story carries its own context and its tasks sit beside it, and one accept covers
+  both. Then comes the plan. Discovery, questions, the clarity gate and review stay the same.
+- **The switch is a script, not a rewrite.** `sw-start` shows the dry run and applies it after
+  your yes; you can also run `workspace.py layout set` yourself. It moves the tasks files and
+  prompts, fixes the paths that point at them and sets `layout:` in `project.yaml`. No content
+  is edited, a failure undoes itself, and every approval stays valid because both layouts hash
+  alike. Switching back restores the same tree.
+- **What a script cannot decide is left for the agent**, and listed on every start until it is
+  settled: two different task lists for one feature, or, going back to layered, features that
+  no epic groups yet (grouping is your decision).
+
+`sw-start` asks on the first run and recommends compact for a small project. On an older
+workspace it may suggest the other layout once, with its reasons. It never switches by itself.
+
 ### `sw-start` · the door
 
 <p align="center">
@@ -106,6 +149,7 @@ so `FEAT-004` can sit in spec while `FEAT-002` already has a plan.
 | Pick up old work | `resume REF:FEAT-004` |
 | See the board for an epic | `show the board for EPIC-001` |
 | Pin the tech stack | `lock the stack` |
+| Change how work is broken down | `switch to the compact layout` |
 | Keep the run moving | `continue` |
 
 Reads the build files (Maven, Gradle, npm, Python, Go, Flutter, .NET, compose, Terraform) and
@@ -156,14 +200,15 @@ Existing tooling is reused; Foundation proposes missing controls rather than rep
 
 Nothing is invented to fill a template: an unknown stays `Unknown — Q-NNN` until you answer it.
 
-Work moves **one layer at a time**: all epics confirmed, then every story written in parallel
+In the layered layout, work moves **one layer at a time**: all epics confirmed, then every story written in parallel
 and accepted, then every feature's tasks written in parallel and confirmed, and only then
 implementation plans, **one feature at a time**: a new plan starts only when every task of the
 open plan is done, and a feature that depends on another waits until that one is done
 ("depends on" always means "must be complete first", never "related to"). Each layer keeps
 the hash of the one above it, and a decision made at
 any stage flows back to every epic, story, task list and plan it touches
-(`_shared/scripts/chain.py status`).
+(`_shared/scripts/chain.py status`). In the compact layout a feature's story and tasks are written
+and accepted together, and each feature reaches its plan on its own.
 
 What a story carries: a one-sentence purpose, Given/When/Then criteria with real values,
 business rules with a worked example, measurable NFRs, a diagram when it helps, and tasks traced to
@@ -203,7 +248,7 @@ task prompts packed into session-sized `SESSION-n.md` files; hand over one sessi
 | Start from | Say | Lands on disk |
 | --- | --- | --- |
 | An accepted story | `plan FEAT-004` | `plans/FEAT-004/FEAT-004.plan.md` |
-| The finished plan | *(automatic)* | `tasks/FEAT-004/prompts/TASK-004-1.md` + `_order.md` |
+| The finished plan | *(automatic)* | `tasks/FEAT-004/prompts/TASK-004-1.md` + `_order.md` (compact: `plans/FEAT-004/prompts/`) |
 | Real work | `TASK-004-1 is done — make test: 42 passed` | status and evidence in `FEAT-004.tasks.md` |
 
 Each plan section names the exact files, the change itself, the test that proves it, the command

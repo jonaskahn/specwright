@@ -35,6 +35,7 @@ from kitlib import (  # noqa: E402
     hashing,
     index,
     invest,
+    layout,
     paths,
     runtime,
     schema,
@@ -150,8 +151,24 @@ def scope_state(root, scope):
         "signoff": rules["signoff"],
         "governance": rules["signoff"],  # alias of signoff, kept for one release
         "flow": rules["flow"],
+        "work_layout": work_layout_state(root, scope),
         "board": graph_query.board(graph_query.Store(root, scope)) if freshness == "fresh" else [],
     }
+
+
+def work_layout_state(root, scope):
+    """The project's work layout, the layout its size points to, and what its files still owe it.
+
+    `suggested` is advice. `chosen` is false for a workspace set up before layouts existed:
+    only then offer the suggested switch unasked, once; a chosen layout is questioned only when
+    the user asks. A switch runs after a yes (`workspace.py layout set <layout>`, dry run
+    first). `conflicts` marked `by: agent` are left over from a switch and wait for the agent;
+    `by: script` ones go away by running the switch again.
+    """
+    found = layout.status(root, scope)
+    found.pop("scope", None)
+    found["switch"] = "scripts/workspace.py layout set layered|compact [--apply]"
+    return found
 
 
 def setup_needed(root, scope):
@@ -592,6 +609,23 @@ MATERIAL_QUESTION = {
 }
 
 
+# Asked on every first run. Either answer can be changed later without losing work: the switch
+# is a script (`workspace.py layout set`), so the choice is cheap and never a trap.
+LAYOUT_QUESTION = {
+    "q": "How should the work be broken down?",
+    "options": [
+        "compact: feature → plan. A feature carries its own tasks and is accepted whole "
+        "(small project, one team, up to about a dozen features)",
+        "layered: epic → story → tasks → plan. Each layer is confirmed before the next "
+        "(several outcomes, many features or teams, required sign-off)",
+    ],
+    "default": "compact: feature → plan. A feature carries its own tasks and is accepted whole "
+    "(small project, one team, up to about a dozen features)",
+    "sets": "workspace.py init --layout compact|layered",
+    "change_later": "workspace.py layout set compact|layered (a script; nothing goes stale)",
+}
+
+
 def intake_questions(detected, surface=None):
     """First-run questions; defaults are suggestions, never applied silently.
 
@@ -649,6 +683,7 @@ def intake_questions(detected, surface=None):
             "default": "light: discovery, clear stories, your accept (small tool, pilot, MVP)",
             "sets": "workspace.py governance set depth light|full",
         },
+        LAYOUT_QUESTION,
         {
             "q": "How much work can your coding agent take in one session?",
             "options": [
@@ -710,7 +745,8 @@ def brief(data):
         feats = ", ".join(f"{n} {s}" for s, n in sorted(item["feats"].items())) or "no features"
         st = item.get("stack", {})
         lock = st.get("status", "missing") + (f" {st['hash']}" if st.get("hash") else "")
-        lines.append(f"Here: {item['scope']}: {feats}; stack {lock}.")
+        shape = (item.get("work_layout") or {}).get("layout", schema.DEFAULT_LAYOUT)
+        lines.append(f"Here: {item['scope']}: {feats}; stack {lock}; layout {shape}.")
         h = item.get("handoff") or {}
         if h.get("say"):
             lines.append("Next: " + h["say"])

@@ -9,7 +9,8 @@
     forge.py show --feat FEAT-NNN
 
 Writes only the task's `Status:`, `Evidence:` and `Blocked because:` lines in
-tasks/FEAT-NNN/FEAT-NNN.tasks.md, then the `status:` of the plan, the story and its epics when
+the feature's tasks file (tasks/FEAT-NNN/ or, in the compact work layout, features/FEAT-NNN/),
+then the `status:` of the plan, the story and its epics when
 the tasks move them (kitlib/progress.py, _shared/references/status-map.md): the plan is ready
 once every task is planned, the story is `in-development` once a task starts and `done` only
 when every task is done AND every acceptance criterion has evidence. Exit codes: 0 written,

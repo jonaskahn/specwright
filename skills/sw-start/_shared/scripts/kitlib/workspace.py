@@ -245,10 +245,12 @@ def project_manifest(
     code: str | None = None,
     output: str = schema.DEFAULT_OUTPUT,
     governance: dict[str, str] | None = None,
+    layout: str = schema.DEFAULT_LAYOUT,
 ) -> dict[str, Any]:
     manifest: dict[str, Any] = {"scope": scope, "name": name}
     if code:
         manifest["code"] = code
+    manifest["layout"] = layout
     manifest.update(
         {
             # Jira until `workspace.py tracker set` says otherwise (kitlib/tracker.py).
@@ -278,6 +280,7 @@ ALWAYS_ALLOWED = {"console", "node_modules", "projects", "skills"}
 
 def stray_folders(base: Path, ignore: list[str] | tuple[str, ...] = ()) -> list[str]:
     """Top-level folders of a project that the kit does not know; nothing in them is read."""
+    # Every folder of either work layout is known: a switch may leave one behind on purpose.
     known = {d.split("/")[0] for d in schema.SCOPE_DIRS}
     allowed = known | ALWAYS_ALLOWED | {str(i).strip("/") for i in ignore}
     return sorted(
@@ -389,6 +392,15 @@ def doc_index_text() -> str:
         "- Flat: `project.yaml` in this folder. One project.\n"
         "- A link across projects uses a qualified ID: `SCOPE:FEAT-NNN`.\n"
         "\n"
+        "## Work layout\n"
+        "\n"
+        "- `layout:` in `project.yaml` names it. Absent means `layered`.\n"
+        "- `layered`: epic, then story, then tasks, then plan. The folders below.\n"
+        "- `compact`: feature, then plan. The tasks file lies beside its story in "
+        "`features/FEAT-NNN/`. Prompts lie in `plans/FEAT-NNN/prompts/`. "
+        "No `epics/` or `tasks/` folder is needed.\n"
+        "- Ask `graph.py show <item>` for a path. Do not build one by hand.\n"
+        "\n"
         "## Folders\n"
         "\n"
         "- `sources/` — `SRC-NNNN` snapshots. `raw/` holds the original bytes. Owner: sw-craft.\n"
@@ -414,6 +426,8 @@ def doc_index_text() -> str:
         "- `tasks/FEAT-001/FEAT-001.tasks.md`\n"
         "- `tasks/FEAT-001/prompts/TASK-001-1.md`\n"
         "- `plans/FEAT-001/FEAT-001.plan.md`\n"
+        "- Compact layout: `features/FEAT-001/FEAT-001.tasks.md`, "
+        "`plans/FEAT-001/prompts/TASK-001-1.md`\n"
         "\n"
         "## Find and track\n"
         "\n"
@@ -493,6 +507,7 @@ def init(
     code: str | None = None,
     output: str = schema.DEFAULT_OUTPUT,
     governance: dict[str, str] | None = None,
+    layout: str = schema.DEFAULT_LAYOUT,
 ) -> list[str]:
     """Create the manifests and the folder tree; refuses to overwrite an existing project.
 
@@ -503,6 +518,7 @@ def init(
         raise WorkspaceError("mode must be 'flat' or 'program'")
     if output not in schema.OUTPUT_CHOICES:
         raise WorkspaceError(f"output must be one of {list(schema.OUTPUT_CHOICES)}")
+    _check_layout(layout)
     for key, value in (governance or {}).items():
         _check_governance(key, value)
     if not ids.is_scope(scope):
@@ -526,7 +542,7 @@ def init(
     root.mkdir(parents=True, exist_ok=True)
     created: list[str] = []
     manifest = project_manifest(
-        scope, name, site, project_key, epic, approvers or [], code, output, governance
+        scope, name, site, project_key, epic, approvers or [], code, output, governance, layout
     )
     if mode == "program":
         program_file = root / PROGRAM_MANIFEST
@@ -539,7 +555,8 @@ def init(
         fsio.atomic_write(program_file, miniyaml.dumps(data))
         created.append(PROGRAM_MANIFEST)
     _write_new(base / FLAT_MANIFEST, miniyaml.dumps(manifest), created, root)
-    for folder in schema.SCOPE_DIRS:
+    paths.forget_work_layout(base)
+    for folder in schema.scope_dirs(layout):
         _make_folder(base, folder, created, root)
     _write_new(base / paths.ID_REGISTRY, _registry_text(), created, root)
     _write_new(base / paths.ASSET_REGISTRY, _asset_registry_text(), created, root)
@@ -578,6 +595,16 @@ def output_default(root: Path, scope: str) -> str:
     """Stored delivery target; a manifest without the key reads as Markdown."""
     value = (load(scope_dir(root, scope) / FLAT_MANIFEST).get("output") or {}).get("default")
     return str(value) if value in schema.OUTPUT_CHOICES else schema.DEFAULT_OUTPUT
+
+
+def _check_layout(value: str) -> None:
+    if value not in schema.LAYOUTS:
+        raise WorkspaceError(f"layout must be one of {list(schema.LAYOUTS)}")
+
+
+def work_layout(root: Path, scope: str) -> str:
+    """The project's work layout; a manifest without the key reads as `layered`."""
+    return paths.work_layout(scope_dir(root, scope))
 
 
 def _check_governance(key: str, value: str) -> None:
@@ -712,7 +739,8 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
             f"conflict: {dst.relative_to(base).as_posix()} exists; "
             f"{src.relative_to(base).as_posix()} stays"
         )
-    missing = [d for d in schema.SCOPE_DIRS if not (base / d).is_dir()]
+    wanted = schema.scope_dirs(paths.work_layout(base))
+    missing = [d for d in wanted if not (base / d).is_dir()]
     plan += [f"create {d}/" for d in missing]
     asset_registry = base / paths.ASSET_REGISTRY
     if not asset_registry.is_file() and not (base / "_meta/asset-registry.md").is_file():
@@ -740,7 +768,7 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
     if changed:
         fsio.atomic_write(manifest_path, miniyaml.dumps(data))
     migrate.apply(base)
-    missing = [d for d in schema.SCOPE_DIRS if not (base / d).is_dir()]
+    missing = [d for d in wanted if not (base / d).is_dir()]
     for folder in missing:
         _make_folder(base, folder, [], root)
     _write_new(asset_registry, _asset_registry_text(), [], root)
@@ -899,6 +927,21 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=list(schema.SESSION_SIZES),
         help="work one coding-agent prompt may carry",
     )
+    init_cmd.add_argument(
+        "--layout",
+        default=schema.DEFAULT_LAYOUT,
+        choices=list(schema.LAYOUTS),
+        help="layered: epic, story, tasks, plan; compact: feature (story and tasks), plan",
+    )
+    lay = sub.add_parser(
+        "layout",
+        help="get the work layout, or switch it (set <layout>: dry run unless --apply)",
+    )
+    lay.add_argument("action", choices=["get", "set"])
+    lay.add_argument("value", nargs="?", choices=list(schema.LAYOUTS))
+    lay.add_argument("--apply", action="store_true", help="perform the switch shown by the dry run")
+    lay.add_argument("--cwd", default=".")
+    lay.add_argument("--scope")
     gov_cmd = sub.add_parser("governance", help="get or set how much ceremony the project wants")
     gov_cmd.add_argument("action", choices=["get", "set"])
     gov_cmd.add_argument("key", nargs="?", choices=sorted(schema.GOVERNANCE_CHOICES))
@@ -975,6 +1018,7 @@ def main(argv: list[str] | None = None) -> int:
                     "depth": args.depth,
                     "session": args.session,
                 },
+                args.layout,
             )
             print("created:\n" + "\n".join(f"  {c}" for c in created))
             return 0
@@ -1034,6 +1078,17 @@ def main(argv: list[str] | None = None) -> int:
                 }
                 set_tracker(root, scope, args.kind, settings)
             print(json.dumps(tracker_of(root, scope), sort_keys=True))
+            return 0
+        if args.command == "layout":
+            from kitlib import layout  # imported here because layout depends on this module
+
+            scope = resolve(root, args.scope, None, start, args.action == "set")
+            if args.action == "set":
+                if not args.value:
+                    raise WorkspaceError(f"layout set needs one of {list(schema.LAYOUTS)}")
+                print(json.dumps(layout.switch(root, scope, args.value, args.apply), indent=1))
+            else:
+                print(json.dumps(layout.status(root, scope), indent=1))
             return 0
         if args.command == "governance":
             scope = resolve(root, args.scope, None, start, args.action == "set")

@@ -7,7 +7,8 @@
 | Feature | `FEAT-NNN`. Also called Story by product and QA. One document, one Jira Story. |
 | Story | The BA/PO word for a Feature. STORY-001 is an input alias only; files use FEAT-001. |
 | Acceptance criterion | `AC-<feature number>-<n>`. A Given/When/Then observable criterion inside a FEAT. |
-| Task | `TASK-<feature number>-<n>`. An agent-executable unit in `tasks/FEAT-NNN/FEAT-NNN.tasks.md`. |
+| Task | `TASK-<feature number>-<n>`. An agent-executable unit in `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (compact layout: `features/FEAT-NNN/FEAT-NNN.tasks.md`). |
+| Work layout | How a project breaks work down, `layout:` in `project.yaml`. `layered`: epic → story → tasks → plan, each layer confirmed before the next. `compact`: feature → plan; a feature is its story and its tasks, accepted together, and an epic is only an optional group. Switched by script (`workspace.py layout set`), which moves files and edits no content. |
 | Spec root | The `.specwright/` folder of a repository; every spec path is relative to it. |
 | Program | Several projects sharing one spec root, with `projects/<SCOPE>/project.yaml` per project. |
 | Knowledge graph | The derived, git-ignored map under `.metadata/generated/graph/` that links every item with provenance. |
