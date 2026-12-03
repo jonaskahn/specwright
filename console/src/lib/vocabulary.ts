@@ -10,7 +10,7 @@ const KINDS: Record<string, Words> = {
   program: { one: 'Program', many: 'Programs' },
   scope: { one: 'Project', many: 'Projects' },
   project: { one: 'Project', many: 'Projects' },
-  epic: { one: 'Epic', many: 'Epics' },
+  group: { one: 'Group', many: 'Groups' },
   feat: { one: 'Feature', many: 'Features' },
   ac: { one: 'Acceptance criterion', many: 'Acceptance criteria' },
   task: { one: 'Task', many: 'Tasks' },
@@ -68,7 +68,7 @@ export const knownKinds = (): string[] => Object.keys(KINDS);
 
 /** [read from the source item, read from the target item] */
 const RELATIONS: Record<string, [string, string]> = {
-  member_of: ['belongs to epic', 'contains feature'],
+  member_of: ['belongs to group', 'contains feature'],
   realizes: ['serves business objective', 'is served by'],
   governed_by: ['is governed by', 'governs'],
   sourced_from: ['is sourced from', 'is the source of'],

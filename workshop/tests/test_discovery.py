@@ -136,7 +136,7 @@ class DiscoveryTests(unittest.TestCase):
     def test_existing_items_are_proposed_not_accepted_or_modified(self):
         base = self.init()
         feature = put(
-            base / "features/FEAT-001/FEAT-001.story.md",
+            base / "work/general/FEAT-001/FEAT-001.story.md",
             frontmatter.render(
                 {"id": "FEAT-001", "title": "Refund request", "status": "published"}, "# Refunds\n"
             ),
@@ -159,7 +159,7 @@ class DiscoveryTests(unittest.TestCase):
         base = self.init()
         for ident in ("FEAT-001", "FEAT-002"):
             put(
-                base / f"features/{ident}/{ident}.story.md",
+                base / f"work/general/{ident}/{ident}.story.md",
                 frontmatter.render({"id": ident, "title": "Refund request"}, "x"),
             )
         put(self.repo / "refund.md", "# Refunds")

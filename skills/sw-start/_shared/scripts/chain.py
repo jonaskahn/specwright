@@ -1,21 +1,18 @@
 #!/usr/bin/env python3
-"""The delivery chain epic → story → tasks → plan: status, confirmations, gates, decisions.
+"""The delivery chain story → tasks → plans, one group at a time: status, confirm, gates.
 
-In the compact work layout (feature → plan) there is no epic layer: `gate stories` and
-`gate tasks` always pass, and `gate plans` answers per feature (`--feat`).
-
-    chain.py status                                 every epic, feature, tasks and plan: state
-                                                    and decisions not yet taken in
-    chain.py confirm EPIC-NNN --by human|agent|both  confirm an epic (records its hash)
-    chain.py confirm FEAT-NNN --tasks --by ...       confirm a feature's tasks
-    chain.py gate stories|tasks|plans [--epic E ...] exit 1 while the previous layer of the
-                                                    batch is not confirmed, fresh and up to date
-    chain.py apply DEC-NNN --to FEAT-NNN|EPIC-NNN --layer epic|story|tasks|plan
+    chain.py status                                 every group in work order, its round, and
+                                                    each feature's story, tasks and plans
+    chain.py confirm FEAT-NNN --tasks --by human|agent|both
+                                                    confirm a feature's tasks
+    chain.py gate stories|tasks|plans [--group G]   exit 1 while that round of the group (the
+                                                    current group by default) must still wait
+    chain.py gate plans --feat FEAT-NNN             the gate of one feature's plans
+    chain.py apply DEC-NNN --to FEAT-NNN --layer story|tasks|plan [--plan FILE]
                                                     record that a layer has taken a decision in
 
-Stories are confirmed by `sw-craft/scripts/review.py accept`, which also records the epic hash
-and decisions. Common: --cwd <project> [--scope S]. Exit codes: 0 ok, 1 gate held or refused,
-2 usage or file error.
+Stories are confirmed by `sw-craft/scripts/review.py accept`. Common: --cwd <project>
+[--scope S]. Exit codes: 0 ok, 1 gate held or refused, 2 usage or file error.
 """
 
 import sys
@@ -48,27 +45,24 @@ def _word(row: dict) -> str:
 
 
 def _feature_line(feat: str, row: dict, indent: str) -> str:
+    plan = row["plan"]
+    plans = _word(plan)
+    if row.get("plans"):
+        plans += f" ({len(row['plans'])} plan(s), {plan['covered']}/{plan['tasks']} tasks covered)"
     return (
-        f"{indent}{feat}: story {_word(row['story'])} · tasks {_word(row['tasks'])}"
-        f" · plan {_word(row['plan'])}"
+        f"{indent}{feat}: story {_word(row['story'])} · tasks {_word(row['tasks'])} · plans {plans}"
     )
 
 
 def _print(report: dict) -> None:
-    compact = report.get("layout") == "compact"
-    loose = report.get("features") or {}
-    print(f"layout: {report.get('layout', 'layered')}")
-    if not report["epics"] and not loose:
-        print("no features yet" if compact else "no epics yet")
-    for epic in report["epics"]:
-        # A compact epic is a group: it is never confirmed and never holds a feature back.
-        print(f"{epic['epic']}: " + ("group" if compact else _word(epic)))
-        for feat, row in epic["features"].items():
+    if not report["groups"]:
+        print("no groups yet")
+    for group in report["groups"]:
+        mark = "  <- current" if group["group"] == report["current"] else ""
+        goal = f" ({group['goal']})" if group.get("goal") else ""
+        print(f"{group['group']}{goal}: {group['round']} round{mark}")
+        for feat, row in group["features"].items():
             print(_feature_line(feat, row, "  "))
-    if loose and not compact:
-        print("no epic (layered needs one; group these in sw-craft):")
-    for feat, row in loose.items():
-        print(_feature_line(feat, row, "" if compact else "  "))
 
 
 def main(argv=None):
@@ -82,12 +76,13 @@ def main(argv=None):
     cf.add_argument("--by", choices=list(chain.CONFIRMERS), default="human")
     gt = sub.add_parser("gate")
     gt.add_argument("layer", choices=list(chain.LAYERS))
-    gt.add_argument("--epic", action="append", default=[])
+    gt.add_argument("--group", help="the group to check (default: the current group)")
     gt.add_argument("--feat", help="plans only: the gate of this one feature")
     ap = sub.add_parser("apply")
     ap.add_argument("dec")
     ap.add_argument("--to", required=True)
-    ap.add_argument("--layer", required=True, choices=["epic", "story", "tasks", "plan"])
+    ap.add_argument("--layer", required=True, choices=["story", "tasks", "plan"])
+    ap.add_argument("--plan", help="layer plan: one plan file name (default: every plan)")
     for p in (st, cf, gt, ap):
         p.add_argument("--cwd", default=".")
         p.add_argument("--scope")
@@ -105,15 +100,12 @@ def main(argv=None):
             return 0
         if args.action == "confirm":
             item = args.item.split(":")[-1]
-            if item.startswith("EPIC-") and not args.tasks:
-                digest = chain.confirm_epic(base, item, args.by)
-            elif item.startswith("FEAT-") and args.tasks:
-                digest = chain.confirm_tasks(base, item, args.by)
-            else:
+            if not (item.startswith("FEAT-") and args.tasks):
                 raise ValueError(
-                    "confirm an epic (EPIC-NNN) or a feature's tasks (FEAT-NNN --tasks); "
-                    "stories are confirmed by sw-craft review.py accept"
+                    "confirm a feature's tasks (FEAT-NNN --tasks); stories are confirmed by "
+                    "sw-craft review.py accept"
                 )
+            digest = chain.confirm_tasks(base, item, args.by)
             print(
                 json.dumps(
                     {"confirmed": item, "tasks": args.tasks, "by": args.by, "hash": digest[:19]}
@@ -126,14 +118,14 @@ def main(argv=None):
                     raise ValueError("--feat applies to the plans gate only")
                 problems = chain.plan_gate(base, args.feat.split(":")[-1])
             else:
-                problems = chain.gate(base, args.layer, args.epic or None)
+                problems = chain.gate(base, args.layer, args.group)
             print(
                 json.dumps(
                     {"layer": args.layer, "ready": not problems, "holding": problems}, indent=1
                 )
             )
             return 1 if problems else 0
-        chain.apply(base, args.dec, args.to.split(":")[-1], args.layer)
+        chain.apply(base, args.dec, args.to.split(":")[-1], args.layer, args.plan)
         print(json.dumps({"applied": args.dec, "to": args.to, "layer": args.layer}))
         return 0
     except workspace.AskUser as exc:

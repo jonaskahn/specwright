@@ -74,7 +74,7 @@ class DiscoveryQuestionTests(WorkflowTestCase):
     def split(self):
         who = recordops.decision_fields(self.ctx, "", "", "", "session", "")
         return recordops.accept_split(
-            self.ctx, ["Order and pick up"], [], [], "Pre-order", who, ideas=["IDEA-preorder"]
+            self.ctx, ["Order and pick up"], [], "Pre-order", who, ideas=["IDEA-preorder"]
         )
 
     def test_a_question_can_name_an_idea_brief_before_any_feature_exists(self):
@@ -266,7 +266,7 @@ class AcceptWithOpenQuestionTests(WorkflowTestCase):
 
     def test_a_story_with_an_open_blocking_question_cannot_be_accepted(self):
         review = _load(SKILLS / "sw-craft/scripts/review.py", "sw_review_open_q")
-        draft = self.base / "features/FEAT-001/FEAT-001.story.md"
+        draft = self.base / "work/general/FEAT-001/FEAT-001.story.md"
         found = [("Q-009", "Who confirms?")]
         args = SimpleNamespace(draft=draft, scope_id="REF")
         original = review.blockers.blocking_questions
@@ -284,13 +284,13 @@ class FoundationSplitTests(WorkflowTestCase):
     signoff = "optional"
     approvers = ()
 
-    def test_the_foundation_split_lists_feature_zero_under_epic_zero(self):
+    def test_the_foundation_split_creates_feature_zero_in_its_own_group(self):
         record = _load(SKILLS / "_shared/scripts/record.py", "sw_record_foundation")
         code = record.main(["accept-split", "--foundation", "--cwd", str(self.base)])
         self.assertEqual(code, 0)
-        self.assertTrue((self.base / "features/FEAT-000/FEAT-000.story.md").is_file())
-        epic = next((self.base / "epics/EPIC-000").glob("EPIC-000*.md")).read_text()
-        self.assertIn("[FEAT-000]", epic)
+        self.assertTrue((self.base / "work/foundation/FEAT-000/FEAT-000.story.md").is_file())
+        manifest = (self.base / "project.yaml").read_text()
+        self.assertIn("name: foundation", manifest)
 
 
 class FoundationShapeTests(WorkflowTestCase):

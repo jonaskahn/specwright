@@ -12,6 +12,7 @@ approved (embedding changes its hash; raise a change request instead).
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -46,9 +47,12 @@ class Refused(ValueError):
 
 def _svg(base: Path, name: str) -> Path:
     rel = Path(name)
-    if rel.is_absolute() or ".." in rel.parts or rel.parts[:1] != ("diagrams",):
-        raise ValueError("the picture must be a path inside diagrams/, such as diagrams/x.svg")
-    if rel.suffix != ".svg" or len(rel.parts) != 2:
+    if rel.is_absolute() or ".." in rel.parts or rel.parts[-2:-1] != ("diagrams",):
+        raise ValueError(
+            "the picture must be a project-relative path inside a diagrams/ folder, such as "
+            "work/<group>/FEAT-002/diagrams/FEAT-002.flow.svg"
+        )
+    if rel.suffix != ".svg":
         raise ValueError("embed an .svg file; render one with render_diagram.py spec.json out.svg")
     path = base / rel
     if path.is_symlink() or not path.is_file():
@@ -71,11 +75,12 @@ def _section(lines: list[str]) -> tuple[int, int]:
     return start, end
 
 
-def embed(text: str, name: str, alt: str) -> str:
+def embed(text: str, name: str, alt: str, link: str | None = None) -> str:
     """The story with the picture listed and embedded once, wherever it was before."""
     lines = text.split("\n")
     start, end = _section(lines)
     file = Path(name).name
+    link = link or f"diagrams/{file}"
     body = [
         line
         for line in lines[start + 1 : end]
@@ -102,7 +107,7 @@ def embed(text: str, name: str, alt: str) -> str:
     after = at + 1
     while after < len(body) and body[after].lstrip().startswith("!["):
         after += 1
-    body.insert(after, f"![{alt}](../../{name})")
+    body.insert(after, f"![{alt}]({link})")
     body += [""] * gap
     return "\n".join([*lines[: start + 1], *body, *lines[end:]])
 
@@ -135,7 +140,8 @@ def run(base: Path, feature: str, name: str, alt: str, scope: str | None = None)
     flaws += [f"line {n}: {message}" for n, message in find_one_sided(path.read_text())]
     if flaws:
         raise ValueError(f"{name} fails its checks: " + "; ".join(flaws))
-    updated = hashing.stamp(embed(text, name, _alt(alt)))
+    link = Path(os.path.relpath(path, story.parent)).as_posix()
+    updated = hashing.stamp(embed(text, name, _alt(alt), link))
     if updated != text:
         fsio.atomic_write(story, updated)
     return str(story)

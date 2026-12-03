@@ -1,6 +1,6 @@
-"""Status that follows the work: a task's recorded state moves its plan, story and epic.
+"""Status that follows the work: a task's recorded state moves its plan and story.
 
-Every epic, story, task and plan has one closed set of states (`schema.STATUSES`). People and
+Every story, task and plan has one closed set of states (`schema.STATUSES`). People and
 agents set the early states (draft, approved or accepted, ready). The later ones
 (in-progress, in-development, done) follow the tasks: `sync` recomputes them from the tasks
 file, so they are never typed by hand and never disagree with it.
@@ -10,7 +10,6 @@ file, so they are never typed by hand and never disagree with it.
               → in-progress (a task started) → done (every task done)
     story     accepted → in-development (a task started) → done (every task done with
               evidence and every criterion covered)
-    epic      approved → in-progress (a member story started) → done (every member done)
 """
 
 from __future__ import annotations
@@ -23,7 +22,6 @@ from kitlib import frontmatter, fsio, ids, markdown, paths, workspace
 ACCEPTED = ("ready-to-publish", "published", "ready-for-dev")
 STORY_FOLLOWS = (*ACCEPTED, "in-development", "done")
 PLAN_FOLLOWS = ("ready", "in-progress", "done")
-EPIC_FOLLOWS = ("approved", "in-progress", "done")
 STARTED = ("in-progress", "done", "blocked")
 INACTIVE = ("withdrawn", "superseded")
 TASK_LINES = ("Status", "Evidence", "Blocked because")
@@ -125,70 +123,28 @@ def plan_condition(status: str, states: dict) -> str:
     return "ready"
 
 
-def epic_condition(status: str, members: list[str]) -> str:
-    if status not in EPIC_FOLLOWS:
-        return status
-    active = [m for m in members if m not in INACTIVE]
-    if active and all(m == "done" for m in active):
-        return "done"
-    if any(m in ("in-development", "done") for m in active):
-        return "in-progress"
-    return "approved"
-
-
-def _epic_refs(fm: dict, own_scope: str) -> set[tuple[str, str]]:
-    raw = fm.get("epic")
-    out = set()
-    for item in raw if isinstance(raw, list) else [raw]:
-        if not item:
-            continue
-        scope, _, ident = str(item).rpartition(":")
-        out.add((scope or own_scope, ident))
-    return out
-
-
-def _scopes(root: Path, scope: str) -> list[str]:
-    return workspace.list_scopes(root) or [scope]
-
-
-def _story_fms(root: Path, scopes: list[str]):
-    for sc in scopes:
-        for path in paths.story_files(workspace.scope_dir(root, sc)):
-            fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
-            if fm.get("type", "feature") == "feature" and not fm.get("card"):
-                yield sc, fm
-
-
-def epic_file(root: Path, scope: str, epic: str) -> Path | None:
-    for path in paths.epic_files(workspace.scope_dir(root, scope)):
-        fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
-        if str(fm.get("id", "")).split(":")[-1] == epic:
-            return path
-    return None
-
-
-def epic_members(root: Path, scope: str, epic: str) -> list[str]:
-    """Statuses of every story, in any project of the workspace, that names this epic."""
-    return [
-        str(fm.get("status", "draft"))
-        for sc, fm in _story_fms(root, _scopes(root, scope))
-        if (scope, epic) in _epic_refs(fm, sc)
-    ]
-
-
 def sync(root: Path, scope: str, feat: str) -> dict:
-    """Recompute plan, story and epic status from the tasks; write only what changed."""
+    """Recompute plan and story status from the tasks; write only what changed."""
     base = workspace.scope_dir(root, scope)
     blocks = task_blocks(base, feat)
     states = {tid: markdown.task_progress(b) for tid, b in blocks.items()}
     out: dict = {"tasks": states, "open_tasks": sorted(t for t, s in states.items() if s != "done")}
-    plan = paths.plan_file(base, feat)
-    if plan.is_file():
-        before = status_of(plan)
-        after = plan_condition(before, states)
-        out["plan"] = {"status": after, "previous": before, "changed": after != before}
+    # Each plan follows the tasks it covers; `plan` reports the first one for older readers.
+    from kitlib import chain
+
+    out["plans"] = []
+    for found in chain.plans(base, feat):
+        covered = found["covers"]
+        mine = states if covered == chain.ALL else {t: s for t, s in states.items() if t in covered}
+        before = status_of(found["path"])
+        after = plan_condition(before, mine)
         if after != before:
-            set_status(plan, after)
+            set_status(found["path"], after)
+        out["plans"].append(
+            {"file": found["file"], "status": after, "previous": before, "changed": after != before}
+        )
+    if out["plans"]:
+        out["plan"] = out["plans"][0]
     story = paths.story(base, feat)
     if not story.is_file():
         out["story"] = "missing"
@@ -202,19 +158,6 @@ def sync(root: Path, scope: str, feat: str) -> dict:
         set_status(story, after)
     out.update(story=after, previous=before, changed=after != before)
     out["criteria_missing_evidence"] = missing
-    epics = []
-    for epic_scope, epic in sorted(_epic_refs(parsed.fm or {}, scope)):
-        if epic_scope not in _scopes(root, scope):
-            continue
-        path = epic_file(root, epic_scope, epic)
-        if path is None:
-            continue
-        was = status_of(path)
-        now = epic_condition(was, epic_members(root, epic_scope, epic))
-        if now != was:
-            set_status(path, now)
-        epics.append({"epic": f"{epic_scope}:{epic}", "status": now, "previous": was})
-    out["epics"] = epics
     return out
 
 

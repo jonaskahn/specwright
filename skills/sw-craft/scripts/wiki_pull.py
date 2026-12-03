@@ -48,7 +48,7 @@ def run(args, transport=None):
     limits = workspace.load(base / workspace.FLAT_MANIFEST).get("limits") or {}
     max_pages = args.max_pages or int(limits.get("max_pages", 50))
     max_depth = args.depth if args.depth is not None else int(limits.get("child_depth", 2))
-    out = base / paths.WORK / f"pull-{args.batch_id}"
+    out = base / paths.SCRATCH / f"pull-{args.batch_id}"
     if out.exists():
         raise ValueError(f"{out.name} already exists; use a new batch id")
     client = wiki_rest.Client(transport or wiki_rest.HttpTransport.from_env())

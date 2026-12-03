@@ -5,13 +5,13 @@ and --offset.
 
 | Question                                  | Command                                                      |
 |-------------------------------------------|--------------------------------------------------------------|
-| Where do I start?                         | map, then map --epic EPIC-001                                |
+| Where do I start?                         | the root INDEX.md, or map, then map --group refunds          |
 | What is FEAT-001 and what links to it?    | show FEAT-001                                                |
 | What is the item the business calls LEG-100? | show LEG-100 (any alias, remote ID, URL or title fragment) |
 | Which items mention "refund window"?      | find "refund window" (searches ID, title and aliases)        |
 | What does BR-001 govern?                  | neighbors BR-001 --dir in --rel governed_by                  |
-| Which epic does AC-001-2 belong to?       | up AC-001-2                                                  |
-| What sits under EPIC-001?                 | down EPIC-001 --depth 3                                      |
+| Which feature and group hold AC-001-2?    | up AC-001-2                                                  |
+| What sits under FEAT-001?                 | down FEAT-001 --depth 3                                      |
 | How are TASK-001-1 and BO-001 connected?  | path TASK-001-1 BO-001                                       |
 | What does changing BR-001 reach?          | impact BR-001 (also accepts a Tracker key)                      |
 | Which features are ready to publish?      | find --kind feat --status ready-to-publish                   |
@@ -20,8 +20,7 @@ and --offset.
 | What should an agent read for TASK-001-1? | context TASK-001-1, add --with-text --budget 4000 for slices |
 | Is the graph current and sound?           | check                                                        |
 
-Per-item resume uses `board --item REF:FEAT-001 --format json`; an epic target
-selects its feature slice. `board --station spec` filters stations. This query requires
+Per-item resume uses `board --item REF:FEAT-001 --format json`. `board --station spec` filters stations. This query requires
 a fresh compatible graph and returns items separately from rendered lines. A status
 ready-to-publish is not proof that plan/task checks or remote-write gates pass.
 

@@ -28,5 +28,5 @@ freshness after every behaviour change. A previous approval of different content
 cannot be carried forward just because the FEAT ID stayed the same.
 
 The draft hash lives in front matter (`draft_hash`) and is excluded from the hash, like the
-old Identity section. Readiness is `features/FEAT-NNN/review/dor.md`, not a section of the
+old Identity section. Readiness is `work/<group>/FEAT-NNN/review/dor.md`, not a section of the
 story. Do not hide behaviour, rules or readiness decisions outside the hashed story body.

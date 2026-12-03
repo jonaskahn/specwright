@@ -45,18 +45,17 @@ def main(argv=None):
         scope = workspace.resolve(root, args.scope, args.feat, cwd, args.mark_ready)
         base = workspace.scope_dir(root, scope)
         path, findings, parsed = check(base, feat)
-        # The chain. layered: the whole tasks layer of this feature's epics is confirmed before
-        # plans. compact: the feature answers for its own story and tasks only.
+        # The chain: a feature's plans wait only for its own accepted story and confirmed tasks.
         findings += [f"chain: {p}" for p in chain.plan_gate(base, feat)]
         print(task_validation.label(base, feat))
-        plan_path = paths.plan_file(base, feat)
-        if args.mark_ready and not plan_path.is_file():
+        has_plan = bool(paths.plans_of(base, feat))
+        if args.mark_ready and not has_plan:
             plan = [f"{feat}: implementation plan is missing or empty"]
-        elif plan_path.is_file():
+        elif has_plan:
             plan = task_validation.plan_findings(base, feat)
         else:
             plan = []
-        if args.only and plan_path.is_file():
+        if args.only and has_plan:
             selected = {t.split(":")[-1] for t in args.only}
             plan = [f for f in plan if not f.startswith("TASK-") or f.split(":", 1)[0] in selected]
         for line in findings:

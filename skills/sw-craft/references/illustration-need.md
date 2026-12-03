@@ -105,13 +105,13 @@ embed goes through a change request.
 
 A picture is two files and two lines.
 
-- Files: `diagrams/FEAT-NNN.<type>.json` (the spec; its `spec_ids` make the graph edge) and
-  `diagrams/FEAT-NNN.<type>.svg` (the picture, SVG by default). HTML is only a companion.
+- Files: `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.json` (the spec; its `spec_ids` make the graph edge) and
+  `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.svg` (the picture, SVG by default). HTML is only a companion.
 - In the story's UI/UX, under the Visuals list: a list line with the project-relative path, and
   an image line relative to the story file:
 
-      - diagram — Invite to activation, AC-001-1 to AC-001-5 — diagrams/FEAT-001.flow.svg
-      ![Invite flow: member invites, system creates the account (AC-001-1 to AC-001-5)](../../diagrams/FEAT-001.flow.svg)
+      - diagram — Invite to activation, AC-001-1 to AC-001-5 — work/<group>/FEAT-001/diagrams/FEAT-001.flow.svg
+      ![Invite flow: member invites, system creates the account (AC-001-1 to AC-001-5)](diagrams/FEAT-001.flow.svg)
 
 - The alt text names the criteria it shows. It is the text for readers who cannot see the picture.
 - `scripts/illustration_check.py` prints `not embedded:` for a picture the story does not show

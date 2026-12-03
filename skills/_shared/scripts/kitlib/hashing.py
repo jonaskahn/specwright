@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import re
 
-from kitlib import frontmatter, markdown, paths
+from kitlib import frontmatter, markdown
 
 IDENTITY_SECTION = "Identity"
 _DRAFT_HASH = re.compile(r"Draft hash:\s*\S+")
@@ -27,7 +27,7 @@ def body_hash(body: str) -> str:
     cleaned = markdown.normalise(markdown.drop_section(body, IDENTITY_SECTION))
     # A path to a tasks file or a prompts folder is read in its layered spelling, so the hash
     # is the same in both work layouts and a layout switch makes nothing stale (kitlib/paths.py).
-    return text_hash(paths.respell(cleaned, paths.LAYERED) + "\n")
+    return text_hash(cleaned + "\n")
 
 
 def draft_hash(text: str) -> str:

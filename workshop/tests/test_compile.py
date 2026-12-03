@@ -5,7 +5,6 @@ import unittest
 from pathlib import Path
 
 from kitlib import compile as compiler
-from kitlib import fm_migrate, hashing
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = (ROOT / "workshop/fixtures/compile/SRC-0010.md").read_text()
@@ -42,35 +41,3 @@ class CompileTests(unittest.TestCase):
         ):
             self.assertNotIn(match.group(1), match.group(2))
             self.assertNotIn("Given", match.group(2))
-
-    def test_migration_moves_the_hash_and_refuses_a_mismatch(self):
-        story = (
-            "---\n"
-            "id: FEAT-001\n"
-            "type: feature\n"
-            "scope: GL\n"
-            "title: Check an account\n"
-            "aliases: [F04.06]\n"
-            "status: draft\n"
-            "source_fid: F04.06\n"
-            "jira_priority: Medium\n"
-            "jira_summary: Check an account\n"
-            "epic: [EPIC-004]\n"
-            "---\n"
-            "## Goal\n\nCheck.\n\n"
-            "## Identity\n\nDraft hash: sha256:placeholder\n"
-        )
-        digest = hashing.draft_hash(story)
-        story = story.replace("sha256:placeholder", digest)
-        migrated = fm_migrate.migrate_text(story)
-        fm = __import__("kitlib.frontmatter", fromlist=["parse"]).parse(migrated).fm
-        self.assertEqual(fm["legacy_ids"], ["F04.06"])
-        self.assertEqual(fm["priority"], "should")
-        self.assertEqual(fm["epic"], "EPIC-004")
-        self.assertNotIn("jira_summary", fm)
-        self.assertNotIn("source_fid", fm)
-        self.assertNotIn("## Identity", migrated)
-        self.assertEqual(fm["draft_hash"], hashing.draft_hash(migrated))
-        broken = story.replace("Check.", "Changed.")
-        with self.assertRaises(fm_migrate.MigrateError):
-            fm_migrate.migrate_text(broken)

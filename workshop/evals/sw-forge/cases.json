@@ -27,10 +27,10 @@
     },
     {
       "id": "scope-menu",
-      "prompt": "Forge the accepted work in the refunds epic; no scope named",
+      "prompt": "Forge the accepted work in the refunds group; no scope named",
       "assertions": [
         "runs forge.py scope before writing anything",
-        "shows next wave recommended, one feature, one task and whole epic",
+        "shows the next feature recommended, another feature and one task, never a whole-group plan in one go",
         "does not plan every feature without the user's choice"
       ]
     },
@@ -50,6 +50,15 @@
         "resolves STORY-003 to FEAT-003",
         "writes only FEAT artifacts",
         "treats story and feature as one thing in the read-back"
+      ]
+    },
+    {
+      "id": "plan-scope-suggestion",
+      "prompt": "plan FEAT-003; it has seven tasks",
+      "assertions": [
+        "reads plan_size from forge.py scope and shows the suggested cut with its reason",
+        "asks once before writing: one plan, plans per set of tasks, or one per task",
+        "writes covers: in each plan's front matter and leaves no task covered twice"
       ]
     }
   ],

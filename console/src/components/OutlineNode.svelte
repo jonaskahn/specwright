@@ -23,7 +23,7 @@
     node: TreeNode;
     depth?: number;
     selected?: string | null;
-    /** 'auto' opens project and epic and leaves each feature closed; 'all' and 'none' are the buttons above the tree. */
+    /** 'auto' opens project and group and leaves each feature closed; 'all' and 'none' are the buttons above the tree. */
     expand: 'auto' | 'all' | 'none';
     /** Keys that must be open so the chosen item is visible. */
     forced: Set<string>;
@@ -37,7 +37,7 @@
   const look = $derived(wordLook(node.status));
   const open = $derived(marks.get(node.key) ?? (expand === 'all' || forced.has(node.key) || (expand === 'auto' && depth < 2)));
   const pickable = $derived(node.kind !== 'gap' && node.kind !== 'project');
-  const SHORT: Record<string, string> = { bo: 'Objective', epic: 'Epic', feat: 'Feature', ac: 'Criterion', task: 'Task', project: 'Project' };
+  const SHORT: Record<string, string> = { bo: 'Objective', group: 'Group', feat: 'Feature', ac: 'Criterion', task: 'Task', project: 'Project' };
   const label = $derived(node.kind === 'gap' ? node.title : (SHORT[node.kind] ?? kindWords(node.kind)));
 </script>
 

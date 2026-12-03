@@ -103,8 +103,8 @@ class DataTests(unittest.TestCase):
         self.export_all()
         (self.root / ".metadata/generated/data/tasks.json").unlink()
         put(
-            self.root / "features/FEAT-002/FEAT-002.story.md",
-            (self.root / "features/FEAT-002/FEAT-002.story.md").read_text() + "\nmore\n",
+            self.root / "work/general/FEAT-002/FEAT-002.story.md",
+            (self.root / "work/general/FEAT-002/FEAT-002.story.md").read_text() + "\nmore\n",
         )
         found = {f["kind"]: f for f in dataformat.check(self.root, "REF")}
         self.assertEqual(found["tasks"]["status"], "missing")
@@ -116,8 +116,8 @@ class DataTests(unittest.TestCase):
 
     def test_graph_export_refuses_a_stale_graph(self):
         put(
-            self.root / "features/FEAT-002/FEAT-002.story.md",
-            (self.root / "features/FEAT-002/FEAT-002.story.md").read_text() + "\nmore\n",
+            self.root / "work/general/FEAT-002/FEAT-002.story.md",
+            (self.root / "work/general/FEAT-002/FEAT-002.story.md").read_text() + "\nmore\n",
         )
         with self.assertRaises(dataformat.DataError) as caught:
             dataformat.write_kind(self.root, "graph", "sw-start", "REF")
@@ -135,7 +135,7 @@ class DataTests(unittest.TestCase):
         self.assertTrue((self.root / ".metadata/generated/data/graph.json").is_file())
 
     def test_no_body_text_leaves_the_project(self):
-        story = self.root / "features/FEAT-001/FEAT-001.story.md"
+        story = self.root / "work/general/FEAT-001/FEAT-001.story.md"
         story.write_text(story.read_text() + "\nPlain secret sentence for the body.\n")
         graph.build(self.root, "REF")
         self.export_all()

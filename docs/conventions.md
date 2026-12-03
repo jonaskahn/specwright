@@ -78,7 +78,7 @@ These rules apply to every file in the kit.
 
 ## Artifact names
 
-- Records, ideas, epics and snapshots are named `<ID>--<slug>.md` (`Q-001--which-window.md`).
+- Records, ideas and snapshots are named `<ID>--<slug>.md` (`Q-001--which-window.md`).
   The ID before `--` is the stable part: the slug may change without breaking a link, and
   every reader resolves by the front matter `id`, never by file name. Existing files are
   never renamed. Feature artifacts keep their multi-part names (`FEAT-001.story.md`).

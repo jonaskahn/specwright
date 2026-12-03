@@ -17,28 +17,10 @@ describe('a graph for one project', async () => {
     expect(ord.nodes.some((n) => n.key === 'REF:FEAT-001')).toBe(false);
   });
 
-  it('brings in the epic of another project that its feature belongs to', () => {
-    const ord = projectGraph(program, 'ORD');
-    expect([...ord.foreign]).toEqual(['REF:EPIC-001']);
-    expect(ord.edges.some((e) => e.from === 'ORD:FEAT-001' && e.rel === 'member_of' && e.to === 'REF:EPIC-001')).toBe(true);
-    expect(ord.edges.some((e) => e.from === 'REF:EPIC-001' && e.rel === 'realizes' && e.to === 'ORD:BO-001')).toBe(true);
-  });
-
-  it('draws that epic as another project\'s, and asks nothing of it', () => {
-    const ord = projectGraph(program, 'ORD');
-    const model = buildTrace(ord.nodes, ord.edges, { foreign: ord.foreign });
-    const epic = model.nodes.find((n) => n.key === 'REF:EPIC-001')!;
-    expect([epic.foreign, epic.scope]).toEqual([true, 'REF']);
-    expect(model.links.some((l) => l.gap && l.rel === 'member_of' && l.right === 'ORD:FEAT-001')).toBe(false);
-    expect(model.nodes.some((n) => n.gap === 'epic-bo')).toBe(false);
-    expect(model.nodes.filter((n) => n.foreign).map((n) => n.key)).toEqual(['REF:EPIC-001']);
-  });
-
   it('counts only the project\'s own items in its coverage', () => {
     const ord = projectGraph(program, 'ORD');
     const cover = Object.fromEntries(traceCoverage(ord.nodes, ord.edges, ord.foreign).map((c) => [c.id, [c.have, c.total]]));
-    expect(cover.epic).toEqual([1, 2]);
-    expect(traceCoverage(ord.nodes, ord.edges, ord.foreign).find((c) => c.id === 'epic-bo')).toBeUndefined();
+    expect(cover.group).toEqual([2, 2]);
   });
 
   it('keeps a feature without a link to another project missing it, as before', async () => {
@@ -53,17 +35,17 @@ describe('the links between projects', async () => {
   const program = await loadAll('./data/', serve('program'));
 
   it('counts links that join two projects', () => {
-    expect(crossLinks(program)).toBe(2);
+    expect(crossLinks(program)).toBe(1);
     return loadAll('./data/', serve('flat')).then((flat) => expect(crossLinks(flat)).toBe(0));
   });
 
-  it('keeps only those links and the objective, epic and feature they join', () => {
+  it('keeps only those links and the objective, group and feature they join', () => {
     const across = acrossProjects(program);
-    expect(across.nodes.map((n) => n.key).sort()).toEqual(['ORD:BO-001', 'ORD:FEAT-001', 'REF:EPIC-001']);
+    expect(across.nodes.map((n) => n.key).sort()).toEqual(['ORD:BO-001', 'ORD:FEAT-001', 'ORD:group/general', 'REF:BO-001']);
     expect(across.edges.map((e) => `${e.from} ${e.rel} ${e.to}`).sort()).toEqual([
-      'ORD:FEAT-001 member_of REF:EPIC-001',
+      'ORD:FEAT-001 member_of ORD:group/general',
       'ORD:FEAT-001 realizes ORD:BO-001',
-      'REF:EPIC-001 realizes ORD:BO-001',
+      'ORD:FEAT-001 realizes REF:BO-001',
     ]);
   });
 
@@ -77,17 +59,6 @@ describe('the links between projects', async () => {
 
 describe('the outline follows the project graph', async () => {
   const program = await loadAll('./data/', serve('program'));
-
-  it('shows another project\'s epic under the project whose feature belongs to it', () => {
-    const [ord] = buildTree(program, 'ORD');
-    const epic = walk(ord).find((n) => n.key === 'REF:EPIC-001')!;
-    expect(epic.foreign).toBe('REF');
-    expect(epic.children.map((c) => [c.key, c.foreign ?? null])).toEqual([
-      ['ORD:FEAT-001', null],
-      ['REF:FEAT-001', 'REF'],
-    ]);
-    expect(walk(ord).filter((n) => n.key === 'ORD:FEAT-001')).toHaveLength(1);
-  });
 
   it('gives every feature a count of its criteria and tasks', () => {
     const [, ref] = buildTree(program, '*');
@@ -108,7 +79,7 @@ describe('the outline follows the project graph', async () => {
 
   it('lists the items above a key, so the path to it can be opened', () => {
     const [ord] = buildTree(program, 'ORD');
-    expect(pathTo(ord, 'ORD:AC-001-2')).toEqual(['ORD', 'REF:EPIC-001', 'ORD:FEAT-001']);
+    expect(pathTo(ord, 'ORD:AC-001-2')).toEqual(['ORD', 'ORD:group/general', 'ORD:FEAT-001']);
     expect(pathTo(ord, 'nope')).toBeNull();
   });
 });

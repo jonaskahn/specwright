@@ -43,7 +43,7 @@ class ForgeScopeTests(WorkflowTestCase):
 
     def tasks(self, feat="FEAT-001", one="not-started", two="not-started", evidence_one=""):
         body = TASKS.format(one=one, two=two, evidence_one=evidence_one, evidence_two="")
-        path = self.base / "tasks" / feat / f"{feat}.tasks.md"
+        path = self.base / "work" / "general" / feat / f"{feat}.tasks.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             frontmatter.render(
@@ -73,7 +73,7 @@ class ForgeScopeTests(WorkflowTestCase):
             for t in (tasks or [])
         )
         put(
-            self.base / "plans" / feat / f"{feat}.plan.md",
+            self.base / "work" / "general" / feat / "plans" / f"{feat}.plan.md",
             frontmatter.render(
                 {
                     "feat": feat,
@@ -96,7 +96,7 @@ class ForgeScopeTests(WorkflowTestCase):
         self.assertTrue(answer["menu"][0]["recommended"])
         self.assertEqual(
             {m["id"] for m in answer["menu"]},
-            {"next-wave", "one-feature", "one-task", "whole-epic"},
+            {"next-wave", "one-feature", "one-task", "whole-group"},
         )
 
     def test_no_scope_named_suggests_only_the_ready_frontier(self):
@@ -146,7 +146,7 @@ class ForgeScopeTests(WorkflowTestCase):
     def test_stale_tasks_are_ineligible(self):
         self.accepted()
         put(
-            self.base / "tasks" / "FEAT-001" / "FEAT-001.tasks.md",
+            self.base / "work" / "general" / "FEAT-001" / "FEAT-001.tasks.md",
             frontmatter.render(
                 {"feat": "FEAT-001", "status": "ready", "spec_hash": "deadbeef"},
                 TASKS.format(
@@ -162,7 +162,7 @@ class ForgeScopeTests(WorkflowTestCase):
         self.accepted()
         self.tasks()
         put(
-            self.base / "records" / "Q-001--window.md",
+            self.base / "records" / "questions" / "Q-001--window.md",
             frontmatter.render(
                 {
                     "id": "Q-001",
@@ -214,7 +214,7 @@ class ForgeScopeTests(WorkflowTestCase):
                 head += f"\n{key}:\n{lines}"
             else:
                 head += f"\n{key}: {value}"
-        path = self.base / "features" / feat / f"{feat}.story.md"
+        path = self.base / "work" / "general" / feat / f"{feat}.story.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(head + sep + body)
         # Bind the copied sign-off to this feature's own body, not FEAT-001's digest.
@@ -227,7 +227,7 @@ class ForgeScopeTests(WorkflowTestCase):
         tasks = TASKS.format(one="not-started", two="not-started", evidence_one="", evidence_two="")
         tasks = tasks.replace("TASK-001-", f"TASK-{feat[-3:]}-")
         tasks = tasks.replace("AC-001-", f"AC-{feat[-3:]}-")
-        tasks_path = self.base / "tasks" / feat / f"{feat}.tasks.md"
+        tasks_path = self.base / "work" / "general" / feat / f"{feat}.tasks.md"
         tasks_path.parent.mkdir(parents=True, exist_ok=True)
         tasks_path.write_text(
             frontmatter.render(

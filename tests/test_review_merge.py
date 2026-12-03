@@ -32,11 +32,11 @@ class Debate(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.base = Path(self.tmp.name)
-        self.story = self.base / "features/FEAT-001/FEAT-001.story.md"
+        self.story = self.base / "work/general/FEAT-001/FEAT-001.story.md"
         self.story.parent.mkdir(parents=True)
         self.story.write_text(STORY)
         debate.start(self.base, "FEAT-001", "subagent")
-        self.record = self.base / "features/FEAT-001/review" / "FEAT-001.debate.md"
+        self.record = self.base / "work/general/FEAT-001/review" / "FEAT-001.debate.md"
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -90,7 +90,7 @@ class Lenses(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
-        self.story = self.base / "features/FEAT-001/FEAT-001.story.md"
+        self.story = self.base / "work/general/FEAT-001/FEAT-001.story.md"
         self.story.parent.mkdir(parents=True)
 
     def write(self, body, idea=""):
@@ -114,7 +114,9 @@ class Lenses(unittest.TestCase):
         found = debate.lenses(self.base, "FEAT-001")["suggested"]
         self.assertEqual([row["lens"] for row in found][0], "money")
         self.assertIn("security", [row["lens"] for row in found])
-        self.assertTrue(found[0]["evidence"][0].startswith("features/FEAT-001/FEAT-001.story.md:"))
+        self.assertTrue(
+            found[0]["evidence"][0].startswith("work/general/FEAT-001/FEAT-001.story.md:")
+        )
 
     def test_the_idea_brief_counts_and_a_source_does_not(self):
         self.write("## Goal\n\nAs a nurse, I want the ward list.\n", idea="IDEA-ward")
@@ -124,8 +126,8 @@ class Lenses(unittest.TestCase):
         (ideas / "IDEA-ward.md").write_text(
             "---\nid: IDEA-ward\n---\n\nNames hold personal data.\n"
         )
-        sources = self.base / "sources"
-        sources.mkdir()
+        sources = self.base / "inputs/sources"
+        sources.mkdir(parents=True)
         (sources / "SRC-0001--old.md").write_text("payment refund invoice tax\n")
         self.assertEqual(self.names(), ["privacy"])
 
@@ -245,7 +247,7 @@ class PromotionDebateGate(unittest.TestCase):
             approvers=[{"role": "PO", "name": "Lan", "account_id": "712020:aa11"}],
             governance={"signoff": "required"},
         )
-        self.draft = self.root / "features/FEAT-001/FEAT-001.story.md"
+        self.draft = self.root / "work/general/FEAT-001/FEAT-001.story.md"
         self.draft.parent.mkdir(parents=True, exist_ok=True)
         self.draft.write_text(self.story_text)
         self.manifest = self.root / "project.yaml"

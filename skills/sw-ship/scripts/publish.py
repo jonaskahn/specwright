@@ -36,7 +36,7 @@ def main(argv=None):
     parser.add_argument(
         "--level",
         choices=publish.LEVELS,
-        help="epic, story or task; without it the story-level plan is shown",
+        help="story or task; without it the story-level plan is shown",
     )
     args = parser.parse_args(argv)
     try:
@@ -46,7 +46,7 @@ def main(argv=None):
             raise publish.PublishError("; ".join(errors))
         draft = ctx.draft.read_text(encoding="utf-8")
         if args.command == "levels":
-            # What the scope question may offer for this feature, in its work layout.
+            # What the scope question may offer for this feature.
             manifest = miniyaml.loads((ctx.base / "project.yaml").read_text(encoding="utf-8"))
             print(json.dumps(publish.level_options(ctx.base, ctx.scope_id, manifest), indent=1))
             return 0

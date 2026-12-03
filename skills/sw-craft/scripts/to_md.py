@@ -359,8 +359,8 @@ def ingest(
     labels: list[str] | None = None,
 ) -> dict:
     path, out = path.resolve(), out.resolve()
-    if out.name != "sources":
-        raise ValueError("output must be the resolved project's sources directory")
+    if out.parts[-2:] != ("inputs", "sources"):
+        raise ValueError("output must be the resolved project's inputs/sources directory")
     if path.stat().st_size > MAX_BYTES:
         raise Refused("input exceeds 50 MB")
     with path.open("rb") as handle:
@@ -370,7 +370,7 @@ def ingest(
     if redacted_from and not re.fullmatch(r"[0-9a-f]{64}", redacted_from):
         raise ValueError("redacted-from must be the sha256 of the original file")
     digest = hashing.bytes_hash(data)
-    root = out.parent
+    root = out.parent.parent
     registry_path = root / ".metadata" / "id-registry.md"
     scan_log = root / ".metadata" / "scan-decisions.tsv"
     taken = ids.taken_ids(root)
@@ -456,7 +456,7 @@ def ingest(
     key = ids.qualify(scope, number) if scope else number
     cells = {
         "Kind": "snapshot",
-        "Last snapshot": "sources/" + target.name,
+        "Last snapshot": "inputs/sources/" + target.name,
         "State": "raw",
     }
     if remote_id or tracker_key:
@@ -514,12 +514,12 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     try:
-        root = workspace.find_root(args.out.parent.resolve())
+        root = workspace.find_root(args.out.parent.parent.resolve())
         if root:
             selected = workspace.resolve(
-                root, arg=args.scope, cwd=args.out.parent.resolve(), write=True
+                root, arg=args.scope, cwd=args.out.parent.parent.resolve(), write=True
             )
-            if workspace.scope_dir(root, selected).resolve() != args.out.parent.resolve():
+            if workspace.scope_dir(root, selected).resolve() != args.out.parent.parent.resolve():
                 raise Refused("output does not match selected scope")
             args.scope = selected
         result = ingest(

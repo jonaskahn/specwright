@@ -40,7 +40,7 @@ def _parser():
             cmd.add_argument("--offset", type=int, default=0)
         return cmd
 
-    add("map", "print the knowledge map").add_argument("--epic")
+    add("map", "print the knowledge map").add_argument("--group")
     brd = add("board", "per-feature lifecycle board")
     brd.add_argument("--item")
     brd.add_argument("--station")
@@ -63,11 +63,11 @@ def _parser():
     fnd.add_argument("--kind")
     fnd.add_argument("--status")
     fnd.add_argument("--tracker", help="a tracker key: PROJ-12, owner/repo#4, group/proj#7")
-    fnd.add_argument("--epic")
+    fnd.add_argument("--group", help="only the features of this group")
     add("build", "rebuild the graph (the only command that writes)")
     add("check", "drift, unresolved links, tombstones, duplicate Tracker keys")
     rdy = add("ready", "items that can start now, and what blocks the others")
-    rdy.add_argument("--kind", choices=["epic", "feat", "task"])
+    rdy.add_argument("--kind", choices=["group", "feat", "task"])
     rdy.add_argument("--all", action="store_true", help="include items that are not ready")
     add("stats", "counts")
     return parser
@@ -130,7 +130,7 @@ def main(argv=None):
             print("\n".join(findings) if findings else "graph clean")
             return EXIT_FINDINGS if findings else 0
         if args.command == "map":
-            text = graph_query.read_map(store, args.epic)
+            text = graph_query.read_map(store, args.group)
             print(graph_query.header(store))
             print(text, end="")
             return EXIT_STALE if args.strict and store.freshness() != "fresh" else 0
@@ -156,7 +156,7 @@ def main(argv=None):
                 args.kind,
                 args.status,
                 args.tracker,
-                args.epic,
+                args.group,
                 args.offset,
                 args.limit,
             )

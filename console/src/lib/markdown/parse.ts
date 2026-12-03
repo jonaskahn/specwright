@@ -52,7 +52,7 @@ export interface Doc {
 }
 
 // The kinds of identifier a spec uses, with an optional project prefix: REF:FEAT-001, AC-001-2.
-const REF = /(?<![\w-])(?:[A-Z]{2,5}:)?(?:FEAT|AC|TASK|BR|NFR|FR|BO|EPIC|Q|DEC|CR|SRC|ASSET|AMD|STK|IDEA)-(?:[A-Z]{2,5}-)?\d{3,4}(?:-\d+)?(?![\w-])/g;
+const REF = /(?<![\w-])(?:[A-Z]{2,5}:)?(?:FEAT|AC|TASK|BR|NFR|FR|BO|Q|DEC|CR|SRC|ASSET|AMD|STK|IDEA)-(?:[A-Z]{2,5}-)?\d{3,4}(?:-\d+)?(?![\w-])/g;
 
 function plain(inline: Inline[]): string {
   return inline

@@ -35,7 +35,7 @@ class Workspace(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.base = Path(self.tmp.name)
-        for d in ("features/FEAT-001", "analysis/as-is", ".metadata", "code/src"):
+        for d in ("work/general/FEAT-001", "analysis/as-is", ".metadata", "code/src"):
             (self.base / d).mkdir(parents=True)
         (self.base / "code/src/S.java").write_text("int W = 10;\n")
         (self.base / ".metadata/id-registry.md").write_text(REGISTRY)
@@ -45,7 +45,7 @@ class Workspace(unittest.TestCase):
 
     def story(self, status="ready-to-publish", extra=""):
         self.put(
-            self.base / "features/FEAT-003/FEAT-003.story.md",
+            self.base / "work/general/FEAT-003/FEAT-003.story.md",
             STORY.format(status=status, extra=extra),
         )
 

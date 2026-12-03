@@ -14,23 +14,23 @@ anything else; every other step needs it.
 1. Run scripts/start.py --cwd <user project>. Read its JSON: kit version, layout, spec
    root, mode, scopes, counts, graph freshness, output default, suggested skill and
    evidence. Per scope it also gives `signoff` (optional or required), `flow` (auto, guided or step),
-   `work_layout` (the layout, the advice for it and what a switch left for the agent;
-   `_shared/references/layout.md`)
+   `work` (every group in work order, its round and the current group;
+   `_shared/references/chain.md`)
    and `setup` (what the project still lacks; empty when nothing), and `handoff` (how the run
    goes on: `continue`, `confirm`, `stop` or `done`, with `next_skill` and `items`). Begin your reply with `Specwright <kit_version>`. Exit 2 with "incomplete or
    mixed install" means skill files are missing or from two releases: print the reinstall
    command it gives and stop. Exit 3 means a choice is required (for example two spec
    roots): list both, ask.
 2. If a graph exists, read `.metadata/READ-FIRST.md`. A missing `.metadata/generated/` or
-   folder `index.md` (a fresh clone), or a stale `graph.py check`, means `graph.py build`
-   first. Then run _shared/scripts/graph.py map for the scope and read the map; to check one
-   folder, read its `index.md` view. Look items up with graph.py show <any name or legacy
-   ID>. Never crawl the workspace folders. `graph.py ready` lists the epics, features and
+2. If a graph exists, read `.metadata/READ-FIRST.md`. A missing `.metadata/generated/` or
+   root `INDEX.md` (a fresh clone), or a stale `graph.py check`, means `graph.py build`
+   first. Then read the root `INDEX.md` and follow `Next:` and its links down; to check one
+   folder, read its `INDEX.md` board. Look items up with graph.py show <any name or legacy
+   ID>. Never crawl the workspace folders. `graph.py ready` lists the features and
    tasks that can start now; an item is blocked while anything in its `depends_on` is not done.
 3. Route with references/routing.md. With no workspace, pick fresh or existing work, the
-   project shape from references/layouts.md (one project, or a program of several) and the
-   work layout from `_shared/references/layout.md` (compact or layered). The spec root is
-   always `.specwright/`.
+   project shape from references/layouts.md (one project, or a program of several). The spec
+   root is always `.specwright/`.
 4. State in two sentences: chosen skill, evidence, what it produces, then the JSON
    `action` as the one next step. For a named item run start.py --item <key> --pack and
    read the listed files in order, with the blocking questions first. When several items

@@ -40,7 +40,7 @@ def _roots(root, scope) -> dict[str, Path]:
 
 
 def _doc_folders(base: Path, roots: dict[str, Path]) -> list[tuple[Path, str]]:
-    out = [(base / "sources", "inbox")]
+    out = [(base / paths.SOURCES, "inbox")]
     for name, path in roots.items():
         # Root plans/README and non-Markdown docs use the same safe discovery boundary.
         out.extend((p, f"{name}/{p.relative_to(path).as_posix()}") for p in discovery._files(path))

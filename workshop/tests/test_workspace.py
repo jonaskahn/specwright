@@ -35,12 +35,14 @@ class FlatTests(WorkspaceTestCase):
         self.assertIs(manifest["publish"]["sandbox"], True)
         self.assertEqual(manifest["approvers"][0]["account_id"], "712020:aa11")
         for folder in (
-            "sources",
-            "analysis",
-            "features",
-            "diagrams",
-            "records",
-            "snapshots",
+            "inputs/sources",
+            "inputs/assets",
+            "inputs/snapshots",
+            "analysis/ideas",
+            "work",
+            "records/questions",
+            "records/decisions",
+            "records/changes",
             ".metadata",
         ):
             self.assertTrue((self.root / folder).is_dir(), folder)
@@ -50,14 +52,13 @@ class FlatTests(WorkspaceTestCase):
         rtm = tables.parse((self.root / paths.RTM).read_text())
         self.assertEqual(rtm.table.header[0], "Spec ID")
         self.assertIn("Tracker [sw-ship]", rtm.table.header)
-        index = (self.root / "index.md").read_text()
+        index = (self.root / "GUIDE.md").read_text()
         self.assertTrue(index.startswith(workspace.DOC_INDEX_BANNER))
         self.assertIn("FEAT-001.story.md", index)
         self.assertIn("never STORY", index)
         self.assertFalse((self.root.parent / "AGENTS.md").exists())
         taken = ids.taken_ids(self.root)
         self.assertNotIn("FEAT-001", taken)
-        self.assertNotIn("EPIC-001", taken)
 
     def test_init_appends_the_spec_pointer_once_and_leaves_layer_files(self):
         repo = self.root.parent / "with-agents"
@@ -79,10 +80,10 @@ class FlatTests(WorkspaceTestCase):
 
     def test_upgrade_refreshes_a_banner_index_and_leaves_a_foreign_one(self):
         self.init_flat()
-        path = self.root / "index.md"
+        path = self.root / "GUIDE.md"
         path.write_text(workspace.DOC_INDEX_BANNER + "\n\nstale\n")
         plan = workspace.upgrade(self.root, "REF")
-        self.assertIn("refresh index.md", plan)
+        self.assertIn("refresh GUIDE.md", plan)
         self.assertIn("stale", path.read_text())
         workspace.upgrade(self.root, "REF", apply=True)
         self.assertEqual(path.read_text(), workspace.doc_index_text())
@@ -193,7 +194,7 @@ class FlatTests(WorkspaceTestCase):
 
     def test_init_makes_import_folders_and_ignores_generated_and_run_files(self):
         self.init_flat()
-        self.assertTrue((self.root / "sources/imports").is_dir())
+        self.assertTrue((self.root / "inputs/sources/imports").is_dir())
         self.assertTrue((self.root / "analysis/candidates").is_dir())
         for folder in (paths.GENERATED, paths.RUN):
             self.assertTrue((self.root / folder).is_dir(), folder)
@@ -201,7 +202,7 @@ class FlatTests(WorkspaceTestCase):
         ignored = (self.root / ".gitignore").read_text().splitlines()
         self.assertIn(f"/{paths.GENERATED}/", ignored)
         self.assertIn(f"/{paths.RUN}/", ignored)
-        self.assertIn("/features/index.md", ignored)
+        self.assertIn("/**/INDEX.md", ignored)
         # Truth stays flat and is never ignored.
         for truth in (paths.ID_REGISTRY, paths.WRITE_LOG, paths.READ_FIRST):
             self.assertTrue((self.root / truth).is_file(), truth)
@@ -220,49 +221,10 @@ class FlatTests(WorkspaceTestCase):
         self.init_flat()
         import shutil
 
-        shutil.rmtree(self.root / "sources/imports")
+        shutil.rmtree(self.root / "inputs/sources/imports")
         plan = workspace.upgrade(self.root, "REF", apply=True)
-        self.assertIn("create sources/imports/", plan)
-        self.assertTrue((self.root / "sources/imports/.gitkeep").is_file())
-
-    def test_upgrade_moves_a_flat_metadata_folder_into_generated_and_run(self):
-        self.init_flat()
-        import shutil
-
-        meta = self.root / ".metadata"
-        shutil.rmtree(meta / "generated")
-        shutil.rmtree(meta / "run")
-        (meta / "READ-FIRST.md").write_text("# Read first — REF\n\n> generated data\n")
-        old = {
-            "rtm.md": "# rtm\n",
-            "INDEX.md": "# old index\n",
-            "lint-report.md": "# lint\n",
-            "graph/manifest.json": "{}\n",
-            "data/features.json": "{}\n",
-            "work/split-SRC-0001.json": "{}\n",
-            "history/features/x.bak": "old\n",
-            "lifecycle-pending.json": "{}\n",
-        }
-        for rel, text in old.items():
-            (meta / rel).parent.mkdir(parents=True, exist_ok=True)
-            (meta / rel).write_text(text)
-        plan = workspace.upgrade(self.root, "REF", apply=False)
-        self.assertIn("move .metadata/rtm.md -> .metadata/generated/rtm.md", plan)
-        self.assertIn(
-            "move .metadata/work/split-SRC-0001.json -> .metadata/run/work/split-SRC-0001.json",
-            plan,
-        )
-        self.assertIn(f"write {paths.READ_FIRST} (fixed reading order, tracked)", plan)
-        workspace.upgrade(self.root, "REF", apply=True)
-        self.assertEqual((meta / "generated/lint-report.md").read_text(), "# lint\n")
-        self.assertEqual((meta / "run/history/features/x.bak").read_text(), "old\n")
-        self.assertEqual((meta / "run/lifecycle-pending.json").read_text(), "{}\n")
-        for gone in ("rtm.md", "INDEX.md", "graph", "data", "work", "history"):
-            self.assertFalse((meta / gone).exists(), gone)
-        self.assertEqual((meta / "READ-FIRST.md").read_text(), workspace.read_first_text())
-        self.assertTrue((meta / "id-registry.md").is_file())
-        again = workspace.upgrade(self.root, "REF", apply=False)
-        self.assertEqual([line for line in again if line.startswith(("move", "write"))], [])
+        self.assertIn("create inputs/sources/imports/", plan)
+        self.assertTrue((self.root / "inputs/sources/imports/.gitkeep").is_file())
 
     def test_init_refuses_to_overwrite(self):
         self.init_flat()

@@ -97,7 +97,7 @@
     ctx.beginPath();
     if (v.kind === 'task') ctx.rect(x - r, y - r, r * 2, r * 2);
     else if (['q', 'dec', 'cr', 'amendment', 'risk'].includes(v.kind)) { ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x + r * 1.15, y + r * 0.9); ctx.lineTo(x - r * 1.15, y + r * 0.9); ctx.closePath(); }
-    else if (['epic', 'bo', 'idea'].includes(v.kind)) { ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x + r * 1.2, y); ctx.lineTo(x, y + r * 1.2); ctx.lineTo(x - r * 1.2, y); ctx.closePath(); }
+    else if (['group', 'bo', 'idea'].includes(v.kind)) { ctx.moveTo(x, y - r * 1.2); ctx.lineTo(x + r * 1.2, y); ctx.lineTo(x, y + r * 1.2); ctx.lineTo(x - r * 1.2, y); ctx.closePath(); }
     else ctx.arc(x, y, r, 0, Math.PI * 2);
   }
 

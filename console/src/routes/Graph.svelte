@@ -88,7 +88,7 @@
   }
 </script>
 
-<PageHead title="Graph" lede="Outline and trace of goals, epics, features, acceptance criteria, tasks and code. Choose an item to light its whole chain; use the eye to read it.">
+<PageHead title="Graph" lede="Outline and trace of goals, groups, features, acceptance criteria, tasks and code. Choose an item to light its whole chain; use the eye to read it.">
   {#snippet actions()}
     <div class="seg" role="group" aria-label="View">
       <button type="button" aria-pressed={view === 'trace'} onclick={() => setView('trace')}>Trace</button>
@@ -132,7 +132,7 @@
       </div>
     {/if}
     {#if view === 'network' && all.length > LIMIT}<div class="banner warn">Showing the first {LIMIT} of {all.length} items. Narrow it with a filter.</div>{/if}
-    {#if project === '~'}<p class="sub">Only links that join two projects, with the objectives, epics and features they join.</p>{/if}
+    {#if project === '~'}<p class="sub">Only links that join two projects, with the objectives, groups and features they join.</p>{/if}
     {#if ghost}
       <div class="card panel stack-sm">
         <h3>{app.loaded.data.graph?.nodes.find((n) => n.key === ghost)?.title ?? 'No link here'}</h3>

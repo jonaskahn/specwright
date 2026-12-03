@@ -19,7 +19,7 @@ def row(rid, station, condition, kind="feat", questions=None, blockers=None, spl
     return r
 
 
-F1, F2, E1 = "REF:FEAT-001", "REF:FEAT-002", "REF:EPIC-001"
+F1, F2 = "REF:FEAT-001", "REF:FEAT-002"
 
 
 class AutoFlow(unittest.TestCase):
@@ -81,10 +81,7 @@ class AutoFlow(unittest.TestCase):
         self.assertNotIn(F1, a["items"])
 
     def test_finished_ba_line_hands_over_the_planned_items_by_name(self):
-        rows = [
-            row(E1, "shape", "in-progress", kind="epic", split=True),
-            row(F1, "plan", "blocked"),
-        ]
+        rows = [row(F1, "plan", "blocked")]
         a = handoff.decide(rows, done="sw-craft")
         self.assertEqual(a["mode"], "done")
         self.assertEqual(a["plan_next"], [F1])
@@ -144,17 +141,8 @@ class AutoFlow(unittest.TestCase):
         self.assertEqual(a["waiting"][0]["kind"], "blocked")
 
     def test_shape_ends_at_split_acceptance(self):
-        a = handoff.decide([row(E1, "shape", "in-progress", kind="epic")], done="sw-craft")
+        a = handoff.decide([row(F1, "shape", "in-progress")], done="sw-craft")
         self.assertEqual(a["mode"], "stop")
-
-    def test_accepted_split_epic_does_not_rerun_shape(self):
-        rows = [row(E1, "shape", "in-progress", kind="epic", split=True)]
-        rows.append(row(F1, "spec", "not-started"))
-        # No story was written in this run, so the reserved feature is work, not a failure.
-        a = handoff.decide(rows, done="sw-craft")
-        self.assertEqual(
-            (a["mode"], a["next_skill"], a["complete"]), ("continue", "sw-craft", [E1])
-        )
 
     def test_until_stops_after_the_named_station(self):
         # A finished draft submits to review, which is the station beyond the limit.

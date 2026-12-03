@@ -17,7 +17,7 @@ export interface Metrics {
   features: number;
   acs: number;
   tasks: number;
-  epics: number;
+  groups: number;
   records: number;
   openQuestions: number;
   openChanges: number;
@@ -49,13 +49,13 @@ export function computeMetrics(d: Loaded, scope: string): Metrics {
   }
   for (const t of blockedTasks) attention.push({ id: t.id, kind: 'task', reason: 'task blocked' });
 
-  const epics = (d.data.graph?.nodes ?? []).filter((n) => n.kind === 'epic' && (scope === '*' || n.scope === scope) && !RETIRED.includes(n.status ?? '')).length;
+  const groups = (d.data.graph?.nodes ?? []).filter((n) => n.kind === 'group' && (scope === '*' || n.scope === scope) && !RETIRED.includes(n.status ?? '')).length;
 
   return {
     features: feats.length,
     acs: feats.reduce((n, f) => n + f.acCount, 0),
     tasks: tasks.length,
-    epics,
+    groups,
     records: inScope(rows.records(d), scope).length,
     openQuestions: open.size,
     openChanges: changes.size,

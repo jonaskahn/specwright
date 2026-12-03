@@ -34,29 +34,16 @@ class ReadinessTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve() / ".specwright"
         workspace.init(self.root, "flat", "REF", "Refunds")
-        epic = frontmatter.render(
-            {
-                "id": "EPIC-001",
-                "type": "epic",
-                "scope": "REF",
-                "title": "Refunds",
-                "status": "draft",
-            },
-            "## Outcome\n\nRefunds.\n",
-        )
-        epic_file = self.root / "epics/EPIC-001/EPIC-001--refunds.md"
-        epic_file.parent.mkdir(parents=True, exist_ok=True)
-        epic_file.write_text(epic)
-        self.put("FEAT-001", story("FEAT-001", "First", epic="EPIC-001"))
-        self.put("FEAT-002", story("FEAT-002", "Second", epic="EPIC-001", depends_on=["FEAT-001"]))
+        self.put("FEAT-001", story("FEAT-001", "First"))
+        self.put("FEAT-002", story("FEAT-002", "Second", depends_on=["FEAT-001"]))
 
     def put(self, feat, text):
-        path = self.root / "features" / feat / f"{feat}.story.md"
+        path = self.root / "work" / "general" / feat / f"{feat}.story.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
 
     def put_tasks(self, feat, text):
-        path = self.root / "tasks" / feat / f"{feat}.tasks.md"
+        path = self.root / "work" / "general" / feat / f"{feat}.tasks.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
 
@@ -72,12 +59,12 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(out["REF:FEAT-002"]["blocked_by"], ["REF:FEAT-001"])
         self.assertFalse(out["REF:FEAT-002"]["ready"])
 
-    def test_status_rolls_up_from_tasks_to_feature_and_epic(self):
+    def test_status_rolls_up_from_tasks_to_feature_and_group(self):
         out = self.state(
             tasks("FEAT-001", ("TASK-001-1", "done", "None"), ("TASK-001-2", "todo", "None"))
         )
         self.assertEqual(out["REF:FEAT-001"]["status"], "in_progress")
-        self.assertEqual(out["REF:EPIC-001"]["status"], "in_progress")
+        self.assertEqual(out["REF:group/general"]["status"], "in_progress")
         out = self.state(
             tasks("FEAT-001", ("TASK-001-1", "done", "None"), ("TASK-001-2", "done", "None"))
         )
@@ -105,7 +92,7 @@ class ReadinessTests(unittest.TestCase):
         graph.build(self.root, "REF")
         rows = graph_query.ready(graph_query.Store(self.root, "REF"))
         self.assertEqual(
-            {r["key"] for r in rows if r["ready"] == "yes"}, {"REF:EPIC-001", "REF:FEAT-001"}
+            {r["key"] for r in rows if r["ready"] == "yes"}, {"REF:group/general", "REF:FEAT-001"}
         )
         done = subprocess.run(
             [
@@ -154,9 +141,9 @@ class ReadinessTests(unittest.TestCase):
         self.assertIn("REF:TASK-001-2", report["newly_ready"])
 
     def test_a_coding_feature_waits_for_the_foundation_and_a_docs_feature_does_not(self):
-        self.put("FEAT-001", story("FEAT-001", "Foundation", epic="EPIC-001", kind="foundation"))
-        self.put("FEAT-002", story("FEAT-002", "Second", epic="EPIC-001", depends_on=[]))
-        self.put("FEAT-003", story("FEAT-003", "Docs", epic="EPIC-001", code=False))
+        self.put("FEAT-001", story("FEAT-001", "Foundation", kind="foundation"))
+        self.put("FEAT-002", story("FEAT-002", "Second", depends_on=[]))
+        self.put("FEAT-003", story("FEAT-003", "Docs", code=False))
         out = self.state(tasks("FEAT-001", ("TASK-001-1", "todo", "None")))
         self.assertEqual(out["REF:FEAT-002"]["blocked_by"], ["REF:FEAT-001"])
         self.assertFalse(out["REF:FEAT-002"]["ready"])
@@ -166,7 +153,7 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(done["REF:FEAT-002"]["blocked_by"], [])
 
     def test_a_dependency_cycle_is_a_finding(self):
-        self.put("FEAT-001", story("FEAT-001", "First", epic="EPIC-001", depends_on=["FEAT-002"]))
+        self.put("FEAT-001", story("FEAT-001", "First", depends_on=["FEAT-002"]))
         graph.build(self.root, "REF")
         findings = graph.check(self.root, "REF")
         self.assertIn("REF:FEAT-001: depends_on forms a cycle", findings)

@@ -40,7 +40,7 @@ INVALIDATES = {"return-spec", "return-review", "reopen-shape"}
 def decisions(base: Path, key: str) -> list[dict]:
     """Read only locally executed lifecycle records; reject forks and broken chains."""
     records = []
-    for path in sorted((base / "records").glob("DEC-*.md")):
+    for path in paths.record_files(base, "DEC"):
         if path.is_symlink():
             raise ValueError("symlink decision record")
         parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
@@ -214,7 +214,7 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
 def input_hash(base: Path) -> str:
     """Bind confirmation to current artifacts, decisions and mappings, not a cache."""
     files = []
-    for folder in ("analysis", *paths.ITEM_FOLDERS, "records", "snapshots"):
+    for folder in (paths.ANALYSIS, paths.WORK, paths.RECORDS, paths.SNAPSHOTS):
         files.extend(
             p
             for p in (base / folder).rglob("*.md")
@@ -292,7 +292,7 @@ def transition(
         raise ValueError("set-destination requires a destination")
     feat = key.split(":")[-1]
     story = paths.story(base, feat)
-    for protected in (base / "records", base / ".metadata", story):
+    for protected in (base / paths.RECORDS, base / ".metadata", story):
         if protected.is_symlink() or not protected.resolve().is_relative_to(base.resolve()):
             raise ValueError("transition paths must remain inside the scope and not be symlinks")
     if not story.is_file():
@@ -355,7 +355,9 @@ def transition(
             updated = frontmatter.render(fm, body)
             fsio.atomic_write(pending, json.dumps({**result, "record": identity}) + "\n")
             fsio.atomic_write(story, updated)
-            target = base / "records" / ids.record_filename(identity, record["title"])
+            target = paths.record_dir(base, identity) / ids.record_filename(
+                identity, record["title"]
+            )
             with target.open("x", encoding="utf-8") as handle:
                 handle.write(frontmatter.render(record, f"# {key}: {action}\n"))
             pending.unlink()

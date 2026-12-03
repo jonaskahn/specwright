@@ -1,71 +1,102 @@
-# The delivery chain: epic → story → tasks → plan
+# The delivery chain: story → tasks → plans, one group at a time
 
-Work moves one layer at a time, and every layer stays connected to the one above it. This file
-describes the `layered` work layout in full; the `compact` layout (feature → plan) keeps the
-same links and decisions with fewer gates (Compact layout, below; `layout.md`).
+There is one work model. A **feature** has a story, then tasks, then one or more plans.
+Features are worked in **groups**, and nothing is lost between layers.
 
-## Layers and gates
+## Groups
 
-| Layer | Written by | Confirmed by | Next layer starts when |
-|---|---|---|---|
-| Epics | sw-craft, after the split | `chain.py confirm EPIC-NNN --by …` | `chain.py gate stories` passes: every epic of the batch confirmed |
-| Stories | sw-craft, parallel story round | `review.py accept … --by …` | `chain.py gate tasks` passes: every story accepted and fresh |
-| Tasks | sw-craft, parallel tasks round | `chain.py confirm FEAT-NNN --tasks --by …` | `chain.py gate plans` passes: every tasks file confirmed and fresh |
-| Plans and prompts | sw-forge | — (`tasks.py --mark-ready` links the plan to its tasks) | — |
+A group is a free-text label for features that are worked together: "refunds", "checkout",
+"admin". It is three things at once:
 
-The batch is every epic of the scope, or the epics named with `--epic`. sw-forge refuses a
-feature until the whole tasks layer of its epics passes the plans gate: no implementation plan
-is ever written before the tasks exist and are confirmed.
+- the folder `work/<group>/` that holds its features,
+- a line under `groups:` in `project.yaml` (`- {name: refunds, goal: "…"}`); the list is the
+  **work order**,
+- a `group:<name>` label when published.
+
+Groups are not fixed. `record.py accept-split --group '<name>' [--goal '…']` adds a new one at
+the end when a split is accepted; `workspace.py group add|order|list` manages the list;
+`record.py regroup FEAT-NNN --group '<name>'` moves a feature. `foundation` (FEAT-000) is
+always first. Other labels go in a story's `tags: []`; tags never change the order of work.
+
+## Rounds
+
+Each group goes through two rounds, then the next group starts:
+
+| Round | Who writes | Starts when | Ends when |
+| --- | --- | --- | --- |
+| stories | sw-craft, one worker per feature, in parallel | `chain.py gate stories`: every earlier group has finished both rounds | every story of the group is accepted (`review.py accept … --by …`) |
+| tasks | sw-craft, one worker per feature, in parallel | `chain.py gate tasks`: every story of the group is accepted | every tasks file is confirmed (`chain.py confirm FEAT-NNN --tasks --by …`) |
+
+Plans are not a round. sw-forge may plan a feature as soon as that feature's own story is
+accepted and its tasks are confirmed (`chain.py gate plans --feat FEAT-NNN`); a sibling never
+holds it back. `chain.py gate plans [--group G]` checks a whole group.
+
+`chain.py status` prints every group in work order with its round (`empty`, `stories`,
+`tasks`, `done`), the current group, and each feature's story, tasks and plans. The root
+`INDEX.md` and `work/INDEX.md` show the same to a person.
 
 `--by` is `human` (the person said yes), `agent` (the agent decided alone, shown as such) or
 `both`. Never record `human` without the person's yes.
 
+## Order inside a round (waves)
+
+Workers run in parallel, so order is written in the files, never left to who finishes first:
+
+- story front matter `depends_on: [FEAT-NNN]`: this feature needs that one first;
+- a task's `Depends on:` line: this task needs that task first.
+
+From these the scripts compute **waves**: the first wave depends on nothing in the group, the
+second on the first, and so on. Workers of one wave run together; the next wave starts when the one before
+it has returned. The same waves order the plans and the coding sessions. A dependency points
+to the same group or an earlier one; a later one, a cycle or an unknown ID is reported
+(`chain.py status`, lint L-050) before any worker starts.
+
+## Plans and what they cover
+
+A plan covers a whole feature, one task, or a set of tasks. `covers:` in the plan's front
+matter says which: `all`, or a list such as `[TASK-003-1, TASK-003-2]`. Plan files live in
+`work/<group>/FEAT-NNN/plans/` (`FEAT-003.plan.md`, `FEAT-003--part-1.plan.md`,
+`TASK-003-6.plan.md`). sw-forge suggests the cut from the size of the open tasks and the
+session budget, and the user decides (`sw-forge/references/scope-gate.md`, Plan scope).
+
+- A task is covered by at most one plan (lint L-051). `chain.py status` shows covered/total.
+- A plan is stale only when a task it covers changed; other plans of the feature stay fresh.
+
 ## Links (hashes)
 
-- A story keeps `epic_hash` for each epic it belongs to (recorded at accept).
-- Tasks keep `spec_hash` (the story) and `confirmed_hash` (themselves).
-- A plan keeps `tasks_hash` (the tasks).
+- Tasks keep `spec_hash` (the story they were written from) and `confirmed_hash` (themselves).
+- A plan keeps `tasks_hash`: the hash of the task blocks it covers, without their `Status:`,
+  `Evidence:` and `Blocked because:` lines, so progress never makes a plan stale.
 
-Front matter is outside every hash, so stamping never makes anything stale. Editing the body of
-any item makes everything below it **stale** in `chain.py status` and in the gates.
+Front matter is outside every hash, so stamping never makes anything stale. Editing the body
+of a story makes its tasks **stale**; editing a task makes the plan that covers it stale.
 
 ## Decisions flow back
 
 A decision can be made at any stage: in Discover, while writing a story, while writing tasks,
-or in sw-forge. Each becomes an accepted DEC record that `affects` one or more EPIC or FEAT
-items. It applies to those items **and everything below them**:
+or in sw-forge. Each becomes an accepted DEC record that `affects` one or more features. It
+applies to those features **and everything below them**:
 
 1. `chain.py status` lists the decision as *to take in* on every layer it reaches.
-2. Update from the top down: the epic (if affected), then the story, then the tasks, then the
-   plan. Never patch only the lowest layer.
+2. Update from the top down: the story, then the tasks, then each plan. Never patch only the
+   lowest layer.
 3. Confirm each updated layer again; confirming records every decision known at that moment in
-   its `decisions:` list. The plan has no confirm: after updating it, run
-   `chain.py apply DEC-NNN --to FEAT-NNN --layer plan`.
+   its `decisions:` list. A plan has no confirm: after updating it, run
+   `chain.py apply DEC-NNN --to FEAT-NNN --layer plan [--plan <file>]`.
 4. Repeat until `chain.py status` shows nothing stale and nothing to take in.
 
 A decision that changes nothing in a layer is still taken in there (confirm again, or `apply`),
-so the record shows that layer was checked.
-
-## Compact layout
-
-`chain.py status` starts with the layout. In `compact`:
-
-| Layer | Written by | Confirmed by | Next starts when |
-|---|---|---|---|
-| Feature (story and tasks) | sw-craft, one round | `review.py accept … --by …` accepts the story and confirms its fresh tasks | `chain.py gate plans --feat FEAT-NNN` passes: that feature's story and tasks |
-| Plan and prompts | sw-forge | — | — |
-
-- There is no epics layer. An epic that exists is a group: it is never confirmed, an edit of
-  it makes no story stale, and `gate stories` and `gate tasks` always pass.
-- A feature is gated alone; an unfinished sibling never holds it back.
-- Hashes are unchanged: tasks keep `spec_hash` and `confirmed_hash`, a plan keeps
-  `tasks_hash`. An edited story still makes its tasks stale, and stale tasks refuse the accept.
-- Tasks written or changed after the accept are confirmed with
-  `chain.py confirm FEAT-NNN --tasks --by …`.
-- Decisions flow back the same way: story, then tasks, then plan.
+so the record shows that layer was checked. A decision that reopens a story of a finished
+group puts that group back in its stories round; later groups wait at their next gate.
 
 ## Parallel rounds
 
 Stories and tasks are each written in one parallel round (`sw-craft/references/parallel-spec.md`):
-one worker per feature, at most 5 at a time, in dependency waves. Workers never ask the user;
+one worker per feature, at most 5 at a time, in waves. Workers never ask the user;
 they return questions, and the lead asks them all in one batch.
+
+## Finding things
+
+Every folder has a generated `INDEX.md` board with the same six header lines (`# path`, `Up:`,
+`Holds:`, `Owner:`, `State:`, `Next:`) and one row per child
+(`sw-start/references/layouts.md`, Boards). Start at the root board and follow `Next:`.

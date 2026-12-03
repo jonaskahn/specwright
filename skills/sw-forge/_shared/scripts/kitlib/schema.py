@@ -68,7 +68,6 @@ STATUSES = {
     "idea": ["draft", "accepted", "withdrawn"],
     # The four delivery kinds. Early states are set by people; in-progress, in-development
     # and done follow the tasks (kitlib/progress.py).
-    "epic": ["draft", "approved", "in-progress", "done", "superseded", "withdrawn"],
     # One task: its `Status:` line (markdown.TASK_PROGRESS).
     "task": ["not-started", "planned", "in-progress", "done", "blocked", "withdrawn"],
     "plan": ["draft", "ready", "in-progress", "done", "superseded"],
@@ -145,43 +144,20 @@ REGISTRY_COLUMNS = [
 ]
 
 SCOPE_DIRS = [
-    "sources/raw",
-    "sources/imports",
+    "inputs/sources/raw",
+    "inputs/sources/imports",
+    "inputs/assets",
+    "inputs/snapshots/jira",
+    "inputs/snapshots/confluence",
     "analysis/ideas",
     "analysis/candidates",
     "analysis/baseline",
-    "epics",
-    "features",
-    "tasks",
-    "plans",
-    "assets",
-    "diagrams",
-    "records",
-    "snapshots/jira",
-    "snapshots/confluence",
+    "work",
+    "records/questions",
+    "records/decisions",
+    "records/changes",
     ".metadata",
 ]
-
-# Work layout: how a project breaks work down, and where a feature's tasks and prompts live.
-#   layered  epic → story → tasks → plan. Each layer is confirmed before the next starts.
-#            tasks/FEAT-NNN/FEAT-NNN.tasks.md and tasks/FEAT-NNN/prompts/.
-#   compact  feature → plan. A feature is its story and its tasks, accepted together; an epic
-#            is optional and never a gate. features/FEAT-NNN/FEAT-NNN.tasks.md and
-#            plans/FEAT-NNN/prompts/.
-# A manifest without the key is `layered`, so no existing project migrates. The two layouts hash
-# alike (kitlib/hashing.py), so `workspace.py layout set` moves files and no approval goes stale.
-LAYOUTS = ("layered", "compact")
-DEFAULT_LAYOUT = "layered"
-# Folders only the layered layout needs; a compact project creates neither.
-LAYERED_ONLY_DIRS = ("epics", "tasks")
-
-
-def scope_dirs(layout: str = DEFAULT_LAYOUT) -> list[str]:
-    """The folders a new project of this layout starts with."""
-    if layout == "compact":
-        return [d for d in SCOPE_DIRS if d not in LAYERED_ONLY_DIRS]
-    return list(SCOPE_DIRS)
-
 
 OUTPUT_CHOICES = ("ask", "markdown", "tracker", "both")
 DEFAULT_OUTPUT = "markdown"

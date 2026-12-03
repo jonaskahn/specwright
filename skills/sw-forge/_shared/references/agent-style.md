@@ -1,6 +1,6 @@
 # Agent-first writing
 
-Stories, epics, briefs, plans, tasks, cards and prompts are read by agents first. Write so an
+Stories, briefs, plans, tasks, cards and prompts are read by agents first. Write so an
 agent can act without guessing and without spending tokens on filler.
 
 ## Rules

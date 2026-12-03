@@ -132,7 +132,7 @@ _BEHAVIOUR = (
 _ACTOR_SECTIONS = ("Goal", "Business rules")
 _HANDOFF_SECTIONS = ("Context", "Dependencies and relations")
 _DATA_SECTIONS = _BEHAVIOUR
-_DOC_FOLDERS = ("analysis", "epics", "features", "records")
+_DOC_FOLDERS = (paths.ANALYSIS, paths.WORK, paths.RECORDS)
 _STALE_RESOLUTION = {"withdrawn", "unresolved"}
 
 # Longer forms first so "customers" is the customer role, not a truncated stem.
@@ -449,11 +449,8 @@ def _covering(
 def _json_citations(
     base: Path, scope: str, live: set[str], withdrawn: set[str]
 ) -> list[tuple[str, str, str]]:
-    folder = base / "diagrams"
-    if not folder.is_dir():
-        return []
     rows: list[tuple[str, str, str]] = []
-    for path in sorted(folder.glob("*.json")):
+    for path in paths.diagram_files(base, "*.json"):
         if path.is_symlink():
             continue
         try:
@@ -516,11 +513,11 @@ def pictures(
 
     A picture is a `diagrams/*.svg` whose JSON sidecar cites the feature or one of its criteria.
     """
-    if base is None or not (base / "diagrams").is_dir():
+    if base is None:
         return [], []
     shown = {path for _, path in embeds(story, base) if path is not None}
     rows: list[dict[str, Any]] = []
-    for path in sorted((base / "diagrams").glob("*.json")):
+    for path in paths.diagram_files(base, "*.json"):
         svg = path.with_suffix(".svg")
         if path.is_symlink() or svg.is_symlink() or not svg.is_file():
             continue
@@ -532,8 +529,8 @@ def pictures(
             continue
         rows.append(
             {
-                "svg": f"diagrams/{svg.name}",
-                "json": f"diagrams/{path.name}",
+                "svg": svg.relative_to(base).as_posix(),
+                "json": path.relative_to(base).as_posix(),
                 "embedded": svg.resolve() in shown,
             }
         )

@@ -47,7 +47,7 @@ def create(
     template: Path | None = None,
     feature: str | None = None,
     parent: str = "None",
-    epic: list[str] | None = None,
+    group: str | None = None,
     idea: list[str] | None = None,
     reserved: str | None = None,
     source: str | None = None,
@@ -56,7 +56,7 @@ def create(
 ) -> Path:
     if not root.is_dir() or (root / "workspace.yaml").exists():
         raise ValueError("scope-root must be an existing, resolved project directory")
-    _ = parent  # publish derives the Jira parent from the epic; it is not stored
+    _ = parent  # a tracker parent is set at publish; it is not stored
     aliases: list[str] = []
     if reserved:
         # A feature reserved earlier (for example from a legacy register) keeps its ID, its
@@ -78,7 +78,6 @@ def create(
             from kitlib import workspace
 
             project = workspace.find_root(root) or root
-            epic_id = epic[0] if epic else None
             return compiler.write_reserved(
                 project,
                 scope,
@@ -86,7 +85,6 @@ def create(
                 [item.strip() for item in legacy.split(",") if item.strip()],
                 reserved,
                 bo,
-                epic_id,
             )
     if not ids.is_scope(scope) or not summary.strip() or len(summary) > 100 or "\n" in summary:
         raise ValueError(
@@ -120,12 +118,21 @@ def create(
             "jira_key": None,
         }
     )
-    if epic:
-        fm["epic"] = epic[0] if len(epic) == 1 else list(epic)
+    fm.setdefault("tags", [])
     if idea:
         fm["idea"] = list(idea)
     output = hashing.stamp(frontmatter.render(fm, body))
-    target = paths.story(root, candidate)
+    # A feature reserved by a split already has its folder; a new one lands in `group`.
+    home = paths.feature_dir(root, candidate, group)
+    if group and home.parent.name != paths.group_slug(group):
+        raise ValueError(
+            f"{candidate} lies in group {home.parent.name}; move it with record.py regroup first"
+        )
+    if not home.exists():
+        from kitlib import groups
+
+        groups.ensure(root, home.parent.name)
+    target = home / f"{candidate}.story.md"
     target.parent.mkdir(parents=True, exist_ok=True)
     # Exclusive creation protects a reservation made by another writer during allocation.
     with target.open("x", encoding="utf-8", newline="") as handle:
@@ -143,7 +150,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--feature", help="assert the next FEAT id; never selects a used id")
     parser.add_argument("--parent", default="None")
     parser.add_argument(
-        "--epic", action="append", help="epic this feature belongs to, e.g. REF:EPIC-001"
+        "--group",
+        help="the group this feature is worked under (a feature reserved by a split has one)",
     )
     parser.add_argument("--idea", action="append", help="idea this feature was shaped from")
     parser.add_argument(
@@ -162,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
             args.template,
             args.feature,
             args.parent,
-            args.epic,
+            args.group,
             args.idea,
             args.reserved,
             args.source,

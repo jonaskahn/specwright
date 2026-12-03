@@ -14,15 +14,19 @@ from pathlib import Path
 from typing import Any
 
 from kitlib import (
+    chain,
     dataformat,
     frontmatter,
     graph,
     graph_query,
     ids,
+    markdown,
     paths,
+    progress,
     rtm,
     schema,
     tables,
+    waves,
     workspace,
 )
 from kitlib import tracker as tracker_lib
@@ -181,6 +185,7 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
             key = f"{entity.parent}|{entity.kind}"
             children[key] = children.get(key, 0) + 1
     rows = []
+    lanes_of: dict[str, list[dict]] = {}
     for item in report["features"]:
         key = item["id"]
         scope = key.split(":")[0]
@@ -196,8 +201,28 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
             ),
             None,
         )
+        feat = key.split(":", 1)[1]
+        group = paths.group_of(base, feat)
+        chain_row = chain.feature_state(base, feat)
+        lanes = lanes_of.setdefault(scope, chain.status(base)["groups"])
+        lane = next((g for g in lanes if g["group"] == group), None)
+        states = [markdown.task_progress(b) for b in progress.task_blocks(base, feat).values()]
         rows.append(
             {
+                "group": group,
+                "groupOrder": lanes.index(lane) + 1 if lane else 0,
+                "groupGoal": norm(dataformat.clean_text(lane.get("goal") or "")) if lane else None,
+                "groupRound": lane["round"] if lane else None,
+                "wave": waves.stories(base, group).get(feat, 0) if group else 0,
+                "tags": _list(fm.get("tags")),
+                "dependsOn": [
+                    d if ":" in d else f"{scope}:{d}" for d in _list(fm.get("depends_on"))
+                ],
+                "storyState": chain_row["story"]["state"],
+                "tasksState": chain_row["tasks"]["state"],
+                "planCount": len(chain_row["plans"]),
+                "plannedTasks": chain_row["plan"]["covered"],
+                "doneTasks": sum(1 for s in states if s == "done"),
                 "id": key,
                 "scope": scope,
                 "title": dataformat.clean_text(fm.get("title") or key),
@@ -244,8 +269,10 @@ def export_scopes(root: Path, scopes: list[str]) -> dict[str, Any]:
             return sum(1 for e in _mine if e.kind in kinds and not e.fm.get("card"))
 
         found = tracker_lib.of(manifest)
+        work = chain.status(base)
         rows.append(
             {
+                "currentGroup": work["current"],
                 "scope": scope,
                 "name": dataformat.clean_text(manifest.get("name") or scope),
                 "trackerKind": found.kind,

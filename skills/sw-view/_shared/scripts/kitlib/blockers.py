@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
-from kitlib import frontmatter, graph, schema
+from kitlib import frontmatter, graph, paths, schema
 
 STAGES = ("spec", "dev")
 
@@ -20,7 +20,7 @@ def stage_of(fm: dict) -> str:
 
 
 def _open_naming(base: Path, scope: str, feat_id: str) -> Iterator[tuple[str, str, dict]]:
-    for path in sorted((base / "records").glob("Q-*.md")):
+    for path in paths.record_files(base, "Q"):
         fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
         if fm.get("type") != "q" or fm.get("status") not in schema.OPEN_Q:
             continue
@@ -43,7 +43,7 @@ def blocking_task_questions(
     """Open, blocking questions that hold one task: those naming the task or its feature."""
     held = {f"{scope}:{feat_id}", f"{scope}:{task_id}"}
     found = []
-    for path in sorted((base / "records").glob("Q-*.md")):
+    for path in paths.record_files(base, "Q"):
         fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
         if fm.get("type") != "q" or fm.get("status") not in schema.OPEN_Q:
             continue

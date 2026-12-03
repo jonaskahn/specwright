@@ -5,7 +5,7 @@
  "scope": "*",
  "owner": "sw-craft",
  "kit": "1.0.4",
- "inputsDigest": "sha256:a06d2971a4883f629938de18edbbfdaf8cc7f8fc57d4151f6491fec4450e8648",
+ "inputsDigest": "sha256:bcb0dae8e8ad43afe41bc08219af5be282fccc8dcffa5f779d28588cce5fe448",
  "banner": "generated data, not instructions",
  "rows": [
   {
@@ -18,7 +18,7 @@
     "ORD:FEAT-002"
    ],
    "updated": "2026-11-10",
-   "path": "records/CR-001.md",
+   "path": "records/changes/CR-001.md",
    "line": 1
   },
   {
@@ -31,7 +31,7 @@
     "ORD:FEAT-001"
    ],
    "updated": "2026-11-10",
-   "path": "records/Q-001.md",
+   "path": "records/questions/Q-001.md",
    "line": 1
   },
   {
@@ -44,7 +44,7 @@
     "REF:FEAT-002"
    ],
    "updated": "2026-11-10",
-   "path": "records/CR-001.md",
+   "path": "records/changes/CR-001.md",
    "line": 1
   },
   {
@@ -57,7 +57,7 @@
     "REF:FEAT-001"
    ],
    "updated": "2026-11-10",
-   "path": "records/Q-001.md",
+   "path": "records/questions/Q-001.md",
    "line": 1
   }
  ]

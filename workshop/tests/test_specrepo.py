@@ -52,7 +52,7 @@ class SpecRepoTestCase(unittest.TestCase):
         self.root = self.repo / ".specwright"
 
     def story(self, text="# story\n"):
-        path = self.root / "features/FEAT-001/FEAT-001.story.md"
+        path = self.root / "work/general/FEAT-001/FEAT-001.story.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
         return path
@@ -76,7 +76,7 @@ class LocalRepoTests(SpecRepoTestCase):
         self.assertEqual((result.status, result.pushed), ("committed", None))
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), before)
         self.assertIn("sw-craft: FEAT-001 story", git(self.root, "log", "--format=%s"))
-        self.assertIn("features/FEAT-001/FEAT-001.story.md", git(self.root, "ls-files"))
+        self.assertIn("work/general/FEAT-001/FEAT-001.story.md", git(self.root, "ls-files"))
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
 
     def test_going_shared_and_back_keeps_the_local_history(self):
@@ -125,12 +125,12 @@ class SharedRepoTests(SpecRepoTestCase):
     def test_hand_off_files_are_ignored_and_stay_out_of_the_checkpoint(self):
         self.story()
         made = {
-            "tasks/FEAT-001/prompts/SESSION-1.md": False,
-            "plans/FEAT-001/prompts/_order.md": False,
-            "features/FEAT-001/review/FEAT-001.pack.md": False,
-            "features/FEAT-001/review/FEAT-001.brief.md": False,
-            "features/FEAT-001/review/FEAT-001.debate.md": True,
-            "tasks/FEAT-001/FEAT-001.tasks.md": True,
+            "work/general/FEAT-001/plans/prompts/SESSION-1.md": False,
+            "work/general/FEAT-001/plans/prompts/_order.md": False,
+            "work/general/FEAT-001/review/FEAT-001.pack.md": False,
+            "work/general/FEAT-001/review/FEAT-001.brief.md": False,
+            "work/general/FEAT-001/review/FEAT-001.debate.md": True,
+            "work/general/FEAT-001/FEAT-001.tasks.md": True,
         }
         for rel in made:
             path = self.root / rel
@@ -142,12 +142,12 @@ class SharedRepoTests(SpecRepoTestCase):
             self.assertEqual(f".specwright/{rel}" in committed, kept, rel)
         # ... and with the ignore lines removed, the checkpoint still leaves them out
         (self.root / ".gitignore").write_text("")
-        (self.root / "plans/FEAT-001/prompts/_order.md").write_text("changed\n")
-        (self.root / "features/FEAT-001/FEAT-001.story.md").write_text("# story 2\n")
+        (self.root / "work/general/FEAT-001/plans/prompts/_order.md").write_text("changed\n")
+        (self.root / "work/general/FEAT-001/FEAT-001.story.md").write_text("# story 2\n")
         checkpoint.commit(self.root, "REF", "sw-forge", "FEAT-001 again")
         committed = git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
-        self.assertNotIn(".specwright/plans/FEAT-001/prompts/_order.md", committed)
-        self.assertIn(".specwright/features/FEAT-001/FEAT-001.story.md", committed)
+        self.assertNotIn(".specwright/work/general/FEAT-001/plans/prompts/_order.md", committed)
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", committed)
 
     def test_the_command_line_shows_and_switches_the_mode(self):
         out = io.StringIO()

@@ -42,10 +42,10 @@ export interface ProjectGraph {
   foreign: Set<string>;
 }
 
-const OUTLINE_KINDS = new Set(['bo', 'epic', 'feat']);
+const OUTLINE_KINDS = new Set(['bo', 'group', 'feat']);
 
 /**
- * One project's graph: its own items, plus the epics and objectives of other projects that its
+ * One project's graph: its own items, plus the groups and objectives of other projects that its
  * features are linked to, so a link across projects is drawn instead of reported as missing.
  */
 export function projectGraph(d: Loaded, scope: string): ProjectGraph {
@@ -68,7 +68,7 @@ export function projectGraph(d: Loaded, scope: string): ProjectGraph {
   };
 }
 
-/** Every link between two projects, with the objectives, epics and features it joins. */
+/** Every link between two projects, with the objectives, groups and features it joins. */
 export function acrossProjects(d: Loaded): { nodes: GraphNode[]; edges: GraphEdge[] } {
   const all = d.data.graph?.nodes ?? [];
   const byKey = new Map(all.map((n) => [n.key, n]));
@@ -83,12 +83,12 @@ export function acrossProjects(d: Loaded): { nodes: GraphNode[]; edges: GraphEdg
     keep.add(e.from);
     keep.add(e.to);
   }
-  // Add what each end belongs to, upwards, so a feature is shown under its epic and objective.
+  // Add what each end belongs to, upwards, so a feature is shown under its group and objective.
   for (let grew = true; grew; ) {
     grew = false;
     for (const e of chain) {
       const up = byKey.get(e.to)?.kind;
-      if (keep.has(e.from) && !keep.has(e.to) && (up === 'epic' || up === 'bo')) {
+      if (keep.has(e.from) && !keep.has(e.to) && (up === 'group' || up === 'bo')) {
         keep.add(e.to);
         grew = true;
       }
@@ -112,9 +112,9 @@ export function inScope<T extends { scope?: string | null }>(items: T[], scope: 
 }
 
 /**
- * Project, epic, feature, acceptance criterion, task, built from the graph's own links. A task sits
+ * Project, group, feature, acceptance criterion, task, built from the graph's own links. A task sits
  * under the criterion it implements; one that implements none sits under a "not tied" group, and a
- * feature in no epic sits under "No epic yet" (only when the project has epics at all).
+ * feature in no group sits under "No group yet" (only when the project has groups at all).
  */
 export function buildTree(d: Loaded, scope: string): TreeNode[] {
   const nodes = d.data.graph?.nodes ?? [];
@@ -125,14 +125,14 @@ export function buildTree(d: Loaded, scope: string): TreeNode[] {
   const add = (parent: string, child: string) => {
     if (live(parent) && live(child) && !(children.get(parent) ?? []).includes(child)) children.set(parent, [...(children.get(parent) ?? []), child]);
   };
-  const epicOf = new Set<string>();
+  const groupOf = new Set<string>();
   const tied = new Set<string>();
   const taskOwner = new Map<string, string>();
   for (const e of edges) {
     if (e.rel === 'has_ac') add(e.from, e.to);
-    else if (e.rel === 'member_of' && e.resolution === 'resolved' && byKey.get(e.to)?.kind === 'epic') {
+    else if (e.rel === 'member_of' && e.resolution === 'resolved' && byKey.get(e.to)?.kind === 'group') {
       add(e.to, e.from);
-      epicOf.add(e.from);
+      groupOf.add(e.from);
     } else if (e.rel === 'implements' && byKey.get(e.to)?.kind === 'ac' && byKey.get(e.from)?.kind === 'task') {
       add(e.to, e.from);
       tied.add(e.from);
@@ -159,13 +159,13 @@ export function buildTree(d: Loaded, scope: string): TreeNode[] {
   const projects = scope === '*' ? rows.scopes(d).map((s) => s.scope) : [scope];
   return projects.map((p) => {
     const features = sorted(nodes.filter((n) => n.kind === 'feat' && inScope(n, p)).map((n) => n.key));
-    // The project's own epics, and an epic of another project that one of its features belongs to.
-    const joined = new Set(nodes.filter((n) => n.kind === 'epic' && (children.get(n.key) ?? []).some((f) => features.includes(f))).map((n) => n.key));
-    const epics = sorted([...new Set([...nodes.filter((n) => n.kind === 'epic' && inScope(n, p)).map((n) => n.key), ...joined])]);
-    const loose = features.filter((k) => !epicOf.has(k));
-    const kids = epics.map((e) => leaf(e, sorted(children.get(e) ?? []).map(feature(p)), p));
-    if (epics.length && loose.length) kids.push(group(`gap:epic:${p}`, 'Features in no epic yet', loose.map(feature(p))));
-    else if (!epics.length) kids.push(...loose.map(feature(p)));
+    // The project's own groups, and a group of another project that one of its features belongs to.
+    const joined = new Set(nodes.filter((n) => n.kind === 'group' && (children.get(n.key) ?? []).some((f) => features.includes(f))).map((n) => n.key));
+    const groups = sorted([...new Set([...nodes.filter((n) => n.kind === 'group' && inScope(n, p)).map((n) => n.key), ...joined])]);
+    const loose = features.filter((k) => !groupOf.has(k));
+    const kids = groups.map((e) => leaf(e, sorted(children.get(e) ?? []).map(feature(p)), p));
+    if (groups.length && loose.length) kids.push(group(`gap:group:${p}`, 'Features in no group yet', loose.map(feature(p))));
+    else if (!groups.length) kids.push(...loose.map(feature(p)));
     return { key: p, kind: 'project', title: rows.scopes(d).find((s) => s.scope === p)?.name ?? p, status: null, children: kids };
   });
 }

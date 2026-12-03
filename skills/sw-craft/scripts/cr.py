@@ -38,7 +38,7 @@ AC_ID = re.compile(r"AC-\d{3}-\d+")
 
 
 def _cr_path(base: Path, cr: str) -> Path:
-    matches = sorted((base / "records").glob(f"{cr}--*.md"))
+    matches = sorted((base / paths.CHANGES).glob(f"{cr}--*.md"))
     if not matches:
         raise ValueError(f"no CR record {cr}")
     if len(matches) > 1:
@@ -170,7 +170,7 @@ def open_cr(base: Path, args) -> dict:
         "<target criteria that stay as they are — regression tests stay green>\n\n"
         "## Proposed wording\n\n<the new criteria, rules and NFR lines, verbatim>\n"
     )
-    path = base / "records" / ids.record_filename(number, args.title)
+    path = paths.record_dir(base, number) / ids.record_filename(number, args.title)
     with path.open("x", encoding="utf-8") as handle:
         handle.write(frontmatter.render(fm, body))
     return {"cr": number, "target": target, "base_hash": fm["base_hash"], "path": path.name}
@@ -224,7 +224,7 @@ def main(argv=None):
             return 0
         if args.command == "list":
             rows = []
-            for path in sorted((base / "records").glob("CR-*.md")):
+            for path in paths.record_files(base, "CR"):
                 fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
                 if args.affects and f"{scope}:{args.affects.split(':')[-1]}" not in (
                     fm.get("affects") or []

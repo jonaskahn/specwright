@@ -1,4 +1,4 @@
-// The board: one lane per epic, and in each lane one row per story with its acceptance criteria and
+// The board: one lane per group in work order, and in each lane one row per story with its acceptance criteria and
 // its tasks. Pure functions over the loaded data, so the rules (which lane a story is in, which
 // criterion has no task, which task is tied to nothing) are tested without a page.
 //
@@ -13,7 +13,7 @@ import { label } from './status';
 
 export type Progress = TasksRow['progress'];
 
-/** Key of the lane for stories in no epic, and of the lane for tasks that name no known story. */
+/** Key of the lane for stories in no group, and of the lane for tasks that name no known story. */
 export const LOOSE = '~';
 export const UNPLACED = '~none';
 
@@ -48,6 +48,8 @@ export interface LaneStory {
   retired: boolean;
   /** The first reason a person is needed, or null. */
   attention: Attention | null;
+  /** Dependency level inside the group: stories of one wave can be worked in parallel. 0 when unknown. */
+  wave: number;
 }
 
 export interface LaneCounts {
@@ -61,23 +63,29 @@ export interface LaneCounts {
 export interface Lane {
   key: string;
   title: string;
-  /** The project the epic belongs to; null for the two synthetic lanes. */
+  /** The project the group belongs to; null for the two synthetic lanes. */
   scope: string | null;
-  /** An epic of another project than the one in view, drawn because one of its stories is. */
+  /** A group of another project than the one in view, drawn because one of its stories is. */
   foreign: boolean;
   stories: LaneStory[];
   counts: LaneCounts;
+  /** Place of the group in the work order (1 first); 0 for the synthetic lanes. */
+  order: number;
+  /** What the group is for, when project.yaml says so. */
+  goal: string | null;
+  /** `stories`, `tasks` or `done`: the round the group is in. Null for the synthetic lanes. */
+  round: string | null;
 }
 
 export interface LaneFilters {
   text: string;
   /** A lane key; empty for every lane. */
-  epic: string;
+  group: string;
   /** Show retired stories (superseded or withdrawn). */
   retired: boolean;
 }
 
-export const NO_FILTERS: LaneFilters = { text: '', epic: '', retired: false };
+export const NO_FILTERS: LaneFilters = { text: '', group: '', retired: false };
 export type StoryOrder = 'id' | 'attention';
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -118,13 +126,13 @@ export function buildLanes(d: Loaded, scope: string): Lane[] {
   const criteriaOf = new Map<string, string[]>();
   const taskKeysOf = new Map<string, string[]>();
   const implemented = new Map<string, string[]>();
-  const epicsOf = new Map<string, string[]>();
+  const groupsOf = new Map<string, string[]>();
   for (const e of edges) {
     if (e.rel === 'has_ac') criteriaOf.set(e.from, [...(criteriaOf.get(e.from) ?? []), e.to]);
     else if (e.rel === 'has_task') taskKeysOf.set(e.from, [...(taskKeysOf.get(e.from) ?? []), e.to]);
     else if (e.rel === 'implements') implemented.set(e.from, [...(implemented.get(e.from) ?? []), e.to]);
-    else if (e.rel === 'member_of' && e.resolution === 'resolved' && nodes.get(e.to)?.kind === 'epic' && nodes.get(e.from)?.kind === 'feat') {
-      epicsOf.set(e.from, [...(epicsOf.get(e.from) ?? []), e.to]);
+    else if (e.rel === 'member_of' && e.resolution === 'resolved' && nodes.get(e.to)?.kind === 'group' && nodes.get(e.from)?.kind === 'feat') {
+      groupsOf.set(e.from, [...(groupsOf.get(e.from) ?? []), e.to]);
     }
   }
 
@@ -163,25 +171,35 @@ export function buildLanes(d: Loaded, scope: string): Lane[] {
       tasks,
       retired: RETIRED.has(feature.state),
       attention: attentionOf(feature, tasks),
+      wave: feature.wave ?? 0,
     };
   };
 
   const stories = new Map(features.map((f) => [f.id, storyOf(f)]));
   const lanes: Lane[] = [];
-  const byEpic = new Map<string, LaneStory[]>();
+  const byGroup = new Map<string, LaneStory[]>();
   const loose: LaneStory[] = [];
-  for (const story of [...stories.values()].sort((a, b) => compareKeys(a.id, b.id))) {
-    const epics = epicsOf.get(story.id) ?? [];
-    if (!epics.length) loose.push(story);
-    for (const epic of epics) byEpic.set(epic, [...(byEpic.get(epic) ?? []), story]);
+  const byWave = (a: LaneStory, b: LaneStory) => a.wave - b.wave || compareKeys(a.id, b.id);
+  for (const story of [...stories.values()].sort(byWave)) {
+    const groups = groupsOf.get(story.id) ?? [];
+    if (!groups.length) loose.push(story);
+    for (const group of groups) byGroup.set(group, [...(byGroup.get(group) ?? []), story]);
   }
-  for (const key of [...byEpic.keys()].sort(compareKeys)) {
+  // Lanes follow the work order of the groups (project.yaml), which every feature row carries.
+  const orderOf = (key: string) => Math.min(...byGroup.get(key)!.map((s) => s.feature?.groupOrder || Number.MAX_SAFE_INTEGER));
+  const laneOrder = (a: string, b: string) => (nodes.get(a)?.scope ?? '').localeCompare(nodes.get(b)?.scope ?? '') || orderOf(a) - orderOf(b) || compareKeys(a, b);
+  for (const key of [...byGroup.keys()].sort(laneOrder)) {
     const node = nodes.get(key)!;
-    const list = byEpic.get(key)!;
-    lanes.push({ key, title: node.title || key, scope: node.scope, foreign: scope !== '*' && !!node.scope && node.scope !== scope, stories: list, counts: countsOf(list) });
+    const list = byGroup.get(key)!;
+    const first = list.find((s) => s.feature)?.feature;
+    const name = key.split('group/')[1] ?? key;
+    lanes.push({
+      key, title: name, scope: node.scope, foreign: scope !== '*' && !!node.scope && node.scope !== scope, stories: list, counts: countsOf(list),
+      order: first?.groupOrder ?? 0, goal: first?.groupGoal ?? null, round: first?.groupRound ?? null,
+    });
   }
   if (loose.length) {
-    lanes.push({ key: LOOSE, title: lanes.length ? 'Stories in no epic yet' : 'No epic yet', scope: null, foreign: false, stories: loose, counts: countsOf(loose) });
+    lanes.push({ key: LOOSE, title: lanes.length ? 'Stories in no group yet' : 'No group yet', scope: null, foreign: false, stories: loose, counts: countsOf(loose), order: 0, goal: null, round: null });
   }
 
   const stray = taskRows.filter((t) => !stories.has(t.feature));
@@ -195,9 +213,10 @@ export function buildLanes(d: Loaded, scope: string): Lane[] {
       tasks: stray.map((t) => taskOf(t.id, new Set())).sort((a, b) => compareKeys(a.id, b.id)),
       retired: false,
       attention: null,
+      wave: 0,
     };
     story.attention = attentionOf(null, story.tasks);
-    lanes.push({ key: UNPLACED, title: 'Tasks with no story', scope: null, foreign: false, stories: [story], counts: countsOf([story]) });
+    lanes.push({ key: UNPLACED, title: 'Tasks with no story', scope: null, foreign: false, stories: [story], counts: countsOf([story]), order: 0, goal: null, round: null });
   }
   return lanes;
 }
@@ -207,10 +226,10 @@ const matches = (s: LaneStory, needle: string) =>
 
 export function filterLanes(lanes: Lane[], f: LaneFilters): Lane[] {
   const needle = f.text.trim().toLowerCase();
-  const filtering = !!needle || !!f.epic;
+  const filtering = !!needle || !!f.group;
   const out: Lane[] = [];
   for (const lane of lanes) {
-    if (f.epic && lane.key !== f.epic) continue;
+    if (f.group && lane.key !== f.group) continue;
     const whole = !!needle && lane.title.toLowerCase().includes(needle);
     const visible = lane.stories.filter((s) => (f.retired || !s.retired) && (!needle || whole || matches(s, needle)));
     if (!visible.length && filtering) continue;

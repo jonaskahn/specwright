@@ -1,8 +1,7 @@
 # Agent task prompts
 
 `scripts/task_prompts.py --feat FEAT-NNN` (finish.py runs it for ready tasks) writes
-`tasks/FEAT-NNN/prompts/TASK-NNN-k.md` and `_order.md` (dependency order); in the compact
-layout the folder is `plans/FEAT-NNN/prompts/`. Only tasks that are
+`work/<group>/FEAT-NNN/plans/prompts/TASK-NNN-k.md` and `_order.md` (dependency order). Only tasks that are
 `planned` or beyond get a prompt; the others stay `not-started` and are listed under "Not planned
 yet" in `_order.md`.
 

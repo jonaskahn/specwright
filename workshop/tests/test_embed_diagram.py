@@ -19,7 +19,7 @@ spec.loader.exec_module(embed)
 DRAW = (ROOT / "workshop/fixtures/lint/illustration-draw.md").read_text()
 APPROVED = frontmatter.update(DRAW, {"status": "ready-to-publish"})
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>Pay</title></svg>\n'
-PICTURE = "diagrams/FEAT-009.flow.svg"
+PICTURE = "work/general/FEAT-009/diagrams/FEAT-009.flow.svg"
 ALT = "Payment flow from cashier to seller (AC-009-1, AC-009-2)"
 
 
@@ -28,12 +28,12 @@ class EmbedTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.base = Path(tmp.name)
-        (self.base / "features/FEAT-009").mkdir(parents=True)
-        (self.base / "diagrams").mkdir()
-        self.story = self.base / "features/FEAT-009/FEAT-009.story.md"
+        (self.base / "work/general/FEAT-009").mkdir(parents=True)
+        (self.base / "work/general/FEAT-009/diagrams").mkdir()
+        self.story = self.base / "work/general/FEAT-009/FEAT-009.story.md"
         self.story.write_text(DRAW)
         (self.base / PICTURE).write_text(SVG)
-        (self.base / "diagrams/FEAT-009.flow.json").write_text(
+        (self.base / "work/general/FEAT-009/diagrams/FEAT-009.flow.json").write_text(
             json.dumps({"title": "Pay", "spec_ids": ["AC-009-1", "AC-009-2"]})
         )
 
@@ -44,9 +44,11 @@ class EmbedTests(unittest.TestCase):
         self.run_embed()
         text = self.story.read_text()
         self.assertIn(f"- diagram — {ALT} — {PICTURE}", text)
-        self.assertIn(f"![{ALT}](../../{PICTURE})", text)
+        self.assertIn(f"![{ALT}](diagrams/FEAT-009.flow.svg)", text)
         self.assertIn("Visuals:", text)
-        self.assertIn(f"{ALT} — {PICTURE}\n![{ALT}](../../{PICTURE})\n\n## Out of scope", text)
+        self.assertIn(
+            f"{ALT} — {PICTURE}\n![{ALT}](diagrams/FEAT-009.flow.svg)\n\n## Out of scope", text
+        )
         self.assertFalse(hashing.needs_stamp(text))
         result = illustration.state(self.base, "FEAT-009")
         self.assertEqual(result["chip"], illustration.ILLUSTRATED)
@@ -58,22 +60,24 @@ class EmbedTests(unittest.TestCase):
         once = self.story.read_text()
         self.run_embed()
         self.assertEqual(self.story.read_text(), once)
-        self.assertEqual(once.count(PICTURE), 2)
+        self.assertEqual(once.count("FEAT-009.flow.svg"), 2)
 
     def test_a_new_alt_replaces_the_old_lines(self):
         self.run_embed()
         self.run_embed(alt="Payment flow, second reading (AC-009-1)")
         text = self.story.read_text()
         self.assertNotIn(ALT, text)
-        self.assertEqual(text.count(PICTURE), 2)
+        self.assertEqual(text.count("FEAT-009.flow.svg"), 2)
 
     def test_a_second_picture_joins_the_first(self):
         self.run_embed()
-        (self.base / "diagrams/FEAT-009.state.svg").write_text(SVG)
-        (self.base / "diagrams/FEAT-009.state.json").write_text(
+        (self.base / "work/general/FEAT-009/diagrams/FEAT-009.state.svg").write_text(SVG)
+        (self.base / "work/general/FEAT-009/diagrams/FEAT-009.state.json").write_text(
             json.dumps({"title": "State", "spec_ids": ["AC-009-2"]})
         )
-        self.run_embed("diagrams/FEAT-009.state.svg", "Payment states (AC-009-2)")
+        self.run_embed(
+            "work/general/FEAT-009/diagrams/FEAT-009.state.svg", "Payment states (AC-009-2)"
+        )
         result = illustration.state(self.base, "FEAT-009")
         self.assertEqual(len(result["pictures"]), 2)
         self.assertTrue(all(p["embedded"] for p in result["pictures"]))
@@ -88,14 +92,14 @@ class EmbedTests(unittest.TestCase):
 
     def test_inputs_that_do_not_qualify_are_refused(self):
         cases = {
-            "diagrams/FEAT-009.flow.html": "svg",
-            "../outside.svg": "inside diagrams",
-            "diagrams/missing.svg": "does not exist",
+            "work/general/FEAT-009/diagrams/FEAT-009.flow.html": "svg",
+            "../outside.svg": "inside a diagrams/ folder",
+            "work/general/FEAT-009/diagrams/missing.svg": "does not exist",
         }
         for picture, word in cases.items():
             with self.assertRaisesRegex(ValueError, word):
                 self.run_embed(picture)
-        (self.base / "diagrams/FEAT-009.flow.json").unlink()
+        (self.base / "work/general/FEAT-009/diagrams/FEAT-009.flow.json").unlink()
         with self.assertRaisesRegex(ValueError, "JSON spec"):
             self.run_embed()
         self.assertEqual(self.story.read_text(), DRAW)
@@ -113,7 +117,9 @@ class EmbedTests(unittest.TestCase):
     def test_exit_codes(self):
         args = ["FEAT-009", PICTURE, "--alt", ALT, "--scope-root", str(self.base)]
         self.assertEqual(embed.main(args), 0)
-        self.assertEqual(embed.main(["FEAT-009", "diagrams/nope.svg", *args[2:]]), 1)
+        self.assertEqual(
+            embed.main(["FEAT-009", "work/general/FEAT-009/diagrams/nope.svg", *args[2:]]), 1
+        )
         self.story.write_text(APPROVED)
         self.assertEqual(embed.main(args), 3)
 

@@ -1,7 +1,7 @@
-"""Delivery status and readiness of epics, features and tasks, calculated from the graph.
+"""Delivery status and readiness of groups, features and tasks, calculated from the graph.
 
 A task's status comes from its own `Status:` line. A feature is done when every active task is
-done, in progress when any task has started, otherwise todo. An epic follows its features the
+done, in progress when any task has started, otherwise todo. A group follows its features the
 same way. An item is blocked while something it `depends_on` is not done, or (for a feature)
 while a blocking question is open; blocked is never stored. Ready means todo and not blocked.
 
@@ -16,7 +16,7 @@ from kitlib.graph import Graph
 
 TODO, IN_PROGRESS, DONE = "todo", "in_progress", "done"
 STATUSES = (TODO, IN_PROGRESS, DONE)
-KINDS = ("epic", "feat", "task")
+KINDS = ("group", "feat", "task")
 _PROGRESS = {"in-progress": IN_PROGRESS, "done": DONE}
 _OUT = {"withdrawn", "superseded"}
 
@@ -40,7 +40,7 @@ def _foundation(graph: Graph, scope: str) -> str | None:
 
 
 def compute(graph: Graph) -> dict[str, dict]:
-    """key -> {kind, status, blocked_by, ready} for every active epic, feature and task."""
+    """key -> {kind, status, blocked_by, ready} for every active group, feature and task."""
     nodes = graph.nodes
     live = {k: n for k, n in nodes.items() if n.kind in KINDS and n.status not in _OUT}
     status: dict[str, str] = {}
@@ -57,14 +57,14 @@ def compute(graph: Graph) -> dict[str, dict]:
             and e.src in live
             and e.dst in live
             and live[e.src].kind == "feat"
-            and live[e.dst].kind == "epic"
+            and live[e.dst].kind == "group"
         ):
             feats_of.setdefault(e.dst, []).append(e.src)
     for key, node in live.items():
         if node.kind == "feat":
             status[key] = _rollup([status[t] for t in tasks_of.get(key, []) if t in status])
     for key, node in live.items():
-        if node.kind == "epic":
+        if node.kind == "group":
             status[key] = _rollup([status[f] for f in feats_of.get(key, []) if f in status])
     deps: dict[str, list[str]] = {}
     for e in graph.edges:

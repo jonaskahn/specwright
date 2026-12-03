@@ -9,7 +9,7 @@ returns one gate. It never writes a story, task, plan or prompt.
 scripts/forge.py scope                      # every eligible feature in the scope
 scripts/forge.py scope --feat FEAT-001       # one feature (STORY-001 also accepted)
 scripts/forge.py scope --task TASK-001-1     # the feature owning one task
-scripts/forge.py scope --epic EPIC-001      # every feature of one epic
+scripts/forge.py scope --group refunds       # every feature of one group
 scripts/forge.py scope --all                 # every active feature in the scope
 ```
 
@@ -26,7 +26,7 @@ Add `--cwd <project>` and, in a program, `--scope <SCOPE>`.
 | `menu` | More than one eligible feature, or none named | Show the scope menu below; recommend the next feature. |
 | `proceed` | One eligible feature, named, no in-flight work and no plan | Read back `FEAT-NNN (story) — title`, then plan. |
 
-An epic selection with only one eligible feature is `proceed`. A task selection is always
+A group selection with only one eligible feature is `proceed`. A task selection is always
 `proceed` or `confirm`, never a whole-scope menu.
 
 ## Scope menu
@@ -36,6 +36,18 @@ Offer at most four choices in one question:
 1. **Next feature (recommended)** — `FEAT-001 (4 tasks)`. Later: FEAT-002 waits on FEAT-001.
 2. **Another feature** — list eligible `FEAT-NNN (story) — title` choices.
 3. **One task** — list `TASK-NNN-n — title`, with any unplanned prerequisites.
+
+## Plan scope
+
+Each selected feature carries `plan_size` (mode, why, and `plans`: the files it suggests with
+what each covers). Show it as a suggestion and ask once before writing:
+
+    FEAT-003: 7 tasks touch about 19 files, more than one session (8).
+    Suggested: 3 plans — part-1 covers TASK-003-1, -2, -3 · part-2 covers TASK-003-4, -5 ·
+    TASK-003-6 alone. Or: one plan for the whole feature · one plan per task.
+
+The choice is written as `covers:` in each plan's front matter (`all`, or a list of task
+IDs). A task is covered by at most one plan; `chain.py status` shows covered/total per feature.
 
 One feature is planned per run; the rest follow once its tasks are done.
 
@@ -66,7 +78,7 @@ Never re-number, re-scope or re-layer a BA task.
 - Inside one feature, all tasks are planned together in dependency order. A task starts
   (`forge.py status … in-progress`) only when every task it depends on is done; the command
   refuses otherwise.
-- `wave` orders the features for the recommendation: wave 1 has no unmet dependency.
+- `wave` orders the features for the recommendation: the first wave has no unmet dependency.
 
 A dependent task uses the `Shared shapes:` its prerequisite's plan Context defines. A dependency
 outside the project stays explicit: plan with `UNKNOWN` and save an open Dev question.

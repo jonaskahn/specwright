@@ -8,13 +8,12 @@
     forge.py plan --feat FEAT-NNN       mark every not-started task planned
     forge.py show --feat FEAT-NNN
 
-Writes only the task's `Status:`, `Evidence:` and `Blocked because:` lines in
-the feature's tasks file (tasks/FEAT-NNN/ or, in the compact work layout, features/FEAT-NNN/),
-then the `status:` of the plan, the story and its epics when
-the tasks move them (kitlib/progress.py, _shared/references/status-map.md): the plan is ready
-once every task is planned, the story is `in-development` once a task starts and `done` only
-when every task is done AND every acceptance criterion has evidence. Exit codes: 0 written,
-1 refused (no evidence, unknown task), 2 usage or unreadable data.
+Writes only the task's `Status:`, `Evidence:` and `Blocked because:` lines in the feature's
+tasks file (work/<group>/FEAT-NNN/FEAT-NNN.tasks.md), then the `status:` of each plan and the
+story when the tasks move them (kitlib/progress.py, _shared/references/status-map.md): a plan
+is ready once every task it covers is planned, the story is `in-development` once a task
+starts and `done` only when every task is done AND every acceptance criterion has evidence.
+Exit codes: 0 written, 1 refused (no evidence, unknown task), 2 usage or unreadable data.
 """
 
 import argparse
@@ -36,6 +35,7 @@ if str(_shared) not in sys.path:
 
 from kitlib import (  # noqa: E402
     blockers,
+    chain,
     forge_scope,
     frontmatter,
     fsio,
@@ -52,7 +52,7 @@ STATES = ("not-started", "planned", "in-progress", "done", "blocked")
 
 
 def sync_story(base: Path, feat: str, root: Path | None = None) -> dict:
-    """Recompute plan, story and epic status from the tasks (kitlib/progress.py)."""
+    """Recompute plan and story status from the tasks (kitlib/progress.py)."""
     scope = str(workspace.load(base / "project.yaml")["scope"])
     root = root or workspace.find_root(base) or base
     data = progress.sync(root, scope, feat)
@@ -61,15 +61,22 @@ def sync_story(base: Path, feat: str, root: Path | None = None) -> dict:
 
 
 def _ready_plan(base: Path, feat: str) -> None:
-    """A draft plan becomes ready once every active task is planned and the plan passes."""
-    plan = paths.plan_file(base, feat)
-    if progress.status_of(plan) != "draft":
-        return
+    """A draft plan becomes ready once every task it covers is planned and the plans pass."""
     blocks = progress.task_blocks(base, feat)
-    if not blocks or any(markdown.task_progress(b) == "not-started" for b in blocks.values()):
+    if not blocks:
         return
-    if not task_validation.plan_findings(base, feat):
-        progress.set_status(plan, "ready")
+    findings = None
+    for plan in paths.plans_of(base, feat):
+        if progress.status_of(plan) != "draft":
+            continue
+        wanted = chain.covers(frontmatter.parse(plan.read_text(encoding="utf-8")).fm)
+        mine = blocks if wanted == chain.ALL else {t: blocks[t] for t in wanted if t in blocks}
+        if not mine or any(markdown.task_progress(b) == "not-started" for b in mine.values()):
+            continue
+        if findings is None:
+            findings = task_validation.plan_findings(base, feat)
+        if not findings:
+            progress.set_status(plan, "ready")
 
 
 def mark_planned(root: Path, args) -> dict:
@@ -136,14 +143,14 @@ def scope_detect(root: Path, args) -> dict:
     if root is None:
         raise ValueError("no workspace")
     feat = ids.story_alias(args.feat).split(":")[-1] if args.feat else None
-    epic = ids.story_alias(args.epic).split(":")[-1] if args.epic else None
+    group = args.group or None
     task = ids.story_alias(args.task).split(":")[-1] if args.task else None
-    scope = workspace.resolve(root, args.scope, feat or epic or task, cwd, False)
+    scope = workspace.resolve(root, args.scope, feat or task, cwd, False)
     return forge_scope.detect_scope(
         root,
         scope,
         feat=feat,
-        epic=epic,
+        group=group,
         task_id=task,
         all_items=args.all,
         foundation_later=args.foundation_later,
@@ -168,7 +175,7 @@ def main(argv=None):
     every.add_argument("--scope")
     scop = sub.add_parser("scope", help="detect state and recommend what to plan")
     scop.add_argument("--feat", help="one feature: FEAT-NNN or STORY-NNN")
-    scop.add_argument("--epic", help="an epic: EPIC-NNN")
+    scop.add_argument("--group", help="every feature of one group")
     scop.add_argument("--task", help="one task: TASK-NNN-n, plans its feature")
     scop.add_argument("--all", action="store_true", help="every feature of the scope")
     scop.add_argument(

@@ -1,6 +1,6 @@
 ---
 name: sw-start
-description: Routes Specwright work from saved workspace state. Use when starting, requesting help, continuing or resuming, setting the stack, choosing or switching the work layout (epic → story → tasks → plan, or feature → plan), or naming no sw- skill. Handles setup and routes to sw-craft, sw-forge, sw-ship or sw-view; stops for decisions and blockers. Never crosses from BA to Dev without a request. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or writes to Jira, GitHub or GitLab (use sw-ship).
+description: Routes Specwright work from saved workspace state. Use when starting, requesting help, continuing or resuming, setting the stack, naming or reordering work groups, or naming no sw- skill. Handles setup and routes to sw-craft, sw-forge, sw-ship or sw-view; stops for decisions and blockers. Never crosses from BA to Dev without a request. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or writes to Jira, GitHub or GitLab (use sw-ship).
 ---
 
 # sw-start
@@ -12,13 +12,12 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 
 ## Writes
 
-Setup only: the workspace and its settings (`scripts/workspace.py`), the work layout and a
-switch of it (`scripts/workspace.py layout set`, which moves files and edits no content), where
-the spec history lives (`scripts/workspace.py repo set`), the
-stack profile (`stack.py detect --write`, `lock`), the foundation decision (`foundation.py
-set`) and, on the owner's yes, the foundation reservation and draft (EPIC-000 / FEAT-000;
-FEAT-000 alone in the compact layout), which sw-craft takes over. Never a product story, task,
-plan or tracker issue.
+Setup only: the workspace and its settings (`scripts/workspace.py`), the groups and their work
+order (`scripts/workspace.py group add|order`), where the spec history lives
+(`scripts/workspace.py repo set`), the stack profile (`stack.py detect --write`, `lock`), the
+foundation decision (`foundation.py set`) and, on the owner's yes, the foundation reservation
+and draft (FEAT-000 in group `foundation`), which sw-craft takes over. Never a product story,
+task, plan or tracker issue.
 
 ## Steps
 
@@ -29,19 +28,14 @@ plan or tracker issue.
 3. No workspace (`fresh_setup`): read `surface` first. If the user's message already names the
    change, that is the idea; do not ask them to retype it. Ask only the `intake` questions the
    message and the surface left open (options, recommendations, never automatic answers;
-   `references/intake.md`): first, in its own message, how the work is broken down (`layout`:
-   compact = feature → plan, layered = epic → story → tasks → plan). Analyse the idea, run
-   `scripts/workspace.py layout suggest`, show both options with one marked `(suggested)` and
-   the why in the user's own terms, before looking at any material and never from a source's
-   structure. Word every later question, the read-back and the hand-off to sw-craft for the
-   layout chosen (compact: features, no epic talk; layered: outcomes, then features). Then the
-   material they have (always asked: mockups, documents, tickets, a running app, links, or
-   nothing yet), how far, how heavy (`depth`; recommend from the idea, saying what you saw),
-   where the spec history lives (`repo`: with the code, or local only), session size. Propose the project
-   name and a 2–5 letter scope from the message and ask in the same turn. An empty surface drops
-   discover-docs and existing-system options. Read back one line ("I will: …"), then
-   `scripts/workspace.py init` with the shape and answers (`--depth`, `--layout`, `--repo`,
-   `--session`).
+   `references/intake.md`): the material they have (always asked: mockups, documents, tickets,
+   a running app, links, or nothing yet), how far, how heavy (`depth`; recommend from the idea,
+   saying what you saw), where the spec history lives (`repo`: with the code, or local only),
+   session size. Propose the project name and a 2–5 letter scope from the message and ask in
+   the same turn. An empty surface drops discover-docs and existing-system options. Read back
+   one line ("I will: …"), then `scripts/workspace.py init` with the shape and answers
+   (`--depth`, `--repo`, `--session`). Groups are not asked here: sw-craft names one when it
+   shapes the first split.
    Map "how far" to `--until`. A raw idea or mockup goes to sw-craft Discover first, never straight to
    stories.
 4. Adding or changing a feature in an existing project, with or without `.specwright/`:
@@ -62,8 +56,9 @@ plan or tracker issue.
    .gitignore or README; `_shared/references/foundation.md`). Show what is missing and ask the
    user which pieces they want. **Write nothing before that yes.** Then check current tool
    guidance, ask `_shared/scripts/foundation.py questions` in one message, save answers
-   (`foundation.py set`), reserve EPIC-000 / FEAT-000 (`record.py accept-split --foundation`,
-   on its own), draft it, continue in sw-craft. Declined → never offer again in this scope.
+   (`foundation.py set`), reserve FEAT-000 (`record.py accept-split --foundation`, on its own:
+   group `foundation`, always first), draft it, continue in sw-craft. Declined → never offer
+   again in this scope.
    "Later" or "not sure yet" → `foundation.py set --defer`; sw-forge asks before it plans the
    first feature that writes code. Do not ask the tooling questions now.
 7. Route by `handoff` (`references/routing.md`): `continue` → load `../<next_skill>/SKILL.md` for
@@ -80,13 +75,12 @@ plan or tracker issue.
 11. Push/publish request, or "ship" by name: tracker configured (`workspace.py tracker get`) →
    sw-ship; else report Markdown delivery and offer `workspace.py tracker set --kind
    jira|github|gitlab ...` (`_shared/references/tracker.md`).
-12. Work layout (`work_layout` per scope; `_shared/references/layout.md`). A request to switch,
-   or "which layout fits": show `scripts/workspace.py layout set compact|layered` (a dry run:
-   every move, nothing written), then `--apply` after the owner's yes. The script does the
-   whole conversion; never move or rewrite the files yourself. `chosen: false` and `suggested`
-   differs from `layout`: offer the switch once, with `reasons`. `conflicts` with `by: script`:
-   rerun the switch for the current layout. `by: agent`: settle each as layout.md says before
-   new work in the items it names; grouping features under an epic is the owner's decision.
+12. Groups (`work` per scope: every group in work order, its round, the current one;
+   `_shared/references/chain.md`). "What is next" is the current group's round: stories, then
+   tasks, then the next group. A request to add, rename the order of or list groups:
+   `scripts/workspace.py group list|add '<name>' --goal '<one line>'|order <first> <next> …`.
+   Moving a feature to another group is `record.py regroup` and the owner's decision. The
+   root `INDEX.md` shows the same state to a person; never edit a board.
 13. Spec history (`spec_repo`; `_shared/references/checkpoint.md`, Where the history lives).
    "Do not push the spec with the code", "keep it local": `scripts/workspace.py repo set local`
    (dry run), `--apply` after a yes; `repo set shared` goes back. Relay its warning when the
@@ -95,8 +89,8 @@ plan or tracker issue.
 
 ## Stop when
 
-Choice of scope or spec root, setup answers, stack lock, runtime install, upgrade, a layout
-or spec-history switch (the dry run is shown, `--apply` waits for a yes), or `handoff.mode` is
+Choice of scope or spec root, setup answers, stack lock, runtime install, upgrade, a
+spec-history switch (the dry run is shown, `--apply` waits for a yes), or `handoff.mode` is
 `stop`. At most
 two questions at routing time.
 
@@ -116,8 +110,8 @@ On `done`: Report the resulting state.
 | Adopt an existing repository or add a feature; discovery and reconciliation | ../sw-craft/references/repository-context.md |
 | Existing code or feature; gap shapes | ../sw-craft/references/method.md |
 | Foundation story: tooling questions, Makefile, AGENTS.md | _shared/references/foundation.md |
-| Project or program; folders; manifest fields | references/layouts.md; references/manifest-schema.md |
-| Work layout: choosing, switching, conflicts left for the agent | _shared/references/layout.md |
+| Project or program; folders; boards; manifest fields | references/layouts.md; references/manifest-schema.md |
+| Groups, rounds, waves, plan coverage | _shared/references/chain.md |
 | Spec history with the code or local only; what git ignores | _shared/references/checkpoint.md |
 | Step-back, reset, guarded transitions | _shared/references/lifecycle.md; scripts/transition.py --help |
 | Several items in one station | _shared/references/parallel-writers.md |

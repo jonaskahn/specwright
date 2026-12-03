@@ -18,6 +18,7 @@ from kitlib import (
     frontmatter,
     fsio,
     gitignore,
+    groups,
     hashing,
     ids,
     markdown,
@@ -40,7 +41,6 @@ TRACKER_KEY = re.compile(
 )
 FOLDED = {"ac", "task", "plan", "tasks-file", "feature-file"}
 FM_RELATIONS = {
-    "epic": "member_of",
     "bo": "realizes",
     "br": "governed_by",
     "nfr": "governed_by",
@@ -190,27 +190,28 @@ def input_files(root: Path, scopes: list[str]) -> list[Path]:
         if base != root:
             out.append(base / workspace.FLAT_MANIFEST)
         for folder, pattern in (
-            ("analysis", "*.md"),
-            ("epics", "*.md"),
-            ("features", "*.md"),
-            ("features", "*.feature"),
-            ("tasks", "*.md"),
-            ("plans", "*.md"),
-            ("records", "*.md"),
-            ("snapshots", "*.md"),
-            ("diagrams", "*.json"),
-            ("diagrams", "*.svg"),
-            ("analysis/baseline", "*.tsv"),
-            ("analysis/candidates", "*.tsv"),
+            (paths.ANALYSIS, "*.md"),
+            (paths.ANALYSIS, "*.json"),
+            (paths.ANALYSIS, "*.svg"),
+            (paths.WORK, "*.md"),
+            (paths.WORK, "*.feature"),
+            (paths.WORK, "*.json"),
+            (paths.WORK, "*.svg"),
+            (paths.RECORDS, "*.md"),
+            (paths.SNAPSHOTS, "*.md"),
+            (paths.BASELINE, "*.tsv"),
+            (paths.CANDIDATES, "*.tsv"),
         ):
             for path in sorted((base / folder).rglob(pattern)):
+                if paths.PROMPTS in path.relative_to(base).parts:
+                    continue  # derived from the plans; never an input
                 if path.is_file() and not path.is_symlink() and not paths.is_view(path, base):
                     out.append(path)
         out.append(base / paths.ID_REGISTRY)
         out.append(base / paths.ASSET_REGISTRY)
         out.append(base / paths.LIFECYCLE_PENDING)
         out.extend(sorted((base / paths.PROVENANCE).glob("SRC-*.jsonl")))
-        out.extend(p for p in (base / "sources").glob("SRC-*.md") if not p.is_symlink())
+        out.extend(p for p in (base / paths.SOURCES).glob("SRC-*.md") if not p.is_symlink())
     return sorted({p for p in out if p.is_file()})
 
 
@@ -273,8 +274,6 @@ def collect(root: Path, scopes: list[str], known: list[str]) -> Graph:
             hashing.draft_hash(entity.path.read_text(encoding="utf-8")),
             key,
         )
-        if kind == "epic":
-            node.extra["scopes"] = [str(s) for s in entity.fm.get("scopes") or [scope]]
         if kind == "feat":
             if entity.fm.get("kind"):
                 node.extra["feature_kind"] = str(entity.fm["kind"])
@@ -292,8 +291,6 @@ def collect(root: Path, scopes: list[str], known: list[str]) -> Graph:
         graph.nodes[key] = node
         declared: set[str] = set()
         for fm_key, rel_name in FM_RELATIONS.items():
-            if kind == "dec" and fm_key == "epic":
-                continue  # a decision records membership; it is not itself a member
             for target in _qualified_refs(entity.fm.get(fm_key, ""), scope):
                 if target != key:
                     declared.add(target)
@@ -432,7 +429,7 @@ def _scope_artifacts(graph: Graph, root: Path, scope: str, entities: dict[str, A
     def feat_key(name: str) -> str:
         return f"{scope}:{name}"
 
-    for path in sorted((base / "diagrams").glob("*.json")):
+    for path in paths.diagram_files(base, "*.json"):
         if path.is_symlink():
             continue
         rel = _rel(path, root)
@@ -584,7 +581,6 @@ def _registry_edges(graph: Graph, root: Path, scope: str, entities: dict[str, An
     jira_col, snap_col, kind_col = (
         doc.table.col(c) for c in ("Tracker key", "Last snapshot", "Kind")
     )
-    epic_of: dict[str, str] = {}
     for row in doc.table.rows:
         key, jira = row[0], row[jira_col]
         if jira and jira not in ("—", "unknown") and TRACKER_KEY.match(jira):
@@ -592,18 +588,11 @@ def _registry_edges(graph: Graph, root: Path, scope: str, entities: dict[str, An
             graph.edges.append(
                 Edge(key, "published_as", f"tracker:{jira}", "registry", rel, 0, "external")
             )
-            if row[kind_col] == "epic":
-                epic_of[jira] = key
         snap = row[snap_col]
         if snap and snap not in ("—", "unknown"):
             sk = f"snapshot:{snap}"
             graph.nodes.setdefault(sk, Node(sk, "snapshot-file", "-", clean(snap), clean(snap)))
             graph.edges.append(Edge(key, "last_snapshot", sk, "registry", rel, 0, "external"))
-    for edge in list(graph.edges):
-        if edge.rel == "external_parent" and edge.dst[8:] in epic_of:
-            graph.edges.append(
-                Edge(edge.src, "member_of", epic_of[edge.dst[8:]], "registry", rel, 0)
-            )
 
 
 _RULE_TYPES = ("br", "nfr", "fr")
@@ -674,23 +663,19 @@ def _lifecycle_nodes(graph: Graph, root: Path, scopes: list[str]) -> None:
                         graph.nodes[key].extra["origin"] = registry.value(key, "Source ref")
         if registry:
             _rule_nodes(graph, root, scope, registry, registry_path)
-        for record_path in sorted((base / "records").glob("DEC-*.md")):
-            record = frontmatter.parse(record_path.read_text(encoding="utf-8")).fm or {}
-            if record.get("subtype") != "accepted-split" or record.get("status") != "accepted":
-                continue
-            listed = record.get("epics") or [record.get("epic", "")]
-            epics = [str(e) for e in listed if str(e)] or [""]
-            if not record.get("evidence_url") or any(
-                e not in graph.nodes or graph.nodes[e].kind != "epic" for e in epics
-            ):
-                graph.findings.append(f"{record_path.name}: invalid accepted split membership")
-                continue
-            for epic in epics:
-                for key in record.get("features") or []:
-                    if key in graph.nodes and graph.nodes[key].kind == "feat":
-                        graph.edges.append(
-                            Edge(key, "member_of", epic, "declared", _rel(record_path, root), 1)
-                        )
+        # A feature's group is the folder it lies in; the manifest keeps the work order.
+        for order, item in enumerate(groups.listed(base), 1):
+            gkey = group_key(scope, item["name"])
+            where = _rel(paths.group_dir(base, item["name"]) / paths.VIEW_NAME, root)
+            title = f"{item['name']}: {item['goal']}" if item["goal"] else item["name"]
+            node = Node(gkey, "group", "-", title, where, 0, 0, "-", gkey)
+            node.extra.update({"order": order, "name": item["name"], "goal": item["goal"]})
+            graph.nodes[gkey] = node
+            for feat in groups.features(base, item["name"]):
+                key = f"{scope}:{feat}"
+                if key in graph.nodes and graph.nodes[key].kind == "feat":
+                    rel = _rel(paths.feature_dir(base, feat), root)
+                    graph.edges.append(Edge(key, "member_of", gkey, "declared", rel, 0))
         pending = open_questions(graph)
         for node in list(graph.nodes.values()):
             if not node.key.startswith(scope + ":"):
@@ -701,10 +686,6 @@ def _lifecycle_nodes(graph: Graph, root: Path, scopes: list[str]) -> None:
                 item["open_q"] = [q for q, _ in asked]
                 item["blocked_by_q"] = [q for q, blocking in asked if blocking]
                 node.extra["lifecycle"] = item
-            elif node.kind == "epic":
-                node.extra["station"] = (
-                    "accepted" if node.status in ("approved", "in-progress", "done") else "shape"
-                )
 
 
 def _resolve(graph: Graph, known: list[str]) -> None:
@@ -808,6 +789,10 @@ def _render_files(graph: Graph, root: Path, label: str, scopes: list[str]) -> di
     return files
 
 
+def group_key(scope: str, name: str) -> str:
+    return f"{scope}:group/{name}"
+
+
 def _safe(key: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]", "_", key)
 
@@ -819,7 +804,9 @@ def _shard_kind(nodes: dict[str, Node], owner: str) -> str:
 def _render_map(graph: Graph, root: Path, label: str) -> tuple[str, dict[str, str]]:
     nodes = graph.nodes
     feats = sorted(k for k, n in nodes.items() if n.kind == "feat")
-    epics = sorted(k for k, n in nodes.items() if n.kind == "epic")
+    group_keys = sorted(
+        (k for k, n in nodes.items() if n.kind == "group"), key=lambda k: nodes[k].extra["order"]
+    )
     member: dict[str, list[str]] = {}
     for e in graph.edges:
         if (
@@ -851,58 +838,57 @@ def _render_map(graph: Graph, root: Path, label: str) -> tuple[str, dict[str, st
         )
 
     pages: dict[str, str] = {}
-    for epic in epics:
-        n = nodes[epic]
+    for group in group_keys:
+        n = nodes[group]
         lines = [
-            f"# {md_escape(epic)} {md_escape(n.title)}",
+            f"# {md_escape(group)} {md_escape(n.title)}",
             "",
             f"> {BANNER}",
             "",
-            f"Status: {md_escape(n.status)} · "
-            f"Scopes: {md_escape(', '.join(n.extra.get('scopes', [])))}",
+            f"Group {n.extra.get('order', 0)} in work order",
             "",
         ]
-        lines += [feat_line(f) for f in sorted(member.get(epic, []))] or [
+        lines += [feat_line(f) for f in sorted(member.get(group, []))] or [
             "None — no FEAT is linked."
         ]
-        pages[f"maps/{_safe(epic)}.md"] = "\n".join(lines) + "\n"
+        pages[f"maps/{_safe(group)}.md"] = "\n".join(lines) + "\n"
     layout = workspace.layout_of(root)
     out = [
         f"# Knowledge map — {md_escape(label)}",
         "",
         f"> {BANNER}. Read with the query tool; do not parse by hand.",
         "",
-        f"Layout: {layout} · Spec root: . · Epics: {len(epics)} · FEATs: {len(feats)}",
+        f"Layout: {layout} · Spec root: . · Groups: {len(group_keys)} · FEATs: {len(feats)}",
         "",
     ]
     tree: list[str] = []
-    for epic in epics:
-        n = nodes[epic]
-        kids = sorted(member.get(epic, []))
+    for group in group_keys:
+        n = nodes[group]
+        kids = sorted(member.get(group, []))
         done = sum(1 for f in kids if nodes[f].status in ("published", "ready-for-dev"))
-        tree.append(f"## {md_escape(epic)} [{md_escape(n.status)}] {md_escape(n.title)}")
+        tree.append(f"## {md_escape(n.title)}")
         tree.append(f"{len(kids)} FEAT · {done} published")
         tree += [feat_line(f) for f in kids]
         tree.append("")
     loose = [f for f in feats if f not in parented]
     if loose:
-        tree.append("## Unparented")
+        tree.append("## No group")
         tree += [feat_line(f) for f in loose[:UNPARENTED_CAP]]
         if len(loose) > UNPARENTED_CAP:
             tree.append(f"+{len(loose) - UNPARENTED_CAP} more, run: graph.py find --kind feat")
         tree.append("")
     if len(out) + len(tree) > MAP_LINE_LIMIT - 20:
         tree = []
-        for epic in epics:
-            kids = member.get(epic, [])
+        for group in group_keys:
+            kids = member.get(group, [])
             tree.append(
-                f"- {md_escape(epic)} {md_escape(nodes[epic].title)}: {len(kids)} FEAT — "
-                f"see maps/{_safe(epic)}.md"
+                f"- {md_escape(group)} {md_escape(nodes[group].title)}: {len(kids)} FEAT — "
+                f"see maps/{_safe(group)}.md"
             )
         if loose:
-            tree.append(f"- Unparented: {len(loose)} FEAT, run: graph.py find --kind feat")
+            tree.append(f"- No group: {len(loose)} FEAT, run: graph.py find --kind feat")
         tree.append("")
-    out += tree or ["No epics or features yet.", ""]
+    out += tree or ["No groups or features yet.", ""]
     kinds: dict[str, int] = {}
     for n in nodes.values():
         kinds[n.kind] = kinds.get(n.kind, 0) + 1
@@ -969,16 +955,24 @@ def _emit(root: Path, scopes: list[str], known: list[str], outdir: Path, label: 
     folder_views = (
         index.views(graph, root, scopes[0], manifest["inputs_digest"]) if len(scopes) == 1 else {}
     )
+    folder_views = {
+        f"{folder}/{paths.VIEW_NAME}" if folder else paths.VIEW_NAME: text
+        for folder, text in folder_views.items()
+    }
     manifest["views"] = {
-        f"{folder}/{paths.VIEW_NAME}": hashing.text_hash(text)
-        for folder, text in sorted(folder_views.items())
+        name: hashing.text_hash(text) for name, text in sorted(folder_views.items())
     }
     files["manifest.json"] = json.dumps(manifest, indent=1, sort_keys=True) + "\n"
     changed = _write_tree(outdir, files) + _write_meta(outdir.parent, meta)
     if folder_views:
         base = workspace.scope_dir(root, scopes[0])
         gitignore.ensure_spec_ignores(base)
-        changed += _write_meta(base, {f"{f}/{paths.VIEW_NAME}": t for f, t in folder_views.items()})
+        changed += _write_meta(base, folder_views)
+        # A board whose folder went away (a feature moved to another group) goes with it.
+        for stale in base.rglob(paths.VIEW_NAME):
+            rel = stale.relative_to(base).as_posix()
+            if not rel.startswith(".") and rel not in folder_views:
+                stale.unlink()
     return changed
 
 
@@ -998,10 +992,6 @@ def build(root: Path, scope: str | None = None) -> list[Path]:
     root = root.resolve()
     all_scopes = workspace.list_scopes(root)
     targets = [scope] if scope else all_scopes
-    from kitlib import epics
-
-    for item in targets:
-        epics.refresh_features(workspace.scope_dir(root, item))
     changed: list[Path] = []
     for item in targets:
         label = item

@@ -7,16 +7,15 @@ sorted and carries no timestamp, so the same inputs always give the same bytes.
 from __future__ import annotations
 
 import re
-from dataclasses import replace
 from pathlib import Path
 
-from kitlib import frontmatter, paths, progress, schema, workspace
+from kitlib import schema, workspace
 from kitlib.graph import BANNER, Graph, Node, clean, md_escape
 
 INDEXED = (
     "snapshot",
     "idea",
-    "epic",
+    "group",
     "feat",
     "q",
     "dec",
@@ -299,199 +298,10 @@ def render(graph: Graph, root: Path, scopes: list[str], label: str) -> dict[str,
 
 # ---------------------------------------------------------------------------- folder views
 
+
 # Who writes each folder, who reads it, and what it holds. Shown at the top of its view.
-VIEW_ROLES = {
-    "epics": ("Epics: outcome, scope and features", "sw-craft", "sw-forge, sw-ship, sw-view"),
-    "features": ("Feature stories, cards, reviews", "sw-craft", "sw-forge, sw-ship, sw-view"),
-    "tasks": (
-        "Task lists and session prompts",
-        "sw-craft (tasks); sw-forge (prompts, Status, Evidence)",
-        "sw-forge, coding agents",
-    ),
-    "plans": ("Implementation plans", "sw-forge", "coding agents"),
-    "records": ("Questions, decisions, change requests", "sw-craft via record.py", "every skill"),
-    "sources": ("Frozen, cited source snapshots", "sw-craft (import)", "sw-craft, sw-forge"),
-    "analysis": ("Ideas, candidates, as-is analysis", "sw-craft", "sw-craft"),
-    "diagrams": ("Diagrams", "sw-craft", "sw-forge, sw-view"),
-    "assets": ("User references (mockups, images)", "sw-craft", "sw-craft, sw-forge"),
-}
-# The folder an item's file belongs in, for items reserved before their file exists.
-_HOME = {
-    "epic": "epics",
-    "feat": "features",
-    "task": "tasks",
-    "q": "records",
-    "dec": "records",
-    "cr": "records",
-    "risk": "records",
-    "amendment": "records",
-    "snapshot": "sources",
-    "asset": "assets",
-    "diagram": "diagrams",
-}
-VIEW_COLUMNS = ["ID", "Title", "Kind", "Status", "Ready", "Blocked by", "Parent", "Hash", "File"]
-# The status set shown at the top of a view, per kind found in that folder.
-_STATUS_SET = {"feat": "feature"}
-_STATUS_ORDER = ("idea", "epic", "feat", "task", "plan")
-
-
-def _short(key: str, scope: str) -> str:
-    return key[len(scope) + 1 :] if key.startswith(scope + ":") else key
-
-
-def _short_hash(value: str) -> str:
-    value = value.removeprefix("sha256:")
-    return value[:12] if value and value != "-" else ""
-
-
-def _view_row(cells: list[str]) -> str:
-    return "| " + " | ".join(clean(c, 160).replace("|", "\\|") or "—" for c in cells) + " |"
-
-
-def _task_states(graph: Graph, feat: str) -> list[str]:
-    return [
-        graph.nodes[e.dst].extra.get("progress", "not-started")
-        for e in graph.edges
-        if e.rel == "has_task"
-        and e.src == feat
-        and e.dst in graph.nodes
-        and graph.nodes[e.dst].status != "withdrawn"
-    ]
-
-
-def _status(graph: Graph, node: Node, superseded: set[str]) -> str:
-    """The view's Status cell: the item's own state, then how far its work has got."""
-    if node.kind == "task" and node.status != "withdrawn":
-        node = replace(node, status=node.extra.get("progress", "not-started"))
-    cell = _flags(graph, node, superseded)
-    if node.kind in ("feat", "plan", "tasks-file"):
-        feat = node.key if node.kind == "feat" else node.owner
-        done = progress.counts(_task_states(graph, feat))
-    elif node.kind == "epic":
-        members = [
-            graph.nodes[e.src].status
-            for e in graph.edges
-            if e.rel == "member_of" and e.dst == node.key and e.src in graph.nodes
-        ]
-        done = progress.counts(members).replace("done", "features done")
-    else:
-        done = ""
-    return f"{cell} · {done}" if done else cell
-
-
-def _status_legend(kinds: set[str]) -> list[str]:
-    lines = []
-    for kind in _STATUS_ORDER:
-        if kind in kinds:
-            states = schema.STATUSES.get(_STATUS_SET.get(kind, kind), [])
-            name = {"feat": "story (feat)"}.get(kind, kind)
-            lines.append(f"- Status of {name}: {' · '.join(states)}")
-    return lines
-
-
-def _plan_rows(
-    graph: Graph, base: Path, folder_files: dict[str, Node], scope: str
-) -> list[list[str]]:
-    """Plans are not graph nodes: read each plan's front matter and compare it to its story."""
-    out = []
-    for path in paths.plan_files(base):
-        fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
-        feat = str(fm.get("feat") or path.name.split(".")[0])
-        story = folder_files.get(f"{scope}:{feat}")
-        status = str(fm.get("status") or "")
-        planned = _short_hash(str(fm.get("plan_hash") or ""))
-        current = _short_hash(story.hash) if story else ""
-        if planned and current and not (planned.startswith(current) or current.startswith(planned)):
-            status = f"{status},stale" if status else "stale"
-        done = progress.counts(_task_states(graph, f"{scope}:{feat}"))
-        status = f"{status} · {done}" if done else status
-        tasks = fm.get("tasks") or []
-        out.append(
-            [
-                f"{feat} plan",
-                ", ".join(str(t) for t in tasks) if isinstance(tasks, list) else str(tasks),
-                "plan",
-                status,
-                "",
-                "",
-                feat,
-                planned,
-                path.relative_to(base / paths.PLANS).as_posix(),
-            ]
-        )
-    return out
-
-
 def views(graph: Graph, root: Path, scope: str, digest: str) -> dict[str, str]:
-    """One `index.md` per spec folder of one scope, keyed by folder name."""
-    from kitlib import readiness
+    """One `INDEX.md` board per spec folder of one scope, keyed by folder (`""` = the root)."""
+    from kitlib import boards
 
-    base = workspace.scope_dir(root, scope)
-    prefix = base.resolve().relative_to(root.resolve()).as_posix()
-    prefix = "" if prefix == "." else prefix + "/"
-    state = readiness.compute(graph)
-    superseded = {e.dst for e in graph.edges if e.rel == "supersedes"}
-    grouped: dict[str, list[list[str]]] = {folder: [] for folder in paths.VIEW_FOLDERS}
-    for key in sorted(graph.nodes):
-        n = graph.nodes[key]
-        if not key.startswith(scope + ":") or n.kind not in INDEXED:
-            continue
-        rel = n.path[len(prefix) :] if n.path.startswith(prefix) else n.path
-        if rel in ("", "-") or rel.startswith(paths.META + "/"):
-            # Reserved in the registry, no file yet: list it where its file will land.
-            folder, file = _HOME.get(n.kind, ""), "(reserved, no file yet)"
-        else:
-            folder = rel.split("/", 1)[0]
-            file = (rel.split("/", 1)[1] if "/" in rel else rel) + (
-                f":{n.line}" if n.line and n.kind == "task" else ""
-            )
-        if folder not in grouped:
-            continue
-        ready = state.get(key)
-        grouped[folder].append(
-            [
-                _short(key, scope),
-                n.title,
-                n.kind,
-                _status(graph, n, superseded),
-                ("yes" if ready["ready"] else "no") if ready else "",
-                ", ".join(_short(b, scope) for b in ready["blocked_by"]) if ready else "",
-                _short(_parent(graph, n), scope),
-                _short_hash(n.hash),
-                file,
-            ]
-        )
-    feats = {k: n for k, n in graph.nodes.items() if n.kind == "feat"}
-    grouped["plans"] = _plan_rows(graph, base, feats, scope)
-    out = {}
-    for folder in paths.VIEW_FOLDERS:
-        if not (base / folder).is_dir():
-            continue
-        title, owner, readers = VIEW_ROLES[folder]
-        rows_ = grouped[folder]
-        counts: dict[str, int] = {}
-        for r in rows_:
-            first = r[3].split(",")[0].split(" · ")[0] or "unknown"
-            counts[first] = counts.get(first, 0) + 1
-        summary = ", ".join(f"{n} {k}" for k, n in sorted(counts.items()))
-        lines = [
-            f"# {folder}/ — {title}",
-            "",
-            f"> {BANNER}. Built by `graph.py build` from spec digest "
-            f"`{_short_hash(digest)}`; never edit. If `graph.py check` reports stale, rebuild "
-            "before trusting this view.",
-            "",
-            f"- Scope: {md_escape(scope)}",
-            f"- Owner (writes): {owner}",
-            f"- Read by: {readers}",
-            f"- Items: {len(rows_)}" + (f" ({summary})" if summary else ""),
-            *_status_legend({r[2] for r in rows_}),
-            "",
-        ]
-        if rows_:
-            lines += [_view_row(VIEW_COLUMNS), "|" + "|".join("---" for _ in VIEW_COLUMNS) + "|"]
-            lines += [_view_row(r) for r in rows_]
-        else:
-            lines.append("No items yet.")
-        out[folder] = "\n".join(lines) + "\n"
-    return out
+    return boards.render(workspace.scope_dir(root, scope), scope, digest, graph)

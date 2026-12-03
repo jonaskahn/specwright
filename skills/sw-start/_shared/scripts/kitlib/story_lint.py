@@ -35,13 +35,11 @@ def is_reasoned_none(text: str) -> bool:
 
 
 def checks(doc, ctx, emit) -> None:
-    """Emit L-071 and the later story, epic and plan findings for one document."""
+    """Emit L-071 and the later story and plan findings for one document."""
     if doc.story and not doc.card:
         _story(doc, ctx, emit)
     if str(doc.path).startswith("tasks/") or str(doc.path).endswith(".tasks.md"):
         _filler(doc.raw, doc, emit)
-    if doc.fm.get("type") == "epic":
-        _epic(doc, ctx, emit)
     _links(doc, ctx, emit)
 
 
@@ -84,8 +82,6 @@ def _frontmatter(doc, emit) -> None:
                 1,
                 doc.spec_id,
             )
-    if isinstance(fm.get("epic"), list):
-        emit("L-077", "epic is one id, not a list", 1, doc.spec_id)
     pairs = (
         ("br", "Business rules", "BR-"),
         ("nfr", "Non-functional", "NFR-"),
@@ -159,7 +155,7 @@ def _coverage(doc, ctx, emit) -> None:
         emit("L-071", f"coverage file is not readable: {exc}", 1, doc.spec_id)
         return
     source = str(coverage.get("source") or "")
-    snapshot = ids.find_record(ctx.base / "sources", source) if source else None
+    snapshot = ids.find_record(ctx.base / paths.SOURCES, source) if source else None
     if snapshot is None:
         emit(
             "L-071",
@@ -235,67 +231,6 @@ def _plan(doc, ctx, emit) -> None:
         return
     for line in dict.fromkeys(report["findings"]):
         emit("L-082", line, 1, feat)
-
-
-def _epic(doc, ctx, emit) -> None:
-    if doc.fm.get("status") not in {"draft", "approved", "in-progress", "done"}:
-        return
-    done = doc.text("Done when").strip()
-    scope = doc.text("Scope").strip()
-    if not done or done == _PLACEHOLDER or "<" in done:
-        emit(
-            "L-081",
-            "Done when needs a measurable exit criterion",
-            doc.line("Done when") or 1,
-            doc.spec_id,
-        )
-    if (
-        not scope
-        or scope == _PLACEHOLDER
-        or "<" in scope
-        or not re.search(r"in scope", scope, re.I)
-        or not re.search(r"out of scope", scope, re.I)
-    ):
-        emit(
-            "L-081",
-            "Scope needs an in-scope list and an out-of-scope list",
-            doc.line("Scope") or 1,
-            doc.spec_id,
-        )
-    from kitlib import epics
-
-    rows = {row["id"]: row for row in epics.feature_rows(doc.body)}
-    members = {}
-    for other in ctx.docs:
-        if other.fm.get("type") != "feature" or other.card or not other.spec_id:
-            continue
-        epic = other.fm.get("epic")
-        values = epic if isinstance(epic, list) else [epic]
-        if any(str(item).split(":")[-1] == doc.spec_id for item in values if item):
-            members[other.spec_id] = other.fm
-    if set(rows) != set(members):
-        emit(
-            "L-081",
-            "Features table does not list this epic's stories",
-            doc.line("Features") or 1,
-            doc.spec_id,
-        )
-        return
-    for feat, fm in members.items():
-        row = rows[feat]
-        deps = sorted(str(item).split(":")[-1] for item in (fm.get("depends_on") or []))
-        if (
-            row["title"] != str(fm.get("title") or "")
-            or row["priority"] != str(fm.get("priority") or "")
-            or row["status"] != str(fm.get("status") or "")
-            or row["depends_on"] != deps
-        ):
-            emit(
-                "L-081",
-                f"{feat} row disagrees with its front matter",
-                doc.line("Features") or 1,
-                feat,
-            )
 
 
 def _links(doc, ctx, emit) -> None:

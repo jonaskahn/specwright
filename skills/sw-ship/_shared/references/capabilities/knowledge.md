@@ -1,6 +1,6 @@
 # Knowledge capability
 
-Builds and queries the derived knowledge graph that links epics, features, criteria,
+Builds and queries the derived knowledge graph that links groups, features, criteria,
 tasks, rules, records, diagrams, Tracker keys and code paths.
 
 ## When to run

@@ -18,7 +18,7 @@ _here = Path(__file__).resolve().parent
 if str(_here) not in sys.path:
     sys.path.insert(0, str(_here))
 
-from kitlib import fsio, hashing, ids, schema, tables  # noqa: E402
+from kitlib import fsio, hashing, ids, paths, schema, tables  # noqa: E402
 
 MAX_BYTES = 50 * 1024 * 1024
 SAFE_KINDS = {"figma", "diagram", "mockup", "raw-idea", "document", "image", "other"}
@@ -30,7 +30,7 @@ def _next_asset(root: Path) -> str:
     if registry.is_file():
         for row in tables.parse(registry.read_text(encoding="utf-8")).table.rows:
             taken.add(row[0])
-    for path in sorted((root / "assets").glob("ASSET-*.url")):
+    for path in sorted((root / paths.ASSETS).glob("ASSET-*.url")):
         taken.add(path.stem)
     return ids.next_id("ASSET", taken)
 
@@ -66,7 +66,7 @@ def store(
     if kind not in SAFE_KINDS:
         raise ValueError(f"kind must be one of {sorted(SAFE_KINDS)}")
     asset_id = _next_asset(root)
-    assets = root / "assets"
+    assets = root / paths.ASSETS
     assets.mkdir(parents=True, exist_ok=True)
     if "://" in source and out is None:
         target = assets / f"{asset_id}.url"

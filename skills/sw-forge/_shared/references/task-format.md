@@ -1,13 +1,12 @@
 # Task format and ownership
 
-An epic is the big picture, a feature is one piece of it, and a task says how that piece gets
+A group is a piece of work, a feature is one part of it, and a task says how that piece gets
 done **correctly**: the steps, the order, the values and the point where guessing must stop.
 A task never says what the code looks like. Files, signatures and commands belong to the plan
 (`sw-forge/references/plan-detail.md`).
 
-File: `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (layered layout) or
-`features/FEAT-NNN/FEAT-NNN.tasks.md`, beside the story (compact layout; `layout.md`). The
-format is the same in both. Front matter holds `feat`, `spec_hash`,
+File: `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`, beside the story, written in the group's
+tasks round (`chain.md`). Front matter holds `feat`, `spec_hash`,
 `status` (`draft` or `ready`) and `assets`.
 
 sw-craft owns the breakdown: stable IDs, titles, layers, traces, steps, dependencies,
@@ -38,7 +37,9 @@ it never re-numbers, re-scopes or re-layers the BA's tasks.
   needs a task; one task may cover several criteria.
 - `Depends on:` task IDs, or `None`. It means **must be complete first**, never "related to": the
   task starts only when every task it names is done (`forge.py status` refuses otherwise).
-  Feature and epic dependencies use front matter `depends_on: [FEAT-001]`: the feature is
+  It may name a task of this feature or of a feature the story depends on. It also sets the
+  task's wave, so parallel writers and coders keep the order (`chain.md`, waves).
+  Feature dependencies use story front matter `depends_on: [FEAT-001]`: the feature is
   planned only when those features are done. Use it only for a real "cannot start before".
 - `Visuals:` ASSET IDs or diagram paths; required for frontend, mobile and design tasks when
   the story supplies a visual.

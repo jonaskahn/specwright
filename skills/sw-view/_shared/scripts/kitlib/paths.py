@@ -1,22 +1,19 @@
-"""Where every work item lives inside one project folder.
+"""Where everything lives inside one project folder (the scope base).
 
-One folder per item, grouped by kind, so an agent opens the folder of the item it works on and
-nothing else. The project's work layout (`layout:` in project.yaml, `schema.LAYOUTS`) decides
-where a feature's tasks and prompts live:
+    INDEX.md  GUIDE.md  project.yaml  stack.yaml
+    inputs/     what was given, never edited     sources/  assets/  snapshots/
+    analysis/   what was understood              ideas/  baseline/  candidates/
+    work/       what is built                    <group>/FEAT-001/
+                                                   FEAT-001.story.md  .tasks.md  .card.md
+                                                   plans/      *.plan.md, prompts/ (derived)
+                                                   review/     pack, brief, debate
+                                                   diagrams/   this feature's pictures
+                                                   foundation/ (FEAT-000 only)
+    records/    what was decided, and why        questions/  decisions/  changes/
+    .metadata/  machine truth, generated/, run/
 
-    layered (epic → story → tasks → plan)
-        epics/EPIC-001/EPIC-001--slug.md
-        features/FEAT-001/FEAT-001.story.md   .card.md   .feature   review/   foundation/
-        tasks/FEAT-001/FEAT-001.tasks.md      prompts/
-        plans/FEAT-001/FEAT-001.plan.md
-
-    compact (feature → plan)
-        features/FEAT-001/FEAT-001.story.md   FEAT-001.tasks.md   .card.md   review/   ...
-        plans/FEAT-001/FEAT-001.plan.md       prompts/
-
-A file is always found where it lies: when the layout's home holds no tasks file (or prompts
-folder) and the other layout's home does, that one is returned. A half-finished or conflicting
-layout switch therefore never hides work; `kitlib/layout.py` reports it instead.
+A feature's group is the folder it lies in; `groups:` in project.yaml keeps the work order.
+Every folder above carries a generated `INDEX.md` board (kitlib/boards.py).
 
 Every other module asks this one; no other module spells these folder names.
 """
@@ -26,20 +23,31 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from kitlib import miniyaml, schema
+INPUTS = "inputs"
+SOURCES = f"{INPUTS}/sources"
+ASSETS = f"{INPUTS}/assets"
+SNAPSHOTS = f"{INPUTS}/snapshots"
+ANALYSIS = "analysis"
+IDEAS = f"{ANALYSIS}/ideas"
+BASELINE = f"{ANALYSIS}/baseline"
+CANDIDATES = f"{ANALYSIS}/candidates"
+WORK = "work"
+RECORDS = "records"
+QUESTIONS = f"{RECORDS}/questions"
+DECISIONS = f"{RECORDS}/decisions"
+CHANGES = f"{RECORDS}/changes"
+STAGES = (INPUTS, ANALYSIS, WORK, RECORDS)
 
-EPICS = "epics"
-FEATURES = "features"
-TASKS = "tasks"
 PLANS = "plans"
-ITEM_FOLDERS = (EPICS, FEATURES, TASKS, PLANS)
 PROMPTS = "prompts"
 REVIEW = "review"
+DIAGRAMS = "diagrams"
 FOUNDATION = "foundation"
-
-# Imported evidence and analysis live beside the item folders, without a number prefix.
-SOURCES = "sources"
-ANALYSIS = "analysis"
+# The group a feature lands in when none was named, and the group of FEAT-000.
+DEFAULT_GROUP = "general"
+FOUNDATION_GROUP = "foundation"
+GROUP_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+_FEAT = "FEAT-[0-9][0-9][0-9]*"
 
 # `.metadata/` holds three kinds of file, and git tracks only the first:
 #   truth      flat in `.metadata/`; nothing can rebuild it, so it is committed.
@@ -71,63 +79,72 @@ DRIFT_REPORT = f"{GENERATED}/drift-report.md"
 INVENTORY = f"{GENERATED}/inventory.json"
 
 # Run.
-WORK = f"{RUN}/work"
+SCRATCH = f"{RUN}/work"
 HISTORY = f"{RUN}/history"
 LIFECYCLE_LOCK = f"{RUN}/lifecycle.lock"
 LIFECYCLE_PENDING = f"{RUN}/lifecycle-pending.json"
 PUBLISH_PLAN = f"{RUN}/publish-plan.md"
 
-# One generated `index.md` per spec folder: who owns the folder and the state of every item in
-# it, so an agent checks one short file instead of opening the folder. A view is never an input:
-# every scanner skips it with `is_view`, or the graph would read its own output.
-VIEW_NAME = "index.md"
-VIEW_FOLDERS = (
-    "epics",
-    "features",
-    "tasks",
-    "plans",
-    "records",
-    "sources",
-    "analysis",
-    "diagrams",
-    "assets",
-)
+# One generated `INDEX.md` board per spec folder: what the folder holds, its state, the next
+# action and one row per child (kitlib/boards.py). A board is never an input: every scanner
+# skips it with `is_view`, or the graph would read its own output.
+VIEW_NAME = "INDEX.md"
+GUIDE_NAME = "GUIDE.md"
 
-# The folders earlier versions used for the same items; read only by the migration.
-LEGACY_DRAFTS = "02-drafts"
-LEGACY_PLAN = "03-plan"
-LEGACY_INBOX = "00-inbox"
-LEGACY_ANALYSIS = "01-analysis"
-LEGACY_EPICS = "01-analysis/epics"
-
-
-# Hand-off and review files a script writes again on demand, so git does not track them: the
-# session prompts (in either layout's home) and the review pack and reviewer brief. The debate
-# record beside them is a record and stays tracked.
-REGENERATED = (
-    f"{TASKS}/*/{PROMPTS}",
-    f"{PLANS}/*/{PROMPTS}",
-)
+# Files a script writes again on demand, so git does not track them: every board, the session
+# prompts and the review pack and reviewer brief. The debate record stays tracked.
+REGENERATED = (f"{WORK}/*/*/{PLANS}/{PROMPTS}",)
 REGENERATED_FILES = (
-    f"{FEATURES}/*/{REVIEW}/*.pack.md",
-    f"{FEATURES}/*/{REVIEW}/*.brief.md",
+    f"**/{VIEW_NAME}",
+    f"{WORK}/*/*/{REVIEW}/*.pack.md",
+    f"{WORK}/*/*/{REVIEW}/*.brief.md",
 )
 
-
-def epics_dir(base: Path) -> Path:
-    return base / EPICS
+MANIFEST = "project.yaml"
 
 
-def epic_dir(base: Path, epic: str) -> Path:
-    return base / EPICS / epic
+def group_slug(name: str) -> str:
+    """A group name as its folder name: lower case, words joined by `-`."""
+    slug = re.sub(r"[^a-z0-9]+", "-", str(name).strip().lower()).strip("-")[:40].strip("-")
+    return slug or DEFAULT_GROUP
 
 
-def features_dir(base: Path) -> Path:
-    return base / FEATURES
+def work_dir(base: Path) -> Path:
+    return base / WORK
 
 
-def feature_dir(base: Path, feat: str) -> Path:
-    return base / FEATURES / feat
+def group_dir(base: Path, group: str) -> Path:
+    return base / WORK / group_slug(group)
+
+
+def groups_on_disk(base: Path) -> list[str]:
+    root = base / WORK
+    if not root.is_dir():
+        return []
+    return sorted(p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith("."))
+
+
+def feature_dir(base: Path, feat: str, group: str | None = None) -> Path:
+    """The folder of one feature: where it lies, else under `group` (for a new feature)."""
+    found = sorted((base / WORK).glob(f"*/{feat}"))
+    if found:
+        return found[0]
+    return group_dir(base, group or DEFAULT_GROUP) / feat
+
+
+def group_of(base: Path, feat: str) -> str | None:
+    """The group a feature lies in, or None when it has no folder yet."""
+    found = sorted((base / WORK).glob(f"*/{feat}"))
+    return found[0].parent.name if found else None
+
+
+def base_of(path: Path) -> Path:
+    """The project folder a file under `work/<group>/FEAT-NNN/` belongs to."""
+    path = path.resolve()
+    for parent in path.parents:
+        if parent.name == WORK:
+            return parent.parent
+    return path.parents[3] if len(path.parents) > 3 else path.parent
 
 
 def story(base: Path, feat: str) -> Path:
@@ -146,148 +163,48 @@ def review_dir(base: Path, feat: str) -> Path:
     return feature_dir(base, feat) / REVIEW
 
 
+def diagrams_dir(base: Path, feat: str) -> Path:
+    return feature_dir(base, feat) / DIAGRAMS
+
+
 def foundation_dir(base: Path, feat: str) -> Path:
+    """Supporting documents of the foundation story (README, design system, ...)."""
     return feature_dir(base, feat) / FOUNDATION
 
 
-# ---- work layout ---------------------------------------------------------------------------
-
-MANIFEST = "project.yaml"
-LAYERED, COMPACT = schema.LAYOUTS
-_layouts: dict[str, tuple[tuple[int, int, int], str]] = {}
-
-
-def work_layout(base: Path) -> str:
-    """The work layout of the project whose folder is base.
-
-    An absent key, an unknown value or an unreadable manifest reads as `layered`, the layout
-    every project had before the key existed.
-    """
-    manifest = base / MANIFEST
-    try:
-        stat = manifest.stat()
-    except OSError:
-        return schema.DEFAULT_LAYOUT
-    stamp = (stat.st_ino, stat.st_mtime_ns, stat.st_size)
-    hit = _layouts.get(str(manifest))
-    if hit and hit[0] == stamp:
-        return hit[1]
-    try:
-        value = miniyaml.loads(manifest.read_text(encoding="utf-8")).get("layout")
-    except (OSError, UnicodeError, miniyaml.YamlError, AttributeError):
-        value = None
-    found = str(value) if value in schema.LAYOUTS else schema.DEFAULT_LAYOUT
-    _layouts[str(manifest)] = (stamp, found)
-    return found
-
-
-def forget_work_layout(base: Path | None = None) -> None:
-    """Drop the remembered layout after the manifest was rewritten in this process."""
-    if base is None:
-        _layouts.clear()
-    else:
-        _layouts.pop(str(base / MANIFEST), None)
-
-
-def tasks_home(base: Path, feat: str, layout: str) -> Path:
-    """The folder a layout keeps a feature's tasks file in."""
-    return (base / FEATURES / feat) if layout == COMPACT else (base / TASKS / feat)
-
-
-def prompts_home(base: Path, feat: str, layout: str) -> Path:
-    """The folder a layout keeps a feature's session prompts in."""
-    owner = PLANS if layout == COMPACT else TASKS
-    return base / owner / feat / PROMPTS
-
-
-# How each layout spells the two paths that differ. `respell` rewrites text from one spelling to
-# the other; a hash reads both as the layered one (kitlib/hashing.py), so a layout switch moves
-# files and rewrites links without making an approval, a confirmation or a plan link stale.
-_FEAT_ID = r"FEAT-\d{3,}"
-_SPELLINGS = {
-    LAYERED: (
-        re.compile(rf"(?<![\w-]){FEATURES}/({_FEAT_ID})/({_FEAT_ID}\.tasks\.md)"),
-        rf"{TASKS}/\1/\2",
-        re.compile(rf"(?<![\w-]){PLANS}/({_FEAT_ID})/{PROMPTS}(?![\w-])"),
-        rf"{TASKS}/\1/{PROMPTS}",
-    ),
-    COMPACT: (
-        re.compile(rf"(?<![\w-]){TASKS}/({_FEAT_ID})/({_FEAT_ID}\.tasks\.md)"),
-        rf"{FEATURES}/\1/\2",
-        re.compile(rf"(?<![\w-]){TASKS}/({_FEAT_ID})/{PROMPTS}(?![\w-])"),
-        rf"{PLANS}/\1/{PROMPTS}",
-    ),
-}
-
-
-def respell(
-    text: str,
-    layout: str,
-    tasks_of: set[str] | None = None,
-    prompts_of: set[str] | None = None,
-) -> str:
-    """Text with every tasks-file and prompts path written the way `layout` keeps them.
-
-    `tasks_of` and `prompts_of` limit the rewrite to those features (a layout switch passes the
-    features whose files really moved); None means every feature.
-    """
-    tasks, tasks_to, prompts, prompts_to = _SPELLINGS[layout]
-
-    def only(wanted: set[str] | None, template: str):
-        def swap(match: re.Match[str]) -> str:
-            if wanted is not None and match.group(1) not in wanted:
-                return match.group(0)
-            return match.expand(template)
-
-        return swap
-
-    text = tasks.sub(only(tasks_of, tasks_to), text)
-    return prompts.sub(only(prompts_of, prompts_to), text)
-
-
-def _homes(base: Path) -> tuple[str, str]:
-    """This project's layout first, the other one second."""
-    own = work_layout(base)
-    return own, (LAYERED if own == COMPACT else COMPACT)
-
-
-def tasks_dir(base: Path, feat: str) -> Path:
-    """The folder of a feature's tasks file: the layout's home, or where the file already lies."""
-    own, other = _homes(base)
-    home = tasks_home(base, feat, own)
-    if not (home / f"{feat}.tasks.md").is_file():
-        stray = tasks_home(base, feat, other)
-        if (stray / f"{feat}.tasks.md").is_file():
-            return stray
-    return home
-
-
 def tasks_file(base: Path, feat: str) -> Path:
-    return tasks_dir(base, feat) / f"{feat}.tasks.md"
-
-
-def prompts_dir(base: Path, feat: str) -> Path:
-    """The folder of a feature's prompts: the layout's home, or where prompts already lie."""
-    own, other = _homes(base)
-    home = prompts_home(base, feat, own)
-    if not home.is_dir():
-        stray = prompts_home(base, feat, other)
-        if stray.is_dir():
-            return stray
-    return home
+    return feature_dir(base, feat) / f"{feat}.tasks.md"
 
 
 def plan_dir(base: Path, feat: str) -> Path:
-    return base / PLANS / feat
+    return feature_dir(base, feat) / PLANS
 
 
 def plan_file(base: Path, feat: str) -> Path:
+    """The plan that covers the whole feature. Other plans of the feature: `plans_of`."""
     return plan_dir(base, feat) / f"{feat}.plan.md"
+
+
+def plans_of(base: Path, feat: str) -> list[Path]:
+    """Every plan file of one feature: the whole-feature plan, task plans, task-group plans."""
+    return sorted(plan_dir(base, feat).glob("*.plan.md"))
+
+
+def prompts_dir(base: Path, feat: str) -> Path:
+    return plan_dir(base, feat) / PROMPTS
+
+
+def _by_feature(found) -> list[Path]:
+    return sorted(found, key=lambda p: (p.name.split(".")[0], p.as_posix()))
 
 
 def stories(base: Path) -> list[Path]:
     """Every story file, in feature order."""
-    return sorted(base.glob(f"{FEATURES}/FEAT-*/FEAT-*.story.md"))
+    return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.story.md"))
+
+
+def story_files(base: Path) -> list[Path]:
+    return stories(base)
 
 
 def story_ids(base: Path) -> list[str]:
@@ -295,25 +212,15 @@ def story_ids(base: Path) -> list[str]:
 
 
 def cards(base: Path) -> list[Path]:
-    return sorted(base.glob(f"{FEATURES}/FEAT-*/FEAT-*.card.md"))
+    return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.card.md"))
 
 
 def feature_files(base: Path) -> list[Path]:
-    return sorted(base.glob(f"{FEATURES}/FEAT-*/FEAT-*.feature"))
+    return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.feature"))
 
 
 def tasks_files(base: Path) -> list[Path]:
-    """Every feature's tasks file, in feature order, wherever the layout or a switch left it.
-
-    A feature with a file in both homes counts once: the layout's own home wins.
-    """
-    own, other = _homes(base)
-    found: dict[str, Path] = {}
-    for layout in (other, own):
-        folder = FEATURES if layout == COMPACT else TASKS
-        for path in base.glob(f"{folder}/FEAT-*/FEAT-*.tasks.md"):
-            found[path.name.split(".")[0]] = path
-    return [found[feat] for feat in sorted(found)]
+    return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.tasks.md"))
 
 
 def tasks_ids(base: Path) -> set[str]:
@@ -321,21 +228,13 @@ def tasks_ids(base: Path) -> set[str]:
 
 
 def plan_files(base: Path) -> list[Path]:
-    return sorted(base.glob(f"{PLANS}/FEAT-*/FEAT-*.plan.md"))
-
-
-def epic_files(base: Path) -> list[Path]:
-    return sorted(base.glob(f"{EPICS}/EPIC-*/*.md"))
+    """Every plan file of every feature."""
+    return sorted(base.glob(f"{WORK}/*/{_FEAT}/{PLANS}/*.plan.md"))
 
 
 def item_dirs(base: Path) -> list[Path]:
-    """Every folder that holds one work item (an epic, a feature, a task set or a plan)."""
-    out: list[Path] = []
-    for kind in ITEM_FOLDERS:
-        root = base / kind
-        if root.is_dir():
-            out += sorted(p for p in root.iterdir() if p.is_dir() and not p.name.startswith("."))
-    return out
+    """Every feature folder."""
+    return sorted(p for p in (base / WORK).glob(f"*/{_FEAT}") if p.is_dir())
 
 
 def meta(base: Path, rel: str) -> Path:
@@ -343,17 +242,57 @@ def meta(base: Path, rel: str) -> Path:
     return base / rel
 
 
-def view(base: Path, folder: str) -> Path:
-    return base / folder / VIEW_NAME
+def view(base: Path, folder: str = "") -> Path:
+    return (base / folder / VIEW_NAME) if folder else (base / VIEW_NAME)
 
 
 def is_view(path: Path, base: Path | None = None) -> bool:
-    """True for a generated folder view (`<folder>/index.md`), which no scanner may read."""
-    if path.name != VIEW_NAME or path.parent.name not in VIEW_FOLDERS:
+    """True for a generated board (`INDEX.md`), which no scanner may read."""
+    if path.name != VIEW_NAME:
         return False
-    return base is None or path.parent.parent == base
+    if base is None:
+        return True
+    try:
+        rel = path.relative_to(base).parts
+    except ValueError:
+        return False
+    return not rel[0].startswith(".")
 
 
-def story_files(base: Path) -> list[Path]:
-    """Every story file of one scope, in feature order."""
-    return stories(base)
+# ---- records and diagrams ------------------------------------------------------------------
+
+_RECORD_HOME = {"Q": QUESTIONS, "DEC": DECISIONS, "CR": CHANGES, "AMD": CHANGES}
+
+
+def record_dir(base: Path, ident: str) -> Path:
+    """The folder a record lives in, by its ID prefix: questions, decisions or changes."""
+    prefix = str(ident).split(":")[-1].split("-")[0].upper()
+    return base / _RECORD_HOME.get(prefix, DECISIONS)
+
+
+def record_files(base: Path, prefix: str) -> list[Path]:
+    """Every record of one kind (`Q`, `DEC`, `CR`, `AMD`), in ID order."""
+    return sorted(record_dir(base, prefix).glob(f"{prefix}-*.md"))
+
+
+def all_records(base: Path) -> list[Path]:
+    root = base / RECORDS
+    return sorted(p for p in root.glob("*/*.md") if p.name != VIEW_NAME) if root.is_dir() else []
+
+
+SHARED_DIAGRAMS = f"{ANALYSIS}/diagrams"
+
+
+def diagrams_home(base: Path, name: str) -> Path:
+    """Where a diagram file lives: its feature's `diagrams/`, else the shared analysis folder."""
+    match = re.match(r"(FEAT-\d{3,})", name)
+    if match and group_of(base, match.group(1)):
+        return diagrams_dir(base, match.group(1))
+    return base / SHARED_DIAGRAMS
+
+
+def diagram_files(base: Path, pattern: str = "*") -> list[Path]:
+    """Every diagram file of the project: shared ones and each feature's."""
+    found = list((base / SHARED_DIAGRAMS).glob(pattern))
+    found += list(base.glob(f"{WORK}/*/{_FEAT}/{DIAGRAMS}/{pattern}"))
+    return sorted(p for p in found if p.is_file() and p.name != VIEW_NAME)

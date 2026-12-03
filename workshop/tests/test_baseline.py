@@ -142,7 +142,7 @@ class BaselineTests(WorkflowTestCase):
         early = self.baseline_cli("brief", "--group", "Refunds")
         self.assertEqual(early.returncode, 2)
         self.assertIn("reserve this group first", early.stderr)
-        (self.base / "sources/SRC-0001.md").write_text(
+        (self.base / "inputs/sources/SRC-0001.md").write_text(
             frontmatter.render(
                 {
                     "id": "SRC-0001",
@@ -169,7 +169,9 @@ class BaselineTests(WorkflowTestCase):
         )
         self.assertTrue(all(r["I"] == "unknown" for r in rows))
         self.assertIn("| LEG-100 | FEAT-002 | Request a refund | page-1 |", parsed.body)
-        question = frontmatter.parse(next((self.base / "records").glob("Q-001--*.md")).read_text())
+        question = frontmatter.parse(
+            next((self.base / "records" / "questions").glob("Q-001--*.md")).read_text()
+        )
         self.assertEqual(question.fm["status"], "proposed")
         self.assertEqual(question.fm["affects"], ["FEAT-002", "FEAT-003"])
         graph.build(self.root, "REF")
@@ -207,8 +209,8 @@ class BaselineTests(WorkflowTestCase):
             "accept-split",
             "--from-register",
             "Refunds",
-            "--new-epic",
-            "Refund journeys",
+            "--group",
+            "General",
             "--decided-by-role",
             "PO",
             "--decided-by-name",
@@ -222,16 +224,16 @@ class BaselineTests(WorkflowTestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         made = json.loads(result.stdout)["made"]
-        self.assertEqual(made, ["EPIC-001", "DEC-001"])  # both features were already reserved
+        self.assertEqual(made, ["DEC-001"])  # both features were already reserved
         store = graph_query.Store(self.root, "REF")
         members = sorted(
-            e.src for e in store.edges_for({"REF:EPIC-001"}, "in") if e.rel == "member_of"
+            e.src for e in store.edges_for({"REF:group/general"}, "in") if e.rel == "member_of"
         )
-        self.assertEqual(members, ["REF:FEAT-002", "REF:FEAT-003"])
+        self.assertEqual(members, ["REF:FEAT-001", "REF:FEAT-002", "REF:FEAT-003"])
 
     def test_the_crosswalk_matches_registered_items_and_lists_the_rest(self):
         self.register()
-        (self.base / "sources/SRC-0001.md").write_text(
+        (self.base / "inputs/sources/SRC-0001.md").write_text(
             frontmatter.render(
                 {
                     "id": "SRC-0001",

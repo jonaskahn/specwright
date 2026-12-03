@@ -22,7 +22,6 @@ TYPE_PATTERNS = {
     "cr": r"CR-\d{3}",
     "risk": r"RISK-\d{3}",
     "idea": r"IDEA-[a-z0-9-]+",
-    "epic": r"EPIC-\d{3}",
     "task": r"TASK-\d{3}-\d+",
     "asset": r"ASSET-\d{3}",
     "amendment": r"AMD-\d{3}",
@@ -30,7 +29,7 @@ TYPE_PATTERNS = {
 }
 
 _ID = (
-    r"(?:FEAT|BO|BR|STK|DEC|Q|CR|RISK|EPIC|AMD|CAND)-\d{3}|SRC-\d{4}|N?FR-[A-Z]{2,5}-\d{3}"
+    r"(?:FEAT|BO|BR|STK|DEC|Q|CR|RISK|AMD|CAND)-\d{3}|SRC-\d{4}|N?FR-[A-Z]{2,5}-\d{3}"
     r"|AC-\d{3}-\d+|TASK-\d{3}-\d+|ASSET-\d{3}"
 )
 _REF = re.compile(rf"\b(?:([A-Z]{{2,5}}):)?({_ID})\b")
@@ -155,9 +154,6 @@ _NAME_ID = re.compile(rf"^(?:{_ID})(?=--|\.|$)")
 # The foundation story is always feature zero, so it sorts first and later features start at 001.
 FOUNDATION_FEAT = "FEAT-000"
 FOUNDATION_TITLE = "Set up project foundation"
-# Its epic is always epic zero, kept apart from every product epic.
-FOUNDATION_EPIC = "EPIC-000"
-FOUNDATION_EPIC_TITLE = "Project foundation"
 SLUG_MAX = 48
 
 
@@ -206,10 +202,10 @@ def taken_ids(base: Path) -> list[str]:
         ):
             continue
         # Spec-root reading guide (workspace.DOC_INDEX_NAME). Example IDs in it are not allocated.
-        if path.name == "index.md" and path.parent == base:
+        if path.name == "GUIDE.md" and path.parent == base:
             continue
-        # Generated folder views only repeat IDs their folders already hold.
-        if path.name == "index.md" and path.parent.parent == base:
+        # Generated boards only repeat IDs their folders already hold.
+        if path.name == "INDEX.md":
             continue
         found.extend(ref.id for ref in find_refs(path.name))
         found.extend(ref.id for ref in find_refs(path.read_text(encoding="utf-8")))

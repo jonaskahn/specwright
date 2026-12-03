@@ -15,7 +15,7 @@ class CandidateTests(WorkflowTestCase):
         fm = {"id": ident, "type": "snapshot", "status": "raw", "title": title, "aliases": []}
         fm.update(extra)
         body = "Refunds close after 14 days.\n" + " ".join(["word"] * words) + "\n"
-        (self.base / f"sources/{ident}.md").write_text(frontmatter.render(fm, body))
+        (self.base / f"inputs/sources/{ident}.md").write_text(frontmatter.render(fm, body))
 
     def setUp(self):
         super().setUp()
@@ -218,7 +218,7 @@ class CandidateTests(WorkflowTestCase):
             ctx, "Which window applies", ["FEAT-001"], "PO", raised_from=["CAND-001.1"]
         )
         recordops.execute(ctx, plan, "q-new", "REF:Q-001")
-        record = next((self.base / "records").glob("Q-001--*.md"))
+        record = next((self.base / "records" / "questions").glob("Q-001--*.md"))
         self.assertEqual(frontmatter.parse(record.read_text()).fm["raised_from"], [cited])
         with self.assertRaises(recordops.RecordError):
             recordops.question_new(ctx, "T", ["FEAT-001"], "PO", raised_from=["CAND-001.9"])

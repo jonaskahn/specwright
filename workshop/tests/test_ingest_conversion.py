@@ -28,7 +28,7 @@ class IngestConversionTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.out = self.root / "project/sources"
+        self.out = self.root / "project/inputs/sources"
 
     def source(self, name="source.txt", content="A policy with enough readable business content."):
         path = self.root / name
@@ -56,10 +56,12 @@ class IngestConversionTests(unittest.TestCase):
         self.assertIn("hidden-chars", parsed.fm["warnings"])
         self.assertEqual(next((self.out / "raw").iterdir()).read_bytes(), source.read_bytes())
         self.assertTrue(mod.ingest(source, self.out)["duplicate"])
-        registry = tables.parse((self.out.parent / ".metadata/id-registry.md").read_text()).table
+        registry = tables.parse(
+            (self.out.parent.parent / ".metadata/id-registry.md").read_text()
+        ).table
         self.assertEqual(len(registry.rows), 1)
         self.assertEqual(
-            registry.get("REF:SRC-0001", "Last snapshot"), "sources/SRC-0001--source.md"
+            registry.get("REF:SRC-0001", "Last snapshot"), "inputs/sources/SRC-0001--source.md"
         )
 
     def test_snapshot_is_named_titled_and_logged(self):
@@ -81,11 +83,13 @@ class IngestConversionTests(unittest.TestCase):
             fm["aliases"], ["POL-7", "page-12", "WIKI-12", "https://wiki.example.test/page-12"]
         )
         self.assertEqual((fm["remote_id"], fm["source_parent"]), ("page-12", "SRC-0009"))
-        registry = tables.parse((self.out.parent / ".metadata/id-registry.md").read_text()).table
+        registry = tables.parse(
+            (self.out.parent.parent / ".metadata/id-registry.md").read_text()
+        ).table
         self.assertEqual(registry.get("REF:SRC-0001", "Source ref"), "page-12")
-        log = (self.out.parent / ".metadata/write-log.md").read_text()
+        log = (self.out.parent.parent / ".metadata/write-log.md").read_text()
         self.assertIn("sw-craft | import | REF:SRC-0001", log)
-        self.assertIn("file=sources/SRC-0001--refund-policy.md@", log)
+        self.assertIn("file=inputs/sources/SRC-0001--refund-policy.md@", log)
 
     def test_untitled_text_takes_its_file_name(self):
         mod.ingest(self.source("return_rules.txt"), self.out)
@@ -106,7 +110,7 @@ class IngestConversionTests(unittest.TestCase):
         mod.ingest(source, self.out, redacted_from=original)
         fm = self.snapshot().fm
         self.assertEqual((fm["redacted_from"], fm["redaction_markers"]), (original, 2))
-        rows = scanlog.read(self.out.parent / ".metadata/scan-decisions.tsv")
+        rows = scanlog.read(self.out.parent.parent / ".metadata/scan-decisions.tsv")
         self.assertEqual([r["decision"] for r in rows], ["redact"])
         with self.assertRaises(ValueError):
             mod.ingest(self.source("b.txt", "other text"), self.out, redacted_from="not-a-hash")
@@ -115,7 +119,7 @@ class IngestConversionTests(unittest.TestCase):
         mod.ingest(self.source(), self.out)
         with self.assertRaises(mod.Refused):
             mod.ingest(self.source("pii.txt", "Contact owner@example.test"), self.out)
-        rows = scanlog.read(self.out.parent / ".metadata/scan-decisions.tsv")
+        rows = scanlog.read(self.out.parent.parent / ".metadata/scan-decisions.tsv")
         self.assertEqual([r["decision"] for r in rows], ["retain", "skip"])
         self.assertEqual(rows[1]["type"], "email")
 
@@ -124,7 +128,7 @@ class IngestConversionTests(unittest.TestCase):
         source = self.source("policy.txt", text)
         digest = hashing.bytes_hash(source.read_bytes())
         scanlog.append(
-            self.out.parent / ".metadata/scan-decisions.tsv",
+            self.out.parent.parent / ".metadata/scan-decisions.tsv",
             {
                 "source_hash": digest,
                 "line": 1,
@@ -138,14 +142,14 @@ class IngestConversionTests(unittest.TestCase):
         self.assertEqual(mod.ingest(source, self.out)["id"], "SRC-0001")
 
     def test_ids_from_registry_and_inbox_preserve_other_rows(self):
-        meta = self.out.parent / ".metadata"
+        meta = self.out.parent.parent / ".metadata"
         meta.mkdir(parents=True)
         table = tables.Table(list(schema.REGISTRY_COLUMNS))
         table.upsert("REF:SRC-0019", {"Kind": "snapshot", "State": "withdrawn"})
         (meta / "id-registry.md").write_text(
             "# Keep this\n\n" + table.render() + "\nKeep this too.\n"
         )
-        self.out.mkdir()
+        self.out.mkdir(parents=True)
         (self.out / "SRC-0027.md").write_text("old evidence")
         result = mod.ingest(self.source(), self.out)
         self.assertEqual(result["id"], "SRC-0028")
@@ -307,11 +311,11 @@ class IngestConversionTests(unittest.TestCase):
             ocr.assert_called_once_with(path.resolve(), 2, "vi")
         self.assertIn("low-text-quality", self.snapshot().fm["warnings"])
         with patch.object(mod, "run", return_value="Pages: 301\nEncrypted: no"):
-            self.assertEqual(self.cli(path, "--out", self.root / "other/sources")[0], 3)
+            self.assertEqual(self.cli(path, "--out", self.root / "other/inputs/sources")[0], 3)
         with patch.object(mod, "run", side_effect=subprocess.TimeoutExpired("pdfinfo", 120)):
-            self.assertEqual(self.cli(path, "--out", self.root / "other/sources")[0], 2)
+            self.assertEqual(self.cli(path, "--out", self.root / "other/inputs/sources")[0], 2)
         with patch.object(mod, "run", side_effect=ValueError("private converter error")):
-            code, _, stderr = self.cli(path, "--out", self.root / "other/sources")
+            code, _, stderr = self.cli(path, "--out", self.root / "other/inputs/sources")
             self.assertEqual(code, 2)
             self.assertNotIn("private converter error", stderr)
 
@@ -378,7 +382,7 @@ class IngestConversionTests(unittest.TestCase):
             mod.run(["pandoc", "x"])
 
     def test_scope_mismatch_refused(self):
-        project = self.out.parent
+        project = self.out.parent.parent
         project.mkdir(parents=True)
         (project / "project.yaml").write_text("scope: REF\n")
         code, _, _ = self.cli(self.source(), "--out", self.out, "--scope", "OTHER")

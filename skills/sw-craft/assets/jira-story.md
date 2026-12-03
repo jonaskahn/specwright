@@ -8,7 +8,7 @@ legacy_ids: []
 status: draft
 priority: should
 release: ""
-epic: null
+tags: []
 bo: []
 br: []
 nfr: []

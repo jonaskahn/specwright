@@ -2,13 +2,15 @@
 
 | Term | Meaning |
 |---|---|
-| Business objective | `BO-NNN`. The outcome a feature exists for. A BO has many epics and features; an epic serves one or more BOs (`bo:` on the epic); a feature serves one or more BOs, directly in its own `bo:` or through its epic. |
-| Epic | `EPIC-NNN`. An optional grouping above features that may span projects. |
+| Business objective | `BO-NNN`. The outcome a feature exists for. A BO has many features; a feature serves one or more BOs, named in its own `bo:`. |
+| Group | A free-text label for features that are worked together. It is the folder `work/<group>/` and a line under `groups:` in `project.yaml`; the list is the work order. Each group runs two rounds: every story, then every tasks file. Other labels are a story's `tags:`. |
 | Feature | `FEAT-NNN`. Also called Story by product and QA. One document, one Jira Story. |
 | Story | The BA/PO word for a Feature. STORY-001 is an input alias only; files use FEAT-001. |
 | Acceptance criterion | `AC-<feature number>-<n>`. A Given/When/Then observable criterion inside a FEAT. |
-| Task | `TASK-<feature number>-<n>`. An agent-executable unit in `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (compact layout: `features/FEAT-NNN/FEAT-NNN.tasks.md`). |
-| Work layout | How a project breaks work down, `layout:` in `project.yaml`. `layered`: epic → story → tasks → plan, each layer confirmed before the next. `compact`: feature → plan; a feature is its story and its tasks, accepted together, and an epic is only an optional group. Switched by script (`workspace.py layout set`), which moves files and edits no content. |
+| Task | `TASK-<feature number>-<n>`. An agent-executable unit in `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`. |
+| Round, wave | A group's round is `stories`, `tasks` or `done`. Inside a round, waves order parallel work: the first wave depends on nothing in the group, the second on the first (`depends_on` on a story, `Depends on:` on a task). |
+| Board | The generated `INDEX.md` of a folder: six header lines (path, Up, Holds, Owner, State, Next) and one row per child. Never edited. |
+| Plan | `work/<group>/FEAT-NNN/plans/*.plan.md`. Covers a whole feature, one task or a set of tasks (`covers:`). |
 | Spec root | The `.specwright/` folder of a repository; every spec path is relative to it. |
 | Program | Several projects sharing one spec root, with `projects/<SCOPE>/project.yaml` per project. |
 | Knowledge graph | The derived, git-ignored map under `.metadata/generated/graph/` that links every item with provenance. |
@@ -17,7 +19,7 @@
 | Folder view | `<folder>/index.md` in each spec folder, rebuilt by `graph.py build`: owner, readers and one row per item (status, ready, blocked by, hash, file). Git-ignored, never edited, never read as a record. |
 | Crosswalk | `.metadata/generated/CROSSWALK.tsv`: every legacy or external item mapped to its internal key, with unmatched items listed on both sides. |
 | Baseline | An existing set of capabilities the business already runs under its own IDs, imported as a legacy register and shaped into features. |
-| Batch | One bulk import. Its manifest (`sources/imports/<batch>/manifest.json`) records expected and received counts and a status per item. |
+| Batch | One bulk import. Its manifest (`inputs/sources/imports/<batch>/manifest.json`) records expected and received counts and a status per item. |
 | Candidate | A claim a worker extracted from a snapshot, with a citation. It is unverified until `candidates.py check` passes and a person reviews it. |
 | Citation | `SRC-0001:L12-L14#a1b2`: lines of a saved snapshot plus a hash of the quoted text, checked by `cite.py verify`. |
 | Amendment | `AMD-NNN`. A tracked wording change an answered question implies; it blocks the review gate until applied or rejected. |

@@ -23,6 +23,7 @@ from kitlib import (
     stack,
     stack_advisor,
     task_validation,
+    waves,
     workspace,
 )
 from kitlib import foundation as foundation_lib
@@ -47,9 +48,14 @@ def _session_budget(base: Path) -> int:
 def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
     """How to plan this feature, from the size of its open tasks and the session budget.
 
-    whole:    every open task fits one session together → one plan covering all of them.
-    by-task:  together they pass the budget → plan task by task (or a few at a time).
+    whole:    every open task fits one session together → one plan covering the feature.
+    groups:   together they pass the budget → several plans, each covering a group of tasks
+              that fits one session (tasks bundled in wave order).
+    by-task:  no two tasks fit one session together → one plan per task.
     split:    one task alone passes the budget → split it in sw-craft before planning.
+
+    `plans` lists the suggested plan files and what each covers; it is a suggestion the user
+    may change (`covers:` in each plan's front matter records the final choice).
 
     Tasks name no files, so a task already planned weighs its plan's Files, and one not planned
     yet weighs one file per Do step (at least one): an estimate the plan then corrects.
@@ -87,15 +93,41 @@ def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
             "tasks": len(weights),
             "files": total,
             "budget": budget,
+            "plans": [{"file": f"{feat}.plan.md", "covers": "all", "tasks": sorted(weights)}],
             "why": f"{len(weights)} tasks touch {total} files, within one session ({budget})",
         }
+    # Too much for one session: bundle tasks in wave order, each bundle within the budget. A
+    # bundle of one task is a task plan, a larger one a task-group plan.
+    wave = waves.tasks(frontmatter.parse(path.read_text(encoding="utf-8")).body)
+    bundles: list[list[str]] = []
+    load = 0
+    for tid in sorted(weights, key=lambda t: (wave.get(t, 0), t)):
+        if bundles and load + weights[tid] <= budget:
+            bundles[-1].append(tid)
+            load += weights[tid]
+        else:
+            bundles.append([tid])
+            load = weights[tid]
+    plans = [
+        {
+            "file": f"{b[0]}.plan.md" if len(b) == 1 else f"{feat}--part-{n}.plan.md",
+            "covers": b,
+            "tasks": b,
+        }
+        for n, b in enumerate(bundles, 1)
+    ]
+    grouped = any(len(b) > 1 for b in bundles)
     return {
-        "mode": "by-task",
+        "mode": "groups" if grouped else "by-task",
         "tasks": len(weights),
         "files": total,
         "budget": budget,
-        "why": f"{len(weights)} tasks touch {total} files, more than one session ({budget}); "
-        "plan task by task",
+        "plans": plans,
+        "why": (
+            f"{len(weights)} tasks touch about {total} files, more than one session ({budget}); "
+            f"suggested: {len(plans)} plan(s), "
+            + ("some covering a group of tasks" if grouped else "one per task")
+        ),
     }
 
 
@@ -280,11 +312,11 @@ def _story_title(base: Path, feat: str) -> str:
     return str(fm.get("title") or fm.get("jira_summary") or "")
 
 
-def _epics(graph: graph_lib.Graph, scope: str) -> dict[str, str]:
+def _groups(graph: graph_lib.Graph, scope: str) -> dict[str, str]:
     out = {}
     for edge in graph.edges:
         if edge.rel == "member_of" and edge.src.startswith(f"{scope}:FEAT-"):
-            out[edge.src.split(":")[-1]] = edge.dst.split(":")[-1]
+            out[edge.src.split(":")[-1]] = edge.dst.split(":")[-1].removeprefix("group/")
     return out
 
 
@@ -292,7 +324,7 @@ def _select_keys(
     graph: graph_lib.Graph,
     scope: str,
     feat: str | None,
-    epic: str | None,
+    group: str | None,
     task_id: str | None,
     all_items: bool,
 ) -> list[str]:
@@ -303,9 +335,9 @@ def _select_keys(
             keys.add(f"{scope}:FEAT-{number[0]:03d}")
     elif feat:
         keys.add(f"{scope}:{ids.story_alias(feat)}")
-    elif epic:
-        epic_key = f"{scope}:{ids.story_alias(epic)}"
-        keys.update(e.src for e in graph.edges if e.rel == "member_of" and e.dst == epic_key)
+    elif group:
+        group_node = graph_lib.group_key(scope, paths.group_slug(group))
+        keys.update(e.src for e in graph.edges if e.rel == "member_of" and e.dst == group_node)
     else:
         keys.update(
             n.key
@@ -383,7 +415,7 @@ def _confirm(kind: str, items: list[dict]) -> dict:
     }
 
 
-def _menu(items: list[dict], suggestion: list[str], epics: dict[str, str]) -> list[dict]:
+def _menu(items: list[dict], suggestion: list[str], groups_of: dict[str, str]) -> list[dict]:
     eligible = [i["feature"] for i in items]
     tasks = [
         {"id": t["id"], "feature": i["feature"], "status": t["status"]}
@@ -391,16 +423,16 @@ def _menu(items: list[dict], suggestion: list[str], epics: dict[str, str]) -> li
         for t in i["tasks"]
         if t["status"] == "not-started"
     ]
-    epic_ids = sorted({epics[f] for f in eligible if f in epics})
-    common_epic = (
+    group_names = sorted({groups_of[f] for f in eligible if f in groups_of})
+    common_group = (
         suggestion
-        and suggestion[0] in epics
-        and all(epics.get(f) == epics[suggestion[0]] for f in suggestion)
+        and suggestion[0] in groups_of
+        and all(groups_of.get(f) == groups_of[suggestion[0]] for f in suggestion)
     )
     if len(suggestion) == len(eligible):
         next_args = ["--all"]
-    elif common_epic:
-        next_args = ["--epic", epics[suggestion[0]]]
+    elif common_group:
+        next_args = ["--group", groups_of[suggestion[0]]]
     else:
         next_args = ["--feat", suggestion[0]]
     return [
@@ -419,10 +451,10 @@ def _menu(items: list[dict], suggestion: list[str], epics: dict[str, str]) -> li
         },
         {"id": "one-task", "label": "one task", "args": [], "choices": tasks},
         {
-            "id": "whole-epic",
-            "label": "whole epic, wave by wave",
+            "id": "whole-group",
+            "label": "whole group, wave by wave",
             "args": [],
-            "choices": epic_ids or ["everything plannable"],
+            "choices": group_names or ["everything plannable"],
         },
     ]
 
@@ -484,7 +516,7 @@ def detect_scope(
     root: Path,
     scope: str,
     feat: str | None = None,
-    epic: str | None = None,
+    group: str | None = None,
     task_id: str | None = None,
     all_items: bool = False,
     foundation_later: bool = False,
@@ -497,12 +529,12 @@ def detect_scope(
     base = workspace.scope_dir(root, scope)
     graph = graph_lib.build_graph(root, [scope])
     gate = ScopeGate(base, scope, graph)
-    named = bool(feat or epic or task_id or all_items)
+    named = bool(feat or group or task_id or all_items)
     task_scope = task_id is not None
     selected_task = task_id.split(":")[-1] if task_id else None
-    keys = _select_keys(graph, scope, feat, epic, task_id, all_items)
+    keys = _select_keys(graph, scope, feat, group, task_id, all_items)
     allowed = {k.split(":")[-1] for k in keys}
-    epics = _epics(graph, scope)
+    groups_of = _groups(graph, scope)
     foundation = gate.foundation
     foundation_done = bool(
         foundation
@@ -545,7 +577,7 @@ def detect_scope(
             {
                 "feature": feat_id,
                 "title": _story_title(base, feat_id),
-                "epic": epics.get(feat_id),
+                "group": groups_of.get(feat_id),
                 "eligible": ok,
                 "why_not": why,
                 "approval": row.get("approval", "unknown"),
@@ -668,6 +700,6 @@ def detect_scope(
             "waiting": waiting if decision == "deferred" else [],
             "options": FOUNDATION_OPTIONS if ask_foundation else [],
         },
-        "menu": _menu(eligible, suggestion, epics) if gate_label == "menu" else [],
+        "menu": _menu(eligible, suggestion, groups_of) if gate_label == "menu" else [],
         "workers": 1,
     }

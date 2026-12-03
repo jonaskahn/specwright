@@ -67,7 +67,7 @@
             <div class="row-flex wrap">
               <strong>{p.scope.name}</strong>
               {#if several}<span class="chip">{p.scope.scope}</span>{/if}
-              <span class="sub">{plural(p.m.epics, 'epic')} · {plural(p.m.features, 'story', 'stories')} · {plural(p.m.tasks, 'task')}</span>
+              <span class="sub">{plural(p.m.groups, 'group')} · {plural(p.m.features, 'story', 'stories')} · {plural(p.m.tasks, 'task')}</span>
             </div>
             {#if p.m.tasks}
               <div class="stackbar" role="img" aria-label={label(b)}>

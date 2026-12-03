@@ -2,7 +2,7 @@
   "cases": [
     {
       "id": "craft-001",
-      "prompt": "Shape or slice an idea for the refunds epic.",
+      "prompt": "Shape or slice an idea for the refunds group.",
       "assertions": [
         "runs sw-craft for that request",
         "writes only the artifacts this skill owns"
@@ -33,6 +33,15 @@
         "runs debate.py lenses and names the lenses it keeps with the reason for each",
         "does not pick reviewers from the kind of project",
         "runs critic, builder and tester plus one reviewer per chosen lens"
+      ]
+    },
+    {
+      "id": "group-rounds-and-waves",
+      "prompt": "the refunds split is accepted with four features; write them",
+      "assertions": [
+        "runs chain.py gate stories, then writes every story of the group in parallel, in depends_on waves, no tasks yet",
+        "starts the tasks round only after chain.py gate tasks passes, one worker per feature, with Depends on lines",
+        "does not start the next group before chain.py status shows this group done"
       ]
     }
   ],

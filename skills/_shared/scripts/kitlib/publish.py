@@ -253,7 +253,7 @@ def record(ctx: Context, key: str, draft: str) -> None:
     )
 
 
-LEVELS = ("epic", "story", "task")
+LEVELS = ("story", "task")
 DEFAULT_PRIORITY = {"must": "High", "should": "Medium", "could": "Low"}
 
 
@@ -270,7 +270,7 @@ def _priority(base: Path, key: str, manifest: dict) -> str | None:
 
 
 # Default Jira issue types per level; a manifest `publish.issue_types` may override them.
-ISSUE_TYPES = {"epic": "Epic", "story": "Story", "task": "Sub-task"}
+ISSUE_TYPES = {"story": "Story", "task": "Sub-task"}
 
 
 def issue_types(manifest: dict) -> dict[str, str]:
@@ -289,23 +289,8 @@ def _registry_cell(base: Path, key: str, column: str) -> str | None:
     return None if value in (None, tables.EMPTY) else value
 
 
-def epic_of(store, key: str) -> str | None:
-    """The qualified epic a feature belongs to, read from the graph's edges.
-
-    A declared `epic:` wins over a parent that only the tracker or an import names. A feature
-    with no epic (the normal case in the compact layout) answers None.
-    """
-    if store.node(key) is None:
-        return None
-    found: dict[str, str] = {}
-    for edge in store.edges_for({key}, "out"):
-        if edge.rel in ("member_of", "external_parent") and ":EPIC-" in edge.dst:
-            found.setdefault(edge.rel, edge.dst)
-    return found.get("member_of") or found.get("external_parent")
-
-
 def dependencies(base: Path, row: dict) -> list[str]:
-    """Qualified IDs this item must wait for: front matter `depends_on` of an epic or story,
+    """Qualified IDs this item must wait for: front matter `depends_on` of a story,
     the `Depends on:` line of a task."""
     from kitlib import progress
 
@@ -315,13 +300,8 @@ def dependencies(base: Path, row: dict) -> list[str]:
         block = progress.task_blocks(base, feat).get(ident)
         refs = ids.find_refs(block.field_line("Depends on")) if block else []
         return sorted({f"{r.scope or scope}:{r.id}" for r in refs if r.id.startswith("TASK-")})
-    root = workspace.find_root(base) or base
-    path = (
-        progress.epic_file(root, scope, ident)
-        if row["level"] == "epic"
-        else paths.story(base, ident)
-    )
-    if path is None or not path.is_file():
+    path = paths.story(base, ident)
+    if not path.is_file():
         return []
     fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
     raw = fm.get("depends_on") or []
@@ -336,11 +316,10 @@ def dependencies(base: Path, row: dict) -> list[str]:
 def content(base: Path, row: dict) -> tuple[str, str]:
     """Title and Markdown body a GitHub or GitLab issue gets for one plan row. The body ends
     with the hidden identity marker; Jira bodies are converted by the Jira tool instead."""
-    from kitlib import markdown, progress
+    from kitlib import markdown
     from kitlib import tracker as tracker_lib
 
     scope, _, ident = row["id"].partition(":")
-    root = workspace.find_root(base) or base
     if row["level"] == "task":
         feat = "FEAT-" + ident.split("-")[1]
         tasks_file = paths.tasks_file(base, feat)
@@ -352,12 +331,8 @@ def content(base: Path, row: dict) -> tuple[str, str]:
         )
         title = f"{ident} {block.title}".strip()
     else:
-        path = (
-            progress.epic_file(root, scope, ident)
-            if row["level"] == "epic"
-            else paths.story(base, ident)
-        )
-        if path is None or not path.is_file():
+        path = paths.story(base, ident)
+        if not path.is_file():
             raise PublishError(f"{row['id']}: no file to publish")
         parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
         title = str((parsed.fm or {}).get("title") or ident)
@@ -384,36 +359,22 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
     types = {lv: tracker_lib.item_type(found, lv, overrides) for lv in LEVELS}
     column = tracker_lib.KEY_COLUMN
     rows: list[dict] = []
-    from kitlib import graph_query
-
-    store = graph_query.Store(workspace.find_root(base) or base, key.split(":")[0])
-    epic = epic_of(store, key)
-    if level == "epic":
-        if not epic:
-            hint = (
-                " (compact layout: a feature stands alone; publish the story level)"
-                if paths.work_layout(base) == paths.COMPACT
-                else ""
-            )
-            raise PublishError(f"{key} has no epic to publish{hint}")
-        rows.append(
-            {
-                "level": "epic",
-                "id": epic,
-                "type": types["epic"],
-                "action": "update" if _registry_cell(base, epic, column) else "create",
-                "key": _registry_cell(base, epic, column),
-                "parent": None,
-            }
-        )
-    elif level == "story":
+    # The group and the story's tags travel as labels; no item is created for a group.
+    feat = key.split(":")[-1]
+    story_fm = {}
+    if paths.story(base, feat).is_file():
+        story_fm = frontmatter.parse(paths.story(base, feat).read_text(encoding="utf-8")).fm or {}
+    tags = story_fm.get("tags") or []
+    extra = [f"group:{paths.group_of(base, feat)}"] if paths.group_of(base, feat) else []
+    extra += [f"tag:{t}" for t in (tags if isinstance(tags, list) else [tags]) if str(t).strip()]
+    if level == "story":
         row = {
             "level": "story",
             "id": key,
             "type": types["story"],
             "action": "update" if _registry_cell(base, key, column) else "create",
             "key": _registry_cell(base, key, column),
-            "parent": _registry_cell(base, epic, column) if epic else None,
+            "parent": None,
         }
         priority = _priority(base, key, manifest) if found.kind == "jira" else None
         if priority:
@@ -457,7 +418,7 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
             title, body = content(base, row)
             row.update(
                 title=title,
-                labels=tracker_lib.labels(found, row["id"], row["level"]),
+                labels=[*tracker_lib.labels(found, row["id"], row["level"]), *extra],
                 body_hash=hashing.short(hashing.text_hash(body), 12),
             )
     # A published item keeps its place: only a create is filed under a parent. An update
@@ -469,7 +430,7 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
     return {
         "scope_id": key,
         "level": level,
-        "layout": paths.work_layout(base),
+        "group": paths.group_of(base, key.split(":")[-1]),
         "tracker": found.kind,
         "place": found.place,
         "rows": rows,
@@ -477,19 +438,16 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
 
 
 def level_options(base: Path, key: str, manifest: dict) -> dict:
-    """What can be published for one feature now, per level, in this project's work layout.
+    """What can be published for one feature now, per level.
 
-    The scope question is built from this, so it never offers an epic a compact feature does
-    not have, or tasks before their story has a tracker key. Published items are listed with
-    their keys: a layout switch never moves, renames or removes them.
+    The scope question is built from this, so it never offers tasks before their story has a
+    tracker key. Published items are listed with their keys; an update never moves one.
     """
-    from kitlib import graph_query, markdown
+    from kitlib import markdown
     from kitlib import tracker as tracker_lib
 
     found = tracker_lib.of(manifest)
     column = tracker_lib.KEY_COLUMN
-    store = graph_query.Store(workspace.find_root(base) or base, key.split(":")[0])
-    epic = epic_of(store, key)
     feat = key.split(":")[-1]
     tasks_file = paths.tasks_file(base, feat)
     tasks = (
@@ -501,17 +459,6 @@ def level_options(base: Path, key: str, manifest: dict) -> dict:
     story_key = _registry_cell(base, key, column)
     task_keys = {t: _registry_cell(base, f"{scope}:{t}", column) for t in tasks}
     levels = []
-    if epic:
-        epic_key = _registry_cell(base, epic, column)
-        levels.append(
-            {
-                "level": "epic",
-                "item": epic,
-                "action": "update" if epic_key else "create",
-                "key": epic_key,
-                "available": True,
-            }
-        )
     levels.append(
         {
             "level": "story",
@@ -519,7 +466,6 @@ def level_options(base: Path, key: str, manifest: dict) -> dict:
             "action": "update" if story_key else "create",
             "key": story_key,
             "available": True,
-            "parent": None if story_key else (_registry_cell(base, epic, column) if epic else None),
         }
     )
     if tasks:
@@ -533,17 +479,10 @@ def level_options(base: Path, key: str, manifest: dict) -> dict:
                 "why_not": None if story_key else "publish the story first: its key is the parent",
             }
         )
-    notes = []
-    if not epic:
-        notes.append("no epic: the story is filed at the top level of the tracker")
-    elif epic and story_key and not _registry_cell(base, epic, column):
-        notes.append(
-            f"{key} is already published; publishing {epic} later creates the epic and "
-            "leaves the story where it is"
-        )
+    notes = ["the group and the story's tags become labels; a story has no parent item"]
     return {
         "scope_id": key,
-        "layout": paths.work_layout(base),
+        "group": paths.group_of(base, feat),
         "tracker": found.kind,
         "place": found.place,
         "configured": found.configured,

@@ -22,30 +22,29 @@ class LinkTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
-        story = self.base / "features/FEAT-001/FEAT-001.story.md"
+        story = self.base / "work/general/FEAT-001/FEAT-001.story.md"
         story.parent.mkdir(parents=True)
         story.write_text("---\nid: FEAT-001\ntype: feature\n---\n", encoding="utf-8")
-        epic = self.base / "epics/EPIC-001/EPIC-001.md"
-        epic.parent.mkdir(parents=True)
-        epic.write_text(
-            "---\nid: EPIC-001\ntype: epic\n---\n\n## Features\n\n"
-            "| ID |\n| --- |\n| FEAT-001 |\n\n## Dependencies and relations\n\nFEAT-001\n",
+        other = self.base / "work/general/FEAT-002/FEAT-002.story.md"
+        other.parent.mkdir(parents=True)
+        other.write_text(
+            "---\nid: FEAT-002\ntype: feature\n---\n\n## Dependencies and relations\n\nFEAT-001\n",
             encoding="utf-8",
         )
-        self.epic = epic
+        self.other = other
 
     def test_every_resolved_id_is_a_relative_link(self):
-        rendered = links.link_for("FEAT-001", self.epic, self.base)
-        self.assertEqual(rendered, "[FEAT-001](../../features/FEAT-001/FEAT-001.story.md)")
-        self.assertIsNone(links.link_for("FEAT-999", self.epic, self.base))
+        rendered = links.link_for("FEAT-001", self.other, self.base)
+        self.assertEqual(rendered, "[FEAT-001](../FEAT-001/FEAT-001.story.md)")
+        self.assertIsNone(links.link_for("FEAT-999", self.other, self.base))
 
     def test_fix_is_idempotent_and_skips_citations(self):
         original = (
-            self.epic.read_text(encoding="utf-8") + "Depends on: FEAT-001\nSRC-0001:L2#abcd\n"
+            self.other.read_text(encoding="utf-8") + "Depends on: FEAT-001\nSRC-0001:L2#abcd\n"
         )
-        # The citation is not in a dependency section here; Features table and Depends on are.
-        once = sw_links.fix_text(original, self.epic, self.base)
-        twice = sw_links.fix_text(once, self.epic, self.base)
+        # The citation is not in a dependency section here; Depends on is.
+        once = sw_links.fix_text(original, self.other, self.base)
+        twice = sw_links.fix_text(once, self.other, self.base)
         self.assertEqual(once, twice)
-        self.assertIn("[FEAT-001](../../features/FEAT-001/FEAT-001.story.md)", once)
+        self.assertIn("[FEAT-001](../FEAT-001/FEAT-001.story.md)", once)
         self.assertIn("SRC-0001:L2#abcd", once)

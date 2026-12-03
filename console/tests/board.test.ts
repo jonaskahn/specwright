@@ -11,16 +11,23 @@ describe('the board lanes', async () => {
   const story = (id: string) => lanes.flatMap((l) => l.stories).find((s) => s.id === id)!;
   const patch = (d: Loaded, kind: 'tasks' | 'features', fn: (rows: any[]) => any[]): Loaded => ({ ...d, data: { ...d.data, [kind]: { ...d.data[kind]!, rows: fn(d.data[kind]!.rows) } } });
 
-  it('draws one lane per epic that holds a story, and the stories in no epic last', () => {
-    expect(lanes.map((l) => l.key)).toEqual(['REF:EPIC-001', LOOSE]);
-    expect(lanes[0].title).toBe('Self-service refunds');
+  it('draws one lane per group, in the work order of the groups', () => {
+    expect(lanes.map((l) => l.key)).toEqual(['REF:group/general', 'REF:group/notify']);
+    expect(lanes[0].title).toBe('general');
+    expect(lanes[0].goal).toBe('Customers get money back');
     expect(lanes[0].stories.map((s) => s.id)).toEqual(['REF:FEAT-001', 'REF:FEAT-002']);
-    expect(lanes[1].title).toBe('Stories in no epic yet');
+    expect(lanes[1].title).toBe('notify');
+    expect(lanes[1].goal).toBeNull();
     expect(lanes[1].stories.map((s) => s.id)).toEqual(['REF:FEAT-003']);
   });
 
-  it('draws no lane for an epic with no story', () => {
-    expect(lanes.some((l) => l.key === 'REF:EPIC-002')).toBe(false);
+  it('says where each group stands and which wave each story is in', () => {
+    expect(lanes.map((l) => [l.order, l.round])).toEqual([[1, 'stories'], [2, 'stories']]);
+    expect(lanes[0].stories.map((s) => s.wave)).toEqual([1, 1]);
+    const later = patch(trace, 'features', (r) => r.map((f) => (f.id === 'REF:FEAT-001' ? { ...f, wave: 2 } : f)));
+    expect(buildLanes(later, '*')[0].stories.map((s) => s.id)).toEqual(['REF:FEAT-002', 'REF:FEAT-001']);
+    const swapped = patch(trace, 'features', (r) => r.map((f) => ({ ...f, groupOrder: f.group === 'notify' ? 1 : 2 })));
+    expect(buildLanes(swapped, '*').map((l) => l.key)).toEqual(['REF:group/notify', 'REF:group/general']);
   });
 
   it('lists a story\'s criteria and tasks in order, with the progress each plan records', () => {
@@ -53,9 +60,11 @@ describe('the board lanes', async () => {
     expect(buildLanes(only, '*')[0].stories[0].attention).toBe('task');
   });
 
-  it('puts every story of a project with no epic in one lane, with no status when no plan exists', () => {
+  it('puts a story the graph gives no group in a lane that says so, with no status when no plan exists', () => {
     const l = buildLanes(flat, '*');
-    expect(l.map((x) => [x.key, x.title, x.stories.length])).toEqual([[LOOSE, 'No epic yet', 2]]);
+    expect(l.map((x) => [x.key, x.title, x.stories.length])).toEqual([['REF:group/general', 'general', 2]]);
+    const cut = { ...flat, data: { ...flat.data, graph: { ...flat.data.graph!, edges: flat.data.graph!.edges.filter((e) => e.rel !== 'member_of') } } };
+    expect(buildLanes(cut, '*').map((x) => [x.key, x.title, x.stories.length])).toEqual([[LOOSE, 'No group yet', 2]]);
     expect(l[0].stories.every((s) => s.tasks.length === 0)).toBe(true);
   });
 
@@ -71,9 +80,9 @@ describe('the board lanes', async () => {
     expect(buildLanes(gone, '*')[0].stories[0].tasks.map((t) => t.id)).toEqual(['REF:TASK-001-2', 'REF:TASK-001-3']);
     const retired = buildLanes(patch(trace, 'features', (r) => r.map((f) => (f.id === 'REF:FEAT-003' ? { ...f, state: 'withdrawn' } : f))), '*');
     const hidden = filterLanes(retired, NO_FILTERS);
-    expect(hidden.map((l) => [l.key, l.stories.length])).toEqual([['REF:EPIC-001', 2], [LOOSE, 0]]);
+    expect(hidden.map((l) => [l.key, l.stories.length])).toEqual([['REF:group/general', 2], ['REF:group/notify', 0]]);
     expect(hidden[1].counts.retired).toBe(1);
-    expect(filterLanes(retired, { ...NO_FILTERS, retired: true }).map((l) => l.key)).toEqual(['REF:EPIC-001', LOOSE]);
+    expect(filterLanes(retired, { ...NO_FILTERS, retired: true }).map((l) => l.key)).toEqual(['REF:group/general', 'REF:group/notify']);
     expect(retired[1].counts.retired).toBe(1);
   });
 
@@ -83,19 +92,17 @@ describe('the board lanes', async () => {
     expect(stray.at(-1)!.stories[0].tasks.map((t) => t.id)).toEqual(['REF:TASK-003-1']);
   });
 
-  it('puts a story of another project in the epic that holds it, once', () => {
+  it('keeps the groups of each project apart', () => {
     const l = buildLanes(program, '*');
-    expect(l.filter((x) => x.key === 'REF:EPIC-001')).toHaveLength(1);
-    expect(l.find((x) => x.key === 'REF:EPIC-001')!.stories.map((s) => s.id)).toEqual(['ORD:FEAT-001', 'REF:FEAT-001']);
-    const ord = buildLanes(program, 'ORD');
-    expect(ord.find((x) => x.key === 'REF:EPIC-001')).toMatchObject({ foreign: true });
-    expect(ord.find((x) => x.key === 'REF:EPIC-001')!.stories.map((s) => s.id)).toEqual(['ORD:FEAT-001']);
+    expect(l.map((x) => x.key)).toEqual(['ORD:group/general', 'REF:group/general']);
+    expect(l[0].stories.every((s) => s.scope === 'ORD')).toBe(true);
+    expect(buildLanes(program, 'ORD').map((x) => [x.key, x.foreign])).toEqual([['ORD:group/general', false]]);
   });
 
-  it('filters by text and epic, and drops a lane left with nothing', () => {
+  it('filters by text and group, and drops a lane left with nothing', () => {
     expect(filterLanes(lanes, { ...NO_FILTERS, text: 'duplicate' }).map((l) => l.stories.map((s) => s.id))).toEqual([['REF:FEAT-001']]);
-    expect(filterLanes(lanes, { ...NO_FILTERS, text: 'self-service' })[0].stories).toHaveLength(2);
-    expect(filterLanes(lanes, { ...NO_FILTERS, epic: LOOSE }).map((l) => l.key)).toEqual([LOOSE]);
+    expect(filterLanes(lanes, { ...NO_FILTERS, text: 'general' })[0].stories).toHaveLength(2);
+    expect(filterLanes(lanes, { ...NO_FILTERS, group: 'REF:group/notify' }).map((l) => l.key)).toEqual(['REF:group/notify']);
     expect(filterLanes(lanes, { ...NO_FILTERS, text: 'zzz' })).toEqual([]);
   });
 
@@ -136,7 +143,7 @@ describe('the board lanes', async () => {
   });
 
   it('keeps collapsed lanes in the address', () => {
-    expect(closedQuery(parseClosed('REF:EPIC-002,REF:EPIC-001'))).toBe('REF:EPIC-001,REF:EPIC-002');
+    expect(closedQuery(parseClosed('REF:group/notify,REF:group/general'))).toBe('REF:group/general,REF:group/notify');
     expect(closedQuery(new Set())).toBeNull();
     expect(parseClosed(null).size).toBe(0);
   });

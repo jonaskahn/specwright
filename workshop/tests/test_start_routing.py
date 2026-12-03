@@ -58,7 +58,7 @@ class BaselineRoutingTests(unittest.TestCase):
         self.assertEqual(item["next"][0], "sw-craft")
         self.assertTrue(item["next"][1].startswith("existing baseline"))
         self.assertIn("bulk_import.py", item["action"])
-        (self.root / "sources/SRC-0001.md").write_text(
+        (self.root / "inputs/sources/SRC-0001.md").write_text(
             frontmatter.render({"id": "SRC-0001", "type": "snapshot", "status": "raw"}, "text\n")
         )
         item = self.scope()
@@ -112,7 +112,7 @@ class RankingAndPackTests(WorkflowTestCase):
         text = self.draft.read_text()
         fm = {"id": ident, "title": title, "aliases": [], "status": "draft"}
         fm.update(extra)
-        target = self.base / f"features/{ident}/{ident}.story.md"
+        target = self.base / f"work/general/{ident}/{ident}.story.md"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(frontmatter.update(text, fm))
 
@@ -127,7 +127,7 @@ class RankingAndPackTests(WorkflowTestCase):
         self.story("FEAT-002", "Decide a refund")
         self.story("FEAT-003", "Notify the requester", depends_on=["FEAT-002"])
         self.write(
-            "records/Q-001.md",
+            "records/questions/Q-001.md",
             {
                 "id": "Q-001",
                 "type": "q",
@@ -206,7 +206,7 @@ class RankingAndPackTests(WorkflowTestCase):
 
     def test_a_context_pack_lists_files_in_reading_order_with_hashes_and_blockers(self):
         self.write(
-            "records/DEC-001.md",
+            "records/decisions/DEC-001.md",
             {
                 "id": "DEC-001",
                 "type": "dec",
@@ -217,7 +217,7 @@ class RankingAndPackTests(WorkflowTestCase):
             },
         )
         self.write(
-            "sources/SRC-0001.md",
+            "inputs/sources/SRC-0001.md",
             {
                 "id": "SRC-0001",
                 "type": "snapshot",
@@ -236,7 +236,7 @@ class RankingAndPackTests(WorkflowTestCase):
         self.assertEqual(roles, sorted(roles, key=start.ROLE_ORDER.index))
         self.assertTrue(all(f["hash"] for f in pack["files"]))
         item = next(f for f in pack["files"] if f["role"] == "item")
-        self.assertEqual(item["path"], "features/FEAT-001/FEAT-001.story.md")
+        self.assertEqual(item["path"], "work/general/FEAT-001/FEAT-001.story.md")
         self.assertEqual(
             pack["questions"],
             [{"key": "REF:Q-001", "title": "Window?", "blocking": True, "status": "open"}],

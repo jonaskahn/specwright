@@ -20,7 +20,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    issue content (`_shared/references/capabilities/remote.md`). If reads are unavailable, ask for pasted issue
    content, mark unread fields UNKNOWN and claim no verified baseline. Never write to a tracker.
 3. Before applying any accepted requirement change, preserve the current artifact with
-   `_shared/scripts/record.py backup features/FEAT-NNN/<file>`, then increment its content revision with the real edit.
+   `_shared/scripts/record.py backup work/<group>/FEAT-NNN/<file>`, then increment its content revision with the real edit.
    Impacts proposed by ingestion never increment revisions.
 4. A catalogue feature is compiled, not copied from the template. Run
    `scripts/compile_story.py split`, then `record.py accept-split --proposal`, then
@@ -35,7 +35,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
 5. Collect visual references first: every mockup, Figma link, screenshot or diagram the
    project holds for this feature (asset kinds in `_shared/references/asset-kind.md`).
    Run `_shared/scripts/graph.py neighbors FEAT-NNN --dir in --rel supports`, then the same for
-   its epic and idea, and keep the figma, mockup, image and diagram assets. List each ASSET id
+   its idea, and keep the figma, mockup, image and diagram assets. List each ASSET id
    in the `assets:` front matter and in the UI/UX Visuals list (line format in assets/jira-story.md),
    saying which AC or state it shows. Open local images and take UI states from what they show;
    an unclear or missing state becomes a Q record, not an invented state. Quote a link, never
@@ -63,12 +63,12 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
    - **needs illustration**: draw and embed. Pick a type from references/type-picker.md
      (behaviour-dominant: references/semantic-patterns.md first), read its references/type-*.md
      (a type this build lacks → nearest listed type or a paragraph), write the JSON spec to
-     `diagrams/FEAT-NNN.<type>.json` with the story's AC and BR IDs in `spec_ids`, and render
-     `scripts/render_diagram.py diagrams/FEAT-NNN.<type>.json diagrams/FEAT-NNN.<type>.svg`
+     `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.json` with the story's AC and BR IDs in `spec_ids`, and render
+     `scripts/render_diagram.py work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.json work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.svg`
      (exit 3: keep the paragraph; --list-types; contract references/style.md, motion
      references/motion.md). Check the SVG with scripts/check_borders.py and
      scripts/check_offline.py, then
-     `scripts/embed_diagram.py FEAT-NNN diagrams/FEAT-NNN.<type>.svg --scope-root <project> --alt "<what it shows, AC ids>"`.
+     `scripts/embed_diagram.py FEAT-NNN work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.svg --scope-root <project> --alt "<what it shows, AC ids>"`.
      It lists the picture under UI/UX Visuals, puts the image line under it and restamps the hash.
      At most two pictures per story, each answering a different question. HTML is an optional
      companion for a type whose data table matters, never the only file.
@@ -96,8 +96,8 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
     (blocking or not) is answered before review; only a question a developer must settle is
     recorded with `--stage dev` and left for sw-forge. Answer with `record.py q answer`, which
     needs `--amend` or `--no-change` per affected feature and writes the decision back into the
-    draft story and its epic (`_shared/references/stop-and-ask.md`).
-9. Dev and QA readiness is written to `features/FEAT-NNN/review/dor.md` when the story is
+    draft story (`_shared/references/stop-and-ask.md`).
+9. Dev and QA readiness is written to `work/<group>/FEAT-NNN/review/dor.md` when the story is
    accepted. It is not a section of the story. Recompute front matter `draft_hash` after
    every body edit with `scripts/spec_hash.py --scope-root --stamp FEAT-NNN` (`--check`
    verifies instead). Front matter is outside the hash. A leftover Identity section is
@@ -117,9 +117,8 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
     `flow: auto`), which refuses while a business (`stage: spec`) Q is unanswered, blocking or not. Never set
     ready-to-publish (shown as accepted) or ready-for-dev without sw-craft.
 12. Gherkin export, when requested: scripts/export_feature.py <story>.
-13. Tasks: write `tasks/FEAT-NNN/FEAT-NNN.tasks.md` (compact layout:
-    `features/FEAT-NNN/FEAT-NNN.tasks.md`, in the same round as the story and before review;
-    format in `references/task-format.md`). Every new
+13. Tasks (tasks round, after every story of the group is accepted): write
+    `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`; format in `references/task-format.md`. Every new
     task carries `Status: not-started`; `Evidence:` is written only by sw-forge when the code
     elsewhere proves a task done. Coverage is checked by sw-forge, never by an edit of the story's status.
 14. Published story: never edit it in place. Open a `CR-NNN` (`assets/cr.md`) with the target's
@@ -132,7 +131,7 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
 Two or more accepted, reserved features of one scope with no story yet (or several named
 drafts) are written in parallel, one sub-agent per FEAT, as the default; offer a single
 pick instead. Follow references/parallel-spec.md and _shared/references/parallel-writers.md:
-a worker writes only its own `features/FEAT-NNN/FEAT-NNN.*` files; the lead guards the writes with
+a worker writes only its own `work/<group>/FEAT-NNN/FEAT-NNN.*` files; the lead guards the writes with
 `_shared/scripts/parallel_guard.py`, then saves questions, trace, lint, graph and data once.
 One feature, an amendment of published content, or a host without sub-agents stays serial.
 

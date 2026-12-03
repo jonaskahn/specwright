@@ -43,13 +43,13 @@ external key mappings in the ID registry. Use qualified IDs (`SCOPE:FEAT-NNN`) a
 | Spec root | The folder holding `project.yaml` (flat) or `workspace.yaml` (program). |
 | Flat / program | Flat: one project at the spec root. Program: several projects under `projects/<SCOPE>/` that share a workspace. |
 | Scope | The short name of one project, for example `REF`. Pass it as `--scope`; a program needs it for every write. |
-| Scope root | One project's folder (the spec root when flat, `projects/<SCOPE>/` in a program). Its folders are `sources/`, `analysis/`, `epics/`, `features/`, `tasks/`, `plans/`, `records/`, `.metadata/`. |
+| Scope root | One project's folder (the spec root when flat, `projects/<SCOPE>/` in a program). Its folders are `inputs/`, `analysis/`, `work/`, `records/`, `.metadata/`, each with an `INDEX.md` board (`sw-start/references/layouts.md`). |
 | Active approval | An accept line or formal sign-off whose hash still matches the current story. A content change makes it stale. |
 | Accepted | Stored status `ready-to-publish`, always shown as accepted. The approval then reads `accepted`, `signed-off` or `needs-signoff`. |
 | Lead, worker | In a parallel batch the lead is the session agent that guards the writes and saves shared state; a worker is a sub-agent that writes one item's files. |
 | Lint gate | `sw_lint.py --root <project> --gate draft\|review\|publish` (in `_shared/scripts` of the skills that lint). Exit 0 clean; 10, 20 or 30 means blocking findings at that gate. |
 | DoR | The definition of ready for review: `dor.md`. |
-| Business objective | `BO-NNN`. The outcome a feature exists for. A BO has many epics and features; an epic serves one or more BOs (`bo:` on the epic); a feature serves one or more BOs, directly in its own `bo:` or through its epic. |
+| Business objective | `BO-NNN`. The outcome a feature exists for. A BO has many features; a feature serves one or more BOs, named in its own `bo:`. |
 | Visual reference | A mockup, Figma link, screenshot or diagram (asset kinds figma, mockup, image, diagram, or a drawing in `diagrams/`) that shows what to build. The story lists it in `assets:` and UI/UX; UI tasks cite it in `Visuals:`. |
 | Layer | The delivery area of a task, written as a title prefix: backend, frontend, mobile, devops, data, qa, design or docs. One layer per task. |
 | TRANSITION token | `TRANSITION <SCOPE>:FEAT-NNN <action> <digest>`, printed by sw-start's transition script preview. The agent passes it for permitted local transitions under the selected flow; the user never types it. A transition is not approval (`lifecycle.md`). |

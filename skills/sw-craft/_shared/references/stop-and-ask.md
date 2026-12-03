@@ -57,8 +57,7 @@ record.py q answer Q-001 --answer "<choice>" <decider and evidence flags> \
 ```
 
 The decision records the outcome per feature (`reflected: {FEAT-001: AMD-003}` or `none`). In the
-same step the question leaves the `Open questions` section of a draft story, and an epic that the
-question names records `Q-001 → DEC-004` in its own `Open questions`; a plan records it under
+same step the question leaves the `Open questions` section of a draft story; a plan records it under
 "Open Dev questions". A story that is already approved, published or in review keeps its text:
 the wording change is an amendment (a change request once published) and needs fresh approval.
 A dev-stage answer never edits the story. Withdrawing a question removes it from the same places.

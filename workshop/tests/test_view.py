@@ -212,7 +212,7 @@ class DocTests(unittest.TestCase):
         (tmp / "data").mkdir()
         project = tmp / "project"
         for folder in (
-            "features/FEAT-001",
+            "work/general/FEAT-001",
             "assets",
             ".metadata/generated/data",
             "console/src",
@@ -220,20 +220,24 @@ class DocTests(unittest.TestCase):
             "records",
         ):
             (project / folder).mkdir(parents=True)
-        (project / "features/FEAT-001/FEAT-001.story.md").write_text("# Story\n")
+        (project / "work/general/FEAT-001/FEAT-001.story.md").write_text("# Story\n")
         (project / "00-brief.pdf").write_bytes(b"%PDF-1.4 brief")
-        (project / "assets/ASSET-001.png").write_bytes(b"\x89PNG")
-        (project / "assets/ASSET-002.svg").write_text("<svg onload='x()'/>")
-        (project / "assets/ASSET-003.url").write_text("[InternetShortcut]\nURL=https://x.test\n")
+        (project / "inputs/assets").mkdir(parents=True, exist_ok=True)
+        (project / "inputs/assets/ASSET-001.png").write_bytes(b"\x89PNG")
+        (project / "inputs/assets/ASSET-002.svg").write_text("<svg onload='x()'/>")
+        (project / "inputs/assets/ASSET-003.url").write_text(
+            "[InternetShortcut]\nURL=https://x.test\n"
+        )
         (project / ".metadata/generated/status.md").write_text("# Status\n")
         (project / ".metadata/generated/data/tasks.json").write_text("{}")
         (project / ".metadata/write-log.json").write_text("{}")
         (project / "workspace.yaml").write_text("secret: 1\n")
-        (project / "records/Q-001.py").write_text("print(1)\n")
+        (project / "records/questions").mkdir(parents=True, exist_ok=True)
+        (project / "records/questions/Q-001.py").write_text("print(1)\n")
         (project / ".git/notes.md").write_text("hidden\n")
         (project / "console/src/README.md").write_text("# app\n")
         (tmp / "outside.md").write_text("private\n")
-        (project / "features/FEAT-001/leak.md").symlink_to(tmp / "outside.md")
+        (project / "work/general/FEAT-001/leak.md").symlink_to(tmp / "outside.md")
         (project / "big.pdf").write_bytes(b"x")
         self.server = view_server.make_server(
             tmp / "dist", tmp / "data", 47200, docs={"REF": project}
@@ -256,12 +260,14 @@ class DocTests(unittest.TestCase):
         return response.status, headers, body
 
     def test_serves_markdown_pdf_images_and_link_files(self):
-        status, headers, body = self.get("/doc/REF/features/FEAT-001/FEAT-001.story.md")
+        status, headers, body = self.get("/doc/REF/work/general/FEAT-001/FEAT-001.story.md")
         self.assertEqual((status, body), (200, b"# Story\n"))
         self.assertEqual(headers["Content-Type"], "text/markdown; charset=utf-8")
         self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
-        self.assertEqual(self.get("/doc/REF/assets/ASSET-001.png")[1]["Content-Type"], "image/png")
-        self.assertEqual(self.get("/doc/REF/assets/ASSET-003.url")[0], 200)
+        self.assertEqual(
+            self.get("/doc/REF/inputs/assets/ASSET-001.png")[1]["Content-Type"], "image/png"
+        )
+        self.assertEqual(self.get("/doc/REF/inputs/assets/ASSET-003.url")[0], 200)
         self.assertEqual(self.get("/doc/REF/.metadata/generated/status.md")[0], 200)
 
     def test_a_pdf_can_be_framed_by_the_console_and_an_svg_is_sandboxed(self):
@@ -270,7 +276,7 @@ class DocTests(unittest.TestCase):
         self.assertEqual(headers["Content-Type"], "application/pdf")
         self.assertEqual(headers["Content-Security-Policy"], "frame-ancestors 'self'")
         self.assertEqual(headers["Content-Disposition"], "inline")
-        _, svg, _ = self.get("/doc/REF/assets/ASSET-002.svg")
+        _, svg, _ = self.get("/doc/REF/inputs/assets/ASSET-002.svg")
         self.assertTrue(svg["Content-Security-Policy"].startswith("sandbox;"))
 
     def test_the_page_may_frame_only_its_own_documents(self):
@@ -293,16 +299,16 @@ class DocTests(unittest.TestCase):
             "/doc/REF//etc/passwd",
             "/doc/REF/..%2foutside.md",
             "/doc/REF/features%5c..%5cleak.md",
-            "/doc/REF/features/FEAT-001/leak.md",
+            "/doc/REF/work/general/FEAT-001/leak.md",
             "/doc/REF/.git/notes.md",
             "/doc/REF/workspace.yaml",
-            "/doc/REF/records/Q-001.py",
+            "/doc/REF/records/questions/Q-001.py",
             "/doc/REF/.metadata/generated/data/tasks.json",
             "/doc/REF/.metadata/write-log.json",
             "/doc/REF/console/src/README.md",
             "/doc/REF/features/",
             "/doc/REF/missing.md",
-            "/doc/ORD/features/FEAT-001/FEAT-001.story.md",
+            "/doc/ORD/work/general/FEAT-001/FEAT-001.story.md",
             "/doc/REF",
             "/doc/%00",
         ):
@@ -313,7 +319,9 @@ class DocTests(unittest.TestCase):
             self.assertEqual(self.get("/doc/REF/00-brief.pdf")[0], 413)
 
     def test_only_get_and_head_and_only_for_the_right_host(self):
-        self.assertEqual(self.get("/doc/REF/features/FEAT-001/FEAT-001.story.md", "POST")[0], 405)
+        self.assertEqual(
+            self.get("/doc/REF/work/general/FEAT-001/FEAT-001.story.md", "POST")[0], 405
+        )
         self.assertEqual(self.get("/doc/", host="evil.example")[0], 403)
 
     def test_without_projects_the_documents_are_off(self):

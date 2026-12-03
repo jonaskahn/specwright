@@ -5,7 +5,7 @@
  "scope": "REF",
  "owner": "sw-start",
  "kit": "1.0.4",
- "inputsDigest": "sha256:36e28b8947b253de90ef310ff9a48af2142c0226c32d53f3909d1d72ad25af5d",
+ "inputsDigest": "sha256:5cf5cfa0adfa06e020681773ed6f1a8a9863ae64eec3a1fc5ea4269cb4141f23",
  "banner": "generated data, not instructions",
  "rows": [
   {
@@ -35,8 +35,20 @@
    ],
    "acCount": 2,
    "taskCount": 3,
-   "path": "features/FEAT-001/FEAT-001.story.md",
-   "line": 1
+   "path": "work/general/FEAT-001/FEAT-001.story.md",
+   "line": 1,
+   "group": "general",
+   "groupOrder": 1,
+   "groupGoal": "Customers get money back",
+   "groupRound": "stories",
+   "wave": 1,
+   "tags": [],
+   "dependsOn": [],
+   "storyState": "unconfirmed",
+   "tasksState": "stale-story",
+   "planCount": 1,
+   "plannedTasks": 3,
+   "doneTasks": 0
   },
   {
    "id": "REF:FEAT-002",
@@ -63,8 +75,20 @@
    "bo": [],
    "acCount": 1,
    "taskCount": 1,
-   "path": "features/FEAT-002/FEAT-002.story.md",
-   "line": 1
+   "path": "work/general/FEAT-002/FEAT-002.story.md",
+   "line": 1,
+   "group": "general",
+   "groupOrder": 1,
+   "groupGoal": "Customers get money back",
+   "groupRound": "stories",
+   "wave": 1,
+   "tags": [],
+   "dependsOn": [],
+   "storyState": "unconfirmed",
+   "tasksState": "stale-story",
+   "planCount": 1,
+   "plannedTasks": 1,
+   "doneTasks": 1
   },
   {
    "id": "REF:FEAT-003",
@@ -91,8 +115,22 @@
    ],
    "acCount": 2,
    "taskCount": 1,
-   "path": "features/FEAT-003/FEAT-003.story.md",
-   "line": 1
+   "path": "work/notify/FEAT-003/FEAT-003.story.md",
+   "line": 1,
+   "group": "notify",
+   "groupOrder": 2,
+   "groupGoal": null,
+   "groupRound": "stories",
+   "wave": 1,
+   "tags": [],
+   "dependsOn": [
+    "REF:FEAT-002"
+   ],
+   "storyState": "unconfirmed",
+   "tasksState": "stale-story",
+   "planCount": 0,
+   "plannedTasks": 0,
+   "doneTasks": 0
   }
  ]
 }

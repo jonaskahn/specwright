@@ -33,7 +33,7 @@ blocks the plan; `keep-theirs` needs a fresh baseline from normal ingestion firs
 This classification is separate from the process exit of scripts/publish.py: `0` the
 preconditions pass and the plan is printed; `2` blocked plan or usage error.
 
-## Per-level plan (`--level epic|story|task`)
+## Per-level plan (`--level story|task`)
 
 One line per item: `ID → create|update [KEY] (Type [of PARENT])`. The header names the tracker
 and its place (`to github acme/shop`). GitHub and GitLab rows add `labels:` and the body hash;

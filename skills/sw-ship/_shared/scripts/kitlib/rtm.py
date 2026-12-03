@@ -36,7 +36,7 @@ def qualify(value: str, scope: str) -> str:
 
 def documents(base: Path):
     """Imported snapshot text cannot establish local definitions."""
-    for folder in ("sources", "analysis", "epics", "features", "records", "snapshots"):
+    for folder in (paths.SOURCES, paths.ANALYSIS, paths.WORK, paths.RECORDS, paths.SNAPSHOTS):
         for path in sorted((base / folder).rglob("*.md")):
             if (
                 "raw" not in path.relative_to(base).parts
@@ -121,7 +121,7 @@ def _scan_tasks(path: Path, scope: str, entities: dict[str, Entity], findings: l
     parent = qualify(feat, scope)
     blocks = markdown.task_blocks(parsed.body, parsed.body_line)
     # Files are the plan's: `tasks/FEAT-NNN/FEAT-NNN.tasks.md` → the scope base is three up.
-    plan = plan_doc.load(path.parents[2], feat.split(":")[-1]) if len(path.parents) > 2 else None
+    plan = plan_doc.load(paths.base_of(path), feat.split(":")[-1])
     removed = markdown.task_tombstones(parsed.body)
     for task in [*blocks, *removed]:
         key = qualify(task, scope)

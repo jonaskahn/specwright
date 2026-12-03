@@ -48,6 +48,7 @@ from kitlib import (  # noqa: E402
     fsio,
     hashing,
     ids,
+    paths,
     provenance,
     schema,
     workspace,
@@ -218,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
             raise BatchError("no workspace; run the sw-start workspace setup first")
         scope = workspace.resolve(root, args.scope, None, cwd, True)
         base = workspace.scope_dir(root, scope)
-        out = base / "sources"
+        out = base / paths.SOURCES
         items = order_parents_first(read_items(args.input_dir, args.list_file))
         manifest = workspace.load(base / workspace.FLAT_MANIFEST)
         size = (

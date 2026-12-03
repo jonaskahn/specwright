@@ -22,7 +22,7 @@ if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
 from kitlib import compile as compiler  # noqa: E402
-from kitlib import ids, workspace  # noqa: E402
+from kitlib import ids, paths, workspace  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -33,7 +33,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--from", dest="source", required=True, help="SRC-0010")
     parser.add_argument("--legacy", help="comma-separated source ids, e.g. F04.06,F04.07")
     parser.add_argument("--feat", help="reserved FEAT-NNN to write")
-    parser.add_argument("--epic", help="EPIC-NNN this story belongs to")
     parser.add_argument("--bo", help="BO-NNN the story realizes")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
@@ -44,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
         base = (
             workspace.scope_dir(root, args.scope) if (root / "workspace.yaml").is_file() else root
         )
-        source = ids.find_record(base / "sources", args.source)
+        source = ids.find_record(base / paths.SOURCES, args.source)
         if source is None:
             raise ValueError(f"no snapshot {args.source}")
         if args.command == "split":
@@ -69,7 +68,6 @@ def main(argv: list[str] | None = None) -> int:
             legacy,
             args.feat,
             args.bo,
-            args.epic,
             args.dry_run,
         )
         if not args.dry_run:

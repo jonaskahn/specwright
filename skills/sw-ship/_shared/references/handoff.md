@@ -27,7 +27,7 @@ person can make. Each stop asks one batch of questions, never a bare "continue?"
 | --- | --- | --- |
 | sw-craft | Re-route with sw-start (shape for a new idea, spec for clear features) | Proposed impacts on accepted or published stories wait for a decision |
 | sw-craft writing | — | Owner accepts or revises the split (`accept-split`) |
-| Split accepted | sw-craft for every reserved feature (parallel batch). Compact layout: each worker writes the story and its tasks; there is no epics layer and no separate tasks round (`layout.md`) | — |
+| Split accepted | sw-craft for every reserved feature (parallel batch). of the current group: the stories round, then after the accepts the tasks round (`chain.md`) | — |
 | sw-craft | `submit-review` (agent passes the token itself), then sw-craft | At `depth: full` independent reviewers debate first (no stop); then the owner finalizes the review pack (`signoff: optional`), or sign-off evidence (`required`) |
 | Accept recorded | Done for the BA role: the run stops and lists the accepted stories | — |
 | The user says forge | sw-forge for the named feature | The code is written elsewhere, from the prompts |
@@ -78,7 +78,7 @@ work depending on it and continue independent items. A non-blocking question cha
    _shared/scripts/finish.py --skill <this skill> --subject "<what changed>" --cwd <project> [--item <key>]... [--until <station>]
    ```
 
-   Pass `--item` when the user named items (only those move; an epic moves its members). Omit it
+   Pass `--item` when the user named items (only those move). Omit it
    for "continue" or a bare command (the whole scope, station by station). The decision alone,
    without maintenance: `_shared/scripts/handoff.py next --cwd <project> --done <skill>`.
 3. Act on `handoff.mode`:
@@ -147,7 +147,7 @@ checkpoint, and stop with "Say continue to pick up at <next skill>". The files c
 
 ## Example run
 
-User: "spec the refunds epic". The split is already accepted with three reserved features.
+User: "spec the refunds group". The split is already accepted with three reserved features.
 
 ```text
 → sw-craft for REF:FEAT-001, REF:FEAT-002, REF:FEAT-003      (parallel, one worker each)

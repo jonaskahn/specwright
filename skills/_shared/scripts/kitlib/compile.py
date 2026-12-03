@@ -117,7 +117,7 @@ def parse_snapshot(text: str, source: str) -> Catalogue:
 
 
 def propose(text: str, source: str) -> dict[str, Any]:
-    """Bundle features that share a legacy epic, actor and mockup page. Do not write stories."""
+    """Bundle features that share a legacy group, actor and mockup page. Do not write stories."""
     catalogue = parse_snapshot(text, source)
     groups: dict[tuple[str, str, str], list[Feature]] = {}
     for feature in catalogue.features:
@@ -157,7 +157,6 @@ def render(
     bo: str,
     taken: list[str],
     dep_map: dict[str, str] | None = None,
-    epic: str | None = None,
     base: Path | None = None,
     story_path: Path | None = None,
 ) -> Compiled:
@@ -382,7 +381,7 @@ def render(
         "status": "draft",
         "priority": priority,
         "release": _release(releases),
-        "epic": epic.split(":")[-1] if epic else None,
+        "tags": [],
         "bo": [bo.split(":")[-1]],
         "br": br_ids,
         "nfr": [],
@@ -443,14 +442,13 @@ def write_reserved(
     legacy_ids: list[str],
     feat: str,
     bo: str,
-    epic: str | None = None,
     dry_run: bool = False,
 ) -> Path:
     """Write the story, coverage, rule cards and questions for one reserved feature."""
     from kitlib import fsio, recordops, workspace
 
     base = workspace.scope_dir(root, scope)
-    path = ids.find_record(base / "sources", source_id)
+    path = ids.find_record(base / paths.SOURCES, source_id)
     if path is None:
         raise ValueError(f"no snapshot {source_id}")
     catalogue = parse_snapshot(path.read_text(encoding="utf-8"), source_id)
@@ -470,7 +468,6 @@ def write_reserved(
         bo,
         taken,
         _alias_map(base, scope),
-        epic,
         base,
         target,
     )

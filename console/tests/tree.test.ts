@@ -23,11 +23,10 @@ describe('the tree follows the chain', async () => {
     expect(group?.children.map((c) => c.key)).toEqual(['REF:TASK-001-3']);
   });
 
-  it('puts a feature that is in no epic in a group that says so, since epics exist', () => {
-    expect(find(project, 'REF:EPIC-001')?.children.map((c) => c.key)).toEqual(['REF:FEAT-001', 'REF:FEAT-002']);
-    const group = find(project, 'gap:epic:REF');
-    expect(group?.title).toBe('Features in no epic yet');
-    expect(group?.children.map((c) => c.key)).toEqual(['REF:FEAT-003']);
+  it('puts every feature under its group, groups in work order', () => {
+    expect(find(project, 'REF:group/general')?.children.map((c) => c.key)).toEqual(['REF:FEAT-001', 'REF:FEAT-002']);
+    expect(find(project, 'REF:group/notify')?.children.map((c) => c.key)).toEqual(['REF:FEAT-003']);
+    expect(find(project, 'gap:group:REF')).toBeUndefined();
   });
 
   it('shows every feature, criterion and task once under its place', () => {
@@ -35,9 +34,10 @@ describe('the tree follows the chain', async () => {
     for (const key of ['REF:FEAT-001', 'REF:FEAT-002', 'REF:FEAT-003', 'REF:AC-003-2', 'REF:TASK-003-1']) expect(keys, key).toContain(key);
   });
 
-  it('lists features directly when the project has no epic', async () => {
+  it('shows a project with one group as that group and its features', async () => {
     const flat = await loadAll('./data/', serve('flat'));
     const [root] = buildTree(flat, '*');
-    expect(root.children.map((c) => c.key)).toEqual(['REF:FEAT-001', 'REF:FEAT-002']);
+    expect(root.children.map((c) => c.key)).toEqual(['REF:group/general']);
+    expect(root.children[0].children.map((c) => c.key)).toEqual(['REF:FEAT-001', 'REF:FEAT-002']);
   });
 });

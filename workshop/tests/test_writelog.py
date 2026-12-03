@@ -63,11 +63,11 @@ class OperationTests(unittest.TestCase):
         self.addCleanup(self.dir.cleanup)
         self.base = Path(self.dir.name)
         (self.base / ".metadata").mkdir()
-        (self.base / "records").mkdir()
+        (self.base / "records/questions").mkdir(parents=True)
         self.log = self.base / ".metadata/write-log.md"
 
     def test_an_operation_logs_intent_then_ok_with_file_hashes(self):
-        note = self.base / "records/Q-001.md"
+        note = self.base / "records/questions/Q-001.md"
         with writelog.operation(self.log, "sw-craft", "q-new", "REF:Q-001") as op:
             note.write_text("question\n")
             op.wrote(note)
@@ -75,7 +75,9 @@ class OperationTests(unittest.TestCase):
         self.assertEqual([e.kind for e in entries], ["INTENT", "RESULT"])
         self.assertEqual(entries[0].fields[:3], ["sw-craft", "q-new", "REF:Q-001"])
         self.assertEqual(entries[1].fields[0], "ok")
-        self.assertEqual(entries[1].fields[1], f"file=records/Q-001.md@{writelog.file_hash(note)}")
+        self.assertEqual(
+            entries[1].fields[1], f"file=records/questions/Q-001.md@{writelog.file_hash(note)}"
+        )
         self.assertEqual(writelog.unfinished(self.log), [])
 
     def test_a_failure_is_logged_as_an_error_and_reraised(self):
@@ -101,8 +103,8 @@ class OperationTests(unittest.TestCase):
         self.assertEqual(len(writelog.uncertain(self.log)), 1)
 
     def test_drift_names_files_edited_after_their_last_logged_write(self):
-        note = self.base / "records/Q-001.md"
-        other = self.base / "records/Q-002.md"
+        note = self.base / "records/questions/Q-001.md"
+        other = self.base / "records/questions/Q-002.md"
         other.write_text("never logged\n")
         with writelog.operation(self.log, "sw-craft", "q-new", "REF:Q-001") as op:
             note.write_text("v1\n")
@@ -111,14 +113,15 @@ class OperationTests(unittest.TestCase):
         note.write_text("edited by hand\n")
         other.write_text("also edited\n")
         self.assertEqual(
-            writelog.drift(self.log), ["records/Q-001.md changed outside a logged write"]
+            writelog.drift(self.log), ["records/questions/Q-001.md changed outside a logged write"]
         )
         with writelog.operation(self.log, "sw-craft", "q-answer", "REF:Q-001") as op:
             op.wrote(note)
         self.assertEqual(writelog.drift(self.log), [])
         note.unlink()
         self.assertEqual(
-            writelog.drift(self.log), ["records/Q-001.md is gone since its last logged write"]
+            writelog.drift(self.log),
+            ["records/questions/Q-001.md is gone since its last logged write"],
         )
 
     def test_shared_state_and_worker_files_are_not_judged(self):
@@ -136,7 +139,7 @@ class OperationTests(unittest.TestCase):
         self.assertEqual(writelog.drift(self.log), [])
 
     def test_line_ending_conversion_is_not_drift(self):
-        note = self.base / "records/Q-001.md"
+        note = self.base / "records/questions/Q-001.md"
         with writelog.operation(self.log, "sw-craft", "q-new", "X") as op:
             note.write_bytes(b"a\nb\n")
             op.wrote(note)

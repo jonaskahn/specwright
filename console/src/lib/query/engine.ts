@@ -99,14 +99,14 @@ export class GraphIndex {
     if (!this.nodes.has(key)) throw new QueryError(`unknown identifier: ${key}`);
   }
 
-  find(opts: { text?: string; kind?: string; status?: string; tracker?: string; epic?: string }): GraphNode[] {
+  find(opts: { text?: string; kind?: string; status?: string; tracker?: string; group?: string }): GraphNode[] {
     let allowed: Set<string> | null = null;
     if (opts.tracker) {
       allowed = new Set(this.edgesFor(new Set([`tracker:${opts.tracker}`]), 'in').filter((e) => e.rel === 'published_as').map((e) => e.from));
     }
-    if (opts.epic) {
-      const epic = this.resolve(opts.epic);
-      const members = new Set(this.edgesFor(new Set([epic]), 'in').filter((e) => e.rel === 'member_of').map((e) => e.from));
+    if (opts.group) {
+      const group = this.resolve(opts.group);
+      const members = new Set(this.edgesFor(new Set([group]), 'in').filter((e) => e.rel === 'member_of').map((e) => e.from));
       allowed = allowed ? new Set([...allowed].filter((k) => members.has(k))) : members;
     }
     const needle = (opts.text ?? '').toLowerCase();
