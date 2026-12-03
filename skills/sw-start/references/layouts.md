@@ -25,8 +25,8 @@ folders is read as evidence; `graph build` and the quality gate report any other
 | `analysis/` | `ideas/`, `candidates/` (worker files and `assignment.tsv`), `baseline/` (the legacy register) | sw-craft |
 | `epics/` | one folder per epic: `EPIC-NNN/EPIC-NNN--slug.md`. Compact: not created; an epic is an optional group | sw-craft |
 | `features/` | one folder per feature: `FEAT-NNN.story.md`, `.card.md`, `.feature`, `review/`, `foundation/`. Compact: also `FEAT-NNN.tasks.md` | sw-craft |
-| `tasks/` | layered only. One folder per feature: `FEAT-NNN.tasks.md`, `prompts/` (derived) | sw-craft writes the tasks, sw-forge the prompts |
-| `plans/` | one folder per feature holding its implementation plan `FEAT-NNN.plan.md`. Compact: also `prompts/` (derived) | sw-forge |
+| `tasks/` | layered only. One folder per feature: `FEAT-NNN.tasks.md`, `prompts/` (derived, git-ignored) | sw-craft writes the tasks, sw-forge the prompts |
+| `plans/` | one folder per feature holding its implementation plan `FEAT-NNN.plan.md`. Compact: also `prompts/` (derived, git-ignored) | sw-forge |
 | `records/` | questions, decisions, change requests, amendments | `record.py`, sw-craft |
 | `diagrams/`, `assets/`, `snapshots/` | diagrams, user assets, remote snapshots | their capabilities |
 | `.metadata/` | truth, tracked: registry, asset registry, write log, scan decisions, provenance, `READ-FIRST.md`. `generated/` (index, graph, data, RTM, reports) and `run/` (scratch, locks) are git-ignored (`_shared/references/graph-model.md`) | shared scripts |
@@ -57,6 +57,14 @@ Pictures stay in `diagrams/FEAT-001.*`; a story embeds one as `../../diagrams/<f
 `01-analysis/epics/`, `00-inbox/`, and `01-analysis/` to this layout (dry run first; `--apply`
 to move). `00-inbox/` becomes `sources/`. `01-analysis/` becomes `analysis/`, after epics have
 moved to `epics/`.
+
+## What git tracks
+
+Authored files and the truth flat in `.metadata/` are tracked. Generated files, run-time
+files, folder views, session prompts and the review pack and brief are git-ignored and written
+again on demand (`_shared/references/checkpoint.md`). The spec folder is either part of the
+code repository (`shared`) or its own local repository that the code repository does not see
+(`local`); `scripts/workspace.py repo get|set` shows and switches it.
 
 ## Rules
 

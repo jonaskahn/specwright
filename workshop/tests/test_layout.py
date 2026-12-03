@@ -515,6 +515,23 @@ class ConflictAndAdviceTests(LayoutTestCase):
         workspace.set_governance(self.root, "REF", "signoff", "required")
         self.assertEqual(layout.advice(self.root, "REF")["suggested"], "layered")
 
+    def test_a_suggestion_is_made_from_the_size_of_the_idea_before_any_workspace(self):
+        small = layout.suggest(outcomes=1, features=4, teams=1)
+        self.assertEqual(small["suggested"], "compact")
+        self.assertIn("second separate outcome", small["would_change_it"])
+        for sizes in ({"outcomes": 2}, {"features": 13}, {"teams": 2}, {"signoff": "required"}):
+            found = layout.suggest(**sizes)
+            self.assertEqual(found["suggested"], "layered", sizes)
+            self.assertEqual(len(found["reasons"]), 1)
+        out = io.StringIO()
+        with tempfile.TemporaryDirectory() as empty, redirect_stdout(out):
+            code = workspace.main(
+                ["layout", "suggest", "--outcomes", "3", "--features", "9", "--cwd", empty]
+            )
+        self.assertEqual((code, json.loads(out.getvalue())["suggested"]), (0, "layered"))
+        with self.assertRaisesRegex(layout.LayoutError, "negative"):
+            layout.suggest(features=-1)
+
     def test_an_empty_project_gets_no_switch_advice(self):
         repo = Path(self.tmp.name) / "empty"
         workspace.init(repo, "flat", "APP", "App", layout="compact")
@@ -533,5 +550,21 @@ class StartReportTests(LayoutTestCase):
         fresh = start.report(Path(elsewhere.name))
         asked = [q for q in fresh["intake"] if "broken down" in q["q"]]
         self.assertEqual(len(asked), 1)
+        self.assertIs(fresh["intake"][0], asked[0], "the layout is asked before any material")
+        self.assertIn("Never the structure of a source", asked[0]["basis"])
+        self.assertIn("(suggested)", asked[0]["suggest"])
+        self.assertIn("layout suggest", asked[0]["suggest"])
+        self.assertEqual(sorted(asked[0]["then"]), ["compact", "layered"])
+        self.assertIn(
+            "never ask the user to name or confirm an epic", asked[0]["then"]["compact"][0]
+        )
+        far = next(q for q in fresh["intake"] if "How far" in q["q"])
+        self.assertIn("accepted features (review)", far["by_layout"]["compact"]["options"])
+        depth = next(q for q in fresh["intake"] if "How heavy" in q["q"])
+        self.assertNotIn("money", " ".join(depth["options"]), "no fixed list of project kinds")
+        self.assertIn("the idea itself", depth["recommend_from"])
+        repo = next(q for q in fresh["intake"] if "history of the spec" in q["q"])
+        self.assertTrue(repo["default"].startswith("with the code"))
+        self.assertEqual(start.report(self.root.parent)["spec_repo"]["mode"], "shared")
         self.assertTrue(asked[0]["default"].startswith("compact"))
         self.assertEqual(len(asked[0]["options"]), len(schema.LAYOUTS))

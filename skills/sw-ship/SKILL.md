@@ -1,6 +1,6 @@
 ---
 name: sw-ship
-description: Publishes accepted epics, stories and tasks to the project's tracker (Jira, GitHub or GitLab issues). Use only when explicitly asked to ship, publish, or sync tracker status. Requires a scope choice, a dry-run and fresh confirmation of the exact plan; records remote calls locally. Never starts automatically. Do NOT use for drafting, analysis or approval (use sw-craft), implementation plans (use sw-forge), or bulk tracker edits.
+description: Publishes accepted epics, stories and tasks to the project's tracker (Jira, GitHub or GitLab issues), in either work layout. Use only when explicitly asked to ship, publish, push to Jira, GitHub or GitLab, or sync tracker status. Requires a scope choice, a dry-run and fresh confirmation of the exact plan; records remote calls locally. Never starts automatically. Do NOT use for drafting, analysis or approval (use sw-craft), implementation plans (use sw-forge), or bulk tracker edits.
 ---
 
 # sw-ship
@@ -26,9 +26,17 @@ The tracker, through a session tool (`tracker-write`) or, for GitHub and GitLab,
    will write (Jira, GitHub or GitLab MCP server; `gh`; `glab`), once. None, or the tracker not
    set → Markdown is the delivery; offer setup (`workspace.py tracker set --kind ...`). A
    stored preference is never permission.
-2. **Scope.** Require an explicit publish request and accepted items with a current approval. Ask
-   one question with the levels: epic only · story only · tasks only · epic + story + tasks ·
-   nothing. Default: story only. Never assume all three. Tasks need the story published first.
+2. **Scope.** Require an explicit publish request and accepted items with a current approval.
+   `scripts/publish.py levels --root <project> --feat FEAT-NNN --scope <S>` lists what this
+   feature can publish in its work layout. Ask one question built from it. Layered: epic only ·
+   story only · tasks only · epic + story + tasks · nothing. Compact, or any feature with no
+   epic: feature (story) only · tasks only · feature + tasks · nothing; never offer an epic it
+   does not have. Default: story only. Never assume every level. Tasks need the story
+   published first.
+   **Published items stay.** An update changes title, body, labels and blocking links only;
+   it never moves, re-parents, renames or closes an item. After a layout switch the keys in
+   the registry stay valid: only items created from now on follow the new layout (a compact
+   story is filed at the top level; a layered story is created under its epic).
 3. **Plan.** `scripts/publish.py plan --root <project> --feat FEAT-NNN --scope <S> --level epic|story|task` → a
    dry-run table per level: `EPIC-001 → create (Epic)`, `FEAT-004 → update acme/shop#45 (Feature
    of acme/shop#40)`, `TASK-004-1 → create (Sub-task of PROJ-123)`; GitHub and GitLab rows add
@@ -68,6 +76,6 @@ On `done`: Report what was created or updated per level and what stayed local.
 | Owned fields, local updates, issue types | references/field-ownership.md |
 | Publish protocol, remote read and baseline | references/publish-protocol.md |
 | Tool capabilities | references/capabilities.md |
-| Trackers: how items land, keys, status, ways to write | _shared/references/tracker.md |
+| Trackers: how items land, keys, status, ways to write; work layouts | _shared/references/tracker.md |
 | Status-only sync of shipped and planned items | references/status-sync.md; scripts/status_sync.py --help |
 | A step above is unclear or a script errors | references/procedure.md |

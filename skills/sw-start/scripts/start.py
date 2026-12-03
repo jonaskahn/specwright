@@ -39,6 +39,7 @@ from kitlib import (  # noqa: E402
     paths,
     runtime,
     schema,
+    specrepo,
     stack,
     stack_advisor,
     workspace,
@@ -509,7 +510,12 @@ def report(cwd, target=None, pack=False):
         item["next"] = list(route(item))
         item["action"] = action_for(item)
         item["handoff"] = handoff_for(root, item, named=bool(target))
-    return {**info, "fresh_setup": False, "scopes_state": scopes}
+    return {
+        **info,
+        "fresh_setup": False,
+        "spec_repo": specrepo.status(root),
+        "scopes_state": scopes,
+    }
 
 
 def foundation_state(root, scope, code):
@@ -619,10 +625,57 @@ LAYOUT_QUESTION = {
         "layered: epic → story → tasks → plan. Each layer is confirmed before the next "
         "(several outcomes, many features or teams, required sign-off)",
     ],
+    # Used only when the message says nothing about the size of the work.
     "default": "compact: feature → plan. A feature carries its own tasks and is accepted whole "
     "(small project, one team, up to about a dozen features)",
+    "ask_first": True,
+    "suggest": (
+        "Analyse the idea before asking: how many separate outcomes, about how many features, "
+        "how many teams, required sign-off or not. Run `workspace.py layout suggest --outcomes "
+        "N --features N --teams N` with your reading. Show both options, mark one "
+        "'(suggested)', and say why in one or two lines built from what the user said, plus "
+        "what would change the suggestion. The other option stays one tap away. If the message "
+        "does not say enough to size the work, ask that one thing first; do not guess."
+    ),
     "sets": "workspace.py init --layout compact|layered",
     "change_later": "workspace.py layout set compact|layered (a script; nothing goes stale)",
+    "basis": (
+        "the size and shape of the work as the user describes it. Never the structure of a "
+        "source, a backlog, a mockup or the code: an imported backlog with epics does not make "
+        "the project layered, and a flat folder of code does not make it compact."
+    ),
+    # Everything after this question is worded and ordered for the layout that was chosen.
+    "then": {
+        "compact": [
+            "Talk in features: never ask the user to name or confirm an epic.",
+            "How far: features written (story and tasks) / accepted features / plan and prompts.",
+            "Discover covers one purpose; Shape proposes the fewest features that each ship "
+            "and stand alone, each with its own context.",
+            "One accept per feature covers its story and its tasks.",
+        ],
+        "layered": [
+            "Talk in outcomes first: each outcome becomes an epic, then its features.",
+            "How far: stories written / accepted stories / plan, tasks and prompts.",
+            "Discover covers each outcome; Shape groups features under epics and the owner "
+            "confirms every epic before any story is written.",
+            "Stories are accepted first, then their tasks are confirmed.",
+        ],
+    },
+}
+
+
+# Asked on a first run. `shared` is the default because a team then sees the spec; `local` is
+# for a person who wants the spec tracked but not pushed with the code. Switchable by script.
+REPO_QUESTION = {
+    "q": "Where should the history of the spec live?",
+    "options": [
+        "with the code: committed in this repository and pushed with it (a team shares it)",
+        "local only: its own git inside .specwright; the code repository never sees it and "
+        "nothing is pushed (publishing to a tracker still works)",
+    ],
+    "default": "with the code: committed in this repository and pushed with it (a team shares it)",
+    "sets": "workspace.py init --repo shared|local",
+    "change_later": "workspace.py repo set shared|local (a script; no history is lost)",
 }
 
 
@@ -663,6 +716,9 @@ def intake_questions(detected, surface=None):
             "default": "an idea in words",
         }
     questions = [
+        # The work layout comes first: it is chosen from the size and shape of the work the
+        # user describes, before any material is looked at, so no source shapes it.
+        LAYOUT_QUESTION,
         start,
         MATERIAL_QUESTION,
         {
@@ -673,17 +729,35 @@ def intake_questions(detected, surface=None):
                 "plan, tasks and agent prompts",
             ],
             "default": "accepted stories (review)",
+            # Worded for the layout the user just chose; the stations are the same.
+            "by_layout": {
+                "compact": {
+                    "options": [
+                        "features written: story and tasks (spec)",
+                        "accepted features (review)",
+                        "plan and agent prompts",
+                    ],
+                    "default": "accepted features (review)",
+                },
+            },
         },
         {
             "q": "How heavy should the process be?",
             "options": [
-                "light: discovery, clear stories, your accept (small tool, pilot, MVP)",
-                "full: adds the three-reviewer debate (product, money, regulation, many teams)",
+                "light: discovery, clear stories, your accept",
+                "full: adds independent reviewers before your accept, picked for this idea",
             ],
-            "default": "light: discovery, clear stories, your accept (small tool, pilot, MVP)",
+            "default": "light: discovery, clear stories, your accept",
+            # No fixed list of project kinds: the agent reads the idea and says what it saw.
+            "recommend_from": (
+                "the idea itself. Recommend full when a wrong story would be costly here, and "
+                "name the reason in the user's own terms (for example: other people's money, a "
+                "legal or contract duty, personal data, safety, data that cannot be restored, "
+                "several teams building from the same story). Otherwise recommend light."
+            ),
             "sets": "workspace.py governance set depth light|full",
         },
-        LAYOUT_QUESTION,
+        REPO_QUESTION,
         {
             "q": "How much work can your coding agent take in one session?",
             "options": [
@@ -733,7 +807,8 @@ def brief(data):
         "- review: your plain accept, bound to the content hash",
         "- plan: layered tasks traced to criteria, checked against a locked tech stack",
         "- ingest: documents, Jira or Confluence exports as cited snapshots",
-        "- view: a local read-only console; publish: guarded Jira write on request",
+        "- view: a local read-only console; publish: guarded write to Jira, GitHub or GitLab on "
+        "request",
         "Runs on its own between steps; stops only for your decisions.",
     ]
     if data.get("fresh_setup"):
@@ -796,7 +871,7 @@ def _enrich_menu(root: Path, item: dict, answer: dict) -> dict:
                 "label": "publish to the tracker",
                 "args": [],
                 "recommended": False,
-                "why": "Jira is configured; publication needs a fresh yes",
+                "why": "a tracker is configured; publication needs a fresh yes",
             }
         )
     if "sw-view" not in seen and has_node:

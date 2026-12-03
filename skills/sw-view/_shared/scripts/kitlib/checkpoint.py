@@ -41,6 +41,10 @@ DERIVED = (
     _pattern(paths.GENERATED, folder=True),
     _pattern(paths.RUN, folder=True),
     *(_pattern(f"{folder}/{paths.VIEW_NAME}") for folder in paths.VIEW_FOLDERS),
+    # Hand-off files a script writes again on demand: prompts, review pack, reviewer brief.
+    # These already hold a wildcard, so they are globs and need no bracket.
+    *(f"{folder}/**" for folder in paths.REGENERATED),
+    *paths.REGENERATED_FILES,
 )
 
 BUSY = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")

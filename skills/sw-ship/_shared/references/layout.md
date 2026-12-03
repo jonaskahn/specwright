@@ -37,9 +37,40 @@ the story to the tasks to the plan.
 
 ## Choosing
 
-sw-start asks on a first run and recommends `compact` unless the message names several
-outcomes, many features, several teams or formal sign-off. `start.py` reports
+sw-start asks this first on a first run, in its own message, before any material is looked at.
+It is a suggestion with reasons, not a bare question:
+
+1. Analyse the idea: separate outcomes, about how many features, teams building from the
+   spec, required sign-off. Too little to size it → ask that one thing first.
+2. `workspace.py layout suggest --outcomes N --features N --teams N [--signoff required]`
+   (sw-start's script; no workspace needed) returns `suggested`, `reasons`, `would_change_it`.
+3. Show both layouts, mark one `(suggested)`, give the why in the user's own terms and what
+   would change it. The user picks either.
+
+The layout is chosen from the size of the work, never copied from a source: a backlog export
+with epics, a document's chapters or the code's folders do not decide it, and the layout never
+reshapes the code. `start.py` reports
 `work_layout`: `layout`, `chosen`, `suggested`, `reasons`, `conflicts`.
+
+## After the choice: everything follows the layout
+
+The rest of intake, Discover, Shape, every question at a stop and every read-back use the
+chosen layout's words and order.
+
+| | `compact` | `layered` |
+| --- | --- | --- |
+| Unit you talk about | the feature | the outcome (epic), then its features |
+| Never ask | to name, group under or confirm an epic | — |
+| Discover | one purpose; context is gathered so each feature can stand alone | each outcome's purpose; what the features of an outcome share goes into its epic |
+| Shape proposes | the fewest features that each ship alone | epics, then the fewest features under each |
+| Split stop | "Accept these features?" | "Accept this split?", then "Confirm EPIC-NNN?" for each epic |
+| Write | story and tasks of a feature together | all stories, then all tasks |
+| Review stop | "Accept FEAT-NNN (story and tasks)?" | "Accept FEAT-NNN?", later "Confirm its tasks?" |
+| "How far" options | features written / accepted features / plan and prompts | stories / accepted stories / plan, tasks and prompts |
+
+When the analysis later shows the layout no longer fits (a second outcome appears in a
+compact project; a layered project turns out to be three features), say so with the reason
+and offer the switch once. It is a script and loses nothing.
 
 - `chosen: false` (a workspace older than layouts) and `suggested` differs: offer the switch
   once, with the reasons. Unanswered means no switch.

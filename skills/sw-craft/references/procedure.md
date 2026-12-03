@@ -40,7 +40,10 @@ error, or the case is an edge case named below. Kernel rules
 ## Shape
 
 1. Propose slices (`references/invest.md`): default one thin end-to-end slice first, fewest
-   slices that each ship alone. Fill the Proposed slices table. No FEAT IDs yet.
+   slices that each ship alone. Fill the Proposed slices table. No FEAT IDs yet. Shape them
+   for the work layout (`_shared/references/layout.md`, After the choice). Compact: slices
+   are features that stand alone; show no epic and ask "Accept these features?". Layered:
+   group the slices under outcomes (epics) and show each epic's outcome with its features.
 2. Name the business objective the epic serves when the evidence names one (`--bo BO-001`).
    When it does not, leave `bo:` empty; this is not a blocking question.
 3. Optional advisory: `scripts/leakage.py <brief>` flags technology words in Problem and

@@ -10,11 +10,44 @@ write it. Reviewers find problems; the author defends or fixes; disputes reach t
   ignoring your authoring reasoning. Record `independence: same-session`; the pack shows it.
 
 ## Roles
+Three roles review every feature:
+
 | Role | Asks |
 | --- | --- |
 | critic | Is anything ambiguous, contradictory, unsupported by sources, or out of scope? |
 | builder | Where would I have to guess to build it (data, states, errors, limits, existing code)? |
 | tester | Can I write one pass and one fail test per AC from the text alone? |
+
+## Lenses: reviewers picked for this feature
+A lens is one more reviewer with a viewpoint this feature needs. Lenses come from what the
+idea and the story are about. No kind of project has a fixed list: a hobby tool that stores
+passwords gets `security`; a billing product's "rename a label" story gets none.
+
+1. `scripts/debate.py lenses --feat FEAT-NNN` reads the story and its idea brief and prints up
+   to three lenses, each with the lines that call for it. It reads our analysis, not an
+   imported source.
+2. Decide. Keep a suggested lens when its evidence is a real risk of this feature. Add one the
+   words missed: text in another language, or a special field as `domain:<field>`
+   (`domain:clinical`, `domain:logistics`). Drop one that does not matter here. At most three.
+   Say the choice and the reason in one line each; the owner may change it.
+3. `scripts/debate.py brief --feat FEAT-NNN --lens <name> ...` and `start` with the same
+   `--lens` flags. Each lens is one more independent reviewer, briefed like the roles.
+   Findings carry the lens name in the Role column.
+
+| Lens | Asks |
+| --- | --- |
+| security | Who may do each action, and what stops everyone else? |
+| privacy | What personal data, seen by whom, kept how long, removed how? |
+| money | Is every amount, rounding, tax and limit right, and never applied twice? |
+| compliance | Which rule or contract applies, and where is the proof kept? |
+| data | What happens to existing records, duplicates and a half-finished run? |
+| experience | What does a first-time user see at each step, and how do they recover? |
+| operations | How is it turned on, watched, rolled back and repaired? |
+| performance | Is every speed or size claim measurable, with a load and a method? |
+| integration | What is sent and received, and what if the other side is slow or down? |
+| `domain:<field>` | Does the story match how that field really works? |
+
+No evidence and no stated need means no lens: the three roles are the review.
 
 For a change or fix, all roles also read the target story and the analysis: regression
 guards, delta correctness, migration of existing data.

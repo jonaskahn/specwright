@@ -138,7 +138,7 @@ checkpoint, and stop with "Say continue to pick up at <next skill>". The files c
 ## What a hand-off never does
 
 - Approve, sign off or accept a split. Those come from the user's answer to what was shown.
-- Publish, write to Jira or Confluence, or enter sw-ship. A stored Jira preference is no
+- Publish, write to a tracker (Jira, GitHub, GitLab) or Confluence, or enter sw-ship. A stored tracker preference is no
   request.
 - Install a runtime or upgrade a workspace without the exact command confirmed this session.
 - Skip lint, DoR or the task check, or retry past the one repair pass.

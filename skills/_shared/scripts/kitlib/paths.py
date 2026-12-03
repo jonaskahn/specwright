@@ -101,6 +101,19 @@ LEGACY_ANALYSIS = "01-analysis"
 LEGACY_EPICS = "01-analysis/epics"
 
 
+# Hand-off and review files a script writes again on demand, so git does not track them: the
+# session prompts (in either layout's home) and the review pack and reviewer brief. The debate
+# record beside them is a record and stays tracked.
+REGENERATED = (
+    f"{TASKS}/*/{PROMPTS}",
+    f"{PLANS}/*/{PROMPTS}",
+)
+REGENERATED_FILES = (
+    f"{FEATURES}/*/{REVIEW}/*.pack.md",
+    f"{FEATURES}/*/{REVIEW}/*.brief.md",
+)
+
+
 def epics_dir(base: Path) -> Path:
     return base / EPICS
 

@@ -334,6 +334,8 @@ def read_first_text() -> str:
         f"- Generated, ignored: `{paths.GENERATED}/` and every folder `index.md`. "
         "Rebuild, never edit.\n"
         f"- Run-time, ignored: `{paths.RUN}/` (scratch, locks, backups). Never read as evidence.\n"
+        "- Hand-off files, ignored: session prompts (`prompts/`) and the review `*.pack.md` and\n"
+        "  `*.brief.md`. A script writes them again; never commit them by force.\n"
     )
 
 
@@ -508,8 +510,12 @@ def init(
     output: str = schema.DEFAULT_OUTPUT,
     governance: dict[str, str] | None = None,
     layout: str = schema.DEFAULT_LAYOUT,
+    repo_mode: str = "shared",
 ) -> list[str]:
     """Create the manifests and the folder tree; refuses to overwrite an existing project.
+
+    `repo_mode` `local` gives the spec folder its own git repository and hides it from the
+    code repository (kitlib/specrepo.py); `shared` keeps the spec in the code repository.
 
     The spec root is always a .specwright/ folder: root/.specwright, or root itself when it is
     already named .specwright. The folder around it is the code repository.
@@ -538,7 +544,17 @@ def init(
     base = root / "projects" / scope if mode == "program" else root
     if (base / FLAT_MANIFEST).exists():
         raise WorkspaceError(f"{base} already holds a project manifest")
-    prepare_git(git_root)
+    if repo_mode not in ("shared", "local"):
+        raise WorkspaceError("repo must be 'shared' or 'local'")
+    if repo_mode == "local":
+        # The spec keeps its own history; the code repository is neither needed nor touched
+        # beyond its private exclude list.
+        from kitlib import specrepo
+
+        root.mkdir(parents=True, exist_ok=True)
+        specrepo.switch(root, "local", apply=True)
+    elif not (root / ".git").is_dir():  # a spec that is already local needs no other repository
+        prepare_git(git_root)
     root.mkdir(parents=True, exist_ok=True)
     created: list[str] = []
     manifest = project_manifest(
@@ -933,12 +949,34 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=list(schema.LAYOUTS),
         help="layered: epic, story, tasks, plan; compact: feature (story and tasks), plan",
     )
+    init_cmd.add_argument(
+        "--repo",
+        default="shared",
+        choices=["shared", "local"],
+        help="shared: the spec is committed with the code; local: its own git inside the spec "
+        "folder, hidden from the code repository",
+    )
+    rep = sub.add_parser(
+        "repo",
+        help="get where the spec history lives, or switch it (set shared|local: dry run "
+        "unless --apply)",
+    )
+    rep.add_argument("action", choices=["get", "set"])
+    rep.add_argument("value", nargs="?", choices=["shared", "local"])
+    rep.add_argument("--apply", action="store_true", help="perform the switch shown by the dry run")
+    rep.add_argument("--cwd", default=".")
     lay = sub.add_parser(
         "layout",
         help="get the work layout, or switch it (set <layout>: dry run unless --apply)",
     )
-    lay.add_argument("action", choices=["get", "set"])
+    lay.add_argument("action", choices=["get", "set", "suggest"])
     lay.add_argument("value", nargs="?", choices=list(schema.LAYOUTS))
+    lay.add_argument("--outcomes", type=int, default=1, help="suggest: separate outcomes")
+    lay.add_argument("--features", type=int, default=1, help="suggest: about how many features")
+    lay.add_argument("--teams", type=int, default=1, help="suggest: teams building from the spec")
+    lay.add_argument(
+        "--signoff", default="optional", choices=list(schema.SIGNOFF_MODES), help="suggest"
+    )
     lay.add_argument("--apply", action="store_true", help="perform the switch shown by the dry run")
     lay.add_argument("--cwd", default=".")
     lay.add_argument("--scope")
@@ -1019,10 +1057,18 @@ def main(argv: list[str] | None = None) -> int:
                     "session": args.session,
                 },
                 args.layout,
+                args.repo,
             )
             print("created:\n" + "\n".join(f"  {c}" for c in created))
             return 0
         start = Path(args.cwd).resolve()
+        if args.command == "layout" and args.action == "suggest":
+            # Asked before a workspace exists: the sizes are the agent's reading of the idea.
+            from kitlib import layout
+
+            found = layout.suggest(args.outcomes, args.features, args.teams, args.signoff)
+            print(json.dumps(found, indent=1))
+            return 0
         if args.command == "detect":
             print(json.dumps(detect(start), indent=2))
             return 0
@@ -1078,6 +1124,16 @@ def main(argv: list[str] | None = None) -> int:
                 }
                 set_tracker(root, scope, args.kind, settings)
             print(json.dumps(tracker_of(root, scope), sort_keys=True))
+            return 0
+        if args.command == "repo":
+            from kitlib import specrepo  # imported here because specrepo depends on this module
+
+            if args.action == "set":
+                if not args.value:
+                    raise WorkspaceError("repo set needs shared or local")
+                print(json.dumps(specrepo.switch(root, args.value, args.apply), indent=1))
+            else:
+                print(json.dumps(specrepo.status(root), indent=1))
             return 0
         if args.command == "layout":
             from kitlib import layout  # imported here because layout depends on this module

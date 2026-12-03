@@ -19,3 +19,4 @@
 {"query": "import this batch of 80 wiki pages as evidence", "should_trigger": false, "near_miss_of": "sw-craft"}
 {"query": "switch this project to the compact layout", "should_trigger": true}
 {"query": "this is a small project, we only need features and plans without epics", "should_trigger": true}
+{"query": "keep the spec local, do not push it with the code", "should_trigger": true}

@@ -359,6 +359,52 @@ def _reserved(base: Path) -> set[str]:
     return found
 
 
+def suggest(
+    outcomes: int = 1, features: int = 1, teams: int = 1, signoff: str = "optional"
+) -> dict[str, Any]:
+    """The layout that fits work of this size, before a workspace exists.
+
+    The numbers are the agent's reading of what the user said about the work: how many separate
+    outcomes, about how many features, how many teams build from the spec. They are never
+    counted from a source, a backlog or the code. The answer is a suggestion with its reasons
+    and with what would tip it the other way, so the user can disagree with something concrete.
+    """
+    if min(outcomes, features, teams) < 0:
+        raise LayoutError("outcomes, features and teams cannot be negative")
+    if signoff not in schema.SIGNOFF_MODES:
+        raise LayoutError(f"signoff must be one of {list(schema.SIGNOFF_MODES)}")
+    layered: list[str] = []
+    if outcomes >= 2:
+        layered.append(f"{outcomes} separate outcomes: each becomes an epic that groups features")
+    if features > COMPACT_MAX_FEATURES:
+        layered.append(
+            f"about {features} features: confirming them layer by layer keeps them consistent"
+        )
+    if teams >= 2:
+        layered.append(f"{teams} teams build from the spec: each layer is agreed before the next")
+    if signoff == "required":
+        layered.append("sign-off is required: each layer gets its own confirmation")
+    if layered:
+        return {
+            "suggested": paths.LAYERED,
+            "reasons": layered,
+            "would_change_it": (
+                "one outcome, one team, about a dozen features or fewer, and no required sign-off"
+            ),
+        }
+    return {
+        "suggested": paths.COMPACT,
+        "reasons": [
+            f"{outcomes} outcome, about {features} feature(s), {teams} team: each feature can "
+            "carry its own tasks and go straight to its plan"
+        ],
+        "would_change_it": (
+            f"a second separate outcome, more than {COMPACT_MAX_FEATURES} features, a second "
+            "team, or required sign-off"
+        ),
+    }
+
+
 def advice(root: Path, scope: str) -> dict[str, Any]:
     """Which layout fits the project as it stands, with the reasons. Advice, never a default."""
     base = workspace.scope_dir(root, scope)

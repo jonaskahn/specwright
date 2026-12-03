@@ -28,8 +28,8 @@ curl -fsSL https://raw.githubusercontent.com/jonaskahn/specwright/main/install.s
   <img src="docs/diagrams/chat-session.svg" alt="A chat thread: the person asks for a refunds spec; sw-start reports the workspace and asks three prefilled questions; sw-craft freezes the policy snapshot, proposes FEAT-001 and FEAT-002, records the accepted story at hash 7c1a9f3d2e41 and says forge to continue." width="920" />
 </p>
 
-A few prefilled questions on a first run (how far, how heavy, which work layout, session size,
-name). After that the
+A few prefilled questions on a first run (which work layout, how far, how heavy, where the spec
+history lives, session size, name). After that the
 stations hand off on their own and stop only for a person: agree the idea's purpose, accept the
 split, accept the story, answer a blocking question.
 
@@ -43,7 +43,7 @@ split, accept the story, answer a blocking question.
 │  epics/         outcomes            EPIC-001/EPIC-001.md               │
 │  features/      what to build       FEAT-001/FEAT-001.story.md         │
 │  tasks/         the work            FEAT-001/FEAT-001.tasks.md         │
-│    prompts/     sized sessions      SESSION-1.md                       │
+│    prompts/     sessions, ignored   SESSION-1.md                       │
 │  plans/         how to build it     FEAT-001/FEAT-001.plan.md          │
 │  records/       decisions           Q-001 · DEC-001 · CR-001           │
 │  diagrams/      pictures            FEAT-001.swimlane.svg              │
@@ -59,7 +59,16 @@ That is the `layered` layout. A small project picks `compact` instead and gets n
 A new chat reads `.metadata/READ-FIRST.md` and carries on. Nothing depends on remembering this one.
 Every folder above carries a generated `index.md`: who owns it and every item's status, ready
 flag and blocker, so an agent checks one short file instead of opening the folder. Git tracks
-only what nothing can rebuild; `generated/`, `run/` and the views are rebuilt by `graph.py build`.
+only what nothing can rebuild; `generated/`, `run/` and the views are rebuilt by `graph.py build`,
+and the hand-off files (session prompts, the review pack and reviewer brief) are written again on
+demand, so they are git-ignored too.
+
+**Nothing leaks out of `.specwright/`.** Briefs, backlog, stories, reviews, reports and prompts
+all stay in that folder; the kit never drops a file at the repository root or reshapes your code.
+If you do not want the spec pushed with the code, say `keep the spec local`: `.specwright/` gets
+its own git repository, the code repository stops seeing the folder (through its private
+`info/exclude`, not your `.gitignore`), and every checkpoint commits there. `workspace.py repo set
+shared` goes back without losing that history. Publishing to a tracker works either way.
 
 ---
 
@@ -87,7 +96,7 @@ so `FEAT-004` can sit in spec while `FEAT-002` already has a plan.
 │  [0] DISCOVER purpose, pain, options, risks   agree the purpose        │
 │  [1] SHAPE    the fewest slices, no open Qs   accept the split         │
 │  [2] SPEC     criteria, rules, clarity gate   accept the story         │
-│  [3] REVIEW   your yes (+3 reviewers: full)   your plain yes           │
+│  [3] REVIEW   your yes (+reviewers if full)   your plain yes           │
 │  [4] PLAN     files, the change, the test     hand to a coder          │
 │  [5] SHIP     tracker epics, stories, tasks   a fresh yes              │
 └────────────────────────────────────────────────────────────────────────┘
@@ -150,6 +159,7 @@ workspace it may suggest the other layout once, with its reasons. It never switc
 | See the board for an epic | `show the board for EPIC-001` |
 | Pin the tech stack | `lock the stack` |
 | Change how work is broken down | `switch to the compact layout` |
+| Keep the spec out of the code's remote | `keep the spec local` |
 | Keep the run moving | `continue` |
 
 Reads the build files (Maven, Gradle, npm, Python, Go, Flutter, .NET, compose, Terraform) and
@@ -196,7 +206,11 @@ Existing tooling is reused; Foundation proposes missing controls rather than rep
 - **Analyse** a live system into a gap table, criterion by criterion.
 - **Write** the story: criteria, rules, NFRs, diagrams, then the task breakdown, but only after
   the clarity gate: one clear purpose, no open question, no unresolved conflict.
-- **Review** with your accept (`depth: light`), or three independent reviewers first (`depth: full`).
+- **Review** with your accept (`depth: light`), or independent reviewers first (`depth: full`):
+  a critic, a builder and a tester for every feature, plus the lenses that feature calls for.
+  `debate.py lenses` reads the story and proposes them with the lines that say why: `security`
+  for a story about logins, `money` for one about refunds, `domain:clinical` for a ward list.
+  No project kind has a fixed list, and a story that needs none gets none.
 
 Nothing is invented to fill a template: an unknown stays `Unknown — Q-NNN` until you answer it.
 
@@ -277,9 +291,15 @@ GitHub Project for status) or GitLab issues and work items. Each project picks i
 (`workspace.py tracker set`). It writes through a session MCP tool or, for GitHub and GitLab,
 the `gh` / `glab` CLI, and it never runs on its own.
 
+It follows the work layout. A layered story is created under its epic; a compact feature has no
+epic, so the question offers `feature only · tasks only · feature + tasks` and the story lands at
+the top level. **A layout switch changes nothing in the tracker:** every key stays in the
+registry, and an update rewrites title, body, labels and blocking links but never moves or
+re-parents what is already published. Only items created after the switch are filed the new way.
+
 ```text
 ┌─ THE DRY RUN ─────────────────────────────────────────────── THREE-WAY ┐
-│  level?   epic only · story only · tasks only · all three              │
+│  level?   epic only · story only · tasks only · all three (layered)    │
 │           default: story only                                          │
 ├────────────────────────────────────────────────────────────────────────┤
 │  EPIC-001    →  create (Epic)                                          │
@@ -400,7 +420,11 @@ The full matrix — offline mirrors, archives and verification — is in
   and a fresh yes for that exact plan.
 - **Every command ends with a git checkpoint.** The spec files a command changed are committed
   (`<skill>: <what changed>`) and, with a remote, pushed: never forced, never past a failing hook,
-  never touching your other work. Set `checkpoint: commit` or `off` in the manifest to stop.
+  never touching your other work. Set `checkpoint: commit` or `off` in the manifest to stop, or
+  keep the spec in its own local repository (`workspace.py repo set local`).
+- **The spec's shape is its own.** The work layout is asked first and chosen from the size of the
+  work. A backlog export, a document's chapters or the code's folders are material to cite; they
+  never decide the layout or the split, and the kit never restructures your code.
 - **Approval is bound to the content.** A plain accept with the matching hash, or under
   `signoff: required` a named role, item, URL and matching hash.
 - **Named items move alone.** `resume FEAT-004` moves only FEAT-004; `continue` moves the whole

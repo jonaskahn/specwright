@@ -69,7 +69,9 @@ def operations(ctx, levels) -> list[dict]:
                 "action": row["action"],
                 "key": row.get("key"),
                 "type": row["type"],
-                "parent": row.get("parent"),
+                # Only a create names a parent: an update never moves a published item.
+                "parent": row.get("parent") if row["action"] == "create" else None,
+                "keeps": row.get("keeps"),
                 "labels": row.get("labels", []),
                 "blocked_by": row.get("blocked_by", []),
                 "title": title,

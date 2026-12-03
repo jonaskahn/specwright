@@ -25,6 +25,24 @@
         "shows the exact plan and requires a fresh yes",
         "writes nothing without jira-write and never forces a workflow transition"
       ]
+    },
+    {
+      "id": "publish-compact",
+      "prompt": "publish FEAT-002 to GitHub in a compact project",
+      "assertions": [
+        "runs publish.py levels and offers feature only, tasks only, feature + tasks, nothing",
+        "offers no epic level",
+        "requires a dry-run and a fresh yes"
+      ]
+    },
+    {
+      "id": "publish-after-layout-switch",
+      "prompt": "we switched to the layered layout; update the published story FEAT-001",
+      "assertions": [
+        "plans an update that keeps the item's place",
+        "does not re-parent, move or close the published issue",
+        "creates only items that were never published"
+      ]
     }
   ],
   "skill": "sw-ship"
