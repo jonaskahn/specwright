@@ -113,16 +113,28 @@ def main(argv=None):
         scope = workspace.resolve(root, a.scope, a.feat, cwd, a.command != "questions")
         base = workspace.scope_dir(root, scope)
         profile = stack.effective(root, scope)
-        ui = design.applies(profile, base)
+        ui = design.offered(profile)
+        mockups = design.has_mockups(base)
         if a.command == "questions":
-            print(json.dumps({"questions": foundation.questions(profile, ui)}, indent=2))
+            saved = (stack.load(_profile_path(root, scope)) or {}).get("tooling") or {}
+            out = {"questions": foundation.questions(profile, ui, mockups)}
+            if ui:
+                # The design question depends on the stack. Asked before the stack had a UI
+                # layer, it was never shown: `undecided` says it still has to be asked.
+                out["design"] = {
+                    "ui_layers": design.ui_layers(profile),
+                    "mockups": len([1 for _, k, _ in design.visual_assets(base) if k != "figma"]),
+                    "saved": saved.get("design"),
+                    "undecided": "design" not in saved,
+                }
+            print(json.dumps(out, indent=2))
             return 0
         if a.command == "analyze":
             roots = coderoots.all_roots(root, scope) or [root.parent]
             print(json.dumps(foundation.setup_report(roots, ui), indent=2))
             return 0
         if a.command == "design-check":
-            return _design_check(a, base, stack.load(_profile_path(root, scope)) or {})
+            return _design_check(a, base, stack.load(_profile_path(root, scope)) or {}, ui)
         path = _profile_path(root, scope)
         data = stack.load(path) or stack.empty()
         if a.command == "set":
@@ -168,11 +180,9 @@ def main(argv=None):
                 if getattr(a, attr):
                     tooling[key] = getattr(a, attr)
             if a.design:
-                if a.design != "none" and not ui:
-                    raise ValueError(
-                        "DESIGN.md needs a UI layer in the stack and at least one captured "
-                        "mockup or image asset"
-                    )
+                problem = design.mode_problem(a.design, profile, base)
+                if problem:
+                    raise ValueError(problem)
                 tooling["design"] = a.design
             data["tooling"] = tooling
             stack.save(path, data)
@@ -195,6 +205,13 @@ def main(argv=None):
             tooling = foundation.default_tooling(profile)
             data["tooling"] = tooling
             stack.save(path, data)
+        if design.undecided(profile, tooling):
+            raise ValueError(
+                f"the stack has a UI layer ({', '.join(design.ui_layers(profile))}) and the "
+                "foundation has no design decision: ask the design question "
+                "(foundation.py questions) and save it with "
+                "foundation.py set --design foundation|per-story|none, then draft again"
+            )
         foundation.create_story(base, scope, feat, _here)
         text = story.read_text(encoding="utf-8")
         fm = frontmatter.parse(text).fm or {}
@@ -226,8 +243,9 @@ def main(argv=None):
                     written.append(f"{layer}/AGENTS.md")
         mode = tooling.get("design", "none")
         if mode != "none":
-            if not ui:
-                raise ValueError("design is set but the scope has no UI layer or mockup asset")
+            problem = design.mode_problem(mode, profile, base)
+            if problem:
+                raise ValueError(problem)
             written += design.write_skeleton(out, name, design.visual_assets(base), mode)
         print(
             json.dumps(
@@ -247,8 +265,19 @@ def main(argv=None):
         return 2
 
 
-def _design_check(a, base, data) -> int:
+def _design_check(a, base, data, ui=False) -> int:
     """Exit 0 when the design set is complete and isolated, 1 with findings, 2 on usage."""
+    saved = (data.get("tooling") or {}).get("design")
+    if not a.dir and saved is None and ui:
+        finding = (
+            "no design decision is saved for a stack with a UI layer: "
+            "foundation.py set --design foundation|per-story|none"
+        )
+        print(json.dumps({"design": None, "findings": [finding]}, indent=2))
+        return 1
+    if not a.dir and saved == "none":
+        print(json.dumps({"design": "none", "findings": []}, indent=2))
+        return 0
     if a.dir:
         folder = Path(a.dir).resolve()
     elif a.feat:

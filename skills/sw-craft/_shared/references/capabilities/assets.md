@@ -26,7 +26,9 @@ discussion, detect newly supplied or mentioned concrete assets as they appear.
 
 ## Linking to a story
 
-Capture a mockup, Figma link, screenshot or diagram with `--refs FEAT-NNN` (or the idea
+A mockup or screenshot is always captured as an asset (`--kind mockup` or `image`), also
+when it arrived inside a bulk import: one `store.py` call per file. Capture a mockup, Figma
+link, screenshot or diagram with `--refs FEAT-NNN` (or the idea
 ID when no feature exists yet). The registry Refs column is what lets sw-craft find it with the
 graph query `neighbors FEAT-NNN --dir in --rel supports`; sw-craft then lists it in the story's
 `assets:` and UI/UX Visuals, and sw-forge cites it on the frontend, mobile and design tasks.

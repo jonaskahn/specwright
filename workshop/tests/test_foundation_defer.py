@@ -6,7 +6,7 @@ import json
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from kitlib import forge_scope, foundation, stack
+from kitlib import design, forge_scope, foundation, recordops, stack
 from tests import test_forge_scope, test_workflow
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -108,3 +108,89 @@ class DeferTests(test_workflow.WorkflowTestCase):
         self.assertEqual(foundation.decision(self.tooling()), "open")
         answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
         self.assertEqual(answer["gate"], "proceed")
+
+
+class DesignDecisionTests(test_workflow.WorkflowTestCase):
+    """The design question depends on the stack, so a stack locked later asks it again."""
+
+    signoff = "optional"
+
+    def cli(self, *argv):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = foundation_cli.main([*argv, "--cwd", str(self.root)])
+        return code, json.loads(out.getvalue()) if out.getvalue().strip() else None
+
+    def tooling(self):
+        return (stack.load(stack.path_for(self.root, "REF")) or {}).get("tooling")
+
+    def setUp(self):
+        super().setUp()
+        ctx = recordops.Ctx(self.root, "REF", "sw-craft", today="2026-11-12")
+        who = recordops.decision_fields(ctx, "PO", "Lan", "", "url", "https://e.test/split")
+        plan = recordops.accept_split(ctx, [], [], "", who, foundation=True)
+        recordops.execute(ctx, plan, "accept-split", ", ".join(plan.made))
+
+    def ui_stack(self):
+        path = stack.path_for(self.root, "REF")
+        data = stack.load(path) or stack.empty()
+        data["layers"] = {"frontend": {"language": "typescript", "framework": "react"}}
+        stack.lock(data, stack.content_hash(data))
+        stack.save(path, data)
+
+    def test_without_a_ui_layer_the_design_question_is_not_asked(self):
+        code, out = self.cli("questions")
+        self.assertEqual(code, 0)
+        self.assertNotIn("design", out)
+
+    def test_a_ui_stack_without_mockups_still_asks_for_the_design_rules(self):
+        self.ui_stack()
+        code, out = self.cli("questions")
+        self.assertEqual(out["design"]["undecided"], True)
+        self.assertEqual(out["design"]["mockups"], 0)
+        last = out["questions"][-1]["options"]
+        self.assertIn("each screen written by its story", last[0])
+        self.assertEqual(self.cli("set", "--design", "foundation")[0], 2)
+        self.assertEqual(self.cli("set", "--design", "per-story")[0], 0)
+        self.assertEqual(self.tooling()["design"], "per-story")
+
+    def test_an_image_that_came_as_a_source_counts_as_a_mockup(self):
+        self.ui_stack()
+        raw = self.base / "inputs/sources/raw"
+        raw.mkdir(parents=True, exist_ok=True)
+        (raw / "Home Screen.PNG").write_bytes(b"png")
+        code, out = self.cli("questions")
+        self.assertEqual(out["design"]["mockups"], 1)
+        self.assertIn("screens written now from the mockups", out["questions"][-1]["options"][0])
+        self.assertEqual(self.cli("set", "--design", "foundation")[0], 0)
+
+    def test_answers_given_before_the_ui_stack_leave_the_design_undecided(self):
+        self.assertEqual(self.cli("set", "--coverage", "80")[0], 0)
+        self.ui_stack()
+        self.assertTrue(design.undecided(stack.effective(self.root, "REF"), self.tooling()))
+        self.assertEqual(self.cli("draft", "--feat", "FEAT-000")[0], 2)
+        code, out = self.cli("design-check", "--feat", "FEAT-000")
+        self.assertEqual(code, 1)
+        self.assertIn("no design decision", out["findings"][0])
+        self.assertEqual(self.cli("set", "--design", "per-story")[0], 0)
+        code, out = self.cli("draft", "--feat", "FEAT-000")
+        self.assertEqual(code, 0)
+        self.assertTrue(any(f.endswith("DESIGN.md") for f in out["files"]), out)
+        state = start.foundation_state(self.root, "REF", {"registered": []})
+        self.assertNotIn("design", state)
+
+    def test_none_is_a_recorded_decision(self):
+        self.assertEqual(self.cli("set", "--coverage", "80")[0], 0)
+        self.ui_stack()
+        self.assertEqual(self.cli("set", "--design", "none")[0], 0)
+        self.assertFalse(design.undecided(stack.effective(self.root, "REF"), self.tooling()))
+        code, out = self.cli("design-check", "--feat", "FEAT-000")
+        self.assertEqual((code, out["design"]), (0, "none"))
+
+    def test_sw_start_reports_a_drafted_foundation_with_no_design_decision(self):
+        self.assertEqual(self.cli("set", "--coverage", "80")[0], 0)
+        self.assertEqual(self.cli("draft", "--feat", "FEAT-000")[0], 0)
+        self.ui_stack()
+        state = start.foundation_state(self.root, "REF", {"registered": []})
+        self.assertEqual(state["design"], "undecided")
+        self.assertIn("--design", state["action"])

@@ -90,8 +90,27 @@ def ui_layers(profile: dict[str, Any] | None) -> list[str]:
     return [layer for layer in schema.UI_TASK_LAYERS if layer in layers]
 
 
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg")
+
+
+def source_images(base: Path) -> list[tuple[str, str, Path]]:
+    """Image files that came in as sources (a bulk import, a raw copy), not as assets."""
+    from kitlib import paths
+
+    folder = base / paths.SOURCES
+    if not folder.is_dir():
+        return []
+    out = []
+    for path in sorted(folder.rglob("*")):
+        if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES:
+            name = re.sub(r"[^a-z0-9]+", "-", path.stem.lower()).strip("-") or "image"
+            out.append((f"src-{name}", "image", path))
+    return out
+
+
 def visual_assets(base: Path) -> list[tuple[str, str, Path]]:
-    """(ASSET id, kind, file) for every captured mockup or image the design can be drawn from."""
+    """(id, kind, file) for every mockup or image the design can be drawn from: captured
+    assets first, then images that arrived as sources."""
     from kitlib import task_validation
 
     out = []
@@ -103,17 +122,55 @@ def visual_assets(base: Path) -> list[tuple[str, str, Path]]:
         path = base / rel if rel else None
         if path is not None and path.is_file():
             out.append((asset, kind, path))
-    return out
+    return out + source_images(base)
+
+
+def has_mockups(base: Path) -> bool:
+    """At least one picture of the product exists, as an asset or as a source."""
+    return any(k != "figma" for _, k, _ in visual_assets(base))
+
+
+def offered(profile: dict[str, Any] | None) -> bool:
+    """A codebase with a UI layer gets the design question, with or without mockups: the
+    design rules (DESIGN.md) are needed either way; only writing every screen now needs
+    pictures."""
+    return bool(ui_layers(profile))
 
 
 def applies(profile: dict[str, Any] | None, base: Path) -> bool:
-    """Offer design documents only to a codebase with a UI layer and at least one mockup."""
-    return bool(ui_layers(profile)) and any(k != "figma" for _, k, _ in visual_assets(base))
+    """Every screen can be written now: a UI layer and at least one mockup."""
+    return offered(profile) and has_mockups(base)
+
+
+def mode_problem(mode: str, profile: dict[str, Any] | None, base: Path) -> str | None:
+    """Why this design mode cannot be used here, or None."""
+    if mode == "none":
+        return None
+    if not offered(profile):
+        return "DESIGN.md needs a UI layer (frontend, mobile or design) in the stack"
+    if mode == "foundation" and not has_mockups(base):
+        return (
+            "--design foundation writes every screen now and needs at least one mockup or "
+            "image (an asset, or an image under inputs/sources/); use --design per-story"
+        )
+    return None
+
+
+def undecided(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) -> bool:
+    """The stack draws a UI and the foundation answers hold no design decision yet."""
+    answers = set(tooling or {}) - {"deferred", "declined"}
+    return offered(profile) and bool(answers) and "design" not in (tooling or {})
 
 
 def design_md(name: str, assets: list[tuple[str, str, Path]], screens: str) -> str:
     """The DESIGN.md skeleton. Every value starts UNKNOWN; the agent fills it from the mockups."""
-    sources = ", ".join(a for a, k, _ in assets if k != "figma") or "none"
+    pictures = [a for a, k, _ in assets if k != "figma"]
+    if not pictures:
+        origin = "taken from the confirmed experience rules of the spec; no mockup was captured"
+    elif len(pictures) > 8:
+        origin = f"taken from the confirmed mockups ({len(pictures)} images)"
+    else:
+        origin = f"taken from the confirmed mockups ({', '.join(pictures)})"
     screen_rule = (
         "Every screen in the mockups has a file in docs/design/screens/."
         if screens == "foundation"
@@ -123,7 +180,7 @@ def design_md(name: str, assets: list[tuple[str, str, Path]], screens: str) -> s
         "---",
         "version: alpha",
         f"name: {name}",
-        f"description: Visual language of {name}, taken from the confirmed mockups ({sources}).",
+        f"description: Visual language of {name}, {origin}.",
         "colors:",
         f"  primary: {UNKNOWN}",
         f"  on-primary: {UNKNOWN}",

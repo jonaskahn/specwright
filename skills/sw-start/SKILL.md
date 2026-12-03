@@ -47,7 +47,10 @@ task, plan or tracker issue.
    Existing work is reconciled, not replaced. On resume ask only about new gaps or changed evidence.
 5. Stack (`stack.status`): `missing` with code → `_shared/scripts/stack.py detect --write`, show
    the layers, ask lock/edit; `proposed` → show and ask once; on yes run
-   `stack.py lock --confirm <hash shown>`. `advise` (nothing to read, nothing decided) → offer the
+   `stack.py lock --confirm <hash shown>`. A `foundation:` line in the lock output, or
+   `foundation.design: undecided` in the report, means the stack now has a UI layer the
+   foundation questions never saw: ask the design question and save it
+   (`_shared/references/foundation.md`, Design documents). `advise` (nothing to read, nothing decided) → offer the
    stack advisor: questions about the app, then 2–3 stacks with tradeoffs
    (`_shared/references/stack-advisor.md`). "Decide later" → `stack.py advise defer`; sw-forge
    asks before the first plan that writes code. `deferred` → do not ask again.

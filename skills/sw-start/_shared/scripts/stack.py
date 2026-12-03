@@ -28,7 +28,15 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import markdown, paths, plan_doc, stack, stack_advisor, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    design,
+    markdown,
+    paths,
+    plan_doc,
+    stack,
+    stack_advisor,
+    workspace,
+)
 
 
 def _out(data, fmt):
@@ -166,6 +174,15 @@ def main(argv=None):
             result = stack.lock(data, a.confirm)
             if result["applied"]:
                 stack.save(target, data)
+                profile = stack.effective(root, scope)
+                if design.undecided(profile, data.get("tooling")):
+                    # The foundation questions were asked before the stack had a UI layer.
+                    result["foundation"] = (
+                        f"the locked stack has a UI layer ({', '.join(design.ui_layers(profile))}) "
+                        "and the foundation has no design decision: run foundation.py questions "
+                        "again, ask its last question, save --design foundation|per-story|none, "
+                        "then foundation.py draft again"
+                    )
             else:
                 result["next"] = f"after the user's yes: stack.py lock --confirm {result['hash']}"
             _out(result, a.format)
