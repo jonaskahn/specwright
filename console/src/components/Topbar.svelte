@@ -14,8 +14,7 @@
   <nav class="crumbs" aria-label="Breadcrumb">
     <ol>
       <li><a href={href('overview')}>Specwright</a></li>
-      {#if here}<li>{here.group}</li>{/if}
-      <li aria-current="page">{here?.label ?? 'Not found'}{app.route.param ? ` · ${app.route.param}` : ''}</li>
+      <li aria-current="page">{here?.label ?? (app.route.name === 'groups' ? 'Group' : 'Not found')}{app.route.param ? ` · ${app.route.param}` : ''}</li>
     </ol>
   </nav>
   <div class="topright">

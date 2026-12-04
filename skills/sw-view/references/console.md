@@ -8,19 +8,28 @@ images, fonts and fetches from its own address only.
 
 ## Screens
 
-| Group | Screen | Shows |
-| --- | --- | --- |
-| Workspace | Overview | What needs a person first (a story that is blocked, fails lint or waits on a question; a task marked blocked), then each project's progress bar over its tasks, then totals and the lint gate. |
-| | Features | Every feature with its place on the lifecycle; View reads the story. |
-| | Feature | Criteria, tasks, records, links, blockers, sign-off state and its own trace map. |
-| Plan | Board | A Jira-style board. A summary and a Needs attention panel, then one horizontal lane per group, in work order, with a row per story and five status columns (not started, planned, in progress, blocked, done); each task is a card in the column its plan records. Read-only: nothing is dragged, and a story shows the command that moves it on. |
-| | Tasks | Tasks by feature, with what each traces to. |
-| Knowledge | Graph | One page: an outline beside the trace map (business objective, group, feature, acceptance criterion, task, optionally code files), with coverage counts and placeholders for missing links; a network view; a table; the outline full width. A project select shows one project at a time, each project in turn, or only the links across projects. |
-| Governance | Records | Questions, decisions, change requests, amendments. |
-| | Quality | Lint gate, results, findings and drift. |
+Four places in the sidebar, and two kinds of page reached from them. Every page links to the
+ones it is connected to, so no item is more than two clicks from Home.
+
+| Screen | Shows |
+| --- | --- |
+| Home | The dashboard. **Now**: the group the project works on, its round (stories, tasks, plan and build) and the next step in one sentence. **Stages**: inputs, analysis, work, records, one number each. **Groups**: a card per group in work order with three meters (stories accepted, tasks confirmed, tasks built) and its open and blocked counts. **Needs you**: a story that is blocked, fails a check or waits on a question, and a task marked blocked. **Open questions** with the features each holds back. **Recently opened** pages. |
+| Work | A Jira-style board. A summary and a Needs attention panel, then one horizontal lane per group, in work order, with a row per story and five status columns. A group or a story name opens its page. |
+| Features | Every feature with its place on the lifecycle; View reads the story. |
+| Records | Questions, decisions, change requests, amendments, each with the features it affects as links. |
+| Group page | Reached from Home, the sidebar's group list, a board lane or a feature. Goal, round, next step, the three meters, the features by wave (state, story and tasks state, what each waits for, tasks built) and the records that name one of them. Arrows step to the group before and after in work order. |
+| Feature page | Reached from anywhere a feature is named. A trail (Home / group / feature), arrows to the feature before and after in its group, then **Connected to**: its group, what it waits for, what needs it, story · tasks · plans state, questions and decisions, and what it was written from. Below: checks that fail, its own trace map, acceptance criteria, tasks, and every link the graph holds. |
+
+There is no graph, quality or tasks page. A feature's trace map, its failing checks and its
+tasks are on the feature page; all tasks by status are on Work. An old address (`#/graph`,
+`#/quality`, `#/tasks`, `#/tree`) lands on the page that took over, and `#/graph/<feature>` on
+that feature's page.
+
+The sidebar also lists the groups in work order, each with its round and built count, so any
+group is one click away from every page.
 
 Status is shown by a shape (circle with check, diamond, triangle, square, hollow circle) and
-a word, never by colour alone. `Ctrl/Cmd+K` opens a palette that jumps to a screen or item. Theme, accent and density are kept in the browser (`specwright-*` keys).
+a word, never by colour alone. `Ctrl/Cmd+K` opens a palette that jumps to a page, a group, a recently opened page or any item; a task, criterion or record opens the page it lives on with the item in the preview. Theme, accent and density are kept in the browser (`specwright-*` keys).
 
 ## The board
 
@@ -44,36 +53,9 @@ retired stories" is on; withdrawn tasks are never shown. The text filter, group 
 (identifier, or blocked first, from the Blocked card), retired switch and the folded lanes are
 all kept in the address, so a reload or a pasted link returns to them.
 
-## Trace map folding
-
-The trace map draws objectives, groups and features by default. A feature's criteria and tasks are
-folded into counts on its card (`2 criteria · 3 tasks`, with `▲` and the number of open items:
-a criterion no task covers, a task no criterion owns, or no criterion at all). Choosing a feature
-opens its own criteria and tasks beside it and lights the chain; choosing it again, or the arrow
-on its card, folds it. The arrow keeps a feature open while you look at others. Open all is
-offered up to 150 criteria and tasks. Coverage, Find and the outline still reach folded items: a
-match inside a folded feature marks that feature, and choosing a criterion or task from the
-outline or an address opens its feature. A map with more than 250 objectives, groups and features
-shows the chain around one chosen item instead.
-
-## Graph page views
-
-The outline lists projects and groups open and each feature closed, with its criterion and task
-counts on the row; a closed branch draws nothing below it. Choosing a feature (here or on the
-trace map) opens its own criteria and tasks.
-
-The outline sits beside the Trace and the Network views; the Table and the Outline view are whole
-pages, and on a narrow screen the outline gives way to the Outline view. Choosing a feature opens
-its own criteria and tasks and closes the ones opened before, in the outline and on the trace map
-alike. Items slide, fade and fly out of their feature as they open and fold, and the frame of the
-trace map grows and shrinks with them; with reduced motion set, they change with no movement. In the Network view the item under the pointer grows, its neighbours and
-links stay lit while the rest fade, and a tip names it. Items close to the pointer step aside a
-little, and an item can be dragged; a click still chooses it. With reduced motion set, items do
-not move on their own.
-
 ## Preview and tables
 
-Pressing View on a table row or board card, or the eye on a graph card or outline row, opens the
+Pressing View on a table row or board card, or the eye on a trace map card, opens the
 preview on the right (choosing a graph card only lights its chain): the item's Markdown file with its own line marked, a PDF in the browser's viewer, an image,
 or a link file's address as text. It has an outline of the document, a Connections tab with the
 graph's links, and a Details tab. The address keeps the choice (`?pk=REF:AC-001-2`), so a reload or
@@ -106,14 +88,6 @@ task whose lines are not labelled keeps its text as written.
 Every table has a filter, facet selects, sortable headers and pages of 25, 50 or 100 rows, and its
 state is kept in the address (`t.<table>.q`, `.f.<column>`, `.s`, `.p`, `.n`).
 
-## The graph page
-
-The select at the top of the page chooses one project, each project in turn, or the links across
-projects. A project's graph also shows the groups and objectives of other projects that its features
-belong to, dashed and labelled with their project, so a link across projects is drawn instead of
-reported as missing. The outline on the left (also the Outline view, and where the old `#/tree`
-address goes) selects the same item as the map.
-
 ## The trace map
 
 Left to right: business objective, group, feature, acceptance criterion, task. A feature belongs to exactly one group (its folder)
@@ -121,9 +95,7 @@ and names the business objectives it serves itself; a group is a label for work 
 needs no objective of its own. Choosing an item lights up
 everything it connects to, above and below. Only links the data holds are drawn. Where one is
 missing, a dashed placeholder says so ("No objective yet", "No task covers this criterion") and names
-the skill that fills it, because the console only reads. The strip above the map counts each kind
-of gap; choose a measure to point at the items that miss the link. Code files that tasks say they
-change are hidden until you switch them on. Jira issue keys come from the identifier registry and
+the skill that fills it, because the console only reads. The map on a feature page shows the chain around that feature only. Jira issue keys come from the identifier registry and
 show on mapped items. Tasks remain local unless the user explicitly chooses task publication
 through sw-ship; a task key alone never proves current publication or completion.
 

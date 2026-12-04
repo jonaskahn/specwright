@@ -2,6 +2,7 @@ import { empty, loadAll, type Loaded } from './loader';
 import { computeMetrics } from './metrics';
 import { graphIndex, inScope, rows } from './selectors';
 import { applyPrefs, loadPrefs, savePref, type Prefs } from '../prefs';
+import { loadRecent, saveRecent, withRecent, type Recent } from '../recent';
 import { parseHash, type Route } from '../router';
 
 class App {
@@ -11,6 +12,8 @@ class App {
   prefs = $state<Prefs>(loadPrefs());
   menuOpen = $state(false);
   paletteOpen = $state(false);
+  /** The feature and group pages opened last, newest first. */
+  recent = $state<Recent[]>(loadRecent());
   today = new Date();
 
   scopes = $derived(rows.scopes(this.loaded));
@@ -45,6 +48,13 @@ class App {
     if (push) history.pushState(null, '', url);
     else history.replaceState(null, '', url);
     this.route = parseHash(location.hash);
+  }
+
+  /** Remember a page the person opened, so Home can offer it again. */
+  visit(path: string, label: string): void {
+    if (this.recent[0]?.path === path && this.recent[0]?.label === label) return;
+    this.recent = withRecent(this.recent, { path, label });
+    saveRecent(this.recent);
   }
 
   setPref<K extends keyof Prefs>(name: K, value: Prefs[K]): void {

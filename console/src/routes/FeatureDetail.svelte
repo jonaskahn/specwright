@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Crumbs from '../components/Crumbs.svelte';
   import DataTable from '../components/DataTable.svelte';
   import PageHead from '../components/PageHead.svelte';
   import Pill from '../components/Pill.svelte';
@@ -8,6 +9,7 @@
   import { focusModel } from '../lib/graph/trace';
   import { app } from '../lib/data/store.svelte';
   import { ago, daysSince, shortKey } from '../lib/format';
+  import { featureLinks, ROUND_WORDS } from '../lib/groups';
   import { preview } from '../lib/preview.svelte';
   import { href } from '../lib/router';
   import { illustrationLook, lintLook, stateLook, wordLook } from '../lib/status';
@@ -22,7 +24,6 @@
   let picked = $state<string | null>(null);
   type Criterion = (typeof criteria)[number];
   type Task = (typeof tasks)[number];
-  type Rec = (typeof records)[number];
   type Link = (typeof links)[number];
   const criterionCols: Col<Criterion>[] = [{ id: 'ac', label: 'Criterion', value: (c) => c.key, sortable: true }];
   const taskCols: Col<Task>[] = [
@@ -30,10 +31,6 @@
     { id: 'layer', label: 'Layer', value: (t) => t.layer, sortable: true, facet: true },
     { id: 'status', label: 'Status', value: (t) => t.status, facet: true },
     { id: 'progress', label: 'Progress', value: (t) => t.progress, facet: true },
-  ];
-  const recordCols: Col<Rec>[] = [
-    { id: 'record', label: 'Record', value: (r) => r.id, sortable: true },
-    { id: 'status', label: 'Status', value: (r) => r.status, facet: true },
   ];
   const linkCols: Col<Link>[] = [
     { id: 'link', label: 'Link', value: (l) => `${relationWords(l.rel, l.side)} ${l.other}`, sortable: true },
@@ -46,14 +43,32 @@
     return focusModel(g.nodes, g.edges, id, { tracker });
   });
   const links = $derived(app.graph.nodes.has(id) ? app.graph.neighbors(id, 'both').filter((l) => l.rel !== 'has_ac') : []);
+  const near = $derived(featureLinks(app.loaded, id));
+  /** Sources and ideas the story was written from, read from the graph's own links. */
+  const origins = $derived(links.filter((l) => l.side === 'out' && (l.rel === 'sourced_from' || l.rel === 'shaped_from')));
+  const findings = $derived(app.findings.filter((f) => !f.waived && (f.subject === id || f.subject === shortKey(id))));
+  const built = $derived(tasks.filter((t) => t.progress === 'done').length);
+  const STORY: Record<string, string> = { confirmed: 'Accepted', unconfirmed: 'Not accepted yet', stale: 'Changed since it was accepted', missing: 'Not written yet' };
+  const TASKS: Record<string, string> = { confirmed: 'Confirmed', unconfirmed: 'Not confirmed yet', stale: 'Changed since they were confirmed', 'stale-story': 'Older than the story', missing: 'Not written yet' };
+
+  $effect(() => {
+    if (feature) app.visit(`features/${encodeURIComponent(id)}`, `${shortKey(id)} · ${feature.title}`);
+  });
 </script>
 
 {#if feature}
+  <Crumbs
+    steps={[
+      { label: 'Home', to: href('overview') },
+      ...(near?.group ? [{ label: `Group ${near.group.order} · ${near.group.name}`, to: href('groups', near.group.key) }] : []),
+      { label: shortKey(feature.id) },
+    ]}
+  />
   <PageHead title={feature.title} lede={feature.id}>
     {#snippet actions()}
-      <button class="btn" type="button" onclick={() => preview.openKey(id)}>Preview story</button>
-      <a class="btn" href={href('features')}>All features</a>
-      <a class="btn primary" href={href('graph', id)}>Show in graph</a>
+      {#if near?.previous}<a class="btn" href={href('features', near.previous.id)} title={near.previous.title}>← {shortKey(near.previous.id)}</a>{/if}
+      {#if near?.next}<a class="btn" href={href('features', near.next.id)} title={near.next.title}>{shortKey(near.next.id)} →</a>{/if}
+      <button class="btn primary" type="button" onclick={() => preview.openKey(id)}>Read the story</button>
     {/snippet}
   </PageHead>
   <div class="stack">
@@ -80,6 +95,55 @@
       {/if}
     </div>
 
+    <section aria-label="Connections">
+      <div class="sec-h"><div><h2>Connected to</h2><p class="sub">Everything this feature touches. Each one is a link.</p></div></div>
+      <div class="links-grid">
+        <div class="link-card">
+          <span class="eyebrow">Group</span>
+          {#if near?.group}
+            <a class="link-main" href={href('groups', near.group.key)}>{near.group.name}</a>
+            <span class="sub">{ROUND_WORDS[near.group.round] ?? near.group.round}{feature.wave ? ` · wave ${feature.wave}` : ''}</span>
+          {:else}<span class="muted">In no group yet</span>{/if}
+        </div>
+        <div class="link-card">
+          <span class="eyebrow">Waits for</span>
+          {#each near?.dependsOn ?? [] as f (f.id)}<a class="link-row" href={href('features', f.id)}><span class="name">{shortKey(f.id)}</span><span class="sub">{f.title}</span></a>{/each}
+          {#each near?.unknown ?? [] as ref (ref)}<span class="link-row"><span class="name">{ref}</span><span class="sub">No feature has this name</span></span>{/each}
+          {#if !near?.dependsOn.length && !near?.unknown.length}<span class="muted">Nothing. It can start first.</span>{/if}
+        </div>
+        <div class="link-card">
+          <span class="eyebrow">Needed by</span>
+          {#each near?.neededBy ?? [] as f (f.id)}<a class="link-row" href={href('features', f.id)}><span class="name">{shortKey(f.id)}</span><span class="sub">{f.title}</span></a>{:else}<span class="muted">No feature waits for it.</span>{/each}
+        </div>
+        <div class="link-card">
+          <span class="eyebrow">Story · tasks · plans</span>
+          <span class="link-fact"><strong>Story</strong> {STORY[feature.storyState ?? 'missing'] ?? feature.storyState}</span>
+          <span class="link-fact"><strong>Tasks</strong> {TASKS[feature.tasksState ?? 'missing'] ?? feature.tasksState}{tasks.length ? ` · ${built} of ${tasks.length} built` : ''}</span>
+          <span class="link-fact"><strong>Plans</strong> {feature.planCount ? `${feature.planCount}, covering ${feature.plannedTasks} of ${feature.taskCount} tasks` : 'None yet'}</span>
+        </div>
+        <div class="link-card">
+          <span class="eyebrow">Questions and decisions</span>
+          {#each records as r (r.id)}<button class="link-row" type="button" onclick={() => preview.openKey(r.id)}><span class="name">{shortKey(r.id)}</span><span class="sub">{r.title}</span><Pill look={wordLook(r.status)} /></button>{:else}<span class="muted">No record names this feature.</span>{/each}
+        </div>
+        <div class="link-card">
+          <span class="eyebrow">Written from</span>
+          {#each origins as o (o.rel + o.other)}<button class="link-row" type="button" onclick={() => preview.openKey(o.other)}><span class="name">{shortKey(o.other)}</span><span class="sub">{app.graph.node(o.other)?.title ?? ''}</span></button>{:else}<span class="muted">No source or idea is linked.</span>{/each}
+          {#if feature.bo.length}<span class="sub">Objectives: {feature.bo.join(', ')}</span>{/if}
+        </div>
+      </div>
+    </section>
+
+    {#if findings.length}
+      <section>
+        <div class="sec-h"><div><h2>Checks that fail</h2><p class="sub">Fix these in the story; the quality gate reports them.</p></div></div>
+        <div class="ledger" style:--cols="8rem minmax(0,1fr) 7rem">
+          {#each findings as f, i (i)}
+            <div class="lrow"><span class="name mono">{f.rule}</span><span class="sub">{f.location ?? f.subject ?? ''}</span><span class="muted">{f.severity ?? ''}</span></div>
+          {/each}
+        </div>
+      </section>
+    {/if}
+
     {#if chain && chain.nodes.length > 1}
       <section>
         <div class="sec-h"><h2>Where this feature sits</h2><span class="sub">Goal, group, criteria and tasks it connects to. Missing links are shown too.</span></div>
@@ -87,14 +151,14 @@
       </section>
     {/if}
 
-    <div class="grid">
-      <section class="span-6">
+    <div class="stack">
+      <section>
         <div class="sec-h"><h2>Acceptance criteria</h2><span class="sub">{feature.acCount}</span></div>
         {#if criteria.length}
           <DataTable id="acs" rows={criteria} cols={criterionCols} rowKey={(c) => c.key} title={(c) => shortKey(c.key)} sub={(c) => app.graph.node(c.key)?.title} template="minmax(0,1fr)" keep onrow={(c) => preview.openKey(c.key)} />
         {:else}<div class="empty"><p class="muted">No criteria in the graph.</p></div>{/if}
       </section>
-      <section class="span-6">
+      <section>
         <div class="sec-h"><h2>Tasks</h2><span class="sub">{tasks.length}</span></div>
         {#if tasks.length}
           <DataTable id="ftasks" rows={tasks} cols={taskCols} rowKey={(t) => t.id} title={(t) => shortKey(t.id)} sub={(t) => t.title} template="minmax(0,1fr) 6rem 7rem 7rem" keep onrow={(t) => preview.openKey(t.id)}>
@@ -104,20 +168,12 @@
       </section>
     </div>
 
-    <section>
-      <div class="sec-h"><h2>Records and links</h2></div>
-      {#if records.length}
-        <DataTable id="frecords" rows={records} cols={recordCols} rowKey={(r) => r.id} title={(r) => r.id} sub={(r) => r.title} template="minmax(0,1fr) 7rem" keep onrow={(r) => preview.openKey(r.id)}>
-          {#snippet cells(r)}<Pill look={wordLook(r.status)} />{/snippet}
-        </DataTable>
-      {/if}
-      {#if links.length}
-        <div class="spaced">
-          <DataTable id="flinks" rows={links} cols={linkCols} rowKey={(l) => `${l.side}|${l.rel}|${l.other}`} title={(l) => `${relationWords(l.rel, l.side)} ${app.graph.node(l.other)?.title ?? l.other}`} sub={(l) => l.other} template="minmax(0,1fr)" keep onrow={(l) => preview.openKey(l.other)} />
-        </div>
-      {/if}
-      {#if !records.length && !links.length}<div class="empty"><p class="muted">No related records.</p></div>{/if}
-    </section>
+    {#if links.length}
+      <section>
+        <div class="sec-h"><div><h2>Every link</h2><p class="sub">The full list the specification graph holds for this feature.</p></div></div>
+        <DataTable id="flinks" rows={links} cols={linkCols} rowKey={(l) => `${l.side}|${l.rel}|${l.other}`} title={(l) => `${relationWords(l.rel, l.side)} ${app.graph.node(l.other)?.title ?? l.other}`} sub={(l) => l.other} template="minmax(0,1fr)" keep onrow={(l) => preview.openKey(l.other)} />
+      </section>
+    {/if}
   </div>
 {:else}
   <PageHead title="Feature not found" lede={id} />

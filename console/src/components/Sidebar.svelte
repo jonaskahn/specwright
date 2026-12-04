@@ -3,17 +3,20 @@
   import { href } from '../lib/router';
   import logo from '../assets/logo.svg';
   import Icon from './Icon.svelte';
-  import { GROUPS, NAV } from './nav';
+  import { groupSummaries } from '../lib/groups';
+  import { NAV } from './nav';
 
   const counts: Record<string, number | undefined> = $derived({
     features: app.features.length,
-    tasks: app.tasks.length,
     records: app.records.length,
   });
+  const groups = $derived(groupSummaries(app.loaded, app.scope));
+  const several = $derived(app.scopes.length > 1 && app.scope === '*');
+  const here = $derived(app.route.name === 'groups' ? app.route.param : null);
 </script>
 
 <aside class="sidebar" class:open={app.menuOpen} aria-label="Specwright">
-  <a class="brand" href={href('overview')} aria-label="Specwright, overview">
+  <a class="brand" href={href('overview')} aria-label="Specwright, home">
     <img src={logo} alt="" />
     <span class="logotype">Specwright</span>
   </a>
@@ -27,15 +30,22 @@
     </div>
   {/if}
   <nav class="sidebar-nav">
-    {#each GROUPS as group (group)}
-      <div class="group-h">{group}</div>
-      {#each NAV.filter((n) => n.group === group) as item (item.route)}
-        <a class="navitem" href={href(item.route)} title={item.label} aria-current={app.route.name === item.route ? 'page' : undefined}>
-          <Icon name={item.icon} /><span class="label">{item.label}</span>
-          {#if counts[item.route] !== undefined}<span class="count">{counts[item.route]}</span>{/if}
+    {#each NAV as item (item.route)}
+      <a class="navitem" href={href(item.route)} title={item.label} aria-current={app.route.name === item.route ? 'page' : undefined}>
+        <Icon name={item.icon} /><span class="label">{item.label}</span>
+        {#if counts[item.route] !== undefined}<span class="count">{counts[item.route]}</span>{/if}
+      </a>
+    {/each}
+    {#if groups.length}
+      <div class="group-h">Groups, in work order</div>
+      {#each groups as g (g.key)}
+        <a class="navitem" href={href('groups', g.key)} title={`${g.name}: ${g.next}`} aria-current={here === g.key ? 'page' : undefined}>
+          <span class="navdot {g.round}" class:current={g.current} aria-hidden="true">{g.order}</span>
+          <span class="label">{g.name}{#if several} <span class="muted">· {g.scope}</span>{/if}</span>
+          <span class="count">{g.built.n}/{g.built.total}</span>
         </a>
       {/each}
-    {/each}
+    {/if}
   </nav>
   <div class="sidebar-foot">
     <button class="navitem hide-sm" type="button" title="Collapse" onclick={() => app.setPref('folded', !app.prefs.folded)}>

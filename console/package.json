@@ -4,7 +4,9 @@
   "version": "1.0.4",
   "type": "module",
   "description": "Read-only dashboard for a Specwright workspace. Built and served by the sw-view skill.",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "gen:contract": "python3 ../workshop/tools/gen_console_contract.py",
     "predev": "node -e \"const fs=require('fs'),cp=require('child_process');if(fs.existsSync('../workshop/tools/gen_console_contract.py'))cp.execSync('python3 ../workshop/tools/gen_console_contract.py',{stdio:'inherit'})\"",
@@ -14,13 +16,9 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run"
   },
-  "dependencies": {
-    "d3-force": "^3.0.0"
-  },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@tsconfig/svelte": "^5.0.8",
-    "@types/d3-force": "^3.0.10",
     "@types/node": "^24.0.0",
     "svelte": "^5.57.3",
     "svelte-check": "^4.7.0",

@@ -322,13 +322,12 @@ A local, read-only console. It writes nothing but its own git-ignored build fold
 
 | Screen | Answers |
 | --- | --- |
-| Overview | What needs a person, right now |
+| Home | What is next, how each group stands, what needs a person |
+| Work | Group swimlanes in work order, one column per task status |
 | Features | Every story, its station, its acceptance |
-| Tasks | Real task status, with evidence |
-| Board | Group swimlanes in work order, one column per task status |
-| Graph | Trace, network, table and outline views |
-| Records | Questions, decisions, change requests |
-| Quality | Lint and drift, per item |
+| Records | Questions, decisions, change requests, and what they affect |
+| Group page | One group: round, next step, features by wave |
+| Feature page | One feature and everything it is connected to |
 
 ---
 
