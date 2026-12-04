@@ -8,6 +8,7 @@ holds every field later skills resolve.
 | `scope` | Project id, 2–5 uppercase letters. |
 | `name` | Display name. |
 | `code` | Code folder this project owns (relative to the repository). |
+| `foundation` | Written by `foundation.py scan --write` and `draft`: `mode` (`new` or `adopt`), `scanned` (the day), and one state per concern (`stack`, `agents`, `design`, `conventions`, `tooling`: `create`, `migrate`, `merge`, `current`, `none`). Never edited by hand. See `_shared/references/foundation.md`, Existing code. |
 | `groups` | The work groups in work order: `- {name: refunds, goal: "money back without a call"}`. A group is the folder `work/<name>/`; `foundation` is always first. Added by `record.py accept-split --group` and `workspace.py group add`; reordered with `workspace.py group order`. Free text, grows as features come. See `_shared/references/chain.md`. |
 | `tracker` | `kind` (`jira`, `github`, `gitlab`) and its settings: Jira `site`, `project_key`; GitHub `repo`, `project`, `project_owner`, `issue_types`; GitLab `site`, `project`, `status`; plus `status_sync`. `TBD` until the user supplies them (`workspace.py tracker set`; `_shared/references/tracker.md`). An older `jira` block still reads as Jira. |
 | `status_map` | Overrides for the story-to-tracker mapping, keyed by delivery state (`accepted`, `planned`, `in-development`, `done`, `shipped`, `withdrawn`; `_shared/references/status-map.md`). |

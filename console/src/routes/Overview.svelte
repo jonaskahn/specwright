@@ -65,7 +65,7 @@
             <span class="now-steps" aria-label={`Round: ${ROUND_WORDS[n.group.round] ?? n.group.round}`}>
               {#each ['stories', 'tasks', 'done'] as step, i (step)}
                 {@const at = ['stories', 'tasks', 'done'].indexOf(n.group.round)}
-                <span class="now-step" class:past={i < at} class:here={i === at}><i>{i + 1}</i>{step === 'done' ? 'Plan and build' : step === 'stories' ? 'Stories' : 'Tasks'}</span>
+                <span class="now-step" class:past={i < at} class:here={i === at}><i>{i + 1}</i>{step === 'done' ? 'All tasks confirmed' : step === 'stories' ? 'Stories' : 'Feature by feature'}</span>
               {/each}
             </span>
             <span class="now-n"><strong>Next:</strong> {n.group.next}</span>

@@ -1,5 +1,5 @@
 {
- "bytes": 577000,
+ "bytes": 577147,
  "console": "1.0.4",
  "files": {
   ".nvmrc": "sha256:68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
@@ -49,7 +49,7 @@
   "src/lib/format.ts": "sha256:6856504ea3fe78c8ec09f193469ab2316c725e74ed191ba217efb625217c277f",
   "src/lib/graph/layout.ts": "sha256:57af8c83084d3b6e1e5196acbd6bed80eba375e36c884b3458d282365b3f5d58",
   "src/lib/graph/trace.ts": "sha256:12a2757c4444ef2ffd72b4610e967494a91104930295164f796afb991a30c0fb",
-  "src/lib/groups.ts": "sha256:1260ff5430a8220d417c73100c386d129f591147554ac37ccb37c8adcf51e14e",
+  "src/lib/groups.ts": "sha256:3c0117fa4995f976378cd935ec3cfa1459fe260d227374cf00250a1675937d88",
   "src/lib/markdown/criteria.ts": "sha256:8098399ac59efbae10ac63c6c0ffd8a93b3692523cbb944d4f60201eb98a98b0",
   "src/lib/markdown/links.ts": "sha256:8c844e2526c0b5c4d0a5e9b1c5e39e424d889ad61563401e5cb914a09018ed33",
   "src/lib/markdown/parse.ts": "sha256:db84b275cdfa9ef636a365af7c300999233869cb624b037b48424c554199b589",
@@ -65,11 +65,11 @@
   "src/lib/table.ts": "sha256:edc961a1c8daa152c869a242a7315b4a1736b7082ff2f764e3033ce29c569375",
   "src/lib/vocabulary.ts": "sha256:64b6c228d90db4204c083a7fabe6b0e3e2ef5b2b8d80d224f87f5fee10215dc5",
   "src/main.ts": "sha256:657bbecaf3dbb0f147a8186087c093c8fecaa1ce2b394ad1c82f8cec552c57b2",
-  "src/routes/Board.svelte": "sha256:f389a7b409740dcdf9aa4fd674a906b492728d3d842ae53533597116cd065702",
+  "src/routes/Board.svelte": "sha256:660718db5fea8aa0d2faab7422898ae031bf6011b891511c498c648361310e3f",
   "src/routes/FeatureDetail.svelte": "sha256:48f2ade90093fa524d047b2f69a1dc1dd26dbe1287913da3fd970b736bf1a7fb",
   "src/routes/Features.svelte": "sha256:6c650540a998f5f9aba66c2c32e0a89122dd48431f894b6f5f558db724092185",
   "src/routes/Group.svelte": "sha256:a93aca1656e2c76a40bdaf47735d212b8921dcbdc8e7aab905fa3f5795a3aa10",
-  "src/routes/Overview.svelte": "sha256:28a77a5e395ef26df8e7136c9c80cba77eb7ea300a074b9a0a1ae52d957f2f2d",
+  "src/routes/Overview.svelte": "sha256:da4e03d05b29ce185459870cdac970bb24c111e2fad2c5cf5183427c6da39f0e",
   "src/routes/Records.svelte": "sha256:9e318f5d9db42da3471012b53617205befc6e3b32ab34c62d2346955b0760802",
   "src/styles/components.css": "sha256:96f153dc0636d4c79945ba010ce23e1a1f523f780ff9a78cab2483d733a326b2",
   "src/styles/preview.css": "sha256:fe33343a437978f33b0501e815e0c0966184ff820f2afb8925c69d4bb57cf61a",
@@ -95,6 +95,6 @@
   "vite.config.ts": "sha256:4de61798e95d9ea3cf3879ff2b4973a72f5b7938a31272670eb177a9c319709c"
  },
  "formatVersion": 1,
- "tree": "sha256:585206b5c49c9f606b2ef0dd7b99c26d8be8ea2283502038d2e918d10d0d89fd",
- "zip": "sha256:0efc238e53dd3dc4b7673899bc23c54a1955d9985aaa54a02890f12b504c42d7"
+ "tree": "sha256:9a1606b2e42a1028f029e76a034c0dc73a63376ec296ca8b071e10f3b22e2226",
+ "zip": "sha256:d33cca060b60c335e8f8c1a89f17889566fe3c2b3869780bfde40c6087813636"
 }

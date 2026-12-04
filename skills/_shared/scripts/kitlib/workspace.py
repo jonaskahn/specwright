@@ -599,6 +599,21 @@ def set_governance(root: Path, scope: str, key: str, value: str) -> dict[str, st
     return governance_of(data)
 
 
+def set_foundation(root: Path, scope: str, record: dict[str, Any]) -> dict[str, Any]:
+    """Keep what the foundation scan found in the project file: whether the code was new or
+    adopted, when it was read, and one state per concern (kitlib/adopt.py)."""
+    path = scope_dir(root, scope) / FLAT_MANIFEST
+    data = load(path)
+    data["foundation"] = {k: str(v) for k, v in record.items()}
+    fsio.atomic_write(path, miniyaml.dumps(data))
+    return data["foundation"]
+
+
+def foundation_of(root: Path, scope: str) -> dict[str, Any]:
+    found = load(scope_dir(root, scope) / FLAT_MANIFEST).get("foundation")
+    return dict(found) if isinstance(found, dict) else {}
+
+
 def set_output(root: Path, scope: str, value: str) -> None:
     if value not in schema.OUTPUT_CHOICES:
         raise WorkspaceError(f"output must be one of {list(schema.OUTPUT_CHOICES)}")

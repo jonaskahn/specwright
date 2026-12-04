@@ -1087,13 +1087,121 @@ def layer_agents_md(
     )
 
 
+def _adoption_context(existing: dict[str, Any] | None) -> str:
+    """One paragraph for the story: this is an existing codebase and what was found in it."""
+    if not existing:
+        return ""
+    found = []
+    states = existing.get("states") or {}
+    if existing.get("kept"):
+        found.append("checks and commands kept as they are: " + ", ".join(existing["kept"]))
+    if existing.get("pins"):
+        found.append("tool versions are pinned by " + ", ".join(existing["pins"]))
+    if existing.get("agent_files"):
+        found.append(f"agent rules ({states.get('agents')}): " + ", ".join(existing["agent_files"]))
+    if states.get("design") in ("migrate", "current"):
+        found.append(f"a design set ({states['design']})")
+    if existing.get("design_sources"):
+        found.append("design facts in " + ", ".join(existing["design_sources"]))
+    if existing.get("convention_docs"):
+        found.append("coding rules in " + ", ".join(existing["convention_docs"]))
+    return (
+        " This is an existing codebase: nothing that works is replaced. Found: "
+        + ("; ".join(found) if found else "code with no setup files")
+        + "."
+    )
+
+
+def _adoption_acs(existing: dict[str, Any] | None, ac) -> list[str]:
+    """Extra criteria for an existing codebase: keep, migrate, carry over."""
+    if not existing:
+        return []
+    states = existing.get("states") or {}
+    out = []
+    if existing.get("kept"):
+        out.append(
+            ac(
+                "What already works keeps working",
+                "a repository that already has " + ", ".join(existing["kept"]),
+                "the foundation is set up",
+                "every existing command, check and CI job still runs with the same name and "
+                "result; `make check` calls the existing format, lint and test commands "
+                "instead of new ones; only what was missing is added",
+            )
+        )
+    if existing.get("pins") or states.get("stack") in ("create", "migrate"):
+        out.append(
+            ac(
+                "The stack is the one the code already uses",
+                "the languages, frameworks and versions the build and pin files name"
+                + (f" ({', '.join(existing['pins'])})" if existing.get("pins") else ""),
+                "a developer reads the Stack section of `AGENTS.md`",
+                "it lists exactly those, with no version changed and no library added; a "
+                "difference between the code and the recorded stack was settled with the owner "
+                "before anything was written",
+            )
+        )
+    if states.get("agents") in ("migrate", "merge") and existing.get("agent_actions"):
+        out.append(
+            ac(
+                "The existing agent rules are brought up to date",
+                "the rules already written in " + ", ".join(existing.get("agent_files") or []),
+                "`AGENTS.md` is merged while this story is implemented",
+                "each of these is done: " + "; ".join(existing["agent_actions"]) + ". No "
+                "existing rule is lost, and a rule that disagrees with a new one is shown to "
+                "the owner",
+            )
+        )
+    if states.get("design") == "migrate":
+        out.append(
+            ac(
+                "The existing design documents are migrated, not rewritten",
+                "the `DESIGN.md` and `docs/design/` files the repository already has",
+                "they are brought to the current format",
+                "every token, component and screen they describe is still described; each "
+                "component file has role, anatomy, variants, states, behaviour, style and "
+                "rules, each screen file lists its components in order with any picture last; "
+                "the design check reports nothing; a value the old files do not give is asked "
+                "of the owner, never invented",
+            )
+        )
+    elif states.get("design") == "create" and existing.get("design_sources"):
+        out.append(
+            ac(
+                "The design is read from the code, not invented",
+                "the design facts the code already holds in "
+                + ", ".join(existing["design_sources"]),
+                "`DESIGN.md` is written",
+                "its tokens are the values those files define, named as they are named "
+                "there; a token the code does not define stays open until the owner confirms it",
+            )
+        )
+    if existing.get("convention_docs") and states.get("conventions") in ("create", "migrate"):
+        out.append(
+            ac(
+                "Existing coding rules are carried over first",
+                "the rules the team already wrote in " + ", ".join(existing["convention_docs"]),
+                "the conventions files are written",
+                "each of those rules appears in the file of its language or framework with "
+                "its origin named; the official guides only fill what is missing; where the "
+                "two disagree the team's rule stays and the owner is told",
+            )
+        )
+    return out
+
+
 def story_sections(
     tooling: dict[str, Any],
     bo: str | None,
     feat_num: str,
     conventions: list[dict[str, str]] | None = None,
+    existing: dict[str, Any] | None = None,
 ) -> dict[str, str]:
-    """Body sections of the foundation story, AC IDs numbered for the reserved FEAT."""
+    """Body sections of the foundation story, AC IDs numbered for the reserved FEAT.
+
+    `existing` (kitlib/adopt.py `summary`) is what an existing codebase already has. With it
+    the story adopts: it keeps what works, migrates what is there in another shape, and adds
+    only what is missing."""
     cov = int(tooling.get("coverage", 80))
     ci = tooling.get("ci", "github-actions")
     layers = tooling.get("layers") or {}
@@ -1197,14 +1305,14 @@ def story_sections(
             )
         )
     if conventions:
-        names = ", ".join(f"`{t['slug']}.md`" for t in conventions)
+        files = ", ".join(f"`{t['slug']}.md`" for t in conventions)
         acs.append(
             ac(
                 "Conventions per language and framework",
                 "the current official style guide and best-practice pages of each language "
                 "and framework in the stack, searched and read while this story is implemented",
                 f"a developer opens `{CONVENTIONS_DIR}/`",
-                f"it holds {names}; each file has naming or usage, structure, errors or "
+                f"it holds {files}; each file has naming or usage, structure, errors or "
                 f"idioms, tests, {', '.join(PRINCIPLES)} with one short example each, and a "
                 "Sources section listing the pages it was written from with the date read; "
                 "no section is left UNKNOWN, no file names a specification tool, and an "
@@ -1248,9 +1356,14 @@ def story_sections(
             + (", `foundation/AGENTS.md`" if agent_file else "")
             + (f", `foundation/{CONVENTIONS_DIR}/`" if conventions else "")
             + (", `foundation/DESIGN.md` and `foundation/docs/design/`" if design != "none" else "")
-            + ". Tool versions: current stable from official docs, pinned in the lockfiles."
+            + (
+                ". Tool versions: the ones the code already pins; nothing is upgraded here."
+                if existing
+                else ". Tool versions: current stable from official docs, pinned in the lockfiles."
+            )
+            + _adoption_context(existing)
         ),
-        "Acceptance criteria": "\n".join(acs),
+        "Acceptance criteria": "\n".join(acs + _adoption_acs(existing, ac)),
         "Business rules": (
             f"- Line coverage below {cov}% fails `make test`. Example: "
             f"{cov - 0.1:.1f}% fails, {cov:.1f}% passes."

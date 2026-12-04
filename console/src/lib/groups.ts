@@ -43,14 +43,17 @@ export const groupKey = (scope: string, name: string): string => `${scope}/${nam
 export const ROUND_WORDS: Record<string, string> = {
   empty: 'No feature yet',
   stories: 'Stories round',
-  tasks: 'Tasks round',
+  tasks: 'Feature by feature',
   done: 'Ready to plan and build',
 };
 
 function nextStep(round: string, stories: Tally, confirmed: Tally, built: Tally): string {
   if (round === 'empty') return 'Shape a split to add the first feature.';
   if (round === 'stories') return `Write and accept the stories: ${stories.total - stories.n} of ${stories.total} still open.`;
-  if (round === 'tasks') return `Write and confirm the tasks: ${confirmed.total - confirmed.n} of ${confirmed.total} features still open.`;
+  if (round === 'tasks') {
+    const ready = confirmed.n ? ` ${confirmed.n} can be planned now.` : '';
+    return `Stories are accepted. Write tasks feature by feature: ${confirmed.total - confirmed.n} of ${confirmed.total} still need them.${ready}`;
+  }
   if (!built.total) return 'Stories and tasks are confirmed. Plan the first feature.';
   if (built.n === built.total) return 'Every task is built.';
   return `Plan and build: ${built.total - built.n} of ${built.total} tasks still open.`;

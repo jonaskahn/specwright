@@ -64,6 +64,14 @@ task, plan or tracker issue.
    again in this scope.
    "Later" or "not sure yet" → `foundation.py set --defer`; sw-forge asks before it plans the
    first feature that writes code. Do not ask the tooling questions now.
+   **Existing code** (`foundation.mode: adopt`): scan before asking. `foundation.py scan
+   --write` reads each code folder and says per concern (stack, AGENTS.md, DESIGN.md,
+   conventions, gate and checks) `create`, `migrate`, `merge` or `current`, with the actions,
+   and keeps the result in `project.yaml` (`foundation:`). Show that list. Settle the stack
+   first: `stack.py detect --write`, any difference between the code and the stack goes to
+   the owner, then `stack.py lock`. Only then the questions and the draft: the story adopts
+   (keeps what works, migrates what is there, adds what is missing) and never replaces
+   (`_shared/references/foundation.md`, Existing code).
 7. Route by `handoff` (`references/routing.md`): `continue` → load `../<next_skill>/SKILL.md` for
    `items` now; "continue", "next", "resume" with no item → whole scope, station by station;
    a named item → `start.py --item <key> --pack`, read the listed files, run its station.

@@ -25,6 +25,7 @@ import argparse
 import json
 
 from kitlib import (  # noqa: E402
+    adopt,
     baseline,
     coderoots,
     design,
@@ -563,21 +564,41 @@ def foundation_state(root, scope, code):
             "reason": "deferred by the owner; sw-forge asks before the first coding feature",
         }
     roots = coderoots.all_roots(root, scope) or [root.parent]
-    report = foundation.setup_report(roots)
-    if report["complete"]:
+    profile = stack.effective(root, scope)
+    ui = design.offered(profile)
+    scans = [adopt.scan(code, profile, own.get("tooling"), ui) for code in roots]
+    work = [line for found in scans for line in found["work"]]
+    if not work:
         return {
             "suggest": False,
-            "reason": "the repository already has the gate, format, lint, tests, CI and AGENTS.md",
+            "reason": "the repository already has the gate, checks, CI, agent rules, "
+            "conventions and design in their current form",
         }
-    missing = sorted({concern for found in report["missing"].values() for concern in found})
-    if code.get("registered"):
+    report = foundation.setup_report(roots)
+    missing = sorted(
+        {concern for found in report["missing"].values() for concern in found}
+        | {
+            name
+            for found in scans
+            for name in ("agents", "design", "conventions", "stack")
+            if found[name]["state"] in ("migrate", "merge")
+        }
+    )
+    if any(found["mode"] == "adopt" for found in scans):
+        # Existing code: the story adopts. It keeps what works, migrates what is there in an
+        # older shape (AGENTS.md, DESIGN.md), and adds what is missing.
         return {
             "suggest": True,
-            "reason": "existing code is missing: " + ", ".join(missing),
+            "mode": "adopt",
+            "reason": "existing code needs work on: " + ", ".join(missing),
             "missing": missing,
+            "work": work,
+            "action": "run foundation.py scan --write, show the work list, settle and lock the "
+            "stack first (stack.py detect --write, lock), then ask the foundation questions",
         }
     return {
         "suggest": True,
+        "mode": "new",
         "reason": "new codebase without a foundation story",
         "missing": missing,
     }

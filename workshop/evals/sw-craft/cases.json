@@ -40,8 +40,8 @@
       "prompt": "the refunds split is accepted with four features; write them",
       "assertions": [
         "runs chain.py gate stories, then writes every story of the group in parallel, in depends_on waves, no tasks yet",
-        "starts the tasks round only after chain.py gate tasks passes, one worker per feature, with Depends on lines",
-        "does not start the next group before chain.py status shows this group done"
+        "writes tasks only after every story of the group is accepted, per feature (chain.py gate tasks --feat), in dependency order",
+        "says a feature is ready for sw-forge as soon as its own tasks are confirmed, without waiting for the other features"
       ]
     }
   ],

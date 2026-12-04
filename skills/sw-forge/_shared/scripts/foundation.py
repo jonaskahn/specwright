@@ -11,6 +11,12 @@
                       [--design none|foundation|per-story]
                       [--guidelines URL|none] [--conventions docs|none]
     foundation.py analyze                        what each code folder already has (names only)
+    foundation.py scan [--write]                 existing code: read each code folder and say, per
+                                                 concern (stack, AGENTS.md, DESIGN.md, conventions,
+                                                 gate and checks), create / migrate / merge /
+                                                 current, with the actions; --write keeps the
+                                                 result in project.yaml (`foundation:`) and
+                                                 stack.yaml, so `draft` writes an adoption story
     foundation.py draft --feat FEAT-NNN [--bo BO-NNN]
                                                  fill the reserved story; write reference files
                                                  beside it: foundation/{Makefile,AGENTS.md},
@@ -52,6 +58,7 @@ import json  # noqa: E402
 import re  # noqa: E402
 
 from kitlib import (  # noqa: E402
+    adopt,
     coderoots,
     design,
     foundation,
@@ -98,6 +105,7 @@ def main(argv=None):
             "set",
             "draft",
             "analyze",
+            "scan",
             "design-check",
             "design-new",
             "repo-check",
@@ -138,6 +146,7 @@ def main(argv=None):
         choices=["docs", "none"],
         help="docs: one docs/conventions/<language|framework>.md per language and framework",
     )
+    parser.add_argument("--write", action="store_true", help="scan: keep the result")
     parser.add_argument("--dir", help="design-check, design-new, repo-check: a repository folder")
     parser.add_argument("--component", help="design-new: the component's name, e.g. button")
     parser.add_argument("--screen", help="design-new: the screen's name, e.g. checkout")
@@ -185,6 +194,33 @@ def main(argv=None):
         if a.command == "analyze":
             roots = coderoots.all_roots(root, scope) or [root.parent]
             print(json.dumps(foundation.setup_report(roots, ui), indent=2))
+            return 0
+        if a.command == "scan":
+            saved = (stack.load(_profile_path(root, scope)) or {}).get("tooling") or {}
+            shown = saved if saved.get("layers") else foundation.default_tooling(profile)
+            shown = {
+                **shown,
+                **{k: saved[k] for k in ("design", "guidelines", "conventions") if k in saved},
+            }
+            scans = _scans(root, scope, profile, shown, ui)
+            out = {
+                "mode": adopt.record(scans, "")["mode"],
+                "folders": scans,
+                "complete": all(s["complete"] for s in scans),
+                "next": (
+                    "nothing to adopt: the repository is current"
+                    if all(s["complete"] for s in scans)
+                    else "show the work list to the owner, settle the stack first, then ask the "
+                    "foundation questions and draft: the story adopts what exists"
+                ),
+            }
+            if a.write:
+                kept = adopt.record(scans, _today())
+                out["project_file"] = workspace.set_foundation(root, scope, kept)
+                data = stack.load(_profile_path(root, scope)) or stack.empty()
+                data["tooling"] = {**(data.get("tooling") or {}), "adopt": kept["mode"]}
+                stack.save(_profile_path(root, scope), data)
+            print(json.dumps(out, indent=2))
             return 0
         if a.command == "design-check":
             return _design_check(a, base, stack.load(_profile_path(root, scope)) or {}, ui)
@@ -306,7 +342,14 @@ def main(argv=None):
         fm = frontmatter.parse(text).fm or {}
         bo = a.bo or next(iter(fm.get("bo") or []), None)
         targets = foundation.convention_targets(profile, tooling)
-        sections = foundation.story_sections(tooling, bo, feat.split("-")[1], targets)
+        # Existing code: the story adopts what the repository already has instead of replacing it.
+        scans = _scans(root, scope, profile, tooling, ui)
+        found = adopt.summary(scans) if any(s["mode"] == "adopt" for s in scans) else None
+        if found:
+            workspace.set_foundation(root, scope, adopt.record(scans, _today()))
+        sections = foundation.story_sections(
+            tooling, bo, feat.split("-")[1], targets, existing=found
+        )
         text = _splice(text, sections)
         text = _set_fm(text, "kind", "foundation")
         if bo and not fm.get("bo"):
@@ -364,6 +407,18 @@ def main(argv=None):
     except (OSError, ValueError, KeyError, workspace.WorkspaceError, stack.StackError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+
+
+def _scans(root, scope, profile, tooling, ui) -> list[dict]:
+    """One adoption scan per registered code folder (the repository root when none is)."""
+    roots = coderoots.all_roots(root, scope) or [root.parent]
+    return [adopt.scan(code, profile, tooling, ui) for code in roots]
+
+
+def _today() -> str:
+    import datetime
+
+    return datetime.date.today().isoformat()
 
 
 def _design_check(a, base, data, ui=False) -> int:

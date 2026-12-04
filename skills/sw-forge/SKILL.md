@@ -28,8 +28,9 @@ foundation here, the
 2. `scripts/tasks.py --feat FEAT-NNN` — refuse a feature that is not accepted with a current
    approval, or whose tasks are missing, unconfirmed or stale against the story
    (`_shared/scripts/chain.py gate plans --feat FEAT-NNN`). The gate is the feature's own
-   story and tasks; no sibling holds it back, so plans may start while the group's other
-   features are still in the tasks round. Not passing → send the user back to sw-craft
+   story and tasks, once every story of its group is accepted; no sibling's tasks hold it
+   back, so a feature is planned as soon as its own tasks are confirmed. The rules below
+   still apply: one plan at a time, no new plan while a plan has an unfinished task. Not passing → send the user back to sw-craft
    (`_shared/references/chain.md`).
 3. `scripts/forge.py scope` gate: one named, eligible feature with a clean state proceeds; its own
    in-flight work or an existing plan stops for a confirm first; otherwise the scope menu (the next

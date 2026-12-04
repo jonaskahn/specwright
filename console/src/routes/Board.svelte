@@ -61,7 +61,7 @@
   const icon = (c: AttentionCard) => (c.key.startsWith('task:') || c.key.startsWith('blocked:') ? 'warn' : c.key.startsWith('lint:') ? 'lintfail' : c.key.startsWith('gap:') ? 'gap' : 'help');
   const eyebrow = (key: string) => (key === LOOSE || key === UNPLACED ? 'Unassigned' : 'Group');
   /** The round a group is in: its stories are written and accepted, then its tasks, then it is open for plans. */
-  const ROUND_WORDS: Record<string, string> = { stories: 'stories round', tasks: 'tasks round', done: 'ready to plan and build', empty: 'no feature yet' };
+  const ROUND_WORDS: Record<string, string> = { stories: 'stories round', tasks: 'feature by feature', done: 'ready to plan and build', empty: 'no feature yet' };
   const columnLook = (col: (typeof PROGRESS_COLUMNS)[number]) => wordLook(col);
 </script>
 

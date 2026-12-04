@@ -292,7 +292,7 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
     if status["groups"] and status["current"] is None:
         unfinished = [r for r in group_rows if r[7] not in ("done", "reserve features")]
         root_next = unfinished[0][7] if unfinished else "every group is built; shape the next one"
-        root_state = "every group has finished its stories and tasks rounds"
+        root_state = "every story is accepted and every feature has confirmed tasks"
     out[paths.WORK] = _board(
         paths.WORK,
         "what is built: one folder per group, in work order",

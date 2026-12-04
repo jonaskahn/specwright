@@ -24,6 +24,9 @@ from kitlib import fsio, miniyaml, workspace
 FILE = "stack.yaml"
 SCHEMA_VERSION = 1
 CODE_LAYERS = ("backend", "frontend", "mobile", "data", "devops")
+# Crates that make a Rust program a user interface, and the ones that make it a web service.
+RUST_UI = ("gpui", "tauri", "egui", "eframe", "iced", "dioxus", "slint", "leptos", "yew")
+RUST_WEB = ("axum", "actix-web", "rocket", "warp", "tonic", "poem")
 LAYER_KEYS = ("language", "version", "framework", "framework_version", "build", "test", "notes")
 
 # Known technologies: name -> (layer, aliases). Used to detect stray technology in tasks.
@@ -311,6 +314,63 @@ def detect(code: Path) -> dict[str, Any]:
                 if name == "requirements.txt"
                 else ("poetry" if "[tool.poetry" in text else "pip"),
                 test="pytest" if "pytest" in text else "",
+            )
+        elif name == "Cargo.toml":
+            text = _read(p)
+            pin = ""
+            for pin_file in ("rust-toolchain.toml", "rust-toolchain"):
+                found = re.search(
+                    r"channel\s*=\s*\"([^\"]+)\"|^([0-9][0-9.]*)\s*$", _read(code / pin_file), re.M
+                )
+                if found:
+                    pin = found.group(1) or found.group(2)
+                    break
+            if not pin:
+                msrv = re.search(r"^rust-version\s*=\s*\"([0-9.]+)\"", text, re.M)
+                pin = msrv.group(1) if msrv else ""
+            ui = next((c for c in RUST_UI if re.search(rf"^{re.escape(c)}\b", text, re.M)), "")
+            web = next((c for c in RUST_WEB if re.search(rf"^{re.escape(c)}\b", text, re.M)), "")
+            if ui or web or "[package]" in text or "[workspace]" in text:
+                put(
+                    "frontend" if ui else "backend",
+                    f"{rel(p)}:{_line_of(text, ui or web) if (ui or web) else 1}",
+                    language="rust",
+                    version=pin,
+                    framework=ui or web,
+                    build="cargo",
+                    test="cargo test",
+                )
+        elif name == "Gemfile":
+            text = _read(p)
+            ruby = re.search(r"^ruby\s+['\"]([0-9.]+)", text, re.M) or re.search(
+                r"([0-9][0-9.]+)", _read(code / ".ruby-version")
+            )
+            rails = re.search(r"gem\s+['\"]rails['\"]", text)
+            put(
+                "backend",
+                f"{rel(p)}:{_line_of(text, 'rails') if rails else 1}",
+                language="ruby",
+                version=ruby.group(1) if ruby else "",
+                framework="rails" if rails else "",
+                build="bundler",
+                test="rspec" if "rspec" in text else "",
+            )
+        elif name == "composer.json":
+            text = _read(p)
+            php = re.search(r'"php"\s*:\s*"[^0-9"]*([0-9.]+)', text)
+            fw = (
+                "laravel"
+                if "laravel/framework" in text
+                else ("symfony" if "symfony/" in text else "")
+            )
+            put(
+                "backend",
+                f"{rel(p)}:{_line_of(text, fw) if fw else 1}",
+                language="php",
+                version=php.group(1) if php else "",
+                framework=fw,
+                build="composer",
+                test="phpunit" if "phpunit" in text else "",
             )
         elif name == "go.mod":
             text = _read(p)
