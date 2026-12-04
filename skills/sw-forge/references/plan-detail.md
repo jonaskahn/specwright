@@ -51,6 +51,10 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
 - `## Design docs` — required when design documents are on (`foundation.md`) and a planned
   task is frontend, mobile or design: each `docs/design/` file the tasks add or update, with
   the task that does it, or `None — reason`. See `_shared/references/design-docs.md`.
+- `## Last step` — fixed text, kept as the template has it: every session ends by writing
+  the status back. `task_prompts.py` generates the exact commands at the end of each
+  `SESSION-n.md` (status per task, which moves the plan and the feature; then `graph.py build`
+  for the `INDEX.md` boards), so no plan can leave it out.
 - `## Open Dev questions` — `None`, or Q records (`--stage dev`); a blocking one stops forge
   from marking its tasks planned. An answered one becomes `- Q-001 → DEC-004: <answer>`.
 - One `### TASK-…` section per task that is `planned` or beyond, in dependency order, with:

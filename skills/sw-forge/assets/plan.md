@@ -24,6 +24,10 @@ Rules: <BR and NFR IDs that constrain the code; the prompt pulls their text>
 
 <UI features with design documents only: each docs/design/ file the tasks add or update and the task that does it, or None with a reason. Delete this section otherwise.>
 
+## Last step
+
+Every session ends by writing the status back: `forge.py status <task> done --evidence "…"` per task (this moves the plan and the feature), then `graph.py build` so every INDEX.md shows it. The session prompt carries the exact commands; keep this section as it is.
+
 ## Open Dev questions
 
 <None, or Q records (`--stage dev`) that must be answered before the tasks they block.>

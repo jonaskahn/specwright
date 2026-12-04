@@ -170,8 +170,15 @@ documents, `AGENTS.md` sends UI work to `DESIGN.md` first and the design set pas
 `design-check`: complete, confirmed, and isolated from code.
 
 ## One root file, small nested files
-The root `AGENTS.md` opens with the working guidelines, then the shared rules: stack, commands,
-structure, coding conventions (with a link to each conventions file), definition of done. With
+The root `AGENTS.md` opens with the working guidelines, then **Before writing code**: read the
+conventions file of the language and framework first (each is listed with its path), then the
+six-step ladder that stops at the first option that fully works (need it at all → already in
+the codebase → standard library or platform → an installed dependency → one readable line →
+the minimum new code), what is never cut (validation at trust boundaries, error and data-loss
+handling, security, accessibility), the `shortcut:` comment for a deliberate shortcut, and the
+closing one or two lines on what was skipped and any risk. Then the shared rules: stack
+(no lock hash, no credit line), commands, structure, coding conventions, definition of done.
+`foundation.py repo-check` fails when the section or a conventions path is missing. With
 several layers each layer folder gets its own `AGENTS.md` holding only its commands, structure
 and a link to its conventions; nothing from the root is repeated there. The generator does not
 write `CLAUDE.md`.

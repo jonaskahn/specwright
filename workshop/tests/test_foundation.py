@@ -140,7 +140,23 @@ class Foundation(unittest.TestCase):
         targets = foundation.convention_targets(profile, t)
         self.assertEqual([x["slug"] for x in targets], ["python", "fastapi", "typescript", "react"])
         root = foundation.agents_md(t, "Demo", {}, None, targets)
-        self.assertIn("read `docs/conventions/fastapi.md`", root)
+        self.assertIn("- FastAPI: `docs/conventions/fastapi.md`", root)
+        self.assertIn("Before the first line of code, read the conventions", root)
+        self.assertLess(root.index("## Before writing code"), root.index("## Stack"))
+        for step in foundation.BEFORE_CODE:
+            self.assertIn(step, root)
+        self.assertIn("`shortcut:` comment", root)
+        self.assertIn("what you skipped or did not check", root)
+        several = {"layers": {"desktop": {"language": "rust", "framework": "GPUI, gpui-kit"}}}
+        self.assertEqual(
+            [
+                x["slug"]
+                for x in foundation.convention_targets(
+                    several, {"layers": {"desktop": {"language": "rust"}}}
+                )
+            ],
+            ["rust", "gpui", "gpui-kit"],
+        )
         self.assertNotIn("Per-language rules live", root)
         skeleton = foundation.convention_md(targets[0])
         for part in ("## Sources", "## Naming", "## Principles in python", "SOLID", "KISS", "DRY"):
@@ -165,6 +181,12 @@ class Foundation(unittest.TestCase):
             found = foundation.repo_findings(folder, t, targets)
             self.assertEqual(
                 found, ["AGENTS.md is missing", "docs/conventions/python.md is missing"]
+            )
+            (folder / "AGENTS.md").write_text("# Rules\n")
+            found = foundation.repo_findings(folder, t, targets)
+            self.assertIn("AGENTS.md has no 'Before writing code' section", found)
+            self.assertIn(
+                "AGENTS.md does not tell the agent to read docs/conventions/python.md", found
             )
             (folder / "AGENTS.md").write_text(foundation.agents_md(t, "Demo", {}, None, targets))
             (folder / "docs/conventions").mkdir(parents=True)
