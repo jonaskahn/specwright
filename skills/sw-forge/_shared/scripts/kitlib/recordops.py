@@ -100,6 +100,15 @@ def _known(ctx: Ctx) -> set[str]:
 IDEA_ID = re.compile(r"IDEA-[a-z0-9-]+")
 
 
+def _ctx_for(ctx: Ctx, scope: str) -> Ctx:
+    """The same context, pointed at another project of the program (read-only uses)."""
+    if scope == ctx.scope:
+        return ctx
+    from dataclasses import replace
+
+    return replace(ctx, scope=scope)
+
+
 def open_idea_questions(ctx: Ctx, ideas: list[str] | None = None) -> list[str]:
     """Open, blocking business questions on idea briefs (all ideas, or the named ones)."""
     found = []
@@ -775,12 +784,21 @@ def accept_split(
         group = paths.FOUNDATION_GROUP
     if not str(group or "").strip():
         raise RecordError("name the group these features are worked under: --group '<name>'")
-    for idea in ideas or []:
+    homes: dict[str, list[str]] = {}
+    for raw in ideas or []:
+        # A program shapes one idea into features of several projects: the brief lives in one
+        # project and the others name it with its prefix, `API:IDEA-login`.
+        home, sep, idea = raw.strip().rpartition(":")
+        home = home if sep else ctx.scope
+        if home not in workspace.list_scopes(ctx.root):
+            raise RecordError(f"{raw}: no project {home} in this workspace")
+        homes.setdefault(home, []).append(idea)
+        base = workspace.scope_dir(ctx.root, home)
         # The owner agreed to this exact Purpose card (discover.py agree), and it still passes.
-        depth = workspace.governance(ctx.root, ctx.scope)["depth"]
+        depth = workspace.governance(ctx.root, home)["depth"]
         try:
-            agreed = purpose.status(ctx.base, idea)
-            errors, _ = purpose.check(ctx.base, idea, depth)
+            agreed = purpose.status(base, idea)
+            errors, _ = purpose.check(base, idea, depth)
         except ValueError as exc:
             raise RecordError(str(exc)) from None
         if errors:
@@ -790,7 +808,11 @@ def accept_split(
                 f"{idea}: the owner's agreement to the Purpose card is {agreed}; show it "
                 f"(discover.py show {idea}) and record it (discover.py agree --hash)"
             )
-    waiting = open_idea_questions(ctx, ideas)
+    waiting = [
+        line
+        for home, names in homes.items()
+        for line in open_idea_questions(_ctx_for(ctx, home), names)
+    ]
     if waiting:
         raise RecordError(
             "the split waits for blocking discovery questions: "

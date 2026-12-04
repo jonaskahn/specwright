@@ -227,5 +227,6 @@ RELATIONS = (
     "external_parent",
     "blocks",
     "depends_on",
+    "needs_contract",
     "mentions",
 )

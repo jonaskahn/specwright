@@ -10,8 +10,8 @@
  "files": {
   "features.json": {
    "owner": "sw-start",
-   "sha256": "sha256:7e8e067f6ff0012448c240718747db61c2665dfd81c09cd9f03e7866e664e240",
-   "bytes": 2055,
+   "sha256": "sha256:db4c03942a73bc7aeac8b9c03bae953fc64e1c15227866d26199deaea2f5d917",
+   "bytes": 2141,
    "rows": 2,
    "inputsDigest": "sha256:7c8df1ea3f43ffe99b1b64ee3bcabdadc254850fe7157dde10122a6d5a4f4caa"
   },
@@ -78,5 +78,5 @@
  "scopes": [
   "REF"
  ],
- "digest": "sha256:9857bd2eeef6f10891da541417d573cdc05ca709af3f2e784c3a88db4ca4296b"
+ "digest": "sha256:047da0c5d46496e66ea74aa9743b803e9d5e160e4c81b8866b17c8c55767e086"
 }

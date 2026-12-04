@@ -10,13 +10,22 @@ def put(path: Path, text: str) -> Path:
     return path
 
 
-# The smallest plan that passes the plan check while every task is still not-started.
+# The smallest plan that passes the plan check while every task is still not-started; it ends
+# with the quality gate (kitlib/verify.py), as every new plan does.
+VERIFY = (
+    "## Verify\n\nFormat: `make fmt-check`\nLint: `make lint`\nTest: `make test`\n"
+    "Coverage: `make coverage` · floor 80%\nGate: `make check`\n\n"
+)
+# What a builder reports for a task (TASK_CHECKS) and for the whole feature.
+TASK_CHECKS = ("--check", "format=0", "--check", "lint=0", "--check", "test=0")
+FEATURE_CHECKS = (*TASK_CHECKS, "--check", "coverage=0", "--check", "gate=0")
 PLAN = (
     "---\nfeat: FEAT-001\ntype: plan\nstatus: draft\ntasks: []\n---\n\n"
     "## Context\n\nApproach: implement the criteria in the existing module.\n"
     "Read first: None — new module\nCommands: test `make test` · gate `make check`\n\n"
     "## Feature DoD\n\n- Every criterion has a passing test; `make check` is green.\n\n"
-    "## Open Dev questions\n\nNone\n"
+    + VERIFY
+    + "## Open Dev questions\n\nNone\n"
 )
 
 

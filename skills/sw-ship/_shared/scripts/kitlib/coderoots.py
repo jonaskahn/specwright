@@ -206,3 +206,130 @@ def register(root: Path, scope: str, paths: list[str]) -> list[dict[str, Any]]:
 def all_roots(root: Path, scope: str) -> list[Path]:
     """Existing registered code roots as paths (empty when the project has no code)."""
     return [Path(r["abs"]) for r in registered(root, scope) if r["exists"]]
+
+
+# ---- app folders: one repository that holds several apps ----------------------------------
+
+# Folders that only hold apps one level down (apps/web, packages/api, services/orders).
+CONTAINERS = {"apps", "packages", "services", "projects", "modules"}
+# What a build file says the folder is, from its name only (nothing is read).
+KIND_OF_MARKER = {
+    "pubspec.yaml": "mobile",
+    "package.json": "web",
+    "pom.xml": "service",
+    "build.gradle": "service",
+    "build.gradle.kts": "service",
+    "pyproject.toml": "service",
+    "requirements.txt": "service",
+    "go.mod": "service",
+    "Cargo.toml": "service",
+    "composer.json": "service",
+    "Gemfile": "service",
+}
+# Common folder names and the project code they suggest.
+SCOPE_HINTS = {
+    "mobile": "MOB",
+    "app": "APP",
+    "android": "AND",
+    "ios": "IOS",
+    "frontend": "WEB",
+    "web": "WEB",
+    "webapp": "WEB",
+    "client": "WEB",
+    "admin": "ADM",
+    "backend": "API",
+    "api": "API",
+    "server": "API",
+    "service": "SVC",
+    "worker": "WRK",
+    "infra": "OPS",
+}
+KIND_BY_NAME = {
+    "mobile": "mobile",
+    "android": "mobile",
+    "ios": "mobile",
+    "frontend": "web",
+    "web": "web",
+    "webapp": "web",
+    "client": "web",
+    "admin": "web",
+    "backend": "service",
+    "api": "service",
+    "server": "service",
+}
+
+
+def _marker(folder: Path) -> str | None:
+    for name in BUILD_MARKERS:
+        if _probe(folder / name):
+            return name
+    try:
+        if any(folder.glob("*.csproj")) or any(folder.glob("*.sln")):
+            return "*.csproj"
+        if any(folder.glob("*.xcodeproj")) or _probe(folder / "Package.swift"):
+            return "Package.swift"
+    except OSError:
+        return None
+    return None
+
+
+def _scope_code(name: str, taken: set[str]) -> str:
+    """A 2-5 letter project code for a folder: a known hint, else its first letters."""
+    import re
+
+    letters = re.sub(r"[^A-Za-z]", "", name).upper()
+    first = SCOPE_HINTS.get(name.lower()) or (letters[:3] if len(letters) >= 2 else "APP")
+    code, n = first, 2
+    while code in taken:  # two folders that suggest the same code: MOB, MOBB, MOBC ...
+        code = (first + chr(ord("A") + n - 1))[:5]
+        n += 1
+    taken.add(code)
+    return code
+
+
+def apps(folder: Path) -> list[dict[str, Any]]:
+    """Separate apps under one folder (platform/mobile, platform/frontend, apps/api ...).
+
+    Looks at folder names and which build files exist; never opens a file. Two or more apps
+    suggest a program with one project per app (sw-start asks; one project stays the default).
+    """
+    found: list[tuple[Path, str]] = []
+
+    def visit(parent: Path, depth: int) -> None:
+        try:
+            children = sorted(parent.iterdir(), key=lambda p: p.name.lower())
+        except OSError:
+            return
+        for child in children:
+            try:
+                if not child.is_dir() or child.name in SKIP or child.name.startswith("."):
+                    continue
+            except OSError:
+                continue
+            marker = _marker(child)
+            if marker:
+                found.append((child, marker))
+            elif depth == 0 and child.name.lower() in CONTAINERS:
+                visit(child, 1)
+
+    folder = folder.resolve()
+    if _marker(folder) and not any(
+        (folder / name).is_dir() for name in (*SCOPE_HINTS, *CONTAINERS)
+    ):
+        return []  # one app at the root: nothing to split
+    visit(folder, 0)
+    taken: set[str] = set()
+    out = []
+    for path, marker in found:
+        name = path.name
+        kind = KIND_BY_NAME.get(name.lower()) or KIND_OF_MARKER.get(marker, "app")
+        out.append(
+            {
+                "folder": path.relative_to(folder).as_posix(),
+                "marker": marker,
+                "kind": kind,
+                "scope": _scope_code(name, taken),
+                "name": name.replace("-", " ").replace("_", " ").title(),
+            }
+        )
+    return out

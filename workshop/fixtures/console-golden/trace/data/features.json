@@ -44,6 +44,8 @@
    "wave": 1,
    "tags": [],
    "dependsOn": [],
+   "needsContract": [],
+   "waitsFor": [],
    "storyState": "unconfirmed",
    "tasksState": "stale-story",
    "planCount": 1,
@@ -84,6 +86,8 @@
    "wave": 1,
    "tags": [],
    "dependsOn": [],
+   "needsContract": [],
+   "waitsFor": [],
    "storyState": "unconfirmed",
    "tasksState": "stale-story",
    "planCount": 1,
@@ -126,6 +130,8 @@
    "dependsOn": [
     "REF:FEAT-002"
    ],
+   "needsContract": [],
+   "waitsFor": [],
    "storyState": "unconfirmed",
    "tasksState": "stale-story",
    "planCount": 0,

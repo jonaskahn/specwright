@@ -11,7 +11,7 @@ The spec root is always the `.specwright/` folder of the repository. It holds `p
 | Shape | Manifest | Use when |
 | --- | --- | --- |
 | project | `.specwright/project.yaml` with `code: "."` | One project in the repository. |
-| program | `.specwright/workspace.yaml` + `projects/<SCOPE>/project.yaml` | Several projects share one spec root; each project may set its own `code` folder (e.g. `services/orders`). |
+| program | `.specwright/workspace.yaml` + `projects/<SCOPE>/project.yaml` | Several projects share one spec root; each project may set its own `code` folder (e.g. `services/orders`). A one-project workspace becomes one with `workspace.py program --apply`, IDs unchanged; features of two projects link with `depends_on` or `needs_contract` (`_shared/references/projects.md`). |
 
 ## One project
 

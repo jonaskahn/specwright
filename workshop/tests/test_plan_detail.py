@@ -5,7 +5,7 @@ never repeats it, and the plan check holds the plan to that shape.
 """
 
 from kitlib import frontmatter, plan_doc, task_validation
-from tests.support import put
+from tests.support import VERIFY, put
 from tests.test_task_progress import TaskProgressTests
 
 CONTEXT = (
@@ -13,7 +13,11 @@ CONTEXT = (
     "Read first: src/orders/service.py:40 (service pattern)\n"
     "Commands: test `make test` · gate `make check`\n\n"
 )
-REST = "## Feature DoD\n\n- AC-001-1 and AC-001-2 proven.\n\n## Open Dev questions\n\nNone\n\n"
+REST = (
+    "## Feature DoD\n\n- AC-001-1 and AC-001-2 proven.\n\n"
+    + VERIFY
+    + "## Open Dev questions\n\nNone\n\n"
+)
 
 
 def task_section(tid, skip=None, files="src/refunds/{n}.py (new)"):

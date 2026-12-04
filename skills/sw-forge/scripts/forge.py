@@ -3,10 +3,18 @@
 
     forge.py status TASK-001-1 planned
     forge.py status TASK-001-1 in-progress
-    forge.py status TASK-001-1 done --evidence "make test -> 42 passed, exit 0"
+    forge.py status TASK-001-1 done --check format=0 --check lint=0 --check test=0 \
+        --evidence "make test -> 42 passed, exit 0"
     forge.py status TASK-001-1 blocked --reason "BR-001 undefined for tiers above 3"
     forge.py plan --feat FEAT-NNN       mark every not-started task planned
     forge.py show --feat FEAT-NNN
+    forge.py verify --feat FEAT-NNN --check format=0 --check lint=0 --check test=0 \
+        --check coverage=0 --check gate=0 --dod --evidence "make check -> green, 91% coverage"
+
+A plan with a `## Verify` section (kitlib/verify.py) turns done into proof: a task is done
+only with every task-level check it names reported as exit 0, and the feature only after
+`verify` reports the whole gate, coverage included, and every Feature DoD line met. The
+builder runs the commands; this script never does.
 
 Writes only the task's `Status:`, `Evidence:` and `Blocked because:` lines in the feature's
 tasks file (work/<group>/FEAT-NNN/FEAT-NNN.tasks.md), then the `status:` of each plan and the
@@ -48,6 +56,7 @@ from kitlib import (  # noqa: E402
     plan_doc,
     progress,
     task_validation,
+    verify,
     workspace,
 )
 
@@ -141,6 +150,35 @@ def mark_planned(root: Path, args) -> dict:
     return data
 
 
+def verify_feature(root: Path, args) -> dict:
+    """`verify`: every task done, the whole gate at exit 0, every DoD line met → recorded."""
+    feat = ids.story_alias(args.feat).split(":")[-1]
+    scope = workspace.resolve(root, args.scope, args.feat, Path(args.cwd).resolve(), True)
+    base = workspace.scope_dir(root, scope)
+    plan = plan_doc.load(base, feat)
+    if not verify.has_section(plan):
+        raise ValueError(f"{feat}: the plan has no Verify section; add it first (plan-detail.md)")
+    problems = verify.section_findings(feat, plan)
+    if problems:
+        raise ValueError("; ".join(problems))
+    states = {t: markdown.task_progress(b) for t, b in progress.task_blocks(base, feat).items()}
+    open_tasks = sorted(t for t, state in states.items() if state != "done")
+    if open_tasks:
+        raise ValueError(f"{feat}: tasks not done yet: {', '.join(open_tasks)}")
+    given = verify.parse_checks(args.check)
+    failing = verify.check_findings(plan, given, "feature")
+    if failing:
+        raise ValueError(f"{feat} does not pass its gate: " + "; ".join(failing))
+    if not args.dod:
+        raise ValueError(
+            f"{feat}: confirm every Feature DoD line is met (--dod) after checking each one"
+        )
+    written = verify.record(base, feat, given, args.evidence)
+    data = sync_story(base, feat, root)
+    live.refresh_if_shown(root, scope)
+    return {"feature": feat, "verified": written, "checks": verify.render(given), **data}
+
+
 def scope_detect(root: Path, args) -> dict:
     """Report the current state of one scope without writing anything."""
     cwd = Path(args.cwd).resolve()
@@ -190,6 +228,19 @@ def main(argv=None):
     )
     scop.add_argument("--cwd", default=".")
     scop.add_argument("--scope")
+    status.add_argument(
+        "--check",
+        action="append",
+        metavar="NAME=EXIT",
+        help="for done: a check of the plan's Verify and its exit code, e.g. test=0",
+    )
+    ver = sub.add_parser("verify", help="record the whole gate for a feature whose tasks are done")
+    ver.add_argument("--feat", required=True)
+    ver.add_argument("--check", action="append", metavar="NAME=EXIT", required=True)
+    ver.add_argument("--dod", action="store_true", help="every Feature DoD line is met")
+    ver.add_argument("--evidence", required=True, help="what the gate printed, in one line")
+    ver.add_argument("--cwd", default=".")
+    ver.add_argument("--scope")
     show = sub.add_parser("show", help="print every task's state and the story condition")
     show.add_argument("--feat", required=True)
     show.add_argument("--cwd", default=".")
@@ -218,6 +269,9 @@ def main(argv=None):
             data = mark_planned(root, args)
             print(json.dumps(data, indent=2, sort_keys=True))
             return 0
+        if args.command == "verify":
+            print(json.dumps(verify_feature(root, args), indent=2, sort_keys=True))
+            return 0
         tid = args.task.split(":")[-1]
         parsed_task = ids.parse_task(tid)
         if parsed_task is None:
@@ -238,14 +292,24 @@ def main(argv=None):
                 raise ValueError(f"{tid} waits for {', '.join(waits)} to be done (Depends on)")
         if args.state == "done" and not (args.evidence or "").strip():
             raise ValueError("done needs --evidence: the command and its result")
+        given = verify.parse_checks(args.check)
+        plan = plan_doc.load(base, feat)
+        if args.state == "done" and verify.has_section(plan):
+            missing = verify.check_findings(plan, given, "task")
+            if missing:
+                raise ValueError(
+                    f"{tid} is not proven done: " + "; ".join(missing) + " (the plan's Verify)"
+                )
         if args.state == "blocked" and not (args.reason or "").strip():
             raise ValueError("blocked needs --reason")
         values = {
             "Status": args.state,
             "Evidence": (args.evidence or "").strip(),
+            "Checks": verify.render(given) if args.state == "done" else "",
             "Blocked because": (args.reason or "").strip(),
         }
         fsio.atomic_write(path, progress.rewrite_block(text, tid, values))
+        verify.clear(base, feat)  # the code moved: a feature verified before must be again
         data = sync_story(base, feat, root)
         live.refresh_if_shown(root, scope)
         print(json.dumps({"task": tid, **data}, indent=2, sort_keys=True))

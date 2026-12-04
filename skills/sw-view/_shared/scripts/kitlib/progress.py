@@ -24,7 +24,7 @@ STORY_FOLLOWS = (*ACCEPTED, "in-development", "done")
 PLAN_FOLLOWS = ("ready", "in-progress", "done")
 STARTED = ("in-progress", "done", "blocked")
 INACTIVE = ("withdrawn", "superseded")
-TASK_LINES = ("Status", "Evidence", "Blocked because")
+TASK_LINES = ("Status", "Evidence", "Checks", "Blocked because")
 
 
 def rewrite_block(text: str, tid: str, values: dict) -> str:
@@ -154,6 +154,12 @@ def sync(root: Path, scope: str, feat: str) -> dict:
     before = str((parsed.fm or {}).get("status", "draft"))
     missing = criterion_evidence(parsed.body, blocks)
     after = story_condition(before, states, missing)
+    # A plan with a Verify section makes `done` wait for the whole gate (kitlib/verify.py).
+    from kitlib import verify
+
+    out["verified"] = verify.is_verified(base, feat)
+    if after == "done" and not out["verified"]:
+        after = "in-development"
     if after != before:
         set_status(story, after)
     out.update(story=after, previous=before, changed=after != before)

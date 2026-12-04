@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAll } from '../src/lib/data/loader';
-import { featureLinks, groupSummaries, homeMetrics, percent, placeOf, stages } from '../src/lib/groups';
+import { featureLinks, groupSummaries, homeMetrics, percent, placeOf, stages, waitsOf } from '../src/lib/groups';
 import { withRecent } from '../src/lib/recent';
 import { MOVED, NAV } from '../src/components/nav';
 import { serve } from './golden';
@@ -116,5 +116,31 @@ describe('navigation', () => {
     expect(list.map((r) => r.path)).toEqual(['features/a', 'groups/x']);
     for (let i = 0; i < 10; i += 1) list = withRecent(list, { path: `features/${i}`, label: String(i) });
     expect(list).toHaveLength(6);
+  });
+});
+
+describe('features that wait across projects', async () => {
+  const program = await loadAll('./data/', serve('program'));
+  // ORD:FEAT-001 is built against REF:FEAT-001's contract and waits for it; REF:FEAT-002 needs
+  // ORD:FEAT-001 built. Same numbers in two projects must never be mixed up.
+  const copy = structuredClone(program);
+  for (const row of copy.data.features!.rows) {
+    if (row.id === 'ORD:FEAT-001') Object.assign(row, { needsContract: ['REF:FEAT-001'], waitsFor: ['contract:REF:FEAT-001'] });
+    if (row.id === 'REF:FEAT-002') Object.assign(row, { dependsOn: ['ORD:FEAT-001'], waitsFor: [] });
+  }
+
+  it('links the other project, never its own feature of the same number', () => {
+    const near = featureLinks(copy, 'ORD:FEAT-001')!;
+    expect(near.needsContract.map((f) => f.id)).toEqual(['REF:FEAT-001']);
+    expect(near.waits).toEqual([{ key: 'REF:FEAT-001', kind: 'contract', foreign: true }]);
+    expect(near.neededBy.map((f) => f.id)).toEqual(['REF:FEAT-002']);
+    expect(featureLinks(copy, 'REF:FEAT-001')!.contractFor.map((f) => f.id)).toEqual(['ORD:FEAT-001']);
+    expect(featureLinks(copy, 'REF:FEAT-002')!.dependsOn.map((f) => f.id)).toEqual(['ORD:FEAT-001']);
+  });
+
+  it('reads waits as kind and key', () => {
+    const row = copy.data.features!.rows.find((f) => f.id === 'ORD:FEAT-001')!;
+    expect(waitsOf(row)).toEqual([{ key: 'REF:FEAT-001', kind: 'contract', foreign: true }]);
+    expect(waitsOf({ ...row, waitsFor: ['done:ORD:FEAT-002', 'odd'] })).toEqual([{ key: 'ORD:FEAT-002', kind: 'done', foreign: false }]);
   });
 });

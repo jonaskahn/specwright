@@ -1,7 +1,7 @@
 """sw-forge scope detection: state detection, gates, waves, frozen work."""
 
 from kitlib import forge_scope, frontmatter, hashing
-from tests.support import put
+from tests.support import VERIFY, put
 from tests.test_workflow import WorkflowTestCase
 
 TASKS = (
@@ -82,7 +82,10 @@ class ForgeScopeTests(WorkflowTestCase):
                     "tasks": list(tasks or []),
                 },
                 "## Context\n\nApproach: x\nRead first: None — new module\nCommands: make test\n\n"
-                "## Feature DoD\n\n- done\n\n## Open Dev questions\n\nNone\n\n" + sections,
+                "## Feature DoD\n\n- done\n\n"
+                + VERIFY
+                + "## Open Dev questions\n\nNone\n\n"
+                + sections,
             ),
         )
 

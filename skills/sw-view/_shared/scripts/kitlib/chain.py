@@ -30,7 +30,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import frontmatter, fsio, groups, hashing, markdown, paths, waves
+from kitlib import deps, frontmatter, fsio, groups, hashing, markdown, paths, waves, workspace
 
 CONFIRMERS = ("human", "agent", "both")
 LAYERS = ("stories", "tasks", "plans")
@@ -396,17 +396,25 @@ def tasks_gate(base: Path, feat: str) -> list[str]:
     for needed in waves.story_deps(base, feat):
         if not paths.tasks_file(base, needed).is_file() and paths.story(base, needed).is_file():
             problems.append(f"{feat}: waits for {needed}, whose tasks are not written yet")
+    # Another project's feature holds no tasks back: tasks are written from this story alone.
+    # It holds the plan back (plan_gate), where code is planned against it.
     return problems
 
 
 def plan_gate(base: Path, feat: str) -> list[str]:
     """What holds the plans of ONE feature back: its own accepted story and confirmed tasks,
-    and the stories of its group (all accepted). It never waits for a sibling's tasks, so a
-    feature can be planned as soon as its own tasks are confirmed."""
+    the stories of its group (all accepted), and what its story needs in this or another
+    project (kitlib/deps.py): a `depends_on` feature done, a `needs_contract` feature's
+    contract ready. It never waits for a sibling's tasks."""
     decs = decisions(base)
-    return feature_problems(base, feat, decs) + _open_stories(
+    problems = feature_problems(base, feat, decs) + _open_stories(
         base, groups.of(base, feat), decs, skip=feat
     )
+    root = workspace.find_root(base)
+    if root is not None:
+        scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
+        problems += [f"{feat}: {line}" for line in deps.waits(root, scope, feat)]
+    return problems
 
 
 def _earlier(base: Path, group: str, decs) -> list[str]:

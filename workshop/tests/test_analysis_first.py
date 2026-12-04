@@ -193,12 +193,33 @@ class SessionPackingTests(WorkflowTestCase):
         parts = {
             "context": "c",
             "dod": "d",
-            "close": lambda ids: self.tp._last_step(self.base, "REF", "FEAT-001", ids),
+            "close": lambda ids, last: self.tp._last_step(self.base, "REF", "FEAT-001", ids),
         }
         (written,) = self.tp._write_sessions(folder, "FEAT-001", "s", "h", sessions, parts)
         text = written.read_text()
         self.assertLess(text.index("## Task TASK-001-1"), text.index("## Last step"))
         self.assertTrue(text.rstrip().endswith("the criteria met."))
+
+    def test_a_plan_with_verify_makes_the_last_session_prove_the_gate(self):
+        from kitlib import plan_doc
+        from tests.support import PLAN, put
+
+        path = put(self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md", PLAN)
+        plan = plan_doc.parse(path)
+        tids = ["TASK-001-1"]
+        middle = "\n".join(self.tp._last_step(self.base, "REF", "FEAT-001", tids, plan, False))
+        self.assertRegex(
+            middle,
+            r"status TASK-001-1 done --scope REF --check format=<exit> --check lint=<exit> "
+            r"--check test=<exit> --evidence",
+        )
+        self.assertIn("lint: `make lint`", middle)
+        self.assertNotIn("verify --feat", middle, "only the last session verifies the feature")
+        last = "\n".join(self.tp._last_step(self.base, "REF", "FEAT-001", tids, plan, True))
+        self.assertRegex(
+            last, r"verify --feat FEAT-001 --scope REF .*--check gate=<exit> --dod --evidence"
+        )
+        self.assertIn("coverage: `make coverage` · floor 80%", last)
 
     def test_a_small_feature_becomes_one_session(self):
         blocks = {

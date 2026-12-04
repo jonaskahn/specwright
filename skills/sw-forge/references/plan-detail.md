@@ -28,6 +28,14 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
     - AC-001-1..3 each proven by a named test; `make check` green.
     - No change outside shop-api/src/refunds/ and its tests.
 
+    ## Verify
+
+    Format: `make fmt-check`
+    Lint: `make lint`
+    Test: `python -m unittest`
+    Coverage: `make coverage` · floor 80%
+    Gate: `make check`
+
     ## Open Dev questions
 
     None — all answered.
@@ -47,7 +55,17 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
   `Commands:` from `stack.py show`. `Shared shapes:` signatures or types more than one task
   uses; a dependent task uses them as written. `Rules:` the BR and NFR IDs that constrain the
   code. Approach, Read first and Commands are required.
+- `## Contract` — only when another feature names this one in `needs_contract`
+  (`_shared/references/projects.md`): the endpoints, messages, fields, types and errors it calls,
+  exactly as this plan builds them. The plan check refuses its absence. Fixed once the plan is
+  `ready`; a change is a DEC that the features built against it take in.
 - `## Feature DoD` — when the whole feature is done. Not a copy of each task's Done when.
+- `## Verify` — required in every new plan: one line each for `Format:`, `Lint:`, `Test:`,
+  `Coverage:` (with its `floor N%`) and `Gate:`, the command in backticks from `stack.py show`
+  and the foundation, or `None — <reason>` for a check the project lacks (never the Gate).
+  A task is done with its Format, Lint and Test at exit 0; the feature after `forge.py verify`
+  reports all five and every DoD line (`SKILL.md`, Status loop). A plan already past `draft`
+  without this section keeps the older rule.
 - `## Design docs` — required when design documents are on (`foundation.md`) and a planned
   task is frontend, mobile or design: each `docs/design/` file the tasks add or update, with
   the task that does it, or `None — reason`. See `_shared/references/design-docs.md`.
@@ -68,7 +86,7 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
 ## What a plan leaves out
 
 Copies of acceptance criteria, Done when or Stop and ask if; a test command per task (it is
-in Context); coverage targets (the gate enforces the project floor); line-number
+in Context); a coverage target per task (Verify names the project floor once); line-number
 instructions; full code. When a task section grows past about fifteen lines, the task is too
 big: split it with the BA.
 

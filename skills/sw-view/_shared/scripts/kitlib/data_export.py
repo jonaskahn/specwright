@@ -16,6 +16,7 @@ from typing import Any
 from kitlib import (
     chain,
     dataformat,
+    deps,
     frontmatter,
     graph,
     graph_query,
@@ -217,6 +218,16 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "tags": _list(fm.get("tags")),
                 "dependsOn": [
                     d if ":" in d else f"{scope}:{d}" for d in _list(fm.get("depends_on"))
+                ],
+                "needsContract": [
+                    d if ":" in d else f"{scope}:{d}" for d in _list(fm.get("needs_contract"))
+                ],
+                # What still holds it back, here or in another project (kitlib/deps.py):
+                # `done:API:FEAT-003` waits for it to be built, `contract:...` for its contract.
+                "waitsFor": [
+                    f"{'done' if d.kind == 'depends_on' else 'contract'}:{d.key}"
+                    for d in deps.of_story(root, scope, feat)
+                    if deps.unmet(root, d)
                 ],
                 "storyState": chain_row["story"]["state"],
                 "tasksState": chain_row["tasks"]["state"],

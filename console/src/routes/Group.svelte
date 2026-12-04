@@ -6,7 +6,7 @@
   import Pill from '../components/Pill.svelte';
   import { app } from '../lib/data/store.svelte';
   import { plural, shortKey } from '../lib/format';
-  import { groupSummaries, ROUND_WORDS } from '../lib/groups';
+  import { groupSummaries, ROUND_WORDS, waitsOf } from '../lib/groups';
   import { preview } from '../lib/preview.svelte';
   import { href } from '../lib/router';
   import { stateLook, wordLook } from '../lib/status';
@@ -72,7 +72,7 @@
                 <span><span class="name">{shortKey(f.id)}</span><div class="sub">{f.title}</div></span>
                 <span data-label="State"><Pill look={stateLook(f.state, f.condition)} /> <LiveMark id={f.id} /></span>
                 <span data-label="Story and tasks" class="sub">Story {STORY[f.storyState ?? 'missing'] ?? f.storyState}<br />Tasks {TASKS[f.tasksState ?? 'missing'] ?? f.tasksState}</span>
-                <span data-label="Waits for" class="sub">{#each f.dependsOn as d (d)}<span class="chip" title={titleOf(d)?.title ?? 'Unknown feature'}>{shortKey(d)}</span>{:else}nothing{/each}</span>
+                <span data-label="Waits for" class="sub">{#each [...f.dependsOn.map((d) => ({ d, kind: 'done' })), ...(f.needsContract ?? []).map((d) => ({ d, kind: 'contract' }))] as { d, kind } (`${kind}${d}`)}{@const open = waitsOf(f).some((w) => w.key === d && w.kind === kind)}<span class="chip" class:wait-note={open} title={`${titleOf(d)?.title ?? 'Unknown feature'}: ${kind === 'contract' ? 'its contract only' : 'built first'}${open ? ', still waiting' : ', ready'}`}>{d.startsWith(`${f.scope}:`) ? shortKey(d) : d}{kind === 'contract' ? ' · contract' : ''}</span> {:else}nothing{/each}</span>
                 <span data-label="Built" class="num">{f.doneTasks} / {f.taskCount}</span>
               </a>
             {/each}

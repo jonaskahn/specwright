@@ -11,6 +11,7 @@
     percentDone, PROGRESS_COLUMNS, storyProgress, tasksByColumn, tasksFor, UNPLACED, type AttentionCard, type LaneFilters, type StoryOrder,
   } from '../lib/board';
   import { app } from '../lib/data/store.svelte';
+  import { waitsOf } from '../lib/groups';
   import { plural, shortKey } from '../lib/format';
   import { preview } from '../lib/preview.svelte';
   import { href } from '../lib/router';
@@ -22,6 +23,7 @@
   const order = $derived<StoryOrder>(query.get('order') === 'attention' ? 'attention' : 'id');
   const closed = $derived(parseClosed(query.get('closed')));
   const several = $derived(app.scopes.length > 1 && app.scope === '*');
+  const projectName = (scope: string) => app.scopes.find((p) => p.scope === scope)?.name ?? scope;
 
   const everyLane = $derived(buildLanes(app.loaded, app.scope));
   const lanes = $derived(filterLanes(everyLane, filters));
@@ -150,8 +152,11 @@
       <button class="btn" type="button" onclick={foldAll}><Icon name="unfold" size="sm" />{allShut ? 'Unfold groups' : 'Fold groups'}</button>
     </div>
 
-    {#each lanes as lane (lane.key)}
+    {#each lanes as lane, i (lane.key)}
       {@const shown = !closed.has(lane.key)}
+      {#if several && lane.scope && lane.scope !== lanes[i - 1]?.scope}
+        <h2 class="project-h">{projectName(lane.scope)}<span class="chip">{lane.scope}</span></h2>
+      {/if}
       <section class="klane" class:loose={lane.key === LOOSE || lane.key === UNPLACED} aria-labelledby={`lane-${lane.key}`}>
         <div class="klane-bar">
           <button class="klane-chev" type="button" aria-expanded={shown} aria-label={`${shown ? 'Collapse' : 'Expand'} ${lane.title}`} onclick={() => toggle(lane.key)}>
@@ -200,6 +205,11 @@
                     <h3><a href={href('features', s.id)}>{s.title}</a></h3>
                     {#if s.retired}<span class="lane-note">Retired</span>{/if}
                     {#if s.attention}<span class="lane-note">{ATTENTION_WORDS[s.attention]}</span>{/if}
+                    {#if s.feature}
+                      {#each waitsOf(s.feature) as w (`${w.kind}${w.key}`)}
+                        <span class="lane-note wait-note">Waits for {w.foreign ? w.key : shortKey(w.key)}{w.kind === 'contract' ? ' (its contract)' : ' (built first)'}</span>
+                      {/each}
+                    {/if}
                     <div class="story-prog">
                       <div class="bmeter thin" aria-hidden="true"><i style:--w={`${percentDone(p.done, p.total)}%`}></i></div>
                       <span class="sub num">{p.total ? `${p.done} of ${plural(p.total, 'task')}` : 'No task is planned yet'}</span>

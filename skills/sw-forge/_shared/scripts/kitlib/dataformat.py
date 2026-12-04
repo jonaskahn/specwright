@@ -135,6 +135,8 @@ KINDS: dict[str, Kind] = {
                     "wave": "int",
                     "tags": "[str]",
                     "dependsOn": "[str]",
+                    "needsContract": "[str]",
+                    "waitsFor": "[str]",
                     "storyState": "str?",
                     "tasksState": "str?",
                     "planCount": "int",

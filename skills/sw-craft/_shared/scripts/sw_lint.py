@@ -1288,6 +1288,14 @@ def graph_findings(ctx):
         feat = problem.split(":")[0]
         where = paths.story(ctx.base, feat).relative_to(ctx.base).as_posix()
         add("L-050", "error", where, 1, problem.split(": ", 1)[-1], f"{ctx.scope}:{feat}")
+    # Across projects: an unknown project, a missing story, a cycle through any project.
+    workspace_root = workspace.find_root(ctx.base)
+    if workspace_root is not None:
+        from kitlib import deps
+
+        for feat, problem in deps.problems(workspace_root, ctx.scope):
+            where = paths.story(ctx.base, feat).relative_to(ctx.base).as_posix()
+            add("L-050", "error", where, 1, problem, f"{ctx.scope}:{feat}")
     for feat in sorted(paths.tasks_ids(ctx.base)):
         for problem in chain.coverage_problems(ctx.base, feat):
             where = paths.plan_dir(ctx.base, feat).relative_to(ctx.base).as_posix()

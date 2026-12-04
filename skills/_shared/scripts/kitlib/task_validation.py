@@ -334,6 +334,22 @@ def plan_findings(base: Path, feat: str) -> list[str]:
                 out.append(f"{feat}: Context has no {name}: line")
     if "Feature DoD" in plan.sections and not plan.section_text("Feature DoD"):
         out.append(f"{feat}: Feature DoD is empty")
+    # Every new plan ends with the quality gate (kitlib/verify.py).
+    from kitlib import deps, verify, workspace
+
+    if verify.required(plan):
+        out += verify.section_findings(feat, plan)
+    # Another feature builds against this one's contract: the plan states it (kitlib/deps.py).
+    root = workspace.find_root(base)
+    if root is not None:
+        scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
+        users = [d.key for d in deps.needed_by(root, scope, feat) if d.kind == "needs_contract"]
+        text = plan.section_text(deps.CONTRACT_SECTION)
+        if users and text.strip().lower() in ("", "none", "unknown", "tbd"):
+            out.append(
+                f"{feat}: {', '.join(users)} build against this feature's contract; add a "
+                "`## Contract` section (endpoints, messages, shapes they call)"
+            )
     # Each plan answers for the tasks it covers (kitlib/chain.py); a task belongs to one plan.
     from kitlib import chain
 

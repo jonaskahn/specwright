@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from kitlib import frontmatter, groups, markdown, paths
+from kitlib import frontmatter, groups, ids, markdown, paths
 
 _ID = re.compile(r"(?:FEAT-\d{3,}|TASK-\d{3,}-\d+)")
 
@@ -44,12 +44,23 @@ def levels(deps: dict[str, list[str]]) -> dict[str, int]:
     return out
 
 
-def story_deps(base: Path, feat: str) -> list[str]:
+def story_deps(base: Path, feat: str, kinds: tuple[str, ...] = ("depends_on",)) -> list[str]:
+    """Features of the same project this story names. `API:FEAT-003` is another project's
+    feature, never this project's FEAT-003; kitlib/deps.py answers for those."""
     path = paths.story(base, feat)
     if not path.is_file():
         return []
     fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
-    return [d for d in _ids(fm.get("depends_on")) if d.startswith("FEAT-") and d != feat]
+    home = str(fm.get("scope") or "")
+    out: list[str] = []
+    for kind in kinds:
+        value = fm.get(kind)
+        for item in value if isinstance(value, list) else [value] if value else []:
+            for ref in ids.find_refs(str(item)):
+                local = ref.scope is None or (home and ref.scope == home)
+                if local and ref.id.startswith("FEAT-") and ref.id != feat and ref.id not in out:
+                    out.append(ref.id)
+    return out
 
 
 def stories(base: Path, group: str) -> dict[str, int]:
@@ -62,7 +73,11 @@ def tasks(body: str) -> dict[str, int]:
     """Wave of each active task in a tasks body, from `Depends on:`."""
     blocks = markdown.task_blocks(body)
     deps = {
-        tid: [d for d in _ids(block.fields.get("Depends on")) if d.startswith("TASK-")]
+        tid: [
+            r.id
+            for r in ids.find_refs(str(block.fields.get("Depends on") or ""))
+            if r.scope is None and r.id.startswith("TASK-")
+        ]
         for tid, block in blocks.items()
     }
     return levels(deps)

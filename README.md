@@ -139,6 +139,11 @@ There is one way to break work down: **story → tasks → plans**, worked one *
   `Depends on:`. A run (`batch.py`) starts each item as soon as what it needs is settled, so a
   slow item holds back only the items that need it. A dependency that points to a later group,
   or a cycle, is reported before anyone starts.
+- **Several apps, several projects.** Installed at `platform/` with `mobile/`, `frontend/` and
+  `backend/`, sw-start offers one project per app (one project stays the default). A feature
+  belongs to one project; one that needs another project's feature names it with its prefix:
+  `depends_on: [API:FEAT-003]` waits until it is built, `needs_contract: [API:FEAT-003]` only
+  until its plan states the contract, so both are built at once.
 - **Every host, one loop.** `batch.py next` claims what may start, `settle` checks one finished
   item and shows it in the console at once. A host with sub-agents runs up to `workers` items at
   a time (5 by default, `parallel: auto|on|off`); one without runs the same loop one by one.
@@ -268,6 +273,9 @@ task prompts packed into session-sized `SESSION-n.md` files; hand over one sessi
 
 Each plan section names the exact files, the change itself, the test that proves it, the command
 that runs it, the order against other tasks, and the condition under which a coder must stop.
+Every plan ends with **Verify**: the format, lint, test, coverage and gate commands. A task is
+done only with its checks reported at exit 0, and the feature only after `forge.py verify`
+reports the whole gate and every Definition of Done line.
 
 ```text
 ┌─ TASK STATUS ────────────────────────────────────────────── REAL STATE ┐
