@@ -47,7 +47,21 @@
     else next.add(key);
     set({ closed: closedQuery(next) });
   }
-  const foldAll = () => set({ closed: allShut ? null : closedQuery(new Set(lanes.map((l) => l.key))) });
+  const laneKeys = $derived(new Set(lanes.map((l) => l.key)));
+  const storyIds = $derived(lanes.flatMap((l) => l.stories.map((s) => s.id)));
+  const storiesShut = $derived(storyIds.length > 0 && storyIds.every((id) => closed.has(id)));
+  /** Fold or unfold every group; folded stories keep their own state. */
+  const foldAll = () => {
+    const next = new Set([...closed].filter((key) => !laneKeys.has(key)));
+    if (!allShut) for (const key of laneKeys) next.add(key);
+    set({ closed: closedQuery(next) });
+  };
+  /** Fold every story to one line, or open them all again; groups keep their own state. */
+  const foldStories = () => {
+    const next = new Set([...closed].filter((key) => laneKeys.has(key)));
+    if (!storiesShut) for (const id of storyIds) next.add(id);
+    set({ closed: closedQuery(next) });
+  };
   async function copy(text: string) {
     try {
       await navigator.clipboard.writeText(text);
@@ -131,7 +145,8 @@
       <label class="bpick"><input type="checkbox" checked={filters.retired} onchange={(e) => set({ retired: e.currentTarget.checked ? '1' : null })} /> Show retired stories</label>
       {#if filtering}<button class="btn ghost" type="button" onclick={clear}>Clear filters</button>{/if}
       <span class="spacer"></span>
-      <button class="btn" type="button" onclick={foldAll}><Icon name="unfold" size="sm" />{allShut ? 'Expand all' : 'Collapse all'}</button>
+      <button class="btn" type="button" onclick={foldStories}><Icon name="unfold" size="sm" />{storiesShut ? 'Unfold stories' : 'Fold stories'}</button>
+      <button class="btn" type="button" onclick={foldAll}><Icon name="unfold" size="sm" />{allShut ? 'Unfold groups' : 'Fold groups'}</button>
     </div>
 
     {#each lanes as lane (lane.key)}
@@ -171,10 +186,12 @@
             {#each orderStories(lane.stories, order) as s (s.id)}
               {@const cols = tasksByColumn(s)}
               {@const p = storyProgress(s)}
-              <div class="lane-grid lane-row" class:retired={s.retired} role="row">
+              {@const folded = closed.has(s.id)}
+              <div class="lane-grid lane-row" class:retired={s.retired} class:folded role="row">
                 <div class="story-card" role="cell">
                   {#if s.feature}
                     <div class="story-top">
+                      <button class="story-chev" type="button" aria-expanded={!folded} aria-label={`${folded ? 'Unfold' : 'Fold'} ${shortKey(s.id)}`} onclick={() => toggle(s.id)}><span class="chev" aria-hidden="true"></span></button>
                       <span class="mono sub"><a class="story-id" href={href('features', s.id)}>{shortKey(s.id)}</a>{#if several} · {s.scope}{/if}{#if s.wave} · wave {s.wave}{/if}</span>
                       <Pill look={stateLook(s.feature.state, s.feature.condition)} />
                     </div>
@@ -185,6 +202,7 @@
                       <div class="bmeter thin" aria-hidden="true"><i style:--w={`${percentDone(p.done, p.total)}%`}></i></div>
                       <span class="sub num">{p.total ? `${p.done} of ${plural(p.total, 'task')}` : 'No task is planned yet'}</span>
                     </div>
+                    {#if !folded}
                     <div class="story-crit">
                       <span class="eyebrow sm">Acceptance criteria</span>
                       {#each s.criteria as c (c.key)}
@@ -207,13 +225,17 @@
                         <Icon name="copy" size="sm" />
                       </button>
                     {/if}
+                    {/if}
                   {:else}
                     <h3>{s.title}</h3>
                     <span class="lane-note">A task names a story that no file lists.</span>
                   {/if}
                 </div>
                 {#each PROGRESS_COLUMNS as col, i (col)}
-                  <div class="status-cell {col}" class:tall={i === 0 && !cols[col].length} role="cell">
+                  <div class="status-cell {col}" class:tall={!folded && i === 0 && !cols[col].length} role="cell">
+                    {#if folded}
+                      {#if cols[col].length}<button class="fold-count {col}" type="button" title={`Unfold to see ${plural(cols[col].length, 'task')}`} onclick={() => toggle(s.id)}><span class="num">{cols[col].length}</span> {plural(cols[col].length, 'task').replace(/^\d+ /, '')}</button>{/if}
+                    {:else}
                     {#each cols[col] as t (t.id)}
                       {@const untied = t.traces.length === 0 && s.criteria.length > 0}
                       <button class="lane-card {col}" class:gap={untied} class:dim={picked !== null && !t.traces.includes(picked)} type="button" onclick={() => preview.openKey(t.id)}>
@@ -234,6 +256,7 @@
                         {#if t.progress === 'done' && t.evidence}<span class="evid mono">{t.evidence}</span>{/if}
                       </button>
                     {/each}
+                    {/if}
                   </div>
                 {/each}
               </div>
