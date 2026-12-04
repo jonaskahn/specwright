@@ -6,6 +6,8 @@ from ``.metadata/generated/data`` and only for the names the data format defines
 from that project's folder, for the preview panel; ``/doc/`` lists the projects it can read.
 ``/live`` answers the open run of each project and its heartbeats (kitlib/live.py), with a
 stamp that moves whenever they or the data change, so the page polls it and reloads only then.
+Each poll first lets a ``live.Keeper`` rebuild the data of any project whose spec files changed,
+so an edit made by hand shows without an export.
 GET and HEAD only, no directory listing, no path outside those folders, no dot-files, no
 machine files (`.metadata` shows only its flat truth files and `generated/` reports), a Host
 check against DNS rebinding, and a strict Content-Security-Policy on every answer.
@@ -63,6 +65,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     data: Path
     docs: dict[str, Path]
     root: Path | None
+    keeper: live.Keeper | None
     allowed_hosts: set[str]
 
     def log_message(self, fmt: str, *args) -> None:  # quiet by default
@@ -143,6 +146,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._send(404, b"not found", head=head)
                 return
             try:
+                if self.keeper is not None:
+                    self.keeper.tick()
                 body = json.dumps(live.snapshot(self.root)).encode()
             except (OSError, ValueError) as exc:
                 self._send(503, f"live state unreadable: {exc}".encode(), head=head)
@@ -213,14 +218,17 @@ def make_server(
 
     ``docs`` maps each project to the folder its documents are read from; without it `/doc/`
     answers 404 and the console shows only the data. ``root`` is the workspace whose run
-    `/live` reports; without it `/live` answers 404 and the page polls the data index instead.
+    `/live` reports and keeps fresh; without it `/live` answers 404 and the page polls the data
+    index instead.
     """
     last: OSError | None = None
+    keeper = live.Keeper(root) if root is not None else None
     for candidate in range(port, port + tries):
         handler = type("BoundHandler", (Handler,), {})
         handler.dist, handler.data = dist, data
         handler.docs = dict(docs or {})
         handler.root = root
+        handler.keeper = keeper
         handler.allowed_hosts = {f"127.0.0.1:{candidate}", f"localhost:{candidate}"}
         try:
             return Server(("127.0.0.1", candidate), handler)

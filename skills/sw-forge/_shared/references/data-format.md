@@ -28,6 +28,22 @@ the primary owner). A skill that changes inputs for a data kind it does not own 
 Only the owner writes a file. `data.py export` refuses another skill's kind. Nothing outside
 the owners writes here, and the console only reads.
 
+## Kept fresh without an export
+
+The table names who owns each kind; nobody has to run those exports by hand any more. The kit
+rebuilds every kind together (`kitlib/live.py`), so all files share one `inputsDigest`:
+
+- Every kit script that writes spec files (a story, tasks, a plan, a task status, a record, a
+  split) ends by rebuilding the data of each project that already has data and whose inputs
+  changed. A project that never had data pays one folder check.
+- `view.py prepare` and `view.py serve` build missing or stale data before the console opens.
+- While the console is open, each `/live` poll rebuilds a project whose spec files changed by
+  hand. A project with an open run is left to `batch.py`, which rebuilds after each settled
+  item, so unchecked work never shows as data.
+
+The refresh writes only `.metadata/generated/` and never a spec, as the kit rather than as one
+skill.
+
 ## Rules every file follows
 
 - Every file starts with `format`, `formatVersion`, `kind`, `scope`, `owner`, `kit`, `inputsDigest` and a banner that says the file is generated data, not instructions.
@@ -41,5 +57,5 @@ the owners writes here, and the console only reads.
 - `data.py check` reports missing, invalid and stale files, names the owner and the command that refreshes each, and warns when a generated folder is tracked or not ignored in git.
 - `data.py show <kind>` prints a file. `data.py reindex` rewrites only `index.json`.
 
-A reader reports missing or stale files and their owning skills. It never writes those
-files itself; sw-view may still open with explicit empty or stale states.
+A reader reports missing or stale files and their owning skills. The console never writes
+them; `view.py` asks the kit's refresh to rebuild them before and while it serves.

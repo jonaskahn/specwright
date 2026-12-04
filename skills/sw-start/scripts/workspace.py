@@ -20,9 +20,10 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import workspace  # noqa: E402
+from kitlib import live, workspace  # noqa: E402
 
 
+@live.fresh_after
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     return workspace.main(argv)

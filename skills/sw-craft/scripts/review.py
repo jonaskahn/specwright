@@ -33,6 +33,7 @@ from kitlib import (  # noqa: E402
     frontmatter,
     fsio,
     hashing,
+    live,
     paths,
     review,
     workspace,
@@ -102,6 +103,7 @@ def _light(base, scope: str | None = None) -> bool:
     return gov.get("depth") == "light" and gov.get("signoff") == "optional"
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["accept", "verify", "promote"])

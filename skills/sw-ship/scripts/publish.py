@@ -23,9 +23,10 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import jira_diff, miniyaml, publish  # noqa: E402
+from kitlib import jira_diff, live, miniyaml, publish  # noqa: E402
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["levels", "plan", "confirm"])

@@ -64,6 +64,7 @@ from kitlib import (  # noqa: E402
     foundation,
     frontmatter,
     fsio,
+    live,
     paths,
     program,
     stack,
@@ -95,6 +96,7 @@ def _set_fm(text: str, key: str, value: str) -> str:
     return head + sep + body
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter

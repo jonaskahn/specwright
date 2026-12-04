@@ -32,7 +32,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import baseline, fsio, index, recordops, workspace, writelog  # noqa: E402
+from kitlib import baseline, fsio, index, live, recordops, workspace, writelog  # noqa: E402
 
 
 def _parser():
@@ -77,6 +77,7 @@ def _features_by_legacy(ctx: recordops.Ctx) -> dict[str, str]:
     return mapping
 
 
+@live.fresh_after
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:

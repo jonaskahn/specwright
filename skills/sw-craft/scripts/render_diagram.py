@@ -27,6 +27,7 @@ from draw_common import ParagraphRequired
 from draw_page import standalone
 from draw_types import LEGACY, MERMAID, STRUCTURED, TEMPLATES, TYPES, available
 
+from kitlib import live  # noqa: E402
 from kitlib.fsio import atomic_write
 
 
@@ -73,6 +74,7 @@ def mermaid(spec):
     return draw_page.mermaid(spec)
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

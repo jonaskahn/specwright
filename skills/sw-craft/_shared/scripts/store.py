@@ -18,7 +18,7 @@ _here = Path(__file__).resolve().parent
 if str(_here) not in sys.path:
     sys.path.insert(0, str(_here))
 
-from kitlib import fsio, hashing, ids, paths, schema, tables  # noqa: E402
+from kitlib import fsio, hashing, ids, live, paths, schema, tables  # noqa: E402
 
 MAX_BYTES = 50 * 1024 * 1024
 SAFE_KINDS = {"figma", "diagram", "mockup", "raw-idea", "document", "image", "other"}
@@ -97,6 +97,7 @@ def store(
     return asset_id, target
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path)

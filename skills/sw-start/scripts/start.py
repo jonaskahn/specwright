@@ -37,6 +37,7 @@ from kitlib import (  # noqa: E402
     hashing,
     index,
     invest,
+    live,
     paths,
     runtime,
     schema,
@@ -959,6 +960,7 @@ def hook_lines(data):
     return lines[:10]
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cwd", default=".")

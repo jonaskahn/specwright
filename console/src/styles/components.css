@@ -328,6 +328,12 @@ button.o-row:focus-visible { outline: 2px solid var(--color-focus); outline-offs
 .bd .not-started { --st: var(--rule-strong); }
 .battn { display: flex; flex-direction: column; gap: 0.875rem; padding: 1.25rem; border: 1px solid var(--rule); border-radius: var(--radius-lg); background: var(--surface); }
 .battn h2 { font-size: var(--text-md); font-weight: 650; }
+.battn > summary { display: flex; align-items: center; gap: var(--space-sm); cursor: pointer; list-style: none; border-radius: var(--radius-sm); }
+.battn > summary::-webkit-details-marker { display: none; }
+.battn > summary::before { content: "▸"; color: var(--muted); }
+.battn[open] > summary::before { content: "▾"; }
+.battn > summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.battn:not([open]) { gap: 0; padding-block: 0.875rem; }
 .battn-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 10px; }
 .acard { all: unset; box-sizing: border-box; display: flex; align-items: flex-start; gap: var(--space-sm); padding: 0.875rem; border-radius: var(--radius); cursor: pointer; border: 1px solid color-mix(in oklab, var(--tone) 28%, transparent); background: color-mix(in oklab, var(--tone) 8%, var(--surface)); }
 .acard.danger { --tone: var(--color-danger); } .acard.warn { --tone: var(--color-warn); }

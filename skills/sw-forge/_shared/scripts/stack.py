@@ -30,6 +30,7 @@ import json  # noqa: E402
 
 from kitlib import (  # noqa: E402
     design,
+    live,
     markdown,
     paths,
     plan_doc,
@@ -46,6 +47,7 @@ def _out(data, fmt):
         print(json.dumps(data, indent=2, sort_keys=True) if not isinstance(data, str) else data)
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter

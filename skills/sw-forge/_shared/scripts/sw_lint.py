@@ -30,6 +30,7 @@ from kitlib import (  # noqa: E402
     ids,
     illustration,
     invest,
+    live,
     markdown,
     paths,
     progress,
@@ -1532,6 +1533,7 @@ def run(root, gate="review", scope=None):
     }
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

@@ -48,6 +48,7 @@ from kitlib import (  # noqa: E402
     fsio,
     hashing,
     ids,
+    live,
     paths,
     provenance,
     schema,
@@ -198,6 +199,7 @@ def run_item(item: dict[str, str], out: Path, scope: str, parents: dict[str, str
     return record
 
 
+@live.fresh_after
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch-id", required=True)

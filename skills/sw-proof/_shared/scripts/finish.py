@@ -23,7 +23,7 @@ import argparse  # noqa: E402
 import json  # noqa: E402
 import subprocess  # noqa: E402
 
-from kitlib import paths, workspace  # noqa: E402
+from kitlib import live, paths, workspace  # noqa: E402
 
 # One row per public skill. sw-craft runs the BA line, so it takes the union of every phase
 # gate: the narrowest gate that still lets its automatic review pass. Its `analyze` flag runs
@@ -111,6 +111,7 @@ def _ready_keys(base: Path) -> set[str] | None:
     return {r[0] for r in rows if len(r) > 3 and not r[0].startswith("#") and r[3] == "yes"}
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--skill", required=True, choices=sorted(CONF))

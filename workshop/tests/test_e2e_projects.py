@@ -229,6 +229,22 @@ def status_of(path):
     return m.group(1) if m else None
 
 
+def shown(root, scope=None, **expect):
+    """The console reads fresh data with nothing exported by hand; returns one feature row."""
+    from kitlib import dataformat
+
+    late = [f["message"] for f in dataformat.check(root) if f["status"] in ("stale", "missing")]
+    assert not late, late
+    rows = json.loads((dataformat.data_dir(root, scope) / "features.json").read_text())["rows"]
+    if not expect:
+        return None
+    key = expect.pop("id")
+    row = next(r for r in rows if r["id"] == key)
+    for key, value in expect.items():
+        assert row[key] == value, (row["id"], key, row[key], value)
+    return row
+
+
 # ============================================================================ one project
 def single():
     repo = HERE / "single"
@@ -252,7 +268,10 @@ def single():
         "Refunds",
     )
     run("sw-start/scripts/workspace.py", "governance", "set", "depth", "light", "--cwd", root)
-    step("init one project (flat), depth light")
+    from kitlib import live
+
+    assert live.sync(root, create=True) == []  # view.py serve does this when it starts
+    step("init one project (flat), depth light; the console is open from here on")
     report = js(run("sw-start/scripts/start.py", "--cwd", repo))
     assert report["mode"] == "flat", report["mode"]
     step("start.py sees one project")
@@ -275,6 +294,7 @@ def single():
         "--cwd",
         root,
     )
+    shown(root)
     step("Purpose agreed, split accepted: FEAT-001, FEAT-002 in group refunds")
 
     objective(root, "REF")
@@ -295,13 +315,16 @@ def single():
     run("sw-start/_shared/scripts/batch.py", "settle", nxt["claimed"][0]["item"], "--cwd", root)
     done = js(run("sw-start/_shared/scripts/batch.py", "finish", "--cwd", root))
     assert sorted(done["settled"]) == ["FEAT-001", "FEAT-002"], done
+    shown(root, id="REF:FEAT-002", dependsOn=["REF:FEAT-001"])
     step("stories written in a batch run, one at a time, both settled")
 
     for feat in ("FEAT-001", "FEAT-002"):
         accept(root, "REF", feat)
+    shown(root, id="REF:FEAT-001", storyState="confirmed")
     step("both stories accepted")
     for feat in ("FEAT-001", "FEAT-002"):
         tasks(root, "REF", feat, root)
+    shown(root, id="REF:FEAT-001", tasksState="confirmed")
     step("tasks written and confirmed")
 
     el = eligible(root, [])
@@ -315,6 +338,7 @@ def single():
     run("sw-forge/scripts/task_prompts.py", "--feat", "FEAT-001", "--cwd", root)
     session = next(p1.parent.glob("prompts/SESSION-*.md")).read_text()
     assert "--check format=<exit>" in session and "verify --feat FEAT-001" in session
+    shown(root, id="REF:FEAT-001", planCount=1, plannedTasks=2)
     step("plan with Verify is ready; session prompt carries the checks and the verify step")
 
     bad = run(
@@ -343,6 +367,7 @@ def single():
         )
     story1 = next(root.rglob("FEAT-001.story.md"))
     assert status_of(story1) == "in-development", status_of(story1)
+    shown(root, id="REF:FEAT-001", doneTasks=2)
     step("done without checks refused; tasks done with checks; story waits for verify")
     run(
         "sw-forge/scripts/forge.py",
@@ -357,6 +382,7 @@ def single():
         root,
     )
     assert status_of(story1) == "done", status_of(story1)
+    shown(root, id="REF:FEAT-001", state="done")
     step("forge.py verify: FEAT-001 done")
 
     el = eligible(root, [])
@@ -503,6 +529,9 @@ def program():
             scope,
         )
     api, mob = root / "projects/API", root / "projects/MOB"
+    from kitlib import live
+
+    assert live.sync(root, create=True) == []  # the console is open from here on
     step("program with projects API (backend/) and MOB (mobile/)")
 
     brief(api, "signin", "API")
@@ -558,6 +587,7 @@ def program():
             accept(base, scope, feat)
         for feat in ("FEAT-001", "FEAT-002"):
             tasks(base, scope, feat, root, ("--scope", scope))
+    shown(root, id="MOB:FEAT-001", tasksState="confirmed")
     step("stories accepted and tasks confirmed in both projects")
 
     for scope in ("API", "MOB"):
@@ -598,6 +628,7 @@ def program():
     assert status_of(p) == "ready"
     el = eligible(root, ["--scope", "MOB"])
     assert el["FEAT-001"][0] is True, el
+    shown(root, id="API:FEAT-001", planCount=1)
     step("API plan ready with its Contract: MOB:FEAT-001 can be planned now, API not built yet")
 
     mp = plan(mob, "FEAT-001", "mobile/src/")

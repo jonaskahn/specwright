@@ -24,7 +24,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, fsio, ids, markdown, schema  # noqa: E402
+from kitlib import frontmatter, fsio, ids, live, markdown, schema  # noqa: E402
 
 
 def validate_card(text: str) -> None:
@@ -109,6 +109,7 @@ def generate(text: str) -> str:
     return output
 
 
+@live.fresh_after
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("story", type=Path)

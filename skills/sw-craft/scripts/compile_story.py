@@ -22,9 +22,10 @@ if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
 from kitlib import compile as compiler  # noqa: E402
-from kitlib import ids, paths, workspace  # noqa: E402
+from kitlib import ids, live, paths, workspace  # noqa: E402
 
 
+@live.fresh_after
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["split", "compile"])

@@ -18,7 +18,7 @@ if str(_here) not in sys.path:
 
 import argparse
 
-from kitlib import checkpoint, workspace  # noqa: E402
+from kitlib import checkpoint, live, workspace  # noqa: E402
 
 EXIT_ERROR = 2
 
@@ -41,6 +41,7 @@ def _parser():
     return parser
 
 
+@live.fresh_after
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:

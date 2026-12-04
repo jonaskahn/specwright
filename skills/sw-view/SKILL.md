@@ -12,20 +12,28 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 
 ## Writes
 
-Only `<spec root>/console/` (git-ignored). Never data files, specs or a tracker.
+`<spec root>/console/` (git-ignored), and `.metadata/generated/` rebuilt from the specs by the
+kit's refresh (never by hand). Never specs or a tracker.
 
 ## Live
 
 The open page updates on its own: it polls the server's `/live` every 2 s, shows each item of
 an open run (a batch of features that sw-craft or sw-forge works on) as Working, Check failed or Just updated, and reloads
-the data whenever a run settles an item or `forge.py status` records a task. Nothing to run.
+the data whenever it changes. Nothing to export or run again:
+
+- `prepare` and `serve` build missing or stale data before the page opens.
+- Every kit script that writes specs (a story, tasks, a plan, a task status, a record) brings
+  the shown data up to date when it ends.
+- Each poll rebuilds the data of a project whose spec files changed by hand (an edited story,
+  a ticked task), within a poll or two. A project with an open run waits for `batch.py`, which
+  refreshes after each settled item.
 
 ## Steps
 
 0. `sh _shared/scripts/runtime.sh check`.
 1. `scripts/view.py doctor --cwd <project>` (exit 1 Node missing or console damaged; 4 data stale).
 2. Node missing → show `runtime.sh plan node`; install only after a yes in this session.
-3. Stale data → name the owning skill and offer its export; sw-view writes no data file.
+3. Stale or missing data needs nothing: the next step rebuilds it.
 4. `scripts/view.py prepare --cwd <project>`. Local changes in console/ → ask keep or `--force`.
 5. Start `view.py serve --cwd <project>` in the background; give the printed address and how to stop.
 

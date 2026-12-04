@@ -14,9 +14,10 @@ if str(_here) not in sys.path:
 import argparse
 import json
 
-from kitlib import dataformat, rtm, workspace  # noqa: E402
+from kitlib import dataformat, live, rtm, workspace  # noqa: E402
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)

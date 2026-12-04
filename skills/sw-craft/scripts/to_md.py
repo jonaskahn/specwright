@@ -44,6 +44,7 @@ from kitlib import (  # noqa: E402
     fsio,
     hashing,
     ids,
+    live,
     rtm,
     scanlog,
     schema,
@@ -487,6 +488,7 @@ def ingest(
     }
 
 
+@live.fresh_after
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("file", type=Path)

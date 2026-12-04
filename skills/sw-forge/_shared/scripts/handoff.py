@@ -23,7 +23,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import graph, graph_query, handoff, workspace  # noqa: E402
+from kitlib import graph, graph_query, handoff, live, workspace  # noqa: E402
 
 SKILLS = (
     "sw-start",
@@ -57,6 +57,7 @@ def _say(answer: dict) -> str:
     return "Paused: " + answer["reason"]
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)

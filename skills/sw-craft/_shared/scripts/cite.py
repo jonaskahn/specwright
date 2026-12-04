@@ -19,7 +19,7 @@ if str(_here) not in sys.path:
 import argparse
 import json
 
-from kitlib import cite, workspace  # noqa: E402
+from kitlib import cite, live, workspace  # noqa: E402
 
 
 def _parser():
@@ -55,6 +55,7 @@ def _context(args):
     return workspace.scope_dir(root, scope), scope
 
 
+@live.fresh_after
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:

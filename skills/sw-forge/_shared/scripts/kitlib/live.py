@@ -8,6 +8,15 @@ Two layers, so a reader can always tell checked work from work in flight:
     data        `.metadata/generated/data/*.json`, rebuilt by `refresh` after an item is
                 settled (its write guard and checks passed) or a task status is recorded.
 
+Keeping the data fresh, so nobody has to export by hand:
+
+    scripts     every script that writes spec files is wrapped in `fresh_after`: when it ends,
+                `sync` rebuilds the data of each shown project whose inputs changed.
+    the console `view.py serve` builds the data when it starts, and every `/live` poll runs a
+                `Keeper` tick: a file the agent edited by hand (a story, a plan, a ticked task)
+                shows within a poll or two. A project with an open run is left to `batch.py`,
+                which refreshes after each settled item, so unchecked writes never show as data.
+
 `refresh` rebuilds the graph and then every data kind in one process, so every file carries the
 same `inputsDigest` and the console never sees a half-updated set as stale. It only writes
 `.metadata/generated/` (and the generated INDEX.md boards), which nobody hand-writes, so it is
@@ -16,14 +25,17 @@ safe while other workers are still writing their own files.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import sys
+import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from kitlib import dataformat, fsio, graph, paths, workspace
+from kitlib import dataformat, fsio, graph, paths, schema, workspace
 
 PROGRESS = f"{paths.RUN}/progress"
 # A heartbeat's state. queued is never written: an item with no file has not been claimed.
@@ -147,12 +159,151 @@ def has_data(root: Path, scope: str | None = None) -> bool:
     return (dataformat.data_dir(root.resolve(), scope) / "index.json").is_file()
 
 
-def refresh_if_shown(root: Path, scope: str | None = None) -> None:
-    """Keep existing data files current after a status change; warnings go to stderr.
+# Generated reports some kinds read besides the spec files: newer than the index means stale.
+REPORTS = (paths.LINT_REPORT, paths.RTM)
 
-    A project that never exported data pays nothing: sw-view's doctor offers the first export.
+
+def _is_fresh(root: Path, folder: Path, scopes: list[str]) -> bool:
+    """True when the index names every kind, from this kit, built from today's inputs."""
+    index = read_json(folder / "index.json")
+    if not index or index.get("kit") != schema.KIT_VERSION:
+        return False
+    files = index.get("files") or {}
+    if {spec.file for spec in dataformat.KINDS.values()} - set(files):
+        return False
+    built = (folder / "index.json").stat().st_mtime_ns
+    for scope in scopes:
+        base = workspace.scope_dir(root, scope)
+        for name in REPORTS:
+            report = base / name
+            if report.is_file() and report.stat().st_mtime_ns > built:
+                return False
+    digest = dataformat.inputs_digest(root, scopes)
+    return all((entry or {}).get("inputsDigest") == digest for entry in files.values())
+
+
+def running(root: Path, scope: str) -> bool:
+    """True while a parallel run of the project is open (batch.py start until finish)."""
+    return (progress_dir(workspace.scope_dir(root, scope)) / RUN_FILE).is_file()
+
+
+def stale(root: Path, scope: str | None = None, create: bool = False) -> list[str]:
+    """The projects whose data is out of date; without `create`, only projects already shown."""
+    root = root.resolve()
+    out: list[str] = []
+    for folder, _label, scopes in dataformat.targets(root, scope):
+        shown = (folder / "index.json").is_file()
+        if not shown and not create:
+            continue
+        if not _is_fresh(root, folder, scopes):
+            out += [s for s in scopes if s not in out]
+    return out
+
+
+def sync(
+    root: Path, scope: str | None = None, create: bool = False, skip_running: bool = False
+) -> list[str]:
+    """Rebuild the data of every project that is stale; a fresh project costs one digest.
+
+    `create` also builds data that was never exported (the console asks for it); `skip_running`
+    leaves a project with an open run to batch.py. Returns warnings, never raises for data.
     """
-    if not has_data(root, scope):
-        return
-    for line in refresh(root, scope):
+    warnings: list[str] = []
+    try:
+        todo = stale(root, scope, create)
+    except (OSError, ValueError, workspace.WorkspaceError) as exc:
+        return [f"data not checked: {exc}"]
+    if skip_running:
+        todo = [s for s in todo if not running(root, s)]
+    for name in todo:
+        warnings += refresh(root, name)
+    return warnings
+
+
+def refresh_if_shown(root: Path, scope: str | None = None) -> None:
+    """Keep existing data files current after a write; warnings go to stderr.
+
+    A project that never exported data pays nothing: `view.py serve` builds it on first open.
+    """
+    for line in sync(root, scope):
         print(f"warning: {line}", file=sys.stderr)
+
+
+ROOT_FLAGS = ("--cwd", "--scope-root", "--root")
+
+
+def _start(argv: list[str] | None) -> Path:
+    """Where a script was pointed: its --cwd (or --scope-root, --root), else the first path it
+    was given that exists (a draft, a manifest), else the shell folder."""
+    args = [str(a) for a in (sys.argv[1:] if argv is None else argv)]
+    for i, arg in enumerate(args):
+        for flag in ROOT_FLAGS:
+            if arg == flag and i + 1 < len(args):
+                return Path(args[i + 1])
+            if arg.startswith(flag + "="):
+                return Path(arg.split("=", 1)[1])
+    for arg in args:
+        value = arg.split("=", 1)[1] if arg.startswith("--") and "=" in arg else arg
+        if value.startswith("-") or ("/" not in value and "\\" not in value):
+            continue
+        path = Path(value)
+        try:
+            if path.exists():
+                return path if path.is_dir() else path.parent
+        except OSError:
+            continue
+    return Path.cwd()
+
+
+def after_script(argv: list[str] | None = None) -> None:
+    """Bring the shown data up to date after a script ran; quiet when nothing changed."""
+    try:
+        root = workspace.find_root(_start(argv).resolve())
+        # An open run shows checked work only: batch.py refreshes after each settled item.
+        lines = sync(root, skip_running=True) if root is not None else []
+    except Exception as exc:  # the script's own result stands, whatever the data step does
+        lines = [f"data not refreshed: {exc}"]
+    for line in lines:
+        print(f"warning: {line}", file=sys.stderr)
+
+
+def fresh_after(main):
+    """Wrap a script's `main` so the console data follows whatever the script wrote.
+
+    The exit code is the script's own; a data problem is only a warning on stderr.
+    """
+
+    @functools.wraps(main)
+    def run(argv=None, *rest, **kwargs):
+        try:
+            return main(argv, *rest, **kwargs)
+        finally:
+            after_script(argv)
+
+    return run
+
+
+class Keeper:
+    """Keeps a served workspace's data current while the console polls `/live`.
+
+    One tick at most every `gap` seconds and one at a time, so several open tabs never rebuild
+    together. A tick that finds nothing changed costs one digest of the inputs per project.
+    """
+
+    def __init__(self, root: Path, gap: float = 1.0) -> None:
+        self.root = root.resolve()
+        self.gap = gap
+        self.last = 0.0
+        self.lock = threading.Lock()
+        self.warnings: list[str] = []
+
+    def tick(self) -> bool:
+        now = time.monotonic()
+        if now - self.last < self.gap or not self.lock.acquire(blocking=False):
+            return False
+        try:
+            self.last = now
+            self.warnings = sync(self.root, create=True, skip_running=True)
+            return True
+        finally:
+            self.lock.release()
