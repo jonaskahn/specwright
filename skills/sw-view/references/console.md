@@ -99,6 +99,27 @@ the skill that fills it, because the console only reads. The map on a feature pa
 show on mapped items. Tasks remain local unless the user explicitly chooses task publication
 through sw-ship; a task key alone never proves current publication or completion.
 
+## Live updates
+
+The page polls the server's `/live` every two seconds while its tab is visible. The answer
+holds each project's open run (the batch sw-craft or sw-forge is working through) and one heartbeat per item, plus a
+stamp that moves when either or the data index changes; nothing is fetched again while the
+stamp stands still.
+
+- **Top bar:** one line per open run: the round, its group, how many items are working, done
+  and failed. It links to Work.
+- **Beside a feature** (Work card, Features row, group page, feature page): Working (a diamond,
+  with the worker's note on hover; not checked yet), Check failed (a triangle, with the reason)
+  or Just updated (a check: settled, and the data on the page already shows it). These sit
+  beside the state pill and never replace it. They go when the run finishes.
+- **The data** reloads quietly, without a loading screen, when the index digest differs from
+  the one on the page: after a run settles an item, or `forge.py status` and `forge.py plan`
+  record a task. A load that comes back incomplete keeps the page as it was; the next poll
+  tries again.
+
+A plain static server (`view.py prepare` prints the command) or the dev server has no `/live`:
+the page then polls `data/index.json` alone, so data still updates but no heartbeat shows.
+
 ## Adapting it
 
 The console in `<spec root>/console/` is ordinary source. `view.py dev` runs its dev server

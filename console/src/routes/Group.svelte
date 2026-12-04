@@ -1,6 +1,7 @@
 <script lang="ts">
   import Crumbs from '../components/Crumbs.svelte';
   import Meter from '../components/Meter.svelte';
+  import LiveMark from '../components/LiveMark.svelte';
   import PageHead from '../components/PageHead.svelte';
   import Pill from '../components/Pill.svelte';
   import { app } from '../lib/data/store.svelte';
@@ -69,7 +70,7 @@
             {#each features as f (f.id)}
               <a class="lrow" href={href('features', f.id)}>
                 <span><span class="name">{shortKey(f.id)}</span><div class="sub">{f.title}</div></span>
-                <span data-label="State"><Pill look={stateLook(f.state, f.condition)} /></span>
+                <span data-label="State"><Pill look={stateLook(f.state, f.condition)} /> <LiveMark id={f.id} /></span>
                 <span data-label="Story and tasks" class="sub">Story {STORY[f.storyState ?? 'missing'] ?? f.storyState}<br />Tasks {TASKS[f.tasksState ?? 'missing'] ?? f.tasksState}</span>
                 <span data-label="Waits for" class="sub">{#each f.dependsOn as d (d)}<span class="chip" title={titleOf(d)?.title ?? 'Unknown feature'}>{shortKey(d)}</span>{:else}nothing{/each}</span>
                 <span data-label="Built" class="num">{f.doneTasks} / {f.taskCount}</span>

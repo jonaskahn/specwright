@@ -566,3 +566,17 @@ a.stage-card:hover, .gcard:hover, a.kpi:hover, .now:hover { transform: translate
 .fold-count:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 .story-chev .chev { display: inline-block; inline-size: 0.4rem; block-size: 0.4rem; border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; transform: rotate(-45deg); transition: transform var(--dur-micro) var(--ease-out); }
 .story-chev[aria-expanded="true"] .chev { transform: translateY(-1px) rotate(45deg); }
+
+/* Live status: an open run in the top bar, and a pill beside each feature it holds.
+   Heartbeats are unchecked, so they never replace the state pill; they sit beside it. */
+.pill.live { color: var(--color-focus); background: color-mix(in oklab, var(--color-focus) 12%, transparent); }
+.live-run { display: inline-flex; align-items: center; gap: 8px; min-inline-size: 0; max-inline-size: 26rem; padding: 4px 12px; border-radius: 999px; background: color-mix(in oklab, var(--color-focus) 10%, transparent); color: var(--color-focus); font-size: var(--text-sm); font-weight: 500; text-decoration: none; }
+.live-run.failed { background: color-mix(in oklab, var(--color-danger) 10%, transparent); color: var(--color-danger); }
+.live-run .words { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.live-run .dot { inline-size: 8px; block-size: 8px; flex: none; border-radius: 50%; background: currentColor; }
+.live-mark { white-space: nowrap; align-self: flex-start; }
+.pulse .mk, .dot.pulse { animation: live-pulse 1.6s ease-in-out infinite; }
+@keyframes live-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .pulse .mk, .dot.pulse { animation: none; } }
+.live-run .short { display: none; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .live-run { padding-inline: 8px; } .live-run .words { display: none; } .live-run .short { display: inline; } }

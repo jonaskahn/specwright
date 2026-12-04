@@ -13,6 +13,8 @@ tasks file (work/<group>/FEAT-NNN/FEAT-NNN.tasks.md), then the `status:` of each
 story when the tasks move them (kitlib/progress.py, _shared/references/status-map.md): a plan
 is ready once every task it covers is planned, the story is `in-development` once a task
 starts and `done` only when every task is done AND every acceptance criterion has evidence.
+When the project has data files (the console was opened or data exported), they are rebuilt
+after every change, so sw-view shows the new state at once (kitlib/live.py).
 Exit codes: 0 written, 1 refused (no evidence, unknown task), 2 usage or unreadable data.
 """
 
@@ -40,6 +42,7 @@ from kitlib import (  # noqa: E402
     frontmatter,
     fsio,
     ids,
+    live,
     markdown,
     paths,
     plan_doc,
@@ -133,7 +136,9 @@ def mark_planned(root: Path, args) -> dict:
         text = progress.rewrite_block(text, tid, {"Status": "planned"})
     fsio.atomic_write(path, text)
     _ready_plan(base, feat)
-    return {"feature": feat, "planned": targets, **sync_story(base, feat, root)}
+    data = {"feature": feat, "planned": targets, **sync_story(base, feat, root)}
+    live.refresh_if_shown(root, scope)
+    return data
 
 
 def scope_detect(root: Path, args) -> dict:
@@ -242,6 +247,7 @@ def main(argv=None):
         }
         fsio.atomic_write(path, progress.rewrite_block(text, tid, values))
         data = sync_story(base, feat, root)
+        live.refresh_if_shown(root, scope)
         print(json.dumps({"task": tid, **data}, indent=2, sort_keys=True))
         return 0
     except workspace.AskUser as exc:

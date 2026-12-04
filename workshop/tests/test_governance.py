@@ -49,6 +49,10 @@ SNAPSHOT = (
 )
 
 
+# A run of several features: fan out when the host can, five at a time (parallel-writers.md).
+RUNS = {"parallel": "auto", "workers": "5"}
+
+
 class SoloTestCase(WorkflowTestCase):
     """A project with no approver at all: the solo developer's workspace."""
 
@@ -86,7 +90,7 @@ class ManifestTests(unittest.TestCase):
         workspace.init(self.root, "flat", "REF", "Refunds")
         self.assertEqual(
             workspace.governance(self.root, "REF"),
-            {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium"},
+            {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium", **RUNS},
         )
         self.assertEqual(workspace.output_default(self.root, "REF"), "markdown")
         self.assertEqual(workspace.approver_list(self.root, "REF"), [])
@@ -97,7 +101,7 @@ class ManifestTests(unittest.TestCase):
         )
         self.assertEqual(
             workspace.governance(self.root, "REF"),
-            {"signoff": "required", "flow": "step", "depth": "full", "session": "medium"},
+            {"signoff": "required", "flow": "step", "depth": "full", "session": "medium", **RUNS},
         )
 
     def test_tracker_setup_is_explicit_and_validated(self):
@@ -135,11 +139,11 @@ class ManifestTests(unittest.TestCase):
     def test_a_manifest_without_the_block_reads_as_the_defaults(self):
         self.assertEqual(
             workspace.governance_of({"scope": "REF"}),
-            {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium"},
+            {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium", **RUNS},
         )
         self.assertEqual(
             workspace.governance_of({"governance": {"signoff": "bogus", "flow": "step"}}),
-            {"signoff": "optional", "flow": "step", "depth": "full", "session": "medium"},
+            {"signoff": "optional", "flow": "step", "depth": "full", "session": "medium", **RUNS},
         )
 
     def test_upgrade_keeps_strict_rules_for_a_workspace_with_approvers(self):

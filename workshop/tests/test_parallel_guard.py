@@ -91,6 +91,39 @@ class ParallelGuardTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("STRAY", result.stdout)
 
+    def test_double_star_crosses_folders(self):
+        self.write("work/general/FEAT-001/FEAT-001.assets/extra.md")
+        result = self.verify("FEAT-001=work/general/FEAT-001/**")
+        self.assertEqual(result.returncode, 0, result.stdout)
+
+    def test_only_checks_one_finished_worker_while_a_sibling_still_writes(self):
+        self.write("work/general/FEAT-001/FEAT-001.story.md")
+        self.write("work/general/FEAT-002/FEAT-002.story.md")
+        result = self.verify(extra=("--only", "FEAT-001", "--json"))
+        self.assertEqual(result.returncode, 0, result.stdout)
+        data = json.loads(result.stdout)
+        self.assertEqual(data["owned"], {"FEAT-001": ["work/general/FEAT-001/FEAT-001.story.md"]})
+        self.assertNotIn("work/general/FEAT-002/FEAT-002.story.md", data["changes"])
+
+    def test_only_still_fails_on_a_stray_write(self):
+        self.write("work/general/FEAT-001/FEAT-001.story.md")
+        self.write(".metadata/id-registry.md", "tampered\n")
+        result = self.verify(extra=("--only", "FEAT-001"))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("STRAY changed .metadata/id-registry.md", result.stdout)
+
+    def test_only_needs_a_known_worker(self):
+        self.assertEqual(self.verify(extra=("--only", "FEAT-009")).returncode, 2)
+
+    def test_ignored_files_are_left_out(self):
+        self.write(".metadata/generated/data/tasks.json")
+        self.write(".metadata/run/progress/FEAT-001.json")
+        result = self.verify(
+            extra=("--ignore", ".metadata/generated/**", "--ignore", ".metadata/run/progress/*")
+        )
+        self.assertEqual(result.returncode, 0, result.stdout)
+        self.assertEqual(self.verify(extra=("--ignore", "../x")).returncode, 2)
+
     def test_bad_input_exits_two(self):
         self.assertEqual(self.verify("no-equals-sign").returncode, 2)
         self.assertEqual(self.verify("W=../outside").returncode, 2)

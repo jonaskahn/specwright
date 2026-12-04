@@ -549,6 +549,29 @@ def write_kind(root: Path, kind: str, writer: str, scope: str | None = None) -> 
     return written
 
 
+def write_kinds(root: Path, kinds: list[str], scope: str | None = None) -> list[str]:
+    """Rebuild several kinds together for a live view, as the kit rather than one skill.
+
+    Every document is built before any is written and the index is rewritten once at the end,
+    so a reader never sees an index that names a file from the other set. A kind that cannot
+    be built keeps its old file and comes back as a warning.
+    """
+    root = root.resolve()
+    warnings: list[str] = []
+    for folder, label, scopes in targets(root, scope):
+        gitignore.ensure_self_ignored(folder)
+        docs: dict[str, dict[str, Any]] = {}
+        for kind in kinds:
+            try:
+                docs[kind] = build(root, kind, label, scopes)
+            except (DataError, OSError, ValueError) as exc:
+                warnings.append(f"data/{kind}.json not refreshed: {exc}")
+        for kind, doc in docs.items():
+            fsio.atomic_write(folder / KINDS[kind].file, render(doc))
+        reindex(root, folder, scopes)
+    return warnings
+
+
 def refresh(root: Path, kind: str, scope: str | None = None) -> None:
     """Best-effort export by the owning capability's own script; a failure only warns."""
     try:

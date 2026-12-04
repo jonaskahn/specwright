@@ -93,7 +93,8 @@ foundation here, the
    `forge.py status`, a plan is `ready` once every task it covers is planned, the story is
    `in-development` once a task starts and `done` when every task is `done` **and** every
    acceptance criterion has evidence. Never edit these by
-   hand.
+   hand. Once the project has data files, both commands rebuild them, so an open console
+   shows the new state within seconds.
 
 Decisions made while planning: record them as DEC (affecting the FEAT) and send the
 change up the chain: story first, then tasks, then this plan (`_shared/references/chain.md`).
@@ -135,5 +136,5 @@ On `done`: Report the targeted code roots, plan and prompts. State that implemen
 | Scope detection, gate and waves | references/scope-gate.md |
 | Deferred foundation decision | _shared/references/foundation.md |
 | Groups, rounds, plan coverage (`covers:`), what makes a plan stale | _shared/references/chain.md |
-| Several features | _shared/references/parallel-writers.md |
+| Several features; how status reaches the console | _shared/references/parallel-writers.md |
 | A step above is unclear or a script errors | references/procedure.md |

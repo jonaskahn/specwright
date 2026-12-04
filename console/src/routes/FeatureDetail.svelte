@@ -1,6 +1,7 @@
 <script lang="ts">
   import Crumbs from '../components/Crumbs.svelte';
   import DataTable from '../components/DataTable.svelte';
+  import LiveMark from '../components/LiveMark.svelte';
   import PageHead from '../components/PageHead.svelte';
   import Pill from '../components/Pill.svelte';
   import Rung from '../components/Rung.svelte';
@@ -76,6 +77,7 @@
       <Rung state={feature.state} condition={feature.condition} />
       <div class="row-flex wrap">
         <Pill look={stateLook(feature.state, feature.condition)} />
+        <LiveMark id={feature.id} />
         <Pill look={lintLook(feature.lint)} />
         <Pill look={illustrationLook(feature.illustration)} />
         {#if feature.station}<span class="chip">Station: {stationWords(feature.station)}</span>{/if}

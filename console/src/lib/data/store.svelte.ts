@@ -1,4 +1,5 @@
 import { empty, loadAll, type Loaded } from './loader';
+import { liveByKey, parseLive, type LiveSnapshot } from '../live';
 import { computeMetrics } from './metrics';
 import { graphIndex, inScope, rows } from './selectors';
 import { applyPrefs, loadPrefs, savePref, type Prefs } from '../prefs';
@@ -25,12 +26,60 @@ class App {
   findings = $derived(inScope(rows.findings(this.loaded), this.scope));
   graph = $derived(graphIndex(this.loaded));
   metrics = $derived(computeMetrics(this.loaded, this.scope));
+  /** What is being worked on right now (heartbeats), from the server's /live; null when idle. */
+  live = $state<LiveSnapshot | null>(null);
+  liveItems = $derived(liveByKey(this.live));
+  /** live: the server answers /live; index: a plain server, so only the data index is watched. */
+  watching = $state<'live' | 'index' | 'off'>('off');
+  private stamp = '';
+  private polling = false;
 
-  async reload(): Promise<void> {
-    this.loaded = empty('loading');
-    this.loaded = await loadAll();
+  /** Load the data. Quiet keeps the current page on screen and swaps only to a clean set. */
+  async reload(quiet = false): Promise<void> {
+    if (!quiet) this.loaded = empty('loading');
+    const next = await loadAll();
+    if (quiet && this.loaded.status === 'ready' && (next.status !== 'ready' || next.invalid.length)) return;
+    this.loaded = next;
     const scopes = rows.scopes(this.loaded);
     if (this.scope !== '*' && !scopes.some((s) => s.scope === this.scope)) this.scope = '*';
+  }
+
+  /** One look at the server: new heartbeats are shown, new data is loaded. */
+  async poll(get: typeof fetch = fetch): Promise<void> {
+    if (this.polling || this.watching === 'off') return;
+    this.polling = true;
+    try {
+      if (this.watching === 'live') {
+        const res = await get('./live', { cache: 'no-store' });
+        if (res.status === 404) {
+          this.watching = 'index';
+          this.live = null;
+        } else if (res.ok) {
+          const snap = parseLive(await res.text());
+          if (!snap || snap.stamp === this.stamp) return;
+          this.stamp = snap.stamp;
+          this.live = snap.projects.some((p) => p.run || p.items.length) ? snap : null;
+        } else return;
+      }
+      await this.loadIfChanged(get);
+    } catch {
+      // The server stopped or the network blinked; the next look tries again.
+    } finally {
+      this.polling = false;
+    }
+  }
+
+  private async loadIfChanged(get: typeof fetch): Promise<void> {
+    if (this.loaded.status === 'loading') return;
+    const res = await get('./data/index.json', { cache: 'no-store' });
+    if (!res.ok) return;
+    let digest: unknown;
+    try {
+      digest = (JSON.parse(await res.text()) as { digest?: unknown }).digest;
+    } catch {
+      return; // caught mid-write; the next look reads it whole
+    }
+    if (typeof digest === 'string' && digest !== this.loaded.index?.digest) await this.reload(true);
   }
 
   /** Change the query part of the address (table filters, the preview) without leaving the page. */
@@ -73,5 +122,12 @@ export function startApp(): void {
     app.route = parseHash(location.hash);
     app.menuOpen = false;
   });
-  void app.reload();
+  const first = app.reload();
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    app.watching = 'live';
+    void first.then(() => app.poll()); // an open run shows at once, not after the first interval
+    // Every two seconds while the tab is visible; a hidden tab looks again when shown.
+    setInterval(() => { if (!document.hidden) void app.poll(); }, 2000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) void app.poll(); });
+  }
 }
