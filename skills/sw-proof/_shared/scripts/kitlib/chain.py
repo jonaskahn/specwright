@@ -1,0 +1,464 @@
+"""The delivery chain: story → tasks → plans, worked one group at a time.
+
+A project's features lie in groups (`work/<group>/FEAT-NNN/`, order in project.yaml). Work
+goes group by group, and inside a group in two rounds:
+
+    stories  every story of the group is written (parallel, by wave) and accepted
+    tasks    the tasks of every feature of the group are written and confirmed
+    then the next group starts.
+
+A feature's plans may be written as soon as its own story is accepted and its own tasks are
+confirmed; no other feature holds them. A feature may have several plans, each covering the
+whole feature, one task or a set of tasks (`covers:` in the plan's front matter).
+
+Each item keeps the hash of what it was built on, so an edit marks everything below it stale:
+
+- story: accepted by review (approval hash) plus `decisions`.
+- tasks: `spec_hash` (the story) plus `confirmed_by`, `confirmed_hash`, `decisions`.
+- plan:  `covers`, `tasks_hash` (the tasks it covers, without their progress lines) and
+  `decisions`.
+
+A decision (an accepted DEC record) applies to the features it `affects`. Each layer lists the
+decisions it has taken in (`decisions:`); one that is missing is *pending* there until that
+layer is updated and confirmed again. Front matter is outside every hash, so stamping never
+makes an item stale by itself.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+from kitlib import deps, frontmatter, fsio, groups, hashing, markdown, paths, waves, workspace
+
+CONFIRMERS = ("human", "agent", "both")
+LAYERS = ("stories", "tasks", "plans")
+ROUNDS = ("empty", "stories", "tasks", "done")
+ALL = "all"
+_PROGRESS = re.compile(r"^(Status|Evidence|Blocked because):")
+_TASK_ID = re.compile(r"TASK-\d{3,}-\d+")
+
+
+def _read(path: Path) -> tuple[dict[str, Any], str]:
+    text = path.read_text(encoding="utf-8")
+    parsed = frontmatter.parse(text)
+    if parsed.error:
+        raise ValueError(f"{path.name}: {parsed.error}")
+    return dict(parsed.fm or {}), text
+
+
+def _write_fm(path: Path, updates: dict[str, Any]) -> None:
+    text = path.read_text(encoding="utf-8")
+    fsio.atomic_write(path, frontmatter.update(text, updates))
+
+
+def _bare(value: object) -> str:
+    return str(value).split(":")[-1].strip()
+
+
+def _ids(value: object) -> list[str]:
+    if value is None:
+        return []
+    items = value if isinstance(value, list) else [value]
+    return [_bare(v) for v in items if str(v).strip()]
+
+
+def decisions(base: Path) -> list[dict[str, Any]]:
+    """Accepted DEC records with the bare IDs they affect."""
+    folder = base / paths.DECISIONS
+    out = []
+    for path in sorted(folder.glob("DEC-*.md")) if folder.is_dir() else []:
+        fm, _ = _read(path)
+        if fm.get("type") != "dec" or fm.get("status") != "accepted":
+            continue
+        out.append({"id": str(fm.get("id") or path.stem), "affects": _ids(fm.get("affects"))})
+    return out
+
+
+def applicable(base: Path, item: str, ancestors: list[str] | None = None, decs=None) -> list[str]:
+    """Decisions that reach this item: they affect it (or one of `ancestors`)."""
+    reach = {item, *(ancestors or [])}
+    found = decs if decs is not None else decisions(base)
+    return [d["id"] for d in found if reach & set(d["affects"])]
+
+
+def _pending(fm: dict[str, Any], wanted: list[str]) -> list[str]:
+    have = set(_ids(fm.get("decisions")))
+    return [d for d in wanted if d not in have]
+
+
+# ---- plans and what they cover -------------------------------------------------------------
+
+
+def covers(fm: dict[str, Any]) -> list[str] | str:
+    """`all`, or the task IDs a plan covers. A plan without the key covers the whole feature."""
+    value = fm.get("covers")
+    if value is None or str(value).strip().lower() == ALL:
+        return ALL
+    return sorted(set(_TASK_ID.findall(str(value))))
+
+
+def covered_hash(tasks_text: str, wanted: list[str] | str = ALL) -> str:
+    """Hash of the tasks a plan covers. Progress lines (Status, Evidence) are not part of it."""
+    body = frontmatter.parse(tasks_text).body
+    lines = body.splitlines()
+    chunks: list[str] = []
+    for tid, block in sorted(markdown.task_blocks(body).items()):
+        if wanted != ALL and tid not in wanted:
+            continue
+        kept = [ln.rstrip() for ln in lines[block.line - 1 : block.end] if not _PROGRESS.match(ln)]
+        chunks.append("\n".join(kept).strip())
+    return hashing.text_hash("\n\n".join(chunks) + "\n")
+
+
+def plans(base: Path, feat: str) -> list[dict[str, Any]]:
+    """Each plan of a feature: file, what it covers, front matter."""
+    out = []
+    for path in paths.plans_of(base, feat):
+        fm, _ = _read(path)
+        out.append({"path": path, "file": path.name, "covers": covers(fm), "fm": fm})
+    return out
+
+
+def plan_of_task(base: Path, feat: str, task: str) -> Path | None:
+    """The plan that covers one task: the one naming it, else the whole-feature plan."""
+    whole = None
+    for plan in plans(base, feat):
+        if plan["covers"] == ALL:
+            whole = plan["path"]
+        elif task in plan["covers"]:
+            return plan["path"]
+    return whole
+
+
+def coverage_problems(base: Path, feat: str) -> list[str]:
+    """A task named by two plans, or a plan naming a task the feature does not have."""
+    tasks = paths.tasks_file(base, feat)
+    known = set(markdown.task_blocks(frontmatter.parse(tasks.read_text(encoding="utf-8")).body))
+    seen: dict[str, str] = {}
+    found = []
+    for plan in plans(base, feat):
+        if plan["covers"] == ALL:
+            continue
+        for task in plan["covers"]:
+            if task not in known:
+                found.append(f"{plan['file']}: covers {task}, which is not an active task")
+            elif task in seen:
+                found.append(f"{task}: covered by {seen[task]} and {plan['file']}; keep one")
+            seen.setdefault(task, plan["file"])
+    return found
+
+
+# ---- confirmations -------------------------------------------------------------------------
+
+
+def _check_by(by: str) -> None:
+    if by not in CONFIRMERS:
+        raise ValueError("by must be human, agent or both")
+
+
+def story_stamp(base: Path, feat: str, fm: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Front matter to add when a story is accepted: the decisions it has taken in."""
+    return {"decisions": applicable(base, feat)}
+
+
+def confirm_tasks(base: Path, feat: str, by: str = "human") -> str:
+    _check_by(by)
+    path = paths.tasks_file(base, feat)
+    story = paths.story(base, feat)
+    if not path.is_file():
+        raise ValueError(f"{feat}: no tasks file; write the tasks first")
+    if not story.is_file():
+        raise ValueError(f"{feat}: no story")
+    fm, text = _read(path)
+    _, stext = _read(story)
+    if fm.get("spec_hash") != hashing.draft_hash(stext):
+        raise ValueError(f"{feat}: tasks are stale against the story; update them first")
+    waiting = _open_stories(base, groups.of(base, feat), decisions(base), skip=feat)
+    if waiting:
+        raise ValueError(
+            f"{feat}: tasks are confirmed only after every story of its group is accepted: "
+            + "; ".join(waiting)
+        )
+    digest = hashing.draft_hash(text)
+    _write_fm(
+        path,
+        {"confirmed_by": by, "confirmed_hash": digest, "decisions": applicable(base, feat)},
+    )
+    return digest
+
+
+def tasks_freshness(base: Path, feat: str) -> str:
+    """`missing`, `fresh` or `stale`: the tasks file against the story as it is now."""
+    path = paths.tasks_file(base, feat)
+    story = paths.story(base, feat)
+    if not path.is_file() or not story.is_file():
+        return "missing"
+    fm, _ = _read(path)
+    _, stext = _read(story)
+    return "fresh" if fm.get("spec_hash") == hashing.draft_hash(stext) else "stale"
+
+
+def stamp_plan(base: Path, feat: str, plan: Path | None = None) -> None:
+    """Link each plan of a feature (or the one given) to the tasks it was written from."""
+    tasks = paths.tasks_file(base, feat)
+    if not tasks.is_file():
+        return
+    text = tasks.read_text(encoding="utf-8")
+    for path in [plan] if plan else paths.plans_of(base, feat):
+        if path.is_file():
+            fm, _ = _read(path)
+            _write_fm(path, {"tasks_hash": covered_hash(text, covers(fm))})
+
+
+def apply(base: Path, dec: str, feat: str, layer: str, plan: str | None = None) -> None:
+    """Record that one layer has taken a decision in (for a plan, which has no confirm)."""
+    if layer == "story":
+        targets = [paths.story(base, feat)]
+    elif layer == "tasks":
+        targets = [paths.tasks_file(base, feat)]
+    elif layer == "plan":
+        found = paths.plans_of(base, feat)
+        targets = [p for p in found if not plan or p.name == plan]
+    else:
+        raise ValueError("layer must be story, tasks or plan")
+    targets = [p for p in targets if p.is_file()]
+    if not targets:
+        raise ValueError(f"{feat}: no {layer} file")
+    if dec not in {d["id"] for d in decisions(base)}:
+        raise ValueError(f"{dec} is not an accepted decision")
+    for path in targets:
+        fm, _ = _read(path)
+        have = _ids(fm.get("decisions"))
+        if dec not in have:
+            _write_fm(path, {"decisions": [*have, dec]})
+
+
+# ---- status --------------------------------------------------------------------------------
+
+
+def feature_state(base: Path, feat: str, decs=None) -> dict[str, Any]:
+    """Story, tasks and plans of one feature, each with its state and pending decisions."""
+    from kitlib.lifecycle import approval_state
+
+    story = paths.story(base, feat)
+    if not story.is_file():
+        gone = {"state": "missing", "pending": []}
+        plan = {**gone, "covered": 0, "tasks": 0}
+        return {"story": dict(gone), "tasks": dict(gone), "plan": plan, "plans": []}
+    out: dict[str, Any] = {}
+    sfm, stext = _read(story)
+    wanted = applicable(base, feat, None, decs)
+    approval = approval_state(base, feat, stext)
+    if approval != "fresh":
+        state = "unconfirmed" if approval in ("none", "unknown", None) else "stale"
+    else:
+        state = "confirmed"
+    out["story"] = {
+        "state": state,
+        "by": sfm.get("confirmed_by"),
+        "pending": _pending(sfm, wanted) if approval == "fresh" else [],
+    }
+    tasks = paths.tasks_file(base, feat)
+    ttext = None
+    task_ids: list[str] = []
+    if not tasks.is_file():
+        out["tasks"] = {"state": "missing", "pending": []}
+    else:
+        tfm, ttext = _read(tasks)
+        task_ids = sorted(markdown.task_blocks(frontmatter.parse(ttext).body))
+        if tfm.get("spec_hash") != hashing.draft_hash(stext):
+            tstate = "stale-story"
+        elif not tfm.get("confirmed_by"):
+            tstate = "unconfirmed"
+        elif tfm.get("confirmed_hash") != hashing.draft_hash(ttext):
+            tstate = "stale"
+        else:
+            tstate = "confirmed"
+        out["tasks"] = {
+            "state": tstate,
+            "by": tfm.get("confirmed_by"),
+            "pending": _pending(tfm, wanted) if tfm.get("confirmed_by") else [],
+        }
+    rows = []
+    planned: set[str] = set()
+    for plan in plans(base, feat):
+        linked = plan["fm"].get("tasks_hash")
+        stale = bool(ttext and linked and linked != covered_hash(ttext, plan["covers"]))
+        planned |= set(task_ids) if plan["covers"] == ALL else set(plan["covers"])
+        rows.append(
+            {
+                "file": plan["file"],
+                "covers": plan["covers"],
+                "state": "stale-tasks" if stale else "present",
+                "pending": _pending(plan["fm"], wanted),
+            }
+        )
+    out["plans"] = rows
+    out["plan"] = {
+        "state": (
+            "missing"
+            if not rows
+            else "stale-tasks"
+            if any(r["state"] == "stale-tasks" for r in rows)
+            else "present"
+        ),
+        "pending": sorted({d for r in rows for d in r["pending"]}),
+        "covered": len(planned & set(task_ids)),
+        "tasks": len(task_ids),
+    }
+    return out
+
+
+def group_state(base: Path, group: str, decs=None) -> dict[str, Any]:
+    """The features of one group and the round the group is in."""
+    feats = {f: feature_state(base, f, decs) for f in groups.features(base, group)}
+    if not feats:
+        round_ = "empty"
+    elif any(r["story"]["state"] != "confirmed" or r["story"]["pending"] for r in feats.values()):
+        round_ = "stories"
+    elif any(r["tasks"]["state"] != "confirmed" or r["tasks"]["pending"] for r in feats.values()):
+        round_ = "tasks"
+    else:
+        round_ = "done"
+    return {"group": group, "round": round_, "features": feats}
+
+
+def status(base: Path) -> dict[str, Any]:
+    decs = decisions(base)
+    rows = []
+    for item in groups.listed(base):
+        rows.append({**group_state(base, item["name"], decs), "goal": item["goal"]})
+    # Stories come first: the group whose stories are still open is the one to work on. With
+    # every story accepted, it is the first group that still has a feature without its tasks.
+    current = next((r["group"] for r in rows if r["round"] == "stories"), None) or next(
+        (r["group"] for r in rows if r["round"] == "tasks"), None
+    )
+    return {"groups": rows, "current": current}
+
+
+def current_group(base: Path) -> str | None:
+    """The first group whose stories are still open; else the first with tasks to write."""
+    return status(base)["current"]
+
+
+# ---- gates ---------------------------------------------------------------------------------
+
+
+def feature_problems(base: Path, feat: str, decs=None) -> list[str]:
+    """What holds one feature's plans back: its own story and tasks, nothing else."""
+    row = feature_state(base, feat, decs)
+    story, tasks = row["story"], row["tasks"]
+    problems = []
+    if story["state"] != "confirmed":
+        problems.append(f"{feat}: story is {story['state']}")
+    problems += [f"{feat}: story has not taken in decision {dec}" for dec in story["pending"]]
+    if tasks["state"] != "confirmed":
+        problems.append(f"{feat}: tasks are {tasks['state']}")
+    problems += [f"{feat}: tasks have not taken in decision {dec}" for dec in tasks["pending"]]
+    return problems
+
+
+def _open_stories(base: Path, group: str | None, decs, skip: str | None = None) -> list[str]:
+    """Stories of a group that are not accepted yet: every story is written before any feature
+    of the group goes deeper."""
+    if not group or group not in groups.names(base):
+        return []
+    out = []
+    for feat, row in group_state(base, group, decs)["features"].items():
+        if feat == skip:
+            continue
+        story = row["story"]
+        if story["state"] != "confirmed" or story["pending"]:
+            out.append(
+                f"{feat} (group {group}): story is not accepted yet; every story of the "
+                "group is written first"
+            )
+    return out
+
+
+def tasks_gate(base: Path, feat: str) -> list[str]:
+    """What holds the tasks of ONE feature back.
+
+    Its own story is accepted, every other story of its group is accepted too, and each
+    feature it depends on already has its tasks (a task may wait for a task of that feature).
+    Nothing else: the feature does not wait for its siblings' tasks.
+    """
+    decs = decisions(base)
+    row = feature_state(base, feat, decs)
+    story = row["story"]
+    problems = []
+    if story["state"] != "confirmed":
+        problems.append(f"{feat}: story is {story['state']}")
+    problems += [f"{feat}: story has not taken in decision {dec}" for dec in story["pending"]]
+    problems += _open_stories(base, groups.of(base, feat), decs, skip=feat)
+    for needed in waves.story_deps(base, feat):
+        if not paths.tasks_file(base, needed).is_file() and paths.story(base, needed).is_file():
+            problems.append(f"{feat}: waits for {needed}, whose tasks are not written yet")
+    # Another project's feature holds no tasks back: tasks are written from this story alone.
+    # It holds the plan back (plan_gate), where code is planned against it.
+    return problems
+
+
+def plan_gate(base: Path, feat: str) -> list[str]:
+    """What holds the plans of ONE feature back: its own accepted story and confirmed tasks,
+    the stories of its group (all accepted), and what its story needs in this or another
+    project (kitlib/deps.py): a `depends_on` feature done, a `needs_contract` feature's
+    contract ready. It never waits for a sibling's tasks."""
+    decs = decisions(base)
+    problems = feature_problems(base, feat, decs) + _open_stories(
+        base, groups.of(base, feat), decs, skip=feat
+    )
+    root = workspace.find_root(base)
+    if root is not None:
+        scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
+        problems += [f"{feat}: {line}" for line in deps.waits(root, scope, feat)]
+    return problems
+
+
+def _earlier(base: Path, group: str, decs) -> list[str]:
+    """Groups worked before `group` whose stories are not all accepted yet. Their tasks and
+    plans do not hold a later group's stories back."""
+    out = []
+    for name in groups.names(base):
+        if name == group:
+            break
+        if group_state(base, name, decs)["round"] == "stories":
+            out.append(f"group {name} still has stories to accept; finish them first")
+    return out
+
+
+def gate(base: Path, layer: str, group: str | None = None) -> list[str]:
+    """What still holds a round back, for one group (the current group by default).
+
+    stories: every story of every earlier group is accepted.
+    tasks:   the same, and every story of the group is accepted with no pending decision
+             (one feature alone: `tasks_gate`).
+    plans:   every feature of the group has an accepted story and confirmed tasks
+             (one feature alone: `plan_gate`; a feature never waits for a sibling).
+    """
+    if layer not in LAYERS:
+        raise ValueError("layer must be stories, tasks or plans")
+    decs = decisions(base)
+    names = groups.names(base)
+    if group is None:
+        group = current_group(base) or (names[-1] if names else None)
+    if group is None:
+        return []
+    if group not in names:
+        raise ValueError(f"unknown group {group}; known: {names}")
+    if layer == "plans":
+        problems: list[str] = []
+        for feat in groups.features(base, group):
+            problems += feature_problems(base, feat, decs)
+        return problems
+    problems = _earlier(base, group, decs)
+    if layer == "stories":
+        return problems
+    for feat, row in group_state(base, group, decs)["features"].items():
+        story = row["story"]
+        if story["state"] != "confirmed":
+            problems.append(f"{feat}: story is {story['state']}")
+        problems += [f"{feat}: story has not taken in decision {dec}" for dec in story["pending"]]
+    return problems

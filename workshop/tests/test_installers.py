@@ -10,7 +10,7 @@ from pathlib import Path
 from tests.support import put
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILLS = ("sw-start", "sw-craft", "sw-forge", "sw-ship", "sw-view")
+SKILLS = ("sw-start", "sw-craft", "sw-forge", "sw-ship", "sw-view", "sw-proof")
 POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 
 
@@ -92,7 +92,7 @@ class InstallerCases:
         self.seed()
         result = self.run_install()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(result.stdout.count("Installed 5 skills in 1 location(s)"), 1)
+        self.assertEqual(result.stdout.count(f"Installed {len(SKILLS)} skills in 1 location(s)"), 1)
         self.assertIn("Run /sw-start to begin.", result.stdout)
         for verbose in (
             "Copied ",

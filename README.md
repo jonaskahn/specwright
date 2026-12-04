@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>A rough idea goes in. A clear purpose, a story, a plan and a task list come out.</strong><br />
-  Five agent skills. Every step a file you can read, diff and commit.
+  Six agent skills. Every step a file you can read, diff and commit.
 </p>
 <p align="center">
   <code>IDEA</code> ▸ <code>DISCOVER</code> ▸ <code>SHAPE</code> ▸ <code>SPEC</code> ▸ <code>REVIEW</code> ▸ <code>PLAN</code> ▸ <code>PROMPTS</code>
@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" />
   <img alt="Standard library only" src="https://img.shields.io/badge/Dependencies-Standard%20Library-64748B?style=flat-square" />
-  <img alt="Five skills" src="https://img.shields.io/badge/Skills-5-D7263D?style=flat-square" />
+  <img alt="Six skills" src="https://img.shields.io/badge/Skills-6-D7263D?style=flat-square" />
   <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-D7263D?style=flat-square" />
 </p>
 
@@ -84,7 +84,7 @@ has a plan. The rail stops only for you:
 
 ---
 
-## `03` ▸ THE FIVE SKILLS
+## `03` ▸ THE SKILLS
 
 | Skill | Role | Turns | Into |
 | --- | --- | --- | --- |
@@ -93,6 +93,7 @@ has a plan. The rail stops only for you:
 | `sw-forge` | Dev | an accepted story | a file-level plan and session-sized prompts |
 | `sw-ship` | publish | an accepted story | Jira, GitHub or GitLab issues, behind a fresh yes |
 | `sw-view` | see | the files | a live, read-only console |
+| `sw-proof` | QA, optional | an accepted story | manual test cases as CSV or JSON, only when you call it |
 
 ### `sw-start` · the door
 
@@ -244,7 +245,28 @@ updated, and the page reloads the data the moment an item is checked.
 | Features | Every story, its station, its acceptance |
 | Records | Questions, decisions, change requests, and what they affect |
 | Group page | One group: round, next step, features by wave |
-| Feature page | One feature and everything it waits for or is needed by, across projects |
+| Feature page | One feature, everything it waits for or is needed by, and its manual tests |
+
+### `sw-proof` · manual tests, on request
+
+Optional. It never starts by itself; type `/sw-proof` to use it. It turns an accepted story into
+manual test cases a tester runs by hand.
+
+| You want | Say |
+| --- | --- |
+| Cases for one feature | `/sw-proof FEAT-004` |
+| Cases for a whole group | `/sw-proof refunds` |
+| Update after the story changed | `/sw-proof FEAT-004` again (IDs that stay keep their number) |
+
+- **Everything in the story is covered:** a case per acceptance criterion, boundary cases for
+  every rule with numbers (day 7, 8, 14, 15), one per edge case and per UI state. An NFR that needs
+  a tool is set aside with the reason; out-of-scope items get no case.
+- **Short and checkable:** titles under 80 characters, one action per step, expected results
+  that name what the tester sees ("works correctly" is refused).
+- **Your format, locked once** in `project.yaml` (`proof: {format: csv | json}`). The CSV has one
+  row per step, the case's fields on its first row, and imports into TestRail, Zephyr, Qase or Xray.
+- **Kept honest:** a case set goes stale when its story changes, and `sw-view` shows cases,
+  coverage and gaps on each feature.
 
 ---
 

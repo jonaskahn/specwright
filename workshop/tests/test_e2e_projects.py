@@ -387,6 +387,74 @@ def single():
     l050 = [f for f in json.loads(lint.stdout).get("findings", []) if f.get("rule") == "L-050"]
     assert not l050, l050
     step("graph, data export and lint: no dependency finding")
+
+    # sw-proof, called by name: manual cases for the accepted FEAT-001, handed off as CSV.
+    cover = js(run("sw-proof/scripts/proof.py", "scope", "--feat", "FEAT-001", "--cwd", root))
+    need = cover["items"][0]["cover"]
+    assert sorted(need["criteria"]) == ["AC-001-1", "AC-001-2"], need
+    cases = {
+        "feature": "FEAT-001",
+        "scope": "REF",
+        "story_hash": "",
+        "cases": [
+            {
+                "id": f"TC-001-0{n}",
+                "title": title,
+                "traces": [ac],
+                "priority": "high",
+                "type": kind,
+                "preconditions": [pre],
+                "steps": [
+                    {"action": "Open the order", "data": order, "expected": ""},
+                    {"action": "Submit a refund request", "data": "", "expected": seen},
+                ],
+                "postconditions": [],
+            }
+            for n, (ac, kind, title, pre, order, seen) in enumerate(
+                [
+                    (
+                        "AC-001-1",
+                        "positive",
+                        "Accept a refund request on day 5",
+                        "ORD-1001 was delivered 5 days ago",
+                        "ORD-1001",
+                        'A request for 1,200,000 VND shows as "Pending approval"',
+                    ),
+                    (
+                        "AC-001-2",
+                        "negative",
+                        "Refuse a refund request on day 15",
+                        "ORD-1002 was delivered 15 days ago",
+                        "ORD-1002",
+                        "The 14-day refund window message is shown",
+                    ),
+                    (
+                        "AC-001-1",
+                        "ui",
+                        "Show the loading state while submitting",
+                        "ORD-1001 was delivered 5 days ago",
+                        "ORD-1001",
+                        "A spinner shows until the request is stored",
+                    ),
+                ],
+                1,
+            )
+        ],
+        "not_covered": [],
+    }
+    target = root / cover["items"][0]["file"]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(cases))
+    run("sw-proof/scripts/proof.py", "stamp", "--feat", "FEAT-001", "--cwd", root)
+    report = js(run("sw-proof/scripts/proof.py", "check", "--feat", "FEAT-001", "--cwd", root))
+    assert report["ok"], report
+    run("sw-proof/scripts/proof.py", "format", "set", "csv", "--cwd", root)
+    out = js(run("sw-proof/scripts/proof.py", "render", "--group", "refunds", "--cwd", root))
+    assert out["written"] == [
+        "work/refunds/FEAT-001/tests/FEAT-001.proof.csv",
+        "work/refunds/refunds.proof.csv",
+    ], out
+    step("sw-proof: 3 cases cover both criteria, checked, handed off as CSV for the group")
     return root
 
 
@@ -669,7 +737,7 @@ class EndToEndTests(unittest.TestCase):
     def test_one_project_from_setup_to_a_verified_feature_then_grows_into_a_program(self):
         root = single()
         convert(root)
-        self.assertEqual(len(STEPS), 13)
+        self.assertEqual(len(STEPS), 14)
 
     def test_a_program_whose_features_wait_across_projects(self):
         program()

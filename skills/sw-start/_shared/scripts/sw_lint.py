@@ -1061,6 +1061,7 @@ def discover(base, ignore=()):
         "plans",
         "as-is",  # analysis files: checked by sw-craft (analyze.py check)
         "review",  # review packs and debate records: checked by sw-craft
+        "tests",  # manual test cases: checked by sw-proof (proof.py check)
         *(str(i).strip("/") for i in ignore),
     }
     docs = []

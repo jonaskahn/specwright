@@ -470,3 +470,21 @@ def export_quality(root: Path, scopes: list[str]) -> dict[str, Any]:
     results.sort(key=lambda r: (r["scope"], r["id"]))
     findings.sort(key=lambda r: (r["scope"], r["rule"], r["subject"] or "", r["location"] or ""))
     return {"results": results, "findings": findings, "gates": sorted(gates)}
+
+
+# ---------------------------------------------------------------------------- proofs
+
+
+def export_proofs(root: Path, scopes: list[str]) -> dict[str, Any]:
+    """Manual test cases and their coverage (kitlib/proof.py); empty when none were written."""
+    from kitlib import proof
+
+    rows: list[dict[str, Any]] = []
+    coverage: list[dict[str, Any]] = []
+    for scope in scopes:
+        cases, cover = proof.rows_for_data(root, scope)
+        rows += cases
+        coverage += cover
+    rows.sort(key=lambda r: r["id"])
+    coverage.sort(key=lambda r: r["feature"])
+    return {"rows": rows, "coverage": coverage}

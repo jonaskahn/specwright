@@ -1,0 +1,298 @@
+"""Where everything lives inside one project folder (the scope base).
+
+    INDEX.md  GUIDE.md  project.yaml  stack.yaml
+    inputs/     what was given, never edited     sources/  assets/  snapshots/
+    analysis/   what was understood              ideas/  baseline/  candidates/
+    work/       what is built                    <group>/FEAT-001/
+                                                   FEAT-001.story.md  .tasks.md  .card.md
+                                                   plans/      *.plan.md, prompts/ (derived)
+                                                   review/     pack, brief, debate
+                                                   diagrams/   this feature's pictures
+                                                   foundation/ (FEAT-000 only)
+    records/    what was decided, and why        questions/  decisions/  changes/
+    .metadata/  machine truth, generated/, run/
+
+A feature's group is the folder it lies in; `groups:` in project.yaml keeps the work order.
+Every folder above carries a generated `INDEX.md` board (kitlib/boards.py).
+
+Every other module asks this one; no other module spells these folder names.
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+INPUTS = "inputs"
+SOURCES = f"{INPUTS}/sources"
+ASSETS = f"{INPUTS}/assets"
+SNAPSHOTS = f"{INPUTS}/snapshots"
+ANALYSIS = "analysis"
+IDEAS = f"{ANALYSIS}/ideas"
+BASELINE = f"{ANALYSIS}/baseline"
+CANDIDATES = f"{ANALYSIS}/candidates"
+WORK = "work"
+RECORDS = "records"
+QUESTIONS = f"{RECORDS}/questions"
+DECISIONS = f"{RECORDS}/decisions"
+CHANGES = f"{RECORDS}/changes"
+STAGES = (INPUTS, ANALYSIS, WORK, RECORDS)
+
+PLANS = "plans"
+PROMPTS = "prompts"
+REVIEW = "review"
+DIAGRAMS = "diagrams"
+FOUNDATION = "foundation"
+# The group a feature lands in when none was named, and the group of FEAT-000.
+DEFAULT_GROUP = "general"
+FOUNDATION_GROUP = "foundation"
+GROUP_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+_FEAT = "FEAT-[0-9][0-9][0-9]*"
+
+# `.metadata/` holds three kinds of file, and git tracks only the first:
+#   truth      flat in `.metadata/`; nothing can rebuild it, so it is committed.
+#   generated  `.metadata/generated/`; rebuilt from the spec by `graph.py build`. Git-ignored.
+#   run        `.metadata/run/`; scratch and crash-recovery state of a running command. Git-ignored.
+META = ".metadata"
+GENERATED = f"{META}/generated"
+RUN = f"{META}/run"
+
+# Truth.
+READ_FIRST = f"{META}/READ-FIRST.md"
+ID_REGISTRY = f"{META}/id-registry.md"
+ASSET_REGISTRY = f"{META}/asset-registry.md"
+WRITE_LOG = f"{META}/write-log.md"
+SCAN_DECISIONS = f"{META}/scan-decisions.tsv"
+PROVENANCE = f"{META}/provenance"
+
+# Generated.
+GRAPH = f"{GENERATED}/graph"
+DATA = f"{GENERATED}/data"
+MASTER_INDEX = f"{GENERATED}/INDEX.md"
+INDEX_TSV = f"{GENERATED}/index.tsv"
+READY_TSV = f"{GENERATED}/ready.tsv"
+CROSSWALK_TSV = f"{GENERATED}/CROSSWALK.tsv"
+RTM = f"{GENERATED}/rtm.md"
+STATUS = f"{GENERATED}/status.md"
+LINT_REPORT = f"{GENERATED}/lint-report.md"
+DRIFT_REPORT = f"{GENERATED}/drift-report.md"
+INVENTORY = f"{GENERATED}/inventory.json"
+
+# Run.
+SCRATCH = f"{RUN}/work"
+HISTORY = f"{RUN}/history"
+LIFECYCLE_LOCK = f"{RUN}/lifecycle.lock"
+LIFECYCLE_PENDING = f"{RUN}/lifecycle-pending.json"
+PUBLISH_PLAN = f"{RUN}/publish-plan.md"
+
+# One generated `INDEX.md` board per spec folder: what the folder holds, its state, the next
+# action and one row per child (kitlib/boards.py). A board is never an input: every scanner
+# skips it with `is_view`, or the graph would read its own output.
+VIEW_NAME = "INDEX.md"
+GUIDE_NAME = "GUIDE.md"
+
+# Files a script writes again on demand, so git does not track them: every board, the session
+# prompts and the review pack and reviewer brief. The debate record stays tracked.
+REGENERATED = (f"{WORK}/*/*/{PLANS}/{PROMPTS}",)
+REGENERATED_FILES = (
+    f"**/{VIEW_NAME}",
+    f"{WORK}/*/*/{REVIEW}/*.pack.md",
+    f"{WORK}/*/*/{REVIEW}/*.brief.md",
+)
+
+MANIFEST = "project.yaml"
+
+
+def group_slug(name: str) -> str:
+    """A group name as its folder name: lower case, words joined by `-`."""
+    slug = re.sub(r"[^a-z0-9]+", "-", str(name).strip().lower()).strip("-")[:40].strip("-")
+    return slug or DEFAULT_GROUP
+
+
+def work_dir(base: Path) -> Path:
+    return base / WORK
+
+
+def group_dir(base: Path, group: str) -> Path:
+    return base / WORK / group_slug(group)
+
+
+def groups_on_disk(base: Path) -> list[str]:
+    root = base / WORK
+    if not root.is_dir():
+        return []
+    return sorted(p.name for p in root.iterdir() if p.is_dir() and not p.name.startswith("."))
+
+
+def feature_dir(base: Path, feat: str, group: str | None = None) -> Path:
+    """The folder of one feature: where it lies, else under `group` (for a new feature)."""
+    found = sorted((base / WORK).glob(f"*/{feat}"))
+    if found:
+        return found[0]
+    return group_dir(base, group or DEFAULT_GROUP) / feat
+
+
+def group_of(base: Path, feat: str) -> str | None:
+    """The group a feature lies in, or None when it has no folder yet."""
+    found = sorted((base / WORK).glob(f"*/{feat}"))
+    return found[0].parent.name if found else None
+
+
+def base_of(path: Path) -> Path:
+    """The project folder a file under `work/<group>/FEAT-NNN/` belongs to."""
+    path = path.resolve()
+    for parent in path.parents:
+        if parent.name == WORK:
+            return parent.parent
+    return path.parents[3] if len(path.parents) > 3 else path.parent
+
+
+def story(base: Path, feat: str) -> Path:
+    return feature_dir(base, feat) / f"{feat}.story.md"
+
+
+def card(base: Path, feat: str) -> Path:
+    return feature_dir(base, feat) / f"{feat}.card.md"
+
+
+def feature_file(base: Path, feat: str) -> Path:
+    return feature_dir(base, feat) / f"{feat}.feature"
+
+
+def review_dir(base: Path, feat: str) -> Path:
+    return feature_dir(base, feat) / REVIEW
+
+
+def diagrams_dir(base: Path, feat: str) -> Path:
+    return feature_dir(base, feat) / DIAGRAMS
+
+
+def foundation_dir(base: Path, feat: str) -> Path:
+    """Supporting documents of the foundation story (README, design system, ...)."""
+    return feature_dir(base, feat) / FOUNDATION
+
+
+def tasks_file(base: Path, feat: str) -> Path:
+    return feature_dir(base, feat) / f"{feat}.tasks.md"
+
+
+def plan_dir(base: Path, feat: str) -> Path:
+    return feature_dir(base, feat) / PLANS
+
+
+def plan_file(base: Path, feat: str) -> Path:
+    """The plan that covers the whole feature. Other plans of the feature: `plans_of`."""
+    return plan_dir(base, feat) / f"{feat}.plan.md"
+
+
+def plans_of(base: Path, feat: str) -> list[Path]:
+    """Every plan file of one feature: the whole-feature plan, task plans, task-group plans."""
+    return sorted(plan_dir(base, feat).glob("*.plan.md"))
+
+
+def prompts_dir(base: Path, feat: str) -> Path:
+    return plan_dir(base, feat) / PROMPTS
+
+
+def _by_feature(found) -> list[Path]:
+    return sorted(found, key=lambda p: (p.name.split(".")[0], p.as_posix()))
+
+
+def stories(base: Path) -> list[Path]:
+    """Every story file, in feature order."""
+    return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.story.md"))
+
+
+def story_files(base: Path) -> list[Path]:
+    return stories(base)
+
+
+def story_ids(base: Path) -> list[str]:
+    return [p.name.split(".")[0] for p in stories(base)]
+
+
+def cards(base: Path) -> list[Path]:
+    return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.card.md"))
+
+
+def feature_files(base: Path) -> list[Path]:
+    return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.feature"))
+
+
+def tasks_files(base: Path) -> list[Path]:
+    return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.tasks.md"))
+
+
+def tasks_ids(base: Path) -> set[str]:
+    return {p.name.split(".")[0] for p in tasks_files(base)}
+
+
+def plan_files(base: Path) -> list[Path]:
+    """Every plan file of every feature."""
+    return sorted(base.glob(f"{WORK}/*/{_FEAT}/{PLANS}/*.plan.md"))
+
+
+def item_dirs(base: Path) -> list[Path]:
+    """Every feature folder."""
+    return sorted(p for p in (base / WORK).glob(f"*/{_FEAT}") if p.is_dir())
+
+
+def meta(base: Path, rel: str) -> Path:
+    """A `.metadata` path constant from this module, resolved under one project base."""
+    return base / rel
+
+
+def view(base: Path, folder: str = "") -> Path:
+    return (base / folder / VIEW_NAME) if folder else (base / VIEW_NAME)
+
+
+def is_view(path: Path, base: Path | None = None) -> bool:
+    """True for a generated board (`INDEX.md`), which no scanner may read."""
+    if path.name != VIEW_NAME:
+        return False
+    if base is None:
+        return True
+    try:
+        rel = path.relative_to(base).parts
+    except ValueError:
+        return False
+    return not rel[0].startswith(".")
+
+
+# ---- records and diagrams ------------------------------------------------------------------
+
+_RECORD_HOME = {"Q": QUESTIONS, "DEC": DECISIONS, "CR": CHANGES, "AMD": CHANGES}
+
+
+def record_dir(base: Path, ident: str) -> Path:
+    """The folder a record lives in, by its ID prefix: questions, decisions or changes."""
+    prefix = str(ident).split(":")[-1].split("-")[0].upper()
+    return base / _RECORD_HOME.get(prefix, DECISIONS)
+
+
+def record_files(base: Path, prefix: str) -> list[Path]:
+    """Every record of one kind (`Q`, `DEC`, `CR`, `AMD`), in ID order."""
+    return sorted(record_dir(base, prefix).glob(f"{prefix}-*.md"))
+
+
+def all_records(base: Path) -> list[Path]:
+    root = base / RECORDS
+    return sorted(p for p in root.glob("*/*.md") if p.name != VIEW_NAME) if root.is_dir() else []
+
+
+SHARED_DIAGRAMS = f"{ANALYSIS}/diagrams"
+
+
+def diagrams_home(base: Path, name: str) -> Path:
+    """Where a diagram file lives: its feature's `diagrams/`, else the shared analysis folder."""
+    match = re.match(r"(FEAT-\d{3,})", name)
+    if match and group_of(base, match.group(1)):
+        return diagrams_dir(base, match.group(1))
+    return base / SHARED_DIAGRAMS
+
+
+def diagram_files(base: Path, pattern: str = "*") -> list[Path]:
+    """Every diagram file of the project: shared ones and each feature's."""
+    found = list((base / SHARED_DIAGRAMS).glob(pattern))
+    found += list(base.glob(f"{WORK}/*/{_FEAT}/{DIAGRAMS}/{pattern}"))
+    return sorted(p for p in found if p.is_file() and p.name != VIEW_NAME)
