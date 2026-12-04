@@ -176,6 +176,30 @@ class SessionPackingTests(WorkflowTestCase):
         weights = {tid: len(b.files) for tid, b in blocks.items()}
         return self.tp._sessions(list(blocks), blocks, written, budget, weights)
 
+    def test_every_session_ends_by_writing_the_status_back(self):
+        tids = ["TASK-001-1", "TASK-001-2"]
+        last = "\n".join(self.tp._last_step(self.base, "REF", "FEAT-001", tids))
+        self.assertIn("## Last step: write the status back", last)
+        for tid in tids:
+            self.assertRegex(last, rf"forge\.py status {tid} done --scope REF --evidence")
+        self.assertRegex(last, r"graph\.py build --scope REF")
+        self.assertIn(".specwright/work/general/FEAT-001/INDEX.md`", last)
+        self.assertIn("status of the plan and of the feature", last)
+        folder = self.base / "work/general/FEAT-001/plans/prompts"
+        folder.mkdir(parents=True, exist_ok=True)
+        task = folder / "TASK-001-1.md"
+        task.write_text("# TASK-001-1 — x\n\n## Goal\nx\n")
+        sessions = [{"tasks": [("TASK-001-1", task)], "oversized": False, "weight": 1}]
+        parts = {
+            "context": "c",
+            "dod": "d",
+            "close": lambda ids: self.tp._last_step(self.base, "REF", "FEAT-001", ids),
+        }
+        (written,) = self.tp._write_sessions(folder, "FEAT-001", "s", "h", sessions, parts)
+        text = written.read_text()
+        self.assertLess(text.index("## Task TASK-001-1"), text.index("## Last step"))
+        self.assertTrue(text.rstrip().endswith("the criteria met."))
+
     def test_a_small_feature_becomes_one_session(self):
         blocks = {
             "TASK-001-1": self.block("[backend] Store order", "a.py"),

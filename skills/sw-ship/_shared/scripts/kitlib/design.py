@@ -4,8 +4,13 @@ DESIGN.md follows the open DESIGN.md format (google-labs-code/design.md, version
 design tokens in front matter, then prose sections in a fixed order. Specwright adds one
 section, `## Map`, that lists every component and screen document.
 
-The set is isolated: it names no CSS, JavaScript, framework or class name, every value is
-written inline or as a token reference, every image is copied into docs/design/screens/images/,
+The words are the design. A component file says what the component is for, how it behaves and
+how it is styled: plain CSS in a fenced block, written with custom properties named after the
+tokens. A screen file lists its components in the order they appear and says how the screen
+looks; a mockup picture, when there is one, sits last as a reference and never decides.
+
+The set is isolated: it names no JavaScript, framework or utility class, no CSS outside a
+fenced block, every colour is a token, every image is copied into docs/design/screens/images/,
 and no link leaves the set. A reader needs nothing but these files. `check` enforces that.
 
 The foundation story drafts the set from confirmed mockups. A value the mockups do not prove
@@ -51,8 +56,39 @@ ALIASES = {
     "Elevation": "Elevation & Depth",
 }
 MAP = "Map"
-COMPONENT_SECTIONS = ("Purpose", "Anatomy", "Variants", "States", "Usage", "Do and don't")
-SCREEN_SECTIONS = ("Purpose", "Layout", "Components", "States", "Navigation", "Serves")
+COMPONENT_SECTIONS = ("Role", "Anatomy", "Variants", "States", "Behaviour", "Style", "Rules")
+SCREEN_SECTIONS = ("Purpose", "Layout", "Components", "Look", "States", "Navigation")
+# A screen may end with its mockup. The picture is a reference: the text above it decides.
+REFERENCE = "Reference"
+# What each section holds; the skeletons print these as the question to answer.
+COMPONENT_HINTS = {
+    "Role": "what it is for, and where it is used and where it is not.",
+    "Anatomy": "its parts in order (icon, label, helper text), which are optional.",
+    "Variants": "each variant, when to pick it, and its token entry in DESIGN.md.",
+    "States": "default, hover, focus, pressed, disabled, loading, error as they apply, each "
+    "with what changes to the eye.",
+    "Behaviour": "what happens on click, tap and keyboard; focus order; how it reacts to long "
+    "text and narrow widths; any motion with its duration.",
+    "Style": "a table of part, property and token, then the plain CSS in a fenced block; "
+    "colours, radii and spacing only as custom properties named after the tokens.",
+    "Rules": "do and do not; contrast, target size and label for accessibility.",
+}
+SCREEN_HINTS = {
+    "Purpose": "what the user comes here to do, in one or two sentences.",
+    "Layout": "the regions top to bottom and how they adapt to narrow widths.",
+    "Components": "a numbered list in the order they appear: component (linked), variant, "
+    "what it shows, which region it sits in.",
+    "Look": "how the screen looks in words: what stands out first, density, alignment, "
+    "spacing rhythm, where colour is used.",
+    "States": "empty, loading, error and success as they apply, each with what is shown.",
+    "Navigation": "where the user comes from and where each action leads.",
+}
+# How a token is written in CSS: {colors.primary} is var(--color-primary).
+CSS_PREFIX = {"colors": "color", "rounded": "rounded", "spacing": "spacing"}
+_CSS_FENCE = re.compile(r"```css\n(.*?)```", re.S)
+_CSS_VAR = re.compile(r"var\(\s*--([a-z0-9-]+)")
+_CSS_COLOR = re.compile(r"#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch)\(")
+_ITEM_ID = re.compile(r"\b(?:FEAT|TASK|AC|BR|ASSET|SRC|DEC|Q)-\d+")
 
 # Code leaking into a design document. Words, not a parser: a design document has no reason to
 # name any of these, so a match is always a finding.
@@ -62,7 +98,9 @@ LEAKS = (
         "a code file",
     ),
     (re.compile(r"\bclass(?:Name)?\s*=|\bstyle\s*=|<\s*(?:div|span|button|View|Text)\b"), "markup"),
-    (re.compile(r"var\(--|@media\b|@import\b|!important\b"), "CSS"),
+    # CSS belongs in a component's fenced css block. A token's custom property may be named
+    # in a sentence; a rule or an at-rule may not.
+    (re.compile(r"@media\b|@import\b|!important\b|[a-z-]+\s*:\s*[^;{}\n]+;\s*}"), "CSS"),
     (
         re.compile(
             r"\b(?:bg|text|border|ring|fill|stroke)-[a-z]+-\d{2,3}\b"
@@ -230,8 +268,11 @@ def design_md(name: str, assets: list[tuple[str, str, Path]], screens: str) -> s
         "",
         "## Components",
         "",
-        "Tokens for each component are in the front matter under `components`; how and when to "
-        "use each one is in its file under docs/design/components/.",
+        "Tokens for each component are in the front matter under `components`. Its role, "
+        "behaviour, states and CSS are in its file under docs/design/components/. In CSS a "
+        "token is a custom property named after it: `{colors.primary}` is "
+        "`var(--color-primary)`, `{rounded.md}` is `var(--rounded-md)`, `{spacing.md}` is "
+        "`var(--spacing-md)`.",
         "",
         "## Do's and Don'ts",
         "",
@@ -239,8 +280,9 @@ def design_md(name: str, assets: list[tuple[str, str, Path]], screens: str) -> s
         "",
         "## Map",
         "",
-        "This file and docs/design/ are the whole design. They name no CSS, JavaScript, framework "
-        "or class, and every image is a copy inside docs/design/screens/images/. " + screen_rule,
+        "This file and docs/design/ are the whole design. The words decide: a mockup picture is "
+        "a reference only. They name no JavaScript, framework or utility class, and every "
+        "image is a copy inside docs/design/screens/images/. " + screen_rule,
         "",
         "| File | What |",
         "|---|---|",
@@ -250,21 +292,117 @@ def design_md(name: str, assets: list[tuple[str, str, Path]], screens: str) -> s
 
 
 def component_md(name: str) -> str:
+    """The skeleton of one component file: every section is a question still to answer."""
     title = name.replace("-", " ").title()
     body = [f"# {title}", ""]
     for section in COMPONENT_SECTIONS:
-        body += [f"## {section}", "", f"{UNKNOWN}", ""]
+        body += [f"## {section}", "", f"{UNKNOWN}: {COMPONENT_HINTS[section]}", ""]
+        if section == "Style":
+            body += [
+                "| Part | Property | Token |",
+                "|---|---|---|",
+                f"| {UNKNOWN} | {UNKNOWN} | {UNKNOWN} |",
+                "",
+                "```css",
+                f".{name} {{",
+                "  /* background: var(--color-primary); */",
+                "}",
+                "```",
+                "",
+            ]
     return "\n".join(body)
 
 
 def screen_md(name: str, image: str | None) -> str:
+    """The skeleton of one screen file. The mockup, when there is one, goes last."""
     title = name.replace("-", " ").title()
     body = [f"# {title}", ""]
-    if image:
-        body += [f"![{title}](images/{image})", ""]
     for section in SCREEN_SECTIONS:
-        body += [f"## {section}", "", f"{UNKNOWN}", ""]
+        body += [f"## {section}", "", f"{UNKNOWN}: {SCREEN_HINTS[section]}", ""]
+        if section == "Components":
+            body += [f"1. {UNKNOWN}", ""]
+    if image:
+        body += [
+            f"## {REFERENCE}",
+            "",
+            "The picture is a reference only. Where it and the text above disagree, the text "
+            "is right.",
+            "",
+            f"![{title}](images/{image})",
+            "",
+        ]
     return "\n".join(body)
+
+
+def new_doc(root: Path, kind: str, name: str, image: str | None = None) -> str:
+    """Write the skeleton of one component or screen file; returns its path relative to root."""
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    if not slug:
+        raise ValueError("the name needs a letter or a digit")
+    if kind == "component":
+        rel, text = f"{COMPONENTS}/{slug}.md", component_md(slug)
+    elif kind == "screen":
+        if image and not (root / IMAGES / image).is_file():
+            raise ValueError(f"{IMAGES}/{image} does not exist; copy the mockup there first")
+        rel, text = f"{SCREENS}/{slug}.md", screen_md(slug, image)
+    else:
+        raise ValueError("kind is component or screen")
+    target = root / rel
+    if target.exists():
+        raise ValueError(f"{rel} already exists")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    return rel
+
+
+def _token_vars(fm: dict[str, Any]) -> set[str]:
+    """Every CSS custom property the tokens give: colors.primary -> color-primary."""
+    out = set()
+    for group, prefix in CSS_PREFIX.items():
+        for key in fm.get(group) or {}:
+            out.add(f"{prefix}-{key}")
+    return out
+
+
+def _component_findings(rel: str, body: str, fm: dict[str, Any]) -> list[str]:
+    """A component file carries its CSS, and that CSS uses only the tokens."""
+    found = []
+    blocks = _CSS_FENCE.findall(_section_body(body, "Style"))
+    if not blocks:
+        return [f"{rel}: Style needs the component's CSS in a fenced css block"]
+    known = _token_vars(fm)
+    for css in blocks:
+        css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+        hit = _CSS_COLOR.search(css)
+        if hit:
+            found.append(
+                f"{rel}: CSS writes a colour value ({hit.group(0)}); use its token, "
+                "var(--color-<name>)"
+            )
+        for var in sorted(set(_CSS_VAR.findall(css))):
+            if var.split("-")[0] in CSS_PREFIX.values() and var not in known:
+                found.append(f"{rel}: CSS uses var(--{var}), which is not a token in {DESIGN_FILE}")
+    return found
+
+
+def _screen_findings(rel: str, body: str) -> list[str]:
+    """A screen lists its components in order; its picture is last and only a reference."""
+    found = []
+    listed = _section_body(body, "Components")
+    if not re.search(r"^\d+\. ", listed, re.M):
+        found.append(f"{rel}: Components is a numbered list, in the order they appear")
+    elif "../components/" not in listed:
+        found.append(f"{rel}: Components links each component to its file under components/")
+    reference = _section_body(body, REFERENCE)
+    for target in _IMAGE.findall(body.replace(reference, "") if reference else body):
+        found.append(
+            f"{rel}: image {target} belongs under '## {REFERENCE}', last; the text "
+            "describes the screen, the picture only supports it"
+        )
+    heads = _headings(body)
+    if REFERENCE in heads and heads[-1] != REFERENCE:
+        found.append(f"{rel}: '## {REFERENCE}' is the last section")
+    return found
 
 
 def write_skeleton(
@@ -382,7 +520,16 @@ def check(root: Path, screens: str = "foundation") -> list[str]:
                 found.append(f"{rel}: missing section(s) {', '.join(missing)}")
             if re.search(rf"\b{UNKNOWN}\b", body):
                 found.append(f"{rel}: still says {UNKNOWN}; confirm it with the owner")
-        elif re.search(rf"^{UNKNOWN}\b|^- {UNKNOWN}\b", parsed.body, re.M):
+            if rel.startswith(COMPONENTS):
+                found += _component_findings(rel, body, fm)
+            else:
+                found += _screen_findings(rel, body)
+        item = _ITEM_ID.search(body)
+        if item:
+            found.append(
+                f"{rel}: names a specification item ({item.group(0)}); the design stands alone"
+            )
+        if path == design and re.search(rf"^{UNKNOWN}\b|^- {UNKNOWN}\b", parsed.body, re.M):
             found.append(f"{rel}: a section still says {UNKNOWN}")
         prose = re.sub(r"```.*?```", "", body, flags=re.S)
         for pattern, what in LEAKS:

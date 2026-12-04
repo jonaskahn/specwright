@@ -19,6 +19,13 @@ engagement (scope, stack only, test command, stop conditions, report format).
   preview; the prompt then says "DRAFT: do not start").
 - Hand the `SESSION-n.md` files to the implementing agent, one session at a time, in the
   order `_order.md` lists them.
+- Every `SESSION-n.md` ends with a generated **Last step: write the status back**: one
+  `forge.py status <task> done --evidence "…"` line per task of the session (or `blocked
+  --reason`), which writes the task's `Status:` and `Evidence:` and moves the plan and the
+  feature (story); then `graph.py build`, which rewrites every `INDEX.md`; then the report
+  ends with the feature board's `State:` and `Next:` lines. The coding agent runs the
+  commands; it never edits those files by hand. A session whose status was not written back
+  is not finished, whatever the code looks like.
 
 ## Sessions
 

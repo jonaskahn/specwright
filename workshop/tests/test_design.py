@@ -43,12 +43,78 @@ See the Map.
 | components/button.md | Actions |
 | screens/checkout.md | Pay for the cart |
 """
-BUTTON = "# Button\n\n" + "".join(f"## {s}\n\nText.\n\n" for s in design.COMPONENT_SECTIONS)
-CHECKOUT = (
-    "# Checkout\n\n![Checkout](images/asset-001.png)\n\n"
-    + "".join(f"## {s}\n\nText.\n\n" for s in design.SCREEN_SECTIONS)
-    + "See [the button](../components/button.md).\n"
-)
+BUTTON = """# Button
+
+## Role
+
+The one main action of a screen.
+
+## Anatomy
+
+Label, with an optional icon before it.
+
+## Variants
+
+Primary (`button-primary`).
+
+## States
+
+Hover darkens the fill; disabled drops to half strength.
+
+## Behaviour
+
+Enter and Space press it. A long label wraps to two lines.
+
+## Style
+
+| Part | Property | Token |
+|---|---|---|
+| fill | background | `{colors.primary}` |
+
+```css
+.button {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: var(--rounded-md);
+}
+```
+
+## Rules
+
+One primary button per screen.
+"""
+CHECKOUT = """# Checkout
+
+## Purpose
+
+Pay for the cart.
+
+## Layout
+
+Header, order summary, payment form, action bar.
+
+## Components
+
+1. [Button](../components/button.md), primary, "Pay now", in the action bar.
+
+## Look
+
+Calm and sparse; the pay button is the only filled colour.
+
+## States
+
+Loading shows the button busy.
+
+## Navigation
+
+From the cart; success leads to the receipt.
+
+## Reference
+
+The picture is a reference only.
+
+![Checkout](images/asset-001.png)
+"""
 
 
 class DesignCheckTests(unittest.TestCase):
@@ -79,7 +145,7 @@ class DesignCheckTests(unittest.TestCase):
             ('A <div class="x"> wrapper.', "markup"),
             ("Padding px-4 and bg-blue-500.", "a utility class"),
             ("Built with React.", "a framework name"),
-            ("Use var(--primary).", "CSS"),
+            ("Then .box { color: red; } applies.", "CSS"),
         ):
             put(self.root / "docs/design/screens/checkout.md", CHECKOUT + text)
             found = design.check(self.root)
@@ -95,11 +161,48 @@ class DesignCheckTests(unittest.TestCase):
     def test_every_link_and_image_stays_inside_the_set(self):
         put(
             self.root / "docs/design/screens/checkout.md",
-            CHECKOUT + "[Figma](https://figma.com/x) ![m](../../../../assets/ASSET-001.png)",
+            CHECKOUT + "[Figma](https://figma.com/x) ![m](../../../../assets/mock.png)",
         )
         found = design.check(self.root)
         self.assertTrue(any("links outside the design" in f for f in found), found)
         self.assertTrue(any("must be a copy in" in f for f in found), found)
+
+    def test_a_component_carries_its_css_and_only_tokens(self):
+        target = self.root / "docs/design/components/button.md"
+        put(target, BUTTON.split("```css")[0] + "## Rules\n\nOne per screen.\n")
+        self.assertTrue(any("fenced css block" in f for f in design.check(self.root)))
+        put(target, BUTTON.replace("var(--color-primary)", "#3A80F5"))
+        self.assertTrue(any("writes a colour value" in f for f in design.check(self.root)))
+        put(target, BUTTON.replace("var(--rounded-md)", "var(--rounded-huge)"))
+        found = design.check(self.root)
+        self.assertTrue(any("var(--rounded-huge), which is not a token" in f for f in found))
+
+    def test_a_screen_lists_components_in_order_and_keeps_the_picture_last(self):
+        target = self.root / "docs/design/screens/checkout.md"
+        put(target, CHECKOUT.replace("1. [Button]", "- [Button]"))
+        self.assertTrue(any("numbered list" in f for f in design.check(self.root)))
+        put(target, CHECKOUT.replace("# Checkout\n", "# Checkout\n\n![x](images/asset-001.png)\n"))
+        self.assertTrue(any("belongs under '## Reference'" in f for f in design.check(self.root)))
+        put(target, CHECKOUT.split("## Reference")[0])
+        self.assertEqual(design.check(self.root), [])
+
+    def test_the_design_names_no_specification_item(self):
+        target = self.root / "docs/design/screens/checkout.md"
+        put(target, CHECKOUT.replace("Pay for the cart.", "Pay for the cart (" + "FEAT" + "-004)."))
+        self.assertTrue(any("names a specification item" in f for f in design.check(self.root)))
+
+    def test_new_files_start_as_questions_and_fail_until_answered(self):
+        self.assertEqual(
+            design.new_doc(self.root, "component", "Text Field"),
+            "docs/design/components/text-field.md",
+        )
+        rel = design.new_doc(self.root, "screen", "cart", "asset-001.png")
+        text = (self.root / rel).read_text()
+        self.assertLess(text.index("## Components"), text.index("## Reference"))
+        self.assertTrue(text.rstrip().endswith("![Cart](images/asset-001.png)"))
+        with self.assertRaises(ValueError):
+            design.new_doc(self.root, "screen", "cart")
+        self.assertTrue(any("still says UNKNOWN" in f for f in design.check(self.root)))
 
     def test_the_map_and_the_files_match(self):
         put(self.root / "docs/design/components/card.md", BUTTON)

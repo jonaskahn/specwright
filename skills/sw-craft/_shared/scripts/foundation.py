@@ -18,6 +18,10 @@
                                                  and <layer>/AGENTS.md for several layers; with
                                                  --design, DESIGN.md and docs/design/ with the
                                                  mockup images copied in
+    foundation.py design-new (--component NAME | --screen NAME [--image FILE])
+                             [--feat FEAT-NNN | --dir PATH]
+                                                 write the skeleton of one component or screen
+                                                 file: its sections, each a question to answer
     foundation.py repo-check [--feat FEAT-NNN | --dir PATH]
                                                  are the agent files done: AGENTS.md names its
                                                  guidelines source, every conventions file has
@@ -25,7 +29,8 @@
                                                  the specification tool
     foundation.py design-check [--feat FEAT-NNN | --dir PATH]
                                                  is the design set complete, confirmed and isolated
-                                                 (no UNKNOWN, no CSS/JS/framework, no outside link)
+                                                 (no UNKNOWN, CSS only in a component block,
+                                                 no outside link)
 
 AGENTS.md opens with working guidelines whose text is read from --guidelines (default: the
 andrej-karpathy-skills CLAUDE.md) when the coding agent implements the story, and the
@@ -87,7 +92,16 @@ def main(argv=None):
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     parser.add_argument(
-        "command", choices=["questions", "set", "draft", "analyze", "design-check", "repo-check"]
+        "command",
+        choices=[
+            "questions",
+            "set",
+            "draft",
+            "analyze",
+            "design-check",
+            "design-new",
+            "repo-check",
+        ],
     )
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--scope")
@@ -124,7 +138,12 @@ def main(argv=None):
         choices=["docs", "none"],
         help="docs: one docs/conventions/<language|framework>.md per language and framework",
     )
-    parser.add_argument("--dir", help="design-check, repo-check: a repository folder")
+    parser.add_argument("--dir", help="design-check, design-new, repo-check: a repository folder")
+    parser.add_argument("--component", help="design-new: the component's name, e.g. button")
+    parser.add_argument("--screen", help="design-new: the screen's name, e.g. checkout")
+    parser.add_argument(
+        "--image", help="design-new --screen: a file in docs/design/screens/images/ (reference)"
+    )
     parser.add_argument("--feat")
     parser.add_argument("--bo")
     a = parser.parse_args(argv)
@@ -169,6 +188,23 @@ def main(argv=None):
             return 0
         if a.command == "design-check":
             return _design_check(a, base, stack.load(_profile_path(root, scope)) or {}, ui)
+        if a.command == "design-new":
+            if bool(a.component) == bool(a.screen):
+                raise ValueError("design-new needs --component NAME or --screen NAME")
+            if a.dir:
+                folder = Path(a.dir).resolve()
+            elif a.feat:
+                folder = paths.foundation_dir(base, a.feat.split(":")[-1])
+            else:
+                raise ValueError("design-new needs --feat FEAT-NNN or --dir PATH")
+            rel = design.new_doc(
+                folder,
+                "component" if a.component else "screen",
+                a.component or a.screen,
+                a.image,
+            )
+            print(json.dumps({"written": rel, "next": "fill it, add its row to the Map"}, indent=2))
+            return 0
         if a.command == "repo-check":
             saved = (stack.load(_profile_path(root, scope)) or {}).get("tooling") or {}
             if a.dir:

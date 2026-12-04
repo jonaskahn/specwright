@@ -317,6 +317,16 @@ GUIDELINES_URL = (
     "https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/refs/heads/main/CLAUDE.md"
 )
 CONVENTIONS_DIR = "docs/conventions"
+# The ladder a coding agent climbs before it writes anything new; it stops at the first step
+# that fully works.
+BEFORE_CODE = (
+    "Does this need to exist at all?",
+    "Is it already in this codebase (a helper, a component, a pattern)?",
+    "Does the standard library or the platform already do it?",
+    "Can an already-installed dependency solve it?",
+    "Can it be written as a single readable line?",
+    "Write only the minimum new code needed.",
+)
 PRINCIPLES = ("SOLID", "KISS", "DRY", "YAGNI")
 # Words no file written for the product repository may contain: those files stand alone.
 TOOL_WORDS = re.compile(r"specwright|\bsw-(?:start|craft|forge|ship|view)\b", re.I)
@@ -717,9 +727,9 @@ def convention_targets(
         if lang:
             add(lang, "language", lang)
         values = ((profile or {}).get("layers") or {}).get(layer) or {}
-        framework = str(values.get("framework") or "").strip()
-        if framework and framework.lower() != lang:
-            add(framework, "framework", lang)
+        for framework in re.split(r"\s*[,;+]\s*", str(values.get("framework") or "")):
+            if framework and framework.lower() != lang:
+                add(framework, "framework", lang)
     return out
 
 
@@ -798,14 +808,19 @@ def agents_md(
         for layer, t in (tooling.get("layers") or {}).items()
     ]
     rules = [f"- {rule}" for rule in SHARED_CLEAN_CODE]
+    before = []
     if conventions:
-        rules += [
-            f"- Before writing {t['name']} code, read `{CONVENTIONS_DIR}/{t['slug']}.md`."
-            for t in conventions
+        before = [
+            "Before the first line of code, read the conventions of what you are about to "
+            "write. They are rules, not background:",
+            "",
+            *(f"- {t['name']}: `{CONVENTIONS_DIR}/{t['slug']}.md`" for t in conventions),
+            "",
         ]
         rules.append(
-            "- A rule that is missing or wrong is fixed in that file in the same change, "
-            "with its source."
+            f"- The rules per language and framework are in `{CONVENTIONS_DIR}/` (list above, "
+            "under Before writing code). A rule that is missing or wrong is fixed in that "
+            "file in the same change, with its source."
         )
     elif len(tooling.get("layers") or {}) == 1:
         rules += [
@@ -839,6 +854,21 @@ def agents_md(
             "`make check`. For several steps, write the plan with a check per step.",
             "",
             *([f"Source: {source}", ""] if source else []),
+            "## Before writing code",
+            "",
+            *before,
+            "Read the task and the code it touches, then stop at the first option that fully "
+            "works:",
+            "",
+            *(f"{n}. {step}" for n, step in enumerate(BEFORE_CODE, 1)),
+            "",
+            "Never cut validation at trust boundaries, error and data-loss handling, security "
+            "or accessibility. Mark any deliberate shortcut with a `shortcut:` comment that "
+            "states its limit and when to upgrade.",
+            "",
+            "End your reply with one or two lines: what you skipped or did not check, and any "
+            "risk the user must know.",
+            "",
             (
                 "## Stack (fixed; no framework or library outside it without asking)"
                 if lock
@@ -899,8 +929,15 @@ def repo_findings(
         else:
             checked.append(agents)
             source = guidelines_of(tooling)
-            if source and source not in agents.read_text(encoding="utf-8"):
+            text = agents.read_text(encoding="utf-8")
+            if source and source not in text:
                 findings.append(f"AGENTS.md does not name its guidelines source ({source})")
+            if "## Before writing code" not in text:
+                findings.append("AGENTS.md has no 'Before writing code' section")
+            for target in conventions:
+                rel = f"{CONVENTIONS_DIR}/{target['slug']}.md"
+                if rel not in text:
+                    findings.append(f"AGENTS.md does not tell the agent to read {rel}")
     for target in conventions:
         path = folder / CONVENTIONS_DIR / f"{target['slug']}.md"
         rel = path.relative_to(folder).as_posix()
@@ -1128,8 +1165,11 @@ def story_sections(
                 "Coding agents get the rules from the repo",
                 "a coding agent opens the repository",
                 "it reads `AGENTS.md`",
-                "it finds the working guidelines, the fixed stack, the `make` commands, the "
-                "structure, the coding conventions and the definition of done; the file "
+                "it finds the working guidelines, a Before writing code section (read the "
+                "conventions first, then the six-step ladder that stops at the first option "
+                "that works, what is never cut, the `shortcut:` comment, the closing lines on "
+                "what was skipped), the fixed stack, the `make` commands, the structure, the "
+                "coding conventions and the definition of done; the file "
                 "stands alone and names no specification tool, folder or item ID",
             )
         )
@@ -1180,8 +1220,11 @@ def story_sections(
                 "a coding agent starts a UI task",
                 "it reads `DESIGN.md`",
                 "it finds the color, type, spacing, radius and component tokens with their "
-                "purpose, and a Map whose every row opens a file under `docs/design/` that "
-                "names no CSS, JavaScript or framework and needs no other file",
+                "purpose, and a Map whose every row opens a file under `docs/design/`: a "
+                "component file gives its role, parts, variants, states, behaviour, rules "
+                "and its CSS written with the tokens; a screen file lists its components in "
+                "the order they appear and says how the screen looks, with any mockup last "
+                "as a reference only; no file names a framework or needs another file",
             )
         )
     acs.append(

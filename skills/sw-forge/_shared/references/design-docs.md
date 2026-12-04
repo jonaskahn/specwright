@@ -8,10 +8,14 @@ that came in under `inputs/sources/`. Without pictures only the design rules are
 
 ```text
 DESIGN.md                        tokens + rules, then a Map of every file below
-docs/design/components/<name>.md one file per component
-docs/design/screens/<name>.md    one file per screen
-docs/design/screens/images/      copies of the confirmed mockups (asset-NNN.png)
+docs/design/components/<name>.md one file per component: role, behaviour, states, CSS, rules
+docs/design/screens/<name>.md    one file per screen: its components in order, how it looks
+docs/design/screens/images/      copies of the mockups, as reference pictures only
 ```
+
+**The words are the design.** A coding agent builds from the text and the tokens. A mockup is a
+picture someone drew before the feature was confirmed: it sits at the end of a screen file as a
+reference, and where it and the text disagree, the text is right.
 
 ## DESIGN.md format
 
@@ -19,46 +23,105 @@ Follows the open DESIGN.md format (google-labs-code/design.md, version `alpha`):
 front matter (`name`, `colors`, `typography`, `rounded`, `spacing`, `components`; a reference is
 `{colors.primary}`; a variant such as hover is its own entry, `button-primary-hover`), then prose
 sections in this order: Overview, Colors, Typography, Layout, Elevation & Depth, Shapes,
-Components, Do's and Don'ts. Any section may be left out. Specwright adds `## Map` last: a
+Components, Do's and Don'ts. Any section may be left out. `## Map` comes last: a
 `| File | What |` table listing every file under docs/design/ (paths relative to it). Prose says
 what each value is for, not only the value.
 
+In CSS a token is a custom property named after it: `{colors.primary}` is
+`var(--color-primary)`, `{rounded.md}` is `var(--rounded-md)`, `{spacing.md}` is
+`var(--spacing-md)`.
+
 ## Component file
 
-Sections: Purpose · Anatomy · Variants (each naming its token entry) · States (default, hover,
-pressed, focus, disabled, loading, error as they apply, each with its visual change) · Usage
-(when to use it, when not) · Do and don't.
+`foundation.py design-new --component <name> --dir <repo>` writes the skeleton. Sections, in
+this order:
+
+| Section | Holds |
+| --- | --- |
+| Role | What it is for; where it is used and where it is not. |
+| Anatomy | Its parts in order (icon, label, helper text); which are optional. |
+| Variants | Each variant, when to pick it, its token entry in DESIGN.md. |
+| States | default, hover, focus, pressed, disabled, loading, error as they apply, each with what changes to the eye. |
+| Behaviour | What happens on click, tap and keyboard; focus order; long text; narrow widths; motion with its duration. |
+| Style | A `Part · Property · Token` table (colours included), then the component's plain CSS in a fenced `css` block. |
+| Rules | Do and do not; contrast, target size and label for accessibility. |
+
+The CSS is plain CSS: no preprocessor, no framework, no utility class. Colours, radii and
+spacing appear only as token properties (`var(--color-primary)`), never as a value, so a
+changed token changes every component. Example:
+
+    ## Style
+
+    | Part | Property | Token |
+    |---|---|---|
+    | fill | background | `{colors.primary}` |
+    | label | color | `{colors.on-primary}` |
+
+    ```css
+    .button {
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      border-radius: var(--rounded-md);
+      padding: var(--spacing-sm) var(--spacing-md);
+    }
+    .button:disabled { opacity: 0.5; }
+    ```
 
 ## Screen file
 
-The mockup image first, then: Purpose · Layout (regions top to bottom, how it adapts to narrow
-widths) · Components (links to their files) · States (empty, loading, error, success as they
-apply) · Navigation (where it comes from and goes) · Serves (the FEAT IDs it belongs to).
+`foundation.py design-new --screen <name> [--image <file>] --dir <repo>` writes the skeleton.
+Sections, in this order:
 
-A screen file describes what the user sees. Behaviour, rules and validation belong to the
-feature's story and acceptance criteria, never here.
+| Section | Holds |
+| --- | --- |
+| Purpose | What the user comes here to do. |
+| Layout | The regions top to bottom; how they adapt to narrow widths. |
+| Components | A numbered list **in the order they appear**: the component (linked to its file), its variant, what it shows, its region. |
+| Look | How the screen looks, in words: what stands out first, density, alignment, spacing rhythm, where colour is used. |
+| States | empty, loading, error, success as they apply, each with what is shown. |
+| Navigation | Where the user comes from and where each action leads. |
+| Reference | Optional and last: the mockup picture, with the line that it is a reference only. |
+
+Example:
+
+    ## Components
+
+    1. [App bar](../components/app-bar.md), with back arrow, title "Checkout" — header.
+    2. [Order line](../components/order-line.md), one per cart item — summary.
+    3. [Text field](../components/text-field.md), card number, then expiry and code side by side — form.
+    4. [Button](../components/button.md), primary, "Pay now", full width — action bar.
+
+A screen file describes what the user sees. Business rules and validation belong to the
+feature's story and acceptance criteria, never here. A screen with no mockup has no Reference
+section and is still complete.
 
 ## Isolated: everything needed is inside
 
-- No CSS, JavaScript, markup, class, utility-class, file or framework name. Write the design,
-  not the code: "8 px radius" or `{rounded.md}`, never a class.
-- Every value is inline or a token reference. Every image is a copy in
-  `docs/design/screens/images/`. No link leaves DESIGN.md and docs/design/, and nothing points
-  into `.specwright/`. The set reads the same after a change of framework.
+- No JavaScript, markup, utility class, code file or framework name, and no CSS outside a
+  component's fenced `css` block. The set reads the same after a change of framework.
+- Every colour is a token. Every image is a copy in `docs/design/screens/images/`. No link
+  leaves DESIGN.md and docs/design/.
+- No specification item ID (FEAT, TASK, AC) and nothing that points into the spec folder: the
+  design belongs to the product.
 
 ## Fill it without guessing
 
 1. `foundation.py draft` writes the DESIGN.md skeleton (every value `UNKNOWN`) and copies each
    mockup into `docs/design/screens/images/`.
-2. Read the mockups. Write a value only when the mockup or a user-supplied source (brand guide,
-   Figma export, the user's words) shows it. A color read from a compressed picture is a guess:
-   ask the user to confirm the palette, or raise a Q record and leave `UNKNOWN`.
-3. One component file per component that appears on more than one screen or has states; one
-   screen file per screen of a **confirmed** feature. A mockup screen no confirmed feature needs
-   is not documented (a mockup is a hypothesis, not the requirement).
+2. Read the confirmed experience rules and the mockups. Write a value only when one of them, or
+   a user-supplied source (brand guide, Figma export, the user's words), shows it. A color read
+   from a compressed picture is a guess: ask the user to confirm the palette, or raise a Q
+   record and leave `UNKNOWN`.
+3. One component file per component that appears on more than one screen or has states
+   (`design-new --component`); one screen file per screen of a **confirmed** feature
+   (`design-new --screen`). A mockup screen no confirmed feature needs is not documented (a
+   mockup is a hypothesis, not the requirement). Describe the screen in words first; add the
+   picture last.
 4. `foundation.py design-check --feat FEAT-000` must print no findings before review. It fails
    on any `UNKNOWN`, a Map row without its file or a file without its row, a missing section,
-   code or framework words, and links or images outside the set.
+   a component without its CSS block, a colour value or an unknown token in that CSS, a screen
+   whose components are not a numbered list or whose picture is not last, framework words, an
+   item ID, and links or images outside the set.
 
 ## Screens now or per story
 

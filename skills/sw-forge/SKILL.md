@@ -84,7 +84,9 @@ foundation here, the
    in sw-craft, split it into tasks that each end testable.
 7. `_shared/scripts/finish.py` writes the prompts (`scripts/task_prompts.py`) for ready
    tasks: one `TASK-*.md` per task and `SESSION-n.md` files that pack them by the `session`
-   budget (a small feature becomes one session); its output carries the stack check. Run `_shared/scripts/stack.py check --feat
+   budget (a small feature becomes one session); its output carries the stack check. Every
+   session file ends with a generated last step, "write the status back" (task, plan, feature,
+   `INDEX.md` boards; `references/task-prompts.md`): never remove or reword it. Run `_shared/scripts/stack.py check --feat
    FEAT-NNN` directly only when you need the findings on their own.
 8. Status follows the tasks (`_shared/references/status-map.md`): after `forge.py plan` or
    `forge.py status`, a plan is `ready` once every task it covers is planned, the story is
@@ -119,7 +121,7 @@ until the user confirms what to plan.
 Run `_shared/scripts/finish.py --skill sw-forge --subject "<FEAT-NNN> plan" --cwd <project>`.
 Follow `_shared/references/handoff.md` for item selection, limits and every `handoff.mode`.
 `finish.py` also reports `newly_ready`: the items that became startable since the last build. Name them in the reply.
-On `done`: Report the targeted code roots, plan and prompts. State that implementation runs elsewhere, one `SESSION-n.md` at a time, in the order of `work/<group>/FEAT-NNN/plans/prompts/_order.md`.
+On `done`: Report the targeted code roots, plan and prompts. State that implementation runs elsewhere, one `SESSION-n.md` at a time (each ends by writing the status back), in the order of `work/<group>/FEAT-NNN/plans/prompts/_order.md`.
 
 ## Load only when
 

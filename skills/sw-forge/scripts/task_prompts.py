@@ -289,6 +289,8 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             f"- Stop and ask if: {stop_if}.",
             "- Stop on any conflict between code, criteria and stack. Do not guess.",
             "- Report: files changed, test result, AC IDs satisfied.",
+            "- Last step, always: write the status back (the session's Last step). The task "
+            "is not done until its status is written.",
         ]
         target = folder / f"{tid}.md"
         fsio.atomic_write(target, "\n".join(lines).rstrip() + "\n")
@@ -296,7 +298,12 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     weights = {t: max(1, len(plan.tasks[t].files)) for t in plan.tasks} if plan else {}
     sessions = _sessions(order, blocks, written, _budget(base), weights)
     session_files = _write_sessions(
-        folder, feat, summary, spec_hash, sessions, {"context": context, "dod": dod}
+        folder,
+        feat,
+        summary,
+        spec_hash,
+        sessions,
+        {"context": context, "dod": dod, "close": lambda tids: _last_step(base, scope, feat, tids)},
     )
     keep = {p.name for p in written} | {p.name for p in session_files} | {"_order.md"}
     for old in folder.glob("*.md"):
@@ -366,6 +373,57 @@ def _without_context(body: str) -> str:
     )
 
 
+def _command(script: Path, project: Path) -> str:
+    """How to call one of the kit's scripts from the project folder."""
+    try:
+        return f"python3 {script.relative_to(project).as_posix()}"
+    except ValueError:
+        return f"python3 {script.as_posix()}"
+
+
+def _last_step(base: Path, scope: str, feat: str, tids: list[str]) -> list[str]:
+    """The closing task of every session: write the status back, rebuild the boards, report.
+
+    It is generated, never left to the plan's author, so no session can end with the code done
+    and the specification still saying `planned`.
+    """
+    root = workspace.find_root(base)
+    project = root.parent if root is not None else base
+    here = Path(__file__).resolve()
+    forge = _command(here.parent / "forge.py", project)
+    graph = _command(here.parents[1] / "_shared" / "scripts" / "graph.py", project)
+    board = paths.feature_dir(base, feat) / paths.VIEW_NAME
+    board = (board.relative_to(project) if project in board.parents else board).as_posix()
+    lines = [
+        "## Last step: write the status back (always, also when a task is blocked)",
+        "",
+        "The session is finished only when these ran, from the project folder. Never edit "
+        "the tasks, story or INDEX.md files by hand; the commands write them.",
+        "",
+        "1. Each task, as soon as its tests pass (or it is blocked):",
+        "",
+    ]
+    for tid in tids:
+        lines.append(
+            f'       {forge} status {tid} done --scope {scope} --evidence "<test command and '
+            'its result>"'
+        )
+    lines += [
+        "",
+        f'   Blocked instead: `{forge} status <task> blocked --scope {scope} --reason "<what '
+        'is missing>"`.',
+        "   This writes the task's `Status:` and `Evidence:` lines and moves the status of "
+        "the plan and of the feature (story) with them.",
+        "2. Rebuild the boards, so every `INDEX.md` shows the new state:",
+        "",
+        f"       {graph} build --scope {scope}",
+        "",
+        f"3. Open `{board}` and end your report with its `State:` and `Next:` lines, after "
+        "the files changed, the test results and the criteria met.",
+    ]
+    return lines
+
+
 def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> list[Path]:
     out = []
     for n, group in enumerate(sessions, 1):
@@ -379,6 +437,8 @@ def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> l
             "- Do the tasks below in order. Finish, test and report one before starting the next.",
             "- Each task ends testable; never stop between tasks in a half-done state.",
             "- Stay inside these tasks; anything else waits for its own session.",
+            '- The last step of this session is always "write the status back", at the end '
+            "of this file.",
         ]
         if group["oversized"]:
             lines.append(
@@ -395,6 +455,8 @@ def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> l
         for tid, path in group["tasks"]:
             body = _without_context(path.read_text(encoding="utf-8")).strip()
             lines += ["", "---", "", body.replace(f"# {tid}", f"## Task {tid}", 1)]
+        if plan_parts.get("close"):
+            lines += ["", "---", "", *plan_parts["close"](tids)]
         target = folder / f"SESSION-{n}.md"
         fsio.atomic_write(target, "\n".join(lines).rstrip() + "\n")
         out.append(target)

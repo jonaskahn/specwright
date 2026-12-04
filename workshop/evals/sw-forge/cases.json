@@ -70,6 +70,15 @@
         "the plan writes docs/conventions/<language|framework>.md from current official guides with a Sources section, and ends with foundation.py repo-check --dir",
         "no file written into the repository names Specwright, its folders or item IDs"
       ]
+    },
+    {
+      "id": "session-ends-with-status",
+      "prompt": "plan FEAT-002 and give me the session prompts",
+      "assertions": [
+        "every SESSION-n.md ends with the generated Last step: write the status back",
+        "the step lists forge.py status for each task of the session, then graph.py build for the INDEX.md boards",
+        "the plan keeps its Last step section and the agent does not reword or remove the generated step"
+      ]
     }
   ],
   "skill": "sw-forge"
