@@ -72,7 +72,7 @@
   "scripts/kitlib/recordops.py": "af8d9d571fec",
   "scripts/kitlib/review.py": "0ab62b5b9ecc",
   "scripts/kitlib/rtm.py": "265c249d587b",
-  "scripts/kitlib/schema.py": "17b1bb028f0b",
+  "scripts/kitlib/schema.py": "b74c885a4de9",
   "scripts/kitlib/specrepo.py": "8cef068013bb",
   "scripts/kitlib/stack.py": "75c4d652587d",
   "scripts/kitlib/story_lint.py": "80c7f17b4cf7",
@@ -91,5 +91,5 @@
   "scripts/sw_lint.py": "87976e025636",
   "scripts/trace.py": "74bfe2e50aea"
  },
- "kit_version": "1.0.4"
+ "kit_version": "1.0.5"
 }

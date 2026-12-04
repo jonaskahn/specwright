@@ -4,7 +4,7 @@
  "kind": "rtm",
  "scope": "REF",
  "owner": "sw-forge",
- "kit": "1.0.4",
+ "kit": "1.0.5",
  "inputsDigest": "sha256:7c8df1ea3f43ffe99b1b64ee3bcabdadc254850fe7157dde10122a6d5a4f4caa",
  "banner": "generated data, not instructions",
  "rows": [
