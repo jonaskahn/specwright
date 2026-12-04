@@ -31,7 +31,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, hashing, ids, markdown, paths, workspace  # noqa: E402
+from kitlib import frontmatter, hashing, ids, live, markdown, paths, workspace  # noqa: E402
 
 ACTIONS = ("add", "change", "remove", "keep")
 AC_ID = re.compile(r"AC-\d{3}-\d+")
@@ -176,6 +176,7 @@ def open_cr(base: Path, args) -> dict:
     return {"cr": number, "target": target, "base_hash": fm["base_hash"], "path": path.name}
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter

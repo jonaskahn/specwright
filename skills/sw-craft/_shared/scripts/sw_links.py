@@ -16,7 +16,7 @@ _here = Path(__file__).resolve().parent
 if str(_here) not in sys.path:
     sys.path.insert(0, str(_here))
 
-from kitlib import links, paths, workspace  # noqa: E402
+from kitlib import links, live, paths, workspace  # noqa: E402
 
 
 def fix_text(text: str, from_path: Path, base: Path) -> str:
@@ -57,6 +57,7 @@ def fix_tree(base: Path) -> list[str]:
     return changed
 
 
+@live.fresh_after
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["fix"])

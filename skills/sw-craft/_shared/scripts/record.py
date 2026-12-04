@@ -27,6 +27,7 @@ from kitlib import (  # noqa: E402
     foundation,
     ids,
     ingest_impact,
+    live,
     recordops,
     rtm,
     schema,
@@ -291,6 +292,7 @@ def _backup(root, scope, args):
     return 0
 
 
+@live.fresh_after
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:

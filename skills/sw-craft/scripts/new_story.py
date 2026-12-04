@@ -28,6 +28,7 @@ from kitlib import (  # noqa: E402
     frontmatter,
     hashing,
     ids,
+    live,
     markdown,
     paths,
     rtm,
@@ -140,6 +141,7 @@ def create(
     return target
 
 
+@live.fresh_after
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scope-root", required=True, type=Path)

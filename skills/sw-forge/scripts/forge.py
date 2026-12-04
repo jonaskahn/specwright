@@ -200,6 +200,7 @@ def scope_detect(root: Path, args) -> dict:
     )
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)

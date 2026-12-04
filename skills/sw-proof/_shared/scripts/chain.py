@@ -28,7 +28,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import chain, workspace  # noqa: E402
+from kitlib import chain, live, workspace  # noqa: E402
 
 MARK = {
     "confirmed": "ok",
@@ -68,6 +68,7 @@ def _print(report: dict) -> None:
             print(_feature_line(feat, row, "  "))
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)

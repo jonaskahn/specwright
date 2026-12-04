@@ -36,7 +36,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import miniyaml, paths, publish, tracker, tracker_cli, writelog  # noqa: E402
+from kitlib import live, miniyaml, paths, publish, tracker, tracker_cli, writelog  # noqa: E402
 
 
 class Refused(ValueError):
@@ -126,6 +126,7 @@ def apply(ctx, levels, found, runner=None) -> dict[str, str]:
     return keys
 
 
+@live.fresh_after
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["ops", "apply", "record"])

@@ -16,7 +16,7 @@ if str(_here) not in sys.path:
 import argparse
 import json
 
-from kitlib import dataformat, graph, graph_query, workspace  # noqa: E402
+from kitlib import dataformat, graph, graph_query, live, workspace  # noqa: E402
 
 EXIT_FINDINGS, EXIT_ERROR, EXIT_ASK, EXIT_STALE = 1, 2, 3, 4
 
@@ -104,6 +104,7 @@ def _emit(args, store, lines, extra=None):
     return EXIT_STALE if args.strict and store.freshness() != "fresh" else 0
 
 
+@live.fresh_after
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:

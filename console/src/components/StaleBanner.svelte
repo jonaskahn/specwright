@@ -11,7 +11,7 @@
     <Icon name="warn" />
     <div>
       {#if stale.length}
-        <p><strong>Some data is older than the rest:</strong> {stale.map((k) => `${k} (${OWNERS[k]})`).join(', ')}. The owning skill refreshes each file.</p>
+        <p><strong>Some data is older than the rest:</strong> {stale.map((k) => `${k} (${OWNERS[k]})`).join(', ')}. The kit rebuilds it from the specs on its own; a file that stays listed here could not be rebuilt (run <code>data.py check</code>).</p>
       {/if}
       {#if invalid.length}
         <p><strong>Could not read:</strong> {invalid.join(', ')}. Run <code>data.py check</code>.</p>

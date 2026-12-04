@@ -27,7 +27,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import fsio, hashing, ids, paths  # noqa: E402
+from kitlib import fsio, hashing, ids, live, paths  # noqa: E402
 
 
 def _path(root: Path, feature: str) -> Path:
@@ -39,6 +39,7 @@ def _path(root: Path, feature: str) -> Path:
     return target
 
 
+@live.fresh_after
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scope-root", required=True, type=Path)

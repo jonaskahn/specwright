@@ -39,7 +39,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, fsio, hashing, markdown, paths, workspace  # noqa: E402
+from kitlib import frontmatter, fsio, hashing, live, markdown, paths, workspace  # noqa: E402
 
 ROLES = ("critic", "builder", "tester")
 MAX_LENSES = 3
@@ -582,6 +582,7 @@ def seal(base: Path, feat: str) -> str:
     return now
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter

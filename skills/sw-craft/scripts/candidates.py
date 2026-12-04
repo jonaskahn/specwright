@@ -32,7 +32,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import candidates, cite, workspace, writelog  # noqa: E402
+from kitlib import candidates, cite, live, workspace, writelog  # noqa: E402
 
 
 def _parser():
@@ -53,6 +53,7 @@ def _parser():
     return parser
 
 
+@live.fresh_after
 def main(argv=None):
     args = _parser().parse_args(argv)
     try:

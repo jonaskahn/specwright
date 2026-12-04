@@ -24,6 +24,7 @@ from kitlib import (  # noqa: E402
     hashing,
     ids,
     illustration,
+    live,
     paths,
     review,
     rtm,
@@ -245,6 +246,7 @@ def render(report):
     return "\n".join(lines) + "\n"
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cwd", default=".")

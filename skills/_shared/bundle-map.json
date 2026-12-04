@@ -274,7 +274,8 @@
     "data",
     "runtime",
     "parallel",
-    "records"
+    "records",
+    "status"
    ],
    "shared": [
     "references/agent-style.md",
@@ -378,6 +379,7 @@
     "scripts/runtime.ps1",
     "scripts/runtime.sh",
     "scripts/stack.py",
+    "scripts/status.py",
     "scripts/style_check.py",
     "scripts/sw_lint.py",
     "scripts/trace.py"
@@ -390,7 +392,8 @@
     "trace",
     "knowledge",
     "data",
-    "runtime"
+    "runtime",
+    "status"
    ],
    "shared": [
     "references/agent-style.md",
@@ -453,6 +456,7 @@
     "scripts/kitlib/jira_port.py",
     "scripts/kitlib/lifecycle.py",
     "scripts/kitlib/links.py",
+    "scripts/kitlib/live.py",
     "scripts/kitlib/markdown.py",
     "scripts/kitlib/miniyaml.py",
     "scripts/kitlib/paths.py",
@@ -481,6 +485,7 @@
     "scripts/runtime-pins.tsv",
     "scripts/runtime.ps1",
     "scripts/runtime.sh",
+    "scripts/status.py",
     "scripts/style_check.py",
     "scripts/sw_lint.py",
     "scripts/trace.py"
@@ -620,7 +625,8 @@
     "core",
     "knowledge",
     "data",
-    "runtime"
+    "runtime",
+    "status"
    ],
    "shared": [
     "references/agent-style.md",
@@ -663,6 +669,7 @@
     "scripts/kitlib/handoff.py",
     "scripts/kitlib/hashing.py",
     "scripts/kitlib/ids.py",
+    "scripts/kitlib/illustration.py",
     "scripts/kitlib/index.py",
     "scripts/kitlib/lifecycle.py",
     "scripts/kitlib/live.py",
@@ -693,6 +700,7 @@
     "scripts/runtime-pins.tsv",
     "scripts/runtime.ps1",
     "scripts/runtime.sh",
+    "scripts/status.py",
     "scripts/style_check.py"
    ]
   },
@@ -701,7 +709,8 @@
     "core",
     "knowledge",
     "data",
-    "runtime"
+    "runtime",
+    "status"
    ],
    "shared": [
     "references/agent-style.md",
@@ -744,6 +753,7 @@
     "scripts/kitlib/handoff.py",
     "scripts/kitlib/hashing.py",
     "scripts/kitlib/ids.py",
+    "scripts/kitlib/illustration.py",
     "scripts/kitlib/index.py",
     "scripts/kitlib/lifecycle.py",
     "scripts/kitlib/live.py",
@@ -770,6 +780,7 @@
     "scripts/runtime-pins.tsv",
     "scripts/runtime.ps1",
     "scripts/runtime.sh",
+    "scripts/status.py",
     "scripts/style_check.py"
    ]
   }

@@ -20,12 +20,22 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import chain, frontmatter, fsio, ids, paths, task_validation, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    chain,
+    frontmatter,
+    fsio,
+    ids,
+    live,
+    paths,
+    task_validation,
+    workspace,
+)
 
 APPROVED = task_validation.APPROVED
 check = task_validation.check
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cwd", default=".")

@@ -26,9 +26,10 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, ids, paths, provenance, workspace, writelog  # noqa: E402
+from kitlib import frontmatter, ids, live, paths, provenance, workspace, writelog  # noqa: E402
 
 
+@live.fresh_after
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)

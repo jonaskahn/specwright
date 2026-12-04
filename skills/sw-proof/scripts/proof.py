@@ -189,6 +189,7 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+@live.fresh_after
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     try:

@@ -32,6 +32,7 @@ import subprocess
 from kitlib import (  # noqa: E402
     dataformat,
     gitignore,
+    live,
     runtime,
     view_build,
     view_extract,
@@ -152,6 +153,8 @@ def prepare(args) -> int:
         )
         return EXIT_DECISION
     before = _status(root)
+    for line in live.sync(root, create=True, skip_running=True):
+        print(f"warning: {line}", file=sys.stderr)
     notes = [f["message"] for f in _data_findings(root)]
     state = view_extract.extract(ZIP, MANIFEST, _console(root), force=args.force)
     steps = view_build.build(_console(root))
@@ -193,6 +196,9 @@ def serve(args) -> int:
         print(f"error: {dist} is not built; run: view.py prepare --cwd {root}", file=sys.stderr)
         return EXIT_ERROR
     docs = {scope: workspace.scope_dir(root, scope) for scope in workspace.list_scopes(root)}
+    # Build or bring up to date the data first: nobody has to export before opening the console.
+    for line in live.sync(root, create=True, skip_running=True):
+        print(f"warning: {line}", file=sys.stderr)
     server = view_server.make_server(
         dist, dataformat.data_dir(root, None), args.port, docs=docs, root=root
     )

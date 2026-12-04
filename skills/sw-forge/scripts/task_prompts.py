@@ -44,6 +44,7 @@ from kitlib import (  # noqa: E402
     fsio,
     hashing,
     ids,
+    live,
     markdown,
     paths,
     plan_doc,
@@ -537,6 +538,7 @@ def _root_of(base: Path) -> Path:
     return root
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--feat", required=True)

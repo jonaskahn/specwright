@@ -30,7 +30,16 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import analysis, coderoots, discovery, fsio, inventory, paths, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    analysis,
+    coderoots,
+    discovery,
+    fsio,
+    inventory,
+    live,
+    paths,
+    workspace,
+)
 
 FOLDER = "analysis/as-is"
 
@@ -126,6 +135,7 @@ def cmd_area(base, roots, words, limit):
     }
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter

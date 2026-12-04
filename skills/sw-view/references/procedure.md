@@ -25,9 +25,9 @@ cannot report that Python is missing.
 2. If Node is missing, follow _shared/references/runtime.md: show `runtime.sh plan node`,
    ask once, and run `runtime.sh install node --yes` only after the user approves that plan.
    If they decline, say sw-view needs Node 24 and stop; nothing else is affected.
-3. If doctor lists missing or stale data files, name the skill that owns each one and offer
-   to run that skill's export first. sw-view never writes a data file itself. The console
-   still opens and shows an empty state that names the owner.
+3. Missing or stale data files need no export: `prepare` and `serve` rebuild them from the
+   specs through the kit's refresh, and the running server keeps them current. Only a file
+   that stays invalid after that is worth naming, with its owner.
 4. Run scripts/view.py prepare --cwd <project>. It unpacks the console, installs its
    dependencies once with `npm ci --ignore-scripts` (needs the network, part of the same
    approval) and builds it. Exit 3 means Node is missing (step 2). A refusal that names local

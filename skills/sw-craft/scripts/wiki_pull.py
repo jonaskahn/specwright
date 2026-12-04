@@ -31,7 +31,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import fsio, paths, wiki_rest, workspace  # noqa: E402
+from kitlib import fsio, live, paths, wiki_rest, workspace  # noqa: E402
 
 COLUMNS = ("path", "title", "source", "source_version", "remote_id", "parent_id", "url", "labels")
 
@@ -89,6 +89,7 @@ def run(args, transport=None):
     return 0 if pull.complete else 4
 
 
+@live.fresh_after
 def main(argv=None, transport=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch-id", required=True)

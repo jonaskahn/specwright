@@ -47,6 +47,7 @@ from kitlib import (  # noqa: E402
     frontmatter,
     fsio,
     hashing,
+    live,
     markdown,
     paths,
     workspace,
@@ -299,6 +300,7 @@ def v1(root: Path, scope: str, base: Path, feat: str, target: str) -> dict:
     return {"feature": feat, "origin": "as-is", "version": 1, "analysis": rel}
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter

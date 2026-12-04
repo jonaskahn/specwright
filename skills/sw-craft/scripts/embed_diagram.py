@@ -33,7 +33,7 @@ if str(_here) not in sys.path:
 
 from check_offline import check_text  # noqa: E402
 
-from kitlib import frontmatter, fsio, hashing, ids, illustration, paths  # noqa: E402
+from kitlib import frontmatter, fsio, hashing, ids, illustration, live, paths  # noqa: E402
 from kitlib.borders import find_one_sided  # noqa: E402
 
 EDITABLE = {"draft", "in-review"}
@@ -147,6 +147,7 @@ def run(base: Path, feature: str, name: str, alt: str, scope: str | None = None)
     return str(story)
 
 
+@live.fresh_after
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("feature", help="feature ID such as FEAT-002")

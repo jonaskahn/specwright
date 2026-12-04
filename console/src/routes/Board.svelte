@@ -114,8 +114,8 @@
     </section>
 
     {#if cards.length}
-      <section class="battn" aria-labelledby="battn-h">
-        <div class="row-flex"><h2 id="battn-h">Needs attention</h2><span class="count-pill num">{cards.length}</span></div>
+      <details class="battn" aria-labelledby="battn-h">
+        <summary class="row-flex"><h2 id="battn-h">Needs attention</h2><span class="count-pill num">{cards.length}</span></summary>
         <div class="battn-grid">
           {#each cards as c (c.key)}
             {#if c.target.kind === 'feature'}
@@ -131,7 +131,7 @@
             {/if}
           {/each}
         </div>
-      </section>
+      </details>
     {/if}
 
     <div class="btools">

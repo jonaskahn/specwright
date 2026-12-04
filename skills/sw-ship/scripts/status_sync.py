@@ -39,6 +39,7 @@ if str(_shared) not in sys.path:
 
 from kitlib import (  # noqa: E402,E501
     fsio,
+    live,
     miniyaml,
     paths,
     progress,
@@ -182,6 +183,7 @@ def apply(manifest: dict, base: Path, result: dict, runner=None) -> list[str]:
     return done
 
 
+@live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
