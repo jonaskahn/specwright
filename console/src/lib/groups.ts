@@ -183,3 +183,46 @@ export function stages(d: Loaded, scope: string): Stage[] {
     { id: 'records', title: 'Records', count: records.length, unit: records.length === 1 ? 'record' : 'records', note: open ? `${open} open question${open === 1 ? '' : 's'}` : 'No open question' },
   ];
 }
+
+export interface HomeMetrics {
+  stories: Tally;
+  /** Features whose tasks file is confirmed. */
+  tasksConfirmed: Tally;
+  /** Active tasks a plan covers. */
+  planned: Tally;
+  built: Tally;
+  /** Acceptance criteria that at least one active task implements. */
+  criteria: Tally;
+  /** Active tasks by recorded status, in board order. */
+  byStatus: { status: TasksRow['progress']; count: number }[];
+  openQuestions: number;
+  blocked: number;
+  failingChecks: number;
+}
+
+const BOARD_ORDER: TasksRow['progress'][] = ['done', 'in-progress', 'planned', 'blocked', 'not-started'];
+
+/** The numbers Home shows: how far the stories, tasks, plans and code are, and what stands in the way. */
+export function homeMetrics(d: Loaded, scope: string): HomeMetrics {
+  const features = inScope(rows.features(d), scope).filter((f) => !RETIRED.has(f.state));
+  const ids = new Set(features.map((f) => f.id));
+  const tasks = inScope(rows.tasks(d), scope).filter((t) => t.status === 'active' && ids.has(t.feature));
+  const taskIds = new Set(tasks.map((t) => t.id));
+  const edges = d.data.graph?.edges ?? [];
+  const criteria = new Set(edges.filter((e) => e.rel === 'has_ac' && ids.has(e.from)).map((e) => e.to));
+  const covered = new Set(edges.filter((e) => e.rel === 'implements' && taskIds.has(e.from) && criteria.has(e.to)).map((e) => e.to));
+  const count = (status: TasksRow['progress']) => tasks.filter((t) => t.progress === status).length;
+  return {
+    stories: { n: features.filter((f) => f.storyState === 'confirmed').length, total: features.length },
+    tasksConfirmed: { n: features.filter((f) => f.tasksState === 'confirmed').length, total: features.length },
+    planned: { n: Math.min(tasks.length, features.reduce((sum, f) => sum + f.plannedTasks, 0)), total: tasks.length },
+    built: { n: count('done'), total: tasks.length },
+    criteria: { n: covered.size, total: criteria.size },
+    byStatus: BOARD_ORDER.map((status) => ({ status, count: count(status) })),
+    openQuestions: inScope(rows.records(d), scope).filter((r) => r.kind === 'q' && r.status === 'open').length,
+    blocked: count('blocked') + features.filter((f) => f.condition === 'blocked').length,
+    failingChecks: features.filter((f) => /fail/i.test(f.lint ?? '')).length,
+  };
+}
+
+export const percent = (t: Tally): number => (t.total ? Math.round((t.n / t.total) * 100) : 0);

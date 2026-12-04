@@ -7,7 +7,7 @@
   import StaleBanner from '../components/StaleBanner.svelte';
   import { app } from '../lib/data/store.svelte';
   import { plural, shortKey } from '../lib/format';
-  import { groupSummaries, ROUND_WORDS, stages } from '../lib/groups';
+  import { groupSummaries, homeMetrics, percent, ROUND_WORDS, stages } from '../lib/groups';
   import { preview } from '../lib/preview.svelte';
   import { href } from '../lib/router';
   import { wordLook } from '../lib/status';
@@ -24,6 +24,20 @@
     }),
   );
   const pipeline = $derived(stages(app.loaded, app.scope));
+  const k = $derived(homeMetrics(app.loaded, app.scope));
+  const rings = $derived([
+    { label: 'Stories accepted', t: k.stories, unit: 'stories', to: href('features') },
+    { label: 'Tasks confirmed', t: k.tasksConfirmed, unit: 'features', to: href('features') },
+    { label: 'Criteria with a task', t: k.criteria, unit: 'criteria', to: href('board') },
+    { label: 'Tasks planned', t: k.planned, unit: 'tasks', to: href('board') },
+    { label: 'Tasks built', t: k.built, unit: 'tasks', to: href('board') },
+  ]);
+  const flags = $derived([
+    { label: 'Open questions', n: k.openQuestions, tone: 'warn', to: href('records') },
+    { label: 'Blocked', n: k.blocked, tone: 'bad', to: href('board', null, { order: 'attention' }) },
+    { label: 'Checks failing', n: k.failingChecks, tone: 'bad', to: href('features') },
+  ]);
+  const STATUS_WORDS: Record<string, string> = { done: 'Done', 'in-progress': 'In progress', planned: 'Planned', blocked: 'Blocked', 'not-started': 'Not started' };
   const titles = $derived(new Map<string, string>([...app.features.map((f) => [f.id, f.title] as const), ...app.tasks.map((t) => [t.id, t.title.replace(/^\[[A-Za-z-]+\]\s*/, '')] as const)]));
   const owner = $derived(new Map(app.tasks.map((t) => [t.id, t.feature])));
   const attention = $derived(m.attention.slice(0, SHOWN));
@@ -70,6 +84,36 @@
           <span class="stage-n num">{s.count} <span class="stage-u">{s.unit}</span></span>
           <span class="sub">{s.note}</span>
         </svelte:element>
+      {/each}
+    </div>
+  </section>
+
+  <section aria-label="Metrics">
+    <div class="sec-h"><div><h2>How far along</h2><p class="sub">From an accepted story to built code. Each number opens the page behind it.</p></div></div>
+    <div class="kpi-grid">
+      {#each rings as r (r.label)}
+        {@const p = percent(r.t)}
+        <a class="kpi" href={r.to}>
+          <span class="ring" style:--p={p} role="img" aria-label={`${r.label}: ${r.t.n} of ${r.t.total}`}><span class="num">{p}%</span></span>
+          <span class="kpi-t"><span class="kpi-l">{r.label}</span><span class="kpi-n num">{r.t.n}<span class="muted">&nbsp;/&nbsp;{r.t.total} {r.unit}</span></span></span>
+        </a>
+      {/each}
+    </div>
+    <div class="kpi-row">
+      <div class="kpi wide">
+        <span class="kpi-l">Tasks by status</span>
+        {#if k.built.total}
+          <div class="bseg" aria-hidden="true">{#each k.byStatus as s (s.status)}<i class={s.status} style:flex-grow={s.count}></i>{/each}</div>
+          <div class="bleg">{#each k.byStatus as s (s.status)}<span><i class="sw {s.status}"></i>{STATUS_WORDS[s.status]} <span class="num">{s.count}</span></span>{/each}</div>
+        {:else}
+          <span class="muted">No task is written yet.</span>
+        {/if}
+      </div>
+      {#each flags as f (f.label)}
+        <a class="kpi flag {f.n ? f.tone : 'calm'}" href={f.to}>
+          <span class="kpi-big num">{f.n}</span>
+          <span class="kpi-l">{f.label}</span>
+        </a>
       {/each}
     </div>
   </section>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAll } from '../src/lib/data/loader';
-import { featureLinks, groupSummaries, placeOf, stages } from '../src/lib/groups';
+import { featureLinks, groupSummaries, homeMetrics, percent, placeOf, stages } from '../src/lib/groups';
 import { withRecent } from '../src/lib/recent';
 import { MOVED, NAV } from '../src/components/nav';
 import { serve } from './golden';
@@ -80,6 +80,26 @@ describe('the four stages', async () => {
     expect(s.map((x) => x.id)).toEqual(['inputs', 'analysis', 'work', 'records']);
     expect(s[2].count).toBe(3);
     expect(s[2].note).toBe('1 of 5 tasks built');
+  });
+});
+
+describe('the numbers on Home', async () => {
+  const trace = await loadAll('./data/', serve('trace'));
+
+  it('counts stories, plans, built tasks and covered criteria', () => {
+    const k = homeMetrics(trace, '*');
+    expect(k.stories).toEqual({ n: 0, total: 3 });
+    expect(k.built).toEqual({ n: 1, total: 5 });
+    expect(k.criteria).toEqual({ n: 4, total: 5 });
+    expect(k.byStatus.map((s) => s.status)).toEqual(['done', 'in-progress', 'planned', 'blocked', 'not-started']);
+    expect(k.byStatus.reduce((n, s) => n + s.count, 0)).toBe(5);
+    expect(k.openQuestions).toBe(1);
+    expect(k.blocked).toBe(1);
+  });
+
+  it('turns a tally into a whole percent, and nothing into zero', () => {
+    expect(percent({ n: 1, total: 3 })).toBe(33);
+    expect(percent({ n: 0, total: 0 })).toBe(0);
   });
 });
 
