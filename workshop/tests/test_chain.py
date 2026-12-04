@@ -62,26 +62,66 @@ class ChainTests(WorkflowTestCase):
         self.assertEqual(chain.group_state(self.base, "general")["round"], "done")
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["by"], "both")
 
-    def test_tasks_wait_for_every_story_of_the_group(self):
+    def accept(self, feat, group="general"):
+        path = self.base / f"work/{group}/{feat}/{feat}.story.md"
+        text = path.read_text().replace("status: draft", "status: ready-to-publish", 1)
+        head, sep, body = text.partition("\n---\n")
+        digest = hashing.short(hashing.draft_hash(text))
+        head += f"\nsignoffs:\n  - self | accept | sha256:{digest} | 2026-01-01"
+        path.write_text(head + sep + body)
+
+    def test_every_story_of_the_group_is_accepted_before_any_feature_goes_deeper(self):
         self.accept_story()
         self.story("FEAT-002")
         self.assertEqual(chain.gate(self.base, "tasks"), ["FEAT-002: story is unconfirmed"])
-        # ... but a feature's own plans never wait for a sibling
+        held = chain.tasks_gate(self.base, "FEAT-001")
+        self.assertEqual(len(held), 1)
+        self.assertIn("FEAT-002 (group general): story is not accepted yet", held[0])
+        self.tasks()
+        with self.assertRaisesRegex(ValueError, "every story of its group is accepted"):
+            chain.confirm_tasks(self.base, "FEAT-001")
+        self.accept("FEAT-002")
+        self.assertEqual(chain.tasks_gate(self.base, "FEAT-001"), [])
+        chain.confirm_tasks(self.base, "FEAT-001")
+
+    def test_a_feature_is_planned_as_soon_as_its_own_tasks_are_confirmed(self):
+        self.accept_story()
+        self.story("FEAT-002")
+        self.accept("FEAT-002")
         self.tasks()
         chain.confirm_tasks(self.base, "FEAT-001")
+        # FEAT-002 has no tasks yet; FEAT-001 does not wait for it.
         self.assertEqual(chain.plan_gate(self.base, "FEAT-001"), [])
+        self.assertEqual(chain.plan_gate(self.base, "FEAT-002"), ["FEAT-002: tasks are missing"])
+        self.assertEqual(chain.group_state(self.base, "general")["round"], "tasks")
+        self.assertIn("FEAT-002: tasks are missing", chain.gate(self.base, "plans"))
 
-    def test_the_next_group_waits_for_the_group_before_it(self):
+    def test_tasks_follow_the_order_of_depends_on(self):
+        self.accept_story()
+        self.story("FEAT-002", extra="depends_on: [FEAT-001]\n")
+        self.accept("FEAT-002")
+        self.assertEqual(
+            chain.tasks_gate(self.base, "FEAT-002"),
+            ["FEAT-002: waits for FEAT-001, whose tasks are not written yet"],
+        )
+        self.tasks()
+        self.assertEqual(chain.tasks_gate(self.base, "FEAT-002"), [])
+
+    def test_the_next_group_waits_only_for_the_stories_of_the_group_before_it(self):
         groups.order(self.base, ["general"])
         self.story("FEAT-003", "reports")
         groups.ensure(self.base, "reports")
         self.assertEqual(groups.names(self.base), ["general", "reports"])
         self.assertEqual(chain.current_group(self.base), "general")
         held = chain.gate(self.base, "stories", "reports")
-        self.assertEqual(held, ["group general is still in its stories round; finish it first"])
-        self.whole()
+        self.assertEqual(held, ["group general still has stories to accept; finish them first"])
+        self.accept_story()
+        # general has no tasks yet, and reports may already write its stories.
+        self.assertEqual(chain.group_state(self.base, "general")["round"], "tasks")
         self.assertEqual(chain.gate(self.base, "stories", "reports"), [])
         self.assertEqual(chain.current_group(self.base), "reports")
+        self.accept("FEAT-003", "reports")
+        self.assertEqual(chain.current_group(self.base), "general")
         with self.assertRaisesRegex(ValueError, "unknown group"):
             chain.gate(self.base, "tasks", "nowhere")
 

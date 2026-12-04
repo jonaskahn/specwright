@@ -30,7 +30,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import frontmatter, fsio, groups, hashing, markdown, paths
+from kitlib import frontmatter, fsio, groups, hashing, markdown, paths, waves
 
 CONFIRMERS = ("human", "agent", "both")
 LAYERS = ("stories", "tasks", "plans")
@@ -175,6 +175,12 @@ def confirm_tasks(base: Path, feat: str, by: str = "human") -> str:
     _, stext = _read(story)
     if fm.get("spec_hash") != hashing.draft_hash(stext):
         raise ValueError(f"{feat}: tasks are stale against the story; update them first")
+    waiting = _open_stories(base, groups.of(base, feat), decisions(base), skip=feat)
+    if waiting:
+        raise ValueError(
+            f"{feat}: tasks are confirmed only after every story of its group is accepted: "
+            + "; ".join(waiting)
+        )
     digest = hashing.draft_hash(text)
     _write_fm(
         path,
@@ -324,12 +330,16 @@ def status(base: Path) -> dict[str, Any]:
     rows = []
     for item in groups.listed(base):
         rows.append({**group_state(base, item["name"], decs), "goal": item["goal"]})
-    current = next((r["group"] for r in rows if r["round"] in ("stories", "tasks")), None)
+    # Stories come first: the group whose stories are still open is the one to work on. With
+    # every story accepted, it is the first group that still has a feature without its tasks.
+    current = next((r["group"] for r in rows if r["round"] == "stories"), None) or next(
+        (r["group"] for r in rows if r["round"] == "tasks"), None
+    )
     return {"groups": rows, "current": current}
 
 
 def current_group(base: Path) -> str | None:
-    """The first group in work order that is still in its stories or tasks round."""
+    """The first group whose stories are still open; else the first with tasks to write."""
     return status(base)["current"]
 
 
@@ -350,30 +360,75 @@ def feature_problems(base: Path, feat: str, decs=None) -> list[str]:
     return problems
 
 
+def _open_stories(base: Path, group: str | None, decs, skip: str | None = None) -> list[str]:
+    """Stories of a group that are not accepted yet: every story is written before any feature
+    of the group goes deeper."""
+    if not group or group not in groups.names(base):
+        return []
+    out = []
+    for feat, row in group_state(base, group, decs)["features"].items():
+        if feat == skip:
+            continue
+        story = row["story"]
+        if story["state"] != "confirmed" or story["pending"]:
+            out.append(
+                f"{feat} (group {group}): story is not accepted yet; every story of the "
+                "group is written first"
+            )
+    return out
+
+
+def tasks_gate(base: Path, feat: str) -> list[str]:
+    """What holds the tasks of ONE feature back.
+
+    Its own story is accepted, every other story of its group is accepted too, and each
+    feature it depends on already has its tasks (a task may wait for a task of that feature).
+    Nothing else: the feature does not wait for its siblings' tasks.
+    """
+    decs = decisions(base)
+    row = feature_state(base, feat, decs)
+    story = row["story"]
+    problems = []
+    if story["state"] != "confirmed":
+        problems.append(f"{feat}: story is {story['state']}")
+    problems += [f"{feat}: story has not taken in decision {dec}" for dec in story["pending"]]
+    problems += _open_stories(base, groups.of(base, feat), decs, skip=feat)
+    for needed in waves.story_deps(base, feat):
+        if not paths.tasks_file(base, needed).is_file() and paths.story(base, needed).is_file():
+            problems.append(f"{feat}: waits for {needed}, whose tasks are not written yet")
+    return problems
+
+
 def plan_gate(base: Path, feat: str) -> list[str]:
-    """What holds the plans of one feature back: its own story and tasks."""
-    return feature_problems(base, feat)
+    """What holds the plans of ONE feature back: its own accepted story and confirmed tasks,
+    and the stories of its group (all accepted). It never waits for a sibling's tasks, so a
+    feature can be planned as soon as its own tasks are confirmed."""
+    decs = decisions(base)
+    return feature_problems(base, feat, decs) + _open_stories(
+        base, groups.of(base, feat), decs, skip=feat
+    )
 
 
 def _earlier(base: Path, group: str, decs) -> list[str]:
-    """Groups worked before `group` that have not finished their two rounds."""
+    """Groups worked before `group` whose stories are not all accepted yet. Their tasks and
+    plans do not hold a later group's stories back."""
     out = []
     for name in groups.names(base):
         if name == group:
             break
-        round_ = group_state(base, name, decs)["round"]
-        if round_ in ("stories", "tasks"):
-            out.append(f"group {name} is still in its {round_} round; finish it first")
+        if group_state(base, name, decs)["round"] == "stories":
+            out.append(f"group {name} still has stories to accept; finish them first")
     return out
 
 
 def gate(base: Path, layer: str, group: str | None = None) -> list[str]:
     """What still holds a round back, for one group (the current group by default).
 
-    stories: every earlier group has finished both rounds.
-    tasks:   the same, and every story of the group is accepted with no pending decision.
+    stories: every story of every earlier group is accepted.
+    tasks:   the same, and every story of the group is accepted with no pending decision
+             (one feature alone: `tasks_gate`).
     plans:   every feature of the group has an accepted story and confirmed tasks
-             (one feature alone: `plan_gate`).
+             (one feature alone: `plan_gate`; a feature never waits for a sibling).
     """
     if layer not in LAYERS:
         raise ValueError("layer must be stories, tasks or plans")

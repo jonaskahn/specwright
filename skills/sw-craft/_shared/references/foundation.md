@@ -18,6 +18,48 @@ user interface and the user brought mockups (`design-docs.md`). Every later task
   answers: set it up (below), decline (`foundation.py set --decline`; never offered again in
   this scope), or **decide later** (`foundation.py set --defer`).
 
+## Existing code: adopt, never replace
+
+A repository that already has code also has rules, checks, a stack and sometimes a design of
+its own. The foundation **adopts** them. Scan first, before any question:
+
+    foundation.py scan            read every code folder; print the work list
+    foundation.py scan --write    the same, and keep the result in the project file
+
+Per concern the scan answers `create` (nothing there), `migrate` (there, in an older or
+different shape), `merge` (the rules live in another tool's file), `current` (nothing to do)
+or `none` (does not apply):
+
+| Concern | What the scan reads | Typical work |
+| --- | --- | --- |
+| stack | build and pin files (`Cargo.toml` + `rust-toolchain.toml`, `package.json`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, …) against `stack.yaml` | record the stack the code uses (`stack.py detect --write`); settle any difference with the owner; lock it |
+| agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | add the Before writing code section and the guidelines source; remove an old lock hash, credit line or a pointer to the spec folder; link the conventions; carry over rules that only another file has |
+| design | `DESIGN.md` and `docs/design/` through the design check; design facts in the code (Tailwind config, token files, Storybook) | bring old component and screen files to the current sections, keeping every token, component and screen; or write the set from the values the code already defines |
+| conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files; the team's own rules are carried over first, the official guides fill the gaps |
+| tooling | Makefile, formatter, linter, tests, CI, hooks | add only what is missing; `make check` calls the commands that already exist |
+
+`--write` keeps one line per concern under `foundation:` in `project.yaml` (`mode: adopt`,
+the day of the scan, and the state of each concern), so a later session knows the project
+was adopted and what was found. `foundation.py draft` scans again and refreshes it.
+
+Order on existing code:
+
+1. `foundation.py scan --write`; show the work list to the owner.
+2. Stack: `stack.py detect --write`, settle differences, `stack.py lock`. The stack is the
+   one the code uses; nothing is upgraded by the foundation.
+3. The foundation questions (the design question appears when the stack has a UI layer).
+4. `record.py accept-split --foundation`, then `foundation.py draft --feat FEAT-000`. The
+   story says "This is an existing codebase", lists what was found, and gains acceptance
+   criteria for it: what already works keeps working, the stack is the one the code uses,
+   the existing agent rules are brought up to date (each action named), the existing design
+   documents are migrated and not rewritten, existing coding rules are carried over first.
+5. A rule, a token or a version the existing files and the new ones disagree on is never
+   settled by the agent: it goes to the owner.
+
+A repository whose scan is `complete` needs no foundation story. `start.py` offers the
+foundation with `mode: adopt` and the work list whenever an existing repository has anything
+to create, migrate or merge, also when no file is missing.
+
 ## Decide later (deferred)
 
 The owner may not want to choose tools at sw-start or sw-craft time, for example before the

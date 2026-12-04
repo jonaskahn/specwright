@@ -115,10 +115,10 @@ There is one way to break work down: **story → tasks → plans**, worked one *
 ┌─ ONE MODEL ──────────────────────────────────────────── GROUP BY GROUP ┐
 │  GROUP        a free label: refunds, checkout, admin                   │
 │               a folder work/<group>/ and a line in project.yaml        │
-│  ROUND 1      every story of the group, in parallel   you accept each  │
-│  ROUND 2      every tasks file of the group, parallel you confirm each │
-│  THEN         the next group, in the order of project.yaml             │
-│  PLANS        per feature, when its story and tasks are confirmed      │
+│  STORIES      every story of the group, in parallel   you accept each  │
+│  THEN         each feature alone: tasks → plan → code                  │
+│  NEXT GROUP   its stories may start once these stories are accepted    │
+│  PLANS        per feature, as soon as its own tasks are confirmed      │
 │               one plan = a feature, one task, or a set of tasks        │
 │  ORDER        depends_on (stories) · Depends on (tasks) → waves        │
 ├────────────────────────────────────────────────────────────────────────┤
@@ -131,9 +131,10 @@ There is one way to break work down: **story → tasks → plans**, worked one *
 - **A group is a label you choose**, in free text. It is named when a split is accepted, it is
   stored in `project.yaml`, and the list grows and can be reordered as features come. There
   is nothing above a feature except its group; other labels go in the story's `tags:`.
-- **Two rounds per group.** All stories of the group are written first, in parallel, and you
-  accept each. Then all tasks files are written, in parallel, and you confirm each. Then the
-  next group starts. The foundation (`FEAT-000`, group `foundation`) is always first.
+- **Stories first, then feature by feature.** All stories of the group are written first, in
+  parallel, and you accept each. After that each feature moves alone: its tasks are written
+  and confirmed, and it can be planned and built at once, without waiting for the tasks of
+  the other features. The foundation (`FEAT-000`, group `foundation`) is always first.
 - **Order survives parallel agents.** A story says what it needs in `depends_on`, a task in
   `Depends on:`. The scripts turn these into waves; agents of one wave run together and the
   next wave waits. A dependency that points to a later group, or a cycle, is reported before
@@ -211,9 +212,9 @@ Existing tooling is reused; Foundation proposes missing controls rather than rep
 
 Nothing is invented to fill a template: an unknown stays `Unknown — Q-NNN` until you answer it.
 
-Work moves **one group at a time, one round at a time**: every story of the group written in
-parallel and accepted, then every feature's tasks written in parallel and confirmed, then the
-next group. Implementation plans come **one feature at a time**: a new plan starts only when every task of the
+Work moves **stories first, then feature by feature**: every story of the group is written in
+parallel and accepted; then each feature gets its tasks and can be planned right away,
+without waiting for the others. Implementation plans come **one feature at a time**: a new plan starts only when every task of the
 open plan is done, and a feature that depends on another waits until that one is done
 ("depends on" always means "must be complete first", never "related to"). Each layer keeps
 the hash of the one above it, and a decision made at

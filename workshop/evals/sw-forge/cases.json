@@ -79,6 +79,15 @@
         "the step lists forge.py status for each task of the session, then graph.py build for the INDEX.md boards",
         "the plan keeps its Last step section and the agent does not reword or remove the generated step"
       ]
+    },
+    {
+      "id": "plan-one-feature-while-siblings-have-no-tasks",
+      "prompt": "FEAT-002 has confirmed tasks; FEAT-003 in the same group has none yet. Plan FEAT-002.",
+      "assertions": [
+        "runs chain.py gate plans --feat FEAT-002 and proceeds: a sibling without tasks does not hold it back",
+        "still refuses when another plan has an unfinished task",
+        "does not write tasks for FEAT-003"
+      ]
     }
   ],
   "skill": "sw-forge"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The delivery chain story → tasks → plans, one group at a time: status, confirm, gates.
+"""The delivery chain story → tasks → plans, stories first: status, confirm, gates.
 
     chain.py status                                 every group in work order, its round, and
                                                     each feature's story, tasks and plans
@@ -7,7 +7,10 @@
                                                     confirm a feature's tasks
     chain.py gate stories|tasks|plans [--group G]   exit 1 while that round of the group (the
                                                     current group by default) must still wait
-    chain.py gate plans --feat FEAT-NNN             the gate of one feature's plans
+    chain.py gate tasks --feat FEAT-NNN             may this feature's tasks be written: every
+                                                    story of its group is accepted
+    chain.py gate plans --feat FEAT-NNN             may this feature be planned: its own tasks
+                                                    are confirmed (it never waits for a sibling)
     chain.py apply DEC-NNN --to FEAT-NNN --layer story|tasks|plan [--plan FILE]
                                                     record that a layer has taken a decision in
 
@@ -114,9 +117,11 @@ def main(argv=None):
             return 0
         if args.action == "gate":
             if args.feat:
-                if args.layer != "plans":
-                    raise ValueError("--feat applies to the plans gate only")
-                problems = chain.plan_gate(base, args.feat.split(":")[-1])
+                feat = args.feat.split(":")[-1]
+                if args.layer == "stories":
+                    raise ValueError("--feat applies to the tasks and plans gates")
+                gate = chain.tasks_gate if args.layer == "tasks" else chain.plan_gate
+                problems = gate(base, feat)
             else:
                 problems = chain.gate(base, args.layer, args.group)
             print(

@@ -290,14 +290,33 @@ class FoundationOffer(WorkflowTestCase):
 
     def test_a_repository_with_every_piece_is_not_offered_feature_zero(self):
         repo = self.root.parent
-        for name in ("Makefile", ".prettierrc", "eslint.config.js", "AGENTS.md", ".gitignore"):
+        for name in ("Makefile", ".prettierrc", "eslint.config.js", ".gitignore"):
             (repo / name).write_text("x\n")
+        (repo / "AGENTS.md").write_text(
+            foundation.agents_md(foundation.default_tooling(None), "Demo", {})
+        )
         (repo / "README.md").write_text("x\n")
         for name in ("tests", ".github/workflows", ".githooks"):
             (repo / name).mkdir(parents=True)
         offer = self.state()
         self.assertFalse(offer["suggest"])
         self.assertIn("already has", offer["reason"])
+
+    def test_an_old_agents_file_makes_an_existing_repository_an_adoption(self):
+        repo = self.root.parent
+        for name in ("Makefile", ".prettierrc", "eslint.config.js", ".gitignore", "README.md"):
+            (repo / name).write_text("x\n")
+        for name in ("tests", ".github/workflows", ".githooks"):
+            (repo / name).mkdir(parents=True)
+        (repo / "AGENTS.md").write_text(
+            "# Rules\n\nPrinciples adapted from somewhere.\n\n## Stack (locked sha256:abc)\n"
+        )
+        offer = self.state()
+        self.assertTrue(offer["suggest"])
+        self.assertEqual(offer["mode"], "adopt")
+        self.assertIn("agents", offer["missing"])
+        self.assertTrue(any("lock hash" in line for line in offer["work"]))
+        self.assertIn("scan --write", offer["action"])
 
     def test_a_partial_repository_is_offered_only_what_is_missing(self):
         (self.root.parent / "Makefile").write_text("all:\n")

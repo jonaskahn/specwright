@@ -27,9 +27,9 @@ Read once per session. Every sw- skill assumes these rules; no skill repeats the
   a source as the requirement. Facts cite their source; the structure comes from your analysis.
 - Nothing is written down until the user has discussed and confirmed it: the Purpose card
   before the split, each story before it is accepted.
-- One group at a time, one round at a time, always connected: every story of the group
-  (parallel) → every tasks file of the group (parallel) → the next group; plans per feature
-  once its own story and tasks are confirmed. Order inside a round comes from `depends_on`
+- Stories first, then feature by feature, always connected: every story of a group is
+  accepted (parallel) before any of its features goes deeper; then each feature moves alone,
+  tasks → plan → code, and is planned as soon as its own tasks are confirmed. Order inside a round comes from `depends_on`
   and `Depends on:`, never from who finished first. A decision at any stage flows back to every layer it reaches
   (`_shared/references/chain.md`, `_shared/scripts/chain.py status`). Each confirmation records
   `confirmed_by: human | agent | both`.

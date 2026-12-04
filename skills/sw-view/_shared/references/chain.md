@@ -1,4 +1,4 @@
-# The delivery chain: story → tasks → plans, one group at a time
+# The delivery chain: story → tasks → plans, stories first
 
 There is one work model. A **feature** has a story, then tasks, then one or more plans.
 Features are worked in **groups**, and nothing is lost between layers.
@@ -18,18 +18,28 @@ the end when a split is accepted; `workspace.py group add|order|list` manages th
 `record.py regroup FEAT-NNN --group '<name>'` moves a feature. `foundation` (FEAT-000) is
 always first. Other labels go in a story's `tags: []`; tags never change the order of work.
 
-## Rounds
+## Stories first, then feature by feature
 
-Each group goes through two rounds, then the next group starts:
+**Every story of a group is written and accepted before any feature of that group goes
+deeper.** After that, each feature moves on its own: tasks, then plan, then code. It never
+waits for a sibling's tasks.
 
-| Round | Who writes | Starts when | Ends when |
+| Step | Who | May start when | Gate |
 | --- | --- | --- | --- |
-| stories | sw-craft, one worker per feature, in parallel | `chain.py gate stories`: every earlier group has finished both rounds | every story of the group is accepted (`review.py accept … --by …`) |
-| tasks | sw-craft, one worker per feature, in parallel | `chain.py gate tasks`: every story of the group is accepted | every tasks file is confirmed (`chain.py confirm FEAT-NNN --tasks --by …`) |
+| stories of a group | sw-craft, one worker per feature, in parallel | every story of every earlier group is accepted | `chain.py gate stories` |
+| tasks of ONE feature | sw-craft | every story of its group is accepted, and each feature it depends on already has tasks | `chain.py gate tasks --feat FEAT-NNN` |
+| plans of ONE feature | sw-forge | its own tasks are confirmed (`chain.py confirm FEAT-NNN --tasks --by …`) | `chain.py gate plans --feat FEAT-NNN` |
 
-Plans are not a round. sw-forge may plan a feature as soon as that feature's own story is
-accepted and its tasks are confirmed (`chain.py gate plans --feat FEAT-NNN`); a sibling never
-holds it back. `chain.py gate plans [--group G]` checks a whole group.
+So a feature can be planned and built the moment its own tasks are confirmed, while other
+features of the group have no tasks yet. Tasks may still be written for several features at
+once (in waves), but nothing requires it. The stories of the next group may be written as
+soon as the stories of this one are accepted; tasks and plans of this group do not hold them
+back. What still holds a plan back is sw-forge's own rule: one plan at a time, and no new plan
+while a plan has a task that is not done (`sw-forge/SKILL.md`).
+
+A group's **round** is a summary, not a gate: `stories` (a story is still open), `tasks` (all
+stories accepted; some feature has no confirmed tasks yet), `done` (every feature has
+confirmed tasks). `chain.py gate tasks|plans [--group G]` reports a whole group.
 
 `chain.py status` prints every group in work order with its round (`empty`, `stories`,
 `tasks`, `done`), the current group, and each feature's story, tasks and plans. The root
@@ -38,7 +48,7 @@ holds it back. `chain.py gate plans [--group G]` checks a whole group.
 `--by` is `human` (the person said yes), `agent` (the agent decided alone, shown as such) or
 `both`. Never record `human` without the person's yes.
 
-## Order inside a round (waves)
+## Order (waves)
 
 Workers run in parallel, so order is written in the files, never left to who finishes first:
 
@@ -89,10 +99,11 @@ A decision that changes nothing in a layer is still taken in there (confirm agai
 so the record shows that layer was checked. A decision that reopens a story of a finished
 group puts that group back in its stories round; later groups wait at their next gate.
 
-## Parallel rounds
+## Parallel writing
 
-Stories and tasks are each written in one parallel round (`sw-craft/references/parallel-spec.md`):
-one worker per feature, at most 5 at a time, in waves. Workers never ask the user;
+Stories are written in one parallel round per group; tasks may be written in parallel for the
+features that are ready (`sw-craft/references/parallel-spec.md`): one worker per feature, at
+most 5 at a time, in waves. Workers never ask the user;
 they return questions, and the lead asks them all in one batch.
 
 ## Finding things

@@ -4,12 +4,14 @@ The default way to write stories and tasks whenever a group holds two or more fe
 (`_shared/references/chain.md`). Work goes one group at a time, in two rounds, each started
 only when its gate passes:
 
-- **Stories round**: `chain.py gate stories` passes (every earlier group has finished both
-  rounds). Workers write the stories only, never tasks.
-- **Tasks round**: `chain.py gate tasks` passes (every story of the group is accepted).
-  Workers write the tasks only, never the story.
-
-Then the next group. Run at most **5 workers at a time**; the rest wait for a free slot.
+- **Stories round**: `chain.py gate stories` passes (every story of every earlier group is
+  accepted). Workers write the stories only, never tasks.
+- **Tasks**: per feature, `chain.py gate tasks --feat FEAT-NNN` passes (every story of the
+  group is accepted; the features it depends on have tasks). Workers write the tasks only,
+  never the story. Tasks are not a round the whole group must finish: write them for the
+  feature that is built next, or for several ready features at once. A feature whose tasks
+  are confirmed can be planned at once.
+ Run at most **5 workers at a time**; the rest wait for a free slot.
 
 ## Waves: order that survives parallel work
 

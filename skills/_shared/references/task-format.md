@@ -6,7 +6,7 @@ A task never says what the code looks like. Files, signatures and commands belon
 (`sw-forge/references/plan-detail.md`).
 
 File: `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`, beside the story, written in the group's
-tasks round (`chain.md`). Front matter holds `feat`, `spec_hash`,
+turn, once every story of its group is accepted (`chain.md`). Front matter holds `feat`, `spec_hash`,
 `status` (`draft` or `ready`) and `assets`.
 
 sw-craft owns the breakdown: stable IDs, titles, layers, traces, steps, dependencies,

@@ -144,6 +144,16 @@
         "treats the export as material to import and cite",
         "says groups are named in sw-craft Shape from the analysis and the owner's yes"
       ]
+    },
+    {
+      "id": "adopt-existing-code",
+      "prompt": "set up Specwright in this repo; it already has code, an AGENTS.md and a DESIGN.md",
+      "assertions": [
+        "runs foundation.py scan --write before asking the foundation questions and shows the work list per concern",
+        "records and locks the stack the code already uses (stack.py detect --write, lock) and sends any difference to the owner",
+        "drafts a story that keeps what works and migrates AGENTS.md and DESIGN.md instead of replacing them",
+        "writes nothing into the repository before the owner's yes"
+      ]
     }
   ]
 }
