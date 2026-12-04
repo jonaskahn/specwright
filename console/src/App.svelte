@@ -6,23 +6,27 @@
   import Topbar from './components/Topbar.svelte';
   import { app } from './lib/data/store.svelte';
   import { preview } from './lib/preview.svelte';
+  import { MOVED } from './components/nav';
   import { href } from './lib/router';
   import Board from './routes/Board.svelte';
   import FeatureDetail from './routes/FeatureDetail.svelte';
   import Features from './routes/Features.svelte';
-  import Graph from './routes/Graph.svelte';
+  import Group from './routes/Group.svelte';
   import Overview from './routes/Overview.svelte';
-  import Quality from './routes/Quality.svelte';
   import Records from './routes/Records.svelte';
-  import Tasks from './routes/Tasks.svelte';
 
   const name = $derived(app.route.name);
   const phase = $derived(app.loaded.status);
   const fromDisk = location.protocol === 'file:';
 
-  // The tree became the outline of the graph page; old links still arrive there.
+  // The graph, quality and task pages are gone. An old link to one of them lands on the page that
+  // took over; a link to one item in the graph opens that item's own page.
   $effect(() => {
-    if (name === 'tree') location.replace(href('graph', null, { view: 'outline' }));
+    if (!(name in MOVED)) return;
+    const key = app.route.param;
+    const feature = key && app.loaded.status === 'ready' ? app.features.find((f) => f.id === key) : null;
+    if (key && app.loaded.status !== 'ready') return;
+    location.replace(feature ? href('features', feature.id) : href(MOVED[name]));
   });
 
   $effect(() => {
@@ -51,22 +55,21 @@
         </div>
       {:else if name === 'overview'}<Overview />
       {:else if name === 'features'}{#if app.route.param}<FeatureDetail id={app.route.param} />{:else}<Features />{/if}
-      {:else if name === 'tasks'}<Tasks />
+      {:else if name === 'groups' && app.route.param}<Group id={app.route.param} />
       {:else if name === 'board'}<Board />
-      {:else if name === 'graph'}<Graph />
       {:else if name === 'records'}<Records />
-      {:else if name === 'quality'}<Quality />
+      {:else if name in MOVED}<div class="skeleton" style:block-size="6rem"></div>
       {:else}
-        <div class="empty"><h3>Nothing here</h3><a class="btn" href={href('overview')}>Back to the overview</a></div>
+        <div class="empty"><h3>Nothing here</h3><a class="btn" href={href('overview')}>Back to Home</a></div>
       {/if}
     </main>
   </div>
   <PreviewPanel />
 </div>
 <nav class="dock" aria-label="Primary">
-  <a href={href('overview')} aria-current={name === 'overview' ? 'page' : undefined}><Icon name="overview" />Overview</a>
+  <a href={href('overview')} aria-current={name === 'overview' ? 'page' : undefined}><Icon name="overview" />Home</a>
+  <a href={href('board')} aria-current={name === 'board' ? 'page' : undefined}><Icon name="board" />Work</a>
   <a href={href('features')} aria-current={name === 'features' ? 'page' : undefined}><Icon name="features" />Features</a>
-  <a href={href('graph')} aria-current={name === 'graph' ? 'page' : undefined}><Icon name="graph" />Graph</a>
   <button type="button" onclick={() => (app.menuOpen = true)}><Icon name="menu" />Menu</button>
 </nav>
 <Palette />

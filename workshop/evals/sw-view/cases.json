@@ -60,12 +60,12 @@
       ]
     },
     {
-      "id": "two-projects-two-graphs",
-      "prompt": "Show the graph of my two projects",
+      "id": "two-projects-one-dashboard",
+      "prompt": "Show me how my two projects stand",
       "fixture": "workshop/fixtures/embedded-program",
       "assertions": [
-        "Describes one graph per project, chosen with the project select, not one mixed map",
-        "Names the separate view for links that cross projects",
+        "Opens Home, which shows a Now card and group cards per project, or one project chosen with the project select",
+        "Names the group page and the feature page as the way to see what is connected, not a graph page",
         "States that the console only reads and never edits a spec"
       ]
     },
@@ -105,6 +105,16 @@
       "assertions": [
         "does not invoke forge or advance the story",
         "reads metadata and selected previews through the local server only"
+      ]
+    },
+    {
+      "id": "find-what-a-feature-touches",
+      "prompt": "open the console and show me what FEAT-003 depends on",
+      "fixture": "workshop/fixtures/embedded-program",
+      "assertions": [
+        "Points to the feature page (#/features/<id>) and its Connected to panel: group, waits for, needed by, records",
+        "Mentions Ctrl/Cmd+K to jump to any item",
+        "Does not mention a graph, quality or tasks page"
       ]
     }
   ]

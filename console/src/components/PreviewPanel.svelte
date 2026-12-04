@@ -131,7 +131,6 @@
       </div>
       <div class="row-flex wrap">
         {#if owner}<a class="btn" href={href('features', owner)}>Open feature</a>{/if}
-        {#if t.key}<a class="btn" href={href('graph', t.key)}>Show in graph</a>{/if}
         {#if raw}<a class="btn" href={raw} target="_blank" rel="noopener noreferrer">Open the file</a>{/if}
       </div>
       <div class="seg" role="group" aria-label="Preview sections">

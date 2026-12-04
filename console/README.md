@@ -42,7 +42,7 @@ replays them.
 
 ## Trace map and vocabulary
 
-`src/lib/graph/trace.ts` lays the work chain out (business objective, epic, feature, acceptance
+`src/lib/graph/trace.ts` lays the work chain out (business objective, group, feature, acceptance
 criterion, task) and works out the gaps and coverage; it draws only links the data holds.
 `tests/trace.test.ts` runs it on the `trace` golden project, which carries the whole chain with
 deliberate gaps. `src/lib/vocabulary.ts` names every kind and relation in plain words, and

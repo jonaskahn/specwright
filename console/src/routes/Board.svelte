@@ -65,7 +65,7 @@
   const columnLook = (col: (typeof PROGRESS_COLUMNS)[number]) => wordLook(col);
 </script>
 
-<PageHead title="Board" lede="Groups are lanes in work order, stories are rows by wave, and every task sits in the column of the status its plan records." />
+<PageHead title="Work" lede="Groups are lanes in work order, stories are rows by wave, and every task sits in the column of its status. A group or a story name opens its page." />
 {#if everyLane.length}
   <div class="bd">
     <StaleBanner />
@@ -143,7 +143,7 @@
           </button>
           <div class="klane-t">
             <span class="eyebrow">{eyebrow(lane.key)}{#if lane.order} {lane.order}{/if}{#if lane.scope && several} · {lane.scope}{/if}{#if lane.round} · {ROUND_WORDS[lane.round] ?? lane.round}{/if}</span>
-            <h2 id={`lane-${lane.key}`}>{lane.title}</h2>
+            <h2 id={`lane-${lane.key}`}>{#if lane.scope && lane.key.includes('group/')}<a href={href('groups', `${lane.scope}/${lane.key.slice(lane.key.indexOf('group/') + 6)}`)}>{lane.title}</a>{:else}{lane.title}{/if}</h2>
             {#if lane.goal}<span class="sub">{lane.goal}</span>{/if}
           </div>
           <div class="klane-pills">

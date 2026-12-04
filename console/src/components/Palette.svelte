@@ -1,6 +1,7 @@
 <script lang="ts">
   import { app } from '../lib/data/store.svelte';
   import { preview } from '../lib/preview.svelte';
+  import { groupSummaries, placeOf } from '../lib/groups';
   import { href } from '../lib/router';
   import Icon from './Icon.svelte';
   import { NAV } from './nav';
@@ -14,13 +15,21 @@
   const entries = $derived.by<Entry[]>(() => {
     const needle = text.trim().toLowerCase();
     const out: Entry[] = [];
-    for (const n of NAV) if (!needle || n.label.toLowerCase().includes(needle)) out.push({ label: n.label, sub: n.group, to: href(n.route), icon: n.icon });
+    for (const n of NAV) if (!needle || n.label.toLowerCase().includes(needle)) out.push({ label: n.label, sub: 'Page', to: href(n.route), icon: n.icon });
+    for (const g of groupSummaries(app.loaded, app.scope)) {
+      if (!needle || g.name.toLowerCase().includes(needle)) out.push({ label: g.name, sub: `Group ${g.order} · ${g.next}`, to: href('groups', g.key), icon: 'board' });
+    }
+    if (!needle) for (const r of app.recent) out.push({ label: r.label, sub: 'Recently opened', to: `#/${r.path}`, icon: 'features' });
     if (needle.length >= 2) {
       for (const f of app.features) {
         if ((f.id + ' ' + f.title).toLowerCase().includes(needle)) out.push({ label: f.id, sub: f.title, to: href('features', f.id), icon: 'features', key: f.id });
       }
-      const found = app.graph.find({ text: needle }).filter((n) => n.kind !== 'feat').slice(0, 12);
-      for (const node of found) out.push({ label: node.key, sub: node.title, to: href('graph', node.key), icon: 'graph', key: node.key });
+      // A task, a criterion or a record has no page of its own: open the page it lives on and read it there.
+      const found = app.graph.find({ text: needle }).filter((n) => n.kind !== 'feat' && n.kind !== 'group').slice(0, 12);
+      for (const node of found) {
+        const place = placeOf(app.loaded, node.key);
+        out.push({ label: node.key, sub: node.title, to: href(place.route, place.param), icon: place.route === 'records' ? 'records' : 'tasks', key: node.key });
+      }
     }
     return out.slice(0, 40);
   });
@@ -40,7 +49,10 @@
     if (!entry) return;
     app.paletteOpen = false;
     if (read && entry.key) preview.openKey(entry.key);
-    else location.hash = entry.to;
+    else {
+      location.hash = entry.to;
+      if (entry.key && !app.features.some((f) => f.id === entry.key)) queueMicrotask(() => preview.openKey(entry.key as string));
+    }
   }
   function key(e: KeyboardEvent) {
     if (e.key === 'ArrowDown') { at = Math.min(at + 1, entries.length - 1); e.preventDefault(); }
