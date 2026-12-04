@@ -338,6 +338,54 @@ class DocTests(unittest.TestCase):
         conn.close()
 
 
+class LiveTests(unittest.TestCase):
+    """`/live` tells the page when to reload and what is being worked on right now."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        tmp = Path(temp.name)
+        self.root = tmp / ".specwright"
+        shutil.copytree(ROOT / "workshop/fixtures/refund/after-spec", self.root)
+        (tmp / "dist").mkdir()
+        self.server = view_server.make_server(
+            tmp / "dist", dataformat.data_dir(self.root, None), 47400, root=self.root
+        )
+        self.port = self.server.server_address[1]
+        thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 5)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+
+    def live(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("GET", "/live", headers={"Host": f"127.0.0.1:{self.port}"})
+        response = conn.getresponse()
+        body = response.read()
+        conn.close()
+        return response.status, json.loads(body) if response.status == 200 else body
+
+    def test_the_stamp_moves_when_a_heartbeat_or_the_data_changes(self):
+        from kitlib import live
+
+        status, first = self.live()
+        self.assertEqual(status, 200)
+        self.assertEqual(first["projects"][0]["items"], [])
+        live.beat(self.root, "FEAT-001", "working", round="stories")
+        _, second = self.live()
+        self.assertNotEqual(second["stamp"], first["stamp"])
+        self.assertEqual(second["projects"][0]["items"][0]["state"], "working")
+        live.refresh(self.root, "REF")
+        self.assertNotEqual(self.live()[1]["stamp"], second["stamp"])
+
+    def test_without_a_workspace_live_is_not_served(self):
+        server = view_server.make_server(Path("."), Path("."), 47450)
+        self.addCleanup(server.server_close)
+        handler = server.RequestHandlerClass
+        self.assertIsNone(handler.root)
+
+
 class BuildTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

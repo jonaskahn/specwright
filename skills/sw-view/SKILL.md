@@ -14,6 +14,12 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 
 Only `<spec root>/console/` (git-ignored). Never data files, specs or a tracker.
 
+## Live
+
+The open page updates on its own: it polls the server's `/live` every 2 s, shows each item of
+an open run (a batch of features that sw-craft or sw-forge works on) as Working, Check failed or Just updated, and reloads
+the data whenever a run settles an item or `forge.py status` records a task. Nothing to run.
+
 ## Steps
 
 0. `sh _shared/scripts/runtime.sh check`.

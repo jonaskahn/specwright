@@ -1,7 +1,7 @@
 // One shape language for every status. Colour never carries meaning alone.
 
 export type MarkShape = 'circle' | 'check' | 'triangle' | 'square' | 'diamond' | 'hollow';
-export type Tone = 'ok' | 'warn' | 'danger' | 'neutral' | 'accent';
+export type Tone = 'ok' | 'warn' | 'danger' | 'neutral' | 'accent' | 'live';
 
 export interface Look {
   shape: MarkShape;

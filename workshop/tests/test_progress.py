@@ -90,6 +90,23 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.forge("status", "TASK-001-1", "in-progress")
         self.assertEqual(task_validation.planning(self.base, "FEAT-001")["findings"], [])
 
+    def test_status_refreshes_the_console_data_once_it_exists(self):
+        data = self.root / ".metadata/generated/data/tasks.json"
+        self.forge("plan", "--feat", "FEAT-001")
+        self.assertFalse(data.exists(), "no data files are made for a project without them")
+        from kitlib import live
+
+        self.assertEqual(live.refresh(self.root, "REF"), [])
+        self.forge("status", "TASK-001-1", "done", "--evidence", "make test -> ok")
+        rows = {t["id"]: t for t in json.loads(data.read_text())["rows"]}
+        self.assertEqual(rows["REF:TASK-001-1"]["progress"], "done")
+        digests = {
+            json.loads(p.read_text()).get("inputsDigest")
+            for p in data.parent.glob("*.json")
+            if p.name != "index.json"
+        }
+        self.assertEqual(len(digests), 1, "every kind is rebuilt from the same inputs")
+
     def test_views_show_each_status_and_its_progress(self):
         self.forge("plan", "--feat", "FEAT-001")
         self.forge("status", "TASK-001-1", "done", "--evidence", "make test -> ok")

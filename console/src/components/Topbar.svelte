@@ -4,6 +4,7 @@
   import logo from '../assets/logo.svg';
   import Appearance from './Appearance.svelte';
   import Icon from './Icon.svelte';
+  import LiveRun from './LiveRun.svelte';
   import { NAV } from './nav';
   const here = $derived(NAV.find((n) => n.route === app.route.name));
 </script>
@@ -18,10 +19,11 @@
     </ol>
   </nav>
   <div class="topright">
+    <LiveRun />
     <button class="btn" type="button" aria-label="Open command palette" onclick={() => (app.paletteOpen = true)}>
       <Icon name="query" /><span class="hide-sm">Search</span><span class="kbd hide-sm">⌘K</span>
     </button>
-    <button class="btn icon-only" type="button" aria-label="Reload data" title="Reload data" onclick={() => app.reload()}><Icon name="refresh" /></button>
+    <button class="btn icon-only" type="button" aria-label="Reload data" title={app.watching === 'off' ? 'Reload data' : 'Reload data (it also updates on its own)'} onclick={() => app.reload()}><Icon name="refresh" /></button>
     <Appearance />
   </div>
 </header>

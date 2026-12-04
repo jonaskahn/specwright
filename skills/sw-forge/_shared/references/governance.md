@@ -10,12 +10,16 @@ governance:
   flow: auto          # auto (default): hand off on its own, stop only for the user | guided | step
   depth: full         # full | light. sw-start intake always asks and recommends light; full is only the fallback for older manifests
   session: medium     # small | medium (default) | large: files one coding-agent prompt may carry (4 / 8 / 15)
+  parallel: auto      # auto (default): fan out when the host has sub-agents | on | off (one item at a time)
+  workers: 5          # 1-8: items one run of several features works on at once
 output:
   default: markdown   # tracker or both only when a tracker is configured or the user asks to push
 ```
 
 Read it with `workspace.py governance get`, change it with
-`workspace.py governance set signoff required` (or `depth light`, `session small`).
+`workspace.py governance set signoff required` (or `depth light`, `session small`,
+`parallel off`, `workers 3`). `parallel` and `workers` change speed only, never a gate: every
+item is checked and settled one by one either way.
 `start.py` reports the values.
 
 A separate manifest key, `checkpoint: push | commit | off` (default `push`), sets whether a skill

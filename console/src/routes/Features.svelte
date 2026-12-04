@@ -1,5 +1,6 @@
 <script lang="ts">
   import DataTable from '../components/DataTable.svelte';
+  import LiveMark from '../components/LiveMark.svelte';
   import OwnerEmpty from '../components/OwnerEmpty.svelte';
   import PageHead from '../components/PageHead.svelte';
   import Pill from '../components/Pill.svelte';
@@ -35,7 +36,7 @@
     <DataTable id="features" rows={app.features} {cols} rowKey={(f) => f.id} title={(f) => f.id} sub={(f) => f.title} search={(f) => f.title} template="minmax(0,2fr) 11rem 8rem minmax(9rem,1.4fr) 4rem 6rem 5rem" wide onrow={(f) => preview.openKey(f.id)}>
       {#snippet cells(f)}
         <span data-label="Rung"><Rung state={f.state} condition={f.condition} /></span>
-        <span data-label="State"><Pill look={stateLook(f.state, f.condition)} />{#if f.confirmedBy === 'agent'} <span class="chip" title="Confirmed by the agent alone, not by a person">agent</span>{/if}</span>
+        <span data-label="State"><Pill look={stateLook(f.state, f.condition)} /> <LiveMark id={f.id} />{#if f.confirmedBy === 'agent'} <span class="chip" title="Confirmed by the agent alone, not by a person">agent</span>{/if}</span>
         <span data-label="Lint"><Pill look={lintLook(f.lint)} /></span>
         <span data-label="Open" class="num">{f.openQuestions.length + f.openChanges.length}</span>
         <span data-label="Updated" class="muted">{ago(daysSince(f.updated, app.today))}</span>

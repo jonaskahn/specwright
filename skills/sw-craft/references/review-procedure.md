@@ -47,8 +47,10 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
 ## Several features
 
 For two or more submitted features run the checks together. The read-only part (lint gate,
-DoR, INVEST, evidence checks) runs in parallel, one sub-agent per FEAT, per
-_shared/references/parallel-writers.md; workers write nothing and never promote. The lead then
+DoR, INVEST, evidence checks) runs as a `batch.py start --round review --items ...` run, one
+worker per FEAT, per _shared/references/parallel-writers.md; workers write nothing (a review
+file under `work/<group>/FEAT-NNN/review/` at most) and never promote, and each result is
+settled as it returns, so the console shows it. After `batch.py finish` the lead
 shows one itemised table: feature, title, verdict (pass or blocked), the draft hash as
 `hashing` short form, and what blocks it. Blocked features are listed with their reasons and
 are never offered.

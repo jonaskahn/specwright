@@ -176,12 +176,26 @@ SESSION_SIZES = ("medium", "small", "large")
 SESSION_BUDGET = {"small": 4, "medium": 8, "large": 15}
 # Who confirmed an agreement or an accept: the person, the agent on its own, or both together.
 CONFIRMERS = ("human", "agent", "both")
-DEFAULT_GOVERNANCE = {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium"}
+# parallel: auto fans out when the host can run sub-agents, on requires it, off stays serial.
+# Either way one item is settled at a time (batch.py), so status reaches the console per item.
+PARALLEL_MODES = ("auto", "on", "off")
+# workers: the most items a batch runs at once (batch.py next); off always means one.
+WORKER_COUNTS = ("1", "2", "3", "4", "5", "6", "7", "8")
+DEFAULT_GOVERNANCE = {
+    "signoff": "optional",
+    "flow": "auto",
+    "depth": "full",
+    "session": "medium",
+    "parallel": "auto",
+    "workers": "5",
+}
 GOVERNANCE_CHOICES = {
     "signoff": SIGNOFF_MODES,
     "flow": FLOW_MODES,
     "depth": DEPTH_MODES,
     "session": SESSION_SIZES,
+    "parallel": PARALLEL_MODES,
+    "workers": WORKER_COUNTS,
 }
 
 # The stored status keeps its name so no data migrates; readers see the plain word.

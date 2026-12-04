@@ -136,9 +136,12 @@ There is one way to break work down: **story → tasks → plans**, worked one *
   and confirmed, and it can be planned and built at once, without waiting for the tasks of
   the other features. The foundation (`FEAT-000`, group `foundation`) is always first.
 - **Order survives parallel agents.** A story says what it needs in `depends_on`, a task in
-  `Depends on:`. The scripts turn these into waves; agents of one wave run together and the
-  next wave waits. A dependency that points to a later group, or a cycle, is reported before
-  anyone starts.
+  `Depends on:`. A run (`batch.py`) starts each item as soon as what it needs is settled, so a
+  slow item holds back only the items that need it. A dependency that points to a later group,
+  or a cycle, is reported before anyone starts.
+- **Every host, one loop.** `batch.py next` claims what may start, `settle` checks one finished
+  item and shows it in the console at once. A host with sub-agents runs up to `workers` items at
+  a time (5 by default, `parallel: auto|on|off`); one without runs the same loop one by one.
 - **A plan fits the amount of work.** `sw-forge` looks at the open tasks and the session size
   and suggests the cut: one plan for the feature, one per task, or one per set of tasks. You
   decide. A plan goes stale only when a task it covers changes.
@@ -319,7 +322,9 @@ tracker runs ahead of the files, that is reported as drift, never pulled back.
 </p>
 
 A local, read-only console. It writes nothing but its own git-ignored build folder, needs Node 24+
-(offered once, installed only after a yes) and serves on `127.0.0.1`.
+(offered once, installed only after a yes) and serves on `127.0.0.1`. It updates on its own: while
+a run is open, each feature shows Working, Check failed or Just updated, and the data reloads
+the moment an item is settled or a task status is recorded.
 
 | Screen | Answers |
 | --- | --- |

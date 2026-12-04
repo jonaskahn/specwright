@@ -4,6 +4,8 @@ Bound to 127.0.0.1. ``/`` and ``/assets/...`` come from ``dist``; ``/data/<name>
 from ``.metadata/generated/data`` and only for the names the data format defines.
 ``/doc/<SCOPE>/<path>`` shows one spec document (Markdown, PDF, an image, a link file) read
 from that project's folder, for the preview panel; ``/doc/`` lists the projects it can read.
+``/live`` answers the open run of each project and its heartbeats (kitlib/live.py), with a
+stamp that moves whenever they or the data change, so the page polls it and reloads only then.
 GET and HEAD only, no directory listing, no path outside those folders, no dot-files, no
 machine files (`.metadata` shows only its flat truth files and `generated/` reports), a Host
 check against DNS rebinding, and a strict Content-Security-Policy on every answer.
@@ -18,7 +20,7 @@ import socketserver
 from pathlib import Path
 from urllib.parse import unquote
 
-from kitlib import dataformat
+from kitlib import dataformat, live
 
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; "
@@ -60,6 +62,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     dist: Path
     data: Path
     docs: dict[str, Path]
+    root: Path | None
     allowed_hosts: set[str]
 
     def log_message(self, fmt: str, *args) -> None:  # quiet by default
@@ -135,6 +138,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 self._doc(target if target != "/doc" else "/doc/", head)
             else:
                 self._send(404, b"not found", head=head)
+        elif target == "/live":
+            if self.root is None:
+                self._send(404, b"not found", head=head)
+                return
+            try:
+                body = json.dumps(live.snapshot(self.root)).encode()
+            except (OSError, ValueError) as exc:
+                self._send(503, f"live state unreadable: {exc}".encode(), head=head)
+                return
+            self._send(200, body, TYPES[".json"], head)
         elif target.startswith("/data/"):
             name = target[len("/data/") :]
             if name in DATA_NAMES:
@@ -194,17 +207,20 @@ def make_server(
     port: int = 4173,
     tries: int = 20,
     docs: dict[str, Path] | None = None,
+    root: Path | None = None,
 ) -> Server:
     """A server on 127.0.0.1, on ``port`` or the next free one.
 
     ``docs`` maps each project to the folder its documents are read from; without it `/doc/`
-    answers 404 and the console shows only the data.
+    answers 404 and the console shows only the data. ``root`` is the workspace whose run
+    `/live` reports; without it `/live` answers 404 and the page polls the data index instead.
     """
     last: OSError | None = None
     for candidate in range(port, port + tries):
         handler = type("BoundHandler", (Handler,), {})
         handler.dist, handler.data = dist, data
         handler.docs = dict(docs or {})
+        handler.root = root
         handler.allowed_hosts = {f"127.0.0.1:{candidate}", f"localhost:{candidate}"}
         try:
             return Server(("127.0.0.1", candidate), handler)

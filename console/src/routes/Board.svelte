@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../components/Icon.svelte';
+  import LiveMark from '../components/LiveMark.svelte';
   import Mark from '../components/Mark.svelte';
   import OwnerEmpty from '../components/OwnerEmpty.svelte';
   import PageHead from '../components/PageHead.svelte';
@@ -195,6 +196,7 @@
                       <span class="mono sub"><a class="story-id" href={href('features', s.id)}>{shortKey(s.id)}</a>{#if several} · {s.scope}{/if}{#if s.wave} · wave {s.wave}{/if}</span>
                       <Pill look={stateLook(s.feature.state, s.feature.condition)} />
                     </div>
+                    <LiveMark id={s.id} />
                     <h3><a href={href('features', s.id)}>{s.title}</a></h3>
                     {#if s.retired}<span class="lane-note">Retired</span>{/if}
                     {#if s.attention}<span class="lane-note">{ATTENTION_WORDS[s.attention]}</span>{/if}

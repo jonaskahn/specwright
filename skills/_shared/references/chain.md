@@ -56,8 +56,8 @@ Workers run in parallel, so order is written in the files, never left to who fin
 - a task's `Depends on:` line: this task needs that task first.
 
 From these the scripts compute **waves**: the first wave depends on nothing in the group, the
-second on the first, and so on. Workers of one wave run together; the next wave starts when the one before
-it has returned. The same waves order the plans and the coding sessions. A dependency points
+second on the first, and so on. A run (`batch.py`, parallel-writers.md) starts each item as soon as
+what it depends on is settled, so a slow item holds back only the items that need it. The same waves order the plans and the coding sessions. A dependency points
 to the same group or an earlier one; a later one, a cycle or an unknown ID is reported
 (`chain.py status`, lint L-050) before any worker starts.
 
@@ -102,9 +102,10 @@ group puts that group back in its stories round; later groups wait at their next
 ## Parallel writing
 
 Stories are written in one parallel round per group; tasks may be written in parallel for the
-features that are ready (`sw-craft/references/parallel-spec.md`): one worker per feature, at
-most 5 at a time, in waves. Workers never ask the user;
-they return questions, and the lead asks them all in one batch.
+features that are ready (`sw-craft/references/parallel-spec.md`): one `batch.py` run, one worker
+per feature, `workers` at a time (5 by default), each item settled and shown in the console as
+it returns (parallel-writers.md). Workers never ask the user; they return
+questions, and the lead asks them all in one batch.
 
 ## Finding things
 

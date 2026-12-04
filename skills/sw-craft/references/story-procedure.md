@@ -129,11 +129,13 @@ or the case is an edge case named below. SKILL.md is the default path; kernel ru
 ## Several features
 
 Two or more accepted, reserved features of one scope with no story yet (or several named
-drafts) are written in parallel, one sub-agent per FEAT, as the default; offer a single
-pick instead. Follow references/parallel-spec.md and _shared/references/parallel-writers.md:
-a worker writes only its own `work/<group>/FEAT-NNN/FEAT-NNN.*` files; the lead guards the writes with
-`_shared/scripts/parallel_guard.py`, then saves questions, trace, lint, graph and data once.
-One feature, an amendment of published content, or a host without sub-agents stays serial.
+drafts) are written as one run, in parallel when the host can (`parallel` setting), as the
+default; offer a single pick instead. Follow references/parallel-spec.md and
+_shared/references/parallel-writers.md: `_shared/scripts/batch.py` claims the items, a worker
+writes only its own `work/<group>/FEAT-NNN/FEAT-NNN.*` files, and each item is settled (write
+guard, data refresh, shown in the console) as soon as it returns; questions, trace and lint
+are saved once after the run. One feature or an amendment of published content stays outside a
+run; a host without sub-agents runs the same loop one item at a time.
 
 ## Consumer check
 
