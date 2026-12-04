@@ -567,7 +567,17 @@ def foundation_state(root, scope, code):
             "deferred": True,
             "reason": "deferred by the owner; sw-forge asks before the first coding feature",
         }
-    roots = coderoots.all_roots(root, scope) or [root.parent]
+    roots = coderoots.all_roots(root, scope)
+    if not roots:
+        from kitlib import program
+
+        try:
+            spot = program.place(root, scope)
+        except program.NoCodeFolder as exc:
+            # A program project's rules land in its own folder, never in the parent.
+            return {"suggest": False, "reason": str(exc)}
+        repo = workspace.code_repo_root(root)
+        roots = [repo / spot["folder"]] if spot and repo else [root.parent]
     profile = stack.effective(root, scope)
     ui = design.offered(profile)
     scans = [adopt.scan(code, profile, own.get("tooling"), ui) for code in roots]

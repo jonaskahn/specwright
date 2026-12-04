@@ -95,6 +95,26 @@ recommends one app unless the layers use different languages without a full-stac
 Save the answer with `foundation.py set --shape single|split`. Do not invent layers: a stack
 entry exists for each app the user has, not for each part of one app.
 
+## Several projects (a program)
+
+In a program every project has its own FEAT-000, and everything it sets up lands in that
+project's code folder, never in the parent: `mobile/AGENTS.md`, `mobile/DESIGN.md`,
+`mobile/docs/conventions/`, `mobile/docs/design/`, `mobile/Makefile`, its CI and hooks. The
+story says so ("Where: every file lands in `mobile/`"), and the plan's `Files:` paths start with
+that folder. Each project's `AGENTS.md` gains a short "Part of a program" section that points to
+the parent map and says its rules stop at its folder.
+
+The parent folder holds one file of its own: the **program map** `AGENTS.md`
+(`foundation/program/AGENTS.md` beside each project's story, `kitlib/program.py`): every
+project with its folder, what it is built with and its own `AGENTS.md`, which project builds on
+which, and the rules for working across them (one project at a time, contracts, each project's
+own gate). It holds no language or framework rule. Each project's foundation adds or refreshes
+its own line in that map; an existing map is merged, never replaced.
+
+A program project with no code folder of its own gets no foundation: `foundation.py draft`
+refuses and names the command that registers the folder (`analyze.py roots --add`). It never
+falls back to the parent folder, which would put one project's rules on all of them.
+
 ## Confirm before writing
 1. Show the missing pieces in plain words, one line each, with what each one gives (e.g. "CI:
    every push runs `make check`").

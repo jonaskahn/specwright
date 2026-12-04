@@ -792,8 +792,12 @@ def agents_md(
     stack_lines: dict[str, str],
     lock: str | None = None,
     conventions: list[dict[str, str]] | None = None,
+    program: dict[str, Any] | None = None,
 ) -> str:
     """Working guidelines, then this project's gate, layout and coding conventions.
+
+    `program` (kitlib/program.py `place`) is set when the project is one of several: the file
+    then lives in the project's own folder and points to the parent map for the others.
 
     The four opening sections are a fallback in our own words. When the file is created or
     merged in the product repository, the coding agent replaces them with the current text of
@@ -854,6 +858,19 @@ def agents_md(
             "`make check`. For several steps, write the plan with a check per step.",
             "",
             *([f"Source: {source}", ""] if source else []),
+            *(
+                [
+                    "## Part of a program",
+                    "",
+                    f"This folder is one project of {program['program']}. Everything here "
+                    "applies inside this folder only. The other projects, what they are and "
+                    f"how they depend on each other are in `{program['parent']}AGENTS.md`; "
+                    "never edit their files from a task of this project.",
+                    "",
+                ]
+                if program
+                else []
+            ),
             "## Before writing code",
             "",
             *before,
@@ -1196,8 +1213,12 @@ def story_sections(
     feat_num: str,
     conventions: list[dict[str, str]] | None = None,
     existing: dict[str, Any] | None = None,
+    program: dict[str, Any] | None = None,
 ) -> dict[str, str]:
     """Body sections of the foundation story, AC IDs numbered for the reserved FEAT.
+
+    `program` (kitlib/program.py `place`): the project is one of several, so every file lands
+    in its own folder, and the parent folder's map names it.
 
     `existing` (kitlib/adopt.py `summary`) is what an existing codebase already has. With it
     the story adopts: it keeps what works, migrates what is there in another shape, and adds
@@ -1205,16 +1226,16 @@ def story_sections(
     cov = int(tooling.get("coverage", 80))
     ci = tooling.get("ci", "github-actions")
     layers = tooling.get("layers") or {}
+    home = f"{program['folder']}/" if program else ""
     if len(layers) <= 1:
+        where = f"at `{home}`" if program else "at the repo root"
         names = (
-            "".join(
-                f"one app at the repo root ({v['language']}, {v['build']})" for v in layers.values()
-            )
+            "".join(f"one app {where} ({v['language']}, {v['build']})" for v in layers.values())
             or "none"
         )
     else:
         names = (
-            ", ".join(f"{k}/ ({v['language']}, {v['build']})" for k, v in layers.items())
+            ", ".join(f"{home}{k}/ ({v['language']}, {v['build']})" for k, v in layers.items())
             + ", each in its own folder"
         )
     n = iter(range(1, 20))
@@ -1343,6 +1364,18 @@ def story_sections(
             "they match the structure in `AGENTS.md`, with one sample module and one test",
         )
     )
+    if program:
+        acs.append(
+            ac(
+                "The program map names this project",
+                f"the parent folder of `{home}`, which holds the other projects of "
+                f"{program['program']}",
+                "a coding agent opens the parent folder's `AGENTS.md`",
+                f"it finds this project with its folder `{home}`, what it is, its stack and "
+                f"`{home}AGENTS.md`, and how the projects depend on each other; it holds no "
+                "language or framework rule, and an existing map is merged, never replaced",
+            )
+        )
     return {
         "Goal": (
             "As a developer or coding agent, I want a project skeleton with one verified quality "
@@ -1362,6 +1395,13 @@ def story_sections(
                 else ". Tool versions: current stable from official docs, pinned in the lockfiles."
             )
             + _adoption_context(existing)
+            + (
+                f" Where: every file lands in `{home}`, this project's own folder, never in the "
+                "parent folder; `foundation/program/AGENTS.md` alone is the parent folder's "
+                "map of all projects."
+                if program
+                else ""
+            )
         ),
         "Acceptance criteria": "\n".join(acs + _adoption_acs(existing, ac)),
         "Business rules": (

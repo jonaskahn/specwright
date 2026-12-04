@@ -51,6 +51,15 @@ A story names what it needs in its front matter, with the prefix for another pro
 - **Checks.** Lint L-050 reports a dependency on an unknown project, on a feature with no
   story, and a cycle through any project. Group order is compared inside one project only.
 
+## Agent files per project
+
+Each project's foundation lands in its own folder: `AGENTS.md`, `DESIGN.md`,
+`docs/conventions/`, `docs/design/`, the Makefile, CI and hooks are the project's, and its
+`AGENTS.md` says its rules stop at its folder. The parent folder gets one `AGENTS.md`, the
+program map: the projects, their folders, what each is built with, which builds on which, and
+how to work across them. It holds no rule of its own (`foundation.md`, Several projects). A
+project needs its own code folder before its foundation is drafted.
+
 ## The console
 
 In a program the Work board shows a heading per project, its groups below in work order. A

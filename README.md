@@ -143,7 +143,9 @@ There is one way to break work down: **story → tasks → plans**, worked one *
   `backend/`, sw-start offers one project per app (one project stays the default). A feature
   belongs to one project; one that needs another project's feature names it with its prefix:
   `depends_on: [API:FEAT-003]` waits until it is built, `needs_contract: [API:FEAT-003]` only
-  until its plan states the contract, so both are built at once.
+  until its plan states the contract, so both are built at once. Each app keeps its own
+  `AGENTS.md`, `DESIGN.md`, conventions and gate in its folder; the parent gets one `AGENTS.md`
+  that maps the projects and how they depend on each other.
 - **Every host, one loop.** `batch.py next` claims what may start, `settle` checks one finished
   item and shows it in the console at once. A host with sub-agents runs up to `workers` items at
   a time (5 by default, `parallel: auto|on|off`); one without runs the same loop one by one.
