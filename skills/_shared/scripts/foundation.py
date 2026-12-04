@@ -65,6 +65,7 @@ from kitlib import (  # noqa: E402
     frontmatter,
     fsio,
     paths,
+    program,
     stack,
     workspace,
 )
@@ -192,7 +193,7 @@ def main(argv=None):
             print(json.dumps(out, indent=2))
             return 0
         if a.command == "analyze":
-            roots = coderoots.all_roots(root, scope) or [root.parent]
+            roots = _roots(root, scope)
             print(json.dumps(foundation.setup_report(roots, ui), indent=2))
             return 0
         if a.command == "scan":
@@ -347,8 +348,9 @@ def main(argv=None):
         found = adopt.summary(scans) if any(s["mode"] == "adopt" for s in scans) else None
         if found:
             workspace.set_foundation(root, scope, adopt.record(scans, _today()))
+        spot = program.place(root, scope)
         sections = foundation.story_sections(
-            tooling, bo, feat.split("-")[1], targets, existing=found
+            tooling, bo, feat.split("-")[1], targets, existing=found, program=spot
         )
         text = _splice(text, sections)
         text = _set_fm(text, "kind", "foundation")
@@ -369,9 +371,14 @@ def main(argv=None):
                     lines,
                     ((profile or {}).get("locked") or {}).get("hash"),
                     targets,
+                    program=spot,
                 ),
             )
             written.append("AGENTS.md")
+            if spot:
+                # The one file of the parent folder: the map of every project, no rules.
+                fsio.atomic_write(out / program.MAP_FILE, program.map_md(root))
+                written.append(program.MAP_FILE)
             if len(tooling.get("layers") or {}) > 1:
                 for layer in tooling["layers"]:
                     fsio.atomic_write(
@@ -409,10 +416,20 @@ def main(argv=None):
         return 2
 
 
+def _roots(root, scope) -> list[Path]:
+    """The code folders a project's foundation reads and lands in. One project with none falls
+    back to the repository root; a program project never does: it needs its own folder
+    (kitlib/program.py), or its rules would land on every project."""
+    found = coderoots.all_roots(root, scope)
+    if found:
+        return found
+    spot = program.place(root, scope)  # raises for a program project without a folder
+    return [workspace.code_repo_root(root) / spot["folder"]] if spot else [root.parent]
+
+
 def _scans(root, scope, profile, tooling, ui) -> list[dict]:
-    """One adoption scan per registered code folder (the repository root when none is)."""
-    roots = coderoots.all_roots(root, scope) or [root.parent]
-    return [adopt.scan(code, profile, tooling, ui) for code in roots]
+    """One adoption scan per code folder of the project (kitlib/program.py for a program)."""
+    return [adopt.scan(code, profile, tooling, ui) for code in _roots(root, scope)]
 
 
 def _today() -> str:

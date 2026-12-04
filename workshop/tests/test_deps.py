@@ -228,3 +228,98 @@ class ProgramSetupTests(unittest.TestCase):
         self.assertIn("projects/MOB/work/pre-order/FEAT-001/.gitkeep", made)
         with self.assertRaisesRegex(recordops.RecordError, "no project WEB"):
             recordops.accept_split(ctx, ["X"], [], "pre-order", who, ideas=["WEB:IDEA-preorder"])
+
+
+class ProgramFoundationTests(unittest.TestCase):
+    """In a program each project's agent files land in its own folder; the parent gets a map."""
+
+    def setUp(self):
+        import importlib.util
+
+        from kitlib import recordops, stack
+
+        spec = importlib.util.spec_from_file_location(
+            "foundation_cli_program",
+            Path(__file__).resolve().parents[2] / "skills/_shared/scripts/foundation.py",
+        )
+        self.cli_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.cli_module)
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.repo = Path(temp.name) / "platform"
+        for folder, marker in (("backend", "pom.xml"), ("mobile", "pubspec.yaml")):
+            put(self.repo / folder / marker, "x\n")
+        self.root = self.repo / ".specwright"
+        layers = {"API": ("backend", "java"), "MOB": ("mobile", "dart")}
+        for scope, (folder, lang) in layers.items():
+            workspace.init(self.root, "program", scope, folder.title(), code=folder)
+            path = stack.path_for(self.root, scope)
+            data = stack.load(path) or stack.empty()
+            data["layers"] = {"backend" if lang == "java" else "mobile": {"language": lang}}
+            stack.lock(data, stack.content_hash(data))
+            stack.save(path, data)
+            ctx = recordops.Ctx(self.root, scope, "sw-craft", today="2026-12-05")
+            who = recordops.decision_fields(ctx, "", "", "", "session", "")
+            plan = recordops.accept_split(ctx, [], [], "", who, foundation=True)
+            recordops.execute(ctx, plan, "accept-split", ", ".join(plan.made))
+            self.cli("set", "--coverage", "80", "--design", "none", scope=scope)
+
+    def cli(self, *argv, scope):
+        import io
+        import json
+        from contextlib import redirect_stderr, redirect_stdout
+
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = self.cli_module.main([*argv, "--cwd", str(self.root), "--scope", scope])
+        text = out.getvalue().strip()
+        return code, (json.loads(text) if text.startswith("{") else text), err.getvalue()
+
+    def test_each_project_gets_its_own_files_and_the_parent_a_map(self):
+        code, out, err = self.cli("draft", "--feat", "FEAT-000", scope="MOB")
+        self.assertEqual(code, 0, err)
+        names = [
+            Path(f).relative_to("work/foundation/FEAT-000/foundation").as_posix()
+            for f in out["files"]
+        ]
+        self.assertIn("AGENTS.md", names)
+        self.assertIn("program/AGENTS.md", names)
+        ref = workspace.scope_dir(self.root, "MOB") / "work/foundation/FEAT-000/foundation"
+        agents = (ref / "AGENTS.md").read_text()
+        self.assertIn("## Part of a program", agents)
+        self.assertIn("`../AGENTS.md`", agents)
+        mapped = (ref / "program/AGENTS.md").read_text()
+        self.assertIn("| Backend | `backend/` |", mapped)
+        self.assertIn("| Mobile | `mobile/` |", mapped)
+        self.assertIn("`mobile/AGENTS.md`", mapped)
+        self.assertNotRegex(mapped.lower(), r"specwright|feat-\d|\.specwright")
+        story = (ref.parent / "FEAT-000.story.md").read_text()
+        self.assertIn("one app at `mobile/`", story)
+        self.assertIn("Where: every file lands in `mobile/`", story)
+        self.assertIn("The program map names this project", story)
+        self.assertNotIn("at the repo root", story)
+
+    def test_the_map_says_which_project_builds_on_which(self):
+        from kitlib import program
+
+        put(
+            workspace.scope_dir(self.root, "MOB") / "work/login/FEAT-001/FEAT-001.story.md",
+            story("MOB", "FEAT-001", needs_contract=["API:FEAT-001"]),
+        )
+        self.assertIn(
+            "- Mobile (`mobile/`) builds on Backend (`backend/`)", program.map_md(self.root)
+        )
+
+    def test_a_program_project_without_its_own_folder_is_refused(self):
+        workspace.init(self.root, "program", "WEB", "Web")
+        from kitlib import recordops
+
+        ctx = recordops.Ctx(self.root, "WEB", "sw-craft", today="2026-12-05")
+        who = recordops.decision_fields(ctx, "", "", "", "session", "")
+        plan = recordops.accept_split(ctx, [], [], "", who, foundation=True)
+        recordops.execute(ctx, plan, "accept-split", ", ".join(plan.made))
+        self.cli("set", "--coverage", "80", "--design", "none", scope="WEB")
+        code, _, err = self.cli("draft", "--feat", "FEAT-000", scope="WEB")
+        self.assertEqual(code, 2)
+        self.assertIn("project WEB has no code folder", err)
+        self.assertIn("analyze.py roots --add", err)
