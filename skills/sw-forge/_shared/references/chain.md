@@ -53,6 +53,8 @@ confirmed tasks). `chain.py gate tasks|plans [--group G]` reports a whole group.
 Workers run in parallel, so order is written in the files, never left to who finishes first:
 
 - story front matter `depends_on: [FEAT-NNN]`: this feature needs that one first;
+- story front matter `needs_contract: [API:FEAT-NNN]`: only that one's contract first, so both
+  are built at once (another project's feature always carries its prefix; projects.md);
 - a task's `Depends on:` line: this task needs that task first.
 
 From these the scripts compute **waves**: the first wave depends on nothing in the group, the

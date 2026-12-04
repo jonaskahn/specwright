@@ -13,9 +13,11 @@ settled the moment it is done, so its status reaches the console (sw-view) at on
     batch.py show                        the run, its items and what each waits for
     batch.py finish [--abandon]          close the run once nothing is working
 
-An item may start when every item of the run it depends on (story `depends_on`) is settled;
-items outside the run count as complete, as in kitlib/waves.py. `next` re-reads the
-dependencies each time, so one the lead adds during the run counts from the next call.
+An item may start when every item of the run it names (story `depends_on` or `needs_contract`,
+same project) is settled; items outside the run count as complete, as in kitlib/waves.py, and
+the round's own gate (kitlib/chain.py, kitlib/deps.py) already held back what waits outside
+it. `next` re-reads the dependencies each time, so one the lead adds during the run counts from
+the next call.
 
 Writes: `.metadata/run/progress/` (the run, its guard snapshot, one heartbeat per item) and,
 on settle and finish, `.metadata/generated/` (graph and data, kitlib/live.py). Never a spec
@@ -39,7 +41,7 @@ import shutil
 
 import parallel_guard
 
-from kitlib import chain, groups, live, paths, waves, workspace
+from kitlib import chain, deps, groups, live, paths, workspace
 
 ROUNDS = ("stories", "tasks", "plans", "review")
 SNAPSHOT = "_snapshot.json"
@@ -83,11 +85,21 @@ def default_items(base: Path, round_: str, group: str) -> list[str]:
             if row["tasks"]["state"] in ("missing", "stale-story") and not chain.tasks_gate(base, f)
         ]
     if round_ == "plans":
-        return [
-            f
-            for f, row in state.items()
-            if row["plan"]["state"] == "missing" and not chain.plan_gate(base, f)
-        ]
+        missing = [f for f, row in state.items() if row["plan"]["state"] == "missing"]
+        scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
+        root = workspace.find_root(base) or base
+        out = []
+        for feat in missing:
+            # A contract another item of this run will write is waited for inside the run.
+            inside = set(deps.local(root, scope, feat, ("needs_contract",))) & set(missing)
+            held = [
+                line
+                for line in chain.plan_gate(base, feat)
+                if not any(f"contract of {other}:" in line for other in inside)
+            ]
+            if not held:
+                out.append(feat)
+        return out
     return []
 
 
@@ -95,7 +107,11 @@ def depends(base: Path, run: dict, item: str) -> list[str]:
     """Items of this run that must be settled before `item` starts."""
     if run["round"] == "review":
         return []
-    return [d for d in waves.story_deps(base, item) if d in run["items"] and d != item]
+    # Both kinds order the writing; `needs_contract` in a plans run waits for the provider's
+    # plan (its Contract section). Another project's feature is never part of a run.
+    scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
+    root = workspace.find_root(base) or base
+    return [d for d in deps.local(root, scope, item) if d in run["items"] and d != item]
 
 
 # ---- run state ----------------------------------------------------------------------------

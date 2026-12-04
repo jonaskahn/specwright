@@ -61,6 +61,7 @@ After each `forge.py status` or `forge.py plan`, the plans and the story are rec
   covered task is `planned` (or further) and the plan passes its check. From `ready`: any task started (`in-progress`, `done`, `blocked`) →
   `in-progress`; every task `done` → `done`; nothing started → `ready`.
 - Story (from an accepted state): any task started → `in-development`; every task `done`
+  (and, for a plan with a `## Verify` section, the gate recorded by `forge.py verify`)
   with `Evidence:` and every criterion covered → `done`. A reopened task moves `done` back to
   `in-development`. A story does not fall back from `in-development` by itself, because the
   accepted state it came from is not stored.

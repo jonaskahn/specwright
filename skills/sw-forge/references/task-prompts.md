@@ -26,6 +26,13 @@ engagement (scope, stack only, test command, stop conditions, report format).
   ends with the feature board's `State:` and `Next:` lines. The coding agent runs the
   commands; it never edits those files by hand. A session whose status was not written back
   is not finished, whatever the code looks like.
+- With a `## Verify` section in the plan, the last step first lists the task-level checks
+  (format, lint, test) to run, and each status line carries `--check <name>=<exit>`; the
+  **last** session ends with the whole gate, coverage included, and `forge.py verify --feat …
+  --dod`. The feature is not done before it.
+- The Context of every prompt carries the contracts: the feature's own `## Contract` (kept
+  exact), and the one of each `needs_contract` feature, word for word, with "call exactly
+  this, never its code" (`_shared/references/projects.md`).
 
 ## Sessions
 

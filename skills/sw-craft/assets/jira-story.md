@@ -16,6 +16,7 @@ sources: []
 assets: []
 links: []
 depends_on: []
+needs_contract: []
 code: true
 draft_hash: ""
 jira_key: null

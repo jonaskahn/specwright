@@ -39,6 +39,7 @@ if str(_shared) not in sys.path:
 
 from kitlib import (  # noqa: E402
     analysis,
+    deps,
     frontmatter,
     fsio,
     hashing,
@@ -49,20 +50,26 @@ from kitlib import (  # noqa: E402
     schema,
     stack,
     task_validation,
+    verify,
     workspace,
 )
 
 
 def _order(blocks: dict) -> list[str]:
     """Task IDs in dependency order; ties keep file order. Cycles keep file order too."""
-    deps = {
-        tid: [r.id for r in ids.find_refs(b.field_line("Depends on")) if r.id in blocks]
+    # A prefixed task (`API:TASK-001-2`) is another project's, never one of these.
+    needs = {
+        tid: [
+            r.id
+            for r in ids.find_refs(b.field_line("Depends on"))
+            if r.scope is None and r.id in blocks
+        ]
         for tid, b in blocks.items()
     }
     done: list[str] = []
     pending = list(blocks)
     while pending:
-        ready = [t for t in pending if all(d in done for d in deps[t])]
+        ready = [t for t in pending if all(d in done for d in needs[t])]
         if not ready:
             done += pending
             break
@@ -166,6 +173,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         ]
     context = plan.section_text("Context") if plan else ""
     dod = plan.section_text("Feature DoD") if plan else ""
+    context += _contracts(base, scope, feat, plan)
     design_docs = plan.section_text(plan_doc.DESIGN_SECTION) if plan else ""
     full_hash = hashing.draft_hash(story)
     spec_hash = full_hash[:19]  # sha256:<12>, enough to detect a stale prompt
@@ -303,7 +311,11 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         summary,
         spec_hash,
         sessions,
-        {"context": context, "dod": dod, "close": lambda tids: _last_step(base, scope, feat, tids)},
+        {
+            "context": context,
+            "dod": dod,
+            "close": lambda tids, last: _last_step(base, scope, feat, tids, plan, last),
+        },
     )
     keep = {p.name for p in written} | {p.name for p in session_files} | {"_order.md"}
     for old in folder.glob("*.md"):
@@ -381,11 +393,40 @@ def _command(script: Path, project: Path) -> str:
         return f"python3 {script.as_posix()}"
 
 
-def _last_step(base: Path, scope: str, feat: str, tids: list[str]) -> list[str]:
+def _contracts(base: Path, scope: str, feat: str, plan) -> str:
+    """The contracts the builder must honour: this feature's own, and those it builds against.
+
+    A `needs_contract` feature is built in parallel with the one it calls, so its prompt
+    carries that contract word for word (kitlib/deps.py); its own one is kept exact.
+    """
+    root = workspace.find_root(base)
+    if root is None:
+        return ""
+    parts = []
+    own = plan.section_text(deps.CONTRACT_SECTION) if plan else ""
+    if own.strip():
+        parts += ["", "Contract (other features build against it; keep it exact):", own]
+    for dep in deps.of_story(root, scope, feat):
+        if dep.kind != "needs_contract":
+            continue
+        text = deps.contract_text(root, dep.scope, dep.feat)
+        parts += [
+            "",
+            f"Builds against the contract of {dep.label(scope)} (it may not exist yet;"
+            " call exactly this, never its code):",
+            text or "UNKNOWN — stop and ask",
+        ]
+    return "\n".join(parts)
+
+
+def _last_step(
+    base: Path, scope: str, feat: str, tids: list[str], plan=None, last: bool = False
+) -> list[str]:
     """The closing task of every session: write the status back, rebuild the boards, report.
 
     It is generated, never left to the plan's author, so no session can end with the code done
-    and the specification still saying `planned`.
+    and the specification still saying `planned`. With a Verify section the status commands
+    carry the checks, and the last session ends with the whole gate (kitlib/verify.py).
     """
     root = workspace.find_root(base)
     project = root.parent if root is not None else base
@@ -403,10 +444,21 @@ def _last_step(base: Path, scope: str, feat: str, tids: list[str]) -> list[str]:
         "1. Each task, as soon as its tests pass (or it is blocked):",
         "",
     ]
+    gated = verify.has_section(plan)
+    task_checks = verify.needed(plan, "task") if gated else []
+    flags = "".join(f" --check {name}=<exit>" for name in task_checks)
+    if task_checks:
+        commands = verify.commands(plan)
+        lines[-1:-1] = [
+            "   First run each check of the plan's Verify and note its exit code:",
+            *(f"       {name}: {commands[name]}" for name in task_checks),
+            "   A task is done only when every one exits 0; the command refuses anything else.",
+            "",
+        ]
     for tid in tids:
         lines.append(
-            f'       {forge} status {tid} done --scope {scope} --evidence "<test command and '
-            'its result>"'
+            f"       {forge} status {tid} done --scope {scope}{flags} --evidence "
+            '"<test command and its result>"'
         )
     lines += [
         "",
@@ -421,6 +473,21 @@ def _last_step(base: Path, scope: str, feat: str, tids: list[str]) -> list[str]:
         f"3. Open `{board}` and end your report with its `State:` and `Next:` lines, after "
         "the files changed, the test results and the criteria met.",
     ]
+    if gated and last:
+        commands = verify.commands(plan)
+        every = verify.needed(plan, "feature")
+        lines += [
+            "4. This is the last session: verify the whole feature once every task is done.",
+            "   Run the whole gate, coverage included, and check every Feature DoD line:",
+            *(f"       {name}: {commands[name]}" for name in every),
+            "   Then record it (refused unless every check exits 0 and every task is done):",
+            "",
+            f"       {forge} verify --feat {feat} --scope {scope}"
+            + "".join(f" --check {name}=<exit>" for name in every)
+            + ' --dod --evidence "<what the gate printed>"',
+            "",
+            "   The feature is `done` only after this. A failing check: fix it, run it again.",
+        ]
     return lines
 
 
@@ -456,7 +523,7 @@ def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> l
             body = _without_context(path.read_text(encoding="utf-8")).strip()
             lines += ["", "---", "", body.replace(f"# {tid}", f"## Task {tid}", 1)]
         if plan_parts.get("close"):
-            lines += ["", "---", "", *plan_parts["close"](tids)]
+            lines += ["", "---", "", *plan_parts["close"](tids, n == len(sessions))]
         target = folder / f"SESSION-{n}.md"
         fsio.atomic_write(target, "\n".join(lines).rstrip() + "\n")
         out.append(target)

@@ -389,6 +389,7 @@ def render(
         "assets": [],
         "links": [],
         "depends_on": depends,
+        "needs_contract": [],
         "code": True,
         "jira_key": None,
     }

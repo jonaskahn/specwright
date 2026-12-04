@@ -470,12 +470,16 @@ def glance(cwd):
                 docs.append(child.name)
             if child.is_file() and child.name.lower().startswith("readme"):
                 readme = True
+    # Several apps side by side (platform/mobile, platform/frontend ...): names and build
+    # files only, nothing is opened. Fewer than two is one app, not a program.
+    found = coderoots.apps(here) if here.is_dir() else []
     return {
-        "empty": not code and not docs and not readme,
+        "empty": not code and not docs and not readme and not found,
         "code": code,
         "docs": docs,
         "readme": readme,
         "top_level": names,
+        "apps": found if len(found) >= 2 else [],
     }
 
 
@@ -714,8 +718,36 @@ def intake_questions(detected, surface=None):
             ],
             "default": "an idea in words",
         }
-    questions = [
-        start,
+    questions = [start]
+    found = seen.get("apps") or []
+    if found:
+        listed = ", ".join(f"{a['scope']} → {a['folder']}/" for a in found)
+        questions.append(
+            {
+                "q": f"This folder holds {len(found)} apps ({listed}). One spec project for all, "
+                "or one project per app?",
+                "options": [
+                    "one project for all, each app a code root",
+                    f"one project per app ({listed})",
+                ],
+                "default": "one project for all, each app a code root",
+                "recommend_from": (
+                    "how the work is owned. One project when one team ships them together and "
+                    "most features touch every app; one per app when the apps are built, "
+                    "released or tracked apart. Say which you saw; the person decides."
+                ),
+                "consequence": (
+                    "Per app: a feature belongs to one app's project (MOB:FEAT-001); one that "
+                    "needs another app's work names it in depends_on or needs_contract "
+                    "(_shared/references/projects.md)."
+                ),
+                "sets": "workspace.py init --mode program --scope <CODE> --name <Name> "
+                "--code <folder>, once per app; else --mode flat and register the folders "
+                "as code roots",
+                "apps": found,
+            }
+        )
+    questions += [
         MATERIAL_QUESTION,
         {
             "q": "How far should this run go before it stops for good?",

@@ -98,12 +98,37 @@ export function groupSummaries(d: Loaded, scope: string): GroupSummary[] {
   return out.sort((a, b) => compareKeys(a.scope, b.scope) || a.order - b.order || compareKeys(a.name, b.name));
 }
 
+/** One thing a feature waits for: built first (`done`) or only its contract (`contract`). */
+export interface Wait {
+  key: string;
+  kind: 'done' | 'contract';
+  /** In another project of the program. */
+  foreign: boolean;
+}
+
+/** Still-open waits of a feature, from its `waitsFor` (`done:API:FEAT-003`). */
+export function waitsOf(feature: FeaturesRow): Wait[] {
+  return (feature.waitsFor ?? []).flatMap((entry) => {
+    const at = entry.indexOf(':');
+    const kind = entry.slice(0, at);
+    const key = entry.slice(at + 1);
+    if (kind !== 'done' && kind !== 'contract') return [];
+    return [{ key, kind, foreign: !key.startsWith(`${feature.scope}:`) }];
+  });
+}
+
 export interface FeatureLinks {
   group: GroupSummary | null;
   /** Features this one waits for. */
   dependsOn: FeaturesRow[];
-  /** Features that wait for this one. */
+  /** Features whose contract this one is built against. */
+  needsContract: FeaturesRow[];
+  /** What still holds it back, here or in another project. */
+  waits: Wait[];
+  /** Features that wait for this one, and for what. */
   neededBy: FeaturesRow[];
+  /** Features that are built against this one's contract. */
+  contractFor: FeaturesRow[];
   /** Identifiers named in `depends_on` that no feature has. */
   unknown: string[];
   records: RecordsRow[];
@@ -120,14 +145,21 @@ export function featureLinks(d: Loaded, id: string): FeatureLinks | null {
   const all = rows.features(d);
   const feature = all.find((f) => f.id === id);
   if (!feature) return null;
-  const find = (ref: string) => all.find((f) => f.id === ref) ?? all.find((f) => f.scope === feature.scope && bare(f.id) === bare(ref)) ?? null;
-  const found = feature.dependsOn.map((ref) => [ref, find(ref)] as const);
+  // A prefixed key is another project's feature; only a bare one falls back to this project.
+  const findFrom = (home: FeaturesRow, ref: string) =>
+    all.find((f) => f.id === ref) ?? (ref.includes(':') ? null : (all.find((f) => f.scope === home.scope && bare(f.id) === ref) ?? null));
+  const find = (ref: string) => findFrom(feature, ref);
+  const found = [...feature.dependsOn, ...(feature.needsContract ?? [])].map((ref) => [ref, find(ref)] as const);
+  const names = (f: FeaturesRow, refs: string[] | undefined) => (refs ?? []).some((ref) => findFrom(f, ref)?.id === id);
   const group = feature.group ? (groupSummaries(d, feature.scope).find((g) => g.name === feature.group) ?? null) : null;
   const at = group ? group.features.findIndex((f) => f.id === id) : -1;
   return {
     group,
-    dependsOn: found.map(([, f]) => f).filter((f): f is FeaturesRow => !!f),
-    neededBy: all.filter((f) => f.id !== id && f.dependsOn.some((ref) => find(ref)?.id === id)),
+    dependsOn: feature.dependsOn.map(find).filter((f): f is FeaturesRow => !!f),
+    needsContract: (feature.needsContract ?? []).map(find).filter((f): f is FeaturesRow => !!f),
+    waits: waitsOf(feature),
+    neededBy: all.filter((f) => f.id !== id && names(f, f.dependsOn)),
+    contractFor: all.filter((f) => f.id !== id && names(f, f.needsContract)),
     unknown: found.filter(([, f]) => !f).map(([ref]) => ref),
     records: rows.records(d).filter((r) => r.affects.includes(id) || feature.openQuestions.includes(r.id) || feature.openChanges.includes(r.id)),
     tasks: rows.tasks(d).filter((t) => t.feature === id && t.status === 'active'),

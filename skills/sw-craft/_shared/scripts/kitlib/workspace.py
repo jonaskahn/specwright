@@ -548,6 +548,44 @@ def init(
     return created
 
 
+# What stays at the top of a program when a one-project workspace becomes one: the program's
+# own files. Everything else is the project's and moves under projects/<SCOPE>/.
+PROGRAM_KEEPS = {".git", ".gitignore", "console", "projects", "INDEX.md", DOC_INDEX_NAME}
+
+
+def to_program(root: Path, apply: bool = False) -> list[str]:
+    """Turn a one-project workspace into a program of one project, keeping its scope.
+
+    Every ID stays as it was (`REF:FEAT-001`), so no link, registry row or tracker key moves.
+    New projects are added afterwards with `init --mode program`. Dry run unless `apply`.
+    """
+    root = root.resolve()
+    if mode_of(root) != "flat":
+        raise WorkspaceError("only a one-project workspace can become a program")
+    scope = str(load(root / FLAT_MANIFEST).get("scope") or "")
+    if not ids.is_scope(scope):
+        raise WorkspaceError("project.yaml has no valid scope")
+    if (root / paths.RUN / "progress" / "_run.json").is_file():
+        raise WorkspaceError("a run is open (batch.py show); finish it before moving the project")
+    target = root / "projects" / scope
+    moves = sorted(p.name for p in root.iterdir() if p.name not in PROGRAM_KEEPS)
+    plan = [f"move {name} -> projects/{scope}/{name}" for name in moves]
+    plan.append(f"write {PROGRAM_MANIFEST} (mode: program, projects: [{scope}])")
+    plan.append("rebuild the graph and the boards")
+    if not apply:
+        return plan
+    target.mkdir(parents=True, exist_ok=True)
+    for name in moves:
+        (root / name).rename(target / name)
+    data = {"mode": "program", "projects": [scope], "default_scope": scope}
+    fsio.atomic_write(root / PROGRAM_MANIFEST, miniyaml.dumps(data))
+    for folder in (root, target):
+        gitignore.ensure_spec_ignores(folder)
+    _seed_graph(root, "program", scope, [])
+    sync_doc_index(root)
+    return plan
+
+
 def _seed_graph(root: Path, mode: str, scope: str, created: list[str]) -> None:
     # Imported here because the graph builder depends on this module.
     from kitlib import graph
@@ -945,6 +983,11 @@ def _build_parser() -> argparse.ArgumentParser:
     src.add_argument("--legacy-id-pattern", default="")
     src.add_argument("--cwd", default=".")
     src.add_argument("--scope")
+    prog = sub.add_parser(
+        "program", help="make this one-project workspace a program; dry run unless --apply"
+    )
+    prog.add_argument("--cwd", default=".")
+    prog.add_argument("--apply", action="store_true")
     up_cmd = sub.add_parser("upgrade", help="add newer workspace parts; dry run unless --apply")
     up_cmd.add_argument("--cwd", default=".")
     up_cmd.add_argument("--scope")
@@ -1041,6 +1084,10 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps(specrepo.switch(root, args.value, args.apply), indent=1))
             else:
                 print(json.dumps(specrepo.status(root), indent=1))
+            return 0
+        if args.command == "program":
+            for line in to_program(root, args.apply):
+                print(("done: " if args.apply else "plan: ") + line)
             return 0
         if args.command == "group":
             from kitlib import groups  # imported here because groups depends on this module

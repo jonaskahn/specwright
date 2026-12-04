@@ -44,7 +44,13 @@ default. Defaults are recommendations only.
    medium ≈ 8, large ≈ 15). Recommend medium. Skip when the user stops at review.
 2d. Name and scope: propose both from the message ("Coffee pre-order", `CPO`); the user may
    correct them. `workspace.py init` needs `--name`, `--scope` and `--mode` (use `flat` for one
-   project; `program` only when the user names several). "How far" is not an init flag: pass it
+   project; `program` only when the user names several, or picks one project per app in 2e).
+2e. Projects, only when `surface.apps` lists two or more app folders (`platform/mobile`,
+   `platform/frontend` ...): one project for all, each app a code root (the default), or one
+   project per app with the suggested codes, which the user may change. Per app: `init --mode
+   program --scope <CODE> --name <Name> --code <folder>` once per app, from the parent folder.
+   Recommend from how the apps are owned, never from their number
+   (`_shared/references/projects.md`). "How far" is not an init flag: pass it
    as `--until` to each `finish.py` call. Skip the "starting point" question when the message
    already names the idea.
 3. Stack: detected layers → lock as detected / edit first / no lock. No code → name it now /

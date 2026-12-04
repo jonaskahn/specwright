@@ -92,7 +92,8 @@ foundation here, the
 8. Status follows the tasks (`_shared/references/status-map.md`): after `forge.py plan` or
    `forge.py status`, a plan is `ready` once every task it covers is planned, the story is
    `in-development` once a task starts and `done` when every task is `done` **and** every
-   acceptance criterion has evidence. Never edit these by
+   acceptance criterion has evidence **and**, for a plan with a `## Verify` section, the whole
+   gate was reported with `forge.py verify` (below). Never edit these by
    hand. Once the project has data files, both commands rebuild them, so an open console
    shows the new state within seconds.
 
@@ -105,11 +106,19 @@ over.
 ## Status loop
 
     scripts/forge.py status TASK-001-1 in-progress
-    scripts/forge.py status TASK-001-1 done --evidence "make test → 42 passed, exit 0"
+    scripts/forge.py status TASK-001-1 done --check format=0 --check lint=0 --check test=0 \
+        --evidence "make test → 42 passed, exit 0"
     scripts/forge.py status TASK-001-1 blocked --reason "BR-001 undefined for tiers above 3"
+    scripts/forge.py verify --feat FEAT-001 --check format=0 --check lint=0 --check test=0 \
+        --check coverage=0 --check gate=0 --dod --evidence "make check → green, 91% coverage"
 
-`planned` is set when the plan section exists. `done` needs evidence. A story never reaches
-`done` while a task is open or an acceptance criterion has no evidence. Mark a whole story at
+`planned` is set when the plan section exists. `done` needs evidence and, when the plan has a
+`## Verify` section, an exit code of 0 for each task-level check it names (format, lint, test);
+the command refuses a missing or failing one. Once every task is done, `verify` takes the whole
+gate, coverage included, and `--dod` after each Feature DoD line was checked; only then is the
+story `done`. A task that changes afterwards clears the record. The builder runs the commands;
+sw-forge never does. A story never reaches `done` while a task is open or an acceptance
+criterion has no evidence. Mark a whole story at
 once with `scripts/forge.py plan --feat FEAT-NNN`.
 
 ## Stop when
@@ -137,4 +146,5 @@ On `done`: Report the targeted code roots, plan and prompts. State that implemen
 | Deferred foundation decision | _shared/references/foundation.md |
 | Groups, rounds, plan coverage (`covers:`), what makes a plan stale | _shared/references/chain.md |
 | Several features; how status reaches the console | _shared/references/parallel-writers.md |
+| A feature another project builds against (Contract); waiting across projects | _shared/references/projects.md |
 | A step above is unclear or a script errors | references/procedure.md |

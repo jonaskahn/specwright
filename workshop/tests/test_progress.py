@@ -9,7 +9,7 @@ from pathlib import Path
 
 from kitlib import graph, markdown, progress, schema, task_validation
 from tests import test_lifecycle, test_workflow
-from tests.support import PLAN, put
+from tests.support import FEATURE_CHECKS, PLAN, TASK_CHECKS, put
 
 ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("forge", ROOT / "skills/sw-forge/scripts/forge.py")
@@ -62,8 +62,19 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(progress.status_of(self.draft), "in-development")
         self.assertEqual(data["plans"][0]["status"], "in-progress")
         for tid in ("TASK-001-1", "TASK-001-2"):
-            self.forge("status", tid, "done", "--evidence", "make test -> ok")
+            self.forge("status", tid, "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         self.assertEqual(progress.status_of(self.plan_path), "done")
+        self.assertEqual(progress.status_of(self.draft), "in-development", "the gate is not proven")
+        code, data = self.forge(
+            "verify",
+            "--feat",
+            "FEAT-001",
+            *FEATURE_CHECKS,
+            "--dod",
+            "--evidence",
+            "make check -> ok",
+        )
+        self.assertEqual(code, 0)
         self.assertEqual(progress.status_of(self.draft), "done")
         self.forge("status", "TASK-001-2", "in-progress")
         self.assertEqual(progress.status_of(self.plan_path), "in-progress")
@@ -82,7 +93,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
             code = forge.main(["status", "TASK-001-2", "in-progress", "--cwd", str(self.root)])
         self.assertEqual(code, 2)
         self.assertIn("waits for TASK-001-1 (planned) to be done", err.getvalue())
-        self.forge("status", "TASK-001-1", "done", "--evidence", "make test -> ok")
+        self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         self.assertEqual(self.forge("status", "TASK-001-2", "in-progress")[0], 0)
 
     def test_an_in_development_story_still_plans(self):
@@ -97,7 +108,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         from kitlib import live
 
         self.assertEqual(live.refresh(self.root, "REF"), [])
-        self.forge("status", "TASK-001-1", "done", "--evidence", "make test -> ok")
+        self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         rows = {t["id"]: t for t in json.loads(data.read_text())["rows"]}
         self.assertEqual(rows["REF:TASK-001-1"]["progress"], "done")
         digests = {
@@ -107,9 +118,74 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         }
         self.assertEqual(len(digests), 1, "every kind is rebuilt from the same inputs")
 
+    def test_done_needs_every_task_check_at_exit_zero(self):
+        self.forge("plan", "--feat", "FEAT-001")
+        err = io.StringIO()
+        with redirect_stdout(io.StringIO()), __import__("contextlib").redirect_stderr(err):
+            code = forge.main(
+                [
+                    "status",
+                    "TASK-001-1",
+                    "done",
+                    "--check",
+                    "format=0",
+                    "--check",
+                    "lint=1",
+                    "--evidence",
+                    "ok",
+                    "--cwd",
+                    str(self.root),
+                ]
+            )
+        self.assertEqual(code, 2)
+        self.assertIn("lint: exit 1", err.getvalue())
+        self.assertIn("test: not reported (`make test`, --check test=0)", err.getvalue())
+        self.assertEqual(
+            self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "ok")[0], 0
+        )
+        block = self.base.joinpath("work/general/FEAT-001/FEAT-001.tasks.md").read_text()
+        self.assertIn("Checks: format 0 · lint 0 · test 0", block)
+
+    def test_verify_needs_every_task_done_the_whole_gate_and_the_dod(self):
+        self.forge("plan", "--feat", "FEAT-001")
+        self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "ok")
+
+        def verify(*extra):
+            err = io.StringIO()
+            with redirect_stdout(io.StringIO()), __import__("contextlib").redirect_stderr(err):
+                code = forge.main(
+                    [
+                        "verify",
+                        "--feat",
+                        "FEAT-001",
+                        *extra,
+                        "--evidence",
+                        "ok",
+                        "--cwd",
+                        str(self.root),
+                    ]
+                )
+            return code, err.getvalue()
+
+        code, err = verify(*FEATURE_CHECKS, "--dod")
+        self.assertEqual(code, 2)
+        self.assertIn("tasks not done yet: TASK-001-2", err)
+        self.forge("status", "TASK-001-2", "done", *TASK_CHECKS, "--evidence", "ok")
+        code, err = verify(*TASK_CHECKS, "--check", "gate=0", "--dod")
+        self.assertIn("coverage: not reported", err)
+        code, err = verify(*FEATURE_CHECKS)
+        self.assertIn("--dod", err)
+        self.assertEqual(verify(*FEATURE_CHECKS, "--dod")[0], 0)
+        self.assertEqual(progress.status_of(self.draft), "done")
+        self.assertIn("verified:", self.plan_path.read_text())
+        # A task that moves again clears the record: the feature is proven again.
+        self.forge("status", "TASK-001-2", "in-progress")
+        self.assertNotIn("verified:", self.plan_path.read_text())
+        self.assertEqual(progress.status_of(self.draft), "in-development")
+
     def test_views_show_each_status_and_its_progress(self):
         self.forge("plan", "--feat", "FEAT-001")
-        self.forge("status", "TASK-001-1", "done", "--evidence", "make test -> ok")
+        self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         graph.build(self.root, "REF")
         board = (self.root / "work/general/FEAT-001/INDEX.md").read_text()
         self.assertEqual(board.splitlines()[0], "# work/general/FEAT-001")

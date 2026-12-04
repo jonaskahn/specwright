@@ -54,6 +54,7 @@ FM_RELATIONS = {
     "assets": "uses_asset",
     "source_parent": "source_parent",
     "depends_on": "depends_on",
+    "needs_contract": "needs_contract",
 }
 KIND_OF_TYPE = {"feature": "feat"}
 TAG = re.compile(r"@((?:AC-\d{3}-\d+)|(?:BR-\d{3}))")

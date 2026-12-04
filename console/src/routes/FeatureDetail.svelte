@@ -49,6 +49,14 @@
   const origins = $derived(links.filter((l) => l.side === 'out' && (l.rel === 'sourced_from' || l.rel === 'shaped_from')));
   const findings = $derived(app.findings.filter((f) => !f.waived && (f.subject === id || f.subject === shortKey(id))));
   const built = $derived(tasks.filter((t) => t.progress === 'done').length);
+  /** What a dependency waits for, in words: built first, or only its contract. */
+  const DEP_WORDS = { done: 'built first', contract: 'contract only' } as const;
+  const DEP_HELP = {
+    done: 'depends_on: every task of that feature is done first',
+    contract: 'needs_contract: its plan is ready with a Contract section; both are built in parallel',
+  } as const;
+  /** Same project: FEAT-002; another project: API:FEAT-003. */
+  const depLabel = (home: string, key: string) => (key.startsWith(`${home}:`) ? shortKey(key) : key);
   const STORY: Record<string, string> = { confirmed: 'Accepted', unconfirmed: 'Not accepted yet', stale: 'Changed since it was accepted', missing: 'Not written yet' };
   const TASKS: Record<string, string> = { confirmed: 'Confirmed', unconfirmed: 'Not confirmed yet', stale: 'Changed since they were confirmed', 'stale-story': 'Older than the story', missing: 'Not written yet' };
 
@@ -109,13 +117,18 @@
         </div>
         <div class="link-card">
           <span class="eyebrow">Waits for</span>
-          {#each near?.dependsOn ?? [] as f (f.id)}<a class="link-row" href={href('features', f.id)}><span class="name">{shortKey(f.id)}</span><span class="sub">{f.title}</span></a>{/each}
+          {#each [...(near?.dependsOn ?? []).map((f) => ({ f, kind: 'done' as const })), ...(near?.needsContract ?? []).map((f) => ({ f, kind: 'contract' as const }))] as { f, kind } (`${kind}${f.id}`)}
+            {@const open = near?.waits.some((w) => w.key === f.id && w.kind === kind)}
+            <a class="link-row" href={href('features', f.id)}><span class="name">{depLabel(feature.scope, f.id)}</span><span class="sub">{f.title}</span><span class="dep-tag" class:open title={DEP_HELP[kind]}>{DEP_WORDS[kind]}{open ? ' · waiting' : ' · ready'}</span></a>
+          {/each}
           {#each near?.unknown ?? [] as ref (ref)}<span class="link-row"><span class="name">{ref}</span><span class="sub">No feature has this name</span></span>{/each}
-          {#if !near?.dependsOn.length && !near?.unknown.length}<span class="muted">Nothing. It can start first.</span>{/if}
+          {#if !near?.dependsOn.length && !near?.needsContract.length && !near?.unknown.length}<span class="muted">Nothing. It can start first.</span>{/if}
         </div>
         <div class="link-card">
           <span class="eyebrow">Needed by</span>
-          {#each near?.neededBy ?? [] as f (f.id)}<a class="link-row" href={href('features', f.id)}><span class="name">{shortKey(f.id)}</span><span class="sub">{f.title}</span></a>{:else}<span class="muted">No feature waits for it.</span>{/each}
+          {#each [...(near?.neededBy ?? []).map((f) => ({ f, kind: 'done' as const })), ...(near?.contractFor ?? []).map((f) => ({ f, kind: 'contract' as const }))] as { f, kind } (`${kind}${f.id}`)}
+            <a class="link-row" href={href('features', f.id)}><span class="name">{depLabel(feature.scope, f.id)}</span><span class="sub">{f.title}</span><span class="dep-tag" title={DEP_HELP[kind]}>{DEP_WORDS[kind]}</span></a>
+          {:else}<span class="muted">No feature waits for it.</span>{/each}
         </div>
         <div class="link-card">
           <span class="eyebrow">Story · tasks · plans</span>

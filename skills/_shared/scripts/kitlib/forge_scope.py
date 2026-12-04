@@ -12,6 +12,7 @@ from typing import Any
 from kitlib import (
     blockers,
     coderoots,
+    deps,
     frontmatter,
     hashing,
     ids,
@@ -277,7 +278,11 @@ class ScopeGate:
         planned_files = plan_doc.task_files(self.base, feat)
         rows = []
         for tid, block in blocks.items():
-            depends = [r.id for r in ids.find_refs(block.field_line("Depends on"))]
+            # A task of another project keeps its prefix, so it never matches one of ours.
+            depends = [
+                r.id if r.scope in (None, self.scope) else r.qualified
+                for r in ids.find_refs(block.field_line("Depends on"))
+            ]
             internal = [d for d in depends if d in blocks]
             state = markdown.task_progress(block)
             rows.append(
@@ -584,6 +589,10 @@ def detect_scope(
                 "in_flight": flight,
                 "plan": plan,
                 "wave": gate.wave(feat_id, allowed, foundation_done=foundation_done),
+                "needs": [
+                    {"kind": d.kind, "feature": d.label(scope)}
+                    for d in deps.of_story(root, scope, feat_id)
+                ],
                 "blocked_by": [
                     d.split(":")[-1]
                     for d in gate.delivery.get(key, {}).get("blocked_by", [])
@@ -601,14 +610,20 @@ def detect_scope(
     for item in items:
         if not item["eligible"]:
             continue
-        waits = [
+        # The story's own needs come from the files, so another project's feature counts; the
+        # graph adds what the story does not name (the unfinished foundation).
+        in_story = set(deps.local(root, scope, item["feature"], ("depends_on",)))
+        extra = [
             d.split(":")[-1]
             for d in gate.delivery.get(f"{scope}:{item['feature']}", {}).get("blocked_by", [])
-            if ":FEAT-" in d
+            if d.startswith(f"{scope}:FEAT-") and d.split(":")[-1] not in in_story
         ]
+        waits = deps.waits(root, scope, item["feature"])
+        if extra:
+            waits.append(f"waits for {', '.join(extra)} to be done (Depends on)")
         if waits:
             item["eligible"] = False
-            item["why_not"] = [f"waits for {', '.join(waits)} to be done (Depends on)"]
+            item["why_not"] = waits
             continue
         others = sorted(f for f in open_plans if f != item["feature"])
         if others:
