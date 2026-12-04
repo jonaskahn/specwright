@@ -289,6 +289,37 @@ KINDS: dict[str, Kind] = {
             },
             capability="trace",
         ),
+        # Manual test cases (sw-proof, optional): one row per case, one coverage row per
+        # feature. Empty lists when the project never asked for them.
+        Kind(
+            "proofs",
+            "sw-proof",
+            ("sw-proof",),
+            {
+                "rows": {
+                    "id": "str",
+                    "feature": "str",
+                    "scope": "str",
+                    "title": "str",
+                    "type": "str",
+                    "priority": "str",
+                    "traces": "[str]",
+                    "steps": "int",
+                    "path": "str",
+                },
+                "coverage": {
+                    "feature": "str",
+                    "scope": "str",
+                    "cases": "int",
+                    "criteriaCovered": "int",
+                    "criteriaTotal": "int",
+                    "uncovered": "[str]",
+                    "stale": "bool",
+                    "findings": "int",
+                    "path": "str",
+                },
+            },
+        ),
     )
 }
 

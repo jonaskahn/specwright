@@ -36,7 +36,7 @@ $SourceName = ''
 $RefKind = 'heads'
 # --latest is the default source: it pins nothing and conflicts with nothing.
 if ($Latest) { $Branch = ''; $Tag = ''; $Version = '' }
-$Skills = @('sw-start', 'sw-craft', 'sw-forge', 'sw-ship', 'sw-view')
+$Skills = @('sw-start', 'sw-craft', 'sw-forge', 'sw-ship', 'sw-view', 'sw-proof')
 if ($env:SPECWRIGHT_INSTALL_YES -eq '1') { $Yes = $true }
 
 $script:Inner = 76

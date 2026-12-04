@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { casesOf, coverageOf, proofLook, proofWords, typeWords } from '../lib/proofs';
   import Crumbs from '../components/Crumbs.svelte';
   import DataTable from '../components/DataTable.svelte';
   import LiveMark from '../components/LiveMark.svelte';
@@ -21,6 +22,8 @@
   const feature = $derived(app.features.find((f) => f.id === id) ?? app.loaded.data.features?.rows.find((f) => f.id === id));
   const criteria = $derived(app.graph.nodes.size ? app.graph.down(id, 1).filter((r) => r.rel === 'has_ac') : []);
   const tasks = $derived(app.tasks.filter((t) => t.feature === id));
+  const proofCover = $derived(coverageOf(app.loaded, id));
+  const proofCases = $derived(casesOf(app.loaded, id));
   const records = $derived(app.records.filter((r) => r.affects.includes(id) || feature?.openQuestions.includes(r.id) || feature?.openChanges.includes(r.id)));
   let picked = $state<string | null>(null);
   type Criterion = (typeof criteria)[number];
@@ -32,6 +35,13 @@
     { id: 'layer', label: 'Layer', value: (t) => t.layer, sortable: true, facet: true },
     { id: 'status', label: 'Status', value: (t) => t.status, facet: true },
     { id: 'progress', label: 'Progress', value: (t) => t.progress, facet: true },
+  ];
+  type ProofCase = ReturnType<typeof casesOf>[number];
+  const proofCols: Col<ProofCase>[] = [
+    { id: 'case', label: 'Case', value: (c) => c.id, sortable: true },
+    { id: 'type', label: 'Type', value: (c) => c.type, facet: true, facetLabel: typeWords },
+    { id: 'priority', label: 'Priority', value: (c) => c.priority, facet: true },
+    { id: 'steps', label: 'Steps', value: (c) => c.steps, sortable: true },
   ];
   const linkCols: Col<Link>[] = [
     { id: 'link', label: 'Link', value: (l) => `${relationWords(l.rel, l.side)} ${l.other}`, sortable: true },
@@ -180,6 +190,16 @@
             {#snippet cells(t)}<span>{#if t.layer}<span class="chip">{t.layer}</span>{/if}</span><Pill look={wordLook(t.status)} /><Pill look={wordLook(t.progress)} />{/snippet}
           </DataTable>
         {:else}<div class="empty"><p class="muted">No tasks yet. sw-craft writes tasks; sw-forge plans them.</p></div>{/if}
+      </section>
+      <section aria-label="Manual tests">
+        <div class="sec-h"><div><h2>Manual tests</h2><p class="sub">{proofCover ? `${proofWords(proofCover)} · ${proofCover.path}` : 'Optional cases a tester runs by hand.'}</p></div>{#if proofCover}<Pill look={proofLook(proofCover)} />{/if}</div>
+        {#if proofCover}
+          {#if proofCover.stale}<p class="lane-note">The story changed after these cases were written; run /sw-proof {shortKey(id)} again.</p>{/if}
+          {#if proofCover.uncovered.length}<p class="lane-note">No case yet for {proofCover.uncovered.map((k) => shortKey(k)).join(', ')}.</p>{/if}
+          <DataTable id="fproofs" rows={proofCases} cols={proofCols} rowKey={(c) => c.id} title={(c) => shortKey(c.id)} sub={(c) => c.title} template="minmax(0,1fr) 9rem 6rem 5rem" keep>
+            {#snippet cells(c)}<span><span class="chip">{typeWords(c.type)}</span></span><span class="muted">{c.priority}</span><span class="num">{c.steps} {c.steps === 1 ? 'step' : 'steps'}</span>{/snippet}
+          </DataTable>
+        {:else}<div class="empty"><p class="muted">No manual test cases. They are optional: <code>/sw-proof {shortKey(id)}</code> writes them from the accepted story.</p></div>{/if}
       </section>
     </div>
 

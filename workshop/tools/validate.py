@@ -23,6 +23,9 @@ from kitlib import frontmatter, miniyaml, schema  # noqa: E402
 
 PREFIX = schema.SKILL_PREFIX
 ALLOWED_KEYS = {"name", "description"}
+# Optional SKILL.md keys a host may honour; a skill that must run only when called by name sets
+# `disable-model-invocation: true` (Claude Code), and its description says so for other hosts.
+OPTIONAL_KEYS = {"disable-model-invocation"}
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 MAX_NAME, MAX_DESCRIPTION, DESCRIPTION_BUDGET = 64, 1024, 900
 MAX_BODY_LINES, WARN_BODY_LINES, MAX_BODY_TOKENS = 500, 400, 5000
@@ -50,6 +53,7 @@ EXPECTED_SKILLS = {
     "sw-forge",
     "sw-ship",
     "sw-view",
+    "sw-proof",
 }
 
 
@@ -89,8 +93,8 @@ def _check_front_matter(skill: Path, parsed: frontmatter.Parsed, report: Report)
         report.add(md, 1, "V001", parsed.error or "missing front matter")
         return
     fm = parsed.fm
-    if set(fm) != ALLOWED_KEYS:
-        extra = sorted(set(fm) - ALLOWED_KEYS)
+    if set(fm) - OPTIONAL_KEYS != ALLOWED_KEYS:
+        extra = sorted(set(fm) - ALLOWED_KEYS - OPTIONAL_KEYS)
         missing = sorted(ALLOWED_KEYS - set(fm))
         if extra:
             report.add(md, 1, "V002", f"front matter keys outside name/description: {extra}")

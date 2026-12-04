@@ -1,0 +1,17 @@
+{"query": "/sw-proof FEAT-004", "should_trigger": true}
+{"query": "/sw-proof refunds", "should_trigger": true}
+{"query": "sw-proof: write manual test cases for FEAT-001", "should_trigger": true}
+{"query": "run sw-proof for the checkout group", "should_trigger": true}
+{"query": "use sw-proof to make test cases our QA can run by hand", "should_trigger": true}
+{"query": "sw-proof, export the manual tests as CSV for TestRail", "should_trigger": true}
+{"query": "/sw-proof update the cases for FEAT-002, the story changed", "should_trigger": true}
+{"query": "sw-proof status: which features have manual tests?", "should_trigger": true}
+{"query": "write test cases for FEAT-004", "should_trigger": false, "near_miss_of": "sw-forge"}
+{"query": "add unit tests for the refund service", "should_trigger": false, "near_miss_of": "sw-forge"}
+{"query": "plan FEAT-004", "should_trigger": false, "near_miss_of": "sw-forge"}
+{"query": "write the acceptance criteria for refunds", "should_trigger": false, "near_miss_of": "sw-craft"}
+{"query": "review FEAT-001", "should_trigger": false, "near_miss_of": "sw-craft"}
+{"query": "publish FEAT-004 to Jira", "should_trigger": false, "near_miss_of": "sw-ship"}
+{"query": "open the console", "should_trigger": false, "near_miss_of": "sw-view"}
+{"query": "continue", "should_trigger": false, "near_miss_of": "sw-start"}
+{"query": "verify FEAT-004, all checks pass", "should_trigger": false, "near_miss_of": "sw-forge"}

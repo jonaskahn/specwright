@@ -10,7 +10,8 @@
     "./skills/sw-craft",
     "./skills/sw-forge",
     "./skills/sw-ship",
-    "./skills/sw-view"
+    "./skills/sw-view",
+    "./skills/sw-proof"
   ],
   "commands": [
     "./commands/"

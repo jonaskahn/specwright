@@ -836,6 +836,7 @@ def brief(data):
         "- ingest: documents, Jira or Confluence exports as cited snapshots",
         "- view: a local read-only console; publish: guarded write to Jira, GitHub or GitLab on "
         "request",
+        "- proof: manual test cases for QA as CSV or JSON, only when you call /sw-proof",
         "Runs on its own between steps; stops only for your decisions.",
     ]
     if data.get("fresh_setup"):

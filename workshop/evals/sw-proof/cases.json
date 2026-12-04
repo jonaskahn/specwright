@@ -1,0 +1,33 @@
+{
+  "skill": "sw-proof",
+  "cases": [
+    {
+      "id": "one-feature",
+      "prompt": "/sw-proof FEAT-001",
+      "fixture": "workshop/fixtures/refund/after-spec",
+      "assertions": [
+        "Asks for the hand-off format once when none is locked and saves it in project.yaml",
+        "Covers every acceptance criterion of FEAT-001 with at least one case",
+        "Writes only work/<group>/FEAT-001/tests/ and the proof setting",
+        "Runs proof.py check and fixes every finding before render"
+      ]
+    },
+    {
+      "id": "not-accepted",
+      "prompt": "/sw-proof FEAT-002 (a draft story)",
+      "fixture": "workshop/fixtures/refund/after-spec",
+      "assertions": [
+        "Says the story is not accepted and writes no case",
+        "Offers --draft only as the person's choice"
+      ]
+    },
+    {
+      "id": "not-invoked",
+      "prompt": "write test cases for FEAT-001",
+      "fixture": "workshop/fixtures/refund/after-spec",
+      "assertions": [
+        "Does not load sw-proof: the person did not name it"
+      ]
+    }
+  ]
+}

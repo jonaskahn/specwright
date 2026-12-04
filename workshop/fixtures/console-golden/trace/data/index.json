@@ -22,6 +22,13 @@
    "rows": 64,
    "inputsDigest": "sha256:5cf5cfa0adfa06e020681773ed6f1a8a9863ae64eec3a1fc5ea4269cb4141f23"
   },
+  "proofs.json": {
+   "owner": "sw-proof",
+   "sha256": "sha256:cdea16b8f1bc530112a8fe136277fc5bbe2ce7a3356217743357ef35501f3329",
+   "bytes": 298,
+   "rows": 0,
+   "inputsDigest": "sha256:5cf5cfa0adfa06e020681773ed6f1a8a9863ae64eec3a1fc5ea4269cb4141f23"
+  },
   "quality.json": {
    "owner": "sw-craft",
    "sha256": "sha256:959ce2332a58b74b8d4ffb9f94fb53485b9c2016ffe1f7a94d99e3e111a04089",
@@ -78,5 +85,5 @@
  "scopes": [
   "REF"
  ],
- "digest": "sha256:21a2c08331fca56e1447dfa542e3630fb300345a94c538e16d6a444418ecf6b3"
+ "digest": "sha256:1fc2dcb9fa01e61b6cabadc9d701a66638b364f9eb2a47ecbbcb19a8350b8565"
 }
