@@ -125,7 +125,7 @@ class DesignCheckTests(unittest.TestCase):
         put(self.root / "DESIGN.md", DESIGN)
         put(self.root / "docs/design/components/button.md", BUTTON)
         put(self.root / "docs/design/screens/checkout.md", CHECKOUT)
-        (self.root / "docs/design/screens/images").mkdir(parents=True)
+        (self.root / "docs/design/screens/images").mkdir(parents=True, exist_ok=True)
         (self.root / "docs/design/screens/images/asset-001.png").write_bytes(b"png")
 
     def test_a_complete_isolated_set_passes(self):
@@ -210,6 +210,27 @@ class DesignCheckTests(unittest.TestCase):
         found = design.check(self.root)
         self.assertIn("DESIGN.md: Map does not list components/card.md", found)
         self.assertIn("DESIGN.md: Map lists screens/gone.md, which does not exist", found)
+
+    def test_a_map_row_may_name_a_folder_that_exists(self):
+        """The mockups live together in screens/images/, and the Map is where a reader is told
+        so. A folder row is valid when the folder exists, and it is not a document, so it is
+        never a "does not list" finding."""
+        (self.root / "docs/design/screens/images").mkdir(parents=True, exist_ok=True)
+        put(
+            self.root / "DESIGN.md",
+            DESIGN.replace(
+                "| screens/checkout.md | Pay for the cart |\n",
+                "| screens/checkout.md | Pay for the cart |\n| screens/images/ | Mockups |\n",
+            ),
+        )
+        self.assertEqual(design.check(self.root), [])
+
+    def test_a_map_row_naming_a_missing_folder_still_fails(self):
+        put(self.root / "DESIGN.md", DESIGN + "| screens/pictures/ | Mockups |\n")
+        found = design.check(self.root)
+        self.assertIn(
+            "DESIGN.md: Map lists screens/pictures/, which does not exist", found
+        )
 
     def test_screens_may_wait_for_their_story(self):
         (self.root / "docs/design/screens/checkout.md").unlink()

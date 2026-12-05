@@ -500,7 +500,15 @@ def check(root: Path, screens: str = "foundation") -> list[str]:
         found.append(f"{DESIGN_FILE}: needs a '## {MAP}' section listing the design files")
     listed = set(_map_files(text))
     present = {p.relative_to(root / DOCS).as_posix() for p in _docs(root) if p != design}
-    for rel in sorted(listed - present):
+    # A row may name a folder instead of one file: the mockups live together under
+    # screens/images/, and the design map is where a reader is told so. A folder row is valid
+    # when the folder exists; it is not a document, so it is never a "does not list" finding.
+    folders = {
+        rel.rstrip("/") + "/"
+        for rel in listed
+        if rel.endswith("/") and (root / DOCS / rel.rstrip("/")).is_dir()
+    }
+    for rel in sorted(listed - present - folders):
         found.append(f"{DESIGN_FILE}: Map lists {rel}, which does not exist")
     for rel in sorted(present - listed):
         found.append(f"{DESIGN_FILE}: Map does not list {rel}")

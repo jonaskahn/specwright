@@ -47,6 +47,9 @@ Three readings follow from the rules above, not from a relaxed word list:
   started, because then the file is genuinely missing.
 - A relative link inside an imported snapshot is evidence of what the source said. L-072
   reports it once per snapshot, never once per link.
+- A `## Map` row may name a folder as well as a file: the mockups sit together under
+  `screens/images/`, and the map is where a reader is told so. The folder row is valid when the
+  folder exists and is never a "does not list" finding, because a folder is not a document.
 
 ## L-009 vague words
 
