@@ -271,6 +271,15 @@ IMPL = (
     "json",
     "http 500",
 )
+# A banned word that carries a number is a threshold or a count, not a hedge: "at most 150 ms"
+# already names the condition and the bound the rule asks for, and "all 4 steps" is a count.
+# Matching one of these phrases means the rule's own remedy is present, so it is not a hit.
+COUNTED_PHRASE = re.compile(
+    r"\b(?:at|in|on|for|of)\s+(?:most|least|any|all)\b"
+    r"|\b(?:all|every|any|each)\s+\d+\b"
+    r"|\b(?:exactly|only|no more than|no fewer than)\s+(?:one|two|three|four|five|\d+)\b",
+    re.I,
+)
 REQUIREMENTS = {
     "Goal",
     "Acceptance criteria",
@@ -795,8 +804,9 @@ def lint_document(doc, ctx):
             r'"[^"\n]*"|“[^”\n]*”|(?<!\w)\x27[^\x27\n]*\x27|\x60[^\x60\n]*\x60', "", text
         )
         prose = re.sub(r"\b(?:Must|Should|Could|Won't) have\b", "", prose, flags=re.I)
+        scanned = COUNTED_PHRASE.sub("", prose)
         for word in BANNED:
-            if re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", prose, re.I):
+            if re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", scanned, re.I):
                 emit(
                     "L-009",
                     f"replace vague '{word}' with actor, threshold and condition",
@@ -1272,6 +1282,9 @@ def graph_findings(ctx):
                 node = built.nodes.get(feat_key)
                 if node is not None and node.extra.get("code") is False:
                     severity = "warn"
+            # A plan names the files its task will create; those are not drift until it starts.
+            if graph.unbuilt_plan_file(built, e):
+                severity = "warn"
             add("L-052", severity, e.file, e.line, f"plan file is {e.res}: {e.dst}", e.src)
 
     for key, node in built.nodes.items():

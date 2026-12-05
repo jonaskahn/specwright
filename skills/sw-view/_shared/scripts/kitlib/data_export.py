@@ -224,11 +224,12 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 ],
                 # What still holds it back, here or in another project (kitlib/deps.py):
                 # `done:API:FEAT-003` waits for it to be built, `contract:...` for its contract.
-                "waitsFor": [
+                # Sorted: the console's data contract requires every list to be ordered.
+                "waitsFor": sorted(
                     f"{'done' if d.kind == 'depends_on' else 'contract'}:{d.key}"
                     for d in deps.of_story(root, scope, feat)
                     if deps.unmet(root, d)
-                ],
+                ),
                 "storyState": chain_row["story"]["state"],
                 "tasksState": chain_row["tasks"]["state"],
                 "planCount": len(chain_row["plans"]),

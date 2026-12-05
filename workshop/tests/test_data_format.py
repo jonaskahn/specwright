@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -6,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kitlib import dataformat, gitignore, graph, graph_query, workspace
+from kitlib import dataformat, gitignore, graph, graph_query, schema, workspace
 from tests.support import put
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,6 +88,15 @@ class DataTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         names = {p.name for p in (self.root / ".metadata/generated/data").glob("*.json")}
         self.assertEqual(names, {"index.json", "graph.json", "tasks.json", "rtm.json"})
+
+    def test_every_relation_the_graph_emits_is_in_the_schema(self):
+        """A relation outside schema.RELATIONS makes graph.json fail validation and go stale."""
+        source = Path(graph.__file__).read_text()
+        emitted = set(graph.FM_RELATIONS.values()) | set(
+            re.findall(r'Edge\([^,()]+,\s*"(\w+)"', source)
+        )
+        self.assertIn("uses_asset", emitted)
+        self.assertEqual(emitted - set(schema.RELATIONS), set())
 
     def test_validation_rejects_bad_rows(self):
         self.export_all()

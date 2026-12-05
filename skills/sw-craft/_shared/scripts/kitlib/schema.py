@@ -229,4 +229,6 @@ RELATIONS = (
     "depends_on",
     "needs_contract",
     "mentions",
+    "supports",
+    "uses_asset",
 )

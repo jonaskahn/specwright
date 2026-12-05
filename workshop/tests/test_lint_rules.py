@@ -405,6 +405,42 @@ class RuleTests(unittest.TestCase):
         )
         self.assertIn("L-052", {f.rule for f in lint.graph_findings(self.graph_ctx(g))})
 
+    def test_l052_is_a_warning_until_the_task_starts_building_the_file(self):
+        def finding(progress):
+            g = graph.Graph(nodes={}, edges=[], inputs={})
+            g.nodes["REF:TASK-001-1"] = graph.Node(
+                "REF:TASK-001-1",
+                "task",
+                "-",
+                "x",
+                "work/general/FEAT-001/x.md",
+                1,
+                1,
+                "-",
+                "REF:FEAT-001",
+                extra={"progress": progress},
+            )
+            g.edges.append(
+                graph.Edge(
+                    "REF:TASK-001-1",
+                    "touches",
+                    "REF:code/src/new.rs",
+                    "declared",
+                    "work/general/FEAT-001/x.md",
+                    1,
+                    "missing",
+                )
+            )
+            found = [f for f in lint.graph_findings(self.graph_ctx(g)) if f.rule == "L-052"]
+            return found[0].sev if found else None
+
+        # A plan names the files its task will create: not drift while the task is still ahead.
+        self.assertEqual(finding("not-started"), "warn")
+        self.assertEqual(finding("planned"), "warn")
+        # Once the task claims the work, a missing file is a real failure.
+        self.assertEqual(finding("in-progress"), "error")
+        self.assertEqual(finding("done"), "error")
+
     def test_l053(self):
         reg = tables.Table(list(schema.REGISTRY_COLUMNS))
         reg.upsert("REF:FEAT-001", {"Last snapshot": "/tmp/x.md"})
@@ -723,6 +759,45 @@ class RuleTests(unittest.TestCase):
 
     def test_l072(self):
         self.check_rule("L-072", doc(GOOD + "\n[gone](missing.md)\n"))
+
+    def test_l072_in_a_snapshot_is_one_note_not_one_per_link(self):
+        """A snapshot's links are evidence of what the source said, not claims about this tree."""
+        text = snapshot(GOOD + "\n[a](a.md)\n[b](b.md)\n[c](c.md)\n")
+        found = [
+            f for f in self.findings(doc(text, "inputs/sources/SRC-0001.md")) if f.rule == "L-072"
+        ]
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0].sev, "warn")
+        self.assertIn("3 relative link(s)", found[0].msg)
+
+    def test_l072_a_snapshot_whose_links_resolve_says_nothing(self):
+        text = snapshot(GOOD + "\n[a](a.md)\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "inputs/sources").mkdir(parents=True)
+            (base / "inputs/sources/a.md").write_text("target\n")
+            document = doc(text, "inputs/sources/SRC-0001.md")
+            (base / document.path).write_text(text)
+            ctx = lint.Context(base, docs=[document], gate="review", scope="REF")
+            self.assertNotIn("L-072", {f.rule for f in lint.lint_document(document, ctx)})
+
+    def test_l009_threshold_phrases_are_not_hedges(self):
+        """`at most 150 ms` already names the actor's condition and the bound the rule wants."""
+        for phrase in (
+            "Then the response time is at most 150 ms on the reference computer.",
+            "Then all 4 rows show the current branch and the identity.",
+            "Then the app opens at exactly 1 page per workspace.",
+        ):
+            text = GOOD.replace("Then the request has status", phrase)
+            self.assertNotIn(
+                "L-009",
+                {f.rule for f in self.findings(doc(text))},
+                f"a counted phrase was read as a hedge: {phrase}",
+            )
+
+    def test_l009_still_flags_a_bare_count_word(self):
+        text = GOOD.replace("Then the request has status", "Then most requests are shown.")
+        self.assertIn("L-009", {f.rule for f in self.findings(doc(text))})
 
     def test_l074(self):
         self.check_rule("L-074", doc(GOOD.replace("phone call.", "phone call is exercised.")))

@@ -37,6 +37,17 @@ Exit 0 pass; 2 usage or unexpected checker failure. No network.
 Never weaken a rule, word list or threshold to pass a report. Record a waiver only where
 the gate supports one.
 
+Three readings follow from the rules above, not from a relaxed word list:
+
+- A listed word carrying a number is a threshold or a count, not a hedge: `at most 150 ms`,
+  `any of the 3 levels`, `all 4 steps`. The remedy — actor, threshold, condition — is already
+  in the sentence, so L-009 does not fire; a bare count word still does.
+- A `Files:` path that a task is still ahead of is a file the plan will create. L-052 reports
+  it as a warning while that task is `not-started` or `planned`, and as an error once it has
+  started, because then the file is genuinely missing.
+- A relative link inside an imported snapshot is evidence of what the source said. L-072
+  reports it once per snapshot, never once per link.
+
 ## L-009 vague words
 
 Matched exactly, case-insensitive, at word boundaries, in Goal, Acceptance criteria and

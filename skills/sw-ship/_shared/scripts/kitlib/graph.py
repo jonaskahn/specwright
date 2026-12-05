@@ -404,24 +404,39 @@ def _add_task(graph: Graph, entity: rtm.Entity, root: Path, rel: str) -> None:
 def _touch_edge(
     root: Path, scope: str, base: Path, task: str, item: str, rel: str, line: int, graph: Graph
 ) -> Edge:
+    # `new:<path>` is the plan's mark for a file the task creates: the name, not part of it.
+    path = item[4:] if item.startswith("new:") else item
     try:
         folder = workspace.code_root(root, scope)
     except workspace.WorkspaceError:
         folder = None
     repo = workspace.code_repo_root(root)
-    dst = f"{scope}:code/{item}"
+    dst = f"{scope}:code/{path}"
     if repo is None or folder is None:
         res = "unresolved"
     else:
         try:
-            target = workspace.safe_join(repo, item)
+            target = workspace.safe_join(repo, path)
             res = "exists" if target.exists() else "missing"
         except workspace.WorkspaceError:
             res, dst = "unsafe-path", f"{scope}:code/!rejected"
     if res in ("exists", "missing"):
-        graph.nodes.setdefault(dst, Node(dst, "code", res, item, item, 0, 0, "-", ""))
+        graph.nodes.setdefault(dst, Node(dst, "code", res, path, path, 0, 0, "-", ""))
         graph.nodes[dst].status = res
     return Edge(task, "touches", dst, "declared", rel, line, res)
+
+
+def unbuilt_plan_file(graph: Graph, edge: Edge) -> bool:
+    """True when a `touches` edge names a file its task has not started making yet.
+
+    A plan lists the files a task will create. Reporting each of those as a missing file would
+    fail every plan the moment it is written; the finding is real only once the task claims
+    progress or the build reports the file should already exist.
+    """
+    if edge.rel != "touches" or edge.res != "missing":
+        return False
+    task = graph.nodes.get(edge.src)
+    return task is not None and str(task.extra.get("progress") or "") in ("not-started", "planned")
 
 
 def _scope_artifacts(graph: Graph, root: Path, scope: str, entities: dict[str, Any]) -> None:
@@ -1071,6 +1086,8 @@ def check(root: Path, scope: str | None = None) -> list[str]:
                 findings.append(f"{item}: {name} was edited by hand; run build")
         graph = build_graph(root, [item])
         for e in graph.edges:
+            if unbuilt_plan_file(graph, e):
+                continue  # a file the task has not started creating yet; not drift
             if e.res in ("unresolved", "missing", "unsafe-path") and e.cls != "mentioned":
                 findings.append(f"{e.src} -{e.rel}-> {e.dst} {e.res} ({e.file}:{e.line})")
             if (
