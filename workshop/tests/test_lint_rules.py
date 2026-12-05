@@ -261,6 +261,13 @@ class RuleTests(unittest.TestCase):
     def test_l045(self):
         self.check_rule("L-045", doc(GOOD.replace("the original price", "the paid price")))
 
+    def test_l085(self):
+        # A built story whose accept no longer matches its text was edited in place.
+        built = update(status="done")
+        self.check_rule(
+            "L-085", doc(built.replace("the original price", "the paid price")), doc(built)
+        )
+
     def test_l046(self):
         self.check_rule("L-046", doc(update(title="Return " + "x" * 100)))
         found = self.findings(doc(update(title="Beautiful return form")))

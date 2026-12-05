@@ -32,7 +32,7 @@ Exit 0 pass; 2 usage or unexpected checker failure. No network.
 | Publish contract | L-018 open questions resolved; L-037; L-045 (met by a fresh accept when sign-off is optional) |
 | Snapshot and drift | L-040 card metadata, sections and size; L-038 snapshot sections; L-039 contract checks; L-041/L-042 published draft changed without a CR; L-044 Jira status mapping |
 | Compiled content | L-071 source coverage; L-072 safe resolving relative links; L-074 no template filler; L-075 Then must differ from Given; L-077 front matter/body consistency and no stored derived Jira fields; L-078 reasoned None with searched source span for compiled stories |
-| Catalogue and delivery | L-080 actor/screen bundling and oversized-criteria warning; L-082 development readiness requires a complete plan (Context, Feature DoD, Verify with each check's command or `None — why` and a coverage floor, a Contract when another feature `needs_contract` it, a Files/Change/Tests section per planned task, real files, dependencies for shared files); L-084 foundation design set complete, confirmed and isolated |
+| Catalogue and delivery | L-080 actor/screen bundling and oversized-criteria warning; L-082 development readiness requires a complete plan (Context, Feature DoD, Verify with each check's command or `None — why` and a coverage floor, a Contract when another feature `needs_contract` it, a Files/Change/Tests section per planned task, real files, dependencies for shared files); L-084 foundation design set complete, confirmed and isolated; L-085 a built (`done`) story edited in place: a change to it is an increment (`record.py increment`) |
 
 Never weaken a rule, word list or threshold to pass a report. Record a waiver only where
 the gate supports one.

@@ -43,9 +43,9 @@ the table it just showed.
 
 sw-craft ends at the finalize. It never loads sw-forge by itself: the BA may be a different
 person from the Dev, and the Dev may write code in another repository. When the last story of
-a run is accepted, the hand-off is `done` with one line — "Say **forge** to plan FEAT-001" —
-not a `continue` into sw-forge. A user who plays both roles explicitly requests forge;
-sw-forge checks its prerequisites without another ceremonial confirmation.
+a run is accepted, the hand-off is `done` with a question — "Plan now with sw-forge, craft the
+next story, or later?" — not a `continue` into sw-forge. Picking plan is the person's explicit
+request for forge; sw-forge checks its prerequisites without another ceremonial confirmation.
 
 ## When the run stops
 
@@ -90,6 +90,8 @@ work depending on it and continue independent items. A non-blocking question cha
    - `confirm` (`flow: guided`): print the short summary and `ask`; a plain yes continues.
    - `stop`: print the summary, then the `reason` and the questions for every entry in `waiting`
      together, in one batch, with 2–3 ready replies.
+   - A `done` or `stop` answer with a `menu` ends with its `ask` as one question, the menu
+     entries as the options (the recommended one first, `later` last). See "Next step menu".
    - `done`: report the delivery (story, plan, tasks, agent prompts) and stop.
 4. After the next skill finishes, repeat from step 1. The chain ends only at a stop or done.
 
@@ -102,6 +104,38 @@ After an answer, re-evaluate the board without crossing that boundary.
 
 Write one short line per hand-off, not a report per station. The full summary (what was made,
 open questions, checkpoint lines) comes once, at the stop or at done.
+
+## Next step menu
+
+When the chain ends, the answer offers what can come next instead of just stopping:
+
+| After | `ask` | Options (`kind`) |
+| --- | --- | --- |
+| sw-forge planned a feature | "FEAT-001 is planned. Implement now, or later?" | `implement` FEAT-001 now (its `prompt`), plan the next feature (`next`, sw-forge), craft the next story (`next`, sw-craft), `later` |
+| sw-craft left accepted stories with confirmed tasks | "Plan now with sw-forge, craft the next story, or later?" | plan (`next`, sw-forge), craft the next story (`next`, sw-craft), `later` |
+| A blocker an earlier skill owns | "A problem from an earlier step holds FEAT-002 back. Fix it first, or carry on?" | `handback` to that skill for the item, `answer` open questions, `later` |
+| finish.py: lint still blocked, or tasks break the stack | the problem in one line | `handback` (sw-craft for stories and tasks, sw-forge for plans, sw-start for the stack profile), `later` |
+
+The person's pick is their request, so it may cross into Dev: picking plan loads sw-forge.
+`implement` opens the session prompt and works through it in this chat (or the person hands it
+to another agent); the prompt ends with `forge.py status … done --check …` per task and
+`forge.py verify`, so the board follows. `handback` loads the named skill for that item, fixes
+the problem there, then runs `handoff.py next` again. `later` stops; the files keep the state.
+
+## Hand back, do not work around
+
+A skill that finds a problem an earlier step owns stops that item and asks; it never patches
+around it. Examples: sw-forge finds a criterion that cannot be built as worded, a rule with no
+number, tasks that contradict the story; an implementing session finds the plan wrong; sw-craft
+finds the Purpose card or the split no longer fits. Ask one question with three options:
+
+1. **Hand it back to <owner> to fix first** (recommended): sw-craft for discovery, the split, a
+   story or its tasks; sw-start for the stack profile; sw-forge for a plan.
+2. **Carry on with the other items** and leave this one waiting (it shows on the board).
+3. **Stop here.**
+
+Record the problem where its owner will find it (an open question with `record.py q new
+--affects <item>`, or the blocker the script printed), so the next run sees it.
 
 ## Entering at any state
 
@@ -173,6 +207,6 @@ remaining BA work without entering forge:
 Finalize FEAT-002 (sha256:77c1…)?
 ```
 
-After the last acceptance, report the accepted stories and tasks, then say
-"Say **forge** to plan FEAT-001, FEAT-002, FEAT-003." Only that explicit Dev request
-starts sw-forge. Publication remains a separate request and exact-plan confirmation.
+After the last acceptance, report the accepted stories and tasks, then ask the menu's question:
+plan FEAT-001, FEAT-002, FEAT-003 with sw-forge, craft the next story, or later. Only the
+person's pick (or "forge") starts sw-forge. Publication remains a separate request and exact-plan confirmation.

@@ -92,9 +92,9 @@
               {/each}
             </fieldset>
           {:else if f.kind === 'choice'}
-            <label class="act-field">{f.label}
+            <label class="act-field">{f.label}{f.required ? '' : ' (optional)'}
               <select bind:value={fields[f.name]}>
-                {#each f.choices as c (c)}<option value={c}>{f.name === 'to' ? shortKey(c) : c.replace(/-/g, ' ')}</option>{/each}
+                {#each f.choices as c (c)}<option value={c}>{c === '' ? 'none' : f.name === 'to' ? shortKey(c) : c.replace(/-/g, ' ')}</option>{/each}
               </select>
             </label>
           {:else}

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Say what comes after a station: continue to the next skill, confirm, or stop for the user.
 
-Run it as the last step of every station, after maintenance and the checkpoint:
+Run it as the last step of every station, after maintenance and the checkpoint. When the chain
+ends (done or stop), the answer also carries a `menu` and one `ask`: implement now or later
+after sw-forge, plan or craft on after sw-craft, and a hand-back to the skill that owns a problem
+found in an earlier step (kitlib/handoff.py `suggest`):
 
     handoff.py next --cwd <project> [--item FEAT-001] [--done sw-craft] [--until review]
 
@@ -39,6 +42,13 @@ SKILLS = (
 
 def _say(answer: dict) -> str:
     """One plain line for the user; the hand-off itself is not a question under flow: auto."""
+    line = _line(answer)
+    if answer.get("ask") and answer["mode"] in ("done", "stop") and answer["ask"] not in line:
+        line += " " + answer["ask"]
+    return line
+
+
+def _line(answer: dict) -> str:
     mode = answer["mode"]
     if mode == "continue":
         first = " (submitting finished drafts first; not approval)" if answer["transitions"] else ""
@@ -101,6 +111,7 @@ def main(argv=None):
             until=args.until,
             named=bool(args.item),
         )
+        answer = handoff.suggest(answer, rows, workspace.scope_dir(root, scope))
         answer["scope"] = scope
         answer["say"] = _say(answer)
         print(json.dumps(answer, indent=2, sort_keys=True))

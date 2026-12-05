@@ -29,6 +29,7 @@ from kitlib import (  # noqa: E402
     hashing,
     ids,
     illustration,
+    increment,
     invest,
     live,
     markdown,
@@ -62,6 +63,7 @@ REVIEW = {f"L-{n:03}" for n in range(5, 16)} | {
     "L-082",
     "L-083",
     "L-084",
+    "L-085",
 }
 WARN_ONLY = {
     "L-009",
@@ -78,7 +80,7 @@ TITLE_MAX = 100  # L-046 only warns: any wording, any first word
 SYNC = set()
 RULE_IDS = {
     f"L-{n:03}"
-    for n in (*range(1, 19), 24, *range(37, 68), 70, 71, 72, 74, 75, 77, 78, 80, 82, 83, 84)
+    for n in (*range(1, 19), 24, *range(37, 68), 70, 71, 72, 74, 75, 77, 78, 80, 82, 83, 84, 85)
 }
 RULE_HELP = {
     "L-001": "Front matter needs a mapping with non-empty id, type, status (scope in a program).",
@@ -145,6 +147,7 @@ RULE_HELP = {
     ),
     "L-083": "A business question that names this feature is still open; answer it before review.",
     "L-084": "The foundation's design set is incomplete, unconfirmed or names code (design-check).",
+    "L-085": "A built story does not change in place; a change to it is an increment.",
 }
 # Artifacts a reader looks up by name; each needs a title and an alias list (possibly empty).
 NAMED_TYPES = {
@@ -570,6 +573,16 @@ def lint_document(doc, ctx):
         if fm.get("kind") == "foundation":
             for problem in _design_findings(ctx, doc.spec_id):
                 emit("L-084", problem)
+        if str(fm.get("status")) in increment.BUILT and not doc.card:
+            # Every accept and sign-off names the hash of the text it accepted.
+            built_hash = hashing.draft_hash(doc.raw)
+            marks = (built_hash, hashing.short(built_hash))
+            if not any(m in str(e) for e in sequence(fm.get("signoffs")) for m in marks):
+                emit(
+                    "L-085",
+                    "a built story changed in place; put it back and open an increment "
+                    f"(record.py increment --of {doc.spec_id} --title '<the change>')",
+                )
         if asking:
             emit(
                 "L-083",

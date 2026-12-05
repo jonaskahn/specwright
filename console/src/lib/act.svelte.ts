@@ -20,6 +20,8 @@ export interface ActOption {
   why: string;
   note: string;
   fields: ActField[];
+  /** Where the page puts it: the next step, other actions, or going back. */
+  step?: 'next' | 'more' | 'back';
 }
 
 export interface Question {

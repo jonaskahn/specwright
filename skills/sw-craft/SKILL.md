@@ -193,7 +193,18 @@ needs the owner's wording, an uncurrent CR. The hand-off to sw-forge is never au
 
 Run `_shared/scripts/finish.py --skill sw-craft --subject "<what changed>" --cwd <project>`.
 Follow `_shared/references/handoff.md` for item selection, limits and every `handoff.mode`.
-On `done`: Report accepted stories and tasks. Say "Say **forge** to plan FEAT-001." Never load sw-forge automatically.
+On `done`: Report accepted stories and tasks. Ask `handoff.ask` with its `menu` (plan with sw-forge, craft the next story, or later); load sw-forge only when the person picks it.
+A problem an earlier step owns (the Purpose card, the split) is handed back, not worked around (`handoff.md` "Hand back").
+
+## Change a built feature
+
+A feature whose story is `done` (built and verified) does not change in place: the scripts
+refuse, and lint L-085 flags a hand edit. Record the change as an increment:
+`_shared/scripts/record.py increment --of FEAT-NNN --title "<the change>" --why "<why>"`. It
+writes a change request and reserves a new feature in the same group. Write that feature's story
+like any other, with `increment_of: FEAT-NNN` and `depends_on: [FEAT-NNN]` in its front matter:
+only the new or changed behaviour, a **Must not change** list of the built criteria that stay,
+and criteria for the change. Then accept, tasks, plan and build as usual.
 
 ## Load only when
 

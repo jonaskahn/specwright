@@ -13,8 +13,9 @@ preview panel of a feature, question, task or decision show **You can**: the act
 offers for that item (`/api/options`), each enabled or disabled with its reason. An action opens a
 dialog in three steps: the form (an answer, a reason, the effect on each feature), **Check**
 (the kit's script runs on a throwaway copy; the dialog shows what it would change or the refusal),
-then **Confirm** (the same script on the real workspace). Moving forward gets the main button;
-going back never does. Started with `--read-only`, from a static copy or in dev mode, the page
+then **Confirm** (the same script on the real workspace). The list comes in working order: the next step first (the
+main button), then other actions, then **Go back** moves, and **Not yet** folds the actions that
+cannot run with their reasons. A built feature offers only **Request a change** (an increment). Started with `--read-only`, from a static copy or in dev mode, the page
 shows no actions and looks as before.
 
 ## Screens
