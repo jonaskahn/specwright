@@ -1,11 +1,12 @@
 ---
 name: sw-view
-description: Opens the local read-only console: a home dashboard (what is next, groups, what needs a person), the work board, features, records, and a connected page per group and per feature. Use when opening the console, showing the dashboard or board, browsing work, or checking progress. Never advances an item. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or publishing (use sw-ship).
+description: Opens the local console: a home dashboard (what is next, groups, what needs a person), the work board, features, records, and a connected page per group and per feature, where the person can also answer questions, accept stories, confirm tasks, set task status and move a feature, each checked by the kit's own scripts. Use when opening the console, showing the dashboard or board, browsing work, or checking progress. The agent never advances an item through sw-view. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or publishing (use sw-ship).
 ---
 
 # sw-view
 
-Open a local, read-only web console over `.metadata/generated/data/`. Not a station; never advances an item.
+Open a local web console over `.metadata/generated/data/`. Not a station: the agent never
+advances an item here. The person can, from the page, through the same scripts the agent uses.
 
 Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 `_shared/references/agent-style.md`.
@@ -13,7 +14,27 @@ Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
 ## Writes
 
 `<spec root>/console/` (git-ignored), and `.metadata/generated/` rebuilt from the specs by the
-kit's refresh (never by hand). Never specs or a tracker.
+kit's refresh (never by hand). The agent writes no spec and no tracker through sw-view.
+
+## What the person can do in the page
+
+Served by `view.py serve` (not with `--read-only`), the page offers actions where an item lives:
+the feature page and the preview panel of a question, decision or task. Each runs one kit
+script, the same call the agent would make, so every gate holds (`kitlib/console_act.py`):
+
+| Item | Actions | Script |
+|---|---|---|
+| Question | answer (with the effect on each feature), move between spec and dev, withdraw | `record.py q …` |
+| Feature | accept the story, confirm tasks, mark the plan ready, open a change request (published) | `review.py accept`, `chain.py confirm`, `tasks.py --mark-ready`, `cr.py open` |
+| Feature | submit for review, return to spec or review, reopen or accept the slice | `transition.py` |
+| Task | planned, in progress, blocked with a reason (never done: that needs the plan's checks) | `forge.py status` |
+| Decision | record that a feature layer reflects it | `chain.py apply` |
+
+Each action is checked first on a throwaway copy of the workspace (the dialog shows what would
+change, or the script's refusal), then confirmed. It is refused while a parallel run is open, or
+when the item changed since the page showed it. Writes need the page's session token and come
+only from its own origin. Nothing is committed: the next `finish.py` or checkpoint does that.
+The next session's `start.py --brief` (and the session hook) lists what was done in the console.
 
 ## Live
 

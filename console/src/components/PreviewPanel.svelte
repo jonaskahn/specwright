@@ -7,6 +7,7 @@
   import { href } from '../lib/router';
   import { wordLook } from '../lib/status';
   import { confirmedWords, kindWords, stationWords } from '../lib/vocabulary';
+  import Actions from './Actions.svelte';
   import Icon from './Icon.svelte';
   import Markdown from './Markdown.svelte';
   import NodeLinks from './NodeLinks.svelte';
@@ -133,6 +134,7 @@
         {#if owner}<a class="btn" href={href('features', owner)}>Open feature</a>{/if}
         {#if raw}<a class="btn" href={raw} target="_blank" rel="noopener noreferrer">Open the file</a>{/if}
       </div>
+      {#if t.key}<Actions key={t.key} heading={false} />{/if}
       <div class="seg" role="group" aria-label="Preview sections">
         <button type="button" aria-pressed={tab === 'content'} onclick={() => (tab = 'content')}>Content</button>
         {#if t.key}<button type="button" aria-pressed={tab === 'links'} onclick={() => (tab = 'links')}>Connections</button>{/if}

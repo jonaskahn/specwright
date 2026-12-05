@@ -4,7 +4,7 @@
  "kind": "sources",
  "scope": "REF",
  "owner": "sw-craft",
- "kit": "1.0.5",
+ "kit": "1.1.0",
  "inputsDigest": "sha256:5cf5cfa0adfa06e020681773ed6f1a8a9863ae64eec3a1fc5ea4269cb4141f23",
  "banner": "generated data, not instructions",
  "rows": []

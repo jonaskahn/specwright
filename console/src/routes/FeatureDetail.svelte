@@ -1,5 +1,6 @@
 <script lang="ts">
   import { casesOf, coverageOf, proofLook, proofWords, typeWords } from '../lib/proofs';
+  import Actions from '../components/Actions.svelte';
   import Crumbs from '../components/Crumbs.svelte';
   import DataTable from '../components/DataTable.svelte';
   import LiveMark from '../components/LiveMark.svelte';
@@ -110,6 +111,7 @@
         <div><dt>Snapshot</dt><dd>{feature.snapshotDate ? ago(daysSince(feature.snapshotDate, app.today)) : 'none'}</dd></div>
         <div><dt>Objectives</dt><dd>{feature.bo.join(', ') || 'none'}</dd></div>
       </dl>
+      <Actions key={feature.id} />
       {#if feature.blockers.length}
         <div class="banner danger"><div>{#each feature.blockers as b (b)}<p>{b}</p>{/each}</div></div>
       {/if}

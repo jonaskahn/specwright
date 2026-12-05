@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Open the Specwright console: unpack it, build it, and serve it on this machine.
 
-The console is a read-only dashboard over the data files in .metadata/generated/data. `prepare`
-unpacks the packed console into <spec root>/console, builds it with Node 24, and prints the command
-that serves it. `serve` runs a loopback-only server. `open` does both. `doctor` reports what is
-ready. Nothing here writes the data files, a spec, Jira or Confluence. Exit codes: 0 ok, 1 doctor
+The console is a dashboard over the data files in .metadata/generated/data. `prepare` unpacks
+the packed console into <spec root>/console, builds it with Node 24, and prints the command that
+serves it. `serve` runs a loopback-only server. `open` does both. `doctor` reports what is ready.
+The served page can answer questions, accept a story, confirm tasks, set a task's status and
+move a feature through its lifecycle: every such write runs the kit's own script, which checks
+it (kitlib/console_act.py). `--read-only` turns that off. Nothing here writes Jira or
+Confluence, and nothing marks a task done. Exit codes: 0 ok, 1 doctor
 found a problem, 2 error, 3 a user decision is needed (Node is missing), 4 data files are missing or
 stale (reported, not fixed).
 """
@@ -61,6 +64,11 @@ def _parser():
         cmd.add_argument("--port", type=int, default=4173)
         cmd.add_argument("--format", choices=["text", "json"], default="text")
         cmd.add_argument("--force", action="store_true", help="replace local changes in console/")
+        cmd.add_argument(
+            "--read-only",
+            action="store_true",
+            help="serve: the page shows the work but cannot change any file",
+        )
         cmd.add_argument(
             "--copy-data",
             action="store_true",
@@ -200,10 +208,16 @@ def serve(args) -> int:
     for line in live.sync(root, create=True, skip_running=True):
         print(f"warning: {line}", file=sys.stderr)
     server = view_server.make_server(
-        dist, dataformat.data_dir(root, None), args.port, docs=docs, root=root
+        dist,
+        dataformat.data_dir(root, None),
+        args.port,
+        docs=docs,
+        root=root,
+        edit=not args.read_only,
     )
     port = server.server_address[1]
-    print(f"Serving the console on http://127.0.0.1:{port}/ (Ctrl+C stops it)", flush=True)
+    mode = "read-only" if args.read_only else "can answer, accept and move work"
+    print(f"Serving the console on http://127.0.0.1:{port}/ ({mode}; Ctrl+C stops it)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

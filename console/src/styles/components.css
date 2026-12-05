@@ -593,3 +593,31 @@ a.stage-card:hover, .gcard:hover, a.kpi:hover, .now:hover { transform: translate
 .project-h { display: flex; align-items: center; gap: var(--space-xs); margin-block: var(--space-md) calc(var(--space-xs) * -1); font-size: var(--text-lg); }
 .project-h .chip { font-size: var(--text-xs); }
 .wait-note { color: var(--color-warn); }
+
+/* Actions: what the person may do to an item, and the dialog that checks then writes it */
+.acts { display: flex; flex-direction: column; gap: var(--space-xs); }
+.acts-h { font-size: var(--text-sm); font-weight: 650; color: var(--ink-2); }
+.acts-why { display: flex; flex-direction: column; gap: var(--space-2xs); list-style: none; padding: 0; margin: 0; }
+.acts-why li { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.acts-why .muted { font-size: var(--text-sm); }
+dialog.act-dialog { border: 0; padding: var(--space-md); margin: 8vh auto auto; inline-size: min(34rem, calc(100vw - 2rem)); max-block-size: 84vh; overflow-y: auto; border-radius: var(--radius-xl); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop); }
+dialog.act-dialog::backdrop { background: var(--color-scrim); }
+.act-dialog > * + * { margin-block-start: var(--space-sm); }
+.act-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); }
+.act-head h2 { font-size: var(--text-lg); margin: 0; }
+.act-field { display: flex; flex-direction: column; gap: var(--space-2xs); font-weight: 500; }
+.act-field textarea, .act-field input, .act-field select { font: inherit; font-weight: 400; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.act-field textarea { resize: vertical; min-block-size: 3.5rem; }
+.act-effects { border: 1px solid var(--rule); border-radius: var(--radius-lg); padding: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-sm); }
+.act-effects legend { font-weight: 600; padding-inline: var(--space-2xs); }
+.act-effect + .act-effect { border-block-start: 1px solid var(--rule); padding-block-start: var(--space-sm); }
+.seg button[aria-checked="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-soft); }
+.chip-btn { padding: 4px 10px; border: 1px solid var(--rule); border-radius: 999px; background: var(--fill); color: var(--ink); cursor: pointer; font: inherit; font-size: var(--text-sm); text-align: start; }
+.chip-btn[aria-pressed="true"] { border-color: var(--color-focus); background: color-mix(in oklab, var(--color-focus) 12%, transparent); }
+.act-gaps { margin: 0; padding-inline-start: 1.1rem; color: var(--color-warn-ink, var(--muted)); }
+.act-buttons { justify-content: flex-end; gap: var(--space-xs); }
+.act-said { overflow-wrap: anywhere; white-space: pre-wrap; font-size: var(--text-sm); }
+.act-files { margin: 0; padding-inline-start: 1.1rem; font-size: var(--text-xs); overflow-wrap: anywhere; }
+.banner.ok { background: color-mix(in oklab, var(--color-ok) 12%, transparent); }
+.banner.info { background: color-mix(in oklab, var(--color-focus) 10%, transparent); }
+.preview-head .acts { inline-size: 100%; }
