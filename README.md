@@ -362,6 +362,9 @@ story), it offers to **hand it back** to that skill first, carry on with the res
 
 ### And also
 
+- **Recaps before files.** Each story, tasks file, plan and imported source carries a short
+  `recap` in its front matter (counts, progress, outline). `recap.py feature FEAT-001` or
+  `recap.py task TASK-001-2` answers in one call, so an agent opens a whole file only to edit it.
 - **Everything is a file.** Open it, diff it, commit it. A new chat reads
   `.metadata/READ-FIRST.md` and carries on.
 - **Existing code is adopted, never replaced.** Its rules, checks, stack and design are kept;

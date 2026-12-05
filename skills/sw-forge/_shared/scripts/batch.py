@@ -41,7 +41,7 @@ import shutil
 
 import parallel_guard
 
-from kitlib import chain, deps, groups, live, paths, workspace
+from kitlib import chain, deps, groups, live, paths, recap, workspace
 
 ROUNDS = ("stories", "tasks", "plans", "review")
 SNAPSHOT = "_snapshot.json"
@@ -268,6 +268,8 @@ def cmd_settle(root: Path, scope: str, base: Path, args) -> dict:
         save_run(base, run)
         return {"item": item, "settled": False, "problems": problems, "files": files}
     live.beat(base, item, "settled", why=None, files=files, note=None)
+    if item.startswith("FEAT-"):
+        recap.stamp_feature(base, item)  # after the guard: the kit's own front matter
     save_run(base, run)
     warnings = live.refresh(root, scope)
     return {

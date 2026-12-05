@@ -36,6 +36,7 @@ from kitlib import (  # noqa: E402
     increment,
     live,
     paths,
+    recap,
     review,
     workspace,
 )
@@ -172,6 +173,7 @@ def main(argv=None):
                 _record_skip(args, skip_note)
             stamp = chain.story_stamp(base, feat, frontmatter.parse(updated).fm or {})
             updated = frontmatter.update(updated, {"confirmed_by": args.by, **stamp})
+            updated = frontmatter.update(updated, {recap.KEY: recap.build(args.draft, updated)})
             fsio.atomic_write(args.draft, updated)
             digest = hashing.short(hashing.draft_hash(updated))
             result = {
