@@ -243,6 +243,32 @@ class ChainTests(WorkflowTestCase):
         with self.assertRaisesRegex(ValueError, "human, agent or both"):
             chain.confirm_tasks(self.base, "FEAT-001", "robot")
 
+    def test_forge_status_writes_do_not_make_confirmed_tasks_stale(self):
+        """`forge.py status` writes Status/Evidence/Checks lines; they are progress, not content.
+
+        A feature is built only after every task reports done, so the tasks file always carries
+        those lines by then. Hashing them into `confirmed_hash` made every built feature report
+        `tasks stale`, and `confirm` then refused to confirm a built feature (increment guard):
+        no status of a correctly built feature could ever read as confirmed.
+        """
+        self.whole()
+        tasks_path = paths.tasks_file(self.base, "FEAT-001")
+        before = chain.feature_state(self.base, "FEAT-001")["tasks"]["state"]
+        self.assertEqual(before, "confirmed")
+
+        # Exactly what `forge.py status TASK-001-1 done --evidence ...` writes into the body.
+        text = tasks_path.read_text().replace(
+            "Status: not-started",
+            "Status: done\nEvidence: make test -> 7 passed\nChecks: format 0 · lint 0 · test 0",
+            1,
+        )
+        tasks_path.write_text(text)
+        self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "confirmed")
+
+        # A real content change still reads stale, so the progress exemption is not a hole.
+        tasks_path.write_text(text.replace("one pending request exists", "two exist"))
+        self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "stale")
+
 
 class PlanSizeTests(WorkflowTestCase):
     signoff = "optional"

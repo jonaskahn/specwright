@@ -14,7 +14,8 @@ whole feature, one task or a set of tasks (`covers:` in the plan's front matter)
 Each item keeps the hash of what it was built on, so an edit marks everything below it stale:
 
 - story: accepted by review (approval hash) plus `decisions`.
-- tasks: `spec_hash` (the story) plus `confirmed_by`, `confirmed_hash`, `decisions`.
+- tasks: `spec_hash` (the story) plus `confirmed_by`, `confirmed_hash` (the tasks without their
+  progress lines), `decisions`.
 - plan:  `covers`, `tasks_hash` (the tasks it covers, without their progress lines) and
   `decisions`.
 
@@ -47,7 +48,8 @@ CONFIRMERS = ("human", "agent", "both")
 LAYERS = ("stories", "tasks", "plans")
 ROUNDS = ("empty", "stories", "tasks", "done")
 ALL = "all"
-_PROGRESS = re.compile(r"^(Status|Evidence|Blocked because):")
+# Every line `forge.py status` writes, and only those: a build record, not the task's content.
+_PROGRESS = re.compile(r"^[ \t-]*(Status|Evidence|Checks|Blocked because):")
 _TASK_ID = re.compile(r"TASK-\d{3,}-\d+")
 
 
@@ -123,6 +125,17 @@ def covered_hash(tasks_text: str, wanted: list[str] | str = ALL) -> str:
     return hashing.text_hash("\n\n".join(chunks) + "\n")
 
 
+def confirmed_tasks_hash(tasks_text: str) -> str:
+    """What the owner confirmed: the tasks as written, without the progress lines written later.
+
+    `forge.py status` adds `Status:`, `Evidence:` and `Checks:` to the tasks file as the work is
+    done, so a built feature always carries them. Hashing them in would make every built feature
+    read `tasks stale`, and `confirm` refuses a built feature: its confirmation could never hold.
+    A change to a task's wording, Do steps or Done when still changes this hash.
+    """
+    return covered_hash(tasks_text)
+
+
 def plans(base: Path, feat: str) -> list[dict[str, Any]]:
     """Each plan of a feature: file, what it covers, front matter."""
     out = []
@@ -193,7 +206,7 @@ def confirm_tasks(base: Path, feat: str, by: str = "human") -> str:
             f"{feat}: tasks are confirmed only after every story of its group is accepted: "
             + "; ".join(waiting)
         )
-    digest = hashing.draft_hash(text)
+    digest = confirmed_tasks_hash(text)
     _write_fm(
         path,
         {"confirmed_by": by, "confirmed_hash": digest, "decisions": applicable(base, feat)},
@@ -284,7 +297,7 @@ def feature_state(base: Path, feat: str, decs=None) -> dict[str, Any]:
             tstate = "stale-story"
         elif not tfm.get("confirmed_by"):
             tstate = "unconfirmed"
-        elif tfm.get("confirmed_hash") != hashing.draft_hash(ttext):
+        elif tfm.get("confirmed_hash") != confirmed_tasks_hash(ttext):
             tstate = "stale"
         else:
             tstate = "confirmed"

@@ -18,7 +18,7 @@
   "scripts/kitlib/__init__.py": "bff2f23bd7d1",
   "scripts/kitlib/blockers.py": "8bc05c1005a8",
   "scripts/kitlib/boards.py": "9686061b69c3",
-  "scripts/kitlib/chain.py": "411a3ba035ea",
+  "scripts/kitlib/chain.py": "733b14f4666c",
   "scripts/kitlib/checkpoint.py": "03f7845cf34a",
   "scripts/kitlib/coderoots.py": "6622a8b3c53e",
   "scripts/kitlib/data_export.py": "68299005080f",
