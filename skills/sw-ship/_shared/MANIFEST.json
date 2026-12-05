@@ -16,7 +16,7 @@
   "references/next-step.md": "3a85e200c1a8",
   "references/query-cookbook.md": "fe58324c23ec",
   "references/rtm-contract.md": "e55c8c3073bf",
-  "references/rule-catalog.md": "ee8d5bbcd022",
+  "references/rule-catalog.md": "9e37d373fd19",
   "references/runtime.md": "90964d273588",
   "references/status-map.md": "e85c115342d5",
   "references/stop-and-ask.md": "a5eb17afc38e",
@@ -91,7 +91,7 @@
   "scripts/runtime.sh": "0728558e61b1",
   "scripts/status.py": "6c67e43e086c",
   "scripts/style_check.py": "52dc70162707",
-  "scripts/sw_lint.py": "1821c10e33cd",
+  "scripts/sw_lint.py": "7cfb1444e3e2",
   "scripts/trace.py": "48a7a9892a3f"
  },
  "kit_version": "1.0.5"
