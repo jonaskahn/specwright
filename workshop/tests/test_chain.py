@@ -269,6 +269,21 @@ class ChainTests(WorkflowTestCase):
         tasks_path.write_text(text.replace("one pending request exists", "two exist"))
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "stale")
 
+    def test_a_tasks_file_sealed_before_the_progress_rule_still_confirms(self):
+        """Thirty-seven confirmed features were sealed over their body including `Status:
+        not-started`. The stripped rule would mark every one stale at once — a regression — so a
+        stored hash naming either text confirms. Only a file untouched since its seal matches the
+        older text, and any real edit still reads stale."""
+        self.whole()
+        tasks_path = paths.tasks_file(self.base, "FEAT-001")
+        text = tasks_path.read_text()
+        old_form = hashing.draft_hash(text)
+        tasks_path.write_text(frontmatter.update(text, {"confirmed_hash": old_form}))
+        self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "confirmed")
+
+        tasks_path.write_text(text.replace("one pending request exists", "two exist"))
+        self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "stale")
+
 
 class PlanSizeTests(WorkflowTestCase):
     signoff = "optional"

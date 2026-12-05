@@ -125,15 +125,34 @@ def covered_hash(tasks_text: str, wanted: list[str] | str = ALL) -> str:
     return hashing.text_hash("\n\n".join(chunks) + "\n")
 
 
-def confirmed_tasks_hash(tasks_text: str) -> str:
-    """What the owner confirmed: the tasks as written, without the progress lines written later.
+def _texts(tasks_text: str) -> tuple[str, str]:
+    """The tasks body as written, and the same without the lines `forge.py status` appends."""
+    body = frontmatter.parse(tasks_text).body
+    kept = [ln for ln in body.splitlines() if not _PROGRESS.match(ln)]
+    return body, "\n".join(kept) + "\n"
 
-    `forge.py status` adds `Status:`, `Evidence:` and `Checks:` to the tasks file as the work is
+
+def confirmed_tasks_hash(tasks_text: str) -> str:
+    """The hash a tasks file confirms to: its body as written, without the progress lines.
+
+    `forge.py status` writes `Status:`, `Evidence:` and `Checks:` into the tasks file as work is
     done, so a built feature always carries them. Hashing them in would make every built feature
     read `tasks stale`, and `confirm` refuses a built feature: its confirmation could never hold.
-    A change to a task's wording, Do steps or Done when still changes this hash.
+
+    A tasks file confirmed before this rule carries the hash of its body *including* the
+    `Status: not-started` lines it was sealed with. Reading it under the stripped rule would mark
+    every confirmed feature stale at once — a regression, not a finding. So `_confirms` accepts
+    the hash of either text. Only a file nobody has touched since its confirmation matches the
+    older text, because the first `forge.py status` changes it; a task whose Do steps or Done
+    when were edited matches neither and still reads stale.
     """
-    return covered_hash(tasks_text)
+    return hashing.body_hash(_texts(tasks_text)[1])
+
+
+def _confirms(tasks_text: str, stored: str) -> bool:
+    """Whether `stored` is what this tasks file confirms to, under the current or the old rule."""
+    body, stripped = _texts(tasks_text)
+    return stored in (hashing.body_hash(stripped), hashing.body_hash(body))
 
 
 def plans(base: Path, feat: str) -> list[dict[str, Any]]:
@@ -297,7 +316,7 @@ def feature_state(base: Path, feat: str, decs=None) -> dict[str, Any]:
             tstate = "stale-story"
         elif not tfm.get("confirmed_by"):
             tstate = "unconfirmed"
-        elif tfm.get("confirmed_hash") != confirmed_tasks_hash(ttext):
+        elif not _confirms(ttext, str(tfm.get("confirmed_hash") or "")):
             tstate = "stale"
         else:
             tstate = "confirmed"
