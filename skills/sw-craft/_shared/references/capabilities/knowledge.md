@@ -25,3 +25,22 @@ Start with _shared/scripts/graph.py map and read the map. Pick the smallest quer
 answers the question. When the first output line says stale or missing, run build
 before trusting an answer; use --strict in automation. Model of nodes and edges:
 _shared/references/graph-model.md. Ready-made queries: _shared/references/query-cookbook.md.
+
+## Recaps before files
+
+Every story, tasks file, plan and imported source snapshot carries a `recap` block in its front
+matter, written by the kit (never by hand): counts, names, progress and the short hash of the
+body it describes. Read a recap before a file, and open the file only to edit it or quote it:
+
+| Need | Command |
+| --- | --- |
+| Where a feature stands: story counts, each task and its status, each plan, open questions | `_shared/scripts/recap.py feature FEAT-NNN` |
+| One task to build or review: its block and its plan section only | `_shared/scripts/recap.py task TASK-NNN-N` |
+| A group at a glance | `_shared/scripts/recap.py group <name>` |
+| One file (story, tasks, plan, source snapshot) | `_shared/scripts/recap.py file <path>` |
+
+Add `--format json` for structured output. A recap whose `body` hash no longer matches is
+rebuilt on read, so the answer is never stale. Recaps are written by `spec_hash.py --stamp`,
+`review.py accept`, `chain.py confirm`, `forge.py plan|status|verify`, `batch.py settle`,
+`finish.py`, and by `to_md.py` when a source is imported; `recap.py stamp --all` writes them all.
+Front matter is outside every approval hash, so a recap never stales an accept.

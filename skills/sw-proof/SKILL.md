@@ -20,6 +20,8 @@ format is csv), a combined file per group or project, and `proof:` in `project.y
 
 ## Steps
 
+Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`) answers where an item stands; open a story, tasks file or plan only to edit or quote it (`_shared/references/capabilities/knowledge.md`).
+
 0. Scope: `/sw-proof FEAT-004` is one feature, `/sw-proof refunds` one group. Nothing named:
    ask which, and offer the groups (`_shared/scripts/chain.py status`).
 1. Format: `scripts/proof.py format`. None locked yet: ask once, csv (spreadsheets, TestRail,

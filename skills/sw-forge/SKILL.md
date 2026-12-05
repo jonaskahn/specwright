@@ -23,6 +23,8 @@ foundation here, the
 
 ## Steps
 
+Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`) answers where an item stands; open a story, tasks file or plan only to edit or quote it (`_shared/references/capabilities/knowledge.md`).
+
 1. `scripts/forge.py scope` — detect the current state without writing anything: whether each
    accepted feature has tasks, a plan, in-flight work or blockers, plus the wave suggestion.
 2. `scripts/tasks.py --feat FEAT-NNN` — refuse a feature that is not accepted with a current

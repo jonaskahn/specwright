@@ -23,7 +23,7 @@ import argparse  # noqa: E402
 import json  # noqa: E402
 import subprocess  # noqa: E402
 
-from kitlib import live, paths, workspace  # noqa: E402
+from kitlib import live, paths, recap, workspace  # noqa: E402
 
 # One row per public skill. sw-craft runs the BA line, so it takes the union of every phase
 # gate: the narrowest gate that still lets its automatic review pass. Its `analyze` flag runs
@@ -175,6 +175,13 @@ def main(argv=None):
         )
         return ok
 
+    # Each story, tasks file and plan carries a current `recap` block (kitlib/recap.py).
+    try:
+        stamped = recap.stamp_all(base)
+        if stamped:
+            report["recap"] = [p.relative_to(base).as_posix() for p in stamped]
+    except (OSError, ValueError) as exc:
+        report["recap"] = [f"not stamped: {exc}"]
     ready_before = _ready_keys(base)
     step("graph", _run([f"{s}/graph.py", "build", "--cwd", str(base), *sc], base))
     opened = sorted(_ready_keys(base) - ready_before) if ready_before is not None else []

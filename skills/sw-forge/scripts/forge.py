@@ -56,6 +56,7 @@ from kitlib import (  # noqa: E402
     paths,
     plan_doc,
     progress,
+    recap,
     task_validation,
     verify,
     workspace,
@@ -202,6 +203,19 @@ def scope_detect(root: Path, args) -> dict:
     )
 
 
+def _recap(root: Path, args) -> None:
+    """Keep the feature's files' `recap` blocks current (kitlib/recap.py)."""
+    item = getattr(args, "feat", None) or getattr(args, "task", None)
+    if not item and getattr(args, "tasks", None):
+        item = args.tasks[0]
+    if not item:
+        return
+    bare = item.split(":")[-1]
+    feat = bare if bare.startswith("FEAT-") else "FEAT-" + bare.split("-")[1]
+    scope = workspace.resolve(root, args.scope, item, Path(args.cwd).resolve(), False)
+    recap.stamp_feature(workspace.scope_dir(root, scope), feat)
+
+
 @live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -270,10 +284,13 @@ def main(argv=None):
             return 0
         if args.command == "plan":
             data = mark_planned(root, args)
+            _recap(root, args)
             print(json.dumps(data, indent=2, sort_keys=True))
             return 0
         if args.command == "verify":
-            print(json.dumps(verify_feature(root, args), indent=2, sort_keys=True))
+            data = verify_feature(root, args)
+            _recap(root, args)
+            print(json.dumps(data, indent=2, sort_keys=True))
             return 0
         tid = args.task.split(":")[-1]
         parsed_task = ids.parse_task(tid)
@@ -315,6 +332,7 @@ def main(argv=None):
         fsio.atomic_write(path, progress.rewrite_block(text, tid, values))
         verify.clear(base, feat)  # the code moved: a feature verified before must be again
         data = sync_story(base, feat, root)
+        recap.stamp_feature(base, feat)
         live.refresh_if_shown(root, scope)
         print(json.dumps({"task": tid, **data}, indent=2, sort_keys=True))
         return 0

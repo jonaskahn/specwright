@@ -22,6 +22,8 @@ The tracker, through a session tool (`tracker-write`) or, for GitHub and GitLab,
 
 ## Steps
 
+Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`) answers where an item stands; open a story, tasks file or plan only to edit or quote it (`_shared/references/capabilities/knowledge.md`).
+
 1. **Detect.** `workspace.py tracker get` names the tracker. Say which session tool or CLI
    will write (Jira, GitHub or GitLab MCP server; `gh`; `glab`), once. None, or the tracker not
    set → Markdown is the delivery; offer setup (`workspace.py tracker set --kind ...`). A

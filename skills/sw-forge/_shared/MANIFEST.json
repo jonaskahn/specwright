@@ -1,7 +1,7 @@
 {
  "files": {
   "references/agent-style.md": "69081e9e182a",
-  "references/capabilities/knowledge.md": "584855d911dd",
+  "references/capabilities/knowledge.md": "3331653aad0a",
   "references/capabilities/quality.md": "c22c117eff5f",
   "references/capabilities/records.md": "d2ff22b856d4",
   "references/chain.md": "0cf7a1b93183",
@@ -27,11 +27,11 @@
   "references/stop-and-ask.md": "a5eb17afc38e",
   "references/task-format.md": "b1ebb2e64f38",
   "references/untrusted-content.md": "03ff18989296",
-  "scripts/batch.py": "06543582a187",
-  "scripts/chain.py": "ff764b98810c",
+  "scripts/batch.py": "19a308f42cc8",
+  "scripts/chain.py": "7710fa49bfe5",
   "scripts/checkpoint.py": "2f101af4c4fe",
   "scripts/data.py": "a935e6490fff",
-  "scripts/finish.py": "5429d34aea93",
+  "scripts/finish.py": "9d413a7cf11e",
   "scripts/foundation.py": "bd35bfcc2865",
   "scripts/graph.py": "df3c27f482fc",
   "scripts/handoff.py": "6c59d0946b88",
@@ -81,10 +81,11 @@
   "scripts/kitlib/provenance.py": "f8c5356ecbf4",
   "scripts/kitlib/purpose.py": "bbf5ba65ca7e",
   "scripts/kitlib/readiness.py": "d40865065aef",
+  "scripts/kitlib/recap.py": "0cbb3dfa69ea",
   "scripts/kitlib/recordops.py": "ebdc249b2527",
   "scripts/kitlib/review.py": "0ab62b5b9ecc",
   "scripts/kitlib/rtm.py": "265c249d587b",
-  "scripts/kitlib/schema.py": "6725e095fd0a",
+  "scripts/kitlib/schema.py": "55cb6d5f94bd",
   "scripts/kitlib/specrepo.py": "8cef068013bb",
   "scripts/kitlib/stack.py": "75c4d652587d",
   "scripts/kitlib/stack_advisor.py": "9053c0cdc4fa",
@@ -97,6 +98,7 @@
   "scripts/kitlib/workspace.py": "5e29dcdd0bd1",
   "scripts/kitlib/writelog.py": "5925da9daeb3",
   "scripts/parallel_guard.py": "cae70482ddd7",
+  "scripts/recap.py": "88043abd843c",
   "scripts/record.py": "bb9942d93bf1",
   "scripts/runtime-pins.tsv": "0f5aa7d4506e",
   "scripts/runtime.ps1": "771f91a98c4b",
@@ -107,5 +109,5 @@
   "scripts/sw_lint.py": "8989ec6aa954",
   "scripts/trace.py": "48a7a9892a3f"
  },
- "kit_version": "1.1.0"
+ "kit_version": "1.1.1"
 }

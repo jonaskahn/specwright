@@ -45,6 +45,7 @@ from kitlib import (  # noqa: E402
     hashing,
     ids,
     live,
+    recap,
     rtm,
     scanlog,
     schema,
@@ -451,7 +452,9 @@ def ingest(
         fm["content_class"] = flavor
     if scope:
         fm["scope"] = scope
-    rendered = frontmatter.render(fm, "\n" + text.rstrip() + "\n")
+    body = "\n" + text.rstrip() + "\n"
+    fm["recap"] = recap.of_snapshot(body)  # summary, outline and size: read before the body
+    rendered = frontmatter.render(fm, body)
     target = out / ids.record_filename(number, name)
     raw_path = out / "raw" / (digest[:12] + "-" + path.name)
     key = ids.qualify(scope, number) if scope else number

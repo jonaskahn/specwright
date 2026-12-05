@@ -27,7 +27,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import fsio, hashing, ids, live, paths  # noqa: E402
+from kitlib import frontmatter, fsio, hashing, ids, live, paths, recap  # noqa: E402
 
 
 def _path(root: Path, feature: str) -> Path:
@@ -63,6 +63,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{args.feature} {current}")
             return 0
         updated = hashing.stamp(text)
+        found = recap.build(target, updated)
+        if found is not None:
+            updated = frontmatter.update(updated, {recap.KEY: found})
         if updated != text:
             fsio.atomic_write(target, updated)
             print(f"{args.feature} {hashing.draft_hash(updated)}")

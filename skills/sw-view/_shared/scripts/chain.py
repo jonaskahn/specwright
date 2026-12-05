@@ -28,7 +28,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import chain, live, workspace  # noqa: E402
+from kitlib import chain, live, recap, workspace  # noqa: E402
 
 MARK = {
     "confirmed": "ok",
@@ -110,6 +110,7 @@ def main(argv=None):
                     "sw-craft review.py accept"
                 )
             digest = chain.confirm_tasks(base, item, args.by)
+            recap.stamp_feature(base, item)
             print(
                 json.dumps(
                     {"confirmed": item, "tasks": args.tasks, "by": args.by, "hash": digest[:19]}
