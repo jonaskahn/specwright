@@ -228,9 +228,7 @@ class DesignCheckTests(unittest.TestCase):
     def test_a_map_row_naming_a_missing_folder_still_fails(self):
         put(self.root / "DESIGN.md", DESIGN + "| screens/pictures/ | Mockups |\n")
         found = design.check(self.root)
-        self.assertIn(
-            "DESIGN.md: Map lists screens/pictures/, which does not exist", found
-        )
+        self.assertIn("DESIGN.md: Map lists screens/pictures/, which does not exist", found)
 
     def test_screens_may_wait_for_their_story(self):
         (self.root / "docs/design/screens/checkout.md").unlink()
