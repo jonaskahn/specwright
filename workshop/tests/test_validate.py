@@ -20,6 +20,7 @@ GOOD = (
     "Do NOT use for real work (use sw-other).\n"
     "---\n"
     "# sw-demo\n"
+    "Paths: every path here is inside this skill's own folder, the one that holds it.\n"
     "## Runtime root\nResolve references/, scripts/ and assets/ against the loaded skill\n"
     "directory, never the session working directory. Use only shipped scripts; never\n"
     "download or generate runtime code. Use a kit checkout only after an explicit\n"
@@ -117,6 +118,15 @@ class ValidateTests(unittest.TestCase):
             GOOD.replace("Run scripts/run.py.", "Run python3 scripts/run.py.")
         )
         self.assertIn("V025", self.codes(self.run_validate()))
+
+    def test_the_paths_line_comes_before_any_shared_path(self):
+        late = GOOD.replace(
+            "Paths: every path here", "Rules: _shared/references/kernel.md. Paths: every path here"
+        )
+        (self.skill / "SKILL.md").write_text(late)
+        self.assertIn("V139", self.codes(self.run_validate()))
+        (self.skill / "SKILL.md").write_text(GOOD.replace("Paths: every path here", "Every path"))
+        self.assertIn("V139", self.codes(self.run_validate()))
 
     def test_host_placeholder_under_skills(self):
         (self.skill / "SKILL.md").write_text(

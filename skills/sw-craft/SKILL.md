@@ -5,6 +5,8 @@ description: Discovers what the user really needs through conversation, then cre
 
 # sw-craft
 
+Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md (the host's skill base directory). `_shared/…` is this skill's bundled copy, `<skill folder>/_shared/…`; there is no `skills/_shared/` beside the skills. Never look for these files from the project's working directory.
+
 The BA role. Phases: intake → as-is → **discover** → shape → stories → review → tasks.
 Most of the effort belongs in Discover: understand the problem, offer perspectives, push back,
 and settle every open question before anything is split or written as a task. Accept things no

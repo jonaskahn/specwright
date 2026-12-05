@@ -3,7 +3,7 @@
 Read once per session. Every sw- skill assumes these rules; no skill repeats them.
 
 ## Runtime root
-- Resolve `references/`, `scripts/`, `assets/` against the loaded skill directory, never the session working directory.
+- Resolve `references/`, `scripts/`, `assets/` and `_shared/` against the loaded skill directory, never the session working directory. `_shared/` is the skill's own bundled copy (`<skill folder>/_shared/`), not a folder beside the skills.
 - Use only shipped scripts; never download or generate runtime code.
 - In a code repo, write only inside `.specwright/` unless asked. Registered code roots
   (`code_roots`, inside or beside the workspace) are read-only evidence.
