@@ -73,7 +73,8 @@ WARN_ONLY = {
     "L-067",
     "L-070",
 }
-PUBLISH = {"L-018", "L-037", "L-045", "L-046"}
+PUBLISH = {"L-018", "L-037", "L-045"}
+TITLE_MAX = 100  # L-046 only warns: any wording, any first word
 SYNC = set()
 RULE_IDS = {
     f"L-{n:03}"
@@ -108,7 +109,7 @@ RULE_HELP = {
     "L-043": "URLs must be https, scope must match, reference lists must hold spec IDs.",
     "L-044": "The Jira status must match the mapped repository status.",
     "L-045": "Record an accept, or fresh sign-offs with evidence and the hash for every role.",
-    "L-046": "Use an action verb and a title of at most 100 characters.",
+    "L-046": "Keep a title at 100 characters or fewer (a warning; any wording is fine).",
     "L-047": "A `.feature` export is stale; regenerate it from the draft.",
     "L-048": "A task traces to an acceptance criterion that is unresolved or withdrawn.",
     "L-049": "The knowledge graph is missing or stale; run graph.py build.",
@@ -276,68 +277,6 @@ REQUIREMENTS = {
     "UI/UX",
 }
 JIRA_KEY = re.compile(r"[A-Z][A-Z0-9]+-\d+\Z")
-VERBS = set(
-    [
-        "accept",
-        "add",
-        "adjust",
-        "allow",
-        "approve",
-        "archive",
-        "assign",
-        "cancel",
-        "capture",
-        "change",
-        "check",
-        "close",
-        "collect",
-        "configure",
-        "confirm",
-        "create",
-        "delete",
-        "disable",
-        "display",
-        "download",
-        "edit",
-        "enable",
-        "export",
-        "filter",
-        "find",
-        "generate",
-        "grant",
-        "import",
-        "list",
-        "manage",
-        "notify",
-        "open",
-        "pay",
-        "record",
-        "refund",
-        "register",
-        "reject",
-        "remove",
-        "request",
-        "reset",
-        "restore",
-        "return",
-        "revoke",
-        "save",
-        "search",
-        "select",
-        "send",
-        "set",
-        "show",
-        "sign",
-        "sort",
-        "submit",
-        "track",
-        "update",
-        "upload",
-        "validate",
-        "verify",
-        "view",
-    ]
-)
 EMPTY = {"", "—", "-", "None"}
 
 
@@ -979,9 +918,12 @@ def lint_document(doc, ctx):
                     + ", ".join(sorted(required - valid_roles)),
                 )
         summary = str(fm.get("title") or fm.get("jira_summary") or "")
-        first = summary.split()[0].lower() if summary.split() else ""
-        if len(summary) > 100 or first not in VERBS:
-            emit("L-046", "use a recognized action verb and a title of at most 100 characters")
+        if len(summary) > TITLE_MAX:
+            emit(
+                "L-046",
+                f"title is {len(summary)} characters; boards read best at {TITLE_MAX} or fewer",
+                sev="warn",
+            )
     if fm.get("type") == "feature" and doc.story and not doc.card:
         try:
             picture = illustration.assess(doc.raw, ctx.base, ctx.scope)

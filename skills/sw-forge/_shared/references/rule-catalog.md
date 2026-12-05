@@ -18,7 +18,7 @@ Exit 0 pass; 2 usage or unexpected checker failure. No network.
 | Family | Rules |
 | --- | --- |
 | Front matter and identity | L-004 references resolve to definitions, reservations or tombstones; L-001/L-002 name and ID grammar; L-003 duplicate ID; L-016 invalid status; L-043 scope, Tracker key, https, refs |
-| Names | L-054 `title` and `aliases` required (warning on an immutable snapshot); L-055 placeholder title, including a reserved feature with no Title in the registry |
+| Names | L-054 `title` and `aliases` required (warning on an immutable snapshot); L-055 placeholder title, including a reserved feature with no Title in the registry; L-046 a title over 100 characters (a warning only; any wording is fine) |
 | Citations and amendments | L-057 a citation names a missing, blank or changed line (weak or superseded source is a warning); L-062 a feature has a proposed amendment (review gate); L-083 an open business question (stage `spec`, blocking or not) names a feature (review gate; a `stage: dev` question may wait for sw-forge) |
 | Shape | L-063 the INVEST table of an idea brief is malformed or hides a fail or unknown without a Reason |
 | Illustration | L-064 a feature needs an illustration and has no picture and no dismissal (warning, review gate); L-070 a picture of the feature is not embedded in its story, or an embedded image is missing (warning, review gate); L-065 a diagram cites a withdrawn or missing ID (warning, review gate) |
@@ -29,7 +29,7 @@ Exit 0 pass; 2 usage or unexpected checker failure. No network.
 | Acceptance criteria | L-006 at least two active criteria; L-005 BO reference; L-007 Given/When/Then order; L-008 observable literal; L-014 clarification markers; L-017 numbered AC heading |
 | Business rules and NFRs | L-010 metric, threshold, condition; L-011 worked example; L-012 UI states; L-013 exclusions with reason |
 | Wording and leakage | L-009 vague word, ambiguous pronoun, unqualified "secure"; L-015 implementation choice; L-024 card/word cap and lone-side borders |
-| Publish contract | L-018 open questions resolved; L-037; L-045 (met by a fresh accept when sign-off is optional); L-046 |
+| Publish contract | L-018 open questions resolved; L-037; L-045 (met by a fresh accept when sign-off is optional) |
 | Snapshot and drift | L-040 card metadata, sections and size; L-038 snapshot sections; L-039 contract checks; L-041/L-042 published draft changed without a CR; L-044 Jira status mapping |
 | Compiled content | L-071 source coverage; L-072 safe resolving relative links; L-074 no template filler; L-075 Then must differ from Given; L-077 front matter/body consistency and no stored derived Jira fields; L-078 reasoned None with searched source span for compiled stories |
 | Catalogue and delivery | L-080 actor/screen bundling and oversized-criteria warning; L-082 development readiness requires a complete plan (Context, Feature DoD, Verify with each check's command or `None — why` and a coverage floor, a Contract when another feature `needs_contract` it, a Files/Change/Tests section per planned task, real files, dependencies for shared files); L-084 foundation design set complete, confirmed and isolated |

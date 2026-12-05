@@ -262,7 +262,13 @@ class RuleTests(unittest.TestCase):
         self.check_rule("L-045", doc(GOOD.replace("the original price", "the paid price")))
 
     def test_l046(self):
-        self.check_rule("L-046", doc(update(title="Beautiful return form")))
+        self.check_rule("L-046", doc(update(title="Return " + "x" * 100)))
+        found = self.findings(doc(update(title="Beautiful return form")))
+        self.assertNotIn("L-046", {f.rule for f in found}, "any wording is fine")
+        long = [
+            f for f in self.findings(doc(update(title="Return " + "x" * 100))) if f.rule == "L-046"
+        ]
+        self.assertEqual(long[0].sev, "warn", "a long title never blocks")
 
     def graph_ctx(self, built, root=False):
         if root:
