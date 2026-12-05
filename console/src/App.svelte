@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ActDialog from './components/ActDialog.svelte';
   import Icon from './components/Icon.svelte';
   import PreviewPanel from './components/PreviewPanel.svelte';
   import Palette from './components/Palette.svelte';
@@ -73,3 +74,4 @@
   <button type="button" onclick={() => (app.menuOpen = true)}><Icon name="menu" />Menu</button>
 </nav>
 <Palette />
+<ActDialog />

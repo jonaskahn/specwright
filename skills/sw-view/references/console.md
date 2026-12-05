@@ -6,6 +6,17 @@ and served by `scripts/view.py`. It reads generated metadata from `data/*.json`,
 It makes no external network request, and its page policy allows scripts, styles,
 images, fonts and fetches from its own address only.
 
+## Actions
+
+When the server lets the page write (`/api/session` says `edit`), a feature page and the
+preview panel of a feature, question, task or decision show **You can**: the actions the server
+offers for that item (`/api/options`), each enabled or disabled with its reason. An action opens a
+dialog in three steps: the form (an answer, a reason, the effect on each feature), **Check**
+(the kit's script runs on a throwaway copy; the dialog shows what it would change or the refusal),
+then **Confirm** (the same script on the real workspace). Moving forward gets the main button;
+going back never does. Started with `--read-only`, from a static copy or in dev mode, the page
+shows no actions and looks as before.
+
 ## Screens
 
 Four places in the sidebar, and two kinds of page reached from them. Every page links to the

@@ -18,3 +18,4 @@
 {"query": "run the lint gate on the draft", "should_trigger": false, "near_miss_of": "sw-craft"}
 {"query": "what is the status of REF:FEAT-001 in one line", "should_trigger": false, "near_miss_of": "sw-start"}
 {"query": "draw a sequence diagram for the refund flow", "should_trigger": false, "near_miss_of": "sw-craft"}
+{"query": "open the console so I can answer the open questions there", "should_trigger": true}

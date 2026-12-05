@@ -51,6 +51,7 @@
   "scripts/kitlib/cite.py": "d60c5c5d9c2b",
   "scripts/kitlib/coderoots.py": "6622a8b3c53e",
   "scripts/kitlib/compile.py": "854d3f42ed07",
+  "scripts/kitlib/console_act.py": "7eec9fd48547",
   "scripts/kitlib/data_export.py": "46c2484eaa46",
   "scripts/kitlib/dataformat.py": "99ca4bf61a73",
   "scripts/kitlib/deps.py": "33dc20df72d0",
@@ -89,7 +90,7 @@
   "scripts/kitlib/review.py": "0ab62b5b9ecc",
   "scripts/kitlib/rtm.py": "265c249d587b",
   "scripts/kitlib/runtime.py": "e835e3c99318",
-  "scripts/kitlib/schema.py": "b74c885a4de9",
+  "scripts/kitlib/schema.py": "5530212f6c11",
   "scripts/kitlib/specrepo.py": "8cef068013bb",
   "scripts/kitlib/stack.py": "75c4d652587d",
   "scripts/kitlib/stack_advisor.py": "9053c0cdc4fa",
@@ -113,5 +114,5 @@
   "scripts/sw_lint.py": "7cfb1444e3e2",
   "scripts/trace.py": "48a7a9892a3f"
  },
- "kit_version": "1.0.5"
+ "kit_version": "1.1.0"
 }

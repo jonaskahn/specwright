@@ -28,6 +28,7 @@
   "scripts/kitlib/chain.py": "13f8028e8d6a",
   "scripts/kitlib/checkpoint.py": "03f7845cf34a",
   "scripts/kitlib/coderoots.py": "6622a8b3c53e",
+  "scripts/kitlib/console_act.py": "7eec9fd48547",
   "scripts/kitlib/data_export.py": "46c2484eaa46",
   "scripts/kitlib/dataformat.py": "99ca4bf61a73",
   "scripts/kitlib/deps.py": "33dc20df72d0",
@@ -55,7 +56,7 @@
   "scripts/kitlib/review.py": "0ab62b5b9ecc",
   "scripts/kitlib/rtm.py": "265c249d587b",
   "scripts/kitlib/runtime.py": "e835e3c99318",
-  "scripts/kitlib/schema.py": "b74c885a4de9",
+  "scripts/kitlib/schema.py": "5530212f6c11",
   "scripts/kitlib/specrepo.py": "8cef068013bb",
   "scripts/kitlib/stack.py": "75c4d652587d",
   "scripts/kitlib/tables.py": "c3fff180a4b6",
@@ -64,7 +65,7 @@
   "scripts/kitlib/verify.py": "e6548301a959",
   "scripts/kitlib/view_build.py": "9062bd7d5c82",
   "scripts/kitlib/view_extract.py": "9fdcbd8a26dc",
-  "scripts/kitlib/view_server.py": "5cf44d67a048",
+  "scripts/kitlib/view_server.py": "a737f0e6e235",
   "scripts/kitlib/waves.py": "94c8f4a9f97c",
   "scripts/kitlib/workspace.py": "dfaeff93555b",
   "scripts/kitlib/writelog.py": "5925da9daeb3",
@@ -74,5 +75,5 @@
   "scripts/status.py": "6c67e43e086c",
   "scripts/style_check.py": "52dc70162707"
  },
- "kit_version": "1.0.5"
+ "kit_version": "1.1.0"
 }

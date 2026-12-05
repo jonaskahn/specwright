@@ -1,3 +1,4 @@
+import { act } from '../act.svelte';
 import { empty, loadAll, type Loaded } from './loader';
 import { liveByKey, parseLive, type LiveSnapshot } from '../live';
 import { computeMetrics } from './metrics';
@@ -125,6 +126,7 @@ export function startApp(): void {
   const first = app.reload();
   if (location.protocol === 'http:' || location.protocol === 'https:') {
     app.watching = 'live';
+    void act.init(); // the console server says whether this page may write
     void first.then(() => app.poll()); // an open run shows at once, not after the first interval
     // Every two seconds while the tab is visible; a hidden tab looks again when shown.
     setInterval(() => { if (!document.hidden) void app.poll(); }, 2000);

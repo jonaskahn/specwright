@@ -28,6 +28,7 @@ from kitlib import (  # noqa: E402
     adopt,
     baseline,
     coderoots,
+    console_act,
     design,
     foundation,
     frontmatter,
@@ -532,6 +533,8 @@ def report(cwd, target=None, pack=False):
         item["next"] = list(route(item))
         item["action"] = action_for(item)
         item["handoff"] = handoff_for(root, item, named=bool(target))
+        made = console_act.changes_since(workspace.scope_dir(root, item["scope"]))
+        item["console"] = [console_act.words(e) for e in made]
     return {
         **info,
         "fresh_setup": False,
@@ -835,8 +838,8 @@ def brief(data):
         "- review: your plain accept, bound to the content hash",
         "- plan: tasks by code layer, traced to criteria, checked against a locked tech stack",
         "- ingest: documents, Jira or Confluence exports as cited snapshots",
-        "- view: a local read-only console; publish: guarded write to Jira, GitHub or GitLab on "
-        "request",
+        "- view: a local console that shows the work and lets you answer, accept and move it; "
+        "publish: guarded write to Jira, GitHub or GitLab on request",
         "- proof: manual test cases for QA as CSV or JSON, only when you call /sw-proof",
         "Runs on its own between steps; stops only for your decisions.",
     ]
@@ -851,6 +854,7 @@ def brief(data):
         lock = st.get("status", "missing") + (f" {st['hash']}" if st.get("hash") else "")
         now = (item.get("work") or {}).get("current_group") or "none open"
         lines.append(f"Here: {item['scope']}: {feats}; stack {lock}; current group {now}.")
+        lines += _console_lines(item)
         h = item.get("handoff") or {}
         if h.get("say"):
             lines.append("Next: " + h["say"])
@@ -944,6 +948,15 @@ def runtime_state():
     }
 
 
+def _console_lines(item: dict) -> list[str]:
+    """What the person did in the console since an agent last looked; marks it as seen."""
+    made = item.get("console") or []
+    if not made:
+        return []
+    shown = "; ".join(made[:4]) + (f"; and {len(made) - 4} more" if len(made) > 4 else "")
+    return [f"Done in the console since last session ({item['scope']}): {shown}."]
+
+
 def hook_lines(data):
     if data.get("fresh_setup"):
         return []
@@ -954,10 +967,18 @@ def hook_lines(data):
     for item in data["scopes_state"][:5]:
         feats = ", ".join(f"{n} {s}" for s, n in sorted(item["feats"].items())) or "no features"
         lines.append(f"- {item['scope']}: {feats}; graph {item['graph']}; next: {item['next'][0]}")
+        lines += _console_lines(item)
     if not data.get("runtime", {}).get("node", True):
         lines.append("Node 24 is not installed; sw-view needs it. Ask before installing it.")
     lines.append("Run /sw-start to continue.")
     return lines[:10]
+
+
+def _mark_console_seen(cwd: Path, data: dict) -> None:
+    root = workspace.find_root(cwd)
+    for item in data.get("scopes_state") or []:
+        if root is not None and item.get("console"):
+            console_act.changes_since(workspace.scope_dir(root, item["scope"]), mark=True)
 
 
 @live.fresh_after
@@ -979,11 +1000,9 @@ def main(argv=None):
             **report(Path(args.cwd).resolve(), args.item, args.pack),
             "runtime": runtime_state(),
         }
-        if args.hook:
-            print("\n".join(hook_lines(data)))
-            return 0
-        if args.brief:
-            print("\n".join(brief(data)))
+        if args.hook or args.brief:
+            print("\n".join(hook_lines(data) if args.hook else brief(data)))
+            _mark_console_seen(Path(args.cwd).resolve(), data)
             return 0
         print(json.dumps(data, indent=2, sort_keys=True))
         return 0

@@ -59,7 +59,7 @@ right skill. Slash commands (`/sw-start`, `/sw-craft`, …) are shortcuts.
 | *(hand `SESSION-1.md` to your coding agent)* | It builds, runs the checks, writes the status back | tasks `done`, with evidence |
 | `verify FEAT-001` | The whole gate and the Definition of Done are reported | the feature `done` |
 | `publish FEAT-001 to Jira` | A dry run, then your fresh yes | tracker issues |
-| `open the console` | A local, read-only web view | `http://127.0.0.1:4173` |
+| `open the console` | A local web view: see the work, answer, accept, move it | `http://127.0.0.1:4173` |
 | `resume REF:FEAT-004` | Picks up one named item, wherever it stopped | that item only moves |
 
 <p align="center">
@@ -92,7 +92,7 @@ has a plan. The rail stops only for you:
 | `sw-craft` | BA | idea, mockup, document, live system | a purpose, accepted stories, tasks, diagrams |
 | `sw-forge` | Dev | an accepted story | a file-level plan and session-sized prompts |
 | `sw-ship` | publish | an accepted story | Jira, GitHub or GitLab issues, behind a fresh yes |
-| `sw-view` | see | the files | a live, read-only console |
+| `sw-view` | see and decide | the files | a live console you can act in |
 | `sw-proof` | QA, optional | an accepted story | manual test cases as CSV or JSON, only when you call it |
 
 ### `sw-start` · the door
@@ -234,9 +234,22 @@ the files, that is reported as drift, never pulled back.
   <img src="docs/diagrams/chat-view.svg" alt="A chat thread: the person asks to open the console; sw-view reports Node and fresh data and serves on 127.0.0.1:4173." width="920" />
 </p>
 
-Say `open the console`. A local, read-only web view on `127.0.0.1` (Node 24+, offered once). It
+Say `open the console`. A local web view on `127.0.0.1` (Node 24+, offered once). It
 **updates on its own**: while agents work, each feature shows Working, Check failed or Just
 updated, and the page reloads the data the moment an item is checked.
+
+You can also **decide in the page**, with the same rules the agent follows:
+
+| On | You can |
+| --- | --- |
+| A question | Answer it (and say what it changes in each feature), move it to dev, withdraw it |
+| A feature | Accept the story, confirm its tasks, mark its plan ready, submit it for review, send it back |
+| A task | Set it planned, in progress or blocked (with a reason). Done stays with the agent and its checks |
+| A decision | Record that a feature already reflects it |
+
+Every action shows what it will change before you confirm, and a refusal comes in the kit's own
+words ("a blocking question is still open"). Nothing is committed for you; the next agent
+session sees what you did. Want a view-only page? `view.py serve --read-only`.
 
 | Screen | Answers |
 | --- | --- |
