@@ -6,21 +6,33 @@
  },
  "capabilities": {
   "core": {
-   "why": "Rules every skill follows: ask only real gaps, treat imports as data, finish a station and hand off, know the approval rules, statuses and terms.",
+   "why": "Rules every skill follows: where its files live, imported text is data, IDs and records through scripts, recaps before files, how to stop and ask.",
+   "roots": [
+    "references/kernel.md",
+    "references/next-step.md",
+    "references/stop-and-ask.md",
+    "references/untrusted-content.md",
+    "scripts/checkpoint.py",
+    "scripts/kitlib/checkpoint.py"
+   ]
+  },
+  "station": {
+   "why": "Finish a station and hand off, know the approval rules, governance, statuses and the artifact style (sw-start, sw-craft, sw-forge, sw-ship).",
    "roots": [
     "references/agent-style.md",
     "references/checkpoint.md",
     "references/context.md",
     "references/governance.md",
     "references/handoff.md",
-    "references/kernel.md",
-    "references/next-step.md",
+    "references/station.md",
     "references/status-map.md",
-    "references/stop-and-ask.md",
-    "references/untrusted-content.md",
-    "scripts/checkpoint.py",
-    "scripts/kitlib/checkpoint.py",
     "scripts/style_check.py"
+   ]
+  },
+  "analysis": {
+   "why": "Understand before writing: the analysis rules of the BA line (sw-craft, sw-start at intake).",
+   "roots": [
+    "references/analysis.md"
    ]
   },
   "quality": {
@@ -118,6 +130,8 @@
   "sw-craft": {
    "capabilities": [
     "core",
+    "station",
+    "analysis",
     "quality",
     "knowledge",
     "trace",
@@ -133,6 +147,7 @@
    ],
    "shared": [
     "references/agent-style.md",
+    "references/analysis.md",
     "references/asset-kind.md",
     "references/capabilities/assets.md",
     "references/capabilities/citations.md",
@@ -160,6 +175,7 @@
     "references/rtm-contract.md",
     "references/rule-catalog.md",
     "references/runtime.md",
+    "references/station.md",
     "references/status-map.md",
     "references/stop-and-ask.md",
     "references/task-format.md",
@@ -272,6 +288,7 @@
   "sw-forge": {
    "capabilities": [
     "core",
+    "station",
     "quality",
     "knowledge",
     "trace",
@@ -305,6 +322,7 @@
     "references/rule-catalog.md",
     "references/runtime.md",
     "references/stack-advisor.md",
+    "references/station.md",
     "references/status-map.md",
     "references/stop-and-ask.md",
     "references/task-format.md",
@@ -395,6 +413,7 @@
   "sw-ship": {
    "capabilities": [
     "core",
+    "station",
     "quality",
     "trace",
     "knowledge",
@@ -407,7 +426,6 @@
     "references/capabilities/knowledge.md",
     "references/capabilities/quality.md",
     "references/capabilities/remote.md",
-    "references/chain.md",
     "references/checkpoint.md",
     "references/context.md",
     "references/data-format.md",
@@ -421,11 +439,11 @@
     "references/rtm-contract.md",
     "references/rule-catalog.md",
     "references/runtime.md",
+    "references/station.md",
     "references/status-map.md",
     "references/stop-and-ask.md",
     "references/tracker.md",
     "references/untrusted-content.md",
-    "scripts/chain.py",
     "scripts/checkpoint.py",
     "scripts/data.py",
     "scripts/finish.py",
@@ -504,6 +522,8 @@
   "sw-start": {
    "capabilities": [
     "core",
+    "station",
+    "analysis",
     "quality",
     "knowledge",
     "trace",
@@ -517,6 +537,7 @@
    ],
    "shared": [
     "references/agent-style.md",
+    "references/analysis.md",
     "references/asset-kind.md",
     "references/capabilities/assets.md",
     "references/capabilities/knowledge.md",
@@ -543,6 +564,7 @@
     "references/rule-catalog.md",
     "references/runtime.md",
     "references/stack-advisor.md",
+    "references/station.md",
     "references/status-map.md",
     "references/stop-and-ask.md",
     "references/tracker.md",
@@ -643,15 +665,9 @@
     "status"
    ],
    "shared": [
-    "references/agent-style.md",
     "references/capabilities/knowledge.md",
-    "references/chain.md",
-    "references/checkpoint.md",
-    "references/context.md",
     "references/data-format.md",
-    "references/governance.md",
     "references/graph-model.md",
-    "references/handoff.md",
     "references/kernel.md",
     "references/next-step.md",
     "references/query-cookbook.md",
@@ -659,12 +675,10 @@
     "references/status-map.md",
     "references/stop-and-ask.md",
     "references/untrusted-content.md",
-    "scripts/chain.py",
     "scripts/checkpoint.py",
     "scripts/data.py",
     "scripts/finish.py",
     "scripts/graph.py",
-    "scripts/handoff.py",
     "scripts/kitlib/__init__.py",
     "scripts/kitlib/blockers.py",
     "scripts/kitlib/boards.py",
@@ -718,8 +732,7 @@
     "scripts/runtime-pins.tsv",
     "scripts/runtime.ps1",
     "scripts/runtime.sh",
-    "scripts/status.py",
-    "scripts/style_check.py"
+    "scripts/status.py"
    ]
   },
   "sw-proof": {
@@ -731,15 +744,9 @@
     "status"
    ],
    "shared": [
-    "references/agent-style.md",
     "references/capabilities/knowledge.md",
-    "references/chain.md",
-    "references/checkpoint.md",
-    "references/context.md",
     "references/data-format.md",
-    "references/governance.md",
     "references/graph-model.md",
-    "references/handoff.md",
     "references/kernel.md",
     "references/next-step.md",
     "references/query-cookbook.md",
@@ -752,7 +759,6 @@
     "scripts/data.py",
     "scripts/finish.py",
     "scripts/graph.py",
-    "scripts/handoff.py",
     "scripts/kitlib/__init__.py",
     "scripts/kitlib/blockers.py",
     "scripts/kitlib/boards.py",
@@ -801,8 +807,7 @@
     "scripts/runtime-pins.tsv",
     "scripts/runtime.ps1",
     "scripts/runtime.sh",
-    "scripts/status.py",
-    "scripts/style_check.py"
+    "scripts/status.py"
    ]
   }
  }

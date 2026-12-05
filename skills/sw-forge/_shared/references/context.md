@@ -24,7 +24,8 @@ off to each other by `handoff.md`.
 
 ## Read order
 
-1. The explicitly requested skill’s SKILL.md, or sw-start/SKILL.md for routing; read kernel.md.
+1. The explicitly requested skill’s SKILL.md, or sw-start/SKILL.md for routing; then the files
+   its "Read first" line names (kernel.md always; station.md and analysis.md where it says).
 2. Route: the output of sw-start's start script and its routing reference.
 3. Work: the routed skill's SKILL.md and the references it names.
 4. Finish with finish.py and follow handoff.md; completion.md explains repair details.

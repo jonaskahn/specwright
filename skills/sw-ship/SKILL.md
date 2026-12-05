@@ -12,8 +12,8 @@ and a fresh yes to that exact plan. Optional: no other skill runs it, and nothin
 unless the user asks now. How items land and look on each tracker:
 `_shared/references/tracker.md`.
 
-Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
-`_shared/references/agent-style.md`.
+Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`. Artifacts follow `_shared/references/agent-style.md`.
+Every other file only when a step or a table below names it.
 
 ## Writes
 

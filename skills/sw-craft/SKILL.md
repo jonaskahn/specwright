@@ -24,8 +24,8 @@ is accepted first; then each feature goes on alone: tasks, plan, code. `_shared/
 prints every group, its round and each feature. Order inside a round comes from `depends_on`
 (stories) and `Depends on:` (tasks), never from who finished first.
 
-Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
-`_shared/references/agent-style.md`.
+Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`, `_shared/references/analysis.md`. Artifacts follow `_shared/references/agent-style.md`.
+Every other file only when a step or a table below names it.
 
 ## Writes
 

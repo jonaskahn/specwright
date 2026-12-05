@@ -16,8 +16,10 @@ These rules apply to every file in the kit.
 - The body stays under 500 lines and about 5000 tokens. Move detail into `references/` and
   say exactly when to read each file ("When L-009 fires, read references/banned-words.md").
 - Entry points use a compact itinerary: purpose and role, Writes when applicable, Steps,
-  skill-specific operations, Stop when, Finish and Load only when. The kernel supplies the
-  runtime-root and untrusted-content contracts. Keep critical local warnings visible;
+  skill-specific operations, Stop when, Finish and Load only when. A "Read first, once per
+  session:" line names the shared rules read up front (kernel always; station and analysis
+  where the skill ships them, V140). The kernel supplies the runtime-root and
+  untrusted-content contracts. Keep critical local warnings visible;
   specialist references own schemas, examples and recovery, not a second full itinerary.
 - Runtime references resolve against the loaded skill directory, never the session working
   directory. Use only shipped scripts; never download or generate runtime code. Use a kit

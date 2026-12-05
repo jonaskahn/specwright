@@ -8,7 +8,9 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 
 | Rule family | Authoritative owner | Consumers and preservation check |
 | --- | --- | --- |
-| Runtime root, untrusted input, stable identity | shared kernel; untrusted-content; citation capability | Every SKILL loads kernel; runtime-root, source and citation validation stay intact |
+| Runtime root, untrusted input, stable identity | shared kernel; untrusted-content; citation capability | Every SKILL reads kernel first (V140); runtime-root, source and citation validation stay intact |
+| Authority, station flow, artifact output | shared station | Station skills (start, craft, forge, ship) read it first; view and proof neither ship nor read it |
+| Analysis first, stated intent, discovery offer | shared analysis | craft reads it first; start reads it when intake begins |
 | Sign-off modes and current approval | shared governance | craft review/debate and ship preconditions; imported or remembered approval never counts |
 | Independent review | craft debate; review scripts | Entry point and checklist point to current pack/hash; explicit recorded skip only |
 | Role boundary and automatic flow | shared handoff | start routing and craft completion; acceptance ends BA, explicit forge starts Dev; at the Dev boundary start offers a cross-skill menu and the user's choice starts forge |
@@ -43,7 +45,8 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 
 ## Reading path
 
-Load the requested SKILL (or start for routing), then kernel. Load specialist references at the
-named need. Finish with finish.py; consult completion for repair details and handoff for flow.
+Load the requested SKILL (or start for routing), then the files its "Read first" line names:
+`kernel.md` always, `station.md` for station skills, `analysis.md` for craft (and start at
+intake). Load specialist references at the named need, never just in case. Finish with finish.py; consult completion for repair details and handoff for flow.
 Craft acceptance delivers stories/tasks. Forge requires a Dev request. Ship always requires a
 publication request and its own fresh confirmation. View remains outside lifecycle advancement.

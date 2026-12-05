@@ -1,8 +1,8 @@
 # sw-ship — detailed procedure
 
 Load this file only when a step in SKILL.md is unclear, a script exits with an error,
-or the case is an edge case named below. SKILL.md is the default path; kernel rules
-(`_shared/references/kernel.md`) are not repeated here.
+or the case is an edge case named below. SKILL.md is the default path; the rules it reads first
+(`_shared/references/kernel.md` and the others its Read line names) are not repeated here.
 
 ## Procedure
 
