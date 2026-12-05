@@ -20,7 +20,8 @@ GOOD = (
     "Do NOT use for real work (use sw-other).\n"
     "---\n"
     "# sw-demo\n"
-    "Paths: every path here is inside this skill's own folder, the one that holds it.\n"
+    "Paths: every path here is inside this skill's own folder, the one that holds it.\n\n"
+    "Read first, once per session: kernel.md.\n\n"
     "## Runtime root\nResolve references/, scripts/ and assets/ against the loaded skill\n"
     "directory, never the session working directory. Use only shipped scripts; never\n"
     "download or generate runtime code. Use a kit checkout only after an explicit\n"
@@ -127,6 +128,12 @@ class ValidateTests(unittest.TestCase):
         self.assertIn("V139", self.codes(self.run_validate()))
         (self.skill / "SKILL.md").write_text(GOOD.replace("Paths: every path here", "Every path"))
         self.assertIn("V139", self.codes(self.run_validate()))
+
+    def test_the_read_line_names_what_the_skill_reads_first(self):
+        (self.skill / "SKILL.md").write_text(
+            GOOD.replace("Read first, once per session: kernel.md.", "")
+        )
+        self.assertIn("V140", self.codes(self.run_validate()))
 
     def test_host_placeholder_under_skills(self):
         (self.skill / "SKILL.md").write_text(

@@ -9,8 +9,8 @@ Paths: every path here is inside this skill's own folder, the one that holds thi
 
 Entry point. Read state from files, brief the user, set up, route, keep the run going.
 
-Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
-`_shared/references/agent-style.md`.
+Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`; add `_shared/references/analysis.md` when intake begins. Artifacts
+follow `_shared/references/agent-style.md`. Every other file only when a step or a table below names it.
 
 ## Writes
 

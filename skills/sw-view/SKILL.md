@@ -10,8 +10,8 @@ Paths: every path here is inside this skill's own folder, the one that holds thi
 Open a local web console over `.metadata/generated/data/`. Not a station: the agent never
 advances an item here. The person can, from the page, through the same scripts the agent uses.
 
-Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
-`_shared/references/agent-style.md`.
+Read first, once per session: `_shared/references/kernel.md` only; the agent here writes no artifact and
+decides nothing (the console's scripts enforce every rule). Every other file only when a step or a table below names it.
 
 ## Writes
 

@@ -1,6 +1,7 @@
 {
  "files": {
   "references/agent-style.md": "69081e9e182a",
+  "references/analysis.md": "17ec42c33efe",
   "references/asset-kind.md": "5eb04f0c75bb",
   "references/capabilities/assets.md": "91051bd6c458",
   "references/capabilities/citations.md": "d3c8ec81a8fb",
@@ -12,7 +13,7 @@
   "references/chain.md": "0cf7a1b93183",
   "references/checkpoint.md": "221e079ec2f2",
   "references/completion.md": "ad9fde755b9c",
-  "references/context.md": "e6a56e3325fb",
+  "references/context.md": "69afbf2d36b7",
   "references/data-format.md": "51287c931da8",
   "references/design-docs.md": "a004b49c0183",
   "references/dor.md": "2ec772feb1d2",
@@ -20,7 +21,7 @@
   "references/governance.md": "2fa68edd22b3",
   "references/graph-model.md": "b13f7dfde81a",
   "references/handoff.md": "9ea277534ef6",
-  "references/kernel.md": "f07c909e1a12",
+  "references/kernel.md": "fa8c5078c4a3",
   "references/next-step.md": "3a85e200c1a8",
   "references/parallel-writers.md": "d39efd1597ec",
   "references/projects.md": "44b18cfd5340",
@@ -28,6 +29,7 @@
   "references/rtm-contract.md": "e55c8c3073bf",
   "references/rule-catalog.md": "018cfa6a71e1",
   "references/runtime.md": "90964d273588",
+  "references/station.md": "574ffc044c94",
   "references/status-map.md": "e85c115342d5",
   "references/stop-and-ask.md": "a5eb17afc38e",
   "references/task-format.md": "b1ebb2e64f38",
@@ -94,7 +96,7 @@
   "scripts/kitlib/review.py": "0ab62b5b9ecc",
   "scripts/kitlib/rtm.py": "265c249d587b",
   "scripts/kitlib/scanlog.py": "29f8a9ecdd77",
-  "scripts/kitlib/schema.py": "55cb6d5f94bd",
+  "scripts/kitlib/schema.py": "4a166aa13d73",
   "scripts/kitlib/snapshots.py": "8349e6a5f1ea",
   "scripts/kitlib/specrepo.py": "8cef068013bb",
   "scripts/kitlib/stack.py": "75c4d652587d",
@@ -122,5 +124,5 @@
   "scripts/sw_lint.py": "8989ec6aa954",
   "scripts/trace.py": "48a7a9892a3f"
  },
- "kit_version": "1.1.1"
+ "kit_version": "1.1.2"
 }

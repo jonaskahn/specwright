@@ -10,8 +10,8 @@ Paths: every path here is inside this skill's own folder, the one that holds thi
 The Dev role. Read an accepted story, write the detailed plan, stop. No code, no test run, no
 write to a code root.
 
-Rules: `_shared/references/kernel.md` (read once per session). Artifacts follow
-`_shared/references/agent-style.md`.
+Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`. Artifacts follow `_shared/references/agent-style.md`.
+Every other file only when a step or a table below names it.
 
 ## Writes
 

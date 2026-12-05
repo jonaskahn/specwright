@@ -1,15 +1,9 @@
 {
  "files": {
-  "references/agent-style.md": "69081e9e182a",
   "references/capabilities/knowledge.md": "3331653aad0a",
-  "references/chain.md": "0cf7a1b93183",
-  "references/checkpoint.md": "221e079ec2f2",
-  "references/context.md": "e6a56e3325fb",
   "references/data-format.md": "51287c931da8",
-  "references/governance.md": "2fa68edd22b3",
   "references/graph-model.md": "b13f7dfde81a",
-  "references/handoff.md": "9ea277534ef6",
-  "references/kernel.md": "f07c909e1a12",
+  "references/kernel.md": "fa8c5078c4a3",
   "references/next-step.md": "3a85e200c1a8",
   "references/query-cookbook.md": "fe58324c23ec",
   "references/runtime.md": "90964d273588",
@@ -21,7 +15,6 @@
   "scripts/data.py": "a935e6490fff",
   "scripts/finish.py": "9d413a7cf11e",
   "scripts/graph.py": "df3c27f482fc",
-  "scripts/handoff.py": "6c59d0946b88",
   "scripts/kitlib/__init__.py": "bff2f23bd7d1",
   "scripts/kitlib/blockers.py": "8bc05c1005a8",
   "scripts/kitlib/boards.py": "9686061b69c3",
@@ -56,7 +49,7 @@
   "scripts/kitlib/recap.py": "0cbb3dfa69ea",
   "scripts/kitlib/review.py": "0ab62b5b9ecc",
   "scripts/kitlib/rtm.py": "265c249d587b",
-  "scripts/kitlib/schema.py": "55cb6d5f94bd",
+  "scripts/kitlib/schema.py": "4a166aa13d73",
   "scripts/kitlib/specrepo.py": "8cef068013bb",
   "scripts/kitlib/stack.py": "75c4d652587d",
   "scripts/kitlib/tables.py": "c3fff180a4b6",
@@ -70,8 +63,7 @@
   "scripts/runtime-pins.tsv": "0f5aa7d4506e",
   "scripts/runtime.ps1": "771f91a98c4b",
   "scripts/runtime.sh": "0728558e61b1",
-  "scripts/status.py": "6c67e43e086c",
-  "scripts/style_check.py": "52dc70162707"
+  "scripts/status.py": "6c67e43e086c"
  },
- "kit_version": "1.1.1"
+ "kit_version": "1.1.2"
 }
