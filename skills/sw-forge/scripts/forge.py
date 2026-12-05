@@ -50,6 +50,7 @@ from kitlib import (  # noqa: E402
     frontmatter,
     fsio,
     ids,
+    increment,
     live,
     markdown,
     paths,
@@ -108,6 +109,7 @@ def mark_planned(root: Path, args) -> dict:
     else:
         feat = args.feat.split(":")[-1]
         targets = None
+    increment.guard(base, feat, "plan again")
     path = paths.tasks_file(base, feat)
     if not path.is_file():
         raise ValueError(f"no tasks file for {feat}")
@@ -280,6 +282,7 @@ def main(argv=None):
         scope = workspace.resolve(root, args.scope, args.task, cwd, True)
         feat = f"FEAT-{parsed_task[0]:03d}"
         base = workspace.scope_dir(root, scope)
+        increment.guard(base, feat, "change a task status")
         path = paths.tasks_file(base, feat)
         if not path.is_file():
             raise ValueError(f"no tasks file for {feat}")

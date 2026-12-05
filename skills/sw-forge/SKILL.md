@@ -116,7 +116,8 @@ over.
 `## Verify` section, an exit code of 0 for each task-level check it names (format, lint, test);
 the command refuses a missing or failing one. Once every task is done, `verify` takes the whole
 gate, coverage included, and `--dod` after each Feature DoD line was checked; only then is the
-story `done`. A task that changes afterwards clears the record. The builder runs the commands;
+story `done`. Before that, a task that changes clears the record; after it, the feature is built
+and its tasks no longer move (a change is an increment, `record.py increment`). The builder runs the commands;
 sw-forge never does. A story never reaches `done` while a task is open or an acceptance
 criterion has no evidence. Mark a whole story at
 once with `scripts/forge.py plan --feat FEAT-NNN`.
@@ -132,7 +133,10 @@ until the user confirms what to plan.
 Run `_shared/scripts/finish.py --skill sw-forge --subject "<FEAT-NNN> plan" --cwd <project>`.
 Follow `_shared/references/handoff.md` for item selection, limits and every `handoff.mode`.
 `finish.py` also reports `newly_ready`: the items that became startable since the last build. Name them in the reply.
-On `done`: Report the targeted code roots, plan and prompts. State that implementation runs elsewhere, one `SESSION-n.md` at a time (each ends by writing the status back), in the order of `work/<group>/FEAT-NNN/plans/prompts/_order.md`.
+On `done`: Report the targeted code roots, plan and prompts. Implementation runs one `SESSION-n.md` at a time (each ends by writing the status back), in the order of `work/<group>/FEAT-NNN/plans/prompts/_order.md`.
+Then always ask `handoff.ask` with its `menu`: implement now (follow the session prompt here, or hand it to another agent), plan the next feature, craft the next story, or later.
+A problem the story or tasks own (a criterion that cannot be built, tasks that contradict the story) is handed back to sw-craft, never worked around (`handoff.md` "Hand back").
+A built feature (`done`) never changes in place: a change to it is `record.py increment --of FEAT-NNN --title "<change>"`, a new feature planned like any other.
 
 ## Load only when
 

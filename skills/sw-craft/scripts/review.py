@@ -33,6 +33,7 @@ from kitlib import (  # noqa: E402
     frontmatter,
     fsio,
     hashing,
+    increment,
     live,
     paths,
     review,
@@ -141,6 +142,8 @@ def main(argv=None):
     )
     args = parser.parse_args(argv)
     try:
+        if args.command in ("accept", "promote"):
+            increment.guard(paths.base_of(args.draft), args.draft.name.split(".")[0], "re-accept")
         if args.command == "accept":
             if args.hash:
                 now = hashing.draft_hash(args.draft.read_text(encoding="utf-8"))

@@ -111,6 +111,28 @@ def _ready_keys(base: Path) -> set[str] | None:
     return {r[0] for r in rows if len(r) > 3 and not r[0].startswith("#") and r[3] == "yes"}
 
 
+LATER = {
+    "skill": None,
+    "kind": "later",
+    "label": "stop here and continue later",
+    "args": [],
+    "recommended": False,
+    "why": "the files keep the state; say continue any time",
+}
+
+
+def _handback(skill: str, label: str, why: list[str]) -> dict:
+    """Send a problem back to the skill that owns it before the run goes on."""
+    return {
+        "skill": skill,
+        "kind": "handback",
+        "label": f"{label} ({skill})",
+        "args": [],
+        "recommended": True,
+        "why": "; ".join(why),
+    }
+
+
 @live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -302,11 +324,14 @@ def main(argv=None):
         report["repair"] = "fix the lint findings once, then rerun finish.py with --repaired"
         handoff = {**handoff, "mode": "repair", "say": "Repairing lint findings (one pass)."}
     elif blocked:
+        owner = "sw-forge" if ".plan.md" in " ".join(report["lint"]["out"]) else "sw-craft"
         handoff = {
             **handoff,
             "mode": "stop",
             "reason": f"{conf['gate']} lint still blocked after one repair pass",
             "say": f"Paused: {conf['gate']} lint still blocked after one repair pass.",
+            "ask": "Lint still blocks. Hand the findings back to fix them first, or stop here?",
+            "menu": [_handback(owner, "fix the lint findings", report["lint"]["out"][:3]), LATER],
         }
     advisory = ("no stack profile", "stack profile is not locked")
     stack_findings = [
@@ -318,6 +343,12 @@ def main(argv=None):
             "mode": "stop",
             "reason": "tasks break the stack profile: " + "; ".join(stack_findings[:3]),
             "say": "Paused: tasks break the stack profile.",
+            "ask": "The tasks and the stack profile disagree. Which one changes?",
+            "menu": [
+                _handback("sw-craft", "fix the tasks to fit the stack", stack_findings[:3]),
+                _handback("sw-start", "change the stack profile (stack.py)", stack_findings[:3]),
+                LATER,
+            ],
         }
     report["handoff"] = handoff
     print(json.dumps(report, indent=2, sort_keys=True))

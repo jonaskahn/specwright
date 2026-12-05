@@ -30,7 +30,18 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import deps, frontmatter, fsio, groups, hashing, markdown, paths, waves, workspace
+from kitlib import (
+    deps,
+    frontmatter,
+    fsio,
+    groups,
+    hashing,
+    increment,
+    markdown,
+    paths,
+    waves,
+    workspace,
+)
 
 CONFIRMERS = ("human", "agent", "both")
 LAYERS = ("stories", "tasks", "plans")
@@ -165,6 +176,7 @@ def story_stamp(base: Path, feat: str, fm: dict[str, Any] | None = None) -> dict
 
 def confirm_tasks(base: Path, feat: str, by: str = "human") -> str:
     _check_by(by)
+    increment.guard(base, feat, "confirm changed tasks")
     path = paths.tasks_file(base, feat)
     story = paths.story(base, feat)
     if not path.is_file():

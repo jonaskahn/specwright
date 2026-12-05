@@ -976,3 +976,64 @@ def execute(ctx: Ctx, plan: Plan, action: str, target: str) -> list[str]:
     except (ValueError, OSError) as exc:
         warnings.append(f"derived files not rebuilt: {exc}")
     return warnings
+
+
+def increment_of(ctx: Ctx, of: str, title: str, why: str, who: dict[str, Any]) -> Plan:
+    """Change a built feature: a change request plus a new feature that carries the change.
+
+    The built feature stays as it is (kitlib/increment.py). The new feature lies in the same
+    group, so the delivery chain picks it up like any reserved feature: sw-craft writes its
+    story (`increment_of` and `depends_on` the built one), then accept, tasks, plan and build.
+    """
+    from kitlib import increment
+
+    feat = ids.story_alias(of).split(":")[-1]
+    if not ids.matches_type("feature", feat):
+        raise RecordError(f"{of} is not a feature")
+    state = increment.status(ctx.base, feat)
+    if state not in increment.BUILT:
+        raise RecordError(
+            f"{feat} is {state or 'not written yet'}, not built: change its story in place "
+            "(or, once published, with cr.py open); an increment is for a built feature"
+        )
+    title = _line(title, "title", 100)
+    why = " ".join(str(why or "").split()) or "Not given."
+    group = paths.group_of(ctx.base, feat)
+    if group is None:
+        raise RecordError(f"{feat} has no folder under work/")
+    plan = new_plan(ctx)
+    reserve_features(ctx, [title], plan)
+    new_key = plan.registry[-1][0]
+    new = new_key.split(":")[-1]
+    keep = paths.group_dir(ctx.base, group) / new / ".gitkeep"
+    plan.creates[keep] = ""
+    plan.summary.append(f"create {keep.parent.relative_to(ctx.base).as_posix()}/")
+    base_key = f"{ctx.scope}:{feat}"
+    cr = plan.next_id("CR")
+    story = paths.story(ctx.base, feat).read_text(encoding="utf-8")
+    fm: dict[str, Any] = {
+        "id": cr,
+        "type": "cr",
+        "subtype": "increment",
+        "scope": ctx.scope,
+        "title": title,
+        "aliases": [],
+        "status": "approved",
+        **who,
+        "affects": [base_key, new_key],
+        "base": base_key,
+        "increment": new_key,
+        "base_hash": hashing.draft_hash(story),
+        "created": ctx.today,
+    }
+    body = (
+        f"# {title}\n\n## Why\n\n{why}\n\n## Built feature\n\n"
+        f"{base_key} stays as built: its story, tasks and plans record what was made.\n\n"
+        f"## Increment\n\n{new_key} carries only this change. Its story names "
+        f"`increment_of: {feat}` and `depends_on: [{feat}]`, says what changes and what must "
+        "not change, and goes through story, accept, tasks, plan and build like any feature.\n"
+    )
+    path = paths.record_dir(ctx.base, cr) / ids.record_filename(cr, title)
+    plan.creates[path] = frontmatter.render(fm, body)
+    plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()} (increment of {feat})")
+    return plan

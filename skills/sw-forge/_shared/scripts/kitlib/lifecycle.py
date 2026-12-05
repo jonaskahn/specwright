@@ -16,6 +16,7 @@ from kitlib import (
     fsio,
     hashing,
     ids,
+    increment,
     paths,
     review,
     tables,
@@ -259,6 +260,8 @@ def transition(
         raise ValueError("publication requires an accepted story with a current approval")
     if action == "defer-publish" and current["station"] != "publish":
         raise ValueError("feature is not awaiting publication")
+    if action in INVALIDATES:
+        increment.guard(base, key.split(":")[-1], "go back a station")
     allowed_from = {
         "return-spec": {"review", "plan", "publish"},
         "reopen-shape": {"spec"},

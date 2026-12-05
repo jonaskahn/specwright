@@ -5,6 +5,9 @@ Every command validates first. With --dry-run it prints the plan and writes noth
 logs the write, rebuilds the trace and graph, and undoes itself on failure. Registry cells are
 checked against the owner given by --as.
 
+`increment --of FEAT-NNN --title T` changes a built feature the only way it changes: a change
+request and a new feature in the same group that carries the change (kitlib/increment.py).
+
 `backup <path>` archives the exact bytes of one authored artifact under .metadata/run/history/
 just before an accepted requirement edit.
 
@@ -172,6 +175,12 @@ def _parser():
     )
     _decider(split)
 
+    inc = _add(top, "increment", "change a built feature: a change request and a new feature")
+    inc.add_argument("--of", required=True, help="the built feature: FEAT-NNN")
+    inc.add_argument("--title", required=True, help="the change, as the new feature's title")
+    inc.add_argument("--why", default="", help="why the built feature needs this change")
+    _decider(inc)
+
     bak = _add(top, "backup", "archive an authored artifact just before an accepted edit")
     bak.add_argument("path", help="project-relative path, e.g. features/FEAT-001/FEAT-001.story.md")
 
@@ -242,6 +251,9 @@ def _build(ctx, args):
             args.supersedes,
         )
         return plan, "dec-new", f"{ctx.scope}:{identity}"
+    if args.noun == "increment":
+        plan = recordops.increment_of(ctx, args.of, args.title, args.why, _who(ctx, args))
+        return plan, "increment", ", ".join(plan.made)
     if args.noun == "reserve" and args.verb == "feat":
         plan = recordops.reserve_features(ctx, args.item)
         return plan, "reserve-feat", ", ".join(plan.made)

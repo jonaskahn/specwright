@@ -25,29 +25,46 @@
     };
   });
 
-  /** Moves forward get the main button; going back never does. */
-  const FORWARD = new Set(['q-answer', 'story-accept', 'tasks-confirm', 'plan-ready', 'submit-review', 'accept-slice']);
+  /** Moves forward first (the first one is the main button), then the rest, going back last. */
   const ready = $derived(offered?.actions.filter((a) => a.enabled) ?? []);
-  const lead = $derived(ready.find((a) => FORWARD.has(a.action)));
+  const next = $derived(ready.filter((a) => (a.step ?? 'more') === 'next'));
+  const more = $derived(ready.filter((a) => (a.step ?? 'more') === 'more'));
+  const back = $derived(ready.filter((a) => a.step === 'back'));
   const waiting = $derived(offered?.actions.filter((a) => !a.enabled) ?? []);
 </script>
 
 {#if offered && offered.actions.length}
   <section class="acts" aria-label="Actions">
     {#if heading}<h3 class="acts-h">You can</h3>{/if}
-    <div class="row-flex wrap">
-      {#each ready as option (option.action)}
-        <button class="btn" class:primary={option === lead} type="button" onclick={() => act.open(offered!.key, option, offered!.question)}>{option.label}</button>
-      {:else}
-        <span class="muted">Nothing to do here right now.</span>
-      {/each}
-    </div>
-    {#if waiting.length}
-      <ul class="acts-why">
-        {#each waiting as option (option.action)}
-          <li><button class="btn" type="button" disabled aria-describedby={`${uid}-${option.action}`}>{option.label}</button><span id={`${uid}-${option.action}`} class="muted">{option.why}</span></li>
+    {#if next.length || more.length}
+      <div class="row-flex wrap acts-row">
+        {#each next as option, i (option.action)}
+          <button class="btn" class:primary={i === 0} type="button" onclick={() => act.open(offered!.key, option, offered!.question)}>{option.label}</button>
         {/each}
-      </ul>
+        {#each more as option (option.action)}
+          <button class="btn" type="button" onclick={() => act.open(offered!.key, option, offered!.question)}>{option.label}</button>
+        {/each}
+      </div>
+    {:else if !back.length}
+      <p class="muted">Nothing to do here right now.</p>
+    {/if}
+    {#if back.length}
+      <div class="row-flex wrap acts-row acts-back">
+        <span class="sub">Go back:</span>
+        {#each back as option (option.action)}
+          <button class="btn ghost" type="button" onclick={() => act.open(offered!.key, option, offered!.question)}>{option.label}</button>
+        {/each}
+      </div>
+    {/if}
+    {#if waiting.length}
+      <details class="acts-later">
+        <summary class="sub">Not yet ({waiting.length})</summary>
+        <ul class="acts-why">
+          {#each waiting as option (option.action)}
+            <li><button class="btn" type="button" disabled aria-describedby={`${uid}-${option.action}`}>{option.label}</button><span id={`${uid}-${option.action}`} class="muted">{option.why}</span></li>
+          {/each}
+        </ul>
+      </details>
     {/if}
   </section>
 {/if}

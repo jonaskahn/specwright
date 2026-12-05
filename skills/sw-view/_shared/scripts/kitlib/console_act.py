@@ -33,7 +33,17 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from kitlib import chain, frontmatter, ids, lifecycle, live, paths, workspace
+from kitlib import (
+    chain,
+    frontmatter,
+    ids,
+    increment,
+    lifecycle,
+    live,
+    paths,
+    schema,
+    workspace,
+)
 
 LOG = f"{paths.RUN}/console.log"
 SEEN = f"{paths.RUN}/console.seen"
@@ -164,8 +174,24 @@ def _feature_of(task: str) -> str:
 # Argument builders: one per action, the same flags the agent's procedure uses
 
 
+def _who(req: Req) -> list[str]:
+    """The decider, when the person gave one; a project with optional sign-off needs none."""
+    out = []
+    for name, flag in (
+        ("role", "--decided-by-role"),
+        ("name", "--decided-by-name"),
+        ("evidence_kind", "--evidence-kind"),
+        ("evidence", "--evidence-ref"),
+    ):
+        value = _text(req, name, required=False)
+        if value:
+            out.append(f"{flag}={value}")
+    return out
+
+
 def _q_answer(req: Req) -> list[str]:
     argv = ["q", "answer", req.item, f"--answer={_text(req, 'answer')}", "--as", "sw-craft"]
+    argv += _who(req)
     effects = req.fields.get("effects") or []
     if not isinstance(effects, list):
         raise Refused("effects must be a list")
@@ -245,6 +271,14 @@ def _cr_open(req: Req) -> list[str]:
     return ["open", f"--affects={req.item}", f"--title={title}", "--cwd", str(req.base)]
 
 
+def _increment(req: Req) -> list[str]:
+    title = _text(req, "title")
+    why = _text(req, "why", required=False)
+    argv = ["increment", f"--of={req.item}", f"--title={title}", "--cwd", str(req.base)]
+    argv += _who(req)
+    return [*argv, f"--why={why}"] if why else argv
+
+
 def _move(name: str) -> Callable[[Req], list[str]]:
     def argv(req: Req) -> list[str]:
         out = [name, "--item", req.key, "--cwd", str(req.base)]
@@ -256,6 +290,19 @@ def _move(name: str) -> Callable[[Req], list[str]]:
 
 
 REASON = Field("reason", "Reason", "long")
+WHO = (
+    Field("role", "Your role", required=False, hint="Needed when sign-off is required (PO, BA…)."),
+    Field("name", "Your name", required=False),
+    Field(
+        "evidence_kind",
+        "Evidence kind",
+        "choice",
+        required=False,
+        choices=("", *schema.EVIDENCE_KINDS),
+        hint="With required sign-off: where your decision is written down.",
+    ),
+    Field("evidence", "Evidence (a link, ticket or minutes ID)", required=False),
+)
 ACTIONS: dict[str, Action] = {
     a.name: a
     for a in (
@@ -274,6 +321,7 @@ ACTIONS: dict[str, Action] = {
                     "effects",
                     hint="No wording change, or the exact current text and the new text.",
                 ),
+                *WHO,
             ),
             note="Records a decision. A wording change waits for sw-craft to apply it.",
         ),
@@ -332,6 +380,23 @@ ACTIONS: dict[str, Action] = {
             "tasks.py",
             _plan_ready,
             note="Records that the plans cover every task; it is not an approval.",
+        ),
+        Action(
+            "increment",
+            "Request a change",
+            "feature",
+            "_shared",
+            "record.py",
+            _increment,
+            (
+                Field("title", "The change, as a title for the new feature"),
+                Field("why", "Why the built feature needs it", "long", required=False),
+                *WHO,
+            ),
+            note=(
+                "The built feature stays as it is. A new feature in the same group carries the "
+                "change: story, accept, tasks, plan and build, like any feature."
+            ),
         ),
         Action(
             "cr-open",
@@ -486,6 +551,36 @@ def _question(base: Path, item: str) -> dict:
     return {"status": status, "options": options, "affects": affects, "title": fm.get("title")}
 
 
+# How the page lays the actions out: the next step first, then the rest, going back last.
+ORDER = (
+    "q-answer",
+    "story-accept",
+    "tasks-confirm",
+    "plan-ready",
+    "submit-review",
+    "accept-slice",
+    "increment",
+    "task-status",
+    "dec-apply",
+    "cr-open",
+    "q-stage",
+    "return-review",
+    "return-spec",
+    "reopen-shape",
+    "q-withdraw",
+)
+FORWARD = {"q-answer", "story-accept", "tasks-confirm", "plan-ready", "submit-review"}
+FORWARD |= {"accept-slice", "increment"}
+BACK = {"return-review", "return-spec", "reopen-shape", "q-withdraw"}
+
+
+def _arrange(entries: list[dict]) -> list[dict]:
+    for entry in entries:
+        name = entry["action"]
+        entry["step"] = "next" if name in FORWARD else "back" if name in BACK else "more"
+    return sorted(entries, key=lambda e: (not e["enabled"], ORDER.index(e["action"])))
+
+
 def options(root: Path, key: str, edit: bool = True) -> dict:
     """The actions the console offers for one item, each enabled or with the reason it is not."""
     scope, item = split_key(root, key)
@@ -512,6 +607,11 @@ def options(root: Path, key: str, edit: bool = True) -> dict:
         out.append(ACTIONS["task-status"].describe())
     else:
         out += _feature_options(base, scope, item)
+    if workspace.governance(root, scope)["signoff"] == "optional":
+        # The owner decides alone: no decider or evidence to ask for.
+        who = {f.name for f in WHO}
+        for entry in out:
+            entry["fields"] = [f for f in entry["fields"] if f["name"] not in who]
     if not edit:
         for entry in out:
             entry.update(enabled=False, why="the console is read-only (view.py serve --read-only)")
@@ -526,7 +626,7 @@ def options(root: Path, key: str, edit: bool = True) -> dict:
         "key": f"{scope}:{item}",
         "kind": kind,
         "seen": fingerprint(root, scope, item),
-        "actions": out,
+        "actions": _arrange(out),
         **extra,
     }
 
@@ -538,6 +638,8 @@ def _feature_options(base: Path, scope: str, feat: str) -> list[dict]:
     if story == "missing":
         why = "no story yet: sw-craft writes it"
         return [ACTIONS["story-accept"].describe(False, why)]
+    if increment.built(base, feat):
+        return [ACTIONS["increment"].describe()]
     story_why = {"confirmed": "already accepted"}.get(story, "")
     out.append(ACTIONS["story-accept"].describe(not story_why, story_why))
     tasks_why = {

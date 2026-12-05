@@ -326,3 +326,190 @@ def _reason(skill: str, batch: list[dict], named: bool) -> str:
     if any(p.get("transition") for p in batch):
         what = "submit the finished drafts (not approval), then " + what
     return f"{skill} for {ids}: {what}" + ("" if named else " (whole scope, station by station)")
+
+
+# ---------------------------------------------------------------------------------------------
+# What to offer when the chain ends: the person picks the next step, or hands a problem back.
+
+LATER = {
+    "skill": None,
+    "kind": "later",
+    "label": "stop here and continue later",
+    "args": [],
+    "recommended": False,
+    "why": "the files keep the state; say continue any time",
+}
+# Words in a blocker that point at the story or its tasks: the BA line fixes those.
+BA_WORDS = ("story", "criteri", "AC-", "question", "tasks file", "task file", "trace", "accept")
+
+
+def fixer(row: dict, why: str) -> str:
+    """The skill that owns the fix for a blocker, by where the item stands and what it says."""
+    station = row.get("station", "spec")
+    if station in ("shape", "spec", "review"):
+        return "sw-craft"
+    if station == "plan" and any(w.lower() in why.lower() for w in BA_WORDS):
+        return "sw-craft"
+    return STATION_SKILL.get(station, "sw-craft")
+
+
+def _prompts(base: Path | None, item: str) -> list[str]:
+    if base is None:
+        return []
+    feat = item.split(":")[-1]
+    folder = paths.prompts_dir(base, feat)
+    if not folder.is_dir():
+        return []
+    return [p.relative_to(base).as_posix() for p in sorted(folder.glob("SESSION-*.md"))]
+
+
+def suggest(answer: dict, rows: list[dict], base: Path | None = None) -> dict:
+    """Add a `menu` and one `ask` when the chain ends, so the person picks what comes next.
+
+    A chain that continues (`continue`, `confirm`) gets nothing: it is still moving. At its end:
+
+    - after sw-forge: implement the planned feature now (its session prompt), plan the next
+      feature, craft the next story, or stop for later;
+    - after sw-craft with accepted features: plan them with sw-forge, craft the next story, or
+      stop;
+    - a blocker an earlier skill owns (a story or tasks problem found while planning): hand it
+      back to that skill first, carry on with the rest, or stop.
+    """
+    done = answer.get("done")
+    if answer.get("mode") in ("continue", "confirm"):
+        # The chain would roll on by itself. After a plan, or once accepted work is ready to
+        # plan, the person chooses instead: build now, plan, keep crafting, or later.
+        if not (done == "sw-forge" or (done == "sw-craft" and answer.get("plan_next"))):
+            return answer
+        answer = {
+            **answer,
+            "mode": "stop",
+            "reason": f"{done} finished; the next step is the person's choice",
+            "could_continue": {"skill": answer.get("next_skill"), "items": answer.get("items")},
+        }
+    if answer.get("mode") not in ("done", "stop"):
+        return answer
+    by_id = {r["id"]: r for r in rows}
+    plan_next = list(answer.get("plan_next") or [])
+    fixes: list[dict] = []
+    for w in answer.get("waiting") or []:
+        row = by_id.get(w["item"], {})
+        if w["kind"] == "input":
+            fixes.append(
+                {
+                    "skill": None,
+                    "kind": "answer",
+                    "label": f"answer the open questions of {w['item']} (here or in the console)",
+                    "args": [],
+                    "items": [w["item"]],
+                    "recommended": False,
+                    "why": w["why"],
+                }
+            )
+        elif w["kind"] == "blocked":
+            owner = fixer(row, w["why"])
+            if owner == STATION_SKILL["plan"]:
+                # A plan still to write or finish is the next forge step, not an earlier problem.
+                if w["item"] not in plan_next:
+                    plan_next.append(w["item"])
+                continue
+            fixes.append(
+                {
+                    "skill": owner,
+                    "kind": "handback",
+                    "label": f"hand {w['item']} back to {owner} to fix it first",
+                    "args": ["--item", w["item"]],
+                    "items": [w["item"]],
+                    "recommended": False,
+                    "why": w["why"],
+                }
+            )
+
+    ba_left = sorted(
+        r["id"]
+        for r in rows
+        if r.get("station") in ("shape", "spec", "review") and r.get("condition") != "complete"
+    )
+    # Planned but not built yet, with a session prompt to work from.
+    to_build = [
+        i
+        for i in answer.get("complete") or []
+        if by_id.get(i, {}).get("status") not in ("done", "shipped") and _prompts(base, i)
+    ]
+    partial = answer.get("item") if answer.get("partial") else None
+    if partial and partial not in to_build and _prompts(base, partial):
+        to_build.append(partial)
+
+    menu: list[dict] = []
+    asks: list[str] = []
+    if done == "sw-forge" and to_build:
+        first = to_build[0]
+        prompt = _prompts(base, first)[0]
+        menu.append(
+            {
+                "skill": None,
+                "kind": "implement",
+                "label": f"implement {first} now ({prompt})",
+                "args": [],
+                "items": [first],
+                "prompt": prompt,
+                "recommended": False,
+                "why": "the plan is ready; the session prompt carries the steps and checks",
+            }
+        )
+        verb = "is" if len(to_build) == 1 else "are"
+        asks.append(f"{', '.join(to_build)} {verb} planned. Implement now, or later?")
+    if done in ("sw-forge", "sw-craft"):
+        if plan_next:
+            menu.append(_forge(plan_next, False))
+            if done == "sw-craft":
+                asks.append(
+                    f"Accepted with tasks: {', '.join(plan_next)}. Plan now with sw-forge, "
+                    "craft the next story, or later?"
+                )
+        if done == "sw-forge" and plan_next and not to_build:
+            asks.append(f"{', '.join(plan_next)} can be planned next. Plan now, or later?")
+        if ba_left and (plan_next or to_build or done == "sw-forge"):
+            menu.append(_craft(ba_left, False))
+    if fixes:
+        held = ", ".join(sorted({f["items"][0] for f in fixes}))
+        asks.append(
+            f"A problem from an earlier step holds {held} back. Fix it first, or carry on?"
+            if any(f["kind"] == "handback" for f in fixes)
+            else f"{held} waits for your answers. Answer now, or later?"
+        )
+        # Building what is ready goes first; otherwise the fix does.
+        menu = menu[:1] + fixes + menu[1:] if to_build and done == "sw-forge" else fixes + menu
+    if not menu:
+        return answer
+    if answer.get("menu"):
+        seen = {(m.get("skill"), m.get("label")) for m in menu}
+        menu += [m for m in answer["menu"] if (m.get("skill"), m.get("label")) not in seen]
+    menu[0] = {**menu[0], "recommended": True}
+    menu.append(dict(LATER))
+    ask = " ".join(asks) or "What next?"
+    return {**answer, "menu": menu, "ask": ask}
+
+
+def _forge(items: list[str], recommended: bool) -> dict:
+    return {
+        "skill": STATION_SKILL["plan"],
+        "kind": "next",
+        "label": f"plan {', '.join(items)} with sw-forge",
+        "args": ["--feat", items[0]] if len(items) == 1 else [],
+        "items": items,
+        "recommended": recommended,
+        "why": "accepted stories with confirmed tasks are ready to plan",
+    }
+
+
+def _craft(items: list[str], recommended: bool) -> dict:
+    return {
+        "skill": "sw-craft",
+        "kind": "next",
+        "label": f"craft the next story ({', '.join(items[:3])})",
+        "args": ["--item", items[0]],
+        "items": items,
+        "recommended": recommended,
+        "why": "stories still in the BA line",
+    }

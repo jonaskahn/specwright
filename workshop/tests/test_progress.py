@@ -76,9 +76,14 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         )
         self.assertEqual(code, 0)
         self.assertEqual(progress.status_of(self.draft), "done")
-        self.forge("status", "TASK-001-2", "in-progress")
-        self.assertEqual(progress.status_of(self.plan_path), "in-progress")
-        self.assertEqual(progress.status_of(self.draft), "in-development")
+        # Built: a task does not move again in place; a change is an increment.
+        err = io.StringIO()
+        with redirect_stdout(io.StringIO()), __import__("contextlib").redirect_stderr(err):
+            code = forge.main(["status", "TASK-001-2", "in-progress", "--cwd", str(self.root)])
+        self.assertEqual(code, 2)
+        self.assertIn("record.py increment --of FEAT-001", err.getvalue())
+        self.assertEqual(progress.status_of(self.plan_path), "done")
+        self.assertEqual(progress.status_of(self.draft), "done")
 
     def test_a_task_starts_only_after_its_dependencies_are_done(self):
         path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
@@ -178,10 +183,9 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(verify(*FEATURE_CHECKS, "--dod")[0], 0)
         self.assertEqual(progress.status_of(self.draft), "done")
         self.assertIn("verified:", self.plan_path.read_text())
-        # A task that moves again clears the record: the feature is proven again.
-        self.forge("status", "TASK-001-2", "in-progress")
-        self.assertNotIn("verified:", self.plan_path.read_text())
-        self.assertEqual(progress.status_of(self.draft), "in-development")
+        # The record holds: a built feature's tasks do not move again (an increment does).
+        self.assertEqual(self.forge("status", "TASK-001-2", "in-progress")[0], 2)
+        self.assertIn("verified:", self.plan_path.read_text())
 
     def test_views_show_each_status_and_its_progress(self):
         self.forge("plan", "--feat", "FEAT-001")

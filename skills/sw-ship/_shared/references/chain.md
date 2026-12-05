@@ -99,7 +99,9 @@ applies to those features **and everything below them**:
 
 A decision that changes nothing in a layer is still taken in there (confirm again, or `apply`),
 so the record shows that layer was checked. A decision that reopens a story of a finished
-group puts that group back in its stories round; later groups wait at their next gate.
+group puts that group back in its stories round; later groups wait at their next gate. A
+built (`done`) feature is never reopened: a decision that changes it becomes an increment
+(`record.py increment --of FEAT-NNN`), a new feature in the same group (kitlib/increment.py).
 
 ## Parallel writing
 

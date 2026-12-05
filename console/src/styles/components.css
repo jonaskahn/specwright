@@ -621,3 +621,9 @@ dialog.act-dialog::backdrop { background: var(--color-scrim); }
 .banner.ok { background: color-mix(in oklab, var(--color-ok) 12%, transparent); }
 .banner.info { background: color-mix(in oklab, var(--color-focus) 10%, transparent); }
 .preview-head .acts { inline-size: 100%; }
+.acts-back { align-items: center; }
+.acts-later > summary { cursor: pointer; list-style: none; inline-size: fit-content; }
+.acts-later > summary::-webkit-details-marker { display: none; }
+.acts-later > summary::before { content: "▸ "; }
+.acts-later[open] > summary::before { content: "▾ "; }
+.acts-later[open] > .acts-why { margin-block-start: var(--space-xs); }

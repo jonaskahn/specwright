@@ -244,6 +244,7 @@ You can also **decide in the page**, with the same rules the agent follows:
 | --- | --- |
 | A question | Answer it (and say what it changes in each feature), move it to dev, withdraw it |
 | A feature | Accept the story, confirm its tasks, mark its plan ready, submit it for review, send it back |
+| A built feature | Request a change: a new feature (an increment) carries it; the built one stays as built |
 | A task | Set it planned, in progress or blocked (with a reason). Done stays with the agent and its checks |
 | A decision | Record that a feature already reflects it |
 
@@ -336,8 +337,21 @@ platform/
 
 Specwright never runs your code, and never takes "done" on trust either. Every plan ends with a
 Verify section, the builder reports each check's exit code, and the story becomes `done` only
-when every task passed its checks and the whole gate passed. Change a task afterwards and the
-feature must be verified again.
+when every task passed its checks and the whole gate passed.
+
+### Built stays built
+
+A `done` feature never changes in place: the scripts refuse, and lint flags a hand edit. Ask for
+a change (`record.py increment --of FEAT-001`, or **Request a change** in the console) and you
+get a change request plus a new feature in the same group. It carries only the change, through
+story, accept, tasks, plan and build, like any feature.
+
+### It asks what next
+
+When a step ends, Specwright asks instead of guessing: after a plan, **implement now or later?**;
+after accepted stories, **plan them, craft the next story, or later?** When a step finds a
+problem an earlier one owns (a criterion that cannot be built, tasks that contradict the
+story), it offers to **hand it back** to that skill first, carry on with the rest, or stop.
 
 ### And also
 
