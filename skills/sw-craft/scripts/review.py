@@ -48,6 +48,9 @@ def _require_debate(args):
     Only a recorded owner reason (`--skip-debate "<reason>"`) replaces the passing check.
     A project at `depth: light` (and sign-off optional) needs no debate: the owner's accept of the
     shown hash is the review. A debate that was run anyway must still pass.
+
+    Returns the owner's skip note when it replaces the check, else None. The caller records it
+    with `_record_skip` once nothing else can refuse, so a refused finalize writes nothing.
     """
     sys.path.insert(0, str(_here))
     import debate
@@ -57,22 +60,29 @@ def _require_debate(args):
     if not (paths.review_dir(base, feat) / f"{feat}.debate.md").is_file() and _light(
         base, getattr(args, "scope_id", None)
     ):
-        return
+        return None
     result = debate.check(base, feat)
     if result["finalizable"]:
-        return
+        return None
     if args.skip_debate:
-        # The owner's reason is kept in the debate record, which the checkpoint commits.
-        note = f"Skipped by the owner before finalize: {args.skip_debate}"
-        path = paths.review_dir(base, feat) / f"{feat}.debate.md"
-        if not path.is_file():
-            debate.start(base, feat, "same-session")
-        text = path.read_text(encoding="utf-8")
-        fsio.atomic_write(path, text.rstrip() + f"\n\n{note}\n")
-        print(json.dumps({"warning": note}), file=sys.stderr)
-        return
+        return f"Skipped by the owner before finalize: {args.skip_debate}"
     reasons = "; ".join(result["findings"][:3]) or "open blocker findings"
     raise review.ApprovalError(f"not finalizable: {reasons} (debate.py check --feat {feat})")
+
+
+def _record_skip(args, note):
+    """Keep the owner's reason in the debate record, which the checkpoint commits."""
+    sys.path.insert(0, str(_here))
+    import debate
+
+    feat = args.draft.name.split(".")[0]
+    base = paths.base_of(args.draft)
+    path = paths.review_dir(base, feat) / f"{feat}.debate.md"
+    if not path.is_file():
+        debate.start(base, feat, "same-session")
+    text = path.read_text(encoding="utf-8")
+    fsio.atomic_write(path, text.rstrip() + f"\n\n{note}\n")
+    print(json.dumps({"warning": note}), file=sys.stderr)
 
 
 def _base_of(draft):
@@ -84,7 +94,8 @@ def _require_no_open_questions(args):
     """Nothing open reaches the tasks: refuse the accept while a blocking question names it."""
     feat = args.draft.name.split(".")[0]
     base = _base_of(args.draft)
-    found = blockers.blocking_questions(base, args.scope_id, feat)
+    # `--scope-id` is the qualified item (`RS:FEAT-001`); questions are filed under the scope.
+    found = blockers.blocking_questions(base, args.scope_id.split(":", 1)[0], feat)
     if found:
         names = ", ".join(qid for qid, _ in found[:5])
         raise review.ApprovalError(
@@ -152,11 +163,13 @@ def main(argv=None):
                         f"the draft changed since it was shown (now {hashing.short(now)}); "
                         "review it again before accepting"
                     )
-            _require_debate(args)
+            skip_note = _require_debate(args)
             _require_no_open_questions(args)
             base = paths.base_of(args.draft)
             feat = args.draft.name.split(".")[0]
             updated = review.accept(args.draft, args.scope_id, args.manifest)
+            if skip_note:
+                _record_skip(args, skip_note)
             stamp = chain.story_stamp(base, feat, frontmatter.parse(updated).fm or {})
             updated = frontmatter.update(updated, {"confirmed_by": args.by, **stamp})
             fsio.atomic_write(args.draft, updated)
@@ -189,7 +202,9 @@ def main(argv=None):
             # Formal sign-off replaces the URL, not the independent review: promotion obeys the
             # same debate gate as accept, or the owner's recorded skip reason. It runs after the
             # promotion checks pass, so a refused promotion writes nothing.
-            _require_debate(args)
+            skip_note = _require_debate(args)
+            if skip_note:
+                _record_skip(args, skip_note)
             fsio.atomic_write(args.draft, updated)
         print(json.dumps(result))
         return 0

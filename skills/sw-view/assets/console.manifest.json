@@ -1,11 +1,11 @@
 {
- "bytes": 633943,
+ "bytes": 634041,
  "console": "1.1.0",
  "files": {
   ".nvmrc": "sha256:68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
   "README.md": "sha256:2de741ada630934aad09291e1affbb9e75b974070d040772039f60b4e33847d0",
-  "contract/console-data.schema.json": "sha256:43b63346b75fe08b859207ca3276f027fddab4d0fd7e8e31799c20618a7025cf",
-  "contract/types.ts": "sha256:1a08301885c14af9b7d6605d472522c556b700b732731721e5aa21e47348e21f",
+  "contract/console-data.schema.json": "sha256:280abce602e2fb2e915ac9d16c39d4fa997cd0bbba5ad864fef21d306d571f65",
+  "contract/types.ts": "sha256:ba9ef5117779ec1530688205eea197bedbcbe51ae6b916b6a82816aca4363248",
   "index.html": "sha256:fdda151a641aa12223ccfc96a24c3c29e3abf742e5d5c91c3387d3718274670b",
   "package-lock.json": "sha256:c29ea7cd9ec636cd245a8b6cf3e12cebfac4ee05f78e9245e9da14060c35d27a",
   "package.json": "sha256:1ece34097a465152eb58c11197e2cee0f16f08c20386b82b12dc055b9cbf4b4f",
@@ -105,6 +105,6 @@
   "vite.config.ts": "sha256:4de61798e95d9ea3cf3879ff2b4973a72f5b7938a31272670eb177a9c319709c"
  },
  "formatVersion": 1,
- "tree": "sha256:fda52c6499a402e2a8a21252b1e7daf8b337a4fa92a0f81adc2c7f83c25e2ce1",
- "zip": "sha256:44c44e0d887e9c2ab0af220aaa150b43783f987b12a2ec8b38cd8747d409980f"
+ "tree": "sha256:2721046b5ac160e64d88af45e6272665d6129018580ca5715985a1de580b990c",
+ "zip": "sha256:18b785ecc5f7ecb0583bc5a078233676e3f833cfc875421dc499911862266b2c"
 }

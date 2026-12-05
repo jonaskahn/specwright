@@ -234,8 +234,41 @@ def _plan(doc, ctx, emit) -> None:
 
 
 def _links(doc, ctx, emit) -> None:
+    """Relative Markdown links must resolve.
+
+    An imported snapshot keeps its source's own relative links, whose targets the importer
+    flattens into one file per source. A link in a snapshot is evidence of what the source
+    said, not a claim about this project, so a broken one is reported once per snapshot — as
+    a note, never per line and never per link.
+    """
     base = Path(ctx.base)
     source = (base / doc.path).parent
+    if str(doc.path).startswith(f"{paths.SOURCES}/"):
+        broken = 0
+        for match in re.finditer(r"\[[^\]]*\]\(([^)\s]+)", doc.raw):
+            href = match.group(1)
+            if href.startswith(("#", "http://", "https://", "mailto:")):
+                continue
+            path = href.split("#", 1)[0]
+            if not path.endswith(".md"):
+                continue
+            target = (source / path).resolve()
+            try:
+                inside = target.is_relative_to(base.resolve())
+            except OSError:
+                inside = False
+            if not inside or not target.is_file():
+                broken += 1
+        if broken:
+            emit(
+                "L-072",
+                f"snapshot keeps {broken} relative link(s) from its source that do not resolve "
+                "here; the source text is evidence, so this is a note",
+                1,
+                doc.spec_id,
+                sev="warn",
+            )
+        return
     for match in re.finditer(r"\[[^\]]*\]\(([^)\s]+)", doc.raw):
         href = match.group(1)
         if href.startswith(("#", "http://", "https://", "mailto:")):

@@ -596,8 +596,12 @@ def _seed_graph(root: Path, mode: str, scope: str, created: list[str]) -> None:
 
 
 def output_default(root: Path, scope: str) -> str:
-    """Stored delivery target; a manifest without the key reads as Markdown."""
-    value = (load(scope_dir(root, scope) / FLAT_MANIFEST).get("output") or {}).get("default")
+    """Stored delivery target; a manifest without the key, or none at all, reads as Markdown."""
+    try:
+        manifest = load(scope_dir(root, scope) / FLAT_MANIFEST)
+    except WorkspaceError:
+        return schema.DEFAULT_OUTPUT
+    value = (manifest.get("output") or {}).get("default")
     return str(value) if value in schema.OUTPUT_CHOICES else schema.DEFAULT_OUTPUT
 
 

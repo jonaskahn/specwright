@@ -50,6 +50,7 @@ class TouchEdges(unittest.TestCase):
         blocks = markdown.task_blocks(TASKS.split("---", 2)[2])
         details = {"line": 1, "title": blocks["TASK-001-1"].title, "touches": touches}
         seen = []
+        made = []
 
         class FakeGraph:
             nodes: dict = {}
@@ -58,7 +59,13 @@ class TouchEdges(unittest.TestCase):
         g = FakeGraph()
         g.nodes = {"GL:TASK-001-1": graft_node()}
         original = graph._touch_edge
-        graph._touch_edge = lambda *a, **k: seen.append(a[4]) or original(*a, **k)
+
+        def wrap(*a, **k):
+            seen.append(a[4])
+            made.append(original(*a, **k))
+            return made[-1]
+
+        graph._touch_edge = wrap
         try:
             with tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
@@ -68,6 +75,7 @@ class TouchEdges(unittest.TestCase):
                 )
         finally:
             graph._touch_edge = original
+        self.last = made[-1] if made else None
         return seen
 
     def test_unknown_is_not_a_path(self):
@@ -78,6 +86,11 @@ class TouchEdges(unittest.TestCase):
 
     def test_a_real_path_is_kept(self):
         self.assertEqual(self.edges("src/lib.rs"), ["src/lib.rs"])
+
+    def test_a_new_file_mark_is_not_part_of_the_path(self):
+        """A plan lists `new:<path>` for a file it creates; the mark is not a folder name."""
+        self.edges("new:src/lib.rs")
+        self.assertEqual(self.last.dst, "GL:code/src/lib.rs")
 
 
 class RuleNodes(unittest.TestCase):

@@ -313,6 +313,51 @@ class AcceptTests(SoloTestCase):
         self.assertEqual(frontmatter.split(self.draft.read_text())[0]["status"], "ready-to-publish")
         self.assertEqual(run("verify", *common).returncode, 2)
 
+    def test_a_refused_accept_leaves_no_skip_note_behind(self):
+        """The owner's skip reason is recorded only when the accept itself goes through."""
+        debate_file = self.base / "work/general/FEAT-001/review/FEAT-001.debate.md"
+        put(debate_file, "---\nid: FEAT-001\n---\n# Debate\n\nPending\n")
+        put(
+            self.base / "records/questions/Q-001.md",
+            frontmatter.render(
+                {
+                    "id": "Q-001",
+                    "type": "q",
+                    "scope": "REF",
+                    "status": "open",
+                    "affects": ["REF:FEAT-001"],
+                },
+                "# Blocking question\n",
+            ),
+        )
+        before = debate_file.read_text()
+        args = [
+            "accept",
+            "--draft",
+            str(self.draft),
+            "--scope-id",
+            "REF:FEAT-001",
+            "--manifest",
+            str(self.manifest),
+            "--skip-debate",
+            "owner decided",
+        ]
+        refused = subprocess.run(
+            [sys.executable, str(REVIEW_SCRIPT), *args], capture_output=True, text=True, timeout=30
+        )
+        self.assertEqual(refused.returncode, 2)
+        self.assertIn("open blocking questions", refused.stderr)
+        self.assertEqual(debate_file.read_text(), before)
+
+        (self.base / "records/questions/Q-001.md").unlink()
+        done = subprocess.run(
+            [sys.executable, str(REVIEW_SCRIPT), *args], capture_output=True, text=True, timeout=30
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn(
+            "Skipped by the owner before finalize: owner decided", debate_file.read_text()
+        )
+
 
 class PublishWithoutPlanTests(SoloTestCase):
     def ctx(self):

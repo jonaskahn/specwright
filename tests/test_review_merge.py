@@ -200,7 +200,7 @@ class FormalReviewGate(unittest.TestCase):
             with (
                 patch.object(review_cli.review, "verify_evidence", return_value={}),
                 patch.object(review_cli.review, "promote", return_value="promoted\n"),
-                patch.object(review_cli, "_require_debate") as gate,
+                patch.object(review_cli, "_require_debate", return_value=None) as gate,
             ):
                 self.assertEqual(review_cli.main(["verify", *flags]), 0)
                 gate.assert_not_called()
