@@ -18,6 +18,12 @@
 
 ---
 
+## VIDEO DEMO
+
+https://github.com/user-attachments/assets/f051874c-43f6-4d8e-9e54-0048db569b35
+
+---
+
 ## `01` ▸ QUICK START
 
 Install once:
