@@ -17,8 +17,9 @@
 </p>
 
 ---
-
-## SEE SPECWRIGHT IN ACTION
+<p align="center">
+ <code>SEE SPECWRIGHT IN ACTION</code>
+</p>
 
 https://github.com/user-attachments/assets/f051874c-43f6-4d8e-9e54-0048db569b35
 
