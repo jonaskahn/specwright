@@ -5,6 +5,8 @@ description: Detects the current state of accepted work, then asks before planni
 
 # sw-forge
 
+Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md (the host's skill base directory). `_shared/…` is this skill's bundled copy, `<skill folder>/_shared/…`; there is no `skills/_shared/` beside the skills. Never look for these files from the project's working directory.
+
 The Dev role. Read an accepted story, write the detailed plan, stop. No code, no test run, no
 write to a code root.
 
