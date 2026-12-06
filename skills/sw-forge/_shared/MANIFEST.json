@@ -92,7 +92,7 @@
   "scripts/kitlib/stack_advisor.py": "9053c0cdc4fa",
   "scripts/kitlib/story_lint.py": "86f36edd752e",
   "scripts/kitlib/tables.py": "c3fff180a4b6",
-  "scripts/kitlib/task_validation.py": "bd3aeb4bca82",
+  "scripts/kitlib/task_validation.py": "9f5de12bb8b5",
   "scripts/kitlib/tracker.py": "71f92b10875d",
   "scripts/kitlib/verify.py": "e6548301a959",
   "scripts/kitlib/waves.py": "94c8f4a9f97c",

@@ -127,9 +127,7 @@ def overlap_findings(files: dict[str, list[str]], blocks) -> list[str]:
                 continue
             if _ordered(tid, other, blocks) or _ordered(other, tid, blocks):
                 continue
-            found.append(
-                f"{tid} and {other} change the same file and neither Depends on the other"
-            )
+            found.append(f"{tid} and {other} change the same file and neither Depends on the other")
     return found
 
 
