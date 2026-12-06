@@ -1,0 +1,141 @@
+<script lang="ts">
+  import Icon from '../components/Icon.svelte';
+  import Ident from '../components/Ident.svelte';
+  import LiveMark from '../components/LiveMark.svelte';
+  import Mk from '../components/Mk.svelte';
+  import NextStep from '../components/NextStep.svelte';
+  import PTag from '../components/PTag.svelte';
+  import State from '../components/State.svelte';
+  import { act } from '../lib/act.svelte';
+  import { app } from '../lib/data/store.svelte';
+  import { age, MOOD_WORD, STAGE_INDEX, STAGES, type Criterion, type Feature, type Task } from '../lib/model';
+  import { preview } from '../lib/preview.svelte';
+  import { href } from '../lib/router';
+  import { sheet } from '../lib/sheet.svelte';
+
+  let { id }: { id: string } = $props();
+  const m = $derived(app.model);
+  const f = $derived(m.byId.get(id) as Feature | undefined);
+  const project = $derived(f ? m.projects.find((p) => p.scope === f.scope) : undefined);
+  const at = $derived(f ? STAGE_INDEX[f.stage] : 0);
+  const tasks = $derived(f ? f.tasks.map((t) => m.byId.get(t) as Task) : []);
+  const records = $derived(f ? m.records.filter((r) => r.affects.includes(f.id)) : []);
+  const siblings = $derived(f ? m.features.filter((x) => x.group === f.group && x.scope !== f.scope && x.title === f.title) : []);
+  const questions = $derived(f ? f.openQuestions.map((q) => m.records.find((r) => r.id === q)).filter((r) => !!r) : []);
+  const coverage = $derived(f ? (app.loaded.data.proofs?.coverage ?? []).find((c) => c.feature === f.id) : undefined);
+  const fallback = $derived(f?.stage === 'build' ? 'Agents are building. Nothing to do.' : f?.stage === 'done' ? 'Built. A change comes as a new feature (an increment).' : 'The agent works on this. Nothing to do.');
+
+  $effect(() => {
+    if (f) app.visit(`features/${encodeURIComponent(f.id)}`, `${f.id.split(':').pop()} ${f.title}`);
+  });
+
+  async function copy(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      app.say(`Copied: “${text}”`);
+    } catch {
+      app.say(`Ask the agent: “${text}”`);
+    }
+  }
+</script>
+
+{#if !f}
+  <div class="empty"><h3>No feature {id}</h3><p>It may be retired, or in a project that is not loaded.</p><a class="btn" href={href('features')}>All features</a></div>
+{:else}
+  <div class="ctx">
+    <nav class="crumbs" aria-label="You are here">
+      {#if m.projects.length > 1}<button type="button" onclick={() => { app.setScope('*'); location.hash = href('features'); }}>Program</button><span aria-hidden="true">›</span>{/if}
+      <button type="button" onclick={() => { app.setScope(f.scope); location.hash = href('features'); }}>{f.scope} · {project?.name}</button><span aria-hidden="true">›</span>
+      <a class="here link" href={href('work', f.group)}>{f.group}</a><span aria-hidden="true">›</span>
+      <Ident id={f.id} plain />
+    </nav>
+  </div>
+  <div class="page-h">
+    <div>
+      <div class="row-flex"><PTag scope={f.scope} /><span class="idt">{f.id}</span><span class="sub">· wave {f.wave}</span></div>
+      <h1>{f.title}</h1>
+    </div>
+    <div class="row-flex wrap"><LiveMark id={f.id} /><State mood={f.mood} /><button class="btn sm" type="button" onclick={() => preview.openKey(f.id)}><Icon name="file" />Read the story</button></div>
+  </div>
+  <div class="stations" role="list" aria-label="Stations">
+    {#each STAGES as [key, label], i (key)}
+      {@const past = i < at || f.stage === 'done'}
+      <div class="sta" class:past class:here={i === at && f.stage !== 'done'} role="listitem"><b>{past ? '✓ ' : ''}{label}</b>{i === at && f.stage !== 'done' ? `Now${f.updated ? ' · ' + age(f.updated, app.today) : ''}` : past ? 'Passed' : ''}</div>
+    {/each}
+  </div>
+  {#if f.row.blockers.length}
+    <div class="banner warn mb-sm"><Icon name="warn" /><div>{#each f.row.blockers as b (b)}<p>{b}</p>{/each}</div></div>
+  {/if}
+  <div class="fgrid">
+    <div class="stack">
+      <div class="card pad-md">
+        <div class="row-flex mb-sm"><b>Criteria, tasks and plans</b><span class="spacer"></span>{#if f.gaps.criteria + f.gaps.plan}<span class="pill bad"><Mk kind="gap" />{f.gaps.criteria + f.gaps.plan} missing</span>{:else if f.criteria.length}<span class="pill ok"><Mk kind="done" />Fully linked</span>{/if}</div>
+        {#each f.criteria as cid (cid)}
+          {@const c = m.byId.get(cid) as Criterion}
+          <div class="acrow">
+            <div><Ident id={cid} /> <b>{c.title}</b></div>
+            <div class="tl">
+              {#if c.gap}
+                <span class="pill bad"><Mk kind="gap" />No task covers this</span>
+                <button class="btn sm" type="button" onclick={() => copy(`sw-craft: cover ${cid} of ${f.id} with a task`)}>Copy prompt for sw-craft</button>
+              {:else}
+                {#each c.tasks as tid (tid)}
+                  {@const t = m.byId.get(tid) as Task}
+                  <span class="tchip"><Mk kind={t.mood} /><Ident id={tid} /> {t.title} <span class="sub">→</span> {#if t.plan}<Ident id={t.plan} />{:else if f.stage === 'plan' || f.stage === 'build'}<span class="pill bad">in no plan</span>{:else}—{/if}</span>
+                {:else}
+                  <span class="sub">Not planned yet</span>
+                {/each}
+              {/if}
+            </div>
+          </div>
+        {:else}
+          <p class="sub">No criteria yet: this feature is at {STAGES[at][1]}.</p>
+        {/each}
+      </div>
+      {#if tasks.length}
+        <div class="sec-h"><h2>Tasks</h2><a class="more" href={href('work', f.group)}>Open in work ›</a></div>
+        <div class="cards">
+          {#each tasks as t (t.id)}
+            <article class="c">
+              <div class="c-top"><Mk kind={t.mood} /><Ident id={t.id} /><span class="spacer"></span><span class="pill">{MOOD_WORD[t.mood]}</span></div>
+              <b>{t.title}</b>
+              <div class="meta"><span>{t.layer ?? ''}</span><span>{t.plan ? t.plan.split('/').pop() : 'in no plan'}</span>{#if t.session}<span>{t.session.replace('SESSION-', 'session ')}</span>{/if}</div>
+              {#if t.why}<div class="sub"><Mk kind="block" /> {t.why}</div>{/if}
+              {#if act.edit && t.progress !== 'done'}<div class="acts"><button class="btn sm" type="button" onclick={() => sheet.open(t.id, 'task-status')}>Set status</button></div>{/if}
+            </article>
+          {/each}
+        </div>
+      {/if}
+      {#if coverage}
+        <div class="card pad-md">
+          <b>Manual tests</b>
+          <p class="sub">{coverage.cases} cases · {coverage.criteriaCovered}/{coverage.criteriaTotal} criteria covered{coverage.stale ? ' · out of date: the story changed after they were written' : ''}{coverage.uncovered.length ? ` · no case for ${coverage.uncovered.map((u) => u.split(':').pop()).join(', ')}` : ''}</p>
+        </div>
+      {/if}
+    </div>
+    <div class="aside">
+      <NextStep id={f.id} {fallback} />
+      <div class="card">
+        <h3>Waits for</h3>
+        {#each questions as q (q.id)}<div class="lnk"><div><Ident id={q.id} /> {#if q.blocking}<span class="pill bad">Blocking</span>{/if}</div><span class="sub">{q.title}</span></div>{/each}
+        {#each f.waits as w (w.id + w.kind)}
+          <div class="lnk">
+            <div><Ident id={w.id} /> <span class="sub">· {w.kind}</span></div>
+            <span class="sub">{(m.byId.get(w.id) as Feature | undefined)?.title ?? ''}</span>
+            {#if w.met}<span class="wait met">✓ {w.kind === 'contract only' ? 'Contract is ready' : 'Built'}</span>{:else}<span class="wait"><Mk kind="wait" />{w.kind === 'contract only' ? 'Contract not ready yet: plans wait' : 'Not built yet: plans wait'}</span>{/if}
+          </div>
+        {/each}
+        {#if !questions.length && !f.waits.length}<p class="sub">Nothing.</p>{/if}
+      </div>
+      <div class="card">
+        <h3>Needed by</h3>
+        {#each f.neededBy as n (n.id + n.kind)}<div class="lnk"><div><Ident id={n.id} /> <span class="sub">· {n.kind}</span></div><span class="sub">{(m.byId.get(n.id) as Feature | undefined)?.title ?? ''}</span></div>{:else}<p class="sub">Nothing depends on this.</p>{/each}
+        {#if f.neededBy.some((n) => n.kind === 'contract only')}<p class="src mt4">{f.row.hasContract ? '✓ This plan has the Contract section they use.' : 'They wait for this plan’s Contract section.'}</p>{/if}
+      </div>
+      {#if siblings.length}
+        <div class="card"><h3>Same slice in other projects</h3>{#each siblings as x (x.id)}<div class="lnk"><div><Ident id={x.id} open={() => (location.hash = href('features', x.id))} /> <State mood={x.mood} /></div><span class="sub">{STAGES[STAGE_INDEX[x.stage]][1]}</span></div>{/each}</div>
+      {/if}
+      <div class="card"><h3>Records</h3>{#each records as r (r.id)}<div class="lnk"><div><Ident id={r.id} /></div><span class="sub">{r.title}</span></div>{:else}<p class="sub">None.</p>{/each}</div>
+    </div>
+  </div>
+{/if}

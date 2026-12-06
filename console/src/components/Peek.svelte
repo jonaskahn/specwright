@@ -1,0 +1,101 @@
+<script lang="ts">
+  // The details drawer: any item, its links, and what the person can do to it.
+  import { act } from '../lib/act.svelte';
+  import { app } from '../lib/data/store.svelte';
+  import { MOOD_WORD, STAGE_NAME, type Criterion, type Feature, type Plan, type Rec, type Task } from '../lib/model';
+  import { preview } from '../lib/preview.svelte';
+  import { forKey } from '../lib/preview-target';
+  import { href } from '../lib/router';
+  import { sheet } from '../lib/sheet.svelte';
+  import { label } from '../lib/status';
+  import { kindWords } from '../lib/vocabulary';
+  import Icon from './Icon.svelte';
+  import Ident from './Ident.svelte';
+  import Mk from './Mk.svelte';
+  import PTag from './PTag.svelte';
+  import State from './State.svelte';
+
+  const id = $derived(app.peek);
+  const m = $derived(app.model);
+  const kind = $derived(id ? m.kindOf.get(id) : undefined);
+  const item = $derived(id ? m.byId.get(id) : undefined);
+  const feat = $derived(kind === 'feat' ? (item as Feature) : null);
+  const ac = $derived(kind === 'ac' ? (item as Criterion) : null);
+  const task = $derived(kind === 'task' ? (item as Task) : null);
+  const plan = $derived(kind === 'plan' ? (item as Plan) : null);
+  const rec = $derived(kind === 'rec' ? (item as Rec) : null);
+  const kindWord = $derived(feat ? 'Feature' : ac ? 'Acceptance criterion' : task ? 'Task' : plan ? 'Plan' : rec ? kindWords(rec.kind) : '');
+  const readable = $derived(!!id && kind !== 'plan' && app.loaded.status === 'ready' && !!forKey(app.loaded, id));
+  let panel: HTMLElement | undefined = $state();
+
+  $effect(() => {
+    if (id) panel?.querySelector<HTMLElement>('[data-close]')?.focus();
+  });
+
+  function read() {
+    if (!id) return;
+    preview.openKey(id);
+    app.peek = null;
+  }
+</script>
+
+<button class="scrim" class:on={!!id && !!item} type="button" aria-label="Close the details" tabindex="-1" onclick={() => (app.peek = null)}></button>
+<aside class="peek" class:on={!!id && !!item} aria-label="Details" bind:this={panel}>
+  {#if id && item}
+    <div class="peek-h">
+      <PTag scope={item.scope} /><span class="sub strong">{kindWord}</span><span class="spacer"></span>
+      {#if feat}<a class="btn sm" href={href('features', feat.id)} onclick={() => (app.peek = null)}>Open page</a>{/if}
+      {#if readable}<button class="btn sm plain" type="button" onclick={read}><Icon name="file" />Read</button>{/if}
+      <button class="btn icon plain" type="button" data-close aria-label="Close" onclick={() => (app.peek = null)}><Icon name="close" /></button>
+    </div>
+    <div class="peek-b">
+      <div><Ident id={id} plain /><h2>{'title' in item ? item.title : (item as Plan).file}</h2></div>
+      {#if feat}
+        <div><State mood={feat.mood} /></div>
+        <div>
+          <div class="kv"><span>Group</span><span class="cap-first">{feat.group} · wave {feat.wave}</span></div>
+          <div class="kv"><span>Station</span><span>{STAGE_NAME[feat.stage]}</span></div>
+          <div class="kv"><span>Criteria</span><span>{feat.criteria.length}</span></div>
+          <div class="kv"><span>Tasks</span><span>{feat.tasks.filter((t) => (m.byId.get(t) as Task).mood === 'done').length}/{feat.tasks.length} done</span></div>
+          <div class="kv"><span>Waits for</span><span class="vals">{#each feat.waits as w (w.id + w.kind)}<span><Ident id={w.id} /> <span class="sub">{w.kind}{w.met ? ' ✓' : ''}</span></span>{:else}—{/each}</span></div>
+          <div class="kv"><span>Questions</span><span class="vals">{#each feat.openQuestions as q (q)}<Ident id={q} />{:else}—{/each}</span></div>
+        </div>
+      {:else if ac}
+        <div>
+          <div class="kv"><span>Feature</span><span><Ident id={ac.feature} /></span></div>
+          <div class="kv"><span>Tasks</span><span class="vals">{#each ac.tasks as t (t)}<Ident id={t} />{:else}{#if ac.gap}<span class="pill bad"><Mk kind="gap" />No task covers it</span>{:else}Not planned yet{/if}{/each}</span></div>
+        </div>
+      {:else if task}
+        <div><span class="pill"><Mk kind={task.mood} />{MOOD_WORD[task.mood]}</span></div>
+        <div>
+          <div class="kv"><span>Feature</span><span><Ident id={task.feature} /></span></div>
+          <div class="kv"><span>Criteria</span><span class="vals">{#each task.criteria as c (c)}<Ident id={c} />{:else}<span class="t-warn">Not tied to a criterion</span>{/each}</span></div>
+          <div class="kv"><span>Plan</span><span>{#if task.plan}<Ident id={task.plan} />{#if task.session} · {task.session.replace('SESSION-', 'session ')}{/if}{:else}<span class="pill bad">In no plan</span>{/if}</span></div>
+          {#if task.layer}<div class="kv"><span>Layer</span><span>{task.layer}</span></div>{/if}
+          {#if task.why}<div class="kv"><span>Blocked by</span><span>{task.why}</span></div>{/if}
+        </div>
+      {:else if plan}
+        <div>
+          <div class="kv"><span>Feature</span><span><Ident id={plan.feature} /></span></div>
+          <div class="kv"><span>Covers</span><span class="vals">{#each plan.tasks as t (t)}<Ident id={t} />{/each}</span></div>
+          <div class="kv"><span>Status</span><span>{label(plan.status)}</span></div>
+          {#if plan.contract}<div class="kv"><span>Contract</span><span>✓ Has a Contract section</span></div>{/if}
+        </div>
+      {:else if rec}
+        <div>
+          <div class="kv"><span>Status</span><span>{label(rec.status)}{rec.blocking && rec.open ? ' · blocking' : ''}</span></div>
+          {#if rec.stage}<div class="kv"><span>Stage</span><span>{rec.stage === 'dev' ? 'Dev (sw-forge settles it)' : 'Spec (a business question)'}</span></div>{/if}
+          <div class="kv"><span>{rec.kind === 'dec' ? 'Reaches' : 'Affects'}</span><span class="vals">{#each rec.affects as a (a)}<Ident id={a} />{:else}—{/each}</span></div>
+          {#if rec.path}<div class="kv"><span>File</span><span class="mono">{rec.path}</span></div>{/if}
+        </div>
+      {/if}
+      {#if act.edit}
+        <div class="row-flex wrap">
+          {#if rec && rec.kind === 'q' && rec.open}<button class="btn primary" type="button" onclick={() => sheet.open(rec.id, 'q-answer')}>Answer</button>{/if}
+          {#if rec && rec.kind === 'dec'}<button class="btn" type="button" onclick={() => sheet.open(rec.id, 'dec-apply')}>Apply to a feature</button>{/if}
+          {#if task && task.progress !== 'done'}<button class="btn" type="button" onclick={() => sheet.open(task.id, 'task-status')}>Set status</button>{/if}
+        </div>
+      {/if}
+    </div>
+  {/if}
+</aside>

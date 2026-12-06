@@ -1,5 +1,6 @@
 import { mount } from 'svelte';
 import './styles/tokens.css';
+import './styles/legacy.css';
 import './styles/shell.css';
 import './styles/components.css';
 import './styles/preview.css';

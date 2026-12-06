@@ -245,11 +245,14 @@ Say `open the console`. A local web view on `127.0.0.1` (Node 24+, offered once)
 **updates on its own**: while agents work, each feature shows Working, Check failed or Just
 updated, and the page reloads the data the moment an item is checked.
 
+The top bar picks what to look at; the sidebar picks the place (the program, a project, a group),
+and every screen follows it. Every ID opens a details drawer, and `⌘K` searches everything.
+
 You can also **decide in the page**, with the same rules the agent follows:
 
 | On | You can |
 | --- | --- |
-| A question | Answer it (and say what it changes in each feature), move it to dev, withdraw it |
+| A question | Answer it: pick one of the options sw-craft wrote (the suggested one is marked, with why) or write your own, and say what it changes in each feature; move it to dev, withdraw it |
 | A feature | Accept the story, confirm its tasks, mark its plan ready, submit it for review, send it back |
 | A built feature | Request a change: a new feature (an increment) carries it; the built one stays as built |
 | A task | Set it planned, in progress or blocked (with a reason). Done stays with the agent and its checks |
@@ -261,12 +264,13 @@ session sees what you did. Want a view-only page? `view.py serve --read-only`.
 
 | Screen | Answers |
 | --- | --- |
-| Home | What is next, how each group stands, what needs a person |
-| Work | Groups as swimlanes in work order (a heading per project), one column per task status |
-| Features | Every story, its station, its acceptance |
+| Home | The decision to take first, what is blocked, what waits on another project, what is missing, each project's current group, recent activity |
+| Decisions | Everything that waits on a person, most impact first |
+| Work | All groups across projects, or one group: features by wave per project, or its tasks by status |
+| Features | Every feature: station, tasks done, waits, missing links, open questions |
 | Records | Questions, decisions, change requests, and what they affect |
-| Group page | One group: round, next step, features by wave |
-| Feature page | One feature, everything it waits for or is needed by, and its manual tests |
+| Trace | Group → feature → criterion → task → plan, and every missing link with the prompt that fixes it |
+| Feature page | One feature: criteria with their tasks and plans, what it waits for, what needs it, the same slice in other projects |
 
 ### `sw-proof` · manual tests, on request
 

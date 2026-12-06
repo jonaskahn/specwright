@@ -10,7 +10,7 @@ export function parseHash(hash: string): Route {
   const [path, search = ''] = hash.replace(/^#\/?/, '').split('?');
   const [name, ...rest] = path.split('/');
   return {
-    name: name || 'overview',
+    name: name || 'home',
     param: rest.length ? decodeURIComponent(rest.join('/')) : null,
     query: new URLSearchParams(search),
   };

@@ -29,6 +29,10 @@ export interface Question {
   options: string[];
   affects: string[];
   title?: string;
+  /** The option sw-craft suggests: its letter (A, B…) or its own words; never applied. */
+  suggested?: string | null;
+  suggestedWhy?: string | null;
+  blocking?: boolean;
 }
 
 export interface Options {

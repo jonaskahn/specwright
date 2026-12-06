@@ -7,7 +7,6 @@
   import { href } from '../lib/router';
   import { wordLook } from '../lib/status';
   import { confirmedWords, kindWords, stationWords } from '../lib/vocabulary';
-  import Actions from './Actions.svelte';
   import Icon from './Icon.svelte';
   import Markdown from './Markdown.svelte';
   import NodeLinks from './NodeLinks.svelte';
@@ -133,8 +132,8 @@
       <div class="row-flex wrap">
         {#if owner}<a class="btn" href={href('features', owner)}>Open feature</a>{/if}
         {#if raw}<a class="btn" href={raw} target="_blank" rel="noopener noreferrer">Open the file</a>{/if}
+        {#if t.key && app.model.byId.has(t.key)}<button class="btn" type="button" onclick={() => { const k = t.key; preview.close(); app.peek = k; }}>Details and actions</button>{/if}
       </div>
-      {#if t.key}<Actions key={t.key} heading={false} />{/if}
       <div class="seg" role="group" aria-label="Preview sections">
         <button type="button" aria-pressed={tab === 'content'} onclick={() => (tab = 'content')}>Content</button>
         {#if t.key}<button type="button" aria-pressed={tab === 'links'} onclick={() => (tab = 'links')}>Connections</button>{/if}

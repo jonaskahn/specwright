@@ -1,6 +1,6 @@
 ---
 name: sw-view
-description: Opens the local console: a home dashboard (what is next, groups, what needs a person), the work board, features, records, and a connected page per group and per feature, where the person can also answer questions, accept stories, confirm tasks, set task status and move a feature, each checked by the kit's own scripts. Use when opening the console, showing the dashboard or board, browsing work, or checking progress. The agent never advances an item through sw-view. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or publishing (use sw-ship).
+description: Opens the local console: a home with the decision to take first, a decisions inbox, work by group and wave across projects, features, records, a trace from group to plan with every missing link, and a page per feature, where the person can also answer questions (with the options and suggested answer sw-craft wrote), accept stories, confirm tasks, set task status and move a feature, each checked by the kit's own scripts. Use when opening the console, showing the dashboard or board, browsing work, or checking progress. The agent never advances an item through sw-view. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or publishing (use sw-ship).
 ---
 
 # sw-view
@@ -21,7 +21,7 @@ kit's refresh (never by hand). The agent writes no spec and no tracker through s
 ## What the person can do in the page
 
 Served by `view.py serve` (not with `--read-only`), the page offers actions where an item lives:
-the feature page and the preview panel of a question, decision or task. Each runs one kit
+a decision card, the feature page and the details drawer of a question, decision or task. Each runs one kit
 script, the same call the agent would make, so every gate holds (`kitlib/console_act.py`):
 
 | Item | Actions | Script |
@@ -34,7 +34,9 @@ script, the same call the agent would make, so every gate holds (`kitlib/console
 | Decision | record that a feature layer reflects it | `chain.py apply` |
 
 The page lists the next step first (its main button), then the other actions, then "Go back"
-moves; actions that cannot run yet fold under "Not yet" with their reasons.
+moves; actions that cannot run yet fold under "Not yet" with their reasons. A form suggests only
+what the data holds: a question's own options and suggested answer, a feature's open questions
+and waits as the reason a task is blocked.
 
 Each action is checked first on a throwaway copy of the workspace (the dialog shows what would
 change, or the script's refusal), then confirmed. It is refused while a parallel run is open, or

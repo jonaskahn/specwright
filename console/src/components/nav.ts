@@ -4,13 +4,23 @@ export interface NavItem {
   icon: string;
 }
 
-/** Four places. A group and a feature each have a page of their own, reached from these. */
+/** The main menu: what to look at. The sidebar picks where (a project, a group). */
 export const NAV: NavItem[] = [
-  { route: 'overview', label: 'Home', icon: 'overview' },
-  { route: 'board', label: 'Work', icon: 'board' },
+  { route: 'home', label: 'Home', icon: 'home' },
+  { route: 'decisions', label: 'Decisions', icon: 'inbox' },
+  { route: 'work', label: 'Work', icon: 'board' },
   { route: 'features', label: 'Features', icon: 'features' },
   { route: 'records', label: 'Records', icon: 'records' },
+  { route: 'trace', label: 'Trace', icon: 'trace' },
 ];
 
-/** Pages that are gone: an old link lands on the page that took over. */
-export const MOVED: Record<string, string> = { tasks: 'board', graph: 'overview', tree: 'overview', quality: 'overview' };
+/** Pages that are gone or renamed: an old link lands on the page that took over. */
+export const MOVED: Record<string, string> = {
+  overview: 'home',
+  board: 'work',
+  tasks: 'work',
+  groups: 'work',
+  graph: 'trace',
+  tree: 'trace',
+  quality: 'trace',
+};

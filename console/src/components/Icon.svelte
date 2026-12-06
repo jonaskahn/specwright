@@ -23,6 +23,15 @@
     gap: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v8M8 12h8',
     foldup: 'M7 5l5 5 5-5M7 19l5-5 5 5',
     unfold: 'M7 15l5 5 5-5M7 9l5-5 5 5',
+    home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z',
+    inbox: 'M4 13 6.5 5h11L20 13v6H4zM4 13h5l1 2h4l1-2h5',
+    trace: 'M3 4h5v16H3zM10 4h5v16h-5zM17 8h4M17 12h4M17 16h4',
+    search: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM20 20l-4.5-4.5',
+    moon: 'M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10z',
+    sidebar: 'M3 4h18v16H3zM9 4v16',
+    stack: 'M12 4l9 5-9 5-9-5zM3 14l9 5 9-5',
+    left: 'M15 6l-6 6 6 6',
+    file: 'M6 3h9l4 4v14H6zM14 3v5h5',
   };
   let { name, size = '' }: { name: string; size?: string } = $props();
 </script>

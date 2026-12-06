@@ -8,108 +8,67 @@ images, fonts and fetches from its own address only.
 
 ## Actions
 
-When the server lets the page write (`/api/session` says `edit`), a feature page and the
-preview panel of a feature, question, task or decision show **You can**: the actions the server
-offers for that item (`/api/options`), each enabled or disabled with its reason. An action opens a
-dialog in three steps: the form (an answer, a reason, the effect on each feature), **Check**
-(the kit's script runs on a throwaway copy; the dialog shows what it would change or the refusal),
-then **Confirm** (the same script on the real workspace). The list comes in working order: the next step first (the
-main button), then other actions, then **Go back** moves, and **Not yet** folds the actions that
-cannot run with their reasons. A built feature offers only **Request a change** (an increment). Started with `--read-only`, from a static copy or in dev mode, the page
-shows no actions and looks as before.
+When the server lets the page write (`/api/session` says `edit`), each item offers what the
+person may do to it, as the server lists it (`/api/options`): the feature page's **Next step**
+box (the next step first as the main button, then other moves, "Go back" moves last, and
+**Not yet** with each reason), the main button of a decision card, and the details drawer of a
+question, task or decision. An action opens a sheet in three steps: the form, **Check** (the
+kit's script runs on a throwaway copy; the sheet shows what it would change, or the refusal in
+the script's own words), then **Confirm** (the same script on the real workspace).
+
+The form suggests only what the data holds. Answering a question offers the options sw-craft
+wrote when it asked, with the suggested one marked and its reason (`record.py q new --option
+… --default B --default-why …`); a suggestion is never applied for the person. It asks for the
+change in each affected feature (no wording change, or the current and new wording) and folds
+sign-off details away unless the project needs them. Setting a task blocked offers the open
+questions and unmet waits of its feature as ready reasons. A built feature offers only
+**Request a change** (an increment). Started with `--read-only`, from a static copy or in dev
+mode, the page shows no action buttons.
+
+## Layout
+
+The top bar is the main menu: what to look at (Home, Decisions, Work, Features, Records,
+Trace), with the count of decisions waiting on a person. The sidebar is the place: the program,
+each project with its groups in its own work order (a round mark, NOW on the current one, done
+over total features), and in a program the group names the projects share. Picking a project
+narrows every screen to it; picking a group narrows every list to it and shows as a chip that
+clears it. Shortcuts count what needs a person, blocked features, waits on another project and
+missing links for the place picked. On a small screen the sidebar is a drawer and the menu a
+tab bar at the bottom.
+
+An ID needs no project prefix inside its own project (or when there is one project); anywhere
+else it carries the prefix in the project's colour. Every ID opens the details drawer.
 
 ## Screens
 
-Four places in the sidebar, and two kinds of page reached from them. Every page links to the
-ones it is connected to, so no item is more than two clicks from Home.
-
 | Screen | Shows |
 | --- | --- |
-| Home | The dashboard. **Now**: the group the project works on, its round (stories, then feature by feature, then all tasks confirmed) and the next step in one sentence. **Stages**: inputs, analysis, work, records, one number each. **How far along**: five rings (stories accepted, tasks confirmed, criteria with a task, tasks planned, tasks built), the tasks by status as one bar, and three counts (open questions, blocked, checks failing); each opens the page behind it. **Groups**: a card per group in work order with three meters (stories accepted, tasks confirmed, tasks built) and its open and blocked counts. **Needs you**: a story that is blocked, fails a check or waits on a question, and a task marked blocked. **Open questions** with the features each holds back. **Recently opened** pages. |
-| Work | A Jira-style board. A summary and a Needs attention panel (folded by default to its title and count; a click opens the cards), then one horizontal lane per group, in work order (in a program: a heading per project, its groups below), with a row per story and five status columns. A group or a story name opens its page. A group folds to its header and a story folds to one line (name, state, progress, and a task count per status); Fold stories and Fold groups do it for all at once, and the folded set is kept in the address. |
-| Features | Every feature with its place on the lifecycle; View reads the story. A Manual tests column shows the case count and whether they are ready to test, out of date or have gaps. |
-| Records | Questions, decisions, change requests, amendments, each with the features it affects as links. |
-| Group page | Reached from Home, the sidebar's group list, a board lane or a feature. Goal, round, next step, the three meters, the features by wave (state, story and tasks state, what each waits for, tasks built) and the records that name one of them. Arrows step to the group before and after in work order. |
-| Feature page | Reached from anywhere a feature is named. A trail (Home / group / feature), arrows to the feature before and after in its group, then **Connected to**: its group, what it waits for and what needs it (each marked built first or contract only, with waiting or ready, and linked across projects), story · tasks · plans state, questions and decisions, and what it was written from. Below: checks that fail, its own trace map, acceptance criteria, tasks, **Manual tests** (cases by type and priority, criteria covered, a note when the story changed after they were written or a criterion has no case; sw-proof writes them), and every link the graph holds. |
+| Home | The decision to take first (blocking questions first, then what frees the most features), with its button. Four counts that open the list behind them: decisions, blocked features, waits on another project, missing links. Per project, its current group and round. The next decisions and the recent activity (kit writes and console actions, `activity.json`). |
+| Decisions | Everything that waits on a person: questions to answer, stories to accept, tasks to confirm, plans to mark ready, splits to accept. Each says how many features it holds back, since when, and what must happen first. |
+| Work | All groups as cards (a group name across projects, each project's position, round and progress, blocked, cross-project waits, needs you), or one group: per project its round, then the features of each project as lanes by wave, or the group's tasks by status (planned, in progress, blocked, done) with a layer filter. Arrows and a picker step between groups. |
+| Features | Every feature as a card: station track, tasks done, waits across projects, missing links, open questions. |
+| Records | Questions, decisions and change requests with the features each one affects or reaches. |
+| Trace | **Browse**: columns from a group to its features, criteria, tasks and the plan that covers each task; each column filters and can show only missing links. **Missing links**: every criterion no task covers and every task in no plan, each with the prompt that fixes it (sw-craft or sw-forge), ready to copy. |
+| Feature page | Its stations, then each criterion with the tasks that build it and the plan of each task, the tasks with their status and why one is blocked, manual tests (sw-proof). Beside it: the next step, what it waits for (questions, built first, contract only, met or not), what needs it, the same slice in other projects, and its records. |
 
-There is no graph, quality or tasks page. A feature's trace map, its failing checks and its
-tasks are on the feature page; all tasks by status are on Work. An old address (`#/graph`,
-`#/quality`, `#/tasks`, `#/tree`) lands on the page that took over, and `#/graph/<feature>` on
-that feature's page.
+Every list (decisions, features, records, groups, missing links) has the same toolkit: a search,
+filters, toggles, a sort, chips that name what narrows the list, and pages of 12 to 96 cards.
 
-The sidebar also lists the groups in work order, each with its round and built count, so any
-group is one click away from every page.
+There is no graph or board page any more: an old address (`#/overview`, `#/board`, `#/groups/…`,
+`#/graph/…`, `#/tasks`, `#/quality`) lands on the screen that took over.
 
-Status is shown by a shape (circle with check, diamond, triangle, square, hollow circle) and
-a word, never by colour alone. `Ctrl/Cmd+K` opens a palette that jumps to a page, a group, a recently opened page or any item; a task, criterion or record opens the page it lives on with the item in the preview. Theme, accent and density are kept in the browser (`specwright-*` keys).
+Status is shown by a shape and a word, never by colour alone. `Ctrl/Cmd+K` (or `/`) opens a
+search over pages, groups, features, records, tasks, criteria and plans. Theme, accent and
+density are kept in the browser (`specwright-*` keys).
 
-## The board
+## Document preview
 
-The page opens with a summary (stories, tasks done as a bar with a word and count for each
-status, and blocked work), then a "Needs attention" panel: a blocked task, an open question or
-change request, a failing lint gate, a criterion no task covers. Each card is a link to the item.
-
-A lane is a group; lanes follow the work order of `project.yaml`, and a lane head shows the
-group's goal and its round (stories, tasks, done). Its columns are the five task statuses, each headed by its shape, word and
-the number of tasks in it. Each row is a story card (state, its wave in the group, a progress bar, its acceptance
-criteria with "2 tasks", "Met" or "No task", and the command that moves it on, which copies on
-click); each task is a card in the column of the status its plan records, with the criteria it
-implements. A task that names a story no file lists has a lane of its own, so nothing is
-dropped. A group with no story draws no lane. "Collapse all" folds every lane.
-
-Gaps are said in words where they occur: a criterion no task implements reads "No task"; a task
-that implements no criterion reads "Not tied to an acceptance criterion"; a task the graph knows
-but `tasks.json` does not reads "Status not recorded". Choosing a criterion lights the tasks that
-implement it and dims the rest. Retired (superseded or withdrawn) stories are hidden until "Show
-retired stories" is on; withdrawn tasks are never shown. The text filter, group select, order
-(identifier, or blocked first, from the Blocked card), retired switch and the folded lanes are
-all kept in the address, so a reload or a pasted link returns to them.
-
-## Preview and tables
-
-Pressing View on a table row or board card, or the eye on a trace map card, opens the
-preview on the right (choosing a graph card only lights its chain): the item's Markdown file with its own line marked, a PDF in the browser's viewer, an image,
-or a link file's address as text. It has an outline of the document, a Connections tab with the
-graph's links, and a Details tab. The address keeps the choice (`?pk=REF:AC-001-2`), so a reload or
-a pasted link returns to it; Esc closes it and the dock button keeps it beside the page. Markdown
-is drawn from a small reader that never produces HTML: raw HTML in a document stays text, and only
-`http`, `https` and `mailto` links are followed. Documents come from the server's `/doc/` route, so
-file contents need `view.py serve`.
-
-A diagram that sw-craft drew is an SVG, embedded in its story as an image under UI/UX: it shows
-inline in the story's preview, and clicking it opens the file at full width. A feature's Details
-tab lists its pictures, so one that is drawn but not yet embedded (an approved story) is still one
-click away. An HTML diagram is not previewed; only Markdown, PDF and images open.
-
-A story's preview draws its acceptance criteria as cards, or as a table with Given, When and Then
-columns (the Cards or Table choice is kept in this browser and used for tasks too). Chips filter them by kind, with counts. The kind, the
-shared background and the value chips are worked out when the file is read; the story is not edited.
-
-- **Kind:** validation when the title or outcome is a refusal or an error, interface when it is a
-  display rule, happy path for any other criterion written in steps, and free text for one that is not.
-- **Background:** a Given that three or more criteria share is shown once, naming the criteria it
-  applies to, and is left off their cards.
-- **Values:** quoted text in a step is set as a value chip. A criterion that does not read as steps
-  keeps its text as written.
-
-A plan's task file gets the same treatment: a "Tasks" heading with a count, chips for each layer, and
-cards or the table. A card shows Do, Done when, Traces to, Depends on, Visuals and Stop and ask
-if, and leaves out a field that says only "None". A task marked `[P]` carries a Parallel marker. A
-task whose lines are not labelled keeps its text as written.
-
-Every table has a filter, facet selects, sortable headers and pages of 25, 50 or 100 rows, and its
-state is kept in the address (`t.<table>.q`, `.f.<column>`, `.s`, `.p`, `.n`).
-
-## The trace map
-
-Left to right: business objective, group, feature, acceptance criterion, task. A feature belongs to exactly one group (its folder)
-and names the business objectives it serves itself; a group is a label for work order, so it
-needs no objective of its own. Choosing an item lights up
-everything it connects to, above and below. Only links the data holds are drawn. Where one is
-missing, a dashed placeholder says so ("No objective yet", "No task covers this criterion") and names
-the skill that fills it, because the console only reads. The map on a feature page shows the chain around that feature only. Jira issue keys come from the identifier registry and
-show on mapped items. Tasks remain local unless the user explicitly chooses task publication
-through sw-ship; a task key alone never proves current publication or completion.
+**Read** in the details drawer, or **Read the story** on a feature page, opens the item's
+Markdown file beside the page, with its own line marked: a story's acceptance criteria as cards
+or a table, a plan's tasks the same way, an outline, its connections and details. Documents come
+from the server's read-only `/doc/` route, so file contents need `view.py serve`. Markdown is
+drawn by a small reader that never produces HTML; only `http`, `https` and `mailto` links are
+followed.
 
 ## Live updates
 
@@ -120,7 +79,7 @@ stamp stands still.
 
 - **Top bar:** one line per open run: the round, its group, how many items are working, done
   and failed. It links to Work.
-- **Beside a feature** (Work card, Features row, group page, feature page): Working (a diamond,
+- **Beside a feature** (its card on Work and Features, and its page): Working (a diamond,
   with the worker's note on hover; not checked yet), Check failed (a triangle, with the reason)
   or Just updated (a check: settled, and the data on the page already shows it). These sit
   beside the state pill and never replace it. They go when the run finishes.

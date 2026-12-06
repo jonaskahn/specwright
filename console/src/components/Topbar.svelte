@@ -6,24 +6,26 @@
   import Icon from './Icon.svelte';
   import LiveRun from './LiveRun.svelte';
   import { NAV } from './nav';
-  const here = $derived(NAV.find((n) => n.route === app.route.name));
+
+  const here = $derived(app.route.name === 'features' && app.route.param ? 'features' : app.route.name);
+  const waiting = $derived(app.model.decisions.filter((d) => app.inView(d.scope)).length);
+
+  function toggleSide() {
+    if (matchMedia('(max-width: 900px)').matches) app.menuOpen = !app.menuOpen;
+    else app.setPref('folded', !app.prefs.folded);
+  }
 </script>
 
 <header class="topbar">
-  <button class="btn icon-only ghost menu-btn" type="button" aria-label="Menu" onclick={() => (app.menuOpen = !app.menuOpen)}><Icon name="menu" /></button>
-  <a class="brand" href={href('overview')} aria-label="Specwright"><img src={logo} alt="" width="28" height="28" /></a>
-  <nav class="crumbs" aria-label="Breadcrumb">
-    <ol>
-      <li><a href={href('overview')}>Specwright</a></li>
-      <li aria-current="page">{here?.label ?? (app.route.name === 'groups' ? 'Group' : 'Not found')}{app.route.param ? ` · ${app.route.param}` : ''}</li>
-    </ol>
+  <button class="btn icon plain" type="button" aria-label="Show or hide the project menu" aria-controls="side" onclick={toggleSide}><Icon name="sidebar" /></button>
+  <a class="brand" href={href('home')}>Specwright</a>
+  <nav class="mnav" aria-label="Main">
+    {#each NAV as item (item.route)}
+      <a href={href(item.route)} aria-current={here === item.route ? 'page' : undefined}><Icon name={item.icon} /><span>{item.label}</span>{#if item.route === 'decisions' && waiting}<span class="badge">{waiting}</span>{/if}</a>
+    {/each}
   </nav>
-  <div class="topright">
-    <LiveRun />
-    <button class="btn" type="button" aria-label="Open command palette" onclick={() => (app.paletteOpen = true)}>
-      <Icon name="query" /><span class="hide-sm">Search</span><span class="kbd hide-sm">⌘K</span>
-    </button>
-    <button class="btn icon-only" type="button" aria-label="Reload data" title={app.watching === 'off' ? 'Reload data' : 'Reload data (it also updates on its own)'} onclick={() => app.reload()}><Icon name="refresh" /></button>
-    <Appearance />
-  </div>
+  <button class="search-btn" type="button" aria-label="Search" onclick={() => (app.paletteOpen = true)}><Icon name="search" /><span>Search</span><span class="kbd">⌘K</span></button>
+  <LiveRun />
+  <Appearance />
+  <a class="brandmark" href={href('home')} aria-label="Specwright home"><img src={logo} alt="" /></a>
 </header>

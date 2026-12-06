@@ -17,6 +17,7 @@ python3 ../workshop/tools/gen_console_contract.py   # types and schema, from kit
 npm ci --ignore-scripts
 npm run dev                  # hot reload; data from ../.metadata/generated/data, or set DATA_DIR
 npm run dev:golden           # the same, on the golden fixture (a two-project program)
+npm run dev:demo             # the same, on the demo program (workshop/fixtures/console-demo)
 npm run check                # svelte-check
 npm test                     # Vitest: query parity, loader, metrics, safety
 npm run build                # dist/
@@ -40,13 +41,21 @@ truth. After editing it:
 the answers Python gives for many queries on two fixtures; `tests/query.parity.test.ts`
 replays them.
 
-## Trace map and vocabulary
+## Model, lists and vocabulary
 
-`src/lib/graph/trace.ts` lays the work chain out (business objective, group, feature, acceptance
-criterion, task) and works out the gaps and coverage; it draws only links the data holds.
-`tests/trace.test.ts` runs it on the `trace` golden project, which carries the whole chain with
-deliberate gaps. `src/lib/vocabulary.ts` names every kind and relation in plain words, and
+`src/lib/model.ts` turns the data files into what every screen reads: projects and their groups
+in work order, features with their station, state, waits (built first or contract only, inside
+or across projects) and missing links, criteria, tasks, plans, records, and the decisions that
+wait on a person. `tests/model.test.ts` runs it on the `trace` golden project and on the demo
+program. `src/lib/listkit.ts` is the search, filters, sort and pages every list shares.
+`src/lib/vocabulary.ts` names every kind and relation in plain words, and
 `tests/vocabulary.test.ts` fails when a short form reaches a screen.
+
+## Demo data
+
+`npm run dev:demo` serves a lifelike program of three projects (API, WEB, MOB) written by
+`python3 ../workshop/tools/gen_console_demo.py` in the real format: many groups, waves,
+cross-project waits, missing links and open questions. Use it to work on the screens.
 
 ## Rules
 

@@ -2,6 +2,7 @@ import { act } from '../act.svelte';
 import { empty, loadAll, type Loaded } from './loader';
 import { liveByKey, parseLive, type LiveSnapshot } from '../live';
 import { computeMetrics } from './metrics';
+import { buildModel } from '../model';
 import { graphIndex, inScope, rows } from './selectors';
 import { applyPrefs, loadPrefs, savePref, type Prefs } from '../prefs';
 import { loadRecent, saveRecent, withRecent, type Recent } from '../recent';
@@ -27,6 +28,17 @@ class App {
   findings = $derived(inScope(rows.findings(this.loaded), this.scope));
   graph = $derived(graphIndex(this.loaded));
   metrics = $derived(computeMetrics(this.loaded, this.scope));
+  /** The whole program as the screens read it (lib/model.ts). */
+  model = $derived(buildModel(this.loaded));
+  /** The group picked in the sidebar: a name the projects share; null shows every group. */
+  group = $state<string | null>(null);
+  /** The item shown in the details drawer. */
+  peek = $state<string | null>(null);
+  /** Search, filters, sort and page of each list, kept while the page is open. */
+  lists = $state<Record<string, ListState>>({});
+  /** A short line that confirms what just happened. */
+  toast = $state('');
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
   /** What is being worked on right now (heartbeats), from the server's /live; null when idle. */
   live = $state<LiveSnapshot | null>(null);
   liveItems = $derived(liveByKey(this.live));
@@ -107,11 +119,48 @@ class App {
     saveRecent(this.recent);
   }
 
+  /** The ID as this view reads it: in its own project an ID needs no prefix. */
+  inView = (scope: string): boolean => this.scope === '*' || this.scope === scope;
+  /** The project IDs are read from: the one picked, or the only one there is. */
+  home = $derived(this.scope === '*' && this.model.projects.length === 1 ? this.model.projects[0].scope : this.scope);
+
+  list(key: string): ListState {
+    this.lists[key] ??= { q: '', filters: {}, toggles: {}, sort: '', page: 1, size: 12, open: false };
+    return this.lists[key];
+  }
+
+  say(text: string): void {
+    this.toast = text;
+    clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => (this.toast = ''), 3200);
+  }
+
+  /** Pick a project (or '*'); the group filter and list pages start over. */
+  setScope(scope: string): void {
+    this.scope = scope;
+    this.group = null;
+    for (const l of Object.values(this.lists)) {
+      l.page = 1;
+      delete l.filters.scope;
+    }
+  }
+
   setPref<K extends keyof Prefs>(name: K, value: Prefs[K]): void {
     this.prefs[name] = value;
     savePref(name, value as string | boolean | number);
     applyPrefs(this.prefs);
   }
+}
+
+export interface ListState {
+  q: string;
+  filters: Record<string, string>;
+  toggles: Record<string, boolean>;
+  sort: string;
+  page: number;
+  size: number;
+  /** The filters are unfolded on a small screen. */
+  open: boolean;
 }
 
 export const app = new App();
@@ -122,6 +171,7 @@ export function startApp(): void {
   addEventListener('hashchange', () => {
     app.route = parseHash(location.hash);
     app.menuOpen = false;
+    app.peek = null;
   });
   const first = app.reload();
   if (location.protocol === 'http:' || location.protocol === 'https:') {

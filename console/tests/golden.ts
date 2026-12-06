@@ -18,3 +18,18 @@ export function serve(variant: Variant, overrides: Record<string, string | null>
     return { ok: true, status: 200, text: async () => body };
   };
 }
+
+export const DEMO = resolve(__dirname, '../../workshop/fixtures/console-demo/data');
+
+/** A fetcher that serves the demo program (workshop/tools/gen_console_demo.py). */
+export function serveDemo(): Fetcher {
+  return async (url) => {
+    const name = url.replace(/^.*\//, '');
+    try {
+      const body = readFileSync(resolve(DEMO, name), 'utf-8');
+      return { ok: true, status: 200, text: async () => body };
+    } catch {
+      return { ok: false, status: 404, text: async () => '' };
+    }
+  };
+}

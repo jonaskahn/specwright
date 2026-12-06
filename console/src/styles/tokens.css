@@ -59,7 +59,7 @@
   --control-h: 2.5rem;
   --row-h: 3.25rem;
   --topbar-h: 3.5rem;
-  --sidebar-w: 15rem;
+  --sidebar-w: 17rem;
   --rail-w: 4.25rem;
   --page-max: 85rem;
   --frame-gap: 8px;
@@ -140,6 +140,9 @@
   --accent: var(--accent-base);
   --on-accent: var(--on-accent-base, var(--paper-light));
   --color-focus: oklch(52% 0.17 255);
+  --link: oklch(48% 0.16 258);
+  --pc-0: oklch(55% 0.12 258); --pc-1: oklch(55% 0.12 160); --pc-2: oklch(58% 0.13 60);
+  --pc-3: oklch(55% 0.14 320); --pc-4: oklch(55% 0.1 200); --pc-5: oklch(55% 0.13 25);
 }
 [data-theme="dark"] {
   color-scheme: dark;
@@ -173,6 +176,9 @@
   --accent: color-mix(in oklab, var(--accent-base) 72%, var(--paper-light));
   --on-accent: var(--ink-light);
   --color-focus: oklch(74% 0.13 255);
+  --link: oklch(76% 0.12 258);
+  --pc-0: oklch(74% 0.12 258); --pc-1: oklch(76% 0.13 160); --pc-2: oklch(78% 0.13 70);
+  --pc-3: oklch(76% 0.12 320); --pc-4: oklch(76% 0.1 200); --pc-5: oklch(74% 0.13 25);
 }
 :root,
 [data-accent="red"] { --accent-base: var(--accent-red); --on-accent-base: var(--paper-light); }
@@ -200,4 +206,9 @@
   --hover: var(--fill);
   --material: color-mix(in oklab, var(--color-paper-2) 72%, transparent);
   --material-thick: color-mix(in oklab, var(--color-paper-2) 86%, transparent);
+  --accent-soft: color-mix(in oklab, var(--accent) 9%, var(--surface));
 }
+
+/* Six project colours: a project wears one beside its prefix and in the sidebar. */
+.pc-0 { --pc: var(--pc-0); } .pc-1 { --pc: var(--pc-1); } .pc-2 { --pc: var(--pc-2); }
+.pc-3 { --pc: var(--pc-3); } .pc-4 { --pc: var(--pc-4); } .pc-5 { --pc: var(--pc-5); }
