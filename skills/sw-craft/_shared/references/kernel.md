@@ -46,4 +46,3 @@ repeats these rules.
 - `finish.py` notes "done" for the station's items; call `agents.py done <ITEM>...` only for
   work that ends without it. Notes live in `.metadata/activity.log` and are shared through
   git when the spec is committed.
-
