@@ -120,7 +120,7 @@ def _task_rows(base: Path, feat: str) -> tuple[list[list[object]], dict[str, str
     return rows, states
 
 
-def _feature_next(feat: str, row: dict[str, Any], states: dict[str, str], round_: str) -> str:
+def _feature_next(base: Path, feat: str, row: dict[str, Any], states: dict[str, str], round_: str) -> str:
     story, tasks, plan = row["story"], row["tasks"], row["plan"]
     if story["state"] == "missing":
         return f"write the story of {feat}"
@@ -197,7 +197,7 @@ def _feature_summary(base: Path, scope: str, feat: str, row: dict[str, Any], rou
         "states": states,
         "task_rows": task_rows,
         "next": _feature_next(
-            feat, {**row, "built": str(fm.get("status")) in increment.BUILT}, states, round_
+            base, feat, {**row, "built": str(fm.get("status")) in increment.BUILT}, states, round_
         ),
         "blocked": ", ".join([*blocking, *waits]),
         "open": len(asked),

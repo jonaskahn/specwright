@@ -254,11 +254,11 @@ class NoInPlaceChange(Base):
             "plans": [],
             "built": True,
         }
-        said = boards._feature_next("FEAT-001", row, {}, "done")
+        said = boards._feature_next(self.base, "FEAT-001", row, {}, "done")
         self.assertIn("record.py increment --of FEAT-001", said)
         self.assertIn(
             "take decision DEC-004",
-            boards._feature_next("FEAT-001", {**row, "built": False}, {}, "done"),
+            boards._feature_next(self.base, "FEAT-001", {**row, "built": False}, {}, "done"),
         )
 
 
