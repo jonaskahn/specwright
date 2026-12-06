@@ -99,6 +99,54 @@ class PlanDetailTests(TaskProgressTests):
         found = self.plan(files="src/nowhere/{n}.py (new)")
         self.assertTrue(any("needs a registered code root" in f for f in found), found)
 
+    def test_two_tasks_in_an_order_through_a_third_may_share_a_file(self):
+        """A and C share a file with B between them: the file is never written at one moment."""
+        self.tasks()
+        (self.root.parent / "src/refunds").mkdir(parents=True, exist_ok=True)
+        path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
+        extra = (
+            "### TASK-001-3 — [backend] Sort refunds\n"
+            "Status: planned\n"
+            "Depends on: TASK-001-1\n"
+            "Do:\n  1. Sort.\n"
+            "Done when: sorted\n"
+            "### TASK-001-4 — [backend] Export refunds\n"
+            "Status: planned\n"
+            "Depends on: TASK-001-3\n"
+            "Do:\n  1. Export.\n"
+            "Done when: exported\n"
+        )
+        path.write_text(path.read_text() + extra)
+        text = (
+            CONTEXT + REST
+            + task_section("TASK-001-1", files="src/refunds/shared.py (changed)")
+            + task_section("TASK-001-3")
+            + task_section("TASK-001-4", files="src/refunds/shared.py (changed)")
+        )
+        fm = {"feat": "FEAT-001", "type": "plan", "tasks": ["TASK-001-1", "TASK-001-3", "TASK-001-4"]}
+        put(self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md", frontmatter.render(fm, text))
+        found = task_validation.plan_findings(self.base, "FEAT-001")
+        self.assertFalse([f for f in found if "same file" in f], found)
+
+    def test_a_split_plan_lists_its_own_tasks_in_each_file(self):
+        """Two plan files each name the tasks they cover; together they cover every section."""
+        self.tasks(one="planned", two="planned")
+        (self.root.parent / "src/refunds").mkdir(parents=True, exist_ok=True)
+        plans = self.base / "work/general/FEAT-001/plans"
+        one = {"feat": "FEAT-001", "type": "plan", "tasks": ["TASK-001-1"], "covers": ["TASK-001-1"]}
+        two = {"feat": "FEAT-001", "type": "plan", "tasks": ["TASK-001-2"], "covers": ["TASK-001-2"]}
+        put(plans / "FEAT-001--part-1.plan.md", frontmatter.render(one, CONTEXT + REST + task_section("TASK-001-1")))
+        put(plans / "FEAT-001--part-2.plan.md", frontmatter.render(two, task_section("TASK-001-2")))
+        found = task_validation.plan_findings(self.base, "FEAT-001")
+        self.assertFalse([f for f in found if "must list every section" in f], found)
+
+    def test_a_new_file_may_create_its_folder_when_the_plan_declares_it(self):
+        """A greenfield plan writes `new:src/ui/` beside the files; a deep path alone is a finding."""
+        found = self.plan(files="src/refunds/deep/{n}.py (new) · src/refunds/deep/ (new)")
+        self.assertFalse([f for f in found if "needs a registered code root" in f], found)
+        found = self.plan(files="src/refunds/deep/{n}.py (new)")
+        self.assertTrue(any("needs a registered code root" in f for f in found), found)
+
     def test_files_parse_marks_and_separators(self):
         self.assertEqual(
             plan_doc.parse_files("a/b.py (new) · c.py (changed) · `d.py` · UNKNOWN"),

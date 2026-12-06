@@ -96,23 +96,54 @@ def _dep_ids(block) -> set[str]:
     return {part.strip() for part in raw.replace(",", " ").split() if part.startswith("TASK-")}
 
 
+def _ordered(before: str, after: str, blocks) -> bool:
+    """True when `after` is built after `before`, directly or through the tasks between them."""
+    seen: set[str] = set()
+    pending = [before]
+    while pending:
+        current = pending.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        for other in blocks:
+            if current in _dep_ids(blocks.get(other)):
+                if other == after:
+                    return True
+                pending.append(other)
+    return False
+
+
 def overlap_findings(files: dict[str, list[str]], blocks) -> list[str]:
-    """Two tasks whose plan sections write the same file must name each other in Depends on."""
+    """Two tasks whose plan sections write the same file must be ordered by Depends on.
+
+    The order may be indirect: A → B → C builds C after A, so A and C never write the file at
+    the same moment. Only a pair with no path between them in either direction is a finding.
+    """
     items = [(tid, {p.removeprefix("new:") for p in paths_}) for tid, paths_ in files.items()]
     found = []
     for index, (tid, touched) in enumerate(items):
         for other, other_paths in items[index + 1 :]:
             if not touched & other_paths:
                 continue
-            if other not in _dep_ids(blocks.get(tid)) and tid not in _dep_ids(blocks.get(other)):
-                found.append(
-                    f"{tid} and {other} change the same file and neither Depends on the other"
-                )
+            if _ordered(tid, other, blocks) or _ordered(other, tid, blocks):
+                continue
+            found.append(
+                f"{tid} and {other} change the same file and neither Depends on the other"
+            )
     return found
 
 
-def new_path_findings(root: Path, scope: str, files: dict[str, list[str]]) -> list[str]:
-    """A `(new)` file is legal only under a registered code root whose parent folder exists."""
+def new_path_findings(
+    root: Path, scope: str, files: dict[str, list[str]], blocks=None
+) -> list[str]:
+    """A `(new)` file is legal only under a registered code root.
+
+    Its parent folder must exist, or the plan must declare that folder `(new)` in the same task
+    or an earlier one. A greenfield story therefore writes `new:src/ui/` beside the files it
+    puts there, and a later task's file is legal once the earlier task has made the folder
+    (`_ordered`). Naming the folder is what proves the path was thought about; without it a
+    deep path is a finding.
+    """
     from kitlib import coderoots
 
     try:
@@ -121,25 +152,37 @@ def new_path_findings(root: Path, scope: str, files: dict[str, list[str]]) -> li
         repo = workspace.code_repo_root(root)
     except (workspace.WorkspaceError, workspace.AskUser):
         registered, folder, repo = [], None, None
+    # `new:src/ui/` declares the folder; `new:src/ui/shell.rs` is a file in it.
+    folders: dict[str, list[str]] = {}
+    for tid, items in files.items():
+        for item in items:
+            if item.startswith("new:") and item.endswith("/"):
+                folders.setdefault(item[4:].rstrip("/"), []).append(tid)
     found = []
     for tid, items in files.items():
         for item in items:
-            if not item.startswith("new:"):
+            if not item.startswith("new:") or item.endswith("/"):
                 continue
             parent = Path(item[4:]).parent.as_posix()
             if parent in ("", "."):
                 parent = item[4:]
-            ok = bool(registered) and folder is not None and repo is not None
-            if ok:
+            inside = False
+            if registered and folder is not None and repo is not None:
                 try:
                     target = workspace.safe_join(repo, parent)
-                    ok = target.is_dir() and (target == folder or folder in target.parents)
+                    inside = target == folder or folder in target.parents
                 except workspace.WorkspaceError:
-                    ok = False
+                    inside = False
+            ok = inside and (repo / parent).is_dir()
+            if not ok and inside:
+                ok = any(
+                    other == tid or (blocks is not None and _ordered(other, tid, blocks))
+                    for other in folders.get(parent, [])
+                )
             if not ok:
                 found.append(
                     f"{tid}: new file {item[4:]} needs a registered code root and an existing "
-                    "parent folder"
+                    f"parent folder (or `new:{parent}/` in an earlier task)"
                 )
     return found
 
@@ -373,7 +416,11 @@ def plan_findings(base: Path, feat: str) -> list[str]:
             out.append(f"{tid}: {NOT_STARTED_SECTION}")
     for name in sorted(set(plan.tasks) - set(blocks)):
         out.append(f"{name}: plan section names no active task")
-    listed = {str(t) for t in plan.fm.get("tasks") or []}
+    # The front matter of a split plan names the tasks its own file covers; `load` merges every
+    # plan of the feature, so compare the whole list, never the first file's.
+    listed = {
+        str(t) for found in plan_doc.load_all(base, feat) for t in found.fm.get("tasks") or []
+    }
     have = {t for t in plan.tasks if t in planned}
     if listed != have:
         missing = ", ".join(sorted(have ^ listed))
@@ -394,7 +441,7 @@ def plan_findings(base: Path, feat: str) -> list[str]:
             scope = str(
                 (frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}).get("scope") or ""
             )
-        out += new_path_findings(root, scope, files)
+        out += new_path_findings(root, scope, files, blocks)
     return out
 
 

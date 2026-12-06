@@ -53,7 +53,7 @@
   "scripts/kitlib/specrepo.py": "8cef068013bb",
   "scripts/kitlib/stack.py": "75c4d652587d",
   "scripts/kitlib/tables.py": "c3fff180a4b6",
-  "scripts/kitlib/task_validation.py": "ce36030fe5b6",
+  "scripts/kitlib/task_validation.py": "bd3aeb4bca82",
   "scripts/kitlib/tracker.py": "71f92b10875d",
   "scripts/kitlib/verify.py": "e6548301a959",
   "scripts/kitlib/waves.py": "94c8f4a9f97c",
