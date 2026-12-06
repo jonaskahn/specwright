@@ -136,9 +136,8 @@ class ConsoleFlow(unittest.TestCase):
 
     def test_2_a_story_is_accepted_and_the_board_follows(self):
         self.assertEqual(self.enabled("REF:FEAT-001")["story-accept"], (True, ""))
-        refused, _ = self.act("story-accept", "REF:FEAT-001")
-        self.assertIn("no debate record", refused["said"][0], "the same gate as the agent")
-        checked, done = self.act("story-accept", "REF:FEAT-001", SKIP)
+        # depth: light with optional sign-off: the owner's accept of the shown hash is the review.
+        checked, done = self.act("story-accept", "REF:FEAT-001")
         self.assertTrue(checked["ok"] and done["ok"], (checked, done))
         self.assertEqual(self.feature("REF:FEAT-001")["storyState"], "confirmed")
         self.assertEqual(self.enabled("REF:FEAT-001")["story-accept"], (False, "already accepted"))
@@ -196,9 +195,17 @@ class ConsoleFlow(unittest.TestCase):
         self.assertTrue(done["ok"], done)
 
     def test_5_a_refusal_is_the_scripts_own_words(self):
-        # FEAT-001 is accepted: the script, not the console, refuses a second accept.
+        # Q-001 is answered: record.py, not the console, refuses a second answer.
         checked = act.check(
-            self.root, {"action": "story-accept", "key": "REF:FEAT-001", "fields": {}}
+            self.root,
+            {
+                "action": "q-answer",
+                "key": "REF:Q-001",
+                "fields": {
+                    "answer": "Exclude shipping",
+                    "effects": [{"feature": "REF:FEAT-001", "change": "none"}],
+                },
+            },
         )
         self.assertFalse(checked["ok"])
         self.assertTrue(checked["said"], checked)

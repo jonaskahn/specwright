@@ -19,7 +19,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from kitlib import blockers, chain, frontmatter, hashing, markdown, paths, waves
+from kitlib import blockers, chain, frontmatter, hashing, increment, markdown, paths, waves
 
 HEADER_LINES = 6
 _DONE = "done"
@@ -128,6 +128,12 @@ def _feature_next(feat: str, row: dict[str, Any], states: dict[str, str], round_
         word = "accept" if story["state"] == "unconfirmed" else "show and accept again"
         return f"{word} the story of {feat}"
     if story["pending"]:
+        if row.get("built"):
+            dec = story["pending"][0]
+            return (
+                f"{dec} reaches built {feat}: record that it already holds (chain.py apply), "
+                f"or open an increment (record.py increment --of {feat})"
+            )
         return f"take decision {story['pending'][0]} into the story of {feat}"
     if round_ == "stories":
         return "wait: the group's other stories are not accepted yet"
@@ -190,7 +196,9 @@ def _feature_summary(base: Path, scope: str, feat: str, row: dict[str, Any], rou
         "built": _built(states),
         "states": states,
         "task_rows": task_rows,
-        "next": _feature_next(feat, row, states, round_),
+        "next": _feature_next(
+            feat, {**row, "built": str(fm.get("status")) in increment.BUILT}, states, round_
+        ),
         "blocked": ", ".join([*blocking, *waits]),
         "open": len(asked),
         "depends": ", ".join(waves.story_deps(base, feat)),

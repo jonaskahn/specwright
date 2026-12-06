@@ -42,10 +42,10 @@ SKILLS = (
 
 def _say(answer: dict) -> str:
     """One plain line for the user; the hand-off itself is not a question under flow: auto."""
-    line = _line(answer)
-    if answer.get("ask") and answer["mode"] in ("done", "stop") and answer["ask"] not in line:
-        line += " " + answer["ask"]
-    return line
+    if answer.get("menu") and answer.get("ask") and answer["mode"] in ("done", "stop"):
+        # The menu's question says it all; a "Say forge" line beside it would contradict it.
+        return answer["ask"]
+    return _line(answer)
 
 
 def _line(answer: dict) -> str:

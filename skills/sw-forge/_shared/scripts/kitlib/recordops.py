@@ -644,6 +644,14 @@ def amendment_new(
 ) -> tuple[Plan, str]:
     """Track a wording change that an answer implies, so it reaches the acceptance criteria."""
     feat_id, text = _story(ctx, feat)
+    from kitlib import increment
+
+    if increment.built(ctx.base, feat_id):
+        # A built story does not change in place: the answer's change goes to an increment.
+        raise RecordError(
+            f"{feat_id} is built, so its wording does not change: answer with --no-change "
+            f"{feat_id}, then open an increment for the change (record.py increment --of {feat_id})"
+        )
     if not quote.strip() or not proposed.strip():
         raise RecordError("an amendment needs the current wording and the proposed wording")
     if cite.normalize(quote) not in cite.normalize(frontmatter.parse(text).body):

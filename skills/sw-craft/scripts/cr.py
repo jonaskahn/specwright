@@ -31,7 +31,16 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, hashing, ids, live, markdown, paths, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    frontmatter,
+    hashing,
+    ids,
+    increment,
+    live,
+    markdown,
+    paths,
+    workspace,
+)
 
 ACTIONS = ("add", "change", "remove", "keep")
 AC_ID = re.compile(r"AC-\d{3}-\d+")
@@ -139,6 +148,8 @@ def open_cr(base: Path, args) -> dict:
         raise ValueError(f"{target} has no story to change")
     text = story.read_text(encoding="utf-8")
     status = str((frontmatter.parse(text).fm or {}).get("status"))
+    if status in increment.BUILT:
+        raise ValueError(increment.refusal(target))
     if status not in ("published", "ready-for-dev"):
         raise ValueError(
             f"{target} is {status}; an unpublished story is edited in place and needs no CR"

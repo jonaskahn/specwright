@@ -2,6 +2,7 @@
 
 import io
 import json
+import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -208,3 +209,76 @@ class LayoutTests(Base):
                 ("plan-ready", "next"),
             ],
         )
+
+
+class NoInPlaceChange(Base):
+    """Every other path that could edit a built feature points to an increment."""
+
+    def setUp(self):
+        super().setUp()
+        self.forge("plan", "--feat", "FEAT-001")
+        for tid in ("TASK-001-1", "TASK-001-2"):
+            self.forge("status", tid, "done", *TASK_CHECKS, "--evidence", "make test -> ok")
+        self.forge("verify", "--feat", "FEAT-001", *FEATURE_CHECKS, "--dod", "--evidence", "ok")
+        self.assertTrue(increment.built(self.base, "FEAT-001"))
+
+    def test_an_answer_cannot_amend_a_built_story(self):
+        ctx = recordops.Ctx(self.root, "REF", "sw-craft")
+        with self.assertRaisesRegex(recordops.RecordError, "answer with --no-change FEAT-001"):
+            recordops.amendment_new(ctx, "FEAT-001", "5 days ago", "6 days ago")
+
+    def test_a_change_request_points_to_an_increment(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "cr_cli", ROOT / "skills/sw-craft/scripts/cr.py"
+        )
+        cr = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cr)
+
+        err = io.StringIO()
+        with redirect_stdout(io.StringIO()), redirect_stderr(err):
+            code = cr.main(
+                ["open", "--affects", "FEAT-001", "--title", "x", "--cwd", str(self.root)]
+            )
+        self.assertNotEqual(code, 0)
+        self.assertIn("record.py increment --of FEAT-001", err.getvalue())
+
+    def test_the_board_sends_a_decision_on_a_built_feature_to_an_increment(self):
+        from kitlib import boards
+
+        row = {
+            "story": {"state": "confirmed", "pending": ["DEC-004"]},
+            "tasks": {"state": "confirmed", "pending": []},
+            "plan": {"tasks": 2, "covered": 2},
+            "plans": [],
+            "built": True,
+        }
+        said = boards._feature_next("FEAT-001", row, {}, "done")
+        self.assertIn("record.py increment --of FEAT-001", said)
+        self.assertIn(
+            "take decision DEC-004",
+            boards._feature_next("FEAT-001", {**row, "built": False}, {}, "done"),
+        )
+
+
+class ProgressLines(unittest.TestCase):
+    """Progress lines are left out of the tasks hashes in every form the task parser reads."""
+
+    TEXT = (
+        "---\nfeat: FEAT-001\n---\n\n### TASK-001-1 — [backend] Do it\nTraces to: AC-001-1\n"
+        "Do:\n  1. Do it.\nDone when: done\n{status}\n"
+    )
+
+    def test_every_form_is_a_progress_line(self):
+        plain = chain.covered_hash(self.TEXT.format(status="Status: planned"))
+        for form in ("- Status: done", "* Status: done", "  Status : done", "Checks: test=0"):
+            self.assertEqual(chain.covered_hash(self.TEXT.format(status=form)), plain, form)
+
+    def test_a_plan_sealed_under_the_older_rule_still_holds(self):
+        text = self.TEXT.format(status="- Status: planned")
+        old = chain.covered_hash(text, chain.ALL, chain._PROGRESS_OLD)
+        self.assertNotEqual(old, chain.covered_hash(text))
+        self.assertTrue(chain._covers(text, chain.ALL, old))
+        changed = text.replace("1. Do it.", "1. Do something else.")
+        self.assertFalse(chain._covers(changed, chain.ALL, old), "an edited task is still stale")

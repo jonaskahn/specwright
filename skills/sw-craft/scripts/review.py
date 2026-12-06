@@ -110,6 +110,8 @@ def _light(base, scope: str | None = None) -> bool:
         root = workspace.find_root(base)
         if root is None:
             return False
+        # `--scope-id` is the qualified item (`REF:FEAT-001`): governance is the project's.
+        scope = scope.split(":", 1)[0] if scope else None
         gov = workspace.governance(root, scope or workspace.resolve(root, None, None, base, True))
     except (OSError, ValueError, workspace.WorkspaceError, workspace.AskUser):
         return False
