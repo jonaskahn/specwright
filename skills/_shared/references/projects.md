@@ -62,7 +62,9 @@ project needs its own code folder before its foundation is drafted.
 
 ## The console
 
-In a program the Work board shows a heading per project, its groups below in work order. A
-story that still waits says so on its card ("Waits for API:FEAT-003 (its contract)"); the
-feature page lists both kinds with "built first" or "contract only" and whether it is still
-waiting, and every link opens the other project's feature.
+In a program the sidebar lists every project with its groups in its own work order, and the
+group names the projects share. Work shows one group across projects as lanes by wave, one lane
+per project. A feature that still waits says so on its card ("API:FEAT-003 · needs contract");
+the feature page lists both kinds with "built first" or "contract only" and whether each is met,
+names the same slice in the other projects, and every ID opens the other project's item. An ID
+needs no prefix inside its own project and always carries it anywhere else.

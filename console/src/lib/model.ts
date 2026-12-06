@@ -111,6 +111,7 @@ export interface Plan {
 
 export interface Rec {
   id: string;
+  /** q, dec, cr, amendment, or idea (an idea brief before any feature exists). */
   kind: string;
   scope: string;
   title: string;
@@ -121,21 +122,32 @@ export interface Rec {
   open: boolean;
   since: string | null;
   path: string | null;
+  /** An accepted decision: the features that have not taken it in yet. */
+  pendingIn: string[];
+  /** An idea: whether its purpose is agreed, whether it can be, its proposed slices. */
+  agreement?: 'none' | 'fresh' | 'stale';
+  ready?: boolean;
+  slices?: number;
 }
 
-export type DecisionKind = 'answer' | 'accept' | 'confirm' | 'ready' | 'split';
+export type DecisionKind = 'purpose' | 'shape' | 'answer' | 'accept' | 'confirm' | 'ready' | 'split' | 'apply';
 export const DECISION_WORD: Record<DecisionKind, string> = {
+  purpose: 'Agree the purpose',
+  shape: 'Accept the split of an idea',
   answer: 'Answer a question',
+  apply: 'Take in a decision',
   accept: 'Accept the story',
   confirm: 'Confirm the tasks',
   ready: 'Mark the plan ready',
-  split: 'Accept the split',
+  split: 'Accept the slice',
 };
 
 export interface Decision {
   kind: DecisionKind;
-  /** The console action that does it (kitlib/console_act.py). */
-  action: string;
+  /** The console action that does it (kitlib/console_act.py); null when only the agent can. */
+  action: string | null;
+  /** What to tell the agent when the console has no action for it. */
+  ask?: string;
   verb: string;
   id: string;
   scope: string;
@@ -300,7 +312,28 @@ export function buildModel(d: Loaded): Model {
     open: r.kind === 'q' ? OPEN_Q.has(r.status ?? '') : r.kind === 'cr' ? r.status === 'proposed' || r.status === 'open' : false,
     since: r.created ?? r.updated,
     path: r.path,
+    pendingIn: r.pendingIn ?? [],
   }));
+  for (const i of d.data.features?.ideas ?? []) {
+    records.push({
+      id: i.id,
+      kind: 'idea',
+      scope: i.scope,
+      title: i.title,
+      status: i.agreement === 'fresh' ? 'agreed' : i.agreement === 'stale' ? 'changed since agreed' : 'not agreed',
+      affects: i.features,
+      blocking: false,
+      stage: null,
+      open: i.agreement !== 'fresh' || (i.slices > 0 && !i.features.length),
+      since: i.updated,
+      path: i.path,
+      pendingIn: [],
+      agreement: i.agreement,
+      ready: i.ready,
+      slices: i.slices,
+    });
+  }
+  records.sort((a, b) => a.id.localeCompare(b.id));
   const openQs = new Map<string, Rec[]>();
   for (const r of records) if (r.kind === 'q' && r.open) for (const a of r.affects) openQs.set(a, [...(openQs.get(a) ?? []), r]);
 
@@ -357,6 +390,14 @@ export function buildModel(d: Loaded): Model {
   // What waits on a person, in the order a person should take it.
   const decisions: Decision[] = [];
   for (const r of records) {
+    if (r.kind === 'idea' && r.agreement !== 'fresh' && r.ready)
+      decisions.push({ kind: 'purpose', action: 'purpose-agree', verb: 'Agree the purpose', id: r.id, scope: r.scope, group: null, title: r.title, frees: Math.max(1, r.slices ?? 0), blocking: true, first: null, since: r.since });
+    else if (r.kind === 'idea' && r.agreement === 'fresh' && (r.slices ?? 0) > 0 && !r.affects.length)
+      decisions.push({ kind: 'shape', action: null, ask: `accept the split of ${r.id}`, verb: 'Accept the split', id: r.id, scope: r.scope, group: null, title: r.title, frees: r.slices ?? 1, blocking: true, first: null, since: r.since });
+    if (r.kind === 'dec' && r.pendingIn.length) {
+      const first = featureRows.find((f) => f.id === r.pendingIn[0]);
+      decisions.push({ kind: 'apply', action: 'dec-apply', verb: 'Mark as taken in', id: r.id, scope: r.scope, group: first?.group ?? null, title: r.title, frees: r.pendingIn.length, blocking: false, first: null, since: r.since });
+    }
     if (r.kind !== 'q' || !r.open) continue;
     const first = r.affects.map((a) => featBy.get(a)).find(Boolean);
     decisions.push({ kind: 'answer', action: 'q-answer', verb: 'Answer', id: r.id, scope: r.scope, group: first?.group ?? null, title: r.title, frees: r.affects.filter((a) => known.has(a)).length || r.affects.length, blocking: r.blocking, first: null, since: r.since });
@@ -365,12 +406,14 @@ export function buildModel(d: Loaded): Model {
     const common = { id: f.id, scope: f.scope, group: f.group, title: f.title, blocking: false, since: f.updated, frees: f.neededBy.length + 1 };
     const bq = f.blockingQuestion ? { id: f.blockingQuestion, text: 'a blocking question is still open' } : null;
     if (f.stage === 'review' && f.row.storyState !== 'confirmed') decisions.push({ ...common, kind: 'accept', action: 'story-accept', verb: 'Accept story', first: bq });
-    else if (f.stage === 'shape') decisions.push({ ...common, kind: 'split', action: 'accept-slice', verb: 'Accept split', first: null });
+    else if (f.stage === 'shape') decisions.push({ ...common, kind: 'split', action: 'accept-slice', verb: 'Accept slice', first: null });
     else if (f.row.storyState === 'confirmed' && f.row.tasksState === 'unconfirmed') decisions.push({ ...common, kind: 'confirm', action: 'tasks-confirm', verb: 'Confirm tasks', first: f.gaps.criteria ? { id: null, text: `${f.gaps.criteria} criteria have no task` } : null });
     else if (f.stage === 'plan' && f.row.planStatus === 'draft' && f.tasks.length)
       decisions.push({ ...common, kind: 'ready', action: 'plan-ready', verb: 'Mark plan ready', first: f.gaps.plan ? { id: null, text: `${f.gaps.plan} task${f.gaps.plan > 1 ? 's are' : ' is'} in no plan` } : null });
   }
-  decisions.sort((a, b) => Number(b.blocking) - Number(a.blocking) || Number(!!a.first) - Number(!!b.first) || b.frees - a.frees || a.id.localeCompare(b.id));
+  // Blocking first; among those, the earliest stops on the rail (a purpose, then an idea's split).
+  const rail = (d: Decision) => (d.kind === 'purpose' ? 0 : d.kind === 'shape' ? 1 : 2);
+  decisions.sort((a, b) => Number(b.blocking) - Number(a.blocking) || rail(a) - rail(b) || Number(!!a.first) - Number(!!b.first) || b.frees - a.frees || a.id.localeCompare(b.id));
 
   const waiting = new Set(decisions.filter((x) => x.kind !== 'answer').map((x) => x.id));
   for (const f of features) {

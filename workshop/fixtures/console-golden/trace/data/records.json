@@ -22,7 +22,8 @@
    "line": 1,
    "created": null,
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "REF:Q-001",
@@ -38,7 +39,8 @@
    "line": 1,
    "created": null,
    "blocking": true,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   }
  ]
 }

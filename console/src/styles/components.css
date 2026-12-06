@@ -286,3 +286,5 @@ details.more-f summary { cursor: pointer; font-size: var(--text-sm); color: var(
 .crumbs a.link::first-letter { text-transform: uppercase; }
 .crumbs a.link { display: inline-block; }
 .ci .tx .idt { margin-inline-end: 6px; }
+.card-quote { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--radius); background: var(--fill); border-inline-start: 3px solid var(--accent); font-size: var(--text-sm); }
+.card-quote p:first-child { font-size: var(--text-md); font-weight: 600; }

@@ -21,6 +21,7 @@
   const tasks = $derived(f ? f.tasks.map((t) => m.byId.get(t) as Task) : []);
   const records = $derived(f ? m.records.filter((r) => r.affects.includes(f.id)) : []);
   const siblings = $derived(f ? m.features.filter((x) => x.group === f.group && x.scope !== f.scope && x.title === f.title) : []);
+  const pendingDecs = $derived(f ? m.records.filter((r) => r.kind === 'dec' && r.pendingIn.includes(f.id)) : []);
   const questions = $derived(f ? f.openQuestions.map((q) => m.records.find((r) => r.id === q)).filter((r) => !!r) : []);
   const coverage = $derived(f ? (app.loaded.data.proofs?.coverage ?? []).find((c) => c.feature === f.id) : undefined);
   const fallback = $derived(f?.stage === 'build' ? 'Agents are building. Nothing to do.' : f?.stage === 'done' ? 'Built. A change comes as a new feature (an increment).' : 'The agent works on this. Nothing to do.');
@@ -52,7 +53,7 @@
   </div>
   <div class="page-h">
     <div>
-      <div class="row-flex"><PTag scope={f.scope} /><span class="idt">{f.id}</span><span class="sub">· wave {f.wave}</span></div>
+      <div class="row-flex"><PTag scope={f.scope} /><span class="idt">{f.id}</span><span class="sub">· wave {f.wave}</span>{#if f.row.tracker}<span class="pill">Tracker {f.row.tracker}</span>{/if}</div>
       <h1>{f.title}</h1>
     </div>
     <div class="row-flex wrap"><LiveMark id={f.id} /><State mood={f.mood} /><button class="btn sm" type="button" onclick={() => preview.openKey(f.id)}><Icon name="file" />Read the story</button></div>
@@ -125,7 +126,8 @@
             {#if w.met}<span class="wait met">✓ {w.kind === 'contract only' ? 'Contract is ready' : 'Built'}</span>{:else}<span class="wait"><Mk kind="wait" />{w.kind === 'contract only' ? 'Contract not ready yet: plans wait' : 'Not built yet: plans wait'}</span>{/if}
           </div>
         {/each}
-        {#if !questions.length && !f.waits.length}<p class="sub">Nothing.</p>{/if}
+        {#each pendingDecs as r (r.id)}<div class="lnk"><div><Ident id={r.id} /> <span class="pill warn">Not taken in yet</span></div><span class="sub">{r.title}</span></div>{/each}
+        {#if !questions.length && !f.waits.length && !pendingDecs.length}<p class="sub">Nothing.</p>{/if}
       </div>
       <div class="card">
         <h3>Needed by</h3>

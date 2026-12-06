@@ -2635,5 +2635,49 @@
    "planStatus": null,
    "hasContract": false
   }
+ ],
+ "ideas": [
+  {
+   "id": "API:IDEA-refunds",
+   "scope": "API",
+   "title": "Customers get refunds without a call",
+   "status": "accepted",
+   "agreement": "fresh",
+   "ready": true,
+   "slices": 5,
+   "features": [
+    "API:FEAT-009",
+    "API:FEAT-010",
+    "API:FEAT-011",
+    "API:FEAT-012",
+    "API:FEAT-013"
+   ],
+   "updated": "2026-11-12",
+   "path": "analysis/ideas/IDEA-refunds.md"
+  },
+  {
+   "id": "API:IDEA-loyalty",
+   "scope": "API",
+   "title": "Reward repeat customers",
+   "status": "draft",
+   "agreement": "none",
+   "ready": true,
+   "slices": 0,
+   "features": [],
+   "updated": "2026-12-05",
+   "path": "analysis/ideas/IDEA-loyalty.md"
+  },
+  {
+   "id": "MOB:IDEA-offline",
+   "scope": "MOB",
+   "title": "The app works on the subway",
+   "status": "accepted",
+   "agreement": "fresh",
+   "ready": true,
+   "slices": 2,
+   "features": [],
+   "updated": "2026-12-03",
+   "path": "analysis/ideas/IDEA-offline.md"
+  }
  ]
 }

@@ -135,6 +135,16 @@ class App {
     this.toastTimer = setTimeout(() => (this.toast = ''), 3200);
   }
 
+  /** Copy what to tell the agent; say it instead when the browser will not copy. */
+  async ask(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.say(`Copied: “${text}”. Paste it to your agent.`);
+    } catch {
+      this.say(`Tell your agent: “${text}”`);
+    }
+  }
+
   /** Pick a project (or '*'); the group filter and list pages start over. */
   setScope(scope: string): void {
     this.scope = scope;

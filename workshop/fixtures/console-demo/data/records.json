@@ -22,7 +22,8 @@
    "line": 1,
    "created": "2026-11-11",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "API:CR-002",
@@ -38,7 +39,8 @@
    "line": 1,
    "created": "2026-11-15",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "API:CR-003",
@@ -54,7 +56,8 @@
    "line": 1,
    "created": "2026-11-19",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "API:CR-004",
@@ -70,7 +73,8 @@
    "line": 1,
    "created": "2026-11-19",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "API:DEC-001",
@@ -87,7 +91,10 @@
    "line": 1,
    "created": "2026-11-13",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": [
+    "API:FEAT-012"
+   ]
   },
   {
    "id": "API:DEC-002",
@@ -104,7 +111,8 @@
    "line": 1,
    "created": "2026-11-15",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "API:DEC-003",
@@ -121,7 +129,8 @@
    "line": 1,
    "created": "2026-11-13",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "API:DEC-004",
@@ -138,7 +147,8 @@
    "line": 1,
    "created": "2026-11-20",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "API:DEC-005",
@@ -154,7 +164,10 @@
    "line": 1,
    "created": "2026-11-22",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": [
+    "API:FEAT-014"
+   ]
   },
   {
    "id": "API:DEC-006",
@@ -171,7 +184,8 @@
    "line": 1,
    "created": "2026-11-19",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "API:DEC-007",
@@ -188,7 +202,8 @@
    "line": 1,
    "created": "2026-11-25",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "API:Q-001",
@@ -205,7 +220,8 @@
    "line": 1,
    "created": "2026-11-23",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-002",
@@ -221,7 +237,8 @@
    "line": 1,
    "created": "2026-11-17",
    "blocking": true,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-003",
@@ -238,7 +255,8 @@
    "line": 1,
    "created": "2026-11-23",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-004",
@@ -255,7 +273,8 @@
    "line": 1,
    "created": "2026-11-16",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-005",
@@ -272,7 +291,8 @@
    "line": 1,
    "created": "2026-11-19",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-006",
@@ -289,7 +309,8 @@
    "line": 1,
    "created": "2026-11-11",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-007",
@@ -306,7 +327,8 @@
    "line": 1,
    "created": "2026-11-15",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-008",
@@ -323,7 +345,8 @@
    "line": 1,
    "created": "2026-11-14",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-009",
@@ -340,7 +363,8 @@
    "line": 1,
    "created": "2026-11-28",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-010",
@@ -357,7 +381,8 @@
    "line": 1,
    "created": "2026-11-19",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-011",
@@ -374,7 +399,8 @@
    "line": 1,
    "created": "2026-11-16",
    "blocking": false,
-   "stage": "dev"
+   "stage": "dev",
+   "pendingIn": []
   },
   {
    "id": "API:Q-012",
@@ -391,7 +417,8 @@
    "line": 1,
    "created": "2026-11-12",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-013",
@@ -408,7 +435,8 @@
    "line": 1,
    "created": "2026-11-15",
    "blocking": false,
-   "stage": "dev"
+   "stage": "dev",
+   "pendingIn": []
   },
   {
    "id": "API:Q-014",
@@ -425,7 +453,8 @@
    "line": 1,
    "created": "2026-11-14",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-015",
@@ -442,7 +471,8 @@
    "line": 1,
    "created": "2026-11-22",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-016",
@@ -459,7 +489,8 @@
    "line": 1,
    "created": "2026-11-20",
    "blocking": true,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-017",
@@ -476,7 +507,8 @@
    "line": 1,
    "created": "2026-11-19",
    "blocking": true,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-018",
@@ -493,7 +525,8 @@
    "line": 1,
    "created": "2026-11-28",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-019",
@@ -510,7 +543,8 @@
    "line": 1,
    "created": "2026-11-22",
    "blocking": true,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "API:Q-020",
@@ -527,7 +561,8 @@
    "line": 1,
    "created": "2026-11-14",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "MOB:DEC-001",
@@ -544,7 +579,10 @@
    "line": 1,
    "created": "2026-11-26",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": [
+    "MOB:FEAT-016"
+   ]
   },
   {
    "id": "MOB:DEC-002",
@@ -561,7 +599,8 @@
    "line": 1,
    "created": "2026-11-20",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "MOB:DEC-003",
@@ -578,7 +617,11 @@
    "line": 1,
    "created": "2026-11-17",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": [
+    "MOB:FEAT-009",
+    "MOB:FEAT-017"
+   ]
   },
   {
    "id": "MOB:DEC-004",
@@ -595,7 +638,10 @@
    "line": 1,
    "created": "2026-11-24",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": [
+    "MOB:FEAT-017"
+   ]
   },
   {
    "id": "MOB:Q-001",
@@ -612,7 +658,8 @@
    "line": 1,
    "created": "2026-11-25",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "MOB:Q-002",
@@ -629,7 +676,8 @@
    "line": 1,
    "created": "2026-11-10",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "MOB:Q-003",
@@ -646,7 +694,8 @@
    "line": 1,
    "created": "2026-11-23",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "MOB:Q-004",
@@ -663,7 +712,8 @@
    "line": 1,
    "created": "2026-11-25",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "MOB:Q-005",
@@ -680,7 +730,8 @@
    "line": 1,
    "created": "2026-11-18",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "MOB:Q-006",
@@ -697,7 +748,8 @@
    "line": 1,
    "created": "2026-11-24",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "MOB:Q-007",
@@ -714,7 +766,8 @@
    "line": 1,
    "created": "2026-11-15",
    "blocking": true,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "MOB:Q-008",
@@ -731,7 +784,8 @@
    "line": 1,
    "created": "2026-11-15",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "MOB:Q-009",
@@ -748,7 +802,8 @@
    "line": 1,
    "created": "2026-11-23",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "WEB:CR-001",
@@ -764,7 +819,8 @@
    "line": 1,
    "created": "2026-11-24",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "WEB:CR-002",
@@ -780,7 +836,8 @@
    "line": 1,
    "created": "2026-11-13",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "WEB:DEC-001",
@@ -797,7 +854,8 @@
    "line": 1,
    "created": "2026-11-13",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "WEB:DEC-002",
@@ -814,7 +872,8 @@
    "line": 1,
    "created": "2026-11-19",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "WEB:DEC-003",
@@ -831,7 +890,8 @@
    "line": 1,
    "created": "2026-11-24",
    "blocking": false,
-   "stage": null
+   "stage": null,
+   "pendingIn": []
   },
   {
    "id": "WEB:Q-001",
@@ -848,7 +908,8 @@
    "line": 1,
    "created": "2026-11-15",
    "blocking": false,
-   "stage": "dev"
+   "stage": "dev",
+   "pendingIn": []
   },
   {
    "id": "WEB:Q-002",
@@ -865,7 +926,8 @@
    "line": 1,
    "created": "2026-11-16",
    "blocking": false,
-   "stage": "dev"
+   "stage": "dev",
+   "pendingIn": []
   },
   {
    "id": "WEB:Q-003",
@@ -882,7 +944,8 @@
    "line": 1,
    "created": "2026-11-20",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "WEB:Q-004",
@@ -899,7 +962,8 @@
    "line": 1,
    "created": "2026-11-19",
    "blocking": true,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   },
   {
    "id": "WEB:Q-005",
@@ -916,7 +980,8 @@
    "line": 1,
    "created": "2026-11-26",
    "blocking": false,
-   "stage": "dev"
+   "stage": "dev",
+   "pendingIn": []
   },
   {
    "id": "WEB:Q-006",
@@ -933,7 +998,8 @@
    "line": 1,
    "created": "2026-11-17",
    "blocking": false,
-   "stage": "dev"
+   "stage": "dev",
+   "pendingIn": []
   },
   {
    "id": "WEB:Q-007",
@@ -950,7 +1016,8 @@
    "line": 1,
    "created": "2026-11-24",
    "blocking": false,
-   "stage": "spec"
+   "stage": "spec",
+   "pendingIn": []
   }
  ]
 }

@@ -454,6 +454,7 @@ def build(seed: int) -> dict[str, dict]:
             "created": f"2026-11-{rnd.randint(10, 28)}",
             "blocking": False,
             "stage": None,
+            "pendingIn": [],
         }
         row.update(extra)
         records.append(row)
@@ -515,6 +516,51 @@ def build(seed: int) -> dict[str, dict]:
             rnd.choice(["proposed", "accepted"]),
             [rnd.choice(pool)],
         )
+    # a decision some features have not taken in yet: their stories came before it
+    for r in records:
+        if r["kind"] == "dec" and rnd.random() < 0.4:
+            r["pendingIn"] = sorted(a for a in r["affects"] if index[a]["state"] != "done")
+    # ideas: one agreed and shaped, one waiting for the owner's yes, one agreed with slices to split
+    ideas = [
+        {
+            "id": "API:IDEA-refunds",
+            "scope": "API",
+            "title": "Customers get refunds without a call",
+            "status": "accepted",
+            "agreement": "fresh",
+            "ready": True,
+            "slices": 5,
+            "features": sorted(
+                f["id"] for f in features if f["scope"] == "API" and f["group"] == "refunds"
+            ),
+            "updated": "2026-11-12",
+            "path": "analysis/ideas/IDEA-refunds.md",
+        },
+        {
+            "id": "API:IDEA-loyalty",
+            "scope": "API",
+            "title": "Reward repeat customers",
+            "status": "draft",
+            "agreement": "none",
+            "ready": True,
+            "slices": 0,
+            "features": [],
+            "updated": "2026-12-05",
+            "path": "analysis/ideas/IDEA-loyalty.md",
+        },
+        {
+            "id": "MOB:IDEA-offline",
+            "scope": "MOB",
+            "title": "The app works on the subway",
+            "status": "accepted",
+            "agreement": "fresh",
+            "ready": True,
+            "slices": 2,
+            "features": [],
+            "updated": "2026-12-03",
+            "path": "analysis/ideas/IDEA-offline.md",
+        },
+    ]
     for feat in features:
         feat["openQuestions"] = sorted(
             r["id"]
@@ -576,7 +622,7 @@ def build(seed: int) -> dict[str, dict]:
     sort = lambda rows, *k: sorted(rows, key=lambda r: tuple(r[x] for x in k))  # noqa: E731
     return {
         "scopes": {"rows": sort(scopes, "scope"), "groups": sort(groups, "scope", "order")},
-        "features": {"rows": sort(features, "id")},
+        "features": {"rows": sort(features, "id"), "ideas": ideas},
         "tasks": {"rows": sort(tasks, "id")},
         "records": {"rows": sort(records, "id")},
         "graph": {"nodes": sort(nodes, "key"), "edges": sort(edges, "from", "rel", "to")},

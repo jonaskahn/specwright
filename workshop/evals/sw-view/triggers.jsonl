@@ -19,3 +19,7 @@
 {"query": "what is the status of REF:FEAT-001 in one line", "should_trigger": false, "near_miss_of": "sw-start"}
 {"query": "draw a sequence diagram for the refund flow", "should_trigger": false, "near_miss_of": "sw-craft"}
 {"query": "open the console so I can answer the open questions there", "should_trigger": true}
+{"query": "open the decisions inbox in the browser so I can answer the open questions there", "should_trigger": true}
+{"query": "show me the missing links in the trace view", "should_trigger": true}
+{"query": "I want to read the purpose card and agree it in the console", "should_trigger": true}
+{"query": "agree the purpose of IDEA-refunds, yes that is the purpose", "should_trigger": false, "near_miss_of": "sw-craft"}

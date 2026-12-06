@@ -375,3 +375,59 @@ class ServerApi(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PurposeFromConsole(unittest.TestCase):
+    """The first stop on the rail: the person reads the Purpose card and agrees in the console."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        e2e.HERE = Path(tmp.name)
+        self.root = root = e2e.HERE / "app" / ".specwright"
+        root.mkdir(parents=True)
+        e2e.run(
+            "sw-start/scripts/workspace.py",
+            "init",
+            "--root",
+            root,
+            "--mode",
+            "flat",
+            "--scope",
+            "REF",
+            "--name",
+            "Pilot",
+        )
+        e2e.brief(root, "pilot")
+        live.sync(root, create=True)
+
+    def test_the_person_agrees_the_brief_they_read(self):
+        from kitlib import purpose
+
+        offered = act.options(self.root, "REF:IDEA-pilot")
+        self.assertEqual(offered["kind"], "idea")
+        self.assertTrue(offered["idea"]["card"][0].startswith("Busy office workers"))
+        (agree,) = offered["actions"]
+        self.assertEqual((agree["action"], agree["enabled"]), ("purpose-agree", True))
+        ideas = json.loads((self.root / ".metadata/generated/data/features.json").read_text())
+        self.assertEqual(ideas["ideas"][0]["agreement"], "none")
+        body = {"action": "purpose-agree", "key": "REF:IDEA-pilot"}
+        stale = act.check(self.root, {**body, "fields": {"hash": "000000000000"}})
+        self.assertFalse(stale["ok"])
+        fields = {"hash": offered["idea"]["hash"]}
+        checked = act.check(self.root, {**body, "fields": fields})
+        self.assertTrue(checked["ok"], checked["said"])
+        done = act.do(self.root, {**body, "fields": fields, "seen": checked["seen"]})
+        self.assertTrue(done["ok"], done["said"])
+        self.assertEqual(purpose.status(self.root, "IDEA-pilot"), "fresh")
+        self.assertEqual(purpose.confirmed_by(self.root, "IDEA-pilot"), "human")
+        self.assertFalse(act.options(self.root, "REF:IDEA-pilot")["actions"][0]["enabled"])
+        data = self.root / ".metadata/generated/data"
+        self.assertEqual(
+            json.loads((data / "features.json").read_text())["ideas"][0]["agreement"], "fresh"
+        )
+        rows = json.loads((data / "activity.json").read_text())["rows"]
+        self.assertEqual(
+            (rows[0]["who"], rows[0]["verb"], rows[0]["item"]),
+            ("you", "agreed the purpose of", "REF:IDEA-pilot"),
+        )

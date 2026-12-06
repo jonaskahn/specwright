@@ -17,9 +17,9 @@
   },
   "features.json": {
    "owner": "sw-start",
-   "sha256": "sha256:b16a2b3a4062d59f95531bc12f8e9a4b07242a1e19369989bb220da16237cdba",
-   "bytes": 56642,
-   "rows": 56,
+   "sha256": "sha256:1678fd9b8b772d0df798f13405f2d40d6094351c509b7786c58144eb21ca50c1",
+   "bytes": 57586,
+   "rows": 59,
    "inputsDigest": "sha256:demo"
   },
   "graph.json": {
@@ -45,8 +45,8 @@
   },
   "records.json": {
    "owner": "sw-craft",
-   "sha256": "sha256:b183c54fbe2953cbeac0c0ca38926fddcc1306f64a1f94bd46d2b6e44e14d05d",
-   "bytes": 19278,
+   "sha256": "sha256:d37937a080c33efb6f591cb568b27c811b55f5ddc8ffe0a847134263f2c1cf25",
+   "bytes": 20533,
    "rows": 56,
    "inputsDigest": "sha256:demo"
   },
@@ -94,5 +94,5 @@
   "WEB",
   "MOB"
  ],
- "digest": "sha256:0c139cfc09c04bb8f37bf6eb9956fecc613fd4ddc8589943b91769ba885c0f59"
+ "digest": "sha256:1befc066835dfbb495b1d010245c2df939d37610bd0366801a79311c9ea7edb8"
 }

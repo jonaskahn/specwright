@@ -34,14 +34,18 @@ from pathlib import Path
 from typing import Any
 
 from kitlib import (
+    activity,
     chain,
     frontmatter,
     graph,
+    hashing,
     ids,
     increment,
     lifecycle,
     live,
+    markdown,
     paths,
+    purpose,
     questions,
     schema,
     workspace,
@@ -67,7 +71,7 @@ MOVE_NOTES = {
 }
 BOARD = "INDEX.md"  # rebuilt by graph.py after any write: never what the person saw
 SKIP_COPY = {".git", "node_modules", "__pycache__", ".ruff_cache"}
-_ID = re.compile(r"^[A-Z][A-Z0-9]*-\d+(?:-\d+)?$")
+_ID = re.compile(r"^(?:[A-Z][A-Z0-9]*-\d+(?:-\d+)?|IDEA-[a-z0-9][a-z0-9-]{0,60})$")
 
 _lock = threading.Lock()
 
@@ -111,7 +115,7 @@ class Req:
 class Action:
     name: str
     label: str
-    target: str  # feature | question | task | decision
+    target: str  # feature | question | task | decision | idea
     skill: str  # the skill folder that holds the script; "_shared" for shared scripts
     script: str
     argv: Callable[[Req], list[str]]
@@ -272,6 +276,14 @@ def _cr_open(req: Req) -> list[str]:
     return ["open", f"--affects={req.item}", f"--title={title}", "--cwd", str(req.base)]
 
 
+def _purpose_agree(req: Req) -> list[str]:
+    # The hash of the brief the page showed: discover.py refuses when the brief changed since.
+    shown = _text(req, "hash")
+    if not re.fullmatch(r"[0-9a-f]{6,64}", shown):
+        raise Refused("hash must be the brief's hash as shown")
+    return ["agree", req.item, f"--hash={shown}", "--by", "human", "--cwd", str(req.base)]
+
+
 def _increment(req: Req) -> list[str]:
     title = _text(req, "title")
     why = _text(req, "why", required=False)
@@ -410,6 +422,16 @@ ACTIONS: dict[str, Action] = {
             note="For a published story; sw-craft writes the delta.",
         ),
         Action(
+            "purpose-agree",
+            "Agree the purpose",
+            "idea",
+            "sw-craft",
+            "discover.py",
+            _purpose_agree,
+            (Field("hash", "Hash of the brief you read", hint="Filled in from the brief shown."),),
+            note="Your agreement, bound to the brief as shown. sw-craft shapes the slices next.",
+        ),
+        Action(
             "task-status",
             "Set status",
             "task",
@@ -506,6 +528,8 @@ def kind_of(item: str) -> str:
         return "task"
     if item.startswith("DEC-"):
         return "decision"
+    if item.startswith("IDEA-"):
+        return "idea"
     raise Refused(f"the console has no actions for {item}")
 
 
@@ -521,6 +545,9 @@ def item_files(root: Path, scope: str, item: str) -> list[Path]:
     """The files an action on the item depends on: what `seen` fingerprints."""
     base = workspace.scope_dir(root, scope)
     kind = kind_of(item)
+    if kind == "idea":
+        brief = purpose.brief_path(base, item)
+        return [brief] if brief.is_file() else []
     if kind == "feature" or kind == "task":
         feat = item if kind == "feature" else _feature_of(item)
         folder = paths.feature_dir(base, feat)
@@ -562,8 +589,26 @@ def _question(base: Path, item: str) -> dict:
     }
 
 
+def _idea(root: Path, scope: str, base: Path, item: str) -> dict:
+    """The Purpose card the person agrees to, its hash, and what the brief's check says."""
+    depth = workspace.governance(root, scope)["depth"]
+    text = purpose.brief_path(base, item).read_text(encoding="utf-8")
+    body = frontmatter.parse(text).body
+    card = markdown.sections(body).get("Purpose card")
+    errors, discuss = purpose.check(base, item, depth)
+    return {
+        "title": (frontmatter.parse(text).fm or {}).get("title") or item,
+        "card": [line for _, line in card.lines if line.strip()] if card else [],
+        "hash": hashing.short(purpose.purpose_hash(text)),
+        "agreement": purpose.status(base, item),
+        "errors": errors,
+        "discuss": discuss,
+    }
+
+
 # How the page lays the actions out: the next step first, then the rest, going back last.
 ORDER = (
+    "purpose-agree",
     "q-answer",
     "story-accept",
     "tasks-confirm",
@@ -581,7 +626,7 @@ ORDER = (
     "q-withdraw",
 )
 FORWARD = {"q-answer", "story-accept", "tasks-confirm", "plan-ready", "submit-review"}
-FORWARD |= {"accept-slice", "increment"}
+FORWARD |= {"accept-slice", "increment", "purpose-agree"}
 BACK = {"return-review", "return-spec", "reopen-shape", "q-withdraw"}
 
 
@@ -616,6 +661,17 @@ def options(root: Path, key: str, edit: bool = True) -> dict:
         out.append(described)
     elif kind == "task":
         out.append(ACTIONS["task-status"].describe())
+    elif kind == "idea":
+        extra = {"idea": _idea(root, scope, base, item)}
+        state = extra["idea"]
+        why = (
+            "already agreed to this brief"
+            if state["agreement"] == "fresh"
+            else "the brief does not pass its check yet: " + "; ".join(state["errors"][:3])
+            if state["errors"]
+            else ""
+        )
+        out.append(ACTIONS["purpose-agree"].describe(not why, why))
     else:
         out += _feature_options(base, scope, item)
     if workspace.governance(root, scope)["signoff"] == "optional":
@@ -751,6 +807,8 @@ def _run(action: Action, argv: list[str], cwd: Path) -> dict:
             capture_output=True,
             text=True,
             timeout=TIMEOUT,
+            # The activity list says "you" for what the person did here (kitlib/activity.py).
+            env={**os.environ, activity.ACTOR_ENV: "you"},
         )
     except subprocess.TimeoutExpired as exc:
         raise Refused(f"{action.script} did not finish in {TIMEOUT} s") from exc

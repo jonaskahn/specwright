@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import inspect
 import json
 import sys
 import threading
@@ -35,7 +36,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from kitlib import dataformat, fsio, graph, paths, schema, workspace
+from kitlib import activity, dataformat, fsio, graph, paths, schema, workspace
 
 PROGRESS = f"{paths.RUN}/progress"
 # A heartbeat's state. queued is never written: an item with no file has not been claimed.
@@ -275,9 +276,17 @@ def fresh_after(main):
 
     @functools.wraps(main)
     def run(argv=None, *rest, **kwargs):
+        args = [str(a) for a in (sys.argv[1:] if argv is None else argv)]
+        try:
+            root = workspace.find_root(_start(args).resolve())
+        except Exception:  # a script pointed nowhere still runs; it only leaves no note
+            root = None
+        before = activity.digests(root)
         try:
             return main(argv, *rest, **kwargs)
         finally:
+            # The note goes first, so the data the refresh writes already lists it.
+            activity.record_changes(root, before, Path(inspect.getfile(main)), args)
             after_script(argv)
 
     return run

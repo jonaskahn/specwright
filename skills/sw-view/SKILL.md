@@ -26,12 +26,13 @@ script, the same call the agent would make, so every gate holds (`kitlib/console
 
 | Item | Actions | Script |
 |---|---|---|
+| Idea brief | agree the purpose: the Purpose card shown, bound to the brief's hash | `discover.py agree` |
 | Question | answer (with the effect on each feature), move between spec and dev, withdraw | `record.py q …` |
 | Feature | accept the story, confirm tasks, mark the plan ready, open a change request (published) | `review.py accept`, `chain.py confirm`, `tasks.py --mark-ready`, `cr.py open` |
 | Built feature (`done`) | request a change: an increment, a new feature that carries it (nothing else) | `record.py increment` |
 | Feature | submit for review, return to spec or review, reopen or accept the slice | `transition.py` |
 | Task | planned, in progress, blocked with a reason (never done: that needs the plan's checks) | `forge.py status` |
-| Decision | record that a feature layer reflects it | `chain.py apply` |
+| Decision | record that a feature layer reflects it (the console lists the features that have not yet) | `chain.py apply` |
 
 The page lists the next step first (its main button), then the other actions, then "Go back"
 moves; actions that cannot run yet fold under "Not yet" with their reasons. A form suggests only

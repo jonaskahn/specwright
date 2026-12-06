@@ -307,3 +307,89 @@ class SuggestionTests(unittest.TestCase):
             questions.question_choices(body),
             {"options": [], "suggested": "ask finance", "why": None},
         )
+
+
+class ActivityTests(unittest.TestCase):
+    """A script that changes spec files leaves one note; the console's activity list shows it."""
+
+    setUp = DataTests.setUp
+    export_all = DataTests.export_all
+
+    def record(self, *args, env=None):
+        import os
+
+        return subprocess.run(
+            [sys.executable, str(ROOT / "skills/_shared/scripts/record.py"), *args],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            env={**os.environ, **(env or {})},
+        )
+
+    def test_a_write_is_noted_once_the_console_shows_the_project(self):
+        self.record(
+            "q",
+            "new",
+            "--title",
+            "Before any data",
+            "--affects",
+            "FEAT-001",
+            "--cwd",
+            str(self.root),
+        )
+        self.assertFalse((self.root / ".metadata/run/activity.log").exists())  # nothing shown yet
+        self.export_all()
+        done = self.record(
+            "q",
+            "new",
+            "--title",
+            "Is shipping refunded",
+            "--affects",
+            "FEAT-001",
+            "--status",
+            "open",
+            "--cwd",
+            str(self.root),
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        notes = [
+            json.loads(x)
+            for x in (self.root / ".metadata/run/activity.log").read_text().splitlines()
+        ]
+        self.assertEqual(
+            [(n["who"], n["verb"], n["item"]) for n in notes],
+            [("sw-craft", "asked", "REF:FEAT-001")],
+        )
+        rows = json.loads((self.root / ".metadata/generated/data/activity.json").read_text())[
+            "rows"
+        ]
+        self.assertEqual((rows[0]["who"], rows[0]["verb"]), ("sw-craft", "asked"))
+        self.assertNotIn("shipping", json.dumps(rows))  # no field value leaves the project
+
+    def test_the_console_runs_are_the_person_and_a_read_leaves_no_note(self):
+        self.export_all()
+        self.record(
+            "q",
+            "new",
+            "--title",
+            "Is shipping refunded",
+            "--affects",
+            "FEAT-001",
+            "--cwd",
+            str(self.root),
+            env={"SPECWRIGHT_ACTOR": "you"},
+        )
+        subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "skills/_shared/scripts/status.py"),
+                "--cwd",
+                str(self.root),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        notes = (self.root / ".metadata/run/activity.log").read_text().splitlines()
+        self.assertEqual(len(notes), 1)
+        self.assertEqual(json.loads(notes[0])["who"], "you")

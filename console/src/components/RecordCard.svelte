@@ -8,7 +8,7 @@
   import Ident from './Ident.svelte';
 
   let { r }: { r: Rec } = $props();
-  const tone = $derived(r.open ? 'warn' : ['recorded', 'accepted', 'answered', 'applied'].includes(r.status ?? '') ? 'ok' : '');
+  const tone = $derived(r.open ? 'warn' : ['recorded', 'accepted', 'answered', 'applied', 'agreed'].includes(r.status ?? '') ? 'ok' : '');
 </script>
 
 <article class="c">
@@ -18,9 +18,18 @@
     <div class="meta"><span>{r.kind === 'dec' ? 'Reaches' : 'Affects'}</span></div>
     <div class="row-flex wrap">{#each r.affects as a (a)}<Ident id={a} />{/each}</div>
   {/if}
-  {#if act.edit && r.kind === 'q' && r.open}
+  {#if r.kind === 'dec' && r.pendingIn.length}
+    <div class="meta"><span>Not taken in yet by</span></div>
+    <div class="row-flex wrap">{#each r.pendingIn as a (a)}<Ident id={a} />{/each}</div>
+  {/if}
+  {#if r.kind === 'idea'}
+    <div class="meta"><span>{r.slices ?? 0} proposed slice{r.slices === 1 ? '' : 's'}</span>{#if !r.ready && r.agreement !== 'fresh'}<span>the brief is not complete yet: sw-craft is on it</span>{/if}</div>
+  {/if}
+  {#if act.edit && r.kind === 'idea' && r.ready && r.agreement !== 'fresh'}
+    <div class="acts"><button class="btn sm primary" type="button" onclick={() => sheet.open(r.id, 'purpose-agree')}>Read and agree</button><button class="btn sm plain" type="button" onclick={() => (app.peek = r.id)}>Details</button></div>
+  {:else if act.edit && r.kind === 'q' && r.open}
     <div class="acts"><button class="btn sm primary" type="button" onclick={() => sheet.open(r.id, 'q-answer')}>Answer</button><button class="btn sm plain" type="button" onclick={() => (app.peek = r.id)}>Details</button></div>
-  {:else if act.edit && r.kind === 'dec'}
-    <div class="acts"><button class="btn sm" type="button" onclick={() => sheet.open(r.id, 'dec-apply')}>Apply to a feature</button></div>
+  {:else if act.edit && r.kind === 'dec' && r.pendingIn.length}
+    <div class="acts"><button class="btn sm" type="button" onclick={() => sheet.open(r.id, 'dec-apply')}>Mark as taken in</button></div>
   {/if}
 </article>

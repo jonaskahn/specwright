@@ -52,7 +52,7 @@
       </div>
       {#if top.first}<div class="sub"><Mk kind="block" /> First: {#if top.first.id}<Ident id={top.first.id} /><span aria-hidden="true">&nbsp;—&nbsp;</span>{/if}{top.first.text}</div>{/if}
       <div class="nowrow">
-        {#if act.edit}<button class="btn primary" type="button" onclick={() => sheet.open(top.id, top.action)}>{top.verb}</button>{/if}
+        {#if top.action && act.edit}<button class="btn primary" type="button" onclick={() => sheet.open(top.id, top.action!)}>{top.verb}</button>{:else if top.ask}<button class="btn primary" type="button" onclick={() => app.ask(top.ask!)}>Copy request for the agent</button>{/if}
         <button class="btn" type="button" onclick={() => (app.peek = top.id)}>Details</button>
         <span class="spacer"></span>
         <a class="more" href={href('decisions')}>All {decisions.length} decisions ›</a>

@@ -35,12 +35,24 @@ export interface Question {
   blocking?: boolean;
 }
 
+export interface Idea {
+  title: string;
+  /** The Purpose card, line by line, as the person agrees to it. */
+  card: string[];
+  /** The brief's hash: the agreement is bound to exactly this text. */
+  hash: string;
+  agreement: 'none' | 'fresh' | 'stale';
+  errors: string[];
+  discuss: string[];
+}
+
 export interface Options {
   key: string;
-  kind: 'feature' | 'question' | 'task' | 'decision';
+  kind: 'feature' | 'question' | 'task' | 'decision' | 'idea';
   seen: string;
   actions: ActOption[];
   question?: Question;
+  idea?: Idea;
 }
 
 export interface Result {
@@ -70,7 +82,7 @@ export interface Opened {
 /** Item kinds the console can act on, by ID prefix. */
 export function actable(key: string | null | undefined): boolean {
   const id = (key ?? '').split(':').pop() ?? '';
-  return /^(FEAT|Q|TASK|DEC)-\d+(-\d+)?$/.test(id);
+  return /^(FEAT|Q|TASK|DEC)-\d+(-\d+)?$/.test(id) || /^IDEA-[a-z0-9-]+$/.test(id);
 }
 
 /** A form's fields with their starting values: empty text, the first choice, one effect per feature. */

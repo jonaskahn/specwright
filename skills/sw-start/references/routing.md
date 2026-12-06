@@ -33,7 +33,7 @@ own prerequisites. Two roles, five skills:
 | Explicit publication request, accepted story | Tracker configured: sw-ship (asks the level, then a dry-run, then a fresh yes). Otherwise Markdown is delivered; offer `scripts/workspace.py tracker set --kind jira|github|gitlab ...`. |
 | Published feature, wording change | sw-craft opens a `CR-NNN`; never an in-place edit. |
 | Task status or evidence requested | sw-forge (`forge.py status` in its own folder). |
-| Dashboard, overview, console, graph in a browser, metrics | sw-view; it only reads and never advances a stage. |
+| Dashboard, overview, console, a decisions inbox, the trace or missing links in a browser, metrics | sw-view. The agent never advances an item through it; the person may, from the page, through the kit's own scripts. |
 | Published-text amendment | Stop until a current supplied baseline and a current CR exist. |
 | Withdrawn or superseded item | Excluded from the active board; its trace tombstone stays. |
 | Conflicting decisions or an incomplete transaction | Unknown or blocked; inspect the evidence, never guess a route. |

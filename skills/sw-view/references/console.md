@@ -21,7 +21,11 @@ wrote when it asked, with the suggested one marked and its reason (`record.py q 
 … --default B --default-why …`); a suggestion is never applied for the person. It asks for the
 change in each affected feature (no wording change, or the current and new wording) and folds
 sign-off details away unless the project needs them. Setting a task blocked offers the open
-questions and unmet waits of its feature as ready reasons. A built feature offers only
+questions and unmet waits of its feature as ready reasons. Agreeing a purpose shows the idea's
+Purpose card and binds the agreement to the brief's hash as shown (`discover.py agree`); a brief
+that changed since is refused. Marking a decision taken in starts on a feature that has not yet.
+A step only the agent can record (accepting the split of an agreed idea) offers a ready request
+to copy to the agent instead of a button. A built feature offers only
 **Request a change** (an increment). Started with `--read-only`, from a static copy or in dev
 mode, the page shows no action buttons.
 
@@ -43,13 +47,13 @@ else it carries the prefix in the project's colour. Every ID opens the details d
 
 | Screen | Shows |
 | --- | --- |
-| Home | The decision to take first (blocking questions first, then what frees the most features), with its button. Four counts that open the list behind them: decisions, blocked features, waits on another project, missing links. Per project, its current group and round. The next decisions and the recent activity (kit writes and console actions, `activity.json`). |
-| Decisions | Everything that waits on a person: questions to answer, stories to accept, tasks to confirm, plans to mark ready, splits to accept. Each says how many features it holds back, since when, and what must happen first. |
+| Home | The decision to take first (blocking items first, then what frees the most features), with its button. Four counts that open the list behind them: decisions, blocked features, waits on another project, missing links. Per project, its current group and round. The next decisions and the recent activity: who did what to which item, from every writing script and your own console actions (`activity.json`). |
+| Decisions | Everything that waits on a person, blocking first, the earliest stops of the rail leading: purposes to agree, agreed ideas whose split waits, questions to answer, stories to accept, tasks to confirm, plans to mark ready, slices to accept, decisions a feature has not taken in. Each says how many features it holds back, since when, and what must happen first. |
 | Work | All groups as cards (a group name across projects, each project's position, round and progress, blocked, cross-project waits, needs you), or one group: per project its round, then the features of each project as lanes by wave, or the group's tasks by status (planned, in progress, blocked, done) with a layer filter. Arrows and a picker step between groups. |
 | Features | Every feature as a card: station track, tasks done, waits across projects, missing links, open questions. |
-| Records | Questions, decisions and change requests with the features each one affects or reaches. |
+| Records | Idea briefs (agreed or not, their slices and the features shaped from them), questions, decisions (and the features that have not taken one in) and change requests, with the features each affects. |
 | Trace | **Browse**: columns from a group to its features, criteria, tasks and the plan that covers each task; each column filters and can show only missing links. **Missing links**: every criterion no task covers and every task in no plan, each with the prompt that fixes it (sw-craft or sw-forge), ready to copy. |
-| Feature page | Its stations, then each criterion with the tasks that build it and the plan of each task, the tasks with their status and why one is blocked, manual tests (sw-proof). Beside it: the next step, what it waits for (questions, built first, contract only, met or not), what needs it, the same slice in other projects, and its records. |
+| Feature page | Its stations and tracker key, then each criterion with the tasks that build it and the plan of each task, the tasks with their status and why one is blocked, manual tests (sw-proof). Beside it: the next step, what it waits for (questions, decisions not taken in, built first, contract only, met or not), what needs it, the same slice in other projects, and its records. |
 
 Every list (decisions, features, records, groups, missing links) has the same toolkit: a search,
 filters, toggles, a sort, chips that name what narrows the list, and pages of 12 to 96 cards.

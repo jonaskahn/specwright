@@ -158,7 +158,22 @@ KINDS: dict[str, Kind] = {
                     # and whether a ready plan holds the `## Contract` other projects build on.
                     "planStatus": "str?",
                     "hasContract": "bool",
-                }
+                },
+                # Idea briefs before any feature exists: whether the owner agreed the purpose
+                # (none, fresh, stale), whether the brief passes its check so it can be agreed,
+                # how many slices it proposes, and the features already shaped from it.
+                "ideas": {
+                    "id": "str",
+                    "scope": "str",
+                    "title": "str",
+                    "status": "str?",
+                    "agreement": _enum(("none", "fresh", "stale")),
+                    "ready": "bool",
+                    "slices": "int",
+                    "features": "[str]",
+                    "updated": "date?",
+                    "path": "str?",
+                },
             },
         ),
         Kind(
@@ -240,6 +255,9 @@ KINDS: dict[str, Kind] = {
                     # are body text: the console server gives them to the answer form.
                     "blocking": "bool",
                     "stage": "str?",
+                    # Accepted decisions only: the features whose story, tasks or plan have not
+                    # taken it in yet (`chain.py apply` records that they reflect it).
+                    "pendingIn": "[str]",
                 }
             },
         ),

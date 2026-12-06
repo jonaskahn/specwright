@@ -5,6 +5,7 @@
   import { act, missing, startFields, type ActOption, type Effect, type Fields, type Options, type Result } from '../lib/act.svelte';
   import { app } from '../lib/data/store.svelte';
   import type { Feature, Task } from '../lib/model';
+  import { preview } from '../lib/preview.svelte';
   import { sheet } from '../lib/sheet.svelte';
   import Icon from './Icon.svelte';
   import Ident from './Ident.svelte';
@@ -25,7 +26,7 @@
   const effects = $derived((fields.effects as Effect[] | undefined) ?? []);
   const shown = (name: string) => option?.fields.some((f) => f.name === name) ?? false;
   const who = $derived(option?.fields.filter((f) => ['role', 'name', 'evidence_kind', 'evidence'].includes(f.name)) ?? []);
-  const plainFields = $derived(option?.fields.filter((f) => !['answer', 'effects', 'state', 'reason', 'role', 'name', 'evidence_kind', 'evidence'].includes(f.name)) ?? []);
+  const plainFields = $derived(option?.fields.filter((f) => !['answer', 'effects', 'state', 'reason', 'role', 'name', 'evidence_kind', 'evidence', 'hash'].includes(f.name)) ?? []);
 
   /** Options as written, with the suggested one marked: by its letter, or as its own line. */
   const choices = $derived.by(() => {
@@ -64,6 +65,13 @@
         return;
       }
       fields = startFields(option, o?.question);
+      if (o?.idea) fields.hash = o.idea.hash;
+      if (option.action === 'dec-apply') {
+        const pending = (app.model.byId.get(k) as { pendingIn?: string[] } | undefined)?.pendingIn ?? [];
+        const bare = pending.map((p) => p.split(':').pop() ?? p);
+        const to = option.fields.find((f) => f.name === 'to')?.choices.find((c) => bare.includes(c));
+        if (to) fields.to = to;
+      }
       step = 'form';
       if (option.enabled && !option.fields.length) void check();
     });
@@ -125,6 +133,14 @@
           {#if question?.blocking === false}<p class="sub">A non-blocking question does not hold its features back.</p>{/if}
         {:else if step === 'form'}
           {#if question?.title}<p class="strong">{question.title}</p>{/if}
+          {#if offered?.idea}
+            <div class="fld">
+              <div class="lbl">Purpose card of {offered.idea.title}</div>
+              <div class="card-quote">{#each offered.idea.card as line, i (i)}<p>{line.replace(/^-\s+/, '• ')}</p>{/each}</div>
+              <div class="src">You agree to the whole brief as it is now (hash <span class="mono">{offered.idea.hash}</span>). If it changes, the agreement no longer holds. <button class="more" type="button" onclick={() => { const k = key; close(); if (k) preview.openKey(k); }}>Read the whole brief</button></div>
+            </div>
+            {#if offered.idea.discuss.length}<div class="fld"><div class="lbl">Worth a word with sw-craft first</div><ul class="gaps-list">{#each offered.idea.discuss as d (d)}<li>{d}</li>{/each}</ul></div>{/if}
+          {/if}
           {#if shown('answer')}
             {#if choices.length}
               <div class="fld">

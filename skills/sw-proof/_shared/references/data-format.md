@@ -12,7 +12,7 @@ ones a reader opens. Format: `specwright-data`, version 1, defined in `_shared/s
 | File | Owner | Refreshed by |
 |---|---|---|
 | `scopes.json` | sw-start | `data.py export scopes --as sw-start` after setup or a manifest change |
-| `features.json` | sw-start | `status.py --save` (the board) |
+| `features.json` | sw-start | `status.py --save` (the board). Also lists the idea briefs (`ideas`): whether the owner agreed the purpose, whether the brief can be agreed, its proposed slices and the features shaped from it |
 | `graph.json` | sw-start (any skill may run it) | `graph.py build` |
 | `tasks.json` | sw-forge | `data.py export tasks --as sw-forge` after the tasks file is written |
 | `records.json` | sw-craft | `record.py` |
@@ -20,7 +20,7 @@ ones a reader opens. Format: `specwright-data`, version 1, defined in `_shared/s
 | `registry.json` | sw-craft, sw-ship | `data.py export registry --as <skill>` after a registry write; `record.py` also refreshes it |
 | `quality.json` | sw-craft, sw-ship | `data.py export quality --as <skill>` after a lint run |
 | `rtm.json` | sw-forge, sw-ship | `trace.py` refreshes it on every RTM change and rebuild |
-| `activity.json` | sw-start | the kit's refresh (`kitlib/live.py`) with every other kind. What happened lately, newest first: kit writes from `.metadata/write-log.md` and the person's console actions, as who, a verb and the item; no field values |
+| `activity.json` | sw-start | the kit's refresh (`kitlib/live.py`) with every other kind. What happened lately, newest first: every writing script notes who did what to which item in `.metadata/run/activity.log` (`kitlib/activity.py`; the console's own runs are "you"), and tracker writes come from `.metadata/write-log.md` with their outcome; no field values |
 | `proofs.json` | sw-proof | `proof.py render`; `data.py export proofs --as sw-proof`. Manual test cases and coverage per feature; empty lists when the optional skill was never called |
 | `index.json` | the writer | every export; lists each file with its owner and sha256 |
 

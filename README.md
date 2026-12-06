@@ -252,11 +252,12 @@ You can also **decide in the page**, with the same rules the agent follows:
 
 | On | You can |
 | --- | --- |
+| An idea | Read its Purpose card and agree it (bound to the brief exactly as shown) |
 | A question | Answer it: pick one of the options sw-craft wrote (the suggested one is marked, with why) or write your own, and say what it changes in each feature; move it to dev, withdraw it |
 | A feature | Accept the story, confirm its tasks, mark its plan ready, submit it for review, send it back |
 | A built feature | Request a change: a new feature (an increment) carries it; the built one stays as built |
 | A task | Set it planned, in progress or blocked (with a reason). Done stays with the agent and its checks |
-| A decision | Record that a feature already reflects it |
+| A decision | Record that a feature already reflects it; the console lists those that do not yet |
 
 Every action shows what it will change before you confirm, and a refusal comes in the kit's own
 words ("a blocking question is still open"). Nothing is committed for you; the next agent

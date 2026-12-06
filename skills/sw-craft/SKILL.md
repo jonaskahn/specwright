@@ -77,15 +77,18 @@ Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK
    until no errors; talk through each `discuss` point with the owner. **Stop: the owner agrees
    the brief, led by its Purpose card** (`discover.py show IDEA-<slug>`, then `discover.py
    agree IDEA-<slug> --hash <shown> --by <who>`; the hash covers the whole brief except its
-   slices).
+   slices). The owner can also read the card and agree in the console (Decisions, "Agree the
+   purpose"); that records `human` the same way.
    Every confirmation records who gave it: `human` (the person said yes), `agent` (you decided
    alone, for example unattended or because the person told you to decide), `both` (you
    checked it and the person said yes). Never record `human` for a yes the person did not give.
    **Shape.** Propose the fewest slices that each ship alone, default one thin end-to-end
    slice first (`references/invest.md`), and the group they are worked under: an existing one
    (`sw-start/scripts/workspace.py group list`) or a new free-text name with a one-line goal.
-   No FEAT IDs yet. **Ask the owner to accept the split — this is a stop.** On yes:
-   `record.py accept-split --idea IDEA-<slug> --group '<name>' [--goal '<one line>'] --item
+   No FEAT IDs yet. Write the slices into the brief's Proposed slices table first: the console
+   then shows the idea as waiting for the split. **Ask the owner to accept the split — this is
+   a stop.** On yes: `record.py accept-split --idea IDEA-<slug> --group '<name>' --goal '<one
+   line>' (always for a new group: the console shows it on every card) --item
    '<Title|aliases>' --dry-run`, then run (it needs a fresh Purpose agreement; `--bo` only when
    evidence names one, decider flags only under `signoff: required`). It reserves the IDs,
    creates `work/<group>/FEAT-NNN/` and adds a new group to the end of the work order

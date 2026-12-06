@@ -59,6 +59,7 @@
           <div class="kv"><span>Tasks</span><span>{feat.tasks.filter((t) => (m.byId.get(t) as Task).mood === 'done').length}/{feat.tasks.length} done</span></div>
           <div class="kv"><span>Waits for</span><span class="vals">{#each feat.waits as w (w.id + w.kind)}<span><Ident id={w.id} /> <span class="sub">{w.kind}{w.met ? ' ✓' : ''}</span></span>{:else}—{/each}</span></div>
           <div class="kv"><span>Questions</span><span class="vals">{#each feat.openQuestions as q (q)}<Ident id={q} />{:else}—{/each}</span></div>
+          {#if feat.row.tracker}<div class="kv"><span>Tracker</span><span class="mono">{feat.row.tracker}</span></div>{/if}
         </div>
       {:else if ac}
         <div>
@@ -85,14 +86,17 @@
         <div>
           <div class="kv"><span>Status</span><span>{label(rec.status)}{rec.blocking && rec.open ? ' · blocking' : ''}</span></div>
           {#if rec.stage}<div class="kv"><span>Stage</span><span>{rec.stage === 'dev' ? 'Dev (sw-forge settles it)' : 'Spec (a business question)'}</span></div>{/if}
-          <div class="kv"><span>{rec.kind === 'dec' ? 'Reaches' : 'Affects'}</span><span class="vals">{#each rec.affects as a (a)}<Ident id={a} />{:else}—{/each}</span></div>
+          <div class="kv"><span>{rec.kind === 'dec' ? 'Reaches' : rec.kind === 'idea' ? 'Features' : 'Affects'}</span><span class="vals">{#each rec.affects as a (a)}<Ident id={a} />{:else}—{/each}</span></div>
+          {#if rec.pendingIn.length}<div class="kv"><span>Not taken in</span><span class="vals">{#each rec.pendingIn as a (a)}<Ident id={a} />{/each}</span></div>{/if}
+          {#if rec.kind === 'idea'}<div class="kv"><span>Slices</span><span>{rec.slices ?? 0} proposed</span></div>{/if}
           {#if rec.path}<div class="kv"><span>File</span><span class="mono">{rec.path}</span></div>{/if}
         </div>
       {/if}
       {#if act.edit}
         <div class="row-flex wrap">
           {#if rec && rec.kind === 'q' && rec.open}<button class="btn primary" type="button" onclick={() => sheet.open(rec.id, 'q-answer')}>Answer</button>{/if}
-          {#if rec && rec.kind === 'dec'}<button class="btn" type="button" onclick={() => sheet.open(rec.id, 'dec-apply')}>Apply to a feature</button>{/if}
+          {#if rec && rec.kind === 'dec' && rec.pendingIn.length}<button class="btn" type="button" onclick={() => sheet.open(rec.id, 'dec-apply')}>Mark as taken in</button>{/if}
+          {#if rec && rec.kind === 'idea' && rec.ready && rec.agreement !== 'fresh'}<button class="btn primary" type="button" onclick={() => sheet.open(rec.id, 'purpose-agree')}>Read and agree</button>{/if}
           {#if task && task.progress !== 'done'}<button class="btn" type="button" onclick={() => sheet.open(task.id, 'task-status')}>Set status</button>{/if}
         </div>
       {/if}

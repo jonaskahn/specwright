@@ -20,8 +20,10 @@
   </div>
   {#if d.first}<div class="sub"><Mk kind="block" /> First: {#if d.first.id}<Ident id={d.first.id} /><span aria-hidden="true">&nbsp;—&nbsp;</span>{/if}{d.first.text}</div>{/if}
   <div class="acts">
-    {#if act.edit}
-      <button class="btn sm" class:primary={!d.first} type="button" onclick={() => sheet.open(d.id, d.action)}>{d.verb}</button>
+    {#if d.action && act.edit}
+      <button class="btn sm" class:primary={!d.first} type="button" onclick={() => sheet.open(d.id, d.action!)}>{d.verb}</button>
+    {:else if !d.action && d.ask}
+      <button class="btn sm" type="button" onclick={() => app.ask(d.ask!)}>Copy request for the agent</button>
     {/if}
     <button class="btn sm plain" type="button" onclick={() => (app.peek = d.id)}>Details</button>
   </div>

@@ -57,7 +57,8 @@ Amendments of published content stay serial.
    `batch.py settle FEAT-NNN` (`--failed "why"` when the check fails). The console shows the
    item at once. Then `batch.py next` again, until `done` is true; then `batch.py finish`.
 5. Reconcile once, after `finish`: save each worker's proposed questions with `record.py q new`
-   and ask the user all of them in **one** message (workers never ask the user); at most three
+   (with the options and the suggested one the worker gave: `--option`, `--default`,
+   `--default-why`; the console's answer form shows them) and ask the user all of them in **one** message (workers never ask the user); at most three
    `[NEEDS CLARIFICATION]` markers per draft, each linked to a real Q, none at review; apply the
    RTM draft columns through the trace capability, run the lint gate, rebuild the graph,
    refresh `data.py export registry --as sw-craft`.

@@ -49,9 +49,10 @@ error, or the case is an edge case named below. Kernel rules
    When it does not, leave `bo:` empty; this is not a blocking question.
 3. Optional advisory: `scripts/leakage.py <brief>` flags technology words in Problem and
    Purpose card. Reword what is a solution; keep existing systems the user named.
-4. **Stop: ask the owner to accept the split.** Show each slice with its outcome and why it
-   ships alone.
-5. On yes: `record.py accept-split --idea IDEA-<slug> --group '<name>' [--goal '<one line>']
+4. Write the slices into the brief's Proposed slices table (the console lists the idea as
+   waiting for its split), then **stop: ask the owner to accept the split.** Show each slice
+   with its outcome and why it ships alone.
+5. On yes: `record.py accept-split --idea IDEA-<slug> --group '<name>' --goal '<one line>' (a new group always gets its goal)
    --item '<Title|aliases>' ... --dry-run`, then run it. It creates `work/<group>/FEAT-NNN/`
    and adds a new group to the work order. It refuses while a blocking question on the
    idea is open. With `signoff: required` pass the approver's role, name and an https

@@ -80,6 +80,28 @@ describe('the model of the demo program', async () => {
     expect(all.current).toBe(true);
   });
 
+  it('puts the first stops of the rail in the inbox: agree a purpose, split an agreed idea', () => {
+    const purpose = m.decisions.find((d) => d.kind === 'purpose')!;
+    expect([purpose.id, purpose.action]).toEqual(['API:IDEA-loyalty', 'purpose-agree']);
+    const shape = m.decisions.find((d) => d.kind === 'shape')!;
+    expect([shape.id, shape.action, shape.ask]).toEqual(['MOB:IDEA-offline', null, 'accept the split of MOB:IDEA-offline']);
+    expect(m.decisions.some((d) => d.id === 'API:IDEA-refunds')).toBe(false); // agreed and shaped
+    expect((m.byId.get('API:IDEA-refunds') as { affects: string[] }).affects.length).toBeGreaterThan(0);
+  });
+
+  it('leads with the earliest stops of the rail', () => {
+    expect(m.decisions.slice(0, 2).map((d) => d.kind)).toEqual(['purpose', 'shape']);
+  });
+
+  it('asks to mark a decision taken in where a feature has not yet', () => {
+    const apply = m.decisions.filter((d) => d.kind === 'apply');
+    expect(apply.length).toBeGreaterThan(0);
+    for (const d of apply) {
+      expect(d.action).toBe('dec-apply');
+      expect(d.frees).toBe((m.byId.get(d.id) as { pendingIn: string[] }).pendingIn.length);
+    }
+  });
+
   it('orders decisions: blocking first, then what can be done now, then by impact', () => {
     const d = m.decisions;
     for (let i = 1; i < d.length; i++) {

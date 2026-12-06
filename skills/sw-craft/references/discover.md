@@ -116,7 +116,9 @@ Discover is done when you can fill the brief's **Purpose card** and the owner ag
 - No open **blocking** question on the idea (`references/clarity-gate.md`).
 
 Check it with `scripts/discover.py check`, then record the owner's yes with
-`scripts/discover.py agree --hash <shown>`. `record.py accept-split --idea` refuses without a
+`scripts/discover.py agree --hash <shown>`. Once the check passes, the console also offers the
+owner the Purpose card to read and agree ("Agree the purpose" in Decisions), bound to the same
+hash; either way it is one agreement. `record.py accept-split --idea` refuses without a
 fresh agreement, or while a blocking question on the idea is still open.
 
 ## Depth
