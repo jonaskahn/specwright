@@ -265,7 +265,7 @@ session sees what you did. Want a view-only page? `view.py serve --read-only`.
 
 | Screen | Answers |
 | --- | --- |
-| Home | The decision to take first, what is blocked, what waits on another project, what is missing, each project's current group, recent activity |
+| Home | The decision to take first, what is blocked, what waits on another project, what is missing, each project's current group, which agents work on what now, what was finished and by whom, recent activity |
 | Decisions | Everything that waits on a person, most impact first |
 | Work | All groups across projects, or one group: features by wave per project, or its tasks by status |
 | Features | Every feature: station, tasks done, waits, missing links, open questions |
@@ -323,6 +323,17 @@ at once, a host without works the same loop one by one. A feature starts as soon
 `depends_on` is done, not when a whole wave is. Each one is checked the moment it returns (a
 write guard makes sure a worker touched only its own files) and shows up in the console at once.
 Tune it with `parallel: auto|on|off` and `workers: 1-8`.
+
+### Several agents, one workspace
+
+Claude Code, Codex or any other agent can work the same spec, one after another or side by
+side. Each one names itself (`SPECWRIGHT_AGENT=codex`; Claude Code, Codex, Gemini CLI and
+Cursor are also recognised on their own) and reports what it works on. Every agent's first look
+lists the others: one working on an item is left alone, and one that went quiet (out of tokens,
+closed) is carried on by the next agent once you say yes in its chat. The console shows the
+same: agents working now, what was finished and who did it, and on each feature who worked on
+which step. Nothing locks; it only reports, and you decide. The notes live in
+`.metadata/activity.log`, so a team that commits the spec shares them through git.
 
 ### Several projects
 

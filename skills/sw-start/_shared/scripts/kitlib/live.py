@@ -160,8 +160,9 @@ def has_data(root: Path, scope: str | None = None) -> bool:
     return (dataformat.data_dir(root.resolve(), scope) / "index.json").is_file()
 
 
-# Generated reports some kinds read besides the spec files: newer than the index means stale.
-REPORTS = (paths.LINT_REPORT, paths.RTM)
+# Files some kinds read besides the spec files: newer than the index means stale. The activity
+# log is one: an agent's "working" or "done" note changes no spec file but must still show.
+REPORTS = (paths.LINT_REPORT, paths.RTM, activity.LOG)
 
 
 def _is_fresh(root: Path, folder: Path, scopes: list[str]) -> bool:

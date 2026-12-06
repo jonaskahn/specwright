@@ -47,7 +47,13 @@ ROUNDS = ("stories", "tasks", "plans", "review")
 SNAPSHOT = "_snapshot.json"
 # Rebuilt while workers run, never hand-written: the guard leaves them out.
 # Generated data, the run's heartbeats and the activity notes every writing script appends.
-IGNORE = (f"{paths.GENERATED}/**", f"{live.PROGRESS}/**", activity.LOG)
+IGNORE = (
+    f"{paths.GENERATED}/**",
+    f"{live.PROGRESS}/**",
+    activity.LOG,
+    activity.LEGACY_LOG,
+    activity.ATTRIBUTES,
+)
 MAX_ATTEMPTS = 2  # the first try and one retry; after that the person decides
 
 

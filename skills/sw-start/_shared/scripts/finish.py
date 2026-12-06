@@ -23,7 +23,7 @@ import argparse  # noqa: E402
 import json  # noqa: E402
 import subprocess  # noqa: E402
 
-from kitlib import live, paths, recap, workspace  # noqa: E402
+from kitlib import activity, live, paths, recap, workspace  # noqa: E402
 
 # One row per public skill. sw-craft runs the BA line, so it takes the union of every phase
 # gate: the narrowest gate that still lets its automatic review pass. Its `analyze` flag runs
@@ -256,6 +256,13 @@ def main(argv=None):
             f"data {kind}",
             _run([f"{s}/data.py", "export", kind, "--as", a.skill, "--cwd", str(base), *sc], base),
         )
+
+    # Who finished what, for the console and the next agent's first look (kitlib/activity.py).
+    # Written before the checkpoint, so a team that commits the spec shares it.
+    try:
+        activity.mark(base, scope, "done", a.item, a.skill, a.subject)
+    except (OSError, ValueError) as exc:
+        report["activity"] = f"not noted: {exc}"
 
     if not a.no_checkpoint:
         cp = _run(

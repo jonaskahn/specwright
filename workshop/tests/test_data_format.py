@@ -336,8 +336,9 @@ class ActivityTests(unittest.TestCase):
             "FEAT-001",
             "--cwd",
             str(self.root),
+            env={"SPECWRIGHT_AGENT": "Codex"},
         )
-        self.assertFalse((self.root / ".metadata/run/activity.log").exists())  # nothing shown yet
+        self.assertFalse((self.root / ".metadata/activity.log").exists())  # nothing shown yet
         self.export_all()
         done = self.record(
             "q",
@@ -350,20 +351,24 @@ class ActivityTests(unittest.TestCase):
             "open",
             "--cwd",
             str(self.root),
+            env={"SPECWRIGHT_AGENT": "Codex"},
         )
         self.assertEqual(done.returncode, 0, done.stderr)
         notes = [
-            json.loads(x)
-            for x in (self.root / ".metadata/run/activity.log").read_text().splitlines()
+            json.loads(x) for x in (self.root / ".metadata/activity.log").read_text().splitlines()
         ]
         self.assertEqual(
-            [(n["who"], n["verb"], n["item"]) for n in notes],
-            [("sw-craft", "asked", "REF:FEAT-001")],
+            [(n["who"], n["skill"], n["verb"], n["item"], n["mark"]) for n in notes],
+            [("codex", "sw-craft", "asked", "REF:FEAT-001", "change")],
+        )
+        # Shared through git: two people's logs merge by keeping both sides' lines.
+        self.assertIn(
+            "activity.log merge=union", (self.root / ".metadata/.gitattributes").read_text()
         )
         rows = json.loads((self.root / ".metadata/generated/data/activity.json").read_text())[
             "rows"
         ]
-        self.assertEqual((rows[0]["who"], rows[0]["verb"]), ("sw-craft", "asked"))
+        self.assertEqual((rows[0]["who"], rows[0]["verb"]), ("codex", "asked"))
         self.assertNotIn("shipping", json.dumps(rows))  # no field value leaves the project
 
     def test_the_console_runs_are_the_person_and_a_read_leaves_no_note(self):
@@ -390,6 +395,152 @@ class ActivityTests(unittest.TestCase):
             text=True,
             timeout=60,
         )
-        notes = (self.root / ".metadata/run/activity.log").read_text().splitlines()
+        notes = (self.root / ".metadata/activity.log").read_text().splitlines()
         self.assertEqual(len(notes), 1)
         self.assertEqual(json.loads(notes[0])["who"], "you")
+
+    def agents(self, *args, name="codex"):
+        import os
+
+        env = {k: v for k, v in os.environ.items() if k not in ("SPECWRIGHT_ACTOR",)}
+        return subprocess.run(
+            [sys.executable, str(ROOT / "skills/_shared/scripts/agents.py"), *args],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            env={**env, "SPECWRIGHT_AGENT": name},
+        )
+
+    def test_agents_report_what_they_work_on_and_others_see_it(self):
+        self.export_all()
+        done = self.agents(
+            "working", "FEAT-001", "--skill", "sw-craft", "--doing", "writing the story",
+            "--cwd", str(self.root),
+        )  # fmt: skip
+        self.assertEqual(done.returncode, 0, done.stderr)
+        mine = self.agents("now", "--cwd", str(self.root))
+        self.assertIn("No other agent", mine.stdout)  # an agent never sees itself
+        seen = self.agents("now", "--cwd", str(self.root), name="claude-code")
+        self.assertIn("codex is working on REF:FEAT-001 (writing the story)", seen.stdout)
+        self.assertIn("Leave it alone unless the person says", seen.stdout)
+        data = json.loads((self.root / ".metadata/generated/data/activity.json").read_text())
+        self.assertEqual(
+            [(a["who"], a["item"], a["doing"]) for a in data["agents"]],
+            [("codex", "REF:FEAT-001", "writing the story")],
+        )  # the console shows it without any spec change
+        self.agents("done", "FEAT-001", "--skill", "sw-craft", "--cwd", str(self.root))
+        seen = self.agents("now", "--cwd", str(self.root), name="claude-code")
+        self.assertIn("No other agent", seen.stdout)  # finished: no longer working
+        data = json.loads((self.root / ".metadata/generated/data/activity.json").read_text())
+        self.assertEqual(data["agents"], [])
+        self.assertEqual(data["rows"][0]["mark"], "done")
+
+    def test_credits_say_who_worked_on_each_step(self):
+        from kitlib import activity, data_export
+
+        base = self.root
+        for at, who, verb, item in (
+            ("2026-12-06T09:00:00Z", "claude-code", "wrote the story of", "REF:FEAT-001"),
+            ("2026-12-06T09:30:00Z", "you", "accepted the story of", "REF:FEAT-001"),
+            ("2026-12-06T10:00:00Z", "codex", "planned", "REF:TASK-001-1"),
+            ("2026-12-06T10:05:00Z", "codex", "planned", "REF:TASK-001-1"),
+        ):
+            step = "plan" if verb == "planned" else "story"
+            activity.note(base, {"at": at, "who": who, "verb": verb, "item": item, "step": step})
+        activity.note(
+            base, {"at": "2026-12-06T10:06:00Z", "who": "x", "verb": "y", "step": "bogus"}
+        )
+        data = data_export.export_activity(base, ["REF"])
+        self.assertEqual(
+            [(c["item"], c["step"], c["who"], c["at"][11:16]) for c in data["credits"]],
+            [
+                ("REF:FEAT-001", "story", "claude-code", "09:00"),
+                ("REF:FEAT-001", "story", "you", "09:30"),
+                ("REF:TASK-001-1", "plan", "codex", "10:05"),
+            ],
+        )  # one line per item, step, person and verb; the newest time; an unknown step is dropped
+        self.assertEqual(data["rows"][0]["mark"], "change")  # an old note without a mark
+
+
+class AgentNoteTests(unittest.TestCase):
+    """Who an agent is, when it went quiet, and who worked on each item: report only."""
+
+    def setUp(self):
+        import os
+        import tempfile
+
+        from kitlib import activity
+
+        self.activity = activity
+        self.base = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.base, True)
+        self.env = dict(os.environ)
+        self.addCleanup(lambda: (os.environ.clear(), os.environ.update(self.env)))
+        for var in ("SPECWRIGHT_ACTOR", "SPECWRIGHT_AGENT", *(v for v, _ in activity.HOSTS)):
+            os.environ.pop(var, None)
+
+    def test_an_agent_names_itself_or_is_recognised_by_its_host(self):
+        import os
+
+        self.assertEqual(self.activity.who(), "agent")
+        os.environ["CLAUDECODE"] = "1"
+        self.assertEqual(self.activity.who(), "claude-code")
+        os.environ["SPECWRIGHT_AGENT"] = "  My Agent!  "
+        self.assertEqual(self.activity.who(), "my-agent")
+        self.assertEqual(self.activity.who(None, ["agree", "--by", "human"]), "you")
+        os.environ["SPECWRIGHT_ACTOR"] = "you"
+        self.assertEqual(self.activity.who(), "you")
+
+    def test_the_skill_and_step_come_from_the_script(self):
+        script = Path("/kit/sw-forge/scripts/forge.py")
+        self.assertEqual(self.activity.skill(script, ["plan", "FEAT-001"]), "sw-forge")
+        self.assertEqual(self.activity.step(script, ["plan", "FEAT-001"]), "plan")
+        self.assertEqual(
+            self.activity.skill(Path("/x/record.py"), ["q", "--as", "sw-ship"]), "sw-ship"
+        )
+        self.assertEqual(self.activity.step(Path("/x/tasks.py"), ["--mark-ready"]), "plan")
+        self.assertIsNone(self.activity.step(Path("/x/record.py"), ["q", "new"]))
+
+    def test_working_quiet_and_finished(self):
+        from datetime import datetime, timedelta, timezone
+
+        now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+        at = lambda minutes: (now - timedelta(minutes=minutes)).strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: E731
+
+        def n(minutes, who, verb, item, mark="change", doing=None):
+            return {"at": at(minutes), "who": who, "verb": verb, "item": item, "mark": mark,
+                    "doing": doing}  # fmt: skip
+
+        notes = [
+            n(5, "codex", "planned", "R:TASK-001-1"),
+            n(30, "codex", "is working on", "R:FEAT-001", "working", "planning"),
+            n(200, "gemini-cli", "planned", "R:FEAT-002"),
+            n(300, "claude-code", "finished", "R:FEAT-003", "done"),
+            n(400, "claude-code", "is working on", "R:FEAT-003", "working"),
+            n(10, "you", "answered", "R:Q-001"),
+            n(60 * 72, "old", "planned", "R:FEAT-004"),
+        ]
+        notes.sort(key=lambda n: n["at"], reverse=True)
+        rows = self.activity.agents(notes, now)
+        self.assertEqual(
+            [(r["who"], r["item"], r["doing"], r["active"]) for r in rows],
+            [("codex", "R:FEAT-001", "planning", True), ("gemini-cli", "R:FEAT-002", None, False)],
+        )  # the person, a finished agent and one quiet for days are left out
+        self.assertEqual(rows[0]["lastItem"], "R:TASK-001-1")
+        text = self.activity.describe(rows, "codex", now)
+        self.assertEqual(len(text), 1)
+        self.assertIn("gemini-cli went quiet on R:FEAT-002 3 h ago", text[0])
+        self.assertIn("Ask the person before you carry it on", text[0])
+
+    def test_marks_are_shared_and_the_old_local_log_is_still_read(self):
+        old = self.base / self.activity.LEGACY_LOG
+        old.parent.mkdir(parents=True)
+        old.write_text(
+            json.dumps({"at": "2026-01-01T00:00:00Z", "who": "sw-craft", "verb": "asked"}) + "\n"
+        )
+        self.activity.mark(self.base, "R", "working", ["FEAT-001"], "sw-forge", "planning")
+        notes = self.activity.read(self.base)
+        self.assertEqual([n["verb"] for n in notes], ["is working on", "asked"])
+        self.assertEqual(notes[0]["item"], "R:FEAT-001")
+        with self.assertRaises(ValueError):
+            self.activity.mark(self.base, "R", "claimed", [])

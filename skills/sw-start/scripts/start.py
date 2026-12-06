@@ -25,6 +25,7 @@ import argparse
 import json
 
 from kitlib import (  # noqa: E402
+    activity,
     adopt,
     baseline,
     coderoots,
@@ -156,6 +157,7 @@ def scope_state(root, scope):
         "governance": rules["signoff"],  # alias of signoff, kept for one release
         "flow": rules["flow"],
         "work": work_state(root, scope),
+        "agents": activity.agents(activity.read(base, 2 * activity.KEEP)),
         "board": graph_query.board(graph_query.Store(root, scope)) if freshness == "fresh" else [],
     }
 
@@ -855,6 +857,7 @@ def brief(data):
         now = (item.get("work") or {}).get("current_group") or "none open"
         lines.append(f"Here: {item['scope']}: {feats}; stack {lock}; current group {now}.")
         lines += _console_lines(item)
+        lines += _agent_lines(item)
         h = item.get("handoff") or {}
         if h.get("say"):
             lines.append("Next: " + h["say"])
@@ -957,6 +960,12 @@ def _console_lines(item: dict) -> list[str]:
     return [f"Done in the console since last session ({item['scope']}): {shown}."]
 
 
+def _agent_lines(item: dict) -> list[str]:
+    """Other agents working here, from their own notes (kitlib/activity.py). Never a lock."""
+    found = activity.describe(item.get("agents") or [], activity.who())
+    return [f"Other agents ({item['scope']}):", *found] if found else []
+
+
 def hook_lines(data):
     if data.get("fresh_setup"):
         return []
@@ -968,10 +977,11 @@ def hook_lines(data):
         feats = ", ".join(f"{n} {s}" for s, n in sorted(item["feats"].items())) or "no features"
         lines.append(f"- {item['scope']}: {feats}; graph {item['graph']}; next: {item['next'][0]}")
         lines += _console_lines(item)
+        lines += _agent_lines(item)[:3]
     if not data.get("runtime", {}).get("node", True):
         lines.append("Node 24 is not installed; sw-view needs it. Ask before installing it.")
     lines.append("Run /sw-start to continue.")
-    return lines[:10]
+    return lines[:12]
 
 
 def _mark_console_seen(cwd: Path, data: dict) -> None:

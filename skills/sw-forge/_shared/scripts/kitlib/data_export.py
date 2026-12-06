@@ -651,27 +651,70 @@ def _verb(action: str) -> str:
     return VERBS.get(action, action.replace("-", " "))
 
 
-def export_activity(root: Path, scopes: list[str]) -> dict[str, Any]:
-    """What happened lately in each project, newest first.
+def _item(scope: str, value: object) -> str | None:
+    key = norm(value)
+    return key if key and _scope_of(key) else None
 
-    Local changes come from the activity log every writing script appends to (kitlib/activity.py),
-    the person's console actions included. Writes to a tracker come from the write log, where
-    sw-ship records each one with its outcome, so a failed publish shows as failed.
+
+def _text(value: object, limit: int) -> str | None:
+    text = dataformat.clean_text(value or "", limit) if value else ""
+    return text or None
+
+
+def export_activity(root: Path, scopes: list[str]) -> dict[str, Any]:
+    """Who did what, which agent works on what, and who worked on each item.
+
+    The notes come from the activity log (kitlib/activity.py): changes every writing script
+    leaves, the person's console actions ("you") and the agents' own "working" and "done"
+    notes. A tracker write that failed or never finished comes from the write log, where
+    sw-ship records each one with its outcome; a write that went through already left a note.
     """
     rows: list[dict[str, Any]] = []
+    agents: list[dict[str, Any]] = []
+    credits: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     for scope in scopes:
         base = _base(root, scope)
+        notes = activity.read(base, 2 * activity.KEEP)
         mine: list[dict[str, Any]] = []
-        for note in activity.read(base, ACTIVITY_MAX):
-            key = norm(note.get("item"))
-            mine.append(
+        for note in notes:
+            mark = note.get("mark") if note.get("mark") in activity.MARKS else "change"
+            step = note.get("step") if note.get("step") in activity.STEPS else None
+            row = {
+                "at": dataformat.clean_text(note.get("at") or "", 40),
+                "scope": scope,
+                "who": dataformat.clean_text(note.get("who") or "agent", 40),
+                "skill": _text(note.get("skill"), 40),
+                "verb": dataformat.clean_text(note.get("verb") or "updated", 60),
+                "item": _item(scope, note.get("item")),
+                "step": step,
+                "mark": mark,
+                "doing": _text(note.get("doing"), 80),
+                "outcome": "ok",
+            }
+            mine.append(row)
+            if step and row["item"]:
+                key = (row["item"], step, row["who"], row["verb"])
+                if key not in credits:  # newest first: the first one seen is the latest
+                    credits[key] = {
+                        "scope": scope,
+                        "item": row["item"],
+                        "step": step,
+                        "who": row["who"],
+                        "verb": row["verb"],
+                        "at": row["at"],
+                    }
+        for agent in activity.agents(notes):
+            agents.append(
                 {
-                    "at": dataformat.clean_text(note.get("at") or "", 40),
+                    "who": dataformat.clean_text(agent["who"], 40),
                     "scope": scope,
-                    "who": dataformat.clean_text(note.get("who") or "kit", 40),
-                    "verb": dataformat.clean_text(note.get("verb") or "updated", 60),
-                    "item": key if key and _scope_of(key) else None,
-                    "outcome": "ok",
+                    "item": _item(scope, agent.get("item")),
+                    "skill": _text(agent.get("skill"), 40),
+                    "doing": _text(agent.get("doing"), 80),
+                    "since": agent["since"],
+                    "last": agent["last"],
+                    "lastVerb": dataformat.clean_text(agent["lastVerb"], 60),
+                    "lastItem": _item(scope, agent.get("lastItem")),
                 }
             )
         entries = read_write_log(base / paths.WRITE_LOG)
@@ -686,21 +729,33 @@ def export_activity(root: Path, scopes: list[str]) -> dict[str, Any]:
             outcome = (
                 "pending" if done is None else "error" if done.fields[:1] == ["error"] else "ok"
             )
+            if outcome == "ok":
+                continue
             item = target if ":" in target else f"{scope}:{target}"
             mine.append(
                 {
                     "at": entry.stamp,
                     "scope": scope,
-                    "who": dataformat.clean_text(skill, 40),
+                    "who": "agent",
+                    "skill": dataformat.clean_text(skill, 40),
                     "verb": _verb(action),
                     "item": item if ids.find_refs(item) else None,
+                    "step": "publish",
+                    "mark": "change",
+                    "doing": None,
                     "outcome": outcome,
                 }
             )
         mine.sort(key=lambda r: r["at"], reverse=True)
         rows += mine[:ACTIVITY_MAX]
     rows.sort(key=lambda r: (r["at"], r["scope"]), reverse=True)
-    return {"rows": rows[: ACTIVITY_MAX * max(1, len(scopes))]}
+    agents.sort(key=lambda r: (r["last"], r["who"]), reverse=True)
+    ordered = sorted(credits.values(), key=lambda r: (r["item"], r["step"], r["at"], r["who"]))
+    return {
+        "rows": rows[: ACTIVITY_MAX * max(1, len(scopes))],
+        "agents": agents,
+        "credits": ordered,
+    }
 
 
 # ---------------------------------------------------------------------------- proofs

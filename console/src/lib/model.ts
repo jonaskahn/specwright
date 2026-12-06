@@ -2,7 +2,7 @@
 // their stage, state, waits and missing links, criteria, tasks, plans, records, and what waits on
 // a person. Built from the data files only; it decides nothing the kit has not written down.
 
-import type { ActivityRow, FeaturesRow, GraphEdge, RecordsRow, ScopesGroups, TasksRow } from '../../contract/types';
+import type { ActivityAgents, ActivityCredits, ActivityRow, FeaturesRow, GraphEdge, RecordsRow, ScopesGroups, TasksRow } from '../../contract/types';
 import type { Loaded } from './data/loader';
 
 /** Where a feature is on its way, as a person reads it. Derived from the kit's state and station. */
@@ -171,6 +171,10 @@ export interface Model {
   records: Rec[];
   decisions: Decision[];
   activity: ActivityRow[];
+  /** Agents seen lately and not finished, newest first; working or quiet is `agentActive`. */
+  agents: ActivityAgents[];
+  /** Who worked on each feature, per step: credits on its tasks, criteria and plans count too. */
+  credits: Map<string, ActivityCredits[]>;
   byId: Map<string, Feature | Criterion | Task | Plan | Rec>;
   kindOf: Map<string, 'feat' | 'ac' | 'task' | 'plan' | 'rec'>;
   /** Group names across projects, in the order they first come up in work. */
@@ -439,7 +443,14 @@ export function buildModel(d: Loaded): Model {
   for (const g of groups) first.set(g.name, Math.min(first.get(g.name) ?? Infinity, g.order));
   const groupNames = [...first.keys()].sort((a, b) => first.get(a)! - first.get(b)! || a.localeCompare(b));
 
-  return { projects, groups, features, criteria, tasks, plans, records, decisions, activity: d.data.activity?.rows ?? [], byId, kindOf, groupNames };
+  const credits = new Map<string, ActivityCredits[]>();
+  for (const c of d.data.activity?.credits ?? []) {
+    const kind = kindOf.get(c.item);
+    const owner = kind === 'feat' ? c.item : kind ? (byId.get(c.item) as { feature?: string }).feature : undefined;
+    if (owner) credits.set(owner, [...(credits.get(owner) ?? []), c]);
+  }
+
+  return { projects, groups, features, criteria, tasks, plans, records, decisions, activity: d.data.activity?.rows ?? [], agents: d.data.activity?.agents ?? [], credits, byId, kindOf, groupNames };
 }
 
 /** What one group name holds across the projects in view. */
@@ -497,4 +508,113 @@ export function age(iso: string | null, today: Date): string {
   if (days === 1) return 'yesterday';
   if (days < 45) return `${days} days ago`;
   return then.toISOString().slice(0, 10);
+}
+
+// ---------------------------------------------------------------- agents and who did what
+
+/** An agent with a note this recent is working; older, it went quiet (kitlib/activity.py). */
+export const ACTIVE_MINUTES = 60;
+export const agentActive = (last: string, now: number): boolean => now - Date.parse(last) <= ACTIVE_MINUTES * 60_000;
+
+/** Two letters for an agent's mark: "claude-code" → "CC", "codex" → "CO", "you" → "YOU". */
+export function agentMark(who: string): string {
+  if (who === 'you') return 'YOU';
+  const parts = who.split(/[-._\s]+/).filter(Boolean);
+  const text = parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] ?? '?').slice(0, 2);
+  return text.toUpperCase();
+}
+
+/** A stable colour slot (0–3) per agent name, so one agent keeps its colour everywhere. */
+export function agentHue(who: string): number {
+  let n = 0;
+  for (const ch of who) n = (n * 31 + ch.charCodeAt(0)) >>> 0;
+  return n % 4;
+}
+
+/** Steps of the work, in order, as the activity log names them. */
+export const STEPS: [string, string][] = [
+  ['purpose', 'Purpose'],
+  ['split', 'Split'],
+  ['story', 'Story'],
+  ['tasks', 'Tasks'],
+  ['plan', 'Plan'],
+  ['build', 'Build'],
+  ['tests', 'Manual tests'],
+  ['publish', 'Publish'],
+];
+/** The step a station's "done" note stands for. */
+export const SKILL_STEP: Record<string, string> = { 'sw-craft': 'story', 'sw-forge': 'plan', 'sw-proof': 'tests', 'sw-ship': 'publish' };
+
+/** "wrote the story of" → "wrote": the short word shown beside a name. */
+export function shortVerb(verb: string): string {
+  const v = verb.toLowerCase();
+  if (v.startsWith('marked the plan ready')) return 'marked ready';
+  if (v.startsWith('wrote the sessions')) return 'wrote sessions';
+  if (v.startsWith('set the status')) return 'updated';
+  if (v.startsWith('drew')) return 'drew';
+  return v.split(' ')[0];
+}
+
+export interface Person {
+  who: string;
+  /** What they did: verbs, or the short task ids they planned. */
+  what: string;
+}
+
+/** One line per step someone worked on: who, and what they did there. */
+export function whoWorked(m: Model, feature: string): { step: string; label: string; people: Person[] }[] {
+  const rows = m.credits.get(feature) ?? [];
+  const out: { step: string; label: string; people: Person[] }[] = [];
+  for (const [step, label] of STEPS) {
+    const here = rows.filter((c) => c.step === step);
+    if (!here.length) continue;
+    const people: Person[] = [];
+    for (const who of [...new Set(here.map((c) => c.who))]) {
+      const mine = here.filter((c) => c.who === who);
+      const tasks = [...new Set(mine.filter((c) => m.kindOf.get(c.item) === 'task').map((c) => c.item.split(':').pop()!))].sort();
+      const verbs = [...new Set(mine.filter((c) => m.kindOf.get(c.item) !== 'task').map((c) => shortVerb(c.verb)))];
+      people.push({ who, what: [...verbs, ...(tasks.length ? [tasks.join(', ')] : [])].join(' · ') });
+    }
+    out.push({ step, label, people });
+  }
+  return out;
+}
+
+/** The feature an item belongs to, when it is a feature or one of its parts. */
+export function featureOf(m: Model, item: string | null): string | null {
+  if (!item) return null;
+  const kind = m.kindOf.get(item);
+  if (kind === 'feat') return item;
+  if (kind) return (m.byId.get(item) as { feature?: string }).feature ?? null;
+  return null;
+}
+
+/** Milestones a person reads as "finished": a station's done note or an accepting step. */
+const MILESTONE = /^(accepted|confirmed the tasks|marked the plan ready|published|agreed the purpose)/;
+
+export interface Finished {
+  row: ActivityRow;
+  /** What was finished, in a few words. */
+  what: string;
+  feature: string | null;
+  people: Person[];
+}
+
+/** What was finished lately and who did it, newest first. */
+export function recentlyFinished(m: Model, inView: (scope: string) => boolean, limit = 5): Finished[] {
+  const out: Finished[] = [];
+  for (const row of m.activity) {
+    if (!inView(row.scope) || row.outcome !== 'ok') continue;
+    const done = row.mark === 'done';
+    if (!done && !MILESTONE.test(row.verb)) continue;
+    const feature = featureOf(m, row.item);
+    const step = done ? (row.skill ? SKILL_STEP[row.skill] : undefined) : row.step ?? undefined;
+    const line = feature && step ? whoWorked(m, feature).find((l) => l.step === step) : undefined;
+    const people = line?.people.length ? [...line.people] : [];
+    if (!people.some((p) => p.who === row.who)) people.push({ who: row.who, what: done ? '' : shortVerb(row.verb) });
+    const what = done ? (row.doing ?? `${row.skill ?? 'step'} finished`) : `${row.verb[0].toUpperCase()}${row.verb.slice(1)}`.replace(/ (of|for)$/, '');
+    out.push({ row, what, feature, people });
+    if (out.length >= limit) break;
+  }
+  return out;
 }

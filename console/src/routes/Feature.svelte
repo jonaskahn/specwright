@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Agent from '../components/Agent.svelte';
   import Icon from '../components/Icon.svelte';
   import Ident from '../components/Ident.svelte';
   import LiveMark from '../components/LiveMark.svelte';
@@ -8,7 +9,7 @@
   import State from '../components/State.svelte';
   import { act } from '../lib/act.svelte';
   import { app } from '../lib/data/store.svelte';
-  import { age, MOOD_WORD, STAGE_INDEX, STAGES, type Criterion, type Feature, type Task } from '../lib/model';
+  import { age, agentActive, MOOD_WORD, STAGE_INDEX, STAGES, whoWorked, type Criterion, type Feature, type Task } from '../lib/model';
   import { preview } from '../lib/preview.svelte';
   import { href } from '../lib/router';
   import { sheet } from '../lib/sheet.svelte';
@@ -24,6 +25,9 @@
   const pendingDecs = $derived(f ? m.records.filter((r) => r.kind === 'dec' && r.pendingIn.includes(f.id)) : []);
   const questions = $derived(f ? f.openQuestions.map((q) => m.records.find((r) => r.id === q)).filter((r) => !!r) : []);
   const coverage = $derived(f ? (app.loaded.data.proofs?.coverage ?? []).find((c) => c.feature === f.id) : undefined);
+  const worked = $derived(f ? whoWorked(m, f.id) : []);
+  // Agents whose current item is this feature or one of its parts (they report it themselves).
+  const onIt = $derived(f ? m.agents.filter((a) => a.item && (a.item === f.id || f.tasks.includes(a.item) || f.criteria.includes(a.item))) : []);
   const fallback = $derived(f?.stage === 'build' ? 'Agents are building. Nothing to do.' : f?.stage === 'done' ? 'Built. A change comes as a new feature (an increment).' : 'The agent works on this. Nothing to do.');
 
   $effect(() => {
@@ -116,6 +120,23 @@
     </div>
     <div class="aside">
       <NextStep id={f.id} {fallback} />
+      <div class="card">
+        <h3>Who worked on it</h3>
+        {#each onIt as a (a.who)}
+          {@const live = agentActive(a.last, Date.now())}
+          <p class="sub mb-sm"><Agent who={a.who} /> {live ? 'is working on it now' : 'went quiet on it'}{a.doing ? ` · ${a.doing}` : ''}</p>
+        {/each}
+        {#if worked.length}
+          <div class="layers">
+            {#each worked as l (l.step)}
+              <span class="lk">{l.label}</span>
+              <span class="by">{#each l.people as p, j (p.who)}{#if j}<span class="what" aria-hidden="true">·</span>{/if}<Agent who={p.who} />{#if p.what}<span class="what">{p.what}</span>{/if}{/each}</span>
+            {/each}
+          </div>
+        {:else if !onIt.length}
+          <p class="sub">Not recorded yet. Agents and your console actions are named here as they work.</p>
+        {/if}
+      </div>
       <div class="card">
         <h3>Waits for</h3>
         {#each questions as q (q.id)}<div class="lnk"><div><Ident id={q.id} /> {#if q.blocking}<span class="pill bad">Blocking</span>{/if}</div><span class="sub">{q.title}</span></div>{/each}

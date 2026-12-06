@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAll } from '../src/lib/data/loader';
-import { age, buildModel, splitId, stageOf, summarize, taskTitle, type Feature, type Task } from '../src/lib/model';
+import { age, agentActive, agentHue, agentMark, buildModel, recentlyFinished, shortVerb, splitId, stageOf, summarize, taskTitle, whoWorked, type Feature, type Task } from '../src/lib/model';
 import { serve, serveDemo } from './golden';
 
 describe('the model of the trace project', async () => {
@@ -109,6 +109,44 @@ describe('the model of the demo program', async () => {
       const b = d[i];
       if (a.blocking !== b.blocking) expect(a.blocking).toBe(true);
     }
+  });
+});
+
+describe('agents and who did what in the demo program', async () => {
+  const m = buildModel(await loadAll('./data/', serveDemo()));
+
+  it('lists the agents that report themselves, working or quiet by the clock', () => {
+    expect(m.agents.map((a) => [a.who, a.scope])).toEqual([['claude-code', 'API'], ['codex', 'MOB'], ['gemini-cli', 'WEB']]);
+    const at = Date.parse('2026-12-06T11:40:00Z');
+    expect(m.agents.map((a) => agentActive(a.last, at))).toEqual([true, true, false]);
+  });
+
+  it('says who worked on each step of a feature, tasks folded into their feature', () => {
+    const lines = whoWorked(m, 'API:FEAT-009');
+    expect(lines.map((l) => l.step)).toEqual(['story', 'tasks', 'plan', 'build']);
+    const plan = lines.find((l) => l.step === 'plan')!;
+    expect(plan.people).toEqual([
+      { who: 'claude-code', what: 'marked ready · TASK-009-1' },
+      { who: 'codex', what: 'TASK-009-2' },
+    ]);
+    expect(lines.find((l) => l.step === 'story')!.people.map((p) => [p.who, p.what])).toEqual([['claude-code', 'wrote'], ['you', 'accepted']]);
+  });
+
+  it('lists what was finished lately with everyone who did that step', () => {
+    const done = recentlyFinished(m, () => true);
+    expect(done[0].what).toBe('Accepted the story');
+    const plan = done.find((d) => d.row.mark === 'done')!;
+    expect(plan.what).toBe('plan complete');
+    expect(plan.people.map((p) => p.who)).toEqual(['claude-code', 'codex']);
+    expect(done.some((d) => d.row.outcome !== 'ok')).toBe(false);
+  });
+
+  it('gives each agent a short mark and a stable colour', () => {
+    expect([agentMark('claude-code'), agentMark('codex'), agentMark('you')]).toEqual(['CC', 'CO', 'YOU']);
+    expect(agentHue('codex')).toBe(agentHue('codex'));
+    expect(agentHue('codex')).toBeLessThan(4);
+    expect(shortVerb('marked the plan ready for')).toBe('marked ready');
+    expect(shortVerb('wrote the story of')).toBe('wrote');
   });
 });
 

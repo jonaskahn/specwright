@@ -10,8 +10,8 @@
  "files": {
   "activity.json": {
    "owner": "sw-start",
-   "sha256": "sha256:7a92d99cfa890f88b1421bdada89cc1def6bd44d6968a7d4fa25fac5d14d4ef3",
-   "bytes": 283,
+   "sha256": "sha256:3ee51098201352fbf25e785c0b8d728b55d1a3c6b02cef2e1d147c041aa51ef3",
+   "bytes": 314,
    "rows": 0,
    "inputsDigest": "sha256:7c8df1ea3f43ffe99b1b64ee3bcabdadc254850fe7157dde10122a6d5a4f4caa"
   },
@@ -92,5 +92,5 @@
  "scopes": [
   "REF"
  ],
- "digest": "sha256:40109f57e93b3d44e89b1f7778b18eb6aed8755b441245fafb5958fc6316079b"
+ "digest": "sha256:a503e3c70201ef5402a99194d68b8d27b821ad3689b178bed47113aac461266f"
 }

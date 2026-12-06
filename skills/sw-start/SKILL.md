@@ -25,7 +25,9 @@ task, plan or tracker issue.
 
 0. `sh _shared/scripts/runtime.sh check` (Windows: `runtime.ps1 check`). No Python → follow the Runtimes step before any Python command.
 1. `scripts/start.py --cwd <project>`. Begin the reply with `Specwright <kit_version>`.
-   Exit 2 → print its reinstall command, stop. Exit 3 → list the choices, ask.
+   Exit 2 → print its reinstall command, stop. Exit 3 → list the choices, ask. Each
+   `scopes_state[].agents` row with another `who` is another agent: `active` → leave its item alone;
+   quiet → name it and ask before carrying its item on (`_shared/references/kernel.md`, Agents).
 2. First contact, "help" or "what can you do": print `start.py --brief` (≤ 10 lines).
 3. No workspace (`fresh_setup`): read `surface` first. If the user's message already names the
    change, that is the idea; do not ask them to retype it. Ask only the `intake` questions the

@@ -567,40 +567,226 @@ def build(seed: int) -> dict[str, dict]:
             for r in records
             if r["kind"] == "q" and r["status"] == "open" and feat["id"] in r["affects"]
         )
-    # activity, newest first
-    stamps = ["11:36", "11:30", "11:12", "10:58", "10:40", "10:31", "10:02", "09:47", "09:15"]
+    # activity, newest first: three agents and the person, each naming itself
+    t = [x["id"] for x in shown] or [example["id"]]
+    other = next((f for f in features if f["scope"] == "MOB" and f["id"] != example["id"]), example)
+    web = next((f for f in features if f["scope"] == "WEB"), example)
     said = [
+        # (time, who, skill, verb, item, step, mark, doing, outcome)
         (
+            "11:36",
+            "claude-code",
             "sw-forge",
             "set the status of",
-            shown[1]["id"] if len(shown) > 1 else example["id"],
+            t[1 % len(t)],
+            "build",
+            "change",
+            None,
             "ok",
         ),
-        ("sw-forge", "set the status of", shown[0]["id"], "ok"),
         (
+            "11:30",
+            "codex",
+            "sw-craft",
+            "wrote the story of",
+            other["id"],
+            "story",
+            "change",
+            None,
+            "ok",
+        ),
+        (
+            "11:12",
+            "claude-code",
             "sw-forge",
             "set the status of",
-            shown[2]["id"] if len(shown) > 2 else example["id"],
+            t[0],
+            "build",
+            "change",
+            None,
             "ok",
         ),
-        ("sw-craft", "asked", "API:Q-002", "ok"),
-        ("you", "accepted", example["id"], "ok"),
-        ("sw-forge", "marked the plan ready for", example["id"], "ok"),
-        ("sw-craft", "asked", "API:Q-001", "ok"),
-        ("you", "answered", "WEB:Q-001", "ok"),
-        ("sw-ship", "published", "API:FEAT-001", "error"),
+        (
+            "11:05",
+            "codex",
+            "sw-craft",
+            "is working on",
+            other["id"],
+            None,
+            "working",
+            "writing the stories",
+            "ok",
+        ),
+        ("10:58", "claude-code", "sw-craft", "asked", "API:Q-002", None, "change", None, "ok"),
+        (
+            "10:44",
+            "claude-code",
+            "sw-forge",
+            "is working on",
+            example["id"],
+            None,
+            "working",
+            "building the tasks",
+            "ok",
+        ),
+        (
+            "10:40",
+            "you",
+            "sw-craft",
+            "accepted the story of",
+            example["id"],
+            "story",
+            "change",
+            None,
+            "ok",
+        ),
+        (
+            "10:31",
+            "codex",
+            "sw-forge",
+            "finished",
+            example["id"],
+            None,
+            "done",
+            "plan complete",
+            "ok",
+        ),
+        ("10:20", "codex", "sw-forge", "planned", t[-1], "plan", "change", None, "ok"),
+        (
+            "10:02",
+            "claude-code",
+            "sw-forge",
+            "marked the plan ready for",
+            example["id"],
+            "plan",
+            "change",
+            None,
+            "ok",
+        ),
+        ("09:55", "claude-code", "sw-forge", "planned", t[0], "plan", "change", None, "ok"),
+        (
+            "09:47",
+            "you",
+            "sw-craft",
+            "confirmed the tasks of",
+            example["id"],
+            "tasks",
+            "change",
+            None,
+            "ok",
+        ),
+        (
+            "09:30",
+            "codex",
+            "sw-craft",
+            "wrote the tasks of",
+            example["id"],
+            "tasks",
+            "change",
+            None,
+            "ok",
+        ),
+        (
+            "09:15",
+            "claude-code",
+            "sw-craft",
+            "wrote the story of",
+            example["id"],
+            "story",
+            "change",
+            None,
+            "ok",
+        ),
+        ("08:52", "gemini-cli", "sw-forge", "planned", web["id"], "plan", "change", None, "ok"),
+        (
+            "08:40",
+            "gemini-cli",
+            "sw-forge",
+            "is working on",
+            web["id"],
+            None,
+            "working",
+            "planning the tasks",
+            "ok",
+        ),
+        ("08:31", "you", "sw-craft", "answered", "WEB:Q-001", None, "change", None, "ok"),
+        (
+            "08:15",
+            "agent",
+            "sw-ship",
+            "published",
+            "API:FEAT-001",
+            "publish",
+            "change",
+            None,
+            "error",
+        ),
     ]
-    for stamp, (who, verb, item, outcome) in zip(stamps, said, strict=True):
+    credits: dict[tuple, dict] = {}
+    for stamp, who, skill, verb, item, step, mark, doing, outcome in said:
+        at = f"2026-12-06T{stamp}:00Z"
         activity.append(
             {
-                "at": f"2026-12-06T{stamp}:00Z",
+                "at": at,
                 "scope": item.split(":")[0],
                 "who": who,
+                "skill": skill,
                 "verb": verb,
                 "item": item,
+                "step": step,
+                "mark": mark,
+                "doing": doing,
                 "outcome": outcome,
             }
         )
+        if step and outcome == "ok":
+            credits.setdefault(
+                (item, step, who, verb),
+                {
+                    "scope": item.split(":")[0],
+                    "item": item,
+                    "step": step,
+                    "who": who,
+                    "verb": verb,
+                    "at": at,
+                },
+            )
+    # Per agent: its newest note; codex finished on API but still works on MOB.
+    agents = [
+        {
+            "who": "claude-code",
+            "scope": "API",
+            "item": example["id"],
+            "skill": "sw-forge",
+            "doing": "building the tasks",
+            "since": "2026-12-06T10:44:00Z",
+            "last": "2026-12-06T11:36:00Z",
+            "lastVerb": "set the status of",
+            "lastItem": t[1 % len(t)],
+        },
+        {
+            "who": "codex",
+            "scope": "MOB",
+            "item": other["id"],
+            "skill": "sw-craft",
+            "doing": "writing the stories",
+            "since": "2026-12-06T11:05:00Z",
+            "last": "2026-12-06T11:30:00Z",
+            "lastVerb": "wrote the story of",
+            "lastItem": other["id"],
+        },
+        {
+            "who": "gemini-cli",
+            "scope": "WEB",
+            "item": web["id"],
+            "skill": "sw-forge",
+            "doing": "planning the tasks",
+            "since": "2026-12-06T08:40:00Z",
+            "last": "2026-12-06T08:52:00Z",
+            "lastVerb": "planned",
+            "lastItem": web["id"],
+        },
+    ]
     for scope, name, code in PROJECTS:
         mine = [f for f in features if f["scope"] == scope]
         scopes.append(
@@ -626,7 +812,13 @@ def build(seed: int) -> dict[str, dict]:
         "tasks": {"rows": sort(tasks, "id")},
         "records": {"rows": sort(records, "id")},
         "graph": {"nodes": sort(nodes, "key"), "edges": sort(edges, "from", "rel", "to")},
-        "activity": {"rows": activity},
+        "activity": {
+            "rows": activity,
+            "agents": agents,
+            "credits": sorted(
+                credits.values(), key=lambda r: (r["item"], r["step"], r["at"], r["who"])
+            ),
+        },
         "sources": {"rows": []},
         "registry": {"rows": []},
         "quality": {"results": [], "findings": [], "gates": []},

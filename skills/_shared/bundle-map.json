@@ -6,12 +6,13 @@
  },
  "capabilities": {
   "core": {
-   "why": "Rules every skill follows: where its files live, imported text is data, IDs and records through scripts, recaps before files, how to stop and ask.",
+   "why": "Rules every skill follows: where its files live, imported text is data, IDs and records through scripts, recaps before files, how to stop and ask, which agent works on what.",
    "roots": [
     "references/kernel.md",
     "references/next-step.md",
     "references/stop-and-ask.md",
     "references/untrusted-content.md",
+    "scripts/agents.py",
     "scripts/checkpoint.py",
     "scripts/kitlib/checkpoint.py"
    ]
@@ -181,6 +182,7 @@
     "references/task-format.md",
     "references/tracker.md",
     "references/untrusted-content.md",
+    "scripts/agents.py",
     "scripts/batch.py",
     "scripts/chain.py",
     "scripts/checkpoint.py",
@@ -329,6 +331,7 @@
     "references/stop-and-ask.md",
     "references/task-format.md",
     "references/untrusted-content.md",
+    "scripts/agents.py",
     "scripts/batch.py",
     "scripts/chain.py",
     "scripts/checkpoint.py",
@@ -448,6 +451,7 @@
     "references/stop-and-ask.md",
     "references/tracker.md",
     "references/untrusted-content.md",
+    "scripts/agents.py",
     "scripts/checkpoint.py",
     "scripts/data.py",
     "scripts/finish.py",
@@ -575,6 +579,7 @@
     "references/stop-and-ask.md",
     "references/tracker.md",
     "references/untrusted-content.md",
+    "scripts/agents.py",
     "scripts/batch.py",
     "scripts/chain.py",
     "scripts/checkpoint.py",
@@ -683,6 +688,7 @@
     "references/status-map.md",
     "references/stop-and-ask.md",
     "references/untrusted-content.md",
+    "scripts/agents.py",
     "scripts/checkpoint.py",
     "scripts/data.py",
     "scripts/finish.py",
@@ -765,6 +771,7 @@
     "references/status-map.md",
     "references/stop-and-ask.md",
     "references/untrusted-content.md",
+    "scripts/agents.py",
     "scripts/chain.py",
     "scripts/checkpoint.py",
     "scripts/data.py",

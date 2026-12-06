@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Agent from '../components/Agent.svelte';
   import Ctx from '../components/Ctx.svelte';
   import DecisionCard from '../components/DecisionCard.svelte';
   import Ident from '../components/Ident.svelte';
@@ -7,7 +8,7 @@
   import StaleBanner from '../components/StaleBanner.svelte';
   import { act } from '../lib/act.svelte';
   import { app } from '../lib/data/store.svelte';
-  import { age, DECISION_WORD, type Task } from '../lib/model';
+  import { age, agentActive, DECISION_WORD, featureOf, recentlyFinished, type Feature, type Task } from '../lib/model';
   import { href } from '../lib/router';
   import { sheet } from '../lib/sheet.svelte';
 
@@ -20,6 +21,19 @@
   const gaps = $derived(feats.reduce((n, f) => n + f.gaps.criteria + f.gaps.plan, 0));
   const projects = $derived(m.projects.filter((p) => app.inView(p.scope)));
   const activity = $derived(m.activity.filter((a) => app.inView(a.scope)).slice(0, 8));
+  // Agents report themselves; working or quiet follows the clock, so it ticks every minute.
+  let clock = $state(Date.now());
+  $effect(() => {
+    const timer = setInterval(() => (clock = Date.now()), 60_000);
+    return () => clearInterval(timer);
+  });
+  const agents = $derived(m.agents.filter((a) => app.inView(a.scope)));
+  const working = $derived(agents.filter((a) => agentActive(a.last, clock)).length);
+  const finished = $derived(recentlyFinished(m, (s) => app.inView(s)));
+  const titleOf = (item: string | null) => {
+    const f = featureOf(m, item);
+    return f ? ((m.byId.get(f) as Feature | undefined)?.title ?? null) : null;
+  };
   const title = $derived(app.scope === '*' ? (m.projects.length > 1 ? 'Program' : (m.projects[0]?.name ?? 'Home')) : (m.projects.find((p) => p.scope === app.scope)?.name ?? app.scope));
 
   function preset(filters: Record<string, string>, toggles: Record<string, boolean>) {
@@ -34,7 +48,16 @@
     return d.toDateString() === app.today.toDateString() ? d.toTimeString().slice(0, 5) : at.slice(5, 10);
   }
 
-  const moodOf = (verb: string, outcome: string) => (outcome === 'error' ? 'block' : outcome === 'pending' ? 'wait' : /asked|opened/.test(verb) ? 'wait' : /status|started/.test(verb) ? 'prog' : 'done');
+  function ago(at: string): string {
+    const min = Math.floor((clock - Date.parse(at)) / 60_000);
+    if (Number.isNaN(min)) return '';
+    if (min < 1) return 'just now';
+    if (min < 60) return `${min} min ago`;
+    const h = Math.floor(min / 60);
+    return h < 48 ? `${h} h ${min % 60} min ago` : `${Math.floor(h / 24)} days ago`;
+  }
+
+  const moodOf = (verb: string, outcome: string, mark: string) => (outcome === 'error' ? 'block' : outcome === 'pending' ? 'wait' : mark === 'working' ? 'prog' : /asked|opened/.test(verb) ? 'wait' : /status|started/.test(verb) ? 'prog' : 'done');
 </script>
 
 <Ctx page="Home" withGroup={false} />
@@ -73,6 +96,26 @@
   </div>
 </div>
 
+{#if agents.length}
+  <div class="sec-h"><h2>Agents working now</h2><span class="sub">each agent reports its own name · {working} working{agents.length > working ? `, ${agents.length - working} quiet` : ''} · nothing here locks or starts work</span></div>
+  <div class="work-now">
+    {#each agents as a (a.scope + a.who)}
+      {@const live = agentActive(a.last, clock)}
+      <div class="wn" class:quiet={!live}>
+        <div class="top">
+          <Agent who={a.who} bare size="md" dot={live ? 'live' : 'quiet'} />
+          <div><b>{a.who}</b><small>{a.doing ?? (live ? 'Working' : 'Was working')}{a.skill ? ` · ${a.skill}` : ''} · since {when(a.since)}</small></div>
+          {#if live}<span class="pill accent"><Mk kind="prog" />Working</span>{:else}<span class="pill">Quiet</span>{/if}
+        </div>
+        <div class="row-flex"><PTag scope={a.scope} />{#if a.item}<Ident id={a.item} />{/if}</div>
+        {#if titleOf(a.item)}<h3>{titleOf(a.item)}</h3>{/if}
+        <div class="sub">Last step: {a.lastVerb}{#if a.lastItem && a.lastItem !== a.item}&nbsp;<Ident id={a.lastItem} />{/if} · {live ? ago(a.last) : `last seen ${ago(a.last)}`}</div>
+        {#if !live}<div class="sub">It may be out of tokens or closed. Another agent can carry it on once you say so in its chat.</div>{/if}
+      </div>
+    {/each}
+  </div>
+{/if}
+
 <div class="sec-h"><h2>{app.scope === '*' && m.projects.length > 1 ? 'Projects' : 'Current group'}</h2><a class="more" href={href('work')}>Open work ›</a></div>
 <div class="pcards">
   {#each projects as p (p.scope)}
@@ -101,17 +144,30 @@
     <div class="stack">
       {#each decisions.slice(1, 4) as d (d.kind + d.id)}<DecisionCard {d} />{:else}<p class="sub">Nothing else waits on you.</p>{/each}
     </div>
+    {#if finished.length}
+      <div class="sec-h"><h2>Recently finished</h2><span class="sub">and who did it</span></div>
+      <div class="stack">
+        {#each finished as d, i (i)}
+          <article class="c">
+            <div class="c-top">{#if d.row.item}<Ident id={d.row.item} />{:else}<PTag scope={d.row.scope} />{/if}<span class="spacer"></span><time class="sub mono" datetime={d.row.at}>{when(d.row.at)}</time></div>
+            <div class="row-flex"><span class="pill ok"><Mk kind="done" />{d.what}</span></div>
+            {#if titleOf(d.row.item)}<h3>{titleOf(d.row.item)}</h3>{/if}
+            <span class="by">{#each d.people as p, j (p.who)}{#if j}<span class="what" aria-hidden="true">·</span>{/if}<Agent who={p.who} />{#if p.what}<span class="what">{p.what}</span>{/if}{/each}</span>
+          </article>
+        {/each}
+      </div>
+    {/if}
   </div>
   <div>
-    <div class="sec-h"><h2>Recent activity</h2></div>
+    <div class="sec-h"><h2>Recent activity</h2><span class="sub">newest first</span></div>
     <div class="card pad-md">
       {#each activity as a, i (i)}
         <div class="ev">
-          <time datetime={a.at}>{when(a.at)}</time><Mk kind={moodOf(a.verb, a.outcome)} />
-          <span><b>{a.who}</b> {a.verb} {#if a.item}<Ident id={a.item} />{/if}{#if a.outcome === 'error'} <span class="t-bad">· failed</span>{:else if a.outcome === 'pending'} <span class="t-warn">· not finished</span>{/if}</span>
+          <time datetime={a.at}>{when(a.at)}</time><Mk kind={moodOf(a.verb, a.outcome, a.mark)} />
+          <span><Agent who={a.who} /> {a.verb} {#if a.item}<Ident id={a.item} />{/if}{#if a.doing} <span class="sub">· {a.doing}</span>{/if}{#if a.outcome === 'error'} <span class="t-bad">· failed</span>{:else if a.outcome === 'pending'} <span class="t-warn">· not finished</span>{/if}</span>
         </div>
       {:else}
-        <p class="sub">Nothing recorded yet. Kit writes and your console actions show here.</p>
+        <p class="sub">Nothing recorded yet. What agents do and your console actions show here.</p>
       {/each}
     </div>
   </div>

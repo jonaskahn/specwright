@@ -31,3 +31,19 @@ repeats these rules.
   or `graph.py check` says stale.
 - Never edit a view or anything in `.metadata/generated/` or `.metadata/run/`.
 - Never weaken a rule to make a check pass.
+
+## Agents
+- Many agents (Claude Code, Codex, any other) may share one workspace, one at a time or
+  together. Name yourself once per command with `SPECWRIGHT_AGENT=<short name>`; without it a
+  few hosts are recognised, else you show as "agent". The console's own actions show as "you".
+- Before you start on items, read who else is on them: sw-start's brief lists other agents, or
+  run `_shared/scripts/agents.py now --cwd <project>`. Then note your own start:
+  `agents.py working <ITEM>... --skill <this skill> --doing "<a few words>"`.
+- An item another agent is **working** on (a note under an hour old): leave it alone and pick
+  other work, unless the person says to take it over. An agent that went **quiet** (older note,
+  never finished) may be out of tokens or closed: say so and ask the person before you carry
+  its item on. Nothing locks; the notes only report, and the person decides.
+- `finish.py` notes "done" for the station's items; call `agents.py done <ITEM>...` only for
+  work that ends without it. Notes live in `.metadata/activity.log` and are shared through
+  git when the spec is committed.
+

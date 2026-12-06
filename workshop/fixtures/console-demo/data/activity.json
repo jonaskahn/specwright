@@ -11,74 +11,343 @@
   {
    "at": "2026-12-06T11:36:00Z",
    "scope": "API",
-   "who": "sw-forge",
+   "who": "claude-code",
+   "skill": "sw-forge",
    "verb": "set the status of",
    "item": "API:TASK-009-2",
+   "step": "build",
+   "mark": "change",
+   "doing": null,
    "outcome": "ok"
   },
   {
    "at": "2026-12-06T11:30:00Z",
-   "scope": "API",
-   "who": "sw-forge",
-   "verb": "set the status of",
-   "item": "API:TASK-009-1",
+   "scope": "MOB",
+   "who": "codex",
+   "skill": "sw-craft",
+   "verb": "wrote the story of",
+   "item": "MOB:FEAT-000",
+   "step": "story",
+   "mark": "change",
+   "doing": null,
    "outcome": "ok"
   },
   {
    "at": "2026-12-06T11:12:00Z",
    "scope": "API",
-   "who": "sw-forge",
+   "who": "claude-code",
+   "skill": "sw-forge",
    "verb": "set the status of",
-   "item": "API:FEAT-009",
+   "item": "API:TASK-009-1",
+   "step": "build",
+   "mark": "change",
+   "doing": null,
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T11:05:00Z",
+   "scope": "MOB",
+   "who": "codex",
+   "skill": "sw-craft",
+   "verb": "is working on",
+   "item": "MOB:FEAT-000",
+   "step": null,
+   "mark": "working",
+   "doing": "writing the stories",
    "outcome": "ok"
   },
   {
    "at": "2026-12-06T10:58:00Z",
    "scope": "API",
-   "who": "sw-craft",
+   "who": "claude-code",
+   "skill": "sw-craft",
    "verb": "asked",
    "item": "API:Q-002",
+   "step": null,
+   "mark": "change",
+   "doing": null,
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T10:44:00Z",
+   "scope": "API",
+   "who": "claude-code",
+   "skill": "sw-forge",
+   "verb": "is working on",
+   "item": "API:FEAT-009",
+   "step": null,
+   "mark": "working",
+   "doing": "building the tasks",
    "outcome": "ok"
   },
   {
    "at": "2026-12-06T10:40:00Z",
    "scope": "API",
    "who": "you",
-   "verb": "accepted",
+   "skill": "sw-craft",
+   "verb": "accepted the story of",
    "item": "API:FEAT-009",
+   "step": "story",
+   "mark": "change",
+   "doing": null,
    "outcome": "ok"
   },
   {
    "at": "2026-12-06T10:31:00Z",
    "scope": "API",
-   "who": "sw-forge",
-   "verb": "marked the plan ready for",
+   "who": "codex",
+   "skill": "sw-forge",
+   "verb": "finished",
    "item": "API:FEAT-009",
+   "step": null,
+   "mark": "done",
+   "doing": "plan complete",
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T10:20:00Z",
+   "scope": "API",
+   "who": "codex",
+   "skill": "sw-forge",
+   "verb": "planned",
+   "item": "API:TASK-009-2",
+   "step": "plan",
+   "mark": "change",
+   "doing": null,
    "outcome": "ok"
   },
   {
    "at": "2026-12-06T10:02:00Z",
    "scope": "API",
-   "who": "sw-craft",
-   "verb": "asked",
-   "item": "API:Q-001",
+   "who": "claude-code",
+   "skill": "sw-forge",
+   "verb": "marked the plan ready for",
+   "item": "API:FEAT-009",
+   "step": "plan",
+   "mark": "change",
+   "doing": null,
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T09:55:00Z",
+   "scope": "API",
+   "who": "claude-code",
+   "skill": "sw-forge",
+   "verb": "planned",
+   "item": "API:TASK-009-1",
+   "step": "plan",
+   "mark": "change",
+   "doing": null,
    "outcome": "ok"
   },
   {
    "at": "2026-12-06T09:47:00Z",
-   "scope": "WEB",
+   "scope": "API",
    "who": "you",
-   "verb": "answered",
-   "item": "WEB:Q-001",
+   "skill": "sw-craft",
+   "verb": "confirmed the tasks of",
+   "item": "API:FEAT-009",
+   "step": "tasks",
+   "mark": "change",
+   "doing": null,
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T09:30:00Z",
+   "scope": "API",
+   "who": "codex",
+   "skill": "sw-craft",
+   "verb": "wrote the tasks of",
+   "item": "API:FEAT-009",
+   "step": "tasks",
+   "mark": "change",
+   "doing": null,
    "outcome": "ok"
   },
   {
    "at": "2026-12-06T09:15:00Z",
    "scope": "API",
-   "who": "sw-ship",
+   "who": "claude-code",
+   "skill": "sw-craft",
+   "verb": "wrote the story of",
+   "item": "API:FEAT-009",
+   "step": "story",
+   "mark": "change",
+   "doing": null,
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T08:52:00Z",
+   "scope": "WEB",
+   "who": "gemini-cli",
+   "skill": "sw-forge",
+   "verb": "planned",
+   "item": "WEB:FEAT-000",
+   "step": "plan",
+   "mark": "change",
+   "doing": null,
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T08:40:00Z",
+   "scope": "WEB",
+   "who": "gemini-cli",
+   "skill": "sw-forge",
+   "verb": "is working on",
+   "item": "WEB:FEAT-000",
+   "step": null,
+   "mark": "working",
+   "doing": "planning the tasks",
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T08:31:00Z",
+   "scope": "WEB",
+   "who": "you",
+   "skill": "sw-craft",
+   "verb": "answered",
+   "item": "WEB:Q-001",
+   "step": null,
+   "mark": "change",
+   "doing": null,
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T08:15:00Z",
+   "scope": "API",
+   "who": "agent",
+   "skill": "sw-ship",
    "verb": "published",
    "item": "API:FEAT-001",
+   "step": "publish",
+   "mark": "change",
+   "doing": null,
    "outcome": "error"
+  }
+ ],
+ "agents": [
+  {
+   "who": "claude-code",
+   "scope": "API",
+   "item": "API:FEAT-009",
+   "skill": "sw-forge",
+   "doing": "building the tasks",
+   "since": "2026-12-06T10:44:00Z",
+   "last": "2026-12-06T11:36:00Z",
+   "lastVerb": "set the status of",
+   "lastItem": "API:TASK-009-2"
+  },
+  {
+   "who": "codex",
+   "scope": "MOB",
+   "item": "MOB:FEAT-000",
+   "skill": "sw-craft",
+   "doing": "writing the stories",
+   "since": "2026-12-06T11:05:00Z",
+   "last": "2026-12-06T11:30:00Z",
+   "lastVerb": "wrote the story of",
+   "lastItem": "MOB:FEAT-000"
+  },
+  {
+   "who": "gemini-cli",
+   "scope": "WEB",
+   "item": "WEB:FEAT-000",
+   "skill": "sw-forge",
+   "doing": "planning the tasks",
+   "since": "2026-12-06T08:40:00Z",
+   "last": "2026-12-06T08:52:00Z",
+   "lastVerb": "planned",
+   "lastItem": "WEB:FEAT-000"
+  }
+ ],
+ "credits": [
+  {
+   "scope": "API",
+   "item": "API:FEAT-009",
+   "step": "plan",
+   "who": "claude-code",
+   "verb": "marked the plan ready for",
+   "at": "2026-12-06T10:02:00Z"
+  },
+  {
+   "scope": "API",
+   "item": "API:FEAT-009",
+   "step": "story",
+   "who": "claude-code",
+   "verb": "wrote the story of",
+   "at": "2026-12-06T09:15:00Z"
+  },
+  {
+   "scope": "API",
+   "item": "API:FEAT-009",
+   "step": "story",
+   "who": "you",
+   "verb": "accepted the story of",
+   "at": "2026-12-06T10:40:00Z"
+  },
+  {
+   "scope": "API",
+   "item": "API:FEAT-009",
+   "step": "tasks",
+   "who": "codex",
+   "verb": "wrote the tasks of",
+   "at": "2026-12-06T09:30:00Z"
+  },
+  {
+   "scope": "API",
+   "item": "API:FEAT-009",
+   "step": "tasks",
+   "who": "you",
+   "verb": "confirmed the tasks of",
+   "at": "2026-12-06T09:47:00Z"
+  },
+  {
+   "scope": "API",
+   "item": "API:TASK-009-1",
+   "step": "build",
+   "who": "claude-code",
+   "verb": "set the status of",
+   "at": "2026-12-06T11:12:00Z"
+  },
+  {
+   "scope": "API",
+   "item": "API:TASK-009-1",
+   "step": "plan",
+   "who": "claude-code",
+   "verb": "planned",
+   "at": "2026-12-06T09:55:00Z"
+  },
+  {
+   "scope": "API",
+   "item": "API:TASK-009-2",
+   "step": "build",
+   "who": "claude-code",
+   "verb": "set the status of",
+   "at": "2026-12-06T11:36:00Z"
+  },
+  {
+   "scope": "API",
+   "item": "API:TASK-009-2",
+   "step": "plan",
+   "who": "codex",
+   "verb": "planned",
+   "at": "2026-12-06T10:20:00Z"
+  },
+  {
+   "scope": "MOB",
+   "item": "MOB:FEAT-000",
+   "step": "story",
+   "who": "codex",
+   "verb": "wrote the story of",
+   "at": "2026-12-06T11:30:00Z"
+  },
+  {
+   "scope": "WEB",
+   "item": "WEB:FEAT-000",
+   "step": "plan",
+   "who": "gemini-cli",
+   "verb": "planned",
+   "at": "2026-12-06T08:52:00Z"
   }
  ]
 }

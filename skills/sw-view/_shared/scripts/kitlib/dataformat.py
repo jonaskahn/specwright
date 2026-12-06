@@ -335,8 +335,11 @@ KINDS: dict[str, Kind] = {
             },
             capability="trace",
         ),
-        # What happened lately, newest first: kit writes from the write log and the person's
-        # console actions. Metadata only: who (a skill or "you"), the verb, the item.
+        # Who did what and which agent works on what. Metadata only. `rows`: what happened
+        # lately, newest first (who is an agent's own name, or "you" for the person). `agents`:
+        # each agent seen lately and not finished, with its last note time; the reader decides
+        # working or quiet from `last` (activity.ACTIVE_MINUTES). `credits`: who worked on each
+        # item, per step, from the whole log. Nothing here locks or starts anything.
         Kind(
             "activity",
             "sw-start",
@@ -346,10 +349,33 @@ KINDS: dict[str, Kind] = {
                     "at": "str",
                     "scope": "str",
                     "who": "str",
+                    "skill": "str?",
                     "verb": "str",
                     "item": "str?",
+                    "step": "str?",
+                    "mark": _enum(("change", "working", "done")),
+                    "doing": "str?",
                     "outcome": _enum(("ok", "error", "pending")),
-                }
+                },
+                "agents": {
+                    "who": "str",
+                    "scope": "str",
+                    "item": "str?",
+                    "skill": "str?",
+                    "doing": "str?",
+                    "since": "str",
+                    "last": "str",
+                    "lastVerb": "str",
+                    "lastItem": "str?",
+                },
+                "credits": {
+                    "scope": "str",
+                    "item": "str",
+                    "step": "str",
+                    "who": "str",
+                    "verb": "str",
+                    "at": "str",
+                },
             },
         ),
         # Manual test cases (sw-proof, optional): one row per case, one coverage row per

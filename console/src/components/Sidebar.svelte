@@ -1,8 +1,9 @@
 <script lang="ts">
   // The place: the whole program, one project, one group. Picking one narrows every screen.
   import { app } from '../lib/data/store.svelte';
-  import { ROUND_WORD, summarize, type Round } from '../lib/model';
+  import { agentActive, ROUND_WORD, summarize, type Round } from '../lib/model';
   import { href } from '../lib/router';
+  import Agent from './Agent.svelte';
   import Icon from './Icon.svelte';
 
   const m = $derived(app.model);
@@ -16,6 +17,7 @@
     { label: 'Missing links', n: inPlace.reduce((n, f) => n + f.gaps.criteria + f.gaps.plan, 0), go: () => (location.hash = href('trace', null, { tab: 'gaps' })) },
   ]);
   const project = $derived(m.projects.find((p) => p.scope === app.scope) ?? null);
+  const agents = $derived(m.agents.filter((a) => app.inView(a.scope)));
 
   function preset(filters: Record<string, string>, toggles: Record<string, boolean>) {
     const s = app.list('features');
@@ -81,6 +83,14 @@
   <div class="sb-key" aria-label="Round of a group">
     <span><i class="rm done"></i>Done</span><span><i class="rm tasks"></i>Building</span><span><i class="rm stories"></i>Stories</span><span><i class="rm none"></i>Empty</span>
   </div>
+  {#if agents.length}
+    <div class="sb-h">Agents</div>
+    {#each agents as a (a.scope + a.who)}
+      <button class="tn" type="button" title={agentActive(a.last, Date.now()) ? 'Working' : 'Quiet'} onclick={() => { location.hash = href('home'); app.menuOpen = false; }}>
+        <span class="row-flex"><Agent who={a.who} bare dot={agentActive(a.last, Date.now()) ? 'live' : 'quiet'} /><span>{a.who}{#if a.item} · <span class="mono">{a.item.split(':').pop()}</span>{/if}</span></span>
+      </button>
+    {/each}
+  {/if}
   <div class="sb-h">Shortcuts{app.group ? ` · ${app.group}` : ''}</div>
   {#each shortcuts as s (s.label)}
     <button class="tn" type="button" onclick={() => { s.go(); app.menuOpen = false; }}><span>{s.label}</span><span class="count" class:hot={s.n > 0}>{s.n}</span></button>
