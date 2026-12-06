@@ -23,7 +23,10 @@
    "touches": "src/refund.py",
    "visuals": null,
    "path": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 8
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": null
   },
   {
    "id": "REF:TASK-001-2",
@@ -41,7 +44,10 @@
    "touches": "src/refund.py, src/notify.py",
    "visuals": null,
    "path": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 16
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": null
   },
   {
    "id": "REF:TASK-001-3",
@@ -56,7 +62,10 @@
    "touches": null,
    "visuals": null,
    "path": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 24
+   "line": 24,
+   "blockedBecause": "the refund window is not defined in BR-001.",
+   "plan": null,
+   "session": null
   },
   {
    "id": "REF:TASK-002-1",
@@ -73,7 +82,10 @@
    "touches": "src/decide.py",
    "visuals": null,
    "path": "work/general/FEAT-002/FEAT-002.tasks.md",
-   "line": 8
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": null
   },
   {
    "id": "REF:TASK-003-1",
@@ -90,7 +102,10 @@
    "touches": null,
    "visuals": null,
    "path": "work/notify/FEAT-003/FEAT-003.tasks.md",
-   "line": 8
+   "line": 8,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
   }
  ]
 }

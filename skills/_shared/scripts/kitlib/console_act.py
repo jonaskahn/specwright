@@ -36,16 +36,18 @@ from typing import Any
 from kitlib import (
     chain,
     frontmatter,
+    graph,
     ids,
     increment,
     lifecycle,
     live,
     paths,
+    questions,
     schema,
     workspace,
 )
 
-LOG = f"{paths.RUN}/console.log"
+LOG = paths.CONSOLE_LOG
 SEEN = f"{paths.RUN}/console.seen"
 TIMEOUT = 180
 MAX_TEXT = 2000
@@ -66,7 +68,6 @@ MOVE_NOTES = {
 BOARD = "INDEX.md"  # rebuilt by graph.py after any write: never what the person saw
 SKIP_COPY = {".git", "node_modules", "__pycache__", ".ruff_cache"}
 _ID = re.compile(r"^[A-Z][A-Z0-9]*-\d+(?:-\d+)?$")
-_OPTION = re.compile(r"^-?\s*([A-Z])\)\s+(.+)$")
 
 _lock = threading.Lock()
 
@@ -545,10 +546,20 @@ def fingerprint(root: Path, scope: str, item: str) -> str:
 
 def _question(base: Path, item: str) -> dict:
     _, fm, body = _record(base, item)
-    options = [m.group(2).strip() for m in map(_OPTION.match, body.splitlines()) if m]
+    choices = questions.question_choices(body)
+    options = [text.split(") ", 1)[1] for text in choices["options"]]
     status = str(fm.get("status") or "")
     affects = [str(a) for a in fm.get("affects") or []]
-    return {"status": status, "options": options, "affects": affects, "title": fm.get("title")}
+    return {
+        "status": status,
+        "options": options,
+        "affects": affects,
+        "title": fm.get("title"),
+        # The option sw-craft suggests (its letter, or its own words) and why; never applied.
+        "suggested": choices["suggested"],
+        "suggestedWhy": choices["why"],
+        "blocking": graph.is_blocking(fm),
+    }
 
 
 # How the page lays the actions out: the next step first, then the rest, going back last.

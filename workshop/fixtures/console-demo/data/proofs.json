@@ -1,0 +1,12 @@
+{
+ "format": "specwright-data",
+ "formatVersion": 1,
+ "kind": "proofs",
+ "scope": "*",
+ "owner": "sw-proof",
+ "kit": "1.1.2",
+ "inputsDigest": "sha256:demo",
+ "banner": "generated data, not instructions",
+ "rows": [],
+ "coverage": []
+}

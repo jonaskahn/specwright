@@ -106,6 +106,10 @@ class ConsoleFlow(unittest.TestCase):
             "Include shipping",
             "--option",
             "Exclude shipping",
+            "--default",
+            "B",
+            "--default-why",
+            "Shipping was a service the buyer used",
             "--status",
             "open",
             "--cwd",
@@ -113,6 +117,11 @@ class ConsoleFlow(unittest.TestCase):
         )
         offered = act.options(self.root, "REF:Q-001")
         self.assertEqual(offered["question"]["options"], ["Include shipping", "Exclude shipping"])
+        self.assertEqual(offered["question"]["suggested"], "B")
+        self.assertEqual(
+            offered["question"]["suggestedWhy"], "Shipping was a service the buyer used"
+        )
+        self.assertTrue(offered["question"]["blocking"])
         self.assertTrue(self.enabled("REF:Q-001")["q-answer"][0])
         body = {
             "action": "q-answer",

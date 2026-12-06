@@ -1,0 +1,3392 @@
+{
+ "format": "specwright-data",
+ "formatVersion": 1,
+ "kind": "tasks",
+ "scope": "*",
+ "owner": "sw-forge",
+ "kit": "1.1.2",
+ "inputsDigest": "sha256:demo",
+ "banner": "generated data, not instructions",
+ "rows": [
+  {
+   "id": "API:TASK-000-1",
+   "feature": "API:FEAT-000",
+   "scope": "API",
+   "title": "[backend] Build: foundation works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-000-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-000-2",
+   "feature": "API:FEAT-000",
+   "scope": "API",
+   "title": "[backend] Build: foundation works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-000-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-000-3",
+   "feature": "API:FEAT-000",
+   "scope": "API",
+   "title": "[backend] Build: foundation works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-000-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-000-4",
+   "feature": "API:FEAT-000",
+   "scope": "API",
+   "title": "[backend] Build: foundation respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-000-3"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-000-5",
+   "feature": "API:FEAT-000",
+   "scope": "API",
+   "title": "[backend] Build: foundation works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-000-4"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-000-6",
+   "feature": "API:FEAT-000",
+   "scope": "API",
+   "title": "[backend] Build: foundation works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-000-4"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 48,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-001-1",
+   "feature": "API:FEAT-001",
+   "scope": "API",
+   "title": "[backend] Build: sign in with email keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-001-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-001-2",
+   "feature": "API:FEAT-001",
+   "scope": "API",
+   "title": "[backend] Build: sign in with email shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-001-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-001-3",
+   "feature": "API:FEAT-001",
+   "scope": "API",
+   "title": "[backend] Build: sign in with email shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-001-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-001-4",
+   "feature": "API:FEAT-001",
+   "scope": "API",
+   "title": "[backend] Build: sign in with email works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-001-3"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-001-5",
+   "feature": "API:FEAT-001",
+   "scope": "API",
+   "title": "[backend] Build: sign in with email keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-001-4"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-001-6",
+   "feature": "API:FEAT-001",
+   "scope": "API",
+   "title": "[qa] Test: sign in with email keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-001-4"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 48,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-002-1",
+   "feature": "API:FEAT-002",
+   "scope": "API",
+   "title": "[backend] Build: sign in with google shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-002-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-002-2",
+   "feature": "API:FEAT-002",
+   "scope": "API",
+   "title": "[backend] Build: sign in with google respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-002-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-002-3",
+   "feature": "API:FEAT-002",
+   "scope": "API",
+   "title": "[backend] Build: sign in with google handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-002-3"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-002-4",
+   "feature": "API:FEAT-002",
+   "scope": "API",
+   "title": "[backend] Build: sign in with google shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-002-4"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-002-5",
+   "feature": "API:FEAT-002",
+   "scope": "API",
+   "title": "[backend] Build: sign in with google shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-002-4"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-003-1",
+   "feature": "API:FEAT-003",
+   "scope": "API",
+   "title": "[backend] Build: stay signed in respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-003-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-003/FEAT-003.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-003.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-003-2",
+   "feature": "API:FEAT-003",
+   "scope": "API",
+   "title": "[backend] Build: stay signed in works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-003-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-003/FEAT-003.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-003.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-004-1",
+   "feature": "API:FEAT-004",
+   "scope": "API",
+   "title": "[backend] Build: reset password works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-004-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-004/FEAT-004.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-004-2",
+   "feature": "API:FEAT-004",
+   "scope": "API",
+   "title": "[backend] Build: reset password works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-004-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-004/FEAT-004.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-004-3",
+   "feature": "API:FEAT-004",
+   "scope": "API",
+   "title": "[qa] Test: reset password works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-004-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-004/FEAT-004.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-004-4",
+   "feature": "API:FEAT-004",
+   "scope": "API",
+   "title": "[qa] Test: reset password handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-004-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-004/FEAT-004.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-005-1",
+   "feature": "API:FEAT-005",
+   "scope": "API",
+   "title": "[qa] Test: pay with a card is logged for audit",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-005-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-005-2",
+   "feature": "API:FEAT-005",
+   "scope": "API",
+   "title": "[backend] Build: pay with a card is logged for audit",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-005-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-005-3",
+   "feature": "API:FEAT-005",
+   "scope": "API",
+   "title": "[qa] Test: pay with a card handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-005-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-005-4",
+   "feature": "API:FEAT-005",
+   "scope": "API",
+   "title": "[qa] Test: pay with a card respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-005-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-006-1",
+   "feature": "API:FEAT-006",
+   "scope": "API",
+   "title": "[qa] Test: apply a coupon keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-006-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-006-2",
+   "feature": "API:FEAT-006",
+   "scope": "API",
+   "title": "[qa] Test: apply a coupon shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-006-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-006-3",
+   "feature": "API:FEAT-006",
+   "scope": "API",
+   "title": "[backend] Build: apply a coupon shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-006-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-007-1",
+   "feature": "API:FEAT-007",
+   "scope": "API",
+   "title": "[qa] Test: choose a delivery slot works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-007-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-007-2",
+   "feature": "API:FEAT-007",
+   "scope": "API",
+   "title": "[backend] Build: choose a delivery slot works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-007-3"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-007-3",
+   "feature": "API:FEAT-007",
+   "scope": "API",
+   "title": "[qa] Test: choose a delivery slot works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-007-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-008-1",
+   "feature": "API:FEAT-008",
+   "scope": "API",
+   "title": "[backend] Build: order summary is logged for audit",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-008-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-008.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-008-2",
+   "feature": "API:FEAT-008",
+   "scope": "API",
+   "title": "[backend] Build: order summary handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-008-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-008.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-008-3",
+   "feature": "API:FEAT-008",
+   "scope": "API",
+   "title": "[qa] Test: order summary shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-008-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-008.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-009-1",
+   "feature": "API:FEAT-009",
+   "scope": "API",
+   "title": "[backend] Build: refund window is enforced",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-009-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-009/FEAT-009.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-009.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-009-2",
+   "feature": "API:FEAT-009",
+   "scope": "API",
+   "title": "[backend] Build: refund window is enforced",
+   "status": "active",
+   "progress": "in-progress",
+   "evidence": null,
+   "traces": [
+    "API:AC-009-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-009/FEAT-009.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-009.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-010-1",
+   "feature": "API:FEAT-010",
+   "scope": "API",
+   "title": "[backend] Build: decide a refund request is logged for audit",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "API:AC-010-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "API:TASK-010-2",
+   "feature": "API:FEAT-010",
+   "scope": "API",
+   "title": "[backend] Build: decide a refund request handles an empty list",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "API:AC-010-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": null
+  },
+  {
+   "id": "API:TASK-010-3",
+   "feature": "API:FEAT-010",
+   "scope": "API",
+   "title": "[qa] Test: decide a refund request handles an empty list",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "API:AC-010-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": null
+  },
+  {
+   "id": "API:TASK-010-4",
+   "feature": "API:FEAT-010",
+   "scope": "API",
+   "title": "[qa] Test: decide a refund request handles an empty list",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "API:AC-010-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": null
+  },
+  {
+   "id": "API:TASK-011-1",
+   "feature": "API:FEAT-011",
+   "scope": "API",
+   "title": "[backend] Build: refund to the original card keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-011-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-011.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-011-2",
+   "feature": "API:FEAT-011",
+   "scope": "API",
+   "title": "[backend] Build: refund to the original card keeps the old value on cancel",
+   "status": "active",
+   "progress": "planned",
+   "evidence": null,
+   "traces": [
+    "API:AC-011-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-011.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-011-3",
+   "feature": "API:FEAT-011",
+   "scope": "API",
+   "title": "[qa] Test: refund to the original card works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-011-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-011.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-011-4",
+   "feature": "API:FEAT-011",
+   "scope": "API",
+   "title": "[backend] Build: refund to the original card respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-011-3"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-011.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-011-5",
+   "feature": "API:FEAT-011",
+   "scope": "API",
+   "title": "[qa] Test: refund to the original card respects the user role",
+   "status": "active",
+   "progress": "planned",
+   "evidence": null,
+   "traces": [
+    "API:AC-011-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-011.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-011-6",
+   "feature": "API:FEAT-011",
+   "scope": "API",
+   "title": "[backend] Build: refund to the original card works from the main screen",
+   "status": "active",
+   "progress": "planned",
+   "evidence": null,
+   "traces": [
+    "API:AC-011-4"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 48,
+   "blockedBecause": null,
+   "plan": "FEAT-011.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-011-7",
+   "feature": "API:FEAT-011",
+   "scope": "API",
+   "title": "[qa] Test: refund to the original card works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-011-4"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 56,
+   "blockedBecause": null,
+   "plan": "FEAT-011.plan.md",
+   "session": "SESSION-3"
+  },
+  {
+   "id": "API:TASK-012-1",
+   "feature": "API:FEAT-012",
+   "scope": "API",
+   "title": "[qa] Test: partial refunds respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-012-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-012.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-012-2",
+   "feature": "API:FEAT-012",
+   "scope": "API",
+   "title": "[qa] Test: partial refunds respects the user role",
+   "status": "active",
+   "progress": "planned",
+   "evidence": null,
+   "traces": [
+    "API:AC-012-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-012.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-012-3",
+   "feature": "API:FEAT-012",
+   "scope": "API",
+   "title": "[backend] Build: partial refunds respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-012-3"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-012.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-012-4",
+   "feature": "API:FEAT-012",
+   "scope": "API",
+   "title": "[backend] Build: partial refunds handles an empty list",
+   "status": "active",
+   "progress": "planned",
+   "evidence": null,
+   "traces": [
+    "API:AC-012-4"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-012.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-012-5",
+   "feature": "API:FEAT-012",
+   "scope": "API",
+   "title": "[qa] Test: partial refunds handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-012-4"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-012.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-013-1",
+   "feature": "API:FEAT-013",
+   "scope": "API",
+   "title": "[backend] Build: refund status works with a slow network",
+   "status": "active",
+   "progress": "in-progress",
+   "evidence": null,
+   "traces": [
+    "API:AC-013-1"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-013.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-013-2",
+   "feature": "API:FEAT-013",
+   "scope": "API",
+   "title": "[qa] Test: refund status works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-013-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-013.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-013-3",
+   "feature": "API:FEAT-013",
+   "scope": "API",
+   "title": "[backend] Build: refund status handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "API:AC-013-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-013.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "API:TASK-013-4",
+   "feature": "API:FEAT-013",
+   "scope": "API",
+   "title": "[backend] Build: refund status handles an empty list",
+   "status": "active",
+   "progress": "planned",
+   "evidence": null,
+   "traces": [
+    "API:AC-013-2"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-013.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-013-5",
+   "feature": "API:FEAT-013",
+   "scope": "API",
+   "title": "[qa] Test: refund status works from the main screen",
+   "status": "active",
+   "progress": "in-progress",
+   "evidence": null,
+   "traces": [
+    "API:AC-013-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-013.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-013-6",
+   "feature": "API:FEAT-013",
+   "scope": "API",
+   "title": "[qa] Test: refund status is logged for audit",
+   "status": "active",
+   "progress": "planned",
+   "evidence": null,
+   "traces": [
+    "API:AC-013-4"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
+   "line": 48,
+   "blockedBecause": null,
+   "plan": "FEAT-013.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "API:TASK-013-7",
+   "feature": "API:FEAT-013",
+   "scope": "API",
+   "title": "[backend] Build: refund status is logged for audit",
+   "status": "active",
+   "progress": "in-progress",
+   "evidence": null,
+   "traces": [
+    "API:AC-013-4"
+   ],
+   "layer": "backend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
+   "line": 56,
+   "blockedBecause": null,
+   "plan": "FEAT-013.plan.md",
+   "session": "SESSION-3"
+  },
+  {
+   "id": "MOB:TASK-000-1",
+   "feature": "MOB:FEAT-000",
+   "scope": "MOB",
+   "title": "[qa] Test: foundation handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-000-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-000-2",
+   "feature": "MOB:FEAT-000",
+   "scope": "MOB",
+   "title": "[qa] Test: foundation handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-000-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-000-3",
+   "feature": "MOB:FEAT-000",
+   "scope": "MOB",
+   "title": "[mobile] Build: foundation respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-000-3"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-000-4",
+   "feature": "MOB:FEAT-000",
+   "scope": "MOB",
+   "title": "[mobile] Build: foundation handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-000-4"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-001-1",
+   "feature": "MOB:FEAT-001",
+   "scope": "MOB",
+   "title": "[mobile] Build: sign in with email shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-001-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-001-2",
+   "feature": "MOB:FEAT-001",
+   "scope": "MOB",
+   "title": "[mobile] Build: sign in with email works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-001-2"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-001-3",
+   "feature": "MOB:FEAT-001",
+   "scope": "MOB",
+   "title": "[qa] Test: sign in with email works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-001-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-001-4",
+   "feature": "MOB:FEAT-001",
+   "scope": "MOB",
+   "title": "[mobile] Build: sign in with email respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-001-3"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-001-5",
+   "feature": "MOB:FEAT-001",
+   "scope": "MOB",
+   "title": "[qa] Test: sign in with email respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-001-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-002-1",
+   "feature": "MOB:FEAT-002",
+   "scope": "MOB",
+   "title": "[qa] Test: sign in with google respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-002-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-002-2",
+   "feature": "MOB:FEAT-002",
+   "scope": "MOB",
+   "title": "[qa] Test: sign in with google respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-002-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-002-3",
+   "feature": "MOB:FEAT-002",
+   "scope": "MOB",
+   "title": "[mobile] Build: sign in with google keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-002-2"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-002-4",
+   "feature": "MOB:FEAT-002",
+   "scope": "MOB",
+   "title": "[qa] Test: sign in with google is logged for audit",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-002-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-003-1",
+   "feature": "MOB:FEAT-003",
+   "scope": "MOB",
+   "title": "[mobile] Build: stay signed in respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-003-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-003/FEAT-003.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-003.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-003-2",
+   "feature": "MOB:FEAT-003",
+   "scope": "MOB",
+   "title": "[qa] Test: stay signed in works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-003-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-003/FEAT-003.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-003.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-004-1",
+   "feature": "MOB:FEAT-004",
+   "scope": "MOB",
+   "title": "[mobile] Build: reset password is logged for audit",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-004-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-004/FEAT-004.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-004-2",
+   "feature": "MOB:FEAT-004",
+   "scope": "MOB",
+   "title": "[mobile] Build: reset password is logged for audit",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-004-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-004/FEAT-004.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-004-3",
+   "feature": "MOB:FEAT-004",
+   "scope": "MOB",
+   "title": "[mobile] Build: reset password works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-004-3"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-004/FEAT-004.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-004-4",
+   "feature": "MOB:FEAT-004",
+   "scope": "MOB",
+   "title": "[mobile] Build: reset password works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-004-3"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-004/FEAT-004.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-004-5",
+   "feature": "MOB:FEAT-004",
+   "scope": "MOB",
+   "title": "[mobile] Build: reset password shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-004-4"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-004/FEAT-004.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-005-1",
+   "feature": "MOB:FEAT-005",
+   "scope": "MOB",
+   "title": "[qa] Test: pay with a card respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-005-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-005-2",
+   "feature": "MOB:FEAT-005",
+   "scope": "MOB",
+   "title": "[mobile] Build: pay with a card respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-005-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-005-3",
+   "feature": "MOB:FEAT-005",
+   "scope": "MOB",
+   "title": "[mobile] Build: pay with a card respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-005-2"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-005-4",
+   "feature": "MOB:FEAT-005",
+   "scope": "MOB",
+   "title": "[qa] Test: pay with a card respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-005-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-005-5",
+   "feature": "MOB:FEAT-005",
+   "scope": "MOB",
+   "title": "[qa] Test: pay with a card works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-005-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-005-6",
+   "feature": "MOB:FEAT-005",
+   "scope": "MOB",
+   "title": "[qa] Test: pay with a card works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-005-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 48,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-005-7",
+   "feature": "MOB:FEAT-005",
+   "scope": "MOB",
+   "title": "[qa] Test: pay with a card shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-005-4"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 56,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-3"
+  },
+  {
+   "id": "MOB:TASK-005-8",
+   "feature": "MOB:FEAT-005",
+   "scope": "MOB",
+   "title": "[qa] Test: pay with a card shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-005-4"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 64,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-3"
+  },
+  {
+   "id": "MOB:TASK-006-1",
+   "feature": "MOB:FEAT-006",
+   "scope": "MOB",
+   "title": "[mobile] Build: apply a coupon is logged for audit",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-006-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-006-2",
+   "feature": "MOB:FEAT-006",
+   "scope": "MOB",
+   "title": "[qa] Test: apply a coupon is logged for audit",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-006-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-006-3",
+   "feature": "MOB:FEAT-006",
+   "scope": "MOB",
+   "title": "[mobile] Build: apply a coupon keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-006-2"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-006-4",
+   "feature": "MOB:FEAT-006",
+   "scope": "MOB",
+   "title": "[mobile] Build: apply a coupon keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-006-2"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-007-1",
+   "feature": "MOB:FEAT-007",
+   "scope": "MOB",
+   "title": "[mobile] Build: choose a delivery slot keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-007-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-007-2",
+   "feature": "MOB:FEAT-007",
+   "scope": "MOB",
+   "title": "[mobile] Build: choose a delivery slot keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-007-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-007-3",
+   "feature": "MOB:FEAT-007",
+   "scope": "MOB",
+   "title": "[qa] Test: choose a delivery slot keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-007-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-007-4",
+   "feature": "MOB:FEAT-007",
+   "scope": "MOB",
+   "title": "[mobile] Build: choose a delivery slot keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-007-4"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-007-5",
+   "feature": "MOB:FEAT-007",
+   "scope": "MOB",
+   "title": "[mobile] Build: choose a delivery slot keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-007-4"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-008-1",
+   "feature": "MOB:FEAT-008",
+   "scope": "MOB",
+   "title": "[mobile] Build: order summary handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-008-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-008.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-008-2",
+   "feature": "MOB:FEAT-008",
+   "scope": "MOB",
+   "title": "[mobile] Build: order summary handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-008-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-008.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-008-3",
+   "feature": "MOB:FEAT-008",
+   "scope": "MOB",
+   "title": "[qa] Test: order summary works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-008-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-008.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-009-1",
+   "feature": "MOB:FEAT-009",
+   "scope": "MOB",
+   "title": "[mobile] Build: list past orders keeps the old value on cancel",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "MOB:AC-009-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/order-hitasks/FEAT-009/FEAT-009.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "MOB:TASK-009-2",
+   "feature": "MOB:FEAT-009",
+   "scope": "MOB",
+   "title": "[mobile] Build: list past orders keeps the old value on cancel",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "MOB:AC-009-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/order-hitasks/FEAT-009/FEAT-009.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "MOB:TASK-009-3",
+   "feature": "MOB:FEAT-009",
+   "scope": "MOB",
+   "title": "[mobile] Build: list past orders is logged for audit",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "MOB:AC-009-2"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/order-hitasks/FEAT-009/FEAT-009.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "MOB:TASK-010-1",
+   "feature": "MOB:FEAT-010",
+   "scope": "MOB",
+   "title": "[mobile] Build: order detail works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-010-1"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/order-hitasks/FEAT-010/FEAT-010.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-010-2",
+   "feature": "MOB:FEAT-010",
+   "scope": "MOB",
+   "title": "[mobile] Build: order detail works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-010-2"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/order-hitasks/FEAT-010/FEAT-010.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-010-3",
+   "feature": "MOB:FEAT-010",
+   "scope": "MOB",
+   "title": "[mobile] Build: order detail works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-010-2"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/order-hitasks/FEAT-010/FEAT-010.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "MOB:TASK-010-4",
+   "feature": "MOB:FEAT-010",
+   "scope": "MOB",
+   "title": "[mobile] Build: order detail handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-010-3"
+   ],
+   "layer": "mobile",
+   "touches": null,
+   "visuals": null,
+   "path": "work/order-hitasks/FEAT-010/FEAT-010.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "MOB:TASK-010-5",
+   "feature": "MOB:FEAT-010",
+   "scope": "MOB",
+   "title": "[qa] Test: order detail handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "MOB:AC-010-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/order-hitasks/FEAT-010/FEAT-010.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-000-1",
+   "feature": "WEB:FEAT-000",
+   "scope": "WEB",
+   "title": "[frontend] Build: foundation keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-000-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-000-2",
+   "feature": "WEB:FEAT-000",
+   "scope": "WEB",
+   "title": "[frontend] Build: foundation handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-000-2"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-000-3",
+   "feature": "WEB:FEAT-000",
+   "scope": "WEB",
+   "title": "[frontend] Build: foundation handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-000-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-000-4",
+   "feature": "WEB:FEAT-000",
+   "scope": "WEB",
+   "title": "[frontend] Build: foundation handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-000-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-000-5",
+   "feature": "WEB:FEAT-000",
+   "scope": "WEB",
+   "title": "[frontend] Build: foundation handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-000-4"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-000.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-001-1",
+   "feature": "WEB:FEAT-001",
+   "scope": "WEB",
+   "title": "[frontend] Build: sign in with email handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-001-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-001-2",
+   "feature": "WEB:FEAT-001",
+   "scope": "WEB",
+   "title": "[frontend] Build: sign in with email handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-001-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-001-3",
+   "feature": "WEB:FEAT-001",
+   "scope": "WEB",
+   "title": "[frontend] Build: sign in with email keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-001-2"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-001-4",
+   "feature": "WEB:FEAT-001",
+   "scope": "WEB",
+   "title": "[frontend] Build: sign in with email handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-001-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-001-5",
+   "feature": "WEB:FEAT-001",
+   "scope": "WEB",
+   "title": "[frontend] Build: sign in with email works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-001-4"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-001-6",
+   "feature": "WEB:FEAT-001",
+   "scope": "WEB",
+   "title": "[frontend] Build: sign in with email works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-001-4"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-001/FEAT-001.tasks.md",
+   "line": 48,
+   "blockedBecause": null,
+   "plan": "FEAT-001.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-002-1",
+   "feature": "WEB:FEAT-002",
+   "scope": "WEB",
+   "title": "[qa] Test: sign in with google works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-002-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-002-2",
+   "feature": "WEB:FEAT-002",
+   "scope": "WEB",
+   "title": "[frontend] Build: sign in with google works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-002-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-002-3",
+   "feature": "WEB:FEAT-002",
+   "scope": "WEB",
+   "title": "[frontend] Build: sign in with google is logged for audit",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-002-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-002-4",
+   "feature": "WEB:FEAT-002",
+   "scope": "WEB",
+   "title": "[frontend] Build: sign in with google is logged for audit",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-002-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-002-5",
+   "feature": "WEB:FEAT-002",
+   "scope": "WEB",
+   "title": "[frontend] Build: sign in with google keeps the old value on cancel",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-002-4"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-002/FEAT-002.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-002.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-003-1",
+   "feature": "WEB:FEAT-003",
+   "scope": "WEB",
+   "title": "[frontend] Build: stay signed in works with a slow network",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-003-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-003/FEAT-003.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-003.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-003-2",
+   "feature": "WEB:FEAT-003",
+   "scope": "WEB",
+   "title": "[frontend] Build: stay signed in works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-003-2"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-003/FEAT-003.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-003.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-003-3",
+   "feature": "WEB:FEAT-003",
+   "scope": "WEB",
+   "title": "[qa] Test: stay signed in works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-003-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-003/FEAT-003.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-003.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-003-4",
+   "feature": "WEB:FEAT-003",
+   "scope": "WEB",
+   "title": "[frontend] Build: stay signed in shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-003-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/login/FEAT-003/FEAT-003.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-003.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-004-1",
+   "feature": "WEB:FEAT-004",
+   "scope": "WEB",
+   "title": "[qa] Test: pay with a card handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-004-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-004/FEAT-004.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-004-2",
+   "feature": "WEB:FEAT-004",
+   "scope": "WEB",
+   "title": "[frontend] Build: pay with a card handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-004-2"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-004/FEAT-004.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-004-3",
+   "feature": "WEB:FEAT-004",
+   "scope": "WEB",
+   "title": "[qa] Test: pay with a card handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-004-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-004/FEAT-004.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-004-4",
+   "feature": "WEB:FEAT-004",
+   "scope": "WEB",
+   "title": "[frontend] Build: pay with a card is logged for audit",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-004-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-004/FEAT-004.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-004.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-005-1",
+   "feature": "WEB:FEAT-005",
+   "scope": "WEB",
+   "title": "[frontend] Build: apply a coupon handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-005-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-005-2",
+   "feature": "WEB:FEAT-005",
+   "scope": "WEB",
+   "title": "[frontend] Build: apply a coupon handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-005-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-005-3",
+   "feature": "WEB:FEAT-005",
+   "scope": "WEB",
+   "title": "[qa] Test: apply a coupon handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-005-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-005.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-006-1",
+   "feature": "WEB:FEAT-006",
+   "scope": "WEB",
+   "title": "[qa] Test: choose a delivery slot works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-006-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-006-2",
+   "feature": "WEB:FEAT-006",
+   "scope": "WEB",
+   "title": "[qa] Test: choose a delivery slot works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-006-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-006-3",
+   "feature": "WEB:FEAT-006",
+   "scope": "WEB",
+   "title": "[qa] Test: choose a delivery slot handles an empty list",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-006-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-006-4",
+   "feature": "WEB:FEAT-006",
+   "scope": "WEB",
+   "title": "[frontend] Build: choose a delivery slot works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-006-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-006-5",
+   "feature": "WEB:FEAT-006",
+   "scope": "WEB",
+   "title": "[frontend] Build: choose a delivery slot works from the main screen",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-006-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-006.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-007-1",
+   "feature": "WEB:FEAT-007",
+   "scope": "WEB",
+   "title": "[frontend] Build: order summary shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-007-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-007-2",
+   "feature": "WEB:FEAT-007",
+   "scope": "WEB",
+   "title": "[qa] Test: order summary shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-007-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-007-3",
+   "feature": "WEB:FEAT-007",
+   "scope": "WEB",
+   "title": "[frontend] Build: order summary respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-007-2"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-007-4",
+   "feature": "WEB:FEAT-007",
+   "scope": "WEB",
+   "title": "[frontend] Build: order summary respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-007-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-007-5",
+   "feature": "WEB:FEAT-007",
+   "scope": "WEB",
+   "title": "[qa] Test: order summary respects the user role",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-007-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-007.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-008-1",
+   "feature": "WEB:FEAT-008",
+   "scope": "WEB",
+   "title": "[qa] Test: submit a refund request works from the main screen",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-008-1"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-008/FEAT-008.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-008.plan.md",
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-008-2",
+   "feature": "WEB:FEAT-008",
+   "scope": "WEB",
+   "title": "[frontend] Build: submit a refund request shows a clear error",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-008-2"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-008/FEAT-008.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-008.plan.md",
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-008-3",
+   "feature": "WEB:FEAT-008",
+   "scope": "WEB",
+   "title": "[qa] Test: submit a refund request shows a clear error",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-008-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-008/FEAT-008.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-008.plan.md",
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-009-1",
+   "feature": "WEB:FEAT-009",
+   "scope": "WEB",
+   "title": "[qa] Test: decide a refund request keeps the old value on cancel",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-009-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-009/FEAT-009.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-009-2",
+   "feature": "WEB:FEAT-009",
+   "scope": "WEB",
+   "title": "[qa] Test: decide a refund request handles an empty list",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-009-3"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-009/FEAT-009.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-009-3",
+   "feature": "WEB:FEAT-009",
+   "scope": "WEB",
+   "title": "[frontend] Build: decide a refund request respects the user role",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-009-4"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-009/FEAT-009.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-010-1",
+   "feature": "WEB:FEAT-010",
+   "scope": "WEB",
+   "title": "[frontend] Build: refund to the original card works with a slow network",
+   "status": "active",
+   "progress": "in-progress",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-010-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-010-2",
+   "feature": "WEB:FEAT-010",
+   "scope": "WEB",
+   "title": "[frontend] Build: refund to the original card is logged for audit",
+   "status": "active",
+   "progress": "in-progress",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-010-2"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-010-3",
+   "feature": "WEB:FEAT-010",
+   "scope": "WEB",
+   "title": "[frontend] Build: refund to the original card shows a clear error",
+   "status": "active",
+   "progress": "done",
+   "evidence": "make check: 0",
+   "traces": [
+    "WEB:AC-010-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": "SESSION-1"
+  },
+  {
+   "id": "WEB:TASK-010-4",
+   "feature": "WEB:FEAT-010",
+   "scope": "WEB",
+   "title": "[frontend] Build: refund to the original card shows a clear error",
+   "status": "active",
+   "progress": "planned",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-010-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-010-5",
+   "feature": "WEB:FEAT-010",
+   "scope": "WEB",
+   "title": "[frontend] Build: refund to the original card is logged for audit",
+   "status": "active",
+   "progress": "planned",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-010-4"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-010.plan.md",
+   "session": "SESSION-2"
+  },
+  {
+   "id": "WEB:TASK-011-1",
+   "feature": "WEB:FEAT-011",
+   "scope": "WEB",
+   "title": "[frontend] Build: partial refunds keeps the old value on cancel",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-011-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-011-2",
+   "feature": "WEB:FEAT-011",
+   "scope": "WEB",
+   "title": "[frontend] Build: partial refunds keeps the old value on cancel",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-011-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-011-3",
+   "feature": "WEB:FEAT-011",
+   "scope": "WEB",
+   "title": "[qa] Test: partial refunds works with a slow network",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-011-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-011-4",
+   "feature": "WEB:FEAT-011",
+   "scope": "WEB",
+   "title": "[qa] Test: partial refunds works with a slow network",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-011-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-011-5",
+   "feature": "WEB:FEAT-011",
+   "scope": "WEB",
+   "title": "[frontend] Build: partial refunds works from the main screen",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-011-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-011-6",
+   "feature": "WEB:FEAT-011",
+   "scope": "WEB",
+   "title": "[qa] Test: partial refunds works from the main screen",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-011-4"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
+   "line": 48,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-012-1",
+   "feature": "WEB:FEAT-012",
+   "scope": "WEB",
+   "title": "[frontend] Build: refund status respects the user role",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-012-1"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
+   "line": 8,
+   "blockedBecause": null,
+   "plan": "FEAT-012.plan.md",
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-012-2",
+   "feature": "WEB:FEAT-012",
+   "scope": "WEB",
+   "title": "[qa] Test: refund status shows a clear error",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-012-2"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
+   "line": 16,
+   "blockedBecause": null,
+   "plan": "FEAT-012.plan.md",
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-012-3",
+   "feature": "WEB:FEAT-012",
+   "scope": "WEB",
+   "title": "[frontend] Build: refund status shows a clear error",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-012-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
+   "line": 24,
+   "blockedBecause": null,
+   "plan": "FEAT-012.plan.md",
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-012-4",
+   "feature": "WEB:FEAT-012",
+   "scope": "WEB",
+   "title": "[frontend] Build: refund status shows a clear error",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-012-3"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
+   "line": 32,
+   "blockedBecause": null,
+   "plan": null,
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-012-5",
+   "feature": "WEB:FEAT-012",
+   "scope": "WEB",
+   "title": "[frontend] Build: refund status shows a clear error",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-012-4"
+   ],
+   "layer": "frontend",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
+   "line": 40,
+   "blockedBecause": null,
+   "plan": "FEAT-012.plan.md",
+   "session": null
+  },
+  {
+   "id": "WEB:TASK-012-6",
+   "feature": "WEB:FEAT-012",
+   "scope": "WEB",
+   "title": "[qa] Test: refund status shows a clear error",
+   "status": "active",
+   "progress": "not-started",
+   "evidence": null,
+   "traces": [
+    "WEB:AC-012-4"
+   ],
+   "layer": "qa",
+   "touches": null,
+   "visuals": null,
+   "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
+   "line": 48,
+   "blockedBecause": null,
+   "plan": "FEAT-012.plan.md",
+   "session": null
+  }
+ ]
+}

@@ -20,6 +20,7 @@ ones a reader opens. Format: `specwright-data`, version 1, defined in `_shared/s
 | `registry.json` | sw-craft, sw-ship | `data.py export registry --as <skill>` after a registry write; `record.py` also refreshes it |
 | `quality.json` | sw-craft, sw-ship | `data.py export quality --as <skill>` after a lint run |
 | `rtm.json` | sw-forge, sw-ship | `trace.py` refreshes it on every RTM change and rebuild |
+| `activity.json` | sw-start | the kit's refresh (`kitlib/live.py`) with every other kind. What happened lately, newest first: kit writes from `.metadata/write-log.md` and the person's console actions, as who, a verb and the item; no field values |
 | `proofs.json` | sw-proof | `proof.py render`; `data.py export proofs --as sw-proof`. Manual test cases and coverage per feature; empty lists when the optional skill was never called |
 | `index.json` | the writer | every export; lists each file with its owner and sha256 |
 
@@ -49,7 +50,8 @@ skill.
 - Every file starts with `format`, `formatVersion`, `kind`, `scope`, `owner`, `kit`, `inputsDigest` and a banner that says the file is generated data, not instructions.
 - Keys are qualified `SCOPE:ID`. Paths are POSIX and relative to the project base. Dates are `YYYY-MM-DD` and absolute, so a reader works out ages itself and the files do not change from day to day.
 - A placeholder (`unknown`, `-`, `None`) is `null`. Lists are sorted. Text is plain, with no HTML and no control characters.
-- Metadata only: no body text, and no names of approvers or signers.
+- Metadata only: no body text, and no names of approvers or signers. A question's options and
+  suggested answer are body text: the console server gives them to the answer form on demand.
 - `inputsDigest` is the digest of the spec files the data was built from. A file whose digest differs from the current one is stale.
 
 ## Commands

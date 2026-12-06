@@ -7,6 +7,7 @@ orders, validates and writes them.
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from datetime import date
@@ -15,6 +16,7 @@ from typing import Any
 
 from kitlib import (
     chain,
+    coderoots,
     dataformat,
     deps,
     frontmatter,
@@ -23,6 +25,7 @@ from kitlib import (
     ids,
     markdown,
     paths,
+    plan_doc,
     progress,
     rtm,
     schema,
@@ -32,11 +35,17 @@ from kitlib import (
 )
 from kitlib import tracker as tracker_lib
 from kitlib.dataformat import DataError, norm, norm_date, posix
+from kitlib.writelog import read as read_write_log
 
 RECORD_KINDS = ("q", "dec", "cr", "amendment")
 SOURCE_KINDS = ("src", "snapshot")
 _GATE = re.compile(r"Gate:\s*([a-z-]+)")
 _SPLIT = re.compile(r"[|,;]")
+_COVERS = re.compile(r"covers\s+(.+)$")
+_TASK_KEY = re.compile(r"TASK-\d+-\d+")
+# Plan statuses from least to most advanced: the feature shows the furthest one.
+PLAN_ORDER = ("draft", "ready", "in-progress", "done")
+ACTIVITY_MAX = 40
 
 
 def _base(root: Path, scope: str) -> Path:
@@ -208,6 +217,7 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
         lanes = lanes_of.setdefault(scope, chain.status(base)["groups"])
         lane = next((g for g in lanes if g["group"] == group), None)
         states = [markdown.task_progress(b) for b in progress.task_blocks(base, feat).values()]
+        plan_status, has_contract = _plan_summary(base, feat)
         rows.append(
             {
                 "group": group,
@@ -235,6 +245,8 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "planCount": len(chain_row["plans"]),
                 "plannedTasks": chain_row["plan"]["covered"],
                 "doneTasks": sum(1 for s in states if s == "done"),
+                "planStatus": plan_status,
+                "hasContract": has_contract,
                 "id": key,
                 "scope": scope,
                 "title": dataformat.clean_text(fm.get("title") or key),
@@ -265,12 +277,29 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
     return {"rows": rows}
 
 
+def _plan_summary(base: Path, feat: str) -> tuple[str | None, bool]:
+    """The furthest status among the feature's plans, and whether a ready one has a Contract."""
+    best: str | None = None
+    contract = False
+    for plan in plan_doc.load_all(base, feat):
+        status = str(plan.fm.get("status") or "draft").strip().lower()
+        if status in PLAN_ORDER and (
+            best is None or PLAN_ORDER.index(status) > PLAN_ORDER.index(best)
+        ):
+            best = status
+        if status in deps.CONTRACT_READY and deps.CONTRACT_SECTION in plan.sections:
+            text = plan.section_text(deps.CONTRACT_SECTION).strip().lower()
+            contract = contract or text not in ("", "none", "none.", "unknown", "tbd")
+    return best, contract
+
+
 # ---------------------------------------------------------------------------- scopes
 
 
 def export_scopes(root: Path, scopes: list[str]) -> dict[str, Any]:
     entities = _entities(root)
     rows = []
+    groups: list[dict[str, Any]] = []
     for scope in scopes:
         base = _base(root, scope)
         manifest_file = base / workspace.FLAT_MANIFEST
@@ -282,8 +311,21 @@ def export_scopes(root: Path, scopes: list[str]) -> dict[str, Any]:
 
         found = tracker_lib.of(manifest)
         work = chain.status(base)
+        for order, lane in enumerate(work["groups"], 1):
+            groups.append(
+                {
+                    "scope": scope,
+                    "name": lane["group"],
+                    "order": order,
+                    "goal": norm(dataformat.clean_text(lane.get("goal") or "")),
+                    "round": lane["round"],
+                    "current": lane["group"] == work["current"],
+                    "features": len(lane["features"]),
+                }
+            )
         rows.append(
             {
+                "codeRoots": _list([r.get("path") for r in coderoots.registered(root, scope)]),
                 "currentGroup": work["current"],
                 "scope": scope,
                 "name": dataformat.clean_text(manifest.get("name") or scope),
@@ -298,19 +340,51 @@ def export_scopes(root: Path, scopes: list[str]) -> dict[str, Any]:
             }
         )
     rows.sort(key=lambda r: r["scope"])
-    return {"rows": rows}
+    groups.sort(key=lambda r: (r["scope"], r["order"]))
+    return {"rows": rows, "groups": groups}
 
 
 # ---------------------------------------------------------------------------- spec records
 
 
+def _task_places(base: Path, feat: str) -> dict[str, dict[str, str | None]]:
+    """Per task of one feature: the plan file that covers it, its session, why it is blocked."""
+    out: dict[str, dict[str, str | None]] = {}
+    blocks = progress.task_blocks(base, feat)
+    sessions: dict[str, str] = {}
+    folder = paths.prompts_dir(base, feat)
+    for path in sorted(folder.glob("SESSION-*.md")) if folder.is_dir() else []:
+        for line in path.read_text(encoding="utf-8").splitlines()[:6]:
+            found = _COVERS.search(line)
+            if found:
+                for tid in _TASK_KEY.findall(found.group(1)):
+                    sessions.setdefault(tid, path.stem)
+                break
+    for tid, block in blocks.items():
+        plan = chain.plan_of_task(base, feat, tid)
+        planned = plan_doc.parse(plan) if plan else None
+        out[tid] = {
+            "plan": plan.name if planned and tid in planned.tasks else None,
+            "session": sessions.get(tid),
+            "blockedBecause": norm(block.field_line("Blocked because")),
+        }
+    return out
+
+
 def export_tasks(root: Path, scopes: list[str]) -> dict[str, Any]:
     rows = []
+    places: dict[str, dict[str, dict[str, str | None]]] = {}
     for entity in _entities(root).values():
         if entity.kind != "task" or not _in(entity.key, scopes):
             continue
         scope = entity.key.split(":")[0]
         base = _base(root, scope)
+        tid = entity.key.split(":", 1)[1]
+        feat = (entity.parent or "").split(":")[-1]
+        where = f"{scope}:{feat}"
+        if feat and where not in places:
+            places[where] = _task_places(base, feat)
+        place = places.get(where, {}).get(tid, {})
         rows.append(
             {
                 "id": entity.key,
@@ -326,6 +400,9 @@ def export_tasks(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "visuals": norm(entity.fm.get("visuals")),
                 "path": _rel(entity.path, base),
                 "line": int(entity.fm.get("line") or 0),
+                "blockedBecause": place.get("blockedBecause"),
+                "plan": place.get("plan"),
+                "session": place.get("session"),
             }
         )
     rows.sort(key=lambda r: r["id"])
@@ -338,6 +415,7 @@ def export_records(root: Path, scopes: list[str]) -> dict[str, Any]:
         if entity.kind not in RECORD_KINDS or not _in(entity.key, scopes):
             continue
         scope = entity.key.split(":")[0]
+        question = entity.kind == "q"
         rows.append(
             {
                 "id": entity.key,
@@ -349,6 +427,9 @@ def export_records(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "updated": norm_date(entity.fm.get("updated")),
                 "path": _rel(entity.path, _base(root, scope)),
                 "line": 1,
+                "created": norm_date(entity.fm.get("created")),
+                "blocking": question and graph.is_blocking(entity.fm),
+                "stage": norm(entity.fm.get("stage", "spec")) if question else None,
             }
         )
     rows.sort(key=lambda r: r["id"])
@@ -471,6 +552,92 @@ def export_quality(root: Path, scopes: list[str]) -> dict[str, Any]:
     results.sort(key=lambda r: (r["scope"], r["id"]))
     findings.sort(key=lambda r: (r["scope"], r["rule"], r["subject"] or "", r["location"] or ""))
     return {"results": results, "findings": findings, "gates": sorted(gates)}
+
+
+# ---------------------------------------------------------------------------- activity
+
+# A write-log action, as words a person reads ("q-answer" → "answered").
+VERBS = {
+    "q-new": "asked",
+    "q-answer": "answered",
+    "q-stage": "moved",
+    "q-withdraw": "withdrew",
+    "dec-new": "decided",
+    "cr-new": "opened",
+    "amendment-new": "amended",
+    "increment": "opened a change for",
+    "status": "set the status of",
+    "story-accept": "accepted",
+    "tasks-confirm": "confirmed the tasks of",
+    "plan-ready": "marked the plan ready for",
+    "task-status": "set the status of",
+    "dec-apply": "applied",
+    "cr-open": "opened a change request on",
+}
+
+
+def _verb(action: str) -> str:
+    return VERBS.get(action, action.replace("-", " "))
+
+
+def _console_entries(base: Path, scope: str) -> list[dict[str, Any]]:
+    """The person's own actions from the console log; no field values, only what and where."""
+    path = base / paths.CONSOLE_LOG
+    out = []
+    lines = path.read_text(encoding="utf-8").splitlines() if path.is_file() else []
+    for line in lines[-ACTIVITY_MAX:]:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        key = norm(entry.get("key"))
+        out.append(
+            {
+                "at": dataformat.clean_text(entry.get("at") or "", 40),
+                "scope": scope,
+                "who": "you",
+                "verb": _verb(str(entry.get("action") or "")),
+                "item": key if key and _scope_of(key) else None,
+                "outcome": "ok",
+            }
+        )
+    return out
+
+
+def export_activity(root: Path, scopes: list[str]) -> dict[str, Any]:
+    """The latest kit writes (write log) and console actions of each project, newest first."""
+    rows: list[dict[str, Any]] = []
+    for scope in scopes:
+        base = _base(root, scope)
+        entries = read_write_log(base / paths.WRITE_LOG)
+        ended = {(e.run, e.op): e for e in entries if e.kind == "RESULT"}
+        mine = []
+        for entry in entries:
+            if entry.kind != "INTENT" or len(entry.fields) < 3:
+                continue
+            skill, action, target = entry.fields[:3]
+            done = ended.get((entry.run, entry.op))
+            outcome = (
+                "pending" if done is None else "error" if done.fields[:1] == ["error"] else "ok"
+            )
+            item = target if ":" in target else f"{scope}:{target}"
+            mine.append(
+                {
+                    "at": entry.stamp,
+                    "scope": scope,
+                    "who": dataformat.clean_text(skill, 40),
+                    "verb": _verb(action),
+                    "item": item
+                    if ids.is_scope(item.split(":")[0]) and ids.find_refs(item)
+                    else None,
+                    "outcome": outcome,
+                }
+            )
+        mine += _console_entries(base, scope)
+        mine.sort(key=lambda r: r["at"], reverse=True)
+        rows += mine[:ACTIVITY_MAX]
+    rows.sort(key=lambda r: (r["at"], r["scope"]), reverse=True)
+    return {"rows": rows[: ACTIVITY_MAX * max(1, len(scopes))]}
 
 
 # ---------------------------------------------------------------------------- proofs

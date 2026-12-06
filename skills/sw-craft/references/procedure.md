@@ -14,7 +14,8 @@ error, or the case is an edge case named below. Kernel rules
    `Unknown — open question` (write the real Q ID only after `record.py q new` returns it). `record.py q new --affects IDEA-<slug>` refuses until this file exists.
 4. Run the conversation in `references/discover.md`: one or two questions per turn, each
    with options, consequences and a recommended answer (`references/question-bank.md`).
-   Record each with `record.py q new --affects IDEA-<slug>` (blocking by default; add `--non-blocking` for a detail) before asking;
+   Record each with `record.py q new --affects IDEA-<slug>` (blocking by default; add `--non-blocking` for a detail) before asking,
+   with its options (`--option`) and the recommended one (`--default <letter> --default-why "…"`);
    record the answer with `record.py q answer`. Owner and due date are optional. A new
    question starts `proposed` (asked, not yet confirmed as relevant); `proposed` and `open`
    both count as open for every gate.

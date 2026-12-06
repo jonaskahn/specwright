@@ -50,7 +50,9 @@
    "tasksState": "stale-story",
    "planCount": 1,
    "plannedTasks": 3,
-   "doneTasks": 0
+   "doneTasks": 0,
+   "planStatus": "draft",
+   "hasContract": false
   },
   {
    "id": "REF:FEAT-002",
@@ -92,7 +94,9 @@
    "tasksState": "stale-story",
    "planCount": 1,
    "plannedTasks": 1,
-   "doneTasks": 1
+   "doneTasks": 1,
+   "planStatus": "draft",
+   "hasContract": false
   },
   {
    "id": "REF:FEAT-003",
@@ -136,7 +140,9 @@
    "tasksState": "stale-story",
    "planCount": 0,
    "plannedTasks": 0,
-   "doneTasks": 0
+   "doneTasks": 0,
+   "planStatus": null,
+   "hasContract": false
   }
  ]
 }

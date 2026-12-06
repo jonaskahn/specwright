@@ -1,7 +1,7 @@
 {
  "files": {
   "references/capabilities/knowledge.md": "3331653aad0a",
-  "references/data-format.md": "51287c931da8",
+  "references/data-format.md": "1a4c4ce1e3b1",
   "references/graph-model.md": "b13f7dfde81a",
   "references/kernel.md": "fa8c5078c4a3",
   "references/next-step.md": "3a85e200c1a8",
@@ -21,8 +21,8 @@
   "scripts/kitlib/chain.py": "751831190048",
   "scripts/kitlib/checkpoint.py": "03f7845cf34a",
   "scripts/kitlib/coderoots.py": "6622a8b3c53e",
-  "scripts/kitlib/data_export.py": "68299005080f",
-  "scripts/kitlib/dataformat.py": "99ca4bf61a73",
+  "scripts/kitlib/data_export.py": "e16becf41d0b",
+  "scripts/kitlib/dataformat.py": "587bce3a3cb3",
   "scripts/kitlib/deps.py": "33dc20df72d0",
   "scripts/kitlib/frontmatter.py": "8f5e22fd72e7",
   "scripts/kitlib/fsio.py": "ab1846444c3c",
@@ -40,7 +40,7 @@
   "scripts/kitlib/live.py": "67aef7a60d96",
   "scripts/kitlib/markdown.py": "6d549d657171",
   "scripts/kitlib/miniyaml.py": "73a1bbe68a05",
-  "scripts/kitlib/paths.py": "64bd64735924",
+  "scripts/kitlib/paths.py": "6ad0d8751761",
   "scripts/kitlib/plan_doc.py": "4d860aefe835",
   "scripts/kitlib/progress.py": "2d1579ee0a58",
   "scripts/kitlib/proof.py": "56ba3efd46cf",

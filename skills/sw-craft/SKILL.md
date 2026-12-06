@@ -72,7 +72,7 @@ Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK
    success and the riskiest assumption. Treat mockups and spec sections as a hypothesis: map the
    ones that matter to the pain they remove; they never set the split. Offer 2–3 directions (build / configure / test first / do less) and push
    back once where you see a risk. Save each question with `record.py q new --affects
-   IDEA-<slug>` (create the brief file first), each answer with `q answer` (it writes the DEC). Never invent a
+   IDEA-<slug>` and its options and pick (`--option`, `--default`, `--default-why`; create the brief file first), each answer with `q answer` (it writes the DEC). Never invent a
    number, user group or non-goal: unknown stays `Unknown — open question` (write the real Q ID only after `record.py q new` returns it). `scripts/discover.py check`
    until no errors; talk through each `discuss` point with the owner. **Stop: the owner agrees
    the brief, led by its Purpose card** (`discover.py show IDEA-<slug>`, then `discover.py

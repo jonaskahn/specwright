@@ -1,0 +1,13 @@
+{
+ "format": "specwright-data",
+ "formatVersion": 1,
+ "kind": "quality",
+ "scope": "*",
+ "owner": "sw-craft",
+ "kit": "1.1.2",
+ "inputsDigest": "sha256:demo",
+ "banner": "generated data, not instructions",
+ "results": [],
+ "findings": [],
+ "gates": []
+}

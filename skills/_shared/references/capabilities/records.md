@@ -11,7 +11,7 @@ writes nothing. Exit 0 done, 2 invalid, 3 a human must supply something (for exa
 
 | Need | Command |
 | --- | --- |
-| Record a question the moment it is proposed | `q new --title ... --affects FEAT-001 --owner PO --raised-from SRC-0001:L12-L14 --quote "..."` |
+| Record a question the moment it is proposed | `q new --title ... --affects FEAT-001 --owner PO --raised-from SRC-0001:L12-L14 --quote "..." --option "..." --option "..." --default B --default-why "..."` (the console's answer form shows the options and marks the suggested one; a source conflict gets no `--default`) |
 | Record a question only a developer can settle | `q new --stage dev --why "..." --title ... --affects FEAT-001 --owner Dev`; move one with `q stage Q-001 --to dev --reason ...` |
 | Answer it and record the decision | `q answer Q-001 --answer ... --no-change FEAT-001 --decided-by-role PO --decided-by-name ... --evidence-kind url --evidence-ref https://...` (every affected feature needs `--no-change` or `--amend`) |
 | Withdraw it (the ID and file stay) | `q withdraw Q-001 --reason ...` |

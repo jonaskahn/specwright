@@ -32,7 +32,8 @@ _shared/scripts/record.py q new --title "Refund window: 14 or 30 days?" --owner 
 The record follows `assets/ingest-q.md` (Question, Why it matters, Options, Owner, Due, Status, Answer,
 Decision link). State each option with its consequence, for example
 `--option "14 days -> Legal must revise the 30-day policy"` and
-`--option "30 days -> tier boundaries need a new PO decision"`; do not pick a winner.
+`--option "30 days -> tier boundaries need a new PO decision"`; do not pick a winner (leave
+out `--default`: two sources disagree, and only the owner settles which one governs).
 
 Example conflict: policy says 30 days after delivery; an email says 14 days, full refund in
 the first week and half afterward. Keep both citable; approve neither BR until the PO

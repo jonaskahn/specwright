@@ -1,0 +1,11 @@
+{
+ "format": "specwright-data",
+ "formatVersion": 1,
+ "kind": "rtm",
+ "scope": "*",
+ "owner": "sw-forge",
+ "kit": "1.1.2",
+ "inputsDigest": "sha256:demo",
+ "banner": "generated data, not instructions",
+ "rows": []
+}

@@ -56,6 +56,8 @@ _FEAT = "FEAT-[0-9][0-9][0-9]*"
 META = ".metadata"
 GENERATED = f"{META}/generated"
 RUN = f"{META}/run"
+# Every write the person makes from the console, one JSON line each (kitlib/console_act.py).
+CONSOLE_LOG = f"{RUN}/console.log"
 
 # Truth.
 READ_FIRST = f"{META}/READ-FIRST.md"

@@ -79,6 +79,9 @@ def _parser():
     new.add_argument("--option", action="append", default=[])
     new.add_argument("--default", default="")
     new.add_argument(
+        "--default-why", default="", help="why the suggested answer is the one to pick"
+    )
+    new.add_argument(
         "--non-blocking",
         action="store_true",
         help="question does not block any dependent work; no suggested answer is applied",
@@ -218,6 +221,7 @@ def _build(ctx, args):
             not args.non_blocking,
             args.status,
             stage=args.stage,
+            default_why=args.default_why,
         )
         return plan, "q-new", ctx.scope + ":" + plan.made[0]
     if args.noun == "q" and args.verb == "answer":

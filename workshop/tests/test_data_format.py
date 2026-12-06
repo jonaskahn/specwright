@@ -228,3 +228,82 @@ class GitHygieneTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ConsoleFieldsTests(unittest.TestCase):
+    """The fields the console's decision and trace screens read."""
+
+    setUp = DataTests.setUp
+    export_all = DataTests.export_all
+
+    def rows(self, kind):
+        self.export_all()
+        folder = self.root / ".metadata/generated/data"
+        return json.loads((folder / f"{kind}.json").read_text())
+
+    def test_a_question_says_whether_it_blocks_but_keeps_its_options_home(self):
+        question = next(self.root.rglob("Q-001.md"))
+        question.write_text(
+            question.read_text().replace(
+                "updated: 2026-11-10\n", "updated: 2026-11-10\ncreated: 2026-11-01\n"
+            )
+        )
+        graph.build(self.root, "REF")
+        rows = self.rows("records")["rows"]
+        row = next(r for r in rows if r["id"] == "REF:Q-001")
+        self.assertEqual(
+            (row["blocking"], row["stage"], row["created"]), (True, "spec", "2026-11-01")
+        )
+        self.assertNotIn("options", row)  # body text: the console server serves it on demand
+        other = next(r for r in rows if r["kind"] != "q")
+        self.assertEqual((other["blocking"], other["stage"]), (False, None))
+
+    def test_scopes_list_every_group_in_work_order(self):
+        doc = self.rows("scopes")
+        self.assertEqual(doc["rows"][0]["codeRoots"], [])
+        names = [(g["order"], g["name"]) for g in doc["groups"]]
+        self.assertEqual(names, sorted(names))
+        self.assertEqual(sum(g["current"] for g in doc["groups"]), 1)
+        self.assertEqual(
+            doc["rows"][0]["currentGroup"], next(g["name"] for g in doc["groups"] if g["current"])
+        )
+
+    def test_features_say_how_far_their_plans_are(self):
+        for row in self.rows("features")["rows"]:
+            self.assertIn(row["planStatus"], (None, "draft", "ready", "in-progress", "done"))
+            self.assertIs(row["hasContract"], False)
+
+
+class SuggestionTests(unittest.TestCase):
+    def test_a_default_that_names_an_option_is_written_with_its_letter(self):
+        from kitlib import questions
+
+        options = ["14 days from delivery", "30 days from delivery"]
+        line = questions.suggestion_line("30 days from delivery", "the shop terms say so", options)
+        self.assertEqual(
+            line,
+            "Suggested answer (not applied): B) 30 days from delivery. Why: the shop terms say so.",
+        )
+        self.assertEqual(
+            questions.suggestion_line("A", "", options),
+            "Suggested answer (not applied): A) 14 days from delivery.",
+        )
+        self.assertEqual(questions.suggestion_line("", "why", options), "")
+        body = "## Options\n\n- A) 14 days\n- B) 30 days\n\n" + line + "\n"
+        self.assertEqual(
+            questions.question_choices(body),
+            {
+                "options": ["A) 14 days", "B) 30 days"],
+                "suggested": "B",
+                "why": "the shop terms say so",
+            },
+        )
+
+    def test_free_words_stay_a_suggestion_without_a_letter(self):
+        from kitlib import questions
+
+        body = "## Options\n\n- Not yet listed.\n\nSuggested answer (not applied): ask finance.\n"
+        self.assertEqual(
+            questions.question_choices(body),
+            {"options": [], "suggested": "ask finance", "why": None},
+        )

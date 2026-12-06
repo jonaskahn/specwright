@@ -51,7 +51,9 @@
    "tasksState": "missing",
    "planCount": 0,
    "plannedTasks": 0,
-   "doneTasks": 0
+   "doneTasks": 0,
+   "planStatus": null,
+   "hasContract": false
   },
   {
    "id": "ORD:FEAT-002",
@@ -93,7 +95,9 @@
    "tasksState": "missing",
    "planCount": 0,
    "plannedTasks": 0,
-   "doneTasks": 0
+   "doneTasks": 0,
+   "planStatus": null,
+   "hasContract": false
   },
   {
    "id": "REF:FEAT-001",
@@ -137,7 +141,9 @@
    "tasksState": "missing",
    "planCount": 0,
    "plannedTasks": 0,
-   "doneTasks": 0
+   "doneTasks": 0,
+   "planStatus": null,
+   "hasContract": false
   },
   {
    "id": "REF:FEAT-002",
@@ -179,7 +185,9 @@
    "tasksState": "missing",
    "planCount": 0,
    "plannedTasks": 0,
-   "doneTasks": 0
+   "doneTasks": 0,
+   "planStatus": null,
+   "hasContract": false
   }
  ]
 }

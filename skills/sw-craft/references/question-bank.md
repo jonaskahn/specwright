@@ -16,7 +16,10 @@ Recommended: A — one-line reason
 Blocking = the answer changes scope, behaviour, data, money or who is involved.
 Non-blocking = a detail that does not change the shape (wording, a default value, timing).
 Save it with `record.py q new` before asking (blocking by default; `--non-blocking` for a detail) (`--affects IDEA-<slug>` during Discover,
-`--affects FEAT-NNN` after the split). Owner and due date are optional.
+`--affects FEAT-NNN` after the split). Owner and due date are optional. Save the options too,
+one `--option "<option> -> <what it changes>"` each, and the recommended one with
+`--default <letter> --default-why "<one-line reason>"`: the console's answer form offers the
+same choices, marks the recommended one and shows why. It is a suggestion, never applied.
 
 ## Purpose and people
 

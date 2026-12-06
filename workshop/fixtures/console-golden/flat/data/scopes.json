@@ -19,7 +19,19 @@
    "records": 2,
    "sources": 0,
    "gate": null,
-   "currentGroup": "general"
+   "currentGroup": "general",
+   "codeRoots": []
+  }
+ ],
+ "groups": [
+  {
+   "scope": "REF",
+   "name": "general",
+   "order": 1,
+   "goal": null,
+   "round": "stories",
+   "current": true,
+   "features": 2
   }
  ]
 }

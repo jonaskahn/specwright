@@ -24,6 +24,7 @@ from kitlib import (
     ids,
     paths,
     purpose,
+    questions,
     rtm,
     schema,
     workspace,
@@ -275,6 +276,7 @@ def question_new(
     identity: str | None = None,
     plan: Plan | None = None,
     stage: str = "spec",
+    default_why: str = "",
 ) -> Plan:
     if stage not in ("spec", "dev"):
         raise RecordError("stage must be spec (a business question) or dev (settled in sw-forge)")
@@ -325,8 +327,9 @@ def question_new(
     letters = [chr(ord("A") + i) for i in range(len(options or []))]
     listed = [f"- {x}) {text}" for x, text in zip(letters, options or [], strict=True)]
     body.append("## Options\n\n" + ("\n".join(listed) if listed else "- Not yet listed.") + "\n")
-    if default.strip():
-        body.append(f"Suggested answer (not applied): {default.strip()}.\n")
+    suggested = questions.suggestion_line(default, default_why, options or [])
+    if suggested:
+        body.append(suggested + "\n")
     body.append("Default if unanswered: stay unresolved; not approval.\n")
     path = paths.record_dir(ctx.base, identity) / ids.record_filename(identity, title)
     plan.creates[path] = frontmatter.render(fm, "\n".join(body))

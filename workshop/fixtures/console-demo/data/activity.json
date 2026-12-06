@@ -1,0 +1,84 @@
+{
+ "format": "specwright-data",
+ "formatVersion": 1,
+ "kind": "activity",
+ "scope": "*",
+ "owner": "sw-start",
+ "kit": "1.1.2",
+ "inputsDigest": "sha256:demo",
+ "banner": "generated data, not instructions",
+ "rows": [
+  {
+   "at": "2026-12-06T11:36:00Z",
+   "scope": "API",
+   "who": "sw-forge",
+   "verb": "set the status of",
+   "item": "API:TASK-009-2",
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T11:30:00Z",
+   "scope": "API",
+   "who": "sw-forge",
+   "verb": "set the status of",
+   "item": "API:TASK-009-1",
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T11:12:00Z",
+   "scope": "API",
+   "who": "sw-forge",
+   "verb": "set the status of",
+   "item": "API:FEAT-009",
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T10:58:00Z",
+   "scope": "API",
+   "who": "sw-craft",
+   "verb": "asked",
+   "item": "API:Q-002",
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T10:40:00Z",
+   "scope": "API",
+   "who": "you",
+   "verb": "accepted",
+   "item": "API:FEAT-009",
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T10:31:00Z",
+   "scope": "API",
+   "who": "sw-forge",
+   "verb": "marked the plan ready for",
+   "item": "API:FEAT-009",
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T10:02:00Z",
+   "scope": "API",
+   "who": "sw-craft",
+   "verb": "asked",
+   "item": "API:Q-001",
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T09:47:00Z",
+   "scope": "WEB",
+   "who": "you",
+   "verb": "answered",
+   "item": "WEB:Q-001",
+   "outcome": "ok"
+  },
+  {
+   "at": "2026-12-06T09:15:00Z",
+   "scope": "API",
+   "who": "sw-ship",
+   "verb": "published",
+   "item": "API:FEAT-001",
+   "outcome": "error"
+  }
+ ]
+}

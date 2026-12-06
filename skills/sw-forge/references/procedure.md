@@ -66,8 +66,9 @@ result? Record each "no" as an open Dev question rather than a guess.
 Stop on an unreviewed or stale feature, an AC with no plan section, or a plan/story conflict.
 Questions follow `_shared/references/stop-and-ask.md`. Never invent a business rule or a file
 path to fill a gap. Record a gap only a developer can settle with
-`record.py q new --stage dev --why "<what is unknown>" --affects <FEAT-NNN or TASK-NNN-n>` and list
-it under "Open Dev questions". `forge.py plan` refuses a task while a blocking question names it
+`record.py q new --stage dev --why "<what is unknown>" --affects <FEAT-NNN or TASK-NNN-n>`, with the
+options you see (`--option`) and, when one is clearly safer, `--default <letter> --default-why
+"…"` so the console's answer form can offer it, and list it under "Open Dev questions". `forge.py plan` refuses a task while a blocking question names it
 or its feature: answer with `record.py q answer ... --no-change FEAT-NNN` (or `--amend` when the
 story's wording must change, which needs fresh approval). The answer is written into the plan's
 "Open Dev questions"; it never edits the approved story.

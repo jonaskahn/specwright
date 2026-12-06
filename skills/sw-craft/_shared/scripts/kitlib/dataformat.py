@@ -95,7 +95,19 @@ KINDS: dict[str, Kind] = {
                     "sources": "int",
                     "gate": "str?",
                     "currentGroup": "str?",
-                }
+                    "codeRoots": "[str]",
+                },
+                # Every group of the project in its work order, an empty one too, so the
+                # console can show a project's whole order and which group is current.
+                "groups": {
+                    "scope": "str",
+                    "name": "str",
+                    "order": "int",
+                    "goal": "str?",
+                    "round": "str",
+                    "current": "bool",
+                    "features": "int",
+                },
             },
         ),
         Kind(
@@ -142,6 +154,10 @@ KINDS: dict[str, Kind] = {
                     "planCount": "int",
                     "plannedTasks": "int",
                     "doneTasks": "int",
+                    # The most advanced plan status (draft, ready, in-progress, done) or null,
+                    # and whether a ready plan holds the `## Contract` other projects build on.
+                    "planStatus": "str?",
+                    "hasContract": "bool",
                 }
             },
         ),
@@ -194,6 +210,12 @@ KINDS: dict[str, Kind] = {
                     "visuals": "str?",
                     "path": "str?",
                     "line": "int",
+                    # What a blocked task waits for, as its tasks file says ("Blocked because").
+                    "blockedBecause": "str?",
+                    # The plan file whose section covers the task, and the session prompt that
+                    # packs it (SESSION-n.md); null when no plan or prompt names it yet.
+                    "plan": "str?",
+                    "session": "str?",
                 }
             },
         ),
@@ -212,6 +234,12 @@ KINDS: dict[str, Kind] = {
                     "updated": "date?",
                     "path": "str?",
                     "line": "int",
+                    "created": "date?",
+                    # Questions only: whether it holds its features back and its stage (spec or
+                    # dev). Other kinds: false and null. Its options and the suggested answer
+                    # are body text: the console server gives them to the answer form.
+                    "blocking": "bool",
+                    "stage": "str?",
                 }
             },
         ),
@@ -288,6 +316,23 @@ KINDS: dict[str, Kind] = {
                 }
             },
             capability="trace",
+        ),
+        # What happened lately, newest first: kit writes from the write log and the person's
+        # console actions. Metadata only: who (a skill or "you"), the verb, the item.
+        Kind(
+            "activity",
+            "sw-start",
+            ("sw-start",),
+            {
+                "rows": {
+                    "at": "str",
+                    "scope": "str",
+                    "who": "str",
+                    "verb": "str",
+                    "item": "str?",
+                    "outcome": _enum(("ok", "error", "pending")),
+                }
+            },
         ),
         # Manual test cases (sw-proof, optional): one row per case, one coverage row per
         # feature. Empty lists when the project never asked for them.

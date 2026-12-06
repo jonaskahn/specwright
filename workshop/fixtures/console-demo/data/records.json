@@ -1,0 +1,956 @@
+{
+ "format": "specwright-data",
+ "formatVersion": 1,
+ "kind": "records",
+ "scope": "*",
+ "owner": "sw-craft",
+ "kit": "1.1.2",
+ "inputsDigest": "sha256:demo",
+ "banner": "generated data, not instructions",
+ "rows": [
+  {
+   "id": "API:CR-001",
+   "kind": "cr",
+   "scope": "API",
+   "title": "Show refund reason to the customer",
+   "status": "proposed",
+   "affects": [
+    "API:FEAT-003"
+   ],
+   "updated": "2026-12-03",
+   "path": "records/CR-001.md",
+   "line": 1,
+   "created": "2026-11-11",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "API:CR-002",
+   "kind": "cr",
+   "scope": "API",
+   "title": "Show refund reason to the customer",
+   "status": "accepted",
+   "affects": [
+    "API:FEAT-007"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/CR-002.md",
+   "line": 1,
+   "created": "2026-11-15",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "API:CR-003",
+   "kind": "cr",
+   "scope": "API",
+   "title": "Extra approval over 500 EUR",
+   "status": "proposed",
+   "affects": [
+    "API:FEAT-000"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/CR-003.md",
+   "line": 1,
+   "created": "2026-11-19",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "API:CR-004",
+   "kind": "cr",
+   "scope": "API",
+   "title": "Show refund reason to the customer",
+   "status": "proposed",
+   "affects": [
+    "API:FEAT-003"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/CR-004.md",
+   "line": 1,
+   "created": "2026-11-19",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "API:DEC-001",
+   "kind": "dec",
+   "scope": "API",
+   "title": "One error format for every endpoint",
+   "status": "accepted",
+   "affects": [
+    "API:FEAT-001",
+    "API:FEAT-012"
+   ],
+   "updated": "2026-12-04",
+   "path": "records/DEC-001.md",
+   "line": 1,
+   "created": "2026-11-13",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "API:DEC-002",
+   "kind": "dec",
+   "scope": "API",
+   "title": "Audit entries are never edited",
+   "status": "accepted",
+   "affects": [
+    "API:FEAT-013",
+    "API:FEAT-017"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/DEC-002.md",
+   "line": 1,
+   "created": "2026-11-15",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "API:DEC-003",
+   "kind": "dec",
+   "scope": "API",
+   "title": "Sessions use refresh tokens",
+   "status": "accepted",
+   "affects": [
+    "API:FEAT-003",
+    "API:FEAT-018"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/DEC-003.md",
+   "line": 1,
+   "created": "2026-11-13",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "API:DEC-004",
+   "kind": "dec",
+   "scope": "API",
+   "title": "Audit entries are never edited",
+   "status": "accepted",
+   "affects": [
+    "API:FEAT-007",
+    "API:FEAT-009"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/DEC-004.md",
+   "line": 1,
+   "created": "2026-11-20",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "API:DEC-005",
+   "kind": "dec",
+   "scope": "API",
+   "title": "Refunds go back to the original payment method",
+   "status": "accepted",
+   "affects": [
+    "API:FEAT-014"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/DEC-005.md",
+   "line": 1,
+   "created": "2026-11-22",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "API:DEC-006",
+   "kind": "dec",
+   "scope": "API",
+   "title": "Audit entries are never edited",
+   "status": "accepted",
+   "affects": [
+    "API:FEAT-007",
+    "API:FEAT-018"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/DEC-006.md",
+   "line": 1,
+   "created": "2026-11-19",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "API:DEC-007",
+   "kind": "dec",
+   "scope": "API",
+   "title": "Sessions use refresh tokens",
+   "status": "accepted",
+   "affects": [
+    "API:FEAT-009",
+    "API:FEAT-010"
+   ],
+   "updated": "2026-12-03",
+   "path": "records/DEC-007.md",
+   "line": 1,
+   "created": "2026-11-25",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "API:Q-001",
+   "kind": "q",
+   "scope": "API",
+   "title": "Which refund window applies?",
+   "status": "open",
+   "affects": [
+    "API:FEAT-009",
+    "API:FEAT-010"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/Q-001.md",
+   "line": 1,
+   "created": "2026-11-23",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-002",
+   "kind": "q",
+   "scope": "API",
+   "title": "Do partial refunds need a manager's OK?",
+   "status": "open",
+   "affects": [
+    "API:FEAT-010"
+   ],
+   "updated": "2026-12-02",
+   "path": "records/Q-002.md",
+   "line": 1,
+   "created": "2026-11-17",
+   "blocking": true,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-003",
+   "kind": "q",
+   "scope": "API",
+   "title": "How long does a session stay signed in?",
+   "status": "answered",
+   "affects": [
+    "API:FEAT-015",
+    "API:FEAT-019"
+   ],
+   "updated": "2026-12-04",
+   "path": "records/Q-003.md",
+   "line": 1,
+   "created": "2026-11-23",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-004",
+   "kind": "q",
+   "scope": "API",
+   "title": "What does the app show offline for prices?",
+   "status": "open",
+   "affects": [
+    "API:FEAT-009",
+    "API:FEAT-016"
+   ],
+   "updated": "2026-12-03",
+   "path": "records/Q-004.md",
+   "line": 1,
+   "created": "2026-11-16",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-005",
+   "kind": "q",
+   "scope": "API",
+   "title": "What does the app show offline for prices?",
+   "status": "answered",
+   "affects": [
+    "API:FEAT-012",
+    "API:FEAT-016"
+   ],
+   "updated": "2026-12-02",
+   "path": "records/Q-005.md",
+   "line": 1,
+   "created": "2026-11-19",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-006",
+   "kind": "q",
+   "scope": "API",
+   "title": "Do coupons stack?",
+   "status": "open",
+   "affects": [
+    "API:FEAT-011",
+    "API:FEAT-015"
+   ],
+   "updated": "2026-12-03",
+   "path": "records/Q-006.md",
+   "line": 1,
+   "created": "2026-11-11",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-007",
+   "kind": "q",
+   "scope": "API",
+   "title": "Which refund window applies?",
+   "status": "answered",
+   "affects": [
+    "API:FEAT-014",
+    "API:FEAT-016"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/Q-007.md",
+   "line": 1,
+   "created": "2026-11-15",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-008",
+   "kind": "q",
+   "scope": "API",
+   "title": "Should Google sign-in link to an existing email account?",
+   "status": "answered",
+   "affects": [
+    "API:FEAT-009",
+    "API:FEAT-011"
+   ],
+   "updated": "2026-12-02",
+   "path": "records/Q-008.md",
+   "line": 1,
+   "created": "2026-11-14",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-009",
+   "kind": "q",
+   "scope": "API",
+   "title": "Can staff refund without a request?",
+   "status": "open",
+   "affects": [
+    "API:FEAT-010",
+    "API:FEAT-017"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/Q-009.md",
+   "line": 1,
+   "created": "2026-11-28",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-010",
+   "kind": "q",
+   "scope": "API",
+   "title": "Do coupons stack?",
+   "status": "answered",
+   "affects": [
+    "API:FEAT-011",
+    "API:FEAT-013"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/Q-010.md",
+   "line": 1,
+   "created": "2026-11-19",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-011",
+   "kind": "q",
+   "scope": "API",
+   "title": "Do coupons stack?",
+   "status": "answered",
+   "affects": [
+    "API:FEAT-012",
+    "API:FEAT-016"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/Q-011.md",
+   "line": 1,
+   "created": "2026-11-16",
+   "blocking": false,
+   "stage": "dev"
+  },
+  {
+   "id": "API:Q-012",
+   "kind": "q",
+   "scope": "API",
+   "title": "Which push provider do we use?",
+   "status": "answered",
+   "affects": [
+    "API:FEAT-013",
+    "API:FEAT-017"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/Q-012.md",
+   "line": 1,
+   "created": "2026-11-12",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-013",
+   "kind": "q",
+   "scope": "API",
+   "title": "Do coupons stack?",
+   "status": "open",
+   "affects": [
+    "API:FEAT-016",
+    "API:FEAT-018"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/Q-013.md",
+   "line": 1,
+   "created": "2026-11-15",
+   "blocking": false,
+   "stage": "dev"
+  },
+  {
+   "id": "API:Q-014",
+   "kind": "q",
+   "scope": "API",
+   "title": "Do coupons stack?",
+   "status": "answered",
+   "affects": [
+    "API:FEAT-010",
+    "API:FEAT-014"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/Q-014.md",
+   "line": 1,
+   "created": "2026-11-14",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-015",
+   "kind": "q",
+   "scope": "API",
+   "title": "Should Google sign-in link to an existing email account?",
+   "status": "answered",
+   "affects": [
+    "API:FEAT-015",
+    "API:FEAT-016"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/Q-015.md",
+   "line": 1,
+   "created": "2026-11-22",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-016",
+   "kind": "q",
+   "scope": "API",
+   "title": "Which refund window applies?",
+   "status": "answered",
+   "affects": [
+    "API:FEAT-010",
+    "API:FEAT-012"
+   ],
+   "updated": "2026-12-04",
+   "path": "records/Q-016.md",
+   "line": 1,
+   "created": "2026-11-20",
+   "blocking": true,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-017",
+   "kind": "q",
+   "scope": "API",
+   "title": "Which push provider do we use?",
+   "status": "open",
+   "affects": [
+    "API:FEAT-014",
+    "API:FEAT-018"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/Q-017.md",
+   "line": 1,
+   "created": "2026-11-19",
+   "blocking": true,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-018",
+   "kind": "q",
+   "scope": "API",
+   "title": "Do coupons stack?",
+   "status": "open",
+   "affects": [
+    "API:FEAT-011",
+    "API:FEAT-019"
+   ],
+   "updated": "2026-12-04",
+   "path": "records/Q-018.md",
+   "line": 1,
+   "created": "2026-11-28",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-019",
+   "kind": "q",
+   "scope": "API",
+   "title": "Should Google sign-in link to an existing email account?",
+   "status": "open",
+   "affects": [
+    "API:FEAT-009",
+    "API:FEAT-016"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/Q-019.md",
+   "line": 1,
+   "created": "2026-11-22",
+   "blocking": true,
+   "stage": "spec"
+  },
+  {
+   "id": "API:Q-020",
+   "kind": "q",
+   "scope": "API",
+   "title": "Can staff refund without a request?",
+   "status": "answered",
+   "affects": [
+    "API:FEAT-012",
+    "API:FEAT-013"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/Q-020.md",
+   "line": 1,
+   "created": "2026-11-14",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "MOB:DEC-001",
+   "kind": "dec",
+   "scope": "MOB",
+   "title": "Refunds go back to the original payment method",
+   "status": "accepted",
+   "affects": [
+    "MOB:FEAT-010",
+    "MOB:FEAT-016"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/DEC-001.md",
+   "line": 1,
+   "created": "2026-11-26",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "MOB:DEC-002",
+   "kind": "dec",
+   "scope": "MOB",
+   "title": "One error format for every endpoint",
+   "status": "accepted",
+   "affects": [
+    "MOB:FEAT-012",
+    "MOB:FEAT-013"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/DEC-002.md",
+   "line": 1,
+   "created": "2026-11-20",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "MOB:DEC-003",
+   "kind": "dec",
+   "scope": "MOB",
+   "title": "Store amounts in cents",
+   "status": "accepted",
+   "affects": [
+    "MOB:FEAT-009",
+    "MOB:FEAT-017"
+   ],
+   "updated": "2026-12-04",
+   "path": "records/DEC-003.md",
+   "line": 1,
+   "created": "2026-11-17",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "MOB:DEC-004",
+   "kind": "dec",
+   "scope": "MOB",
+   "title": "Store amounts in cents",
+   "status": "accepted",
+   "affects": [
+    "MOB:FEAT-003",
+    "MOB:FEAT-017"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/DEC-004.md",
+   "line": 1,
+   "created": "2026-11-24",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "MOB:Q-001",
+   "kind": "q",
+   "scope": "MOB",
+   "title": "Can staff refund without a request?",
+   "status": "answered",
+   "affects": [
+    "MOB:FEAT-015",
+    "MOB:FEAT-016"
+   ],
+   "updated": "2026-12-02",
+   "path": "records/Q-001.md",
+   "line": 1,
+   "created": "2026-11-25",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "MOB:Q-002",
+   "kind": "q",
+   "scope": "MOB",
+   "title": "Do partial refunds need a manager's OK?",
+   "status": "answered",
+   "affects": [
+    "MOB:FEAT-009",
+    "MOB:FEAT-016"
+   ],
+   "updated": "2026-12-03",
+   "path": "records/Q-002.md",
+   "line": 1,
+   "created": "2026-11-10",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "MOB:Q-003",
+   "kind": "q",
+   "scope": "MOB",
+   "title": "Do partial refunds need a manager's OK?",
+   "status": "answered",
+   "affects": [
+    "MOB:FEAT-009",
+    "MOB:FEAT-015"
+   ],
+   "updated": "2026-12-04",
+   "path": "records/Q-003.md",
+   "line": 1,
+   "created": "2026-11-23",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "MOB:Q-004",
+   "kind": "q",
+   "scope": "MOB",
+   "title": "Which push provider do we use?",
+   "status": "answered",
+   "affects": [
+    "MOB:FEAT-015",
+    "MOB:FEAT-016"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/Q-004.md",
+   "line": 1,
+   "created": "2026-11-25",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "MOB:Q-005",
+   "kind": "q",
+   "scope": "MOB",
+   "title": "Should Google sign-in link to an existing email account?",
+   "status": "answered",
+   "affects": [
+    "MOB:FEAT-012",
+    "MOB:FEAT-014"
+   ],
+   "updated": "2026-12-02",
+   "path": "records/Q-005.md",
+   "line": 1,
+   "created": "2026-11-18",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "MOB:Q-006",
+   "kind": "q",
+   "scope": "MOB",
+   "title": "Do partial refunds need a manager's OK?",
+   "status": "open",
+   "affects": [
+    "MOB:FEAT-011",
+    "MOB:FEAT-012"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/Q-006.md",
+   "line": 1,
+   "created": "2026-11-24",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "MOB:Q-007",
+   "kind": "q",
+   "scope": "MOB",
+   "title": "Do coupons stack?",
+   "status": "open",
+   "affects": [
+    "MOB:FEAT-011",
+    "MOB:FEAT-012"
+   ],
+   "updated": "2026-12-02",
+   "path": "records/Q-007.md",
+   "line": 1,
+   "created": "2026-11-15",
+   "blocking": true,
+   "stage": "spec"
+  },
+  {
+   "id": "MOB:Q-008",
+   "kind": "q",
+   "scope": "MOB",
+   "title": "Do partial refunds need a manager's OK?",
+   "status": "answered",
+   "affects": [
+    "MOB:FEAT-013",
+    "MOB:FEAT-015"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/Q-008.md",
+   "line": 1,
+   "created": "2026-11-15",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "MOB:Q-009",
+   "kind": "q",
+   "scope": "MOB",
+   "title": "What does the app show offline for prices?",
+   "status": "answered",
+   "affects": [
+    "MOB:FEAT-015",
+    "MOB:FEAT-017"
+   ],
+   "updated": "2026-12-05",
+   "path": "records/Q-009.md",
+   "line": 1,
+   "created": "2026-11-23",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "WEB:CR-001",
+   "kind": "cr",
+   "scope": "WEB",
+   "title": "Show refund reason to the customer",
+   "status": "accepted",
+   "affects": [
+    "WEB:FEAT-002"
+   ],
+   "updated": "2026-12-03",
+   "path": "records/CR-001.md",
+   "line": 1,
+   "created": "2026-11-24",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "WEB:CR-002",
+   "kind": "cr",
+   "scope": "WEB",
+   "title": "Extra approval over 500 EUR",
+   "status": "proposed",
+   "affects": [
+    "WEB:FEAT-003"
+   ],
+   "updated": "2026-12-03",
+   "path": "records/CR-002.md",
+   "line": 1,
+   "created": "2026-11-13",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "WEB:DEC-001",
+   "kind": "dec",
+   "scope": "WEB",
+   "title": "Sessions use refresh tokens",
+   "status": "accepted",
+   "affects": [
+    "WEB:FEAT-013",
+    "WEB:FEAT-014"
+   ],
+   "updated": "2026-12-04",
+   "path": "records/DEC-001.md",
+   "line": 1,
+   "created": "2026-11-13",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "WEB:DEC-002",
+   "kind": "dec",
+   "scope": "WEB",
+   "title": "Sessions use refresh tokens",
+   "status": "accepted",
+   "affects": [
+    "WEB:FEAT-000",
+    "WEB:FEAT-010"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/DEC-002.md",
+   "line": 1,
+   "created": "2026-11-19",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "WEB:DEC-003",
+   "kind": "dec",
+   "scope": "WEB",
+   "title": "One error format for every endpoint",
+   "status": "accepted",
+   "affects": [
+    "WEB:FEAT-002",
+    "WEB:FEAT-007"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/DEC-003.md",
+   "line": 1,
+   "created": "2026-11-24",
+   "blocking": false,
+   "stage": null
+  },
+  {
+   "id": "WEB:Q-001",
+   "kind": "q",
+   "scope": "WEB",
+   "title": "Which push provider do we use?",
+   "status": "answered",
+   "affects": [
+    "WEB:FEAT-008",
+    "WEB:FEAT-015"
+   ],
+   "updated": "2026-12-02",
+   "path": "records/Q-001.md",
+   "line": 1,
+   "created": "2026-11-15",
+   "blocking": false,
+   "stage": "dev"
+  },
+  {
+   "id": "WEB:Q-002",
+   "kind": "q",
+   "scope": "WEB",
+   "title": "Which refund window applies?",
+   "status": "answered",
+   "affects": [
+    "WEB:FEAT-011",
+    "WEB:FEAT-014"
+   ],
+   "updated": "2026-12-04",
+   "path": "records/Q-002.md",
+   "line": 1,
+   "created": "2026-11-16",
+   "blocking": false,
+   "stage": "dev"
+  },
+  {
+   "id": "WEB:Q-003",
+   "kind": "q",
+   "scope": "WEB",
+   "title": "How long does a session stay signed in?",
+   "status": "open",
+   "affects": [
+    "WEB:FEAT-009",
+    "WEB:FEAT-013"
+   ],
+   "updated": "2026-12-04",
+   "path": "records/Q-003.md",
+   "line": 1,
+   "created": "2026-11-20",
+   "blocking": false,
+   "stage": "spec"
+  },
+  {
+   "id": "WEB:Q-004",
+   "kind": "q",
+   "scope": "WEB",
+   "title": "How long does a session stay signed in?",
+   "status": "answered",
+   "affects": [
+    "WEB:FEAT-016",
+    "WEB:FEAT-017"
+   ],
+   "updated": "2026-12-03",
+   "path": "records/Q-004.md",
+   "line": 1,
+   "created": "2026-11-19",
+   "blocking": true,
+   "stage": "spec"
+  },
+  {
+   "id": "WEB:Q-005",
+   "kind": "q",
+   "scope": "WEB",
+   "title": "Which push provider do we use?",
+   "status": "answered",
+   "affects": [
+    "WEB:FEAT-013",
+    "WEB:FEAT-017"
+   ],
+   "updated": "2026-12-02",
+   "path": "records/Q-005.md",
+   "line": 1,
+   "created": "2026-11-26",
+   "blocking": false,
+   "stage": "dev"
+  },
+  {
+   "id": "WEB:Q-006",
+   "kind": "q",
+   "scope": "WEB",
+   "title": "Do partial refunds need a manager's OK?",
+   "status": "answered",
+   "affects": [
+    "WEB:FEAT-012",
+    "WEB:FEAT-013"
+   ],
+   "updated": "2026-12-02",
+   "path": "records/Q-006.md",
+   "line": 1,
+   "created": "2026-11-17",
+   "blocking": false,
+   "stage": "dev"
+  },
+  {
+   "id": "WEB:Q-007",
+   "kind": "q",
+   "scope": "WEB",
+   "title": "How long does a session stay signed in?",
+   "status": "answered",
+   "affects": [
+    "WEB:FEAT-010",
+    "WEB:FEAT-013"
+   ],
+   "updated": "2026-12-01",
+   "path": "records/Q-007.md",
+   "line": 1,
+   "created": "2026-11-24",
+   "blocking": false,
+   "stage": "spec"
+  }
+ ]
+}

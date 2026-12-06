@@ -1,0 +1,242 @@
+{
+ "format": "specwright-data",
+ "formatVersion": 1,
+ "kind": "scopes",
+ "scope": "*",
+ "owner": "sw-start",
+ "kit": "1.1.2",
+ "inputsDigest": "sha256:demo",
+ "banner": "generated data, not instructions",
+ "rows": [
+  {
+   "scope": "API",
+   "name": "Backend API",
+   "trackerKind": "jira",
+   "trackerPlace": "API",
+   "features": 20,
+   "acs": 53,
+   "tasks": 61,
+   "records": 31,
+   "sources": 0,
+   "gate": "review",
+   "currentGroup": "refunds",
+   "codeRoots": [
+    "../backend"
+   ]
+  },
+  {
+   "scope": "MOB",
+   "name": "Mobile app",
+   "trackerKind": "jira",
+   "trackerPlace": "MOB",
+   "features": 18,
+   "acs": 50,
+   "tasks": 48,
+   "records": 13,
+   "sources": 0,
+   "gate": "review",
+   "currentGroup": "order-history",
+   "codeRoots": [
+    "../mobile"
+   ]
+  },
+  {
+   "scope": "WEB",
+   "name": "Web app",
+   "trackerKind": "jira",
+   "trackerPlace": "WEB",
+   "features": 18,
+   "acs": 56,
+   "tasks": 60,
+   "records": 12,
+   "sources": 0,
+   "gate": "review",
+   "currentGroup": "refunds",
+   "codeRoots": [
+    "../frontend"
+   ]
+  }
+ ],
+ "groups": [
+  {
+   "scope": "API",
+   "name": "foundation",
+   "order": 1,
+   "goal": "Format, lint, tests, CI and one make check.",
+   "round": "done",
+   "current": false,
+   "features": 1
+  },
+  {
+   "scope": "API",
+   "name": "login",
+   "order": 2,
+   "goal": "Sign in with email or Google, stay signed in.",
+   "round": "done",
+   "current": false,
+   "features": 4
+  },
+  {
+   "scope": "API",
+   "name": "checkout",
+   "order": 3,
+   "goal": "Pay for a cart in one page.",
+   "round": "done",
+   "current": false,
+   "features": 4
+  },
+  {
+   "scope": "API",
+   "name": "refunds",
+   "order": 4,
+   "goal": "Customers ask for a refund and get it back on the card they paid with.",
+   "round": "tasks",
+   "current": true,
+   "features": 5
+  },
+  {
+   "scope": "API",
+   "name": "order-history",
+   "order": 5,
+   "goal": "See past orders and reorder.",
+   "round": "stories",
+   "current": false,
+   "features": 3
+  },
+  {
+   "scope": "API",
+   "name": "notifications",
+   "order": 6,
+   "goal": "Tell the customer when something changes.",
+   "round": "stories",
+   "current": false,
+   "features": 3
+  },
+  {
+   "scope": "API",
+   "name": "admin",
+   "order": 7,
+   "goal": "Staff manage orders and refunds.",
+   "round": "empty",
+   "current": false,
+   "features": 0
+  },
+  {
+   "scope": "MOB",
+   "name": "foundation",
+   "order": 1,
+   "goal": "Format, lint, tests, CI and one make check.",
+   "round": "done",
+   "current": false,
+   "features": 1
+  },
+  {
+   "scope": "MOB",
+   "name": "login",
+   "order": 2,
+   "goal": "Sign in with email or Google, stay signed in.",
+   "round": "done",
+   "current": false,
+   "features": 4
+  },
+  {
+   "scope": "MOB",
+   "name": "checkout",
+   "order": 3,
+   "goal": "Pay for a cart in one page.",
+   "round": "done",
+   "current": false,
+   "features": 4
+  },
+  {
+   "scope": "MOB",
+   "name": "order-history",
+   "order": 4,
+   "goal": "See past orders and reorder.",
+   "round": "tasks",
+   "current": true,
+   "features": 2
+  },
+  {
+   "scope": "MOB",
+   "name": "refunds",
+   "order": 5,
+   "goal": "Customers ask for a refund and get it back on the card they paid with.",
+   "round": "stories",
+   "current": false,
+   "features": 4
+  },
+  {
+   "scope": "MOB",
+   "name": "offline",
+   "order": 6,
+   "goal": "The app works without a network.",
+   "round": "empty",
+   "current": false,
+   "features": 0
+  },
+  {
+   "scope": "MOB",
+   "name": "notifications",
+   "order": 7,
+   "goal": "Tell the customer when something changes.",
+   "round": "stories",
+   "current": false,
+   "features": 3
+  },
+  {
+   "scope": "WEB",
+   "name": "foundation",
+   "order": 1,
+   "goal": "Format, lint, tests, CI and one make check.",
+   "round": "done",
+   "current": false,
+   "features": 1
+  },
+  {
+   "scope": "WEB",
+   "name": "login",
+   "order": 2,
+   "goal": "Sign in with email or Google, stay signed in.",
+   "round": "done",
+   "current": false,
+   "features": 3
+  },
+  {
+   "scope": "WEB",
+   "name": "checkout",
+   "order": 3,
+   "goal": "Pay for a cart in one page.",
+   "round": "done",
+   "current": false,
+   "features": 4
+  },
+  {
+   "scope": "WEB",
+   "name": "refunds",
+   "order": 4,
+   "goal": "Customers ask for a refund and get it back on the card they paid with.",
+   "round": "tasks",
+   "current": true,
+   "features": 5
+  },
+  {
+   "scope": "WEB",
+   "name": "order-history",
+   "order": 5,
+   "goal": "See past orders and reorder.",
+   "round": "stories",
+   "current": false,
+   "features": 2
+  },
+  {
+   "scope": "WEB",
+   "name": "admin",
+   "order": 6,
+   "goal": "Staff manage orders and refunds.",
+   "round": "stories",
+   "current": false,
+   "features": 3
+  }
+ ]
+}

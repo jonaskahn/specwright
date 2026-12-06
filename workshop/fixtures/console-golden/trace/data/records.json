@@ -19,7 +19,10 @@
    ],
    "updated": "2026-11-10",
    "path": "records/changes/CR-001.md",
-   "line": 1
+   "line": 1,
+   "created": null,
+   "blocking": false,
+   "stage": null
   },
   {
    "id": "REF:Q-001",
@@ -32,7 +35,10 @@
    ],
    "updated": "2026-11-10",
    "path": "records/questions/Q-001.md",
-   "line": 1
+   "line": 1,
+   "created": null,
+   "blocking": true,
+   "stage": "spec"
   }
  ]
 }
