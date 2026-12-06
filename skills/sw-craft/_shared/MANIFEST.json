@@ -49,7 +49,7 @@
   "scripts/kitlib/analysis.py": "bbed9f66c426",
   "scripts/kitlib/baseline.py": "ba1733355ba8",
   "scripts/kitlib/blockers.py": "8bc05c1005a8",
-  "scripts/kitlib/boards.py": "6d235f700a7f",
+  "scripts/kitlib/boards.py": "85e43ce85c08",
   "scripts/kitlib/borders.py": "61c9a3762adc",
   "scripts/kitlib/candidates.py": "e84e03cf4333",
   "scripts/kitlib/chain.py": "751831190048",

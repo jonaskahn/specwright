@@ -6,7 +6,17 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from kitlib import chain, console_act, handoff, increment, lifecycle, progress, recordops
+from kitlib import (
+    chain,
+    console_act,
+    frontmatter,
+    handoff,
+    hashing,
+    increment,
+    lifecycle,
+    progress,
+    recordops,
+)
 from tests import test_lifecycle, test_progress, test_workflow
 from tests.support import FEATURE_CHECKS, TASK_CHECKS, put
 
@@ -254,12 +264,87 @@ class NoInPlaceChange(Base):
             "plans": [],
             "built": True,
         }
-        said = boards._feature_next(self.base, "FEAT-001", row, {}, "done")
+        said = boards._feature_next(self.base, "REF", "FEAT-001", row, {}, "done")
         self.assertIn("record.py increment --of FEAT-001", said)
         self.assertIn(
             "take decision DEC-004",
-            boards._feature_next(self.base, "FEAT-001", {**row, "built": False}, {}, "done"),
+            boards._feature_next(self.base, "REF", "FEAT-001", {**row, "built": False}, {}, "done"),
         )
+
+
+class NextTaskTests(Base):
+    """`Next:` names a task that can start, not one still waiting for the task it split from.
+
+    `Base.plan` writes two tasks; this class rewrites them as three and adds a dependency,
+    then re-confirms the tasks and stamps the plan against them.
+    """
+
+    def setUp(self):
+        super().setUp()
+        from tests.support import task_block
+
+        blocks = "\n".join(
+            [task_block(n, done="observable criterion verified") for n in (1, 2)]
+            + [task_block(3, done="observable criterion verified") + "Depends on: TASK-001-1\n"]
+        )
+        put(
+            self.base / "work/general/FEAT-001/FEAT-001.tasks.md",
+            frontmatter.render(
+                {
+                    "feat": "FEAT-001",
+                    "status": "ready",
+                    "spec_hash": hashing.draft_hash(self.draft.read_text()),
+                },
+                blocks,
+            ),
+        )
+        plan = self.plan_path.read_text()
+        plan = plan.replace(
+            "tasks: [TASK-001-1, TASK-001-2]", "tasks: [TASK-001-1, TASK-001-2, TASK-001-3]"
+        )
+        plan += (
+            "\n### TASK-001-3 — [backend] Criterion\n\nFiles: src/criterion_3.py (new)\n"
+            "Change: meet criterion 3.\nTests: criterion 3 input → verified\n"
+        )
+        self.plan_path.write_text(plan)
+        chain.confirm_tasks(self.base, "FEAT-001")
+        chain.stamp_plan(self.base, "FEAT-001", self.plan_path)
+
+    def _next(self) -> str:
+        from kitlib import boards, markdown
+
+        path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
+        body = frontmatter.parse(path.read_text()).body
+        states = {t: markdown.task_progress(b) for t, b in markdown.task_blocks(body).items()}
+        row = {
+            "story": {"state": "confirmed", "pending": []},
+            "tasks": {"state": "confirmed", "pending": []},
+            "plan": {"tasks": 3, "covered": 3},
+            "plans": [],
+            "built": False,
+        }
+        return boards._feature_next(self.base, "REF", "FEAT-001", row, states, "tasks")
+
+    def test_a_task_waiting_for_its_dependency_is_not_named(self):
+        self.forge("plan", "--feat", "FEAT-001")
+        for tid in ("TASK-001-1", "TASK-001-2"):
+            code, _ = self.forge(
+                "status", tid, "done", *TASK_CHECKS, "--evidence", "make test -> ok"
+            )
+            self.assertEqual(code, 0)
+        self.assertEqual(self._next(), "build TASK-001-3")
+
+    def test_among_the_open_tasks_the_lowest_id_starts(self):
+        self.forge("plan", "--feat", "FEAT-001")
+        self.assertEqual(self._next(), "build TASK-001-1")
+
+    def test_when_every_open_task_waits_the_lowest_is_named(self):
+        self.forge("plan", "--feat", "FEAT-001")
+        code, _ = self.forge(
+            "status", "TASK-001-2", "done", *TASK_CHECKS, "--evidence", "make test -> ok"
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(self._next(), "build TASK-001-1")
 
 
 class ProgressLines(unittest.TestCase):

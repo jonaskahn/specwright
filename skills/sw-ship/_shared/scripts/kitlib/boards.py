@@ -19,7 +19,17 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from kitlib import blockers, chain, frontmatter, hashing, increment, markdown, paths, waves
+from kitlib import (
+    blockers,
+    chain,
+    frontmatter,
+    hashing,
+    increment,
+    markdown,
+    paths,
+    progress,
+    waves,
+)
 
 HEADER_LINES = 6
 _DONE = "done"
@@ -120,7 +130,22 @@ def _task_rows(base: Path, feat: str) -> tuple[list[list[object]], dict[str, str
     return rows, states
 
 
-def _feature_next(base: Path, feat: str, row: dict[str, Any], states: dict[str, str], round_: str) -> str:
+def _ready_task(base: Path, scope: str, waiting: list[str]) -> str:
+    """The first waiting task in wave order that every task it depends on has finished.
+
+    A task split from another (`TASK-001-8` split out of `TASK-001-1`, and `TASK-001-2`
+    made to wait for it) must not be named before the task it waits for; the lowest id is
+    the fallback for a feature whose every open task is waiting.
+    """
+    for tid in waiting:
+        if not progress.unmet_dependencies(base, scope, tid):
+            return tid
+    return waiting[0]
+
+
+def _feature_next(
+    base: Path, scope: str, feat: str, row: dict[str, Any], states: dict[str, str], round_: str
+) -> str:
     story, tasks, plan = row["story"], row["tasks"], row["plan"]
     if story["state"] == "missing":
         return f"write the story of {feat}"
@@ -152,7 +177,7 @@ def _feature_next(base: Path, feat: str, row: dict[str, Any], states: dict[str, 
         return f"plan {feat}: {plan['tasks'] - plan['covered']} task(s) have no plan"
     waiting = sorted(t for t, s in states.items() if s != _DONE)
     if waiting:
-        return f"build {waiting[0]}"
+        return f"build {_ready_task(base, scope, waiting)}"
     return "done"
 
 
@@ -197,7 +222,12 @@ def _feature_summary(base: Path, scope: str, feat: str, row: dict[str, Any], rou
         "states": states,
         "task_rows": task_rows,
         "next": _feature_next(
-            base, feat, {**row, "built": str(fm.get("status")) in increment.BUILT}, states, round_
+            base,
+            scope,
+            feat,
+            {**row, "built": str(fm.get("status")) in increment.BUILT},
+            states,
+            round_,
         ),
         "blocked": ", ".join([*blocking, *waits]),
         "open": len(asked),

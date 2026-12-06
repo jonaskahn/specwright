@@ -16,7 +16,7 @@
   "scripts/graph.py": "df3c27f482fc",
   "scripts/kitlib/__init__.py": "bff2f23bd7d1",
   "scripts/kitlib/blockers.py": "8bc05c1005a8",
-  "scripts/kitlib/boards.py": "6d235f700a7f",
+  "scripts/kitlib/boards.py": "85e43ce85c08",
   "scripts/kitlib/chain.py": "751831190048",
   "scripts/kitlib/checkpoint.py": "03f7845cf34a",
   "scripts/kitlib/coderoots.py": "6622a8b3c53e",
