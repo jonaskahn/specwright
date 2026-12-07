@@ -21,8 +21,7 @@
  <code>SEE SPECWRIGHT IN ACTION</code>
 </p>
 
-https://github.com/user-attachments/assets/f051874c-43f6-4d8e-9e54-0048db569b35
-
+https://github.com/user-attachments/assets/88707ef3-d205-4041-a97b-2bf1fd80fccc
 ---
 
 ## `01` ▸ QUICK START
