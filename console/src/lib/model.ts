@@ -188,9 +188,16 @@ const PROGRESS_MOOD: Record<TasksRow['progress'], Mood> = { done: 'done', 'in-pr
 /** A task title without its layer tag: "[backend] Record it" → "Record it". */
 export const taskTitle = (title: string): string => title.replace(/^\[[A-Za-z-]+\]\s*/, '');
 
+/**
+ * Where a feature stands, from the kit's own words (kitlib/lifecycle.py): its story status says
+ * done or in-development (sw-forge sets that once a task starts), and its station says shape,
+ * review or plan; anything else is still the story being written (spec). Publishing is sw-ship's
+ * side step, not a stage: a feature being published stays where its work is.
+ */
 export function stageOf(row: Pick<FeaturesRow, 'state' | 'station'>): Stage {
-  if (row.state === 'done' || row.station === 'publish') return 'done';
+  if (row.state === 'done') return 'done';
   if (row.state === 'in-development') return 'build';
+  if (row.station === 'publish') return 'plan';
   switch (row.station) {
     case 'shape':
       return 'shape';

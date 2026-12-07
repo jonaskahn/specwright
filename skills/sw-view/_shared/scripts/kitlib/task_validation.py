@@ -267,6 +267,13 @@ def check(base: Path, feat: str):
                     f"{tid}: {name} names the code file {hit.group(0)}; say what must happen "
                     "and leave files to the plan"
                 )
+        said = block.field_line("Status") or ""
+        if said.strip() and markdown.status_word(said) not in markdown.TASK_PROGRESS:
+            findings.append(
+                f"{tid}: Status {said.split()[0]!r} is not a status, so it reads as not-started; "
+                "set it with sw-forge: forge.py status " + tid + " <not-started|planned|"
+                "in-progress|done|blocked>"
+            )
         if markdown.task_progress(block) == "done" and not block.field_line("Evidence"):
             findings.append(f"{tid}: done needs an Evidence line (how it was proven)")
     for ac in sorted(acs - covered):

@@ -1,5 +1,5 @@
 {
- "bytes": 580923,
+ "bytes": 581513,
  "console": "1.1.2",
  "files": {
   ".nvmrc": "sha256:68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
@@ -67,7 +67,7 @@
   "src/lib/markdown/links.ts": "sha256:8c844e2526c0b5c4d0a5e9b1c5e39e424d889ad61563401e5cb914a09018ed33",
   "src/lib/markdown/parse.ts": "sha256:db84b275cdfa9ef636a365af7c300999233869cb624b037b48424c554199b589",
   "src/lib/markdown/tasks.ts": "sha256:5e70f89d9aafa382b28872655bdc26696c7a101f9d8f4b990ab1672b727e73a0",
-  "src/lib/model.ts": "sha256:5922800f434a4a3b0614121eefe0797e916583d81a91584a7edce79ac028c78f",
+  "src/lib/model.ts": "sha256:992b0d0ea6535fbf952ad2917d3f460030916ebd85880a11f7cbcb63e6cadf99",
   "src/lib/motion.ts": "sha256:b709749be2fbb38e199a579d27088bfc00f3767048d75bc12bd0283dfff83b90",
   "src/lib/prefs.ts": "sha256:3b06a16b38abd3a21bc15a201732d6dcc9f168202789ad405728f5a09633033d",
   "src/lib/preview-target.ts": "sha256:2a07b73db2ced617780284db449415993c2da4f9648f524cc74786dd682341ab",
@@ -100,7 +100,7 @@
   "tests/loader.test.ts": "sha256:efdf4f27c36de8579a677af0168801c05965d8ab22b5cc896b780189453c20d8",
   "tests/markdown.test.ts": "sha256:f2679c1184c012c2533f3eff74d076a9b0fbfa57c32595bb9fa58cf8f3cbf2a9",
   "tests/metrics.test.ts": "sha256:c8d191ba308e5b30870ec76aea05e45094ef797be1210922da279a724ec4aded",
-  "tests/model.test.ts": "sha256:b618cbecd96df2131eb041bbf491db0f8d2efff4de65ef812b5f4fd5770e7b55",
+  "tests/model.test.ts": "sha256:2dca7bf95e78485e402a3439b512ea0d01e3470ed71338c04fe3c4a08bce980a",
   "tests/preview.test.ts": "sha256:d331635d77cdb92c433ed3f7e184d9241195a66d6ca1d321200a47761131ef90",
   "tests/query.parity.test.ts": "sha256:e3a5038b54292b3281a7eb97004737f6c074aba5489f920861585b1cf8a082b8",
   "tests/safety.test.ts": "sha256:408450054b6d70ae975e2d2b976fe7cff70f2859fe8fc70c60a16014515ca3f2",
@@ -111,6 +111,6 @@
   "vite.config.ts": "sha256:4de61798e95d9ea3cf3879ff2b4973a72f5b7938a31272670eb177a9c319709c"
  },
  "formatVersion": 1,
- "tree": "sha256:852e8ad1ac9e12720e7c1d8fec9eb733a7c88d988a7e6e8477211458a22b2510",
- "zip": "sha256:5f7dd2fb4af827200450532467e061e7bb2a55278acd46c0a99706862d33b29b"
+ "tree": "sha256:8aab7d48664c77060f71c5fba953019e490016b0512960d896adb83b55ad03af",
+ "zip": "sha256:ce3270728d102c2da0448835f9654e66d4e68a1b22ce8f2515bc0090c8993ef8"
 }

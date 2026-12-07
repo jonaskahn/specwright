@@ -77,6 +77,33 @@ class TaskProgressTests(WorkflowTestCase):
         )["TASK-001-1"]
         self.assertEqual(markdown.task_progress(block), "not-started")
 
+    def test_hand_written_status_words_read_as_what_they_mean(self):
+        for said, means in (
+            ("In Progress", "in-progress"),
+            ("in_progress", "in-progress"),
+            ("building", "in-progress"),
+            ("Building the refund API", "in-progress"),
+            ("WIP", "in-progress"),
+            ("in development", "in-progress"),
+            ("done (2026-12-01)", "done"),
+            ("blocked: waiting for keys", "blocked"),
+            ("Not Started", "not-started"),
+            ("finished", "not-started"),  # done needs evidence: no other word stands in
+        ):
+            block = markdown.task_blocks(
+                f"### TASK-001-1 — [backend] Odd status\nStatus: {said}\nTraces to: AC-001-1\n"
+            )["TASK-001-1"]
+            self.assertEqual(markdown.task_progress(block), means, said)
+
+    def test_lint_names_a_status_word_the_kit_does_not_know(self):
+        self.accepted()
+        self.tasks(one="halfway", two="building")
+        findings = task_validation.check(self.base, "FEAT-001")[1]
+        odd = [f for f in findings if "is not a status" in f]
+        self.assertEqual(len(odd), 1, findings)  # "building" reads as in-progress
+        self.assertIn("TASK-001-1: Status 'halfway'", odd[0])
+        self.assertIn("forge.py status TASK-001-1", odd[0])
+
     def test_the_new_statuses_are_valid_for_a_feature(self):
         for status in ("in-development", "done"):
             self.assertIn(status, schema.STATUSES["feature"])

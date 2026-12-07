@@ -44,7 +44,9 @@ GitHub and GitLab are in `tracker.md` (Status).
 Every task carries `Status:` in its tasks file (`work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`): `not-started` (the default when the
 line is absent), `planned` (sw-forge wrote its detailed plan section), `in-progress`, `done`
 (with an `Evidence:` line saying how it was proven) or `blocked` (with `Blocked because:`). A
-withdrawn task stays as a `~~TASK-001-3~~` tombstone.
+withdrawn task stays as a `~~TASK-001-3~~` tombstone. Set it with `forge.py status`. A word
+written by hand still reads right when it plainly means one: `In progress`, `building`, `WIP`
+read as `in-progress`. Any other word reads as `not-started`, and lint names it (L-082).
 
 A plan may be partial: planned tasks have a section, the remaining tasks stay `not-started`
 and are planned just-in-time after the earlier wave. The board shows such a feature at

@@ -24,6 +24,9 @@ _STEP = re.compile(r"^\s*\d+[.)]\s+\S")
 # A task without a Status line predates per-task status; it reads as not started.
 TASK_PROGRESS = ("not-started", "planned", "in-progress", "done", "blocked", "withdrawn")
 DEFAULT_PROGRESS = "not-started"
+# Words an agent or a person writes by hand for "in-progress" (sw-forge writes the real word).
+# Only this one: "done" needs evidence and "blocked" a reason, so no other word stands in.
+IN_PROGRESS_WORDS = ("building", "doing", "started", "ongoing", "wip", "in-development")
 
 
 @dataclass
@@ -160,10 +163,22 @@ def task_layer(title: str) -> str | None:
     return match.group(1).lower() if match else None
 
 
+def status_word(raw: str) -> str:
+    """The status a Status line means: "In progress", "in_progress" and "building" all read as
+    in-progress; an unknown word comes back as written (lint names it)."""
+    text = re.sub(r"[\s_]+", "-", raw.strip().lower())
+    for word in sorted(TASK_PROGRESS, key=len, reverse=True):
+        if re.match(re.escape(word) + r"(?![a-z])", text):
+            return word
+    head = re.split(r"[^a-z]", text)[0]
+    if head in IN_PROGRESS_WORDS or re.match(r"in-development(?![a-z])", text):
+        return "in-progress"
+    return head
+
+
 def task_progress(block: TaskBlock) -> str:
-    """The task's status word, or not-started when it has none or an unknown one."""
-    raw = block.field_line("Status") or ""
-    word = raw.strip().lower().split()[0] if raw.strip() else ""
+    """The task's status, or not-started when it has none or an unknown one (lint flags it)."""
+    word = status_word(block.field_line("Status") or "")
     return word if word in TASK_PROGRESS else DEFAULT_PROGRESS
 
 
