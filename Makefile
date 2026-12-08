@@ -105,11 +105,15 @@ format.bundle:
 
 ##@ test: → the unit test suite
 
-test.default: test.unit
+test.default: test.unit test.skills
 
 ## test.unit: run the unit test suite
 test.unit:
 	$(PYTHON) -m unittest discover -s workshop/tests -t workshop
+
+## test.skills: run the skill-library tests (CI runs them too)
+test.skills:
+	$(PYTHON) -m unittest discover -s tests
 
 ## test.docker: run the unit test suite in Python 3.13 with git installed
 test.docker:

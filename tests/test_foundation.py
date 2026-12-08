@@ -86,7 +86,11 @@ class Foundation(unittest.TestCase):
 
     def test_questions_prefilled_and_capped(self):
         qs = foundation.questions(PROFILE)
-        self.assertLessEqual(len(qs), 5)
+        # Asked in batches of at most five; nothing is dropped.
+        for batch in {q["batch"] for q in qs}:
+            self.assertLessEqual(sum(q["batch"] == batch for q in qs), 5)
+        self.assertEqual(qs[-1]["key"], "ai_workflow")
+        self.assertIn("e2e", [q["key"] for q in qs])
         # Java + TypeScript without a full-stack framework: ask the app shape first.
         self.assertEqual(qs[0]["key"], "shape")
         self.assertIn("separate apps", qs[0]["options"][0])
@@ -125,13 +129,14 @@ class Foundation(unittest.TestCase):
         s = foundation.story_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
-        self.assertEqual(len(acs), 10)
+        # 10 base criteria, plus `make dev` and the chosen end-to-end tests.
+        self.assertEqual(len(acs), 12)
         self.assertIn("Example: 84.9% fails, 85.0% passes", s["Business rules"])
-        t["ci"], t["ai_workflow"] = "none", "none"
+        t["ci"], t["ai_workflow"], t["e2e"] = "none", "none", "none"
         acs = re.findall(
             r"### AC-", foundation.story_sections(t, "BO-001", "007")["Acceptance criteria"]
         )
-        self.assertEqual(len(acs), 6)
+        self.assertEqual(len(acs), 7, "make dev stays; no e2e criterion")
 
 
 if __name__ == "__main__":
