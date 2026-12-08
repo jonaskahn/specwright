@@ -78,7 +78,10 @@ Never re-number, re-scope or re-layer a BA task.
 - Inside one feature, all tasks are planned together in dependency order. A task starts
   (`forge.py status … in-progress`) only when every task it depends on is done; the command
   refuses otherwise.
-- `wave` orders the features for the recommendation: the first wave has no unmet dependency.
+- The recommendation orders eligible features by milestone (the earliest one with a feature
+  not yet built, `milestone` in the scope output), then by `wave` (the first wave has no
+  unmet dependency), then by ID. A feature with no milestone comes after every milestone.
+  It is advice: the person may plan any eligible feature, a later milestone's included.
 
 A dependent task uses the `Shared shapes:` its prerequisite's plan Context defines. A dependency
 outside the project stays explicit: plan with `UNKNOWN` and save an open Dev question.

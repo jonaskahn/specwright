@@ -3,7 +3,12 @@
 | Term | Meaning |
 |---|---|
 | Business objective | `BO-NNN`. The outcome a feature exists for. A BO has many features; a feature serves one or more BOs, named in its own `bo:`. |
-| Group | A free-text label for features that are worked together. It is the folder `work/<group>/` and a line under `groups:` in `project.yaml`; the list is the work order. Each group runs two rounds: every story, then every tasks file. Other labels are a story's `tags:`. |
+| Group | What a feature belongs to: a free-text label for features that are worked together. It is the folder `work/<group>/` and a line under `groups:` in `project.yaml`; the list is the order in which stories are written. Each group runs two rounds: every story, then the tasks. |
+| Milestone | When a feature is delivered: `milestone: m1` in its story front matter, the order in `milestones:` in `project.yaml` (goal, optional due date). The earliest milestone with a feature not yet built is recommended first; it never blocks a later one. |
+| Tag | A free label on a feature, a word (`beta`) or `key:value` (`area:billing`), in its story's `tags:`. Never changes the order of work; travels to the tracker as a label. |
+| Touched | A feature with a started task (`in-progress`, `done`, `blocked`), or whose story is `in-development`, `done` or `shipped`. |
+| Change request | `CR-NNN`, opened by `record.py change`. Untouched feature: `subtype: in-place`, then the story, tasks and plans are updated top down and accepted again. Touched feature: `subtype: increment`, plus a new feature that carries the change. |
+| Increment | A new feature that carries a change to a touched or built one (`increment_of`, `depends_on`); the original stays as built. |
 | Feature | `FEAT-NNN`. Also called Story by product and QA. One document, one Jira Story. |
 | Story | The BA/PO word for a Feature. STORY-001 is an input alias only; files use FEAT-001. |
 | Acceptance criterion | `AC-<feature number>-<n>`. A Given/When/Then observable criterion inside a FEAT. |

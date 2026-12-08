@@ -95,6 +95,7 @@ KINDS: dict[str, Kind] = {
                     "sources": "int",
                     "gate": "str?",
                     "currentGroup": "str?",
+                    "currentMilestone": "str?",
                     "codeRoots": "[str]",
                 },
                 # Every group of the project in its work order, an empty one too, so the
@@ -107,6 +108,18 @@ KINDS: dict[str, Kind] = {
                     "round": "str",
                     "current": "bool",
                     "features": "int",
+                },
+                # Milestones in delivery order (kitlib/labels.py): what each delivers and how
+                # far it is built; `current` is the earliest one with a feature not yet built.
+                "milestones": {
+                    "scope": "str",
+                    "name": "str",
+                    "order": "int",
+                    "goal": "str?",
+                    "due": "date?",
+                    "current": "bool",
+                    "features": "int",
+                    "done": "int",
                 },
             },
         ),
@@ -145,6 +158,7 @@ KINDS: dict[str, Kind] = {
                     "groupGoal": "str?",
                     "groupRound": "str?",
                     "wave": "int",
+                    "milestone": "str?",
                     "tags": "[str]",
                     "dependsOn": "[str]",
                     "needsContract": "[str]",

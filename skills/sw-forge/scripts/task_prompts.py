@@ -488,6 +488,10 @@ def _last_step(
             + ' --dod --evidence "<what the gate printed>"',
             "",
             "   The feature is `done` only after this. A failing check: fix it, run it again.",
+            "5. Ask the person: the feature is built; do they want to see it now? Its output "
+            "(`see_it`) has the question and the command that starts the app in the dev "
+            "environment. On a yes, start it in the background, give the address and how to "
+            "stop it. Never start it against production or real data.",
         ]
     return lines
 

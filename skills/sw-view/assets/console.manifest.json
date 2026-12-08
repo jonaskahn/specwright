@@ -1,11 +1,11 @@
 {
- "bytes": 581513,
+ "bytes": 583348,
  "console": "1.1.2",
  "files": {
   ".nvmrc": "sha256:68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
   "README.md": "sha256:270289576ca964d8024295d0111b334198adc31da71da43af11d2700bbe5b22a",
-  "contract/console-data.schema.json": "sha256:801c3beb91ad4295e07f736f40c0c684d19e88dd37cf25fb118b29aa63c134f5",
-  "contract/types.ts": "sha256:cd5e85ec59df0bb4da899e42b347b958cd373a7642220c3849327e5183eb6f43",
+  "contract/console-data.schema.json": "sha256:1de5ac9a354ac6e251b78a8f0c1241d346687f056a4a4e41cd09b757f31d1e15",
+  "contract/types.ts": "sha256:0be1005386086ba3e1c22ac992dacfbdb724d275786edfe922505cbc9d2f0497",
   "index.html": "sha256:fdda151a641aa12223ccfc96a24c3c29e3abf742e5d5c91c3387d3718274670b",
   "package-lock.json": "sha256:fb0a511b71923562731c69ecc3017616cc0626a624711702df142efa33cc5377",
   "package.json": "sha256:a4bb4566fdf988b76fde700ae4eae10aa1ecc0311597220aedbd544ea2dc4850",
@@ -80,7 +80,7 @@
   "src/lib/vocabulary.ts": "sha256:64b6c228d90db4204c083a7fabe6b0e3e2ef5b2b8d80d224f87f5fee10215dc5",
   "src/main.ts": "sha256:de1f8f992001f8f721eaeea9acb674e6c53acdf1813473346131dba3107cf7ab",
   "src/routes/Decisions.svelte": "sha256:3bbce7c46e7b33002a40e51f79f6f989976103722d19f58b44e4e78fdb37d797",
-  "src/routes/Feature.svelte": "sha256:22bdf64bbd3d55cceffd95d951aa42f4541ebe49b12c5d371a39c6b19ce3bd2b",
+  "src/routes/Feature.svelte": "sha256:46332fa82fc33df20a6e46b5e4819195506d67dd1439d32f0a050bcc3b335cf2",
   "src/routes/Features.svelte": "sha256:3dddf5695a90bbf1cd940435ce01bd4c48af0670179eb09590dcaf8e6c670422",
   "src/routes/Home.svelte": "sha256:f487a37d34043da4c82c342af7ec8005e160f6b27c5ef1c943cc95a3919ba087",
   "src/routes/Records.svelte": "sha256:f9527ba8e77e7741eedbf709a9a32b31d3f2cfc60b18bf01296d3b53c3c97e61",
@@ -111,6 +111,6 @@
   "vite.config.ts": "sha256:4de61798e95d9ea3cf3879ff2b4973a72f5b7938a31272670eb177a9c319709c"
  },
  "formatVersion": 1,
- "tree": "sha256:8aab7d48664c77060f71c5fba953019e490016b0512960d896adb83b55ad03af",
- "zip": "sha256:ce3270728d102c2da0448835f9654e66d4e68a1b22ce8f2515bc0090c8993ef8"
+ "tree": "sha256:135190e575fd124460010aaf1d4e4d00fa78720b95e044957c7b29c5fb015056",
+ "zip": "sha256:f69c876d7c6731ebdd851554f6409a2dd1fe4739a0470ecdd1c220ff74cb52cc"
 }

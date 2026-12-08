@@ -16,6 +16,7 @@ from kitlib import (
     frontmatter,
     hashing,
     ids,
+    labels,
     lifecycle,
     markdown,
     paths,
@@ -583,6 +584,7 @@ def detect_scope(
                 "feature": feat_id,
                 "title": _story_title(base, feat_id),
                 "group": groups_of.get(feat_id),
+                "milestone": labels.of(base, feat_id)["milestone"],
                 "eligible": ok,
                 "why_not": why,
                 "approval": row.get("approval", "unknown"),
@@ -648,11 +650,19 @@ def detect_scope(
     ]
     ask_foundation = decision == "deferred" and bool(waiting) and not foundation_later
 
+    # Milestones order the delivery: the earliest milestone's features come first, then the
+    # wave, then the ID. A recommendation only; the person may pick any eligible feature.
     eligible = sorted(
         (i for i in items if i["eligible"]),
-        key=lambda i: (i["wave"] or WAVES_LIMIT + 1, i["feature"]),
+        key=lambda i: (
+            labels.position(base, i["milestone"]),
+            i["wave"] or WAVES_LIMIT + 1,
+            i["feature"],
+        ),
     )
     frontier = [i for i in eligible if i["wave"] == 1]
+    first_milestone = eligible[0]["milestone"] if eligible else None
+    frontier = [i for i in frontier if i["milestone"] == first_milestone] or frontier
     # One plan at a time: suggest the single next feature.
     suggested = (frontier or eligible)[:1]
     suggestion = [i["feature"] for i in suggested]
@@ -696,6 +706,7 @@ def detect_scope(
             "options": STACK_OPTIONS.get(stack_decision, []) if ask_stack else [],
         },
         "open_plans": open_plans,
+        "milestone": labels.current(base),
         "code_roots": gate.code_roots,
         "items": items,
         "in_flight_any": bool(in_flight),

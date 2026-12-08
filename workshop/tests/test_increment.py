@@ -47,11 +47,21 @@ class BuiltTests(Base):
         self.forge("plan", "--feat", "FEAT-001")
         for tid in ("TASK-001-1", "TASK-001-2"):
             self.forge("status", tid, "done", *TASK_CHECKS, "--evidence", "make test -> ok")
-        code, _ = self.forge(
+        code, self.verified = self.forge(
             "verify", "--feat", "FEAT-001", *FEATURE_CHECKS, "--dod", "--evidence", "ok"
         )
         self.assertEqual(code, 0)
         self.assertTrue(increment.built(self.base, "FEAT-001"))
+
+    def test_a_built_feature_offers_to_be_seen_now(self):
+        see = self.verified["see_it"]
+        self.assertIn("Do you want to see it now?", see["ask"])
+        self.assertEqual(see["options"], ["yes, start it now", "later"])
+        # No code root here: the person is asked how the app starts, once.
+        self.assertIsNone(see["command"])
+        self.assertIn("foundation.py set --dev", see["how"])
+        code, again = self.forge("preview", "--feat", "FEAT-001")
+        self.assertEqual((code, again["ask"]), (0, see["ask"]))
 
     def test_nothing_changes_a_built_feature_in_place(self):
         with self.assertRaisesRegex(ValueError, "record.py increment --of FEAT-001"):
@@ -79,12 +89,6 @@ class BuiltTests(Base):
         for line in ("subtype: increment", "base: REF:FEAT-001", f"increment: REF:{new}"):
             self.assertIn(line, text)
         self.assertEqual(progress.status_of(self.draft), "done", "the built story stays")
-
-    def test_an_increment_is_only_for_a_built_feature(self):
-        ctx = recordops.Ctx(self.root, "REF", "sw-craft")
-        self.draft.write_text(self.draft.read_text().replace("status: done", "status: draft"))
-        with self.assertRaisesRegex(recordops.RecordError, "change its story in place"):
-            recordops.increment_of(ctx, "FEAT-001", "x change", "", {})
 
     def test_the_console_offers_only_an_increment_for_a_built_feature(self):
         offered = console_act.options(self.root, "REF:FEAT-001")
@@ -252,7 +256,7 @@ class NoInPlaceChange(Base):
                 ["open", "--affects", "FEAT-001", "--title", "x", "--cwd", str(self.root)]
             )
         self.assertNotEqual(code, 0)
-        self.assertIn("record.py increment --of FEAT-001", err.getvalue())
+        self.assertIn("record.py change --of FEAT-001", err.getvalue())
 
     def test_the_board_sends_a_decision_on_a_built_feature_to_an_increment(self):
         from kitlib import boards
@@ -270,6 +274,106 @@ class NoInPlaceChange(Base):
             "take decision DEC-004",
             boards._feature_next(self.base, "REF", "FEAT-001", {**row, "built": False}, {}, "done"),
         )
+
+
+class ChangeTests(Base):
+    """`record.py change`: in place while nothing is built, an increment once building began."""
+
+    def ctx(self):
+        return recordops.Ctx(self.root, "REF", "sw-craft")
+
+    def test_an_untouched_accepted_feature_changes_in_place(self):
+        before = self.draft.read_text()
+        self.assertEqual(increment.route(self.base, "FEAT-001"), "in-place")
+        plan, kind = recordops.change_of(
+            self.ctx(), "FEAT-001", "Allow 7 days", "policy changed", {"decided_by": "self"}
+        )
+        self.assertEqual(kind, "in-place")
+        recordops.execute(self.ctx(), plan, "change-in-place", ", ".join(plan.made))
+        self.assertEqual(len(plan.made), 1, "no new feature is reserved")
+        text = next((self.base / "records/changes").glob(f"{plan.made[0]}--*.md")).read_text()
+        for line in ("subtype: in-place", "base: REF:FEAT-001", "## Apply in place"):
+            self.assertIn(line, text)
+        self.assertEqual(self.draft.read_text(), before, "the agent edits the story next")
+
+    def test_a_started_task_turns_the_change_into_an_increment(self):
+        self.forge("plan", "--feat", "FEAT-001")
+        self.forge("status", "TASK-001-1", "in-progress")
+        self.assertIn("started tasks: TASK-001-1", increment.touched(self.base, "FEAT-001"))
+        plan, kind = recordops.change_of(self.ctx(), "FEAT-001", "Allow 7 days", "", {})
+        self.assertEqual(kind, "increment")
+        self.assertEqual(len(plan.made), 2, "a new feature and its change request")
+
+    def test_an_increment_needs_building_to_have_begun(self):
+        with self.assertRaisesRegex(recordops.RecordError, "change it in place"):
+            recordops.increment_of(self.ctx(), "FEAT-001", "x change", "", {})
+
+    def test_a_draft_is_edited_directly(self):
+        self.draft.write_text(
+            self.draft.read_text().replace("status: ready-to-publish", "status: draft")
+        )
+        with self.assertRaisesRegex(recordops.RecordError, "edit its story directly"):
+            recordops.change_of(self.ctx(), "FEAT-001", "x change", "", {})
+
+
+class LabelTests(Base):
+    """A milestone and free tags live in the story's front matter and never make it stale."""
+
+    def test_labels_change_front_matter_only(self):
+        from kitlib import chain as chain_lib
+        from kitlib import labels
+
+        before = hashing.draft_hash(self.draft.read_text())
+        state = chain_lib.feature_state(self.base, "FEAT-001")["story"]["state"]
+        out = labels.set_labels(self.base, "FEAT-001", milestone="M1", add=["area:billing", "beta"])
+        self.assertTrue(out["changed"] and out["milestone_added"])
+        self.assertEqual(out["after"], {"milestone": "m1", "tags": ["area:billing", "beta"]})
+        self.assertEqual(hashing.draft_hash(self.draft.read_text()), before)
+        self.assertEqual(chain_lib.feature_state(self.base, "FEAT-001")["story"]["state"], state)
+        self.assertEqual([m["name"] for m in labels.milestones(self.base)], ["m1"])
+        self.assertEqual(labels.current(self.base), "m1")
+        self.assertEqual(labels.tags_in_use(self.base), {"": ["beta"], "area": ["billing"]})
+        labels.set_labels(self.base, "FEAT-001", clear_milestone=True, remove=["beta"])
+        self.assertEqual(
+            labels.of(self.base, "FEAT-001"), {"milestone": None, "tags": ["area:billing"]}
+        )
+
+    def test_the_label_command_writes_and_reports(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "record_cli", ROOT / "skills/_shared/scripts/record.py"
+        )
+        record = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(record)
+        out = io.StringIO()
+        with redirect_stdout(out), redirect_stderr(io.StringIO()):
+            code = record.main(
+                ["label", "FEAT-001", "--milestone", "m2", "--add", "beta", "--cwd", str(self.root)]
+            )
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.getvalue())["after"], {"milestone": "m2", "tags": ["beta"]})
+
+    def test_bad_labels_are_refused(self):
+        from kitlib import labels
+
+        for bad in ("two words", "group:x", "milestone:m1", ""):
+            with self.assertRaises(labels.LabelError, msg=bad):
+                labels.set_labels(self.base, "FEAT-001", add=[bad])
+        with self.assertRaises(labels.LabelError):
+            labels.set_labels(self.base, "FEAT-001", remove=["absent"])
+
+    def test_milestones_keep_their_order(self):
+        from kitlib import labels
+
+        labels.add_milestone(self.base, "m1", "first usable refund")
+        labels.add_milestone(self.base, "m2", due="2027-01-31")
+        labels.order_milestones(self.base, ["m2", "m1"])
+        self.assertEqual([m["name"] for m in labels.milestones(self.base)], ["m2", "m1"])
+        self.assertEqual(labels.position(self.base, "m1"), 1)
+        self.assertEqual(labels.position(self.base, None), 2)
+        with self.assertRaises(labels.LabelError):
+            labels.add_milestone(self.base, "m3", due="soon")
 
 
 class NextTaskTests(Base):

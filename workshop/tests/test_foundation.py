@@ -87,12 +87,29 @@ class Foundation(unittest.TestCase):
 
     def test_questions_prefilled_and_capped(self):
         qs = foundation.questions(PROFILE)
-        self.assertLessEqual(len(qs), 5)
+        # Asked in batches of at most five; nothing is dropped.
+        for batch in {q["batch"] for q in qs}:
+            self.assertLessEqual(sum(q["batch"] == batch for q in qs), 5)
+        self.assertEqual(qs[-1]["key"], "ai_workflow")
+        self.assertIn("e2e", [q["key"] for q in qs])
         # Java + TypeScript without a full-stack framework: ask the app shape first.
         self.assertEqual(qs[0]["key"], "shape")
         self.assertIn("separate apps", qs[0]["options"][0])
         self.assertTrue(qs[1]["options"][0].startswith("gradle"))
         self.assertIn("pnpm", qs[2]["options"][0])
+
+    def test_dev_and_e2e_targets(self):
+        profile = {"layers": {"frontend": {"language": "typescript", "framework": "next"}}}
+        tooling = foundation.default_tooling(profile)
+        self.assertEqual(tooling["run"], {"dev": "pnpm dev", "url": "http://localhost:3000"})
+        mk = foundation.makefile(tooling, "Demo")
+        self.assertIn("dev:  ## start the app in the dev environment and open", mk)
+        self.assertIn("\tpnpm exec playwright test", mk)
+        self.assertNotIn("e2e", mk.split("check:")[1].split("\n")[0], "e2e stays out of check")
+        tooling["e2e"] = "none"
+        self.assertNotIn("e2e:", foundation.makefile(tooling, "Demo"))
+        unknown = foundation.default_tooling({"layers": {"backend": {"language": "python"}}})
+        self.assertIn("exit 1", foundation.makefile(unknown, "Demo").split("dev:")[1])
 
     def test_makefile_has_gate_and_tabs(self):
         mk = foundation.makefile(foundation.default_tooling(PROFILE), "Demo")
@@ -264,13 +281,16 @@ class Foundation(unittest.TestCase):
         s = foundation.story_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
-        self.assertEqual(len(acs), 10)
+        # 10 base criteria, plus `make dev` and the chosen end-to-end tests.
+        self.assertEqual(len(acs), 12)
+        self.assertIn("`make dev`", s["Acceptance criteria"])
+        self.assertIn("End-to-end tests walk the business flows", s["Acceptance criteria"])
         self.assertIn("Example: 84.9% fails, 85.0% passes", s["Business rules"])
-        t["ci"], t["ai_workflow"] = "none", "none"
-        acs = re.findall(
-            r"### AC-", foundation.story_sections(t, "BO-001", "007")["Acceptance criteria"]
-        )
-        self.assertEqual(len(acs), 6)
+        t["ci"], t["ai_workflow"], t["e2e"] = "none", "none", "none"
+        s = foundation.story_sections(t, "BO-001", "007")
+        acs = re.findall(r"### AC-", s["Acceptance criteria"])
+        self.assertEqual(len(acs), 7, "make dev stays; no e2e criterion")
+        self.assertIn("End-to-end tests — reason: the owner chose", s["Out of scope"])
 
 
 class FoundationOffer(WorkflowTestCase):
@@ -328,3 +348,28 @@ class FoundationOffer(WorkflowTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RunAppTests(unittest.TestCase):
+    """How the app starts for a look after a feature is built (kitlib/runapp.py)."""
+
+    def test_detect_reads_what_the_repository_says(self):
+        import json as _json
+        import tempfile
+
+        from kitlib import runapp
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            self.assertIsNone(runapp.detect([repo])["command"])
+            (repo / "package.json").write_text(_json.dumps({"scripts": {"dev": "vite"}}))
+            self.assertEqual(runapp.detect([repo])["command"], "npm run dev")
+            (repo / "Makefile").write_text("check:\n\ttrue\ndev:\n\tvite\n")
+            self.assertEqual(runapp.detect([repo])["command"], "make dev")
+            owner = {
+                "run": {"dev": "docker compose up", "url": "http://localhost:8080", "by": "owner"}
+            }
+            found = runapp.detect([repo], owner)
+            self.assertEqual(
+                (found["command"], found["url"]), ("docker compose up", "http://localhost:8080")
+            )

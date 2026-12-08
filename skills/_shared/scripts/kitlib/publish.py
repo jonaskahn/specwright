@@ -359,14 +359,22 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
     types = {lv: tracker_lib.item_type(found, lv, overrides) for lv in LEVELS}
     column = tracker_lib.KEY_COLUMN
     rows: list[dict] = []
-    # The group and the story's tags travel as labels; no item is created for a group.
+    # The group, the milestone and the story's tags travel as labels; no item is created for a
+    # group or a milestone.
     feat = key.split(":")[-1]
     story_fm = {}
     if paths.story(base, feat).is_file():
         story_fm = frontmatter.parse(paths.story(base, feat).read_text(encoding="utf-8")).fm or {}
     tags = story_fm.get("tags") or []
     extra = [f"group:{paths.group_of(base, feat)}"] if paths.group_of(base, feat) else []
-    extra += [f"tag:{t}" for t in (tags if isinstance(tags, list) else [tags]) if str(t).strip()]
+    if str(story_fm.get("milestone") or "").strip():
+        extra.append(f"milestone:{str(story_fm['milestone']).strip()}")
+    # A plain tag travels as `tag:<word>`; a `key:value` tag travels as itself.
+    extra += [
+        str(t) if ":" in str(t) else f"tag:{t}"
+        for t in (tags if isinstance(tags, list) else [tags])
+        if str(t).strip()
+    ]
     if level == "story":
         row = {
             "level": "story",
@@ -479,7 +487,9 @@ def level_options(base: Path, key: str, manifest: dict) -> dict:
                 "why_not": None if story_key else "publish the story first: its key is the parent",
             }
         )
-    notes = ["the group and the story's tags become labels; a story has no parent item"]
+    notes = [
+        "the group, the milestone and the story's tags become labels; a story has no parent item"
+    ]
     return {
         "scope_id": key,
         "group": paths.group_of(base, feat),

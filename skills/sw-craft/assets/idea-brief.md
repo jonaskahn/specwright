@@ -57,9 +57,9 @@ sources: []
 
 ## Proposed slices
 
-| Slice | Actor | Outcome | Ships alone | Depends on |
-|---|---|---|---|---|
-| <verb-first title> | <role> | <change for the actor> | <yes / no — why> | <none or slice> |
+| Slice | Actor | Outcome | Ships alone | Depends on | Milestone |
+|---|---|---|---|---|---|
+| <verb-first title> | <role> | <change for the actor> | <yes / no — why> | <none or slice> | <m1, m2 … — the smallest usable outcome first> |
 
 ## Mockup map
 

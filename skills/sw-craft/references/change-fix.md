@@ -1,4 +1,36 @@
-# Existing features: version 1, changes and fixes
+# Changing a feature: in place, increment, or change story
+
+Every change starts with one command; it reads the feature's state and takes the path
+(`_shared/references/chain.md`, Changes):
+
+    record.py change --of FEAT-NNN --title "<the change>" --why "<why>"
+
+| The feature is | Path | Then |
+| --- | --- | --- |
+| `draft`, `in-review` | edit | Edit the story; no record. |
+| accepted or published, untouched (no task started) | **in place** | Below: Apply in place. |
+| touched (a task started) or built (`done`, `shipped`) | **increment** | A new feature in the same group carries only the change; write its story with `increment_of`, `depends_on` and a Must not change list, then accept, tasks, plan, build. |
+| version 1 of a feature live before the kit (`origin: as-is`) | **change story** | Below: Change or fix. |
+
+## Apply in place (accepted, untouched)
+
+The CR (`records/changes/CR-NNN--*.md`, `subtype: in-place`) holds the Why, the Delta, Must not
+change and the proposed wording. Fill those three sections first; `cr.py check --cr CR-NNN`
+keeps the Delta valid and the base hash current. Then, top down, in one run:
+
+1. `record.py backup work/<group>/FEAT-NNN/FEAT-NNN.story.md`, then edit the story by the
+   Delta. Its approval goes stale by itself (the hash moved).
+2. Update the tasks the change reaches; confirm them again (`chain.py confirm FEAT-NNN --tasks`).
+   Unchanged tasks keep their status.
+3. Each plan that covers a changed task is stale: sw-forge writes it again from the tasks (a
+   new plan; nothing of the old one was built), and the session prompts are rebuilt.
+4. The owner accepts the story again (review, as usual). A published story is updated on the
+   tracker only when the person publishes again (sw-ship).
+
+A change that would reach a task someone started is not in place any more: run
+`record.py change` again; it answers increment.
+
+## Version 1, change and fix (features live before the kit)
 
 All three are FEAT stories with the canonical sections; front matter says which kind.
 

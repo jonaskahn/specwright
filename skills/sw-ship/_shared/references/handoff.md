@@ -23,15 +23,17 @@ A finished station is not a reason to pause. Lint, DoR and the task check are th
 gates between stations, and they run automatically; the human gates are the decisions only a
 person can make. Each stop asks one batch of questions, never a bare "continue?".
 
-| Just finished | No blocker → next, automatically | Human gate inside the next step |
+| Just finished | No blocker → next, automatically | Human gate |
 | --- | --- | --- |
-| sw-craft | Re-route with sw-start (shape for a new idea, spec for clear features) | Proposed impacts on accepted or published stories wait for a decision |
-| sw-craft writing | — | Owner accepts or revises the split (`accept-split`) |
-| Split accepted | sw-craft for every reserved feature (parallel batch). of the current group: the stories round, then after the accepts the tasks round (`chain.md`) | — |
-| sw-craft | `submit-review` (agent passes the token itself), then sw-craft | At `depth: full` independent reviewers debate first (no stop); then the owner finalizes the review pack (`signoff: optional`), or sign-off evidence (`required`) |
-| Accept recorded | Done for the BA role: the run stops and lists the accepted stories | — |
-| The user says forge | sw-forge for the named feature | The code is written elsewhere, from the prompts |
-| sw-forge, check passes | Done: Markdown delivery | — |
+| sw-start setup | sw-craft: Discover for a new idea, else the station the board names | The intake questions |
+| sw-craft Discover | Shape | The owner agrees the Purpose card |
+| sw-craft Shape | — | The owner accepts the split and its milestones (`accept-split`) |
+| Split accepted | sw-craft stories round: every reserved feature of the group, in parallel | — |
+| A story written | `submit-review` (the agent passes the token itself), then review | `depth: full`: reviewers debate first; then the owner accepts (or signs off under `required`) |
+| Every story of the group accepted | sw-craft tasks for the ready features of the current milestone | The owner confirms each feature's tasks |
+| Tasks confirmed | The BA role ends: the menu (`Next step menu`) | The person picks: plan, craft more, or later |
+| sw-forge wrote a plan | The menu: implement now, plan the next, craft the next, later | The person picks |
+| An implementing session verified a feature | Ask "See it now?" (`forge.py preview`) | The person says yes or later |
 | Any station, publish | Never automatic | sw-ship dry-run and a fresh yes to it |
 
 `submit-review` moves a draft to review; it is not approval. The transition refuses on its own
@@ -41,10 +43,10 @@ the table it just showed.
 
 ## The role boundary
 
-sw-craft ends at the finalize. It never loads sw-forge by itself: the BA may be a different
-person from the Dev, and the Dev may write code in another repository. When the last story of
-a run is accepted, the hand-off is `done` with a question — "Plan now with sw-forge, craft the
-next story, or later?" — not a `continue` into sw-forge. Picking plan is the person's explicit
+sw-craft ends when the tasks of the features to build are confirmed. It never loads sw-forge
+by itself: the BA may be a different person from the Dev, and the Dev may write code in
+another repository. The hand-off is then `done` with a question — "Plan now with sw-forge,
+craft the next story, or later?" — not a `continue` into sw-forge. Picking plan is the person's explicit
 request for forge; sw-forge checks its prerequisites without another ceremonial confirmation.
 
 ## When the run stops
@@ -116,12 +118,17 @@ When the chain ends, the answer offers what can come next instead of just stoppi
 | sw-craft left accepted stories with confirmed tasks | "Plan now with sw-forge, craft the next story, or later?" | plan (`next`, sw-forge), craft the next story (`next`, sw-craft), `later` |
 | A blocker an earlier skill owns | "A problem from an earlier step holds FEAT-002 back. Fix it first, or carry on?" | `handback` to that skill for the item, `answer` open questions, `later` |
 | finish.py: lint still blocked, or tasks break the stack | the problem in one line | `handback` (sw-craft for stories and tasks, sw-forge for plans, sw-start for the stack profile), `later` |
+| An implementing session verified a feature (`forge.py verify` prints `see_it`) | "FEAT-001 is built. Do you want to see it now?" | `see` it now (start the app in the dev environment, give the address and how to stop it), implement or plan the next feature, `later` |
 
 The person's pick is their request, so it may cross into Dev: picking plan loads sw-forge.
 `implement` opens the session prompt and works through it in this chat (or the person hands it
 to another agent); the prompt ends with `forge.py status … done --check …` per task and
 `forge.py verify`, so the board follows. `handback` loads the named skill for that item, fixes
-the problem there, then runs `handoff.py next` again. `later` stops; the files keep the state.
+the problem there, then runs `handoff.py next` again. `see` starts the command `see_it` names in the background (never against production or
+real data), waits until it listens, and gives the address; with no command known, it asks
+once how the app starts and saves it (`foundation.py set --dev`). When a milestone's last
+feature is built, the question names the milestone: its whole outcome can be seen.
+`later` stops; the files keep the state.
 
 ## Hand back, do not work around
 
@@ -211,6 +218,7 @@ remaining BA work without entering forge:
 Finalize FEAT-002 (sha256:77c1…)?
 ```
 
-After the last acceptance, report the accepted stories and tasks, then ask the menu's question:
-plan FEAT-001, FEAT-002, FEAT-003 with sw-forge, craft the next story, or later. Only the
+After the last acceptance, sw-craft writes the tasks of the ready features of the current
+milestone and asks the owner to confirm them. Then it reports the accepted stories and tasks
+and asks the menu's question: plan FEAT-001 with sw-forge, craft the next story, or later. Only the
 person's pick (or "forge") starts sw-forge. Publication remains a separate request and exact-plan confirmation.

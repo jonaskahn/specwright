@@ -1,7 +1,8 @@
 # Lifecycle
 
-`shape -> spec -> review (accept)` is the BA line. Acceptance makes an item eligible
-for `plan`, entered only on an explicit Dev request. Publish is also a station, but it is entered only on an
+`shape -> spec -> review (accept)` are the BA stations a story passes; the tasks are written
+after the accept, still by sw-craft (`chain.md`). Accepted with confirmed tasks, an item is
+eligible for `plan`, entered only on an explicit Dev request. Publish is also a station, but it is entered only on an
 explicit request for an accepted story (`request-publish`), never as the next step.
 `governance.md` sets how much ceremony each step needs and how the run moves on (`flow`);
 `handoff.md` is the hand-off procedure.

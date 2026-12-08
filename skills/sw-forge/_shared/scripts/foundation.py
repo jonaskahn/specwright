@@ -2,12 +2,15 @@
 """Foundation story for a new codebase: structure, format, lint, tests with coverage, one
 `make check` gate, CI and an AI workflow file (AGENTS.md) for coding agents.
 
-    foundation.py questions                      ≤ 5 questions, prefilled from the stack
+    foundation.py questions                      the questions, prefilled from the stack, in
+                                                 batches of at most five (`batch`)
     foundation.py set --decline                  the owner declined; sw-start stops offering it
     foundation.py set --defer                    decide later: sw-forge asks before it plans
                                                  the first feature that writes code
     foundation.py set --defaults | [--layer L --build B --format F --lint X --test T]
                       [--coverage N] [--ci C] [--hooks H] [--ai-workflow W]
+                      [--e2e yes|<tool>|none] [--e2e-command CMD]
+                      [--dev CMD] [--dev-url URL]
                       [--design none|foundation|per-story]
                       [--guidelines URL|none] [--conventions docs|none]
     foundation.py analyze                        what each code folder already has (names only)
@@ -67,6 +70,7 @@ from kitlib import (  # noqa: E402
     live,
     paths,
     program,
+    runapp,
     stack,
     workspace,
 )
@@ -134,6 +138,13 @@ def main(argv=None):
     for opt in ("build", "format", "lint", "test", "ci", "hooks", "ai-workflow"):
         parser.add_argument(f"--{opt}")
     parser.add_argument("--coverage", type=int)
+    parser.add_argument(
+        "--e2e",
+        help="end-to-end tests: `yes` (the recommended tool), a tool name, or `none`",
+    )
+    parser.add_argument("--e2e-command", help="the command that runs the end-to-end tests")
+    parser.add_argument("--dev", help="the command that starts the app in development")
+    parser.add_argument("--dev-url", help="where to open the app once it runs (https or http)")
     parser.add_argument(
         "--design",
         choices=list(design.MODES),
@@ -301,6 +312,29 @@ def main(argv=None):
             for key, attr in (("ci", "ci"), ("hooks", "hooks"), ("ai_workflow", "ai_workflow")):
                 if getattr(a, attr):
                     tooling[key] = getattr(a, attr)
+            if a.e2e or a.e2e_command:
+                best = runapp.e2e_default(profile, tooling)
+                choice = (a.e2e or "yes").strip().lower()
+                if choice in ("none", "no"):
+                    tooling["e2e"] = "none"
+                else:
+                    tool = best["tool"] if choice in ("yes", "default") else choice
+                    command = a.e2e_command or (best["command"] if tool == best["tool"] else None)
+                    tooling["e2e"] = {
+                        "tool": tool,
+                        "command": command,
+                        **({"layer": best["layer"]} if best.get("layer") else {}),
+                    }
+            if a.dev or a.dev_url:
+                if a.dev_url and not re.match(r"^https?://", a.dev_url):
+                    raise ValueError("--dev-url is an http or https address")
+                run = dict(tooling.get("run") or {})
+                if a.dev:
+                    run["dev"] = a.dev
+                if a.dev_url:
+                    run["url"] = a.dev_url
+                run["by"] = "owner"
+                tooling["run"] = run
             if a.guidelines:
                 if a.guidelines != "none" and not a.guidelines.startswith("https://"):
                     raise ValueError("--guidelines is an https address or none")

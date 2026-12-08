@@ -66,6 +66,11 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
   A task is done with its Format, Lint and Test at exit 0; the feature after `forge.py verify`
   reports all five and every DoD line (`SKILL.md`, Status loop). A plan already past `draft`
   without this section keeps the older rule.
+  When the foundation chose end-to-end tests (`foundation.py set --e2e`), add `E2E: \`make
+  e2e\``: each acceptance criterion that is a user or API flow gets an end-to-end test in the
+  `Tests:` line of the task that completes the flow (`e2e: <flow> → <what the user sees>`), and
+  `forge.py verify` then needs `--check e2e=0`. A feature with no flow (a pure refactor) writes
+  `E2E: None — <reason>`. The plan check names a missing line.
 - `## Design docs` — required when design documents are on (`foundation.md`) and a planned
   task is frontend, mobile or design: each `docs/design/` file the tasks add or update, with
   the task that does it, or `None — reason`. See `_shared/references/design-docs.md`.

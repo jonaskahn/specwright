@@ -2,7 +2,7 @@
 
 Resolve the named item first, then read the fresh graph board for it. Do not apply a
 scope-wide priority rule. A skill requested by name keeps that request and checks its
-own prerequisites. Two roles, five skills:
+own prerequisites. Two roles, plus publishing and viewing:
 
 | Station | Skill | What runs |
 | --- | --- | --- |
@@ -14,6 +14,9 @@ own prerequisites. Two roles, five skills:
 | --- | --- |
 | No workspace | Confirm the shape and setup, then the requested step (sources, or an idea brief). |
 | A request to list, add or reorder groups | Stay in sw-start: `workspace.py group list|add|order` (`_shared/references/chain.md`). Moving a feature between groups is `record.py regroup`, on the owner's word. |
+| A request about milestones or tags ("what is in m1", "move FEAT-004 to m2", "tag it beta") | Stay in sw-start: `workspace.py milestone list|add|order`, `workspace.py label list`, `record.py label FEAT-NNN --milestone m2 --add beta` (`_shared/references/chain.md`, Milestones and tags). |
+| A change to a feature ("change FEAT-004", "the refund window is now 30 days") | sw-craft: `record.py change --of FEAT-NNN` takes the path (`_shared/references/chain.md`, Changes). |
+| "Show me", "see it running", a feature just verified | sw-forge `forge.py preview --feat FEAT-NNN`; start the app only after the person's yes. |
 | Missing or incompatible graph schema | Show the upgrade dry-run; migrate only after agreement. |
 | Stale graph | Rebuild as bounded maintenance; this is not a workspace upgrade. |
 | Sources registered or imported, nothing shaped | sw-craft intake and shape (references/brownfield.md); `action` names the step. |
@@ -27,14 +30,14 @@ own prerequisites. Two roles, five skills:
 | One reserved accepted feature | sw-craft story, not started. |
 | Named draft, including open questions | sw-craft story. |
 | Submitted feature, stale or invalidated approval | sw-craft review; accept in plain words, or formal sign-off when `signoff: required`. |
-| Accepted, tasks written, no current passing plan | Eligible for sw-forge; invite an explicit planning request. Generic resume stays within BA. |
+| Accepted, tasks written, no current passing plan | Eligible for sw-forge; invite an explicit planning request, the current milestone's features first. Generic resume stays within BA. |
 | Accepted, no tasks file yet | sw-craft writes this feature's tasks once every story of its group is accepted (`chain.py gate tasks --feat FEAT-NNN`) and confirms them (`chain.py confirm FEAT-NNN --tasks`); the feature can then be planned without waiting for its siblings; sw-forge refuses until then. |
 | Passing plan, no publication request | Markdown delivery complete; stay in plan. The user may say "forge" for another feature. |
 | Explicit publication request, accepted story | Tracker configured: sw-ship (asks the level, then a dry-run, then a fresh yes). Otherwise Markdown is delivered; offer `scripts/workspace.py tracker set --kind jira|github|gitlab ...`. |
-| Published feature, wording change | sw-craft opens a `CR-NNN`; never an in-place edit. |
+| Accepted or published feature, wording change | sw-craft: `record.py change` (in place while untouched, else an increment). |
 | Task status or evidence requested | sw-forge (`forge.py status` in its own folder). |
 | Dashboard, overview, console, a decisions inbox, the trace or missing links in a browser, metrics | sw-view. The agent never advances an item through it; the person may, from the page, through the kit's own scripts. |
-| Published-text amendment | Stop until a current supplied baseline and a current CR exist. |
+| Published-text amendment | `record.py change`; stop when the CR's base hash no longer matches the story. |
 | Withdrawn or superseded item | Excluded from the active board; its trace tombstone stays. |
 | Conflicting decisions or an incomplete transaction | Unknown or blocked; inspect the evidence, never guess a route. |
 

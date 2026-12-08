@@ -20,6 +20,7 @@
    "sources": 0,
    "gate": "review",
    "currentGroup": "refunds",
+   "currentMilestone": null,
    "codeRoots": [
     "../backend"
    ]
@@ -36,6 +37,7 @@
    "sources": 0,
    "gate": "review",
    "currentGroup": "order-history",
+   "currentMilestone": null,
    "codeRoots": [
     "../mobile"
    ]
@@ -52,6 +54,7 @@
    "sources": 0,
    "gate": "review",
    "currentGroup": "refunds",
+   "currentMilestone": null,
    "codeRoots": [
     "../frontend"
    ]
@@ -238,5 +241,6 @@
    "current": false,
    "features": 3
   }
- ]
+ ],
+ "milestones": []
 }

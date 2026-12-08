@@ -236,6 +236,7 @@ def build(seed: int) -> dict[str, dict]:
                     "groupGoal": GOALS[gname],
                     "groupRound": None,
                     "wave": 1,
+                    "milestone": None,
                     "tags": [],
                     "dependsOn": [],
                     "needsContract": [],
@@ -802,12 +803,17 @@ def build(seed: int) -> dict[str, dict]:
                 "sources": 0,
                 "gate": "review",
                 "currentGroup": CURRENT[scope],
+                "currentMilestone": None,
                 "codeRoots": [code],
             }
         )
     sort = lambda rows, *k: sorted(rows, key=lambda r: tuple(r[x] for x in k))  # noqa: E731
     return {
-        "scopes": {"rows": sort(scopes, "scope"), "groups": sort(groups, "scope", "order")},
+        "scopes": {
+            "rows": sort(scopes, "scope"),
+            "groups": sort(groups, "scope", "order"),
+            "milestones": [],
+        },
         "features": {"rows": sort(features, "id"), "ideas": ideas},
         "tasks": {"rows": sort(tasks, "id")},
         "records": {"rows": sort(records, "id")},

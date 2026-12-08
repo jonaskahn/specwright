@@ -35,8 +35,9 @@ Lint: `<lint command>`
 Test: `<test command>`
 Coverage: `<coverage command>` · floor <the project floor>%
 Gate: `make check`
+E2E: `make e2e`
 
-<Every line from the locked stack and the foundation; `None — <reason>` for a check the project does not have (never the Gate). A task is done with its Format, Lint and Test at exit 0; the feature is done after `forge.py verify` reports all five at exit 0 and every Feature DoD line met.>
+<Every line from the locked stack and the foundation; `None — <reason>` for a check the project does not have (never the Gate). E2E only when the foundation chose end-to-end tests: then each acceptance criterion that is a user or API flow gets an e2e test in a task's Tests line; delete the E2E line when the project has none. A task is done with its Format, Lint and Test at exit 0; the feature is done after `forge.py verify` reports every check at exit 0 and every Feature DoD line met.>
 
 ## Last step
 

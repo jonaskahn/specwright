@@ -271,11 +271,6 @@ def _dec_apply(req: Req) -> list[str]:
     return ["apply", req.item, "--to", feat, "--layer", layer, "--cwd", str(req.base)]
 
 
-def _cr_open(req: Req) -> list[str]:
-    title = _text(req, "title")
-    return ["open", f"--affects={req.item}", f"--title={title}", "--cwd", str(req.base)]
-
-
 def _purpose_agree(req: Req) -> list[str]:
     # The hash of the brief the page showed: discover.py refuses when the brief changed since.
     shown = _text(req, "hash")
@@ -287,7 +282,8 @@ def _purpose_agree(req: Req) -> list[str]:
 def _increment(req: Req) -> list[str]:
     title = _text(req, "title")
     why = _text(req, "why", required=False)
-    argv = ["increment", f"--of={req.item}", f"--title={title}", "--cwd", str(req.base)]
+    # `change` picks the path itself: in place while no task has started, else an increment.
+    argv = ["change", f"--of={req.item}", f"--title={title}", "--cwd", str(req.base)]
     argv += _who(req)
     return [*argv, f"--why={why}"] if why else argv
 
@@ -402,24 +398,15 @@ ACTIONS: dict[str, Action] = {
             "record.py",
             _increment,
             (
-                Field("title", "The change, as a title for the new feature"),
-                Field("why", "Why the built feature needs it", "long", required=False),
+                Field("title", "The change, in one line"),
+                Field("why", "Why the feature needs it", "long", required=False),
                 *WHO,
             ),
             note=(
-                "The built feature stays as it is. A new feature in the same group carries the "
-                "change: story, accept, tasks, plan and build, like any feature."
+                "Nothing built yet: the change lands in this feature (story, tasks, plans) and "
+                "it is accepted again. Building began: it stays as it is, and a new feature in "
+                "the same group carries the change."
             ),
-        ),
-        Action(
-            "cr-open",
-            "Open a change request",
-            "feature",
-            "sw-craft",
-            "cr.py",
-            _cr_open,
-            (Field("title", "Title"),),
-            note="For a published story; sw-craft writes the delta.",
         ),
         Action(
             "purpose-agree",
@@ -724,8 +711,10 @@ def _feature_options(base: Path, scope: str, feat: str) -> list[dict]:
         current = {"available": [], "publication": {}}
     for name in _moves(current):
         out.append(ACTIONS[name].describe())
-    if (current.get("publication") or {}).get("published"):
-        out.append(ACTIONS["cr-open"].describe())
+    if story == "confirmed":
+        # One way to change an accepted feature (record.py change); it decides in place or
+        # increment from whether building began.
+        out.append(ACTIONS["increment"].describe())
     return out
 
 

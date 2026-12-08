@@ -54,6 +54,8 @@ def create(
     source: str | None = None,
     legacy: str | None = None,
     bo: str | None = None,
+    milestone: str | None = None,
+    tags: list[str] | None = None,
 ) -> Path:
     if not root.is_dir() or (root / "workspace.yaml").exists():
         raise ValueError("scope-root must be an existing, resolved project directory")
@@ -119,7 +121,11 @@ def create(
             "jira_key": None,
         }
     )
-    fm.setdefault("tags", [])
+    from kitlib import labels
+
+    fm["tags"] = [labels.tag(t) for t in (tags or [])] or list(fm.get("tags") or [])
+    if milestone:
+        fm["milestone"] = labels.slug(milestone)
     if idea:
         fm["idea"] = list(idea)
     output = hashing.stamp(frontmatter.render(fm, body))
@@ -138,6 +144,8 @@ def create(
     # Exclusive creation protects a reservation made by another writer during allocation.
     with target.open("x", encoding="utf-8", newline="") as handle:
         handle.write(output)
+    if milestone and fm["milestone"] not in [m["name"] for m in labels.milestones(root)]:
+        labels.add_milestone(root, fm["milestone"])
     return target
 
 
@@ -161,6 +169,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--legacy", help="comma-separated source feature ids, e.g. F04.06,F04.07")
     parser.add_argument("--bo", help="BO-NNN required when compiling from a snapshot")
+    parser.add_argument("--milestone", help="the milestone it is delivered in (a new one is added)")
+    parser.add_argument(
+        "--tag", action="append", default=[], help="a free tag: word or key:value (repeatable)"
+    )
     args = parser.parse_args(argv)
     try:
         if not args.summary and not args.reserved:
@@ -178,6 +190,8 @@ def main(argv: list[str] | None = None) -> int:
             args.source,
             args.legacy,
             args.bo,
+            args.milestone,
+            args.tag,
         )
         print(target)
         waiting = blockers.blocking_questions(

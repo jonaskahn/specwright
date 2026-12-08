@@ -12,9 +12,10 @@ Read once per session by the station skills: sw-start, sw-craft, sw-forge and sw
   that exact plan. No remote deletes. No forced transitions.
 - Runtime installs and workspace upgrades: only after the user approves the exact command
   in this session.
-- Published tracker text (Jira, GitHub or GitLab) is authoritative. Change it only through a current baseline plus a CR.
-- A built (`done`) feature never changes in place; a change to it is an increment
-  (`record.py increment`).
+- Published tracker text (Jira, GitHub or GitLab) is authoritative. Change it only through a
+  change request (`record.py change`) and a new publish.
+- An accepted feature changes by one rule (`chain.md`, Changes): untouched → in place, top
+  down (story, tasks, plans, then a fresh accept); touched → an increment, a new feature.
 
 ## Flow
 - Finish a station with `_shared/scripts/finish.py` (maintenance, checkpoint, hand-off).
@@ -33,7 +34,7 @@ Read once per session by the station skills: sw-start, sw-craft, sw-forge and sw
   initialize Git or change host settings solely to enable delegation.
 
 ## Output
-- Artifacts are written for agents: follow `agent-style.md`.
+- Artifacts are read by people and by agents: follow `agent-style.md`.
 - Markdown is the default delivery. A push or publish request goes to sw-ship only when
   a tracker (Jira, GitHub or GitLab) is configured.
 - Diagrams are offline; full borders or none, never a one-sided border. Escape external text in HTML.

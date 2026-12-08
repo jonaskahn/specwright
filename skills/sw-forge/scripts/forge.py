@@ -9,7 +9,13 @@
     forge.py plan --feat FEAT-NNN       mark every not-started task planned
     forge.py show --feat FEAT-NNN
     forge.py verify --feat FEAT-NNN --check format=0 --check lint=0 --check test=0 \
-        --check coverage=0 --check gate=0 --dod --evidence "make check -> green, 91% coverage"
+        --check coverage=0 --check gate=0 [--check e2e=0] --dod --evidence "make check -> green"
+    forge.py preview --feat FEAT-NNN    how to start the app in the dev environment to see it
+
+When `verify` makes the feature `done`, its output carries `see_it`: the question to ask the
+person ("See it now?") and how the app starts (kitlib/runapp.py). On a yes the agent starts
+that command in the background, gives the address and how to stop it; this script never
+starts anything itself.
 
 A plan with a `## Verify` section (kitlib/verify.py) turns done into proof: a task is done
 only with every task-level check it names reported as exit 0, and the feature only after
@@ -179,7 +185,47 @@ def verify_feature(root: Path, args) -> dict:
     written = verify.record(base, feat, given, args.evidence)
     data = sync_story(base, feat, root)
     live.refresh_if_shown(root, scope)
-    return {"feature": feat, "verified": written, "checks": verify.render(given), **data}
+    out = {"feature": feat, "verified": written, "checks": verify.render(given), **data}
+    if increment.built(base, feat):
+        out["see_it"] = see_it(root, scope, feat)
+    return out
+
+
+def see_it(root: Path, scope: str, feat: str) -> dict:
+    """How to show a built feature: the question, and the command that starts the app."""
+    from kitlib import coderoots, runapp, stack
+
+    tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling") or {}
+    run = runapp.detect(coderoots.all_roots(root, scope), tooling)
+    base = workspace.scope_dir(root, scope)
+    title = _title(base, feat)
+    ask = (
+        f"{feat} ({title}) is built and verified. Do you want to see it now? I start the app "
+        "in the dev environment and give you the address."
+        if increment.built(base, feat)
+        else f"{feat} ({title}) is not built yet ({increment.status(base, feat) or 'no story'}). "
+        "Start the app in the dev environment anyway, to see the current state?"
+    )
+    return {
+        "ask": ask,
+        "options": ["yes, start it now", "later"],
+        **run,
+        "how": (
+            "on yes: start `command` in `cwd` in the background, wait until it listens, give "
+            "the address (`url`, or the one it prints) and the way to stop it; never in "
+            "production, never with real data"
+            if run.get("command")
+            else "ask how the app starts in development, save it with foundation.py set "
+            "--dev '<command>' --dev-url <address>, then start it"
+        ),
+    }
+
+
+def _title(base: Path, feat: str) -> str:
+    story = paths.story(base, feat)
+    if not story.is_file():
+        return feat
+    return str((frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}).get("title") or feat)
 
 
 def scope_detect(root: Path, args) -> dict:
@@ -258,6 +304,10 @@ def main(argv=None):
     ver.add_argument("--evidence", required=True, help="what the gate printed, in one line")
     ver.add_argument("--cwd", default=".")
     ver.add_argument("--scope")
+    prev = sub.add_parser("preview", help="how to start the app in development to see a feature")
+    prev.add_argument("--feat", required=True)
+    prev.add_argument("--cwd", default=".")
+    prev.add_argument("--scope")
     show = sub.add_parser("show", help="print every task's state and the story condition")
     show.add_argument("--feat", required=True)
     show.add_argument("--cwd", default=".")
@@ -278,6 +328,11 @@ def main(argv=None):
                     sort_keys=True,
                 )
             )
+            return 0
+        if args.command == "preview":
+            feat = args.feat.split(":")[-1]
+            scope = workspace.resolve(root, args.scope, args.feat, cwd, False)
+            print(json.dumps(see_it(root, scope, feat), indent=2, sort_keys=True))
             return 0
         if args.command == "scope":
             print(json.dumps(scope_detect(root, args), indent=2, sort_keys=True))

@@ -40,6 +40,7 @@
    "groupGoal": "Format, lint, tests, CI and one make check.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -84,6 +85,7 @@
    "groupGoal": "Sign in with email or Google, stay signed in.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -128,6 +130,7 @@
    "groupGoal": "Sign in with email or Google, stay signed in.",
    "groupRound": "done",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-001"
@@ -174,6 +177,7 @@
    "groupGoal": "Sign in with email or Google, stay signed in.",
    "groupRound": "done",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-001"
@@ -220,6 +224,7 @@
    "groupGoal": "Sign in with email or Google, stay signed in.",
    "groupRound": "done",
    "wave": 3,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-003"
@@ -266,6 +271,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -310,6 +316,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-005"
@@ -356,6 +363,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 3,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-006"
@@ -402,6 +410,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 3,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-007"
@@ -452,6 +461,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "tasks",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -500,6 +510,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "tasks",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-009"
@@ -551,6 +562,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "tasks",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-009"
@@ -599,6 +611,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "tasks",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -643,6 +656,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "tasks",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -689,6 +703,7 @@
    "groupGoal": "See past orders and reorder.",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -735,6 +750,7 @@
    "groupGoal": "See past orders and reorder.",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -783,6 +799,7 @@
    "groupGoal": "See past orders and reorder.",
    "groupRound": "stories",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-014"
@@ -833,6 +850,7 @@
    "groupGoal": "Tell the customer when something changes.",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -880,6 +898,7 @@
    "groupGoal": "Tell the customer when something changes.",
    "groupRound": "stories",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-017"
@@ -930,6 +949,7 @@
    "groupGoal": "Tell the customer when something changes.",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -974,6 +994,7 @@
    "groupGoal": "Format, lint, tests, CI and one make check.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -1018,6 +1039,7 @@
    "groupGoal": "Sign in with email or Google, stay signed in.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-001"
@@ -1064,6 +1086,7 @@
    "groupGoal": "Sign in with email or Google, stay signed in.",
    "groupRound": "done",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "MOB:FEAT-001"
@@ -1112,6 +1135,7 @@
    "groupGoal": "Sign in with email or Google, stay signed in.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -1158,6 +1182,7 @@
    "groupGoal": "Sign in with email or Google, stay signed in.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -1204,6 +1229,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -1250,6 +1276,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -1296,6 +1323,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -1342,6 +1370,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -1386,6 +1415,7 @@
    "groupGoal": "See past orders and reorder.",
    "groupRound": "tasks",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -1430,6 +1460,7 @@
    "groupGoal": "See past orders and reorder.",
    "groupRound": "tasks",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "MOB:FEAT-009"
@@ -1484,6 +1515,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -1533,6 +1565,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "stories",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-010",
@@ -1583,6 +1616,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -1629,6 +1663,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -1675,6 +1710,7 @@
    "groupGoal": "Tell the customer when something changes.",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -1723,6 +1759,7 @@
    "groupGoal": "Tell the customer when something changes.",
    "groupRound": "stories",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "MOB:FEAT-015"
@@ -1774,6 +1811,7 @@
    "groupGoal": "Tell the customer when something changes.",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -1822,6 +1860,7 @@
    "groupGoal": "Format, lint, tests, CI and one make check.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -1866,6 +1905,7 @@
    "groupGoal": "Sign in with email or Google, stay signed in.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -1912,6 +1952,7 @@
    "groupGoal": "Sign in with email or Google, stay signed in.",
    "groupRound": "done",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "WEB:FEAT-001"
@@ -1958,6 +1999,7 @@
    "groupGoal": "Sign in with email or Google, stay signed in.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -2004,6 +2046,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -2050,6 +2093,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-006",
@@ -2097,6 +2141,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -2143,6 +2188,7 @@
    "groupGoal": "Pay for a cart in one page.",
    "groupRound": "done",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-008",
@@ -2190,6 +2236,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "tasks",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -2238,6 +2285,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "tasks",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-010"
@@ -2286,6 +2334,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "tasks",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [
@@ -2332,6 +2381,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "tasks",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "API:FEAT-012"
@@ -2380,6 +2430,7 @@
    "groupGoal": "Customers ask for a refund and get it back on the card they paid with.",
    "groupRound": "tasks",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "WEB:FEAT-009"
@@ -2432,6 +2483,7 @@
    "groupGoal": "See past orders and reorder.",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -2476,6 +2528,7 @@
    "groupGoal": "See past orders and reorder.",
    "groupRound": "stories",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "WEB:FEAT-013"
@@ -2527,6 +2580,7 @@
    "groupGoal": "Staff manage orders and refunds.",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -2571,6 +2625,7 @@
    "groupGoal": "Staff manage orders and refunds.",
    "groupRound": "stories",
    "wave": 2,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "WEB:FEAT-015"
@@ -2619,6 +2674,7 @@
    "groupGoal": "Staff manage orders and refunds.",
    "groupRound": "stories",
    "wave": 3,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "WEB:FEAT-016"

@@ -945,6 +945,20 @@ def _build_parser() -> argparse.ArgumentParser:
     grp.add_argument("--goal", default="", help="add: one line on what the group is for")
     grp.add_argument("--cwd", default=".")
     grp.add_argument("--scope")
+    mil = sub.add_parser(
+        "milestone",
+        help="list the milestones in delivery order with their progress, add one, or reorder them",
+    )
+    mil.add_argument("action", choices=["list", "add", "order"])
+    mil.add_argument("names", nargs="*", help="add: one name; order: every name, first to last")
+    mil.add_argument("--goal", default="", help="add: the outcome it delivers, in one line")
+    mil.add_argument("--due", default="", help="add: target date YYYY-MM-DD (optional)")
+    mil.add_argument("--cwd", default=".")
+    mil.add_argument("--scope")
+    lab = sub.add_parser("label", help="list the tags in use on features, by key")
+    lab.add_argument("action", choices=["list"])
+    lab.add_argument("--cwd", default=".")
+    lab.add_argument("--scope")
     gov_cmd = sub.add_parser("governance", help="get or set how much ceremony the project wants")
     gov_cmd.add_argument("action", choices=["get", "set"])
     gov_cmd.add_argument("key", nargs="?", choices=sorted(schema.GOVERNANCE_CHOICES))
@@ -1106,6 +1120,31 @@ def main(argv: list[str] | None = None) -> int:
             elif args.action == "order":
                 groups.order(base, args.names)
             print(json.dumps({"scope": scope, "groups": groups.listed(base)}, indent=1))
+            return 0
+        if args.command in ("milestone", "label"):
+            from kitlib import labels  # imported here because labels depends on this module
+
+            scope = resolve(root, args.scope, None, start, args.action != "list")
+            base = scope_dir(root, scope)
+            if args.command == "label":
+                print(json.dumps({"scope": scope, "tags": labels.tags_in_use(base)}, indent=1))
+                return 0
+            if args.action == "add":
+                if len(args.names) != 1:
+                    raise WorkspaceError("milestone add takes one name")
+                labels.add_milestone(base, args.names[0], args.goal, args.due)
+            elif args.action == "order":
+                labels.order_milestones(base, args.names)
+            print(
+                json.dumps(
+                    {
+                        "scope": scope,
+                        "current": labels.current(base),
+                        "milestones": labels.summary(base),
+                    },
+                    indent=1,
+                )
+            )
             return 0
         if args.command == "governance":
             scope = resolve(root, args.scope, None, start, args.action == "set")

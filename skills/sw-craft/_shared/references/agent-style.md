@@ -1,7 +1,8 @@
-# Agent-first writing
+# Writing for people and agents
 
-Stories, briefs, plans, tasks, cards and prompts are read by agents first. Write so an
-agent can act without guessing and without spending tokens on filler.
+Stories, briefs, plans, tasks, cards and prompts are read by the owner, the team and coding
+agents. Write so a person can review it in one pass and an agent can act on it without
+guessing or spending tokens on filler. Both want the same thing: one meaning per line.
 
 ## Rules
 1. One fact per line. Short declarative sentences. Imperative for instructions.

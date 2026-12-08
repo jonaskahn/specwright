@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Open and check a change request for a published story: the only way to change its wording.
+"""Open and check an in-place change request for an accepted feature nobody started building.
 
     cr.py open --affects FEAT-004 --title "Extend the refund window" [--delta file.md] [--cwd P]
     cr.py base --cr CR-001          re-record the target's current hash after a rebase
     cr.py check --cr CR-001         base_hash current, Delta rows valid, Must not change named
     cr.py list --affects FEAT-004   every CR on the target with its status and base state
 
-A CR record carries `base_hash` (the target story's draft hash when it was opened), an
-`affects` list and a Delta table: one row per target criterion with an action (add, change,
-remove, keep) and a Source. Applying it is sw-craft's change path (`merge.py ship`, then
-`merge.py finish`); this script writes and checks the record, never the target.
+`record.py change --of FEAT-NNN` is the usual entry: it picks this in-place path while no task
+has started, and an increment once building began. `open` here writes the same in-place record
+with a Delta table you supply. The record carries `base_hash` (the target story's draft hash
+when it was opened), an `affects` list and a Delta table: one row per target criterion with an
+action (add, change, remove, keep) and a Source. sw-craft then edits the story, tasks and plans
+top down (sw-craft/references/change-fix.md); this script writes and checks the record, never
+the target.
 Exit codes: 0 ok, 1 check findings, 2 usage or file error.
 """
 
@@ -148,21 +151,21 @@ def open_cr(base: Path, args) -> dict:
         raise ValueError(f"{target} has no story to change")
     text = story.read_text(encoding="utf-8")
     status = str((frontmatter.parse(text).fm or {}).get("status"))
-    if status in increment.BUILT:
-        raise ValueError(increment.refusal(target))
-    if status not in ("published", "ready-for-dev"):
+    route = increment.route(base, target)
+    if route == "increment":
         raise ValueError(
-            f"{target} is {status}; an unpublished story is edited in place and needs no CR"
+            f"{target} is being built or is built ({'; '.join(increment.touched(base, target))}): "
+            f"it does not change in place; record.py change --of {target} --title '<the change>' "
+            "opens an increment"
         )
-    delta = (
-        Path(args.delta).read_text(encoding="utf-8").strip()
-        if args.delta
-        else (
-            "| Target | Action | Source |\n| --- | --- | --- |\n"
-            "| AC-<n>-1 | change | <the new wording's source> |\n"
-            "| new | add | <the new criterion> |\n"
+    if route == "change-story":
+        raise ValueError(
+            f"{target} is version 1 of a live feature: write a change or fix story for it "
+            "(merge.py base --change <new>); see change-fix.md"
         )
-    )
+    if route == "edit":
+        raise ValueError(f"{target} is {status}, not accepted yet: edit it in place; no CR needed")
+    delta = Path(args.delta).read_text(encoding="utf-8").strip() if args.delta else None
     number = ids.next_id("CR", ids.taken_ids(base))
     fm = {
         "id": number,
@@ -170,17 +173,15 @@ def open_cr(base: Path, args) -> dict:
         "title": args.title,
         "aliases": [],
         "scope": scope,
+        "subtype": "in-place",
         "status": "proposed",
         "affects": [f"{scope}:{target}"],
+        "base": f"{scope}:{target}",
         "base_hash": hashing.draft_hash(text),
-        "publish": "pending",
     }
-    body = (
-        f"# {args.title}\n\n## Delta\n\n{delta}\n\n"
-        "## Must not change\n\n"
-        "<target criteria that stay as they are — regression tests stay green>\n\n"
-        "## Proposed wording\n\n<the new criteria, rules and NFR lines, verbatim>\n"
-    )
+    if status in ("published", "ready-for-dev"):
+        fm["publish"] = "pending"
+    body = increment.in_place_body(args.title, "", f"{scope}:{target}", delta)
     path = paths.record_dir(base, number) / ids.record_filename(number, args.title)
     with path.open("x", encoding="utf-8") as handle:
         handle.write(frontmatter.render(fm, body))
@@ -193,7 +194,9 @@ def main(argv=None):
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    opened = sub.add_parser("open", help="create a CR record for a published story")
+    opened = sub.add_parser(
+        "open", help="create an in-place CR record for an accepted, untouched feature"
+    )
     opened.add_argument("--affects", required=True)
     opened.add_argument("--title", required=True)
     opened.add_argument("--delta", help="a Markdown file holding the Delta table")

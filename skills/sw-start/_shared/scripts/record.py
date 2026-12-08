@@ -5,8 +5,15 @@ Every command validates first. With --dry-run it prints the plan and writes noth
 logs the write, rebuilds the trace and graph, and undoes itself on failure. Registry cells are
 checked against the owner given by --as.
 
-`increment --of FEAT-NNN --title T` changes a built feature the only way it changes: a change
-request and a new feature in the same group that carries the change (kitlib/increment.py).
+`change --of FEAT-NNN --title T` is the one entry for changing an accepted feature. Untouched
+(no task started), the change lands in place: a change request, then the story, tasks and
+plans are edited top down. Once building began, it becomes an increment: a change request and
+a new feature in the same group that carries the change (kitlib/increment.py).
+`increment --of FEAT-NNN --title T` forces the increment path for a touched feature.
+
+`label FEAT-NNN [--milestone M | --no-milestone] [--add TAG]... [--remove TAG]...` sets the
+milestone and free tags in the story's front matter (kitlib/labels.py); it never makes
+anything stale.
 
 `backup <path>` archives the exact bytes of one authored artifact under .metadata/run/history/
 just before an accepted requirement edit.
@@ -178,8 +185,25 @@ def _parser():
     )
     _decider(split)
 
-    inc = _add(top, "increment", "change a built feature: a change request and a new feature")
-    inc.add_argument("--of", required=True, help="the built feature: FEAT-NNN")
+    chg = _add(
+        top, "change", "change an accepted feature: in place while untouched, else an increment"
+    )
+    chg.add_argument("--of", required=True, help="the feature: FEAT-NNN")
+    chg.add_argument("--title", required=True, help="the change in one line")
+    chg.add_argument("--why", default="", help="why the feature needs this change")
+    _decider(chg)
+
+    lab = _add(top, "label", "set a feature's milestone and tags (front matter only)")
+    lab.add_argument("feat", help="FEAT-NNN")
+    lab.add_argument(
+        "--milestone", help="the milestone it is delivered in; a new one is added last"
+    )
+    lab.add_argument("--no-milestone", action="store_true", help="remove its milestone")
+    lab.add_argument("--add", action="append", default=[], metavar="TAG", help="word or key:value")
+    lab.add_argument("--remove", action="append", default=[], metavar="TAG")
+
+    inc = _add(top, "increment", "change a feature whose building began: a CR and a new feature")
+    inc.add_argument("--of", required=True, help="the touched or built feature: FEAT-NNN")
     inc.add_argument("--title", required=True, help="the change, as the new feature's title")
     inc.add_argument("--why", default="", help="why the built feature needs this change")
     _decider(inc)
@@ -255,6 +279,9 @@ def _build(ctx, args):
             args.supersedes,
         )
         return plan, "dec-new", f"{ctx.scope}:{identity}"
+    if args.noun == "change":
+        plan, kind = recordops.change_of(ctx, args.of, args.title, args.why, _who(ctx, args))
+        return plan, f"change-{kind}", ", ".join(plan.made)
     if args.noun == "increment":
         plan = recordops.increment_of(ctx, args.of, args.title, args.why, _who(ctx, args))
         return plan, "increment", ", ".join(plan.made)
@@ -319,6 +346,21 @@ def main(argv=None):
         scope = workspace.resolve(root, args.scope, None, cwd, True)
         if args.noun == "backup":
             return _backup(root, scope, args)
+        if args.noun == "label":
+            from kitlib import labels
+
+            if args.milestone and args.no_milestone:
+                raise recordops.RecordError("give --milestone or --no-milestone, not both")
+            base = workspace.scope_dir(root, scope)
+            feat = ids.story_alias(args.feat).split(":")[-1]
+            result = labels.set_labels(
+                base, feat, args.milestone, args.no_milestone, args.add, args.remove, args.dry_run
+            )
+            if result["changed"] and not args.dry_run:
+                for kind in ("features", "scopes"):
+                    dataformat.refresh(root, kind, scope)
+            print(json.dumps(result, indent=1))
+            return 0
         if args.noun == "regroup":
             moved = recordops.regroup(recordops.Ctx(root, scope, args.skill), args.feat, args.group)
             print(json.dumps(moved))

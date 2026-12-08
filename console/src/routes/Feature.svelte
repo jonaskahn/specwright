@@ -28,7 +28,7 @@
   const worked = $derived(f ? whoWorked(m, f.id) : []);
   // Agents whose current item is this feature or one of its parts (they report it themselves).
   const onIt = $derived(f ? m.agents.filter((a) => a.item && (a.item === f.id || f.tasks.includes(a.item) || f.criteria.includes(a.item))) : []);
-  const fallback = $derived(f?.stage === 'build' ? 'Agents are building. Nothing to do.' : f?.stage === 'done' ? 'Built. A change comes as a new feature (an increment).' : 'The agent works on this. Nothing to do.');
+  const fallback = $derived(f?.stage === 'build' ? 'Agents are building. Nothing to do.' : f?.stage === 'done' ? 'Built. A change comes as a new feature (Request a change).' : 'The agent works on this. Nothing to do.');
 
   $effect(() => {
     if (f) app.visit(`features/${encodeURIComponent(f.id)}`, `${f.id.split(':').pop()} ${f.title}`);
@@ -57,7 +57,7 @@
   </div>
   <div class="page-h">
     <div>
-      <div class="row-flex"><PTag scope={f.scope} /><span class="idt">{f.id}</span><span class="sub">· wave {f.wave}</span>{#if f.row.tracker}<span class="pill">Tracker {f.row.tracker}</span>{/if}</div>
+      <div class="row-flex"><PTag scope={f.scope} /><span class="idt">{f.id}</span><span class="sub">· wave {f.wave}</span>{#if f.row.milestone}<span class="pill">Milestone {f.row.milestone}</span>{/if}{#each f.row.tags as t (t)}<span class="pill">{t}</span>{/each}{#if f.row.tracker}<span class="pill">Tracker {f.row.tracker}</span>{/if}</div>
       <h1>{f.title}</h1>
     </div>
     <div class="row-flex wrap"><LiveMark id={f.id} /><State mood={f.mood} /><button class="btn sm" type="button" onclick={() => preview.openKey(f.id)}><Icon name="file" />Read the story</button></div>

@@ -17,8 +17,8 @@
   },
   "features.json": {
    "owner": "sw-start",
-   "sha256": "sha256:1678fd9b8b772d0df798f13405f2d40d6094351c509b7786c58144eb21ca50c1",
-   "bytes": 57586,
+   "sha256": "sha256:b0187d02dfa75c10bfcfcedbbf838f71f42c9ff4fb43db6998c02ffe7c150041",
+   "bytes": 58818,
    "rows": 59,
    "inputsDigest": "sha256:demo"
   },
@@ -66,8 +66,8 @@
   },
   "scopes.json": {
    "owner": "sw-start",
-   "sha256": "sha256:1e8cb3770af6308feffc0980c1d0d56a0ca7634019207b1ebaa03d48bead87af",
-   "bytes": 4709,
+   "sha256": "sha256:13a17b3469f5787731fa6544dbe442e949c9065ffd3498f3c5e106c7d285f1b4",
+   "bytes": 4815,
    "rows": 23,
    "inputsDigest": "sha256:demo"
   },
@@ -94,5 +94,5 @@
   "WEB",
   "MOB"
  ],
- "digest": "sha256:5bd38c8295ffb40455bd096cd5f9c7e6654e6cbf0e2aaadc047e6a45657a9324"
+ "digest": "sha256:6139904e421b0e256f53191d1cbedc83488841345b1de48fe2a36b09c3877d86"
 }

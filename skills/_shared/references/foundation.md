@@ -3,10 +3,38 @@
 Every project keeps one fixed ID for its repository foundation: **FEAT-000** "Set up project
 foundation", in the group `foundation`, which is always first in the work order
 (`work/foundation/FEAT-000/`). Product features start at FEAT-001, whatever was reserved first. The foundation covers structure, format,
-lint, tests with a coverage floor, one `make check` gate, CI, git hooks, `.gitignore`, a README
+lint, tests with a coverage floor, one `make check` gate, `make dev` (the app in the dev
+environment), optional end-to-end tests (`make e2e`), CI, git hooks, `.gitignore`, a README,
 `AGENTS.md` and `docs/conventions/` for coding agents, plus `DESIGN.md` with `docs/design/` when the codebase has a
 user interface and the user brought mockups (`design-docs.md`). Every later task prompt relies on `make check` and
-`AGENTS.md`.
+`AGENTS.md`; the "see it now" step after a built feature relies on `make dev`.
+
+## Tests beyond unit tests (asked, optional)
+
+`foundation.py questions` asks one question about end-to-end tests: tests that walk the
+business flows of each story's acceptance criteria against the running app. The recommended
+tool follows the app (`kitlib/runapp.py`): a web UI → Playwright (in the UI app's language);
+Flutter → `integration_test`; React Native → Maestro; no UI → API tests against the running
+service with the language's own runner. The owner answers yes, names another tool, or no:
+
+    foundation.py set --e2e yes                 the recommended tool
+    foundation.py set --e2e cypress --e2e-command "npx cypress run"
+    foundation.py set --e2e none                unit and integration tests only
+
+Chosen, they become `make e2e` (in CI too, never in `make check`: they need the running app),
+an acceptance criterion of the foundation story (one sample flow), a Definition of done line in
+`AGENTS.md`, and an `E2E:` line in every plan's Verify (`sw-forge/references/plan-detail.md`):
+each acceptance criterion that is a user or API flow gets its e2e test, and `forge.py verify`
+needs `--check e2e=0`. Declined, the story's Out of scope says so with the reason. Never set it
+without the owner's answer.
+
+## Run the app in development (`make dev`)
+
+The foundation always adds `make dev`: start the app in development mode and print where to
+open it (with several apps, it starts them all). The command comes from the framework and the
+build tool (`kitlib/runapp.py`, e.g. `pnpm dev` for Next.js, `uv run fastapi dev`, `bin/rails
+server`); an unknown one is left for the implementing agent and the criterion stays. The owner
+can name it: `foundation.py set --dev "docker compose up" --dev-url http://localhost:8080`.
 
 ## When (any depth)
 - New repository: set the foundation up from scratch.
@@ -164,13 +192,16 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted story goes b
 - When web search is available, check the official docs of each proposed tool for its current
   stable release and recommended setup; mention a notable alternative in one line. Never pin a
   version from memory; the implementing agent pins current versions in the lockfiles.
-- Ask the questions in one message (≤ 5, options, recommendations). Unanswered → unresolved;
-  never replace existing tooling or invent a coverage floor. Continue only independent work.
+- Ask the questions with options and recommendations, at most five in one message: each
+  carries `batch`; ask batch 1, then batch 2. Unanswered → unresolved; never replace existing
+  tooling, invent a coverage floor or choose end-to-end tests for the owner. Continue only
+  independent work.
 
 ## Steps
 1. Only if the owner explicitly selects the displayed defaults: `foundation.py set --defaults`.
    Otherwise save only their choices with `set --layer <l> --build/--format/--lint/--test`,
-   `--coverage N`, `--ci`, `--hooks`, `--ai-workflow AGENTS.md|none` per answer.
+   `--coverage N`, `--ci`, `--hooks`, `--e2e yes|<tool>|none`, `--ai-workflow AGENTS.md|none`
+   per answer (`--dev` and `--dev-url` only when the owner names how the app starts).
    Tooling lives in `stack.yaml` under `tooling`, outside the stack lock hash.
 2. Reserve it with the owner's yes, on its own: `record.py accept-split --foundation`
    (optionally `--bo BO-NNN`). It creates FEAT-000 in group `foundation`; combining it with product
@@ -223,8 +254,8 @@ The implementing agent creates the referenced configuration before declaring the
 Do not pin tool versions from memory. Verify supported releases and setup before implementation.
 
 ## What the story guarantees
-`make setup | fmt | fmt-check | lint | typecheck | test | build | check`; coverage below the floor
-fails; CI runs `make check` and blocks merges; `AGENTS.md` holds the working guidelines with
+`make setup | fmt | fmt-check | lint | typecheck | test | build | check | dev` (and `e2e` when
+chosen); coverage below the floor fails; CI runs `make check` (and `make e2e`) and blocks merges; `AGENTS.md` holds the working guidelines with
 their source, the fixed stack, commands, structure, coding conventions and definition of done;
 `docs/conventions/` holds one sourced file per language and framework; structure follows the
 stack convention. With design

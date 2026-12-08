@@ -42,6 +42,7 @@
    "groupGoal": "Customers get money back",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -86,6 +87,7 @@
    "groupGoal": "Customers get money back",
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [],
    "needsContract": [],
@@ -130,6 +132,7 @@
    "groupGoal": null,
    "groupRound": "stories",
    "wave": 1,
+   "milestone": null,
    "tags": [],
    "dependsOn": [
     "REF:FEAT-002"

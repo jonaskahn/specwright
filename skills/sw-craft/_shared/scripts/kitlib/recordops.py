@@ -990,7 +990,7 @@ def execute(ctx: Ctx, plan: Plan, action: str, target: str) -> list[str]:
 
 
 def increment_of(ctx: Ctx, of: str, title: str, why: str, who: dict[str, Any]) -> Plan:
-    """Change a built feature: a change request plus a new feature that carries the change.
+    """Change a touched feature: a change request plus a new feature that carries the change.
 
     The built feature stays as it is (kitlib/increment.py). The new feature lies in the same
     group, so the delivery chain picks it up like any reserved feature: sw-craft writes its
@@ -1002,10 +1002,12 @@ def increment_of(ctx: Ctx, of: str, title: str, why: str, who: dict[str, Any]) -
     if not ids.matches_type("feature", feat):
         raise RecordError(f"{of} is not a feature")
     state = increment.status(ctx.base, feat)
-    if state not in increment.BUILT:
+    reasons = increment.touched(ctx.base, feat)
+    if not reasons:
         raise RecordError(
-            f"{feat} is {state or 'not written yet'}, not built: change its story in place "
-            "(or, once published, with cr.py open); an increment is for a built feature"
+            f"{feat} is {state or 'not written yet'} and no task has started: change it in "
+            f"place (record.py change --of {feat}); an increment is for a feature whose "
+            "building began"
         )
     title = _line(title, "title", 100)
     why = " ".join(str(why or "").split()) or "Not given."
@@ -1039,7 +1041,8 @@ def increment_of(ctx: Ctx, of: str, title: str, why: str, who: dict[str, Any]) -
     }
     body = (
         f"# {title}\n\n## Why\n\n{why}\n\n## Built feature\n\n"
-        f"{base_key} stays as built: its story, tasks and plans record what was made.\n\n"
+        f"{base_key} stays as it is ({'; '.join(reasons)}): its story, tasks and plans "
+        "record what was built or is being built.\n\n"
         f"## Increment\n\n{new_key} carries only this change. Its story names "
         f"`increment_of: {feat}` and `depends_on: [{feat}]`, says what changes and what must "
         "not change, and goes through story, accept, tasks, plan and build like any feature.\n"
@@ -1048,3 +1051,67 @@ def increment_of(ctx: Ctx, of: str, title: str, why: str, who: dict[str, Any]) -
     plan.creates[path] = frontmatter.render(fm, body)
     plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()} (increment of {feat})")
     return plan
+
+
+def change_of(ctx: Ctx, of: str, title: str, why: str, who: dict[str, Any]) -> tuple[Plan, str]:
+    """One entry for a change to a feature; the feature's state picks the path.
+
+    `in-place`: accepted and untouched; a CR records the change and the story, tasks and plans
+    are then edited top down. `increment`: building began; a new feature carries the change.
+    A draft or a story in review is edited directly and needs no record.
+    """
+    from kitlib import increment
+
+    feat = ids.story_alias(of).split(":")[-1]
+    if not ids.matches_type("feature", feat):
+        raise RecordError(f"{of} is not a feature")
+    try:
+        path_kind = increment.route(ctx.base, feat)
+    except ValueError as exc:
+        raise RecordError(str(exc)) from exc
+    if path_kind == "increment":
+        return increment_of(ctx, of, title, why, who), "increment"
+    if path_kind == "change-story":
+        raise RecordError(
+            f"{feat} is version 1 of a live feature (origin: as-is): write a change or fix "
+            f"story (`kind: change`, `changes: {feat}`, then merge.py base --change <new>); it "
+            "is merged back into it once shipped (sw-craft/references/change-fix.md)"
+        )
+    if path_kind == "edit":
+        raise RecordError(
+            f"{feat} is {increment.status(ctx.base, feat)}, not accepted yet: edit its story "
+            "directly; no change request is needed"
+        )
+    title = _line(title, "title", 100)
+    why = " ".join(str(why or "").split()) or "Not given."
+    story = paths.story(ctx.base, feat).read_text(encoding="utf-8")
+    plan = new_plan(ctx)
+    cr = plan.next_id("CR")
+    key = f"{ctx.scope}:{feat}"
+    published = increment.status(ctx.base, feat) in ("published", "ready-for-dev")
+    fm: dict[str, Any] = {
+        "id": cr,
+        "type": "cr",
+        "subtype": "in-place",
+        "scope": ctx.scope,
+        "title": title,
+        "aliases": [],
+        "status": "approved",
+        **who,
+        "affects": [key],
+        "base": key,
+        "base_hash": hashing.draft_hash(story),
+        "created": ctx.today,
+    }
+    if published:
+        fm["publish"] = "pending"
+    path = paths.record_dir(ctx.base, cr) / ids.record_filename(cr, title)
+    plan.creates[path] = frontmatter.render(fm, increment.in_place_body(title, why, key))
+    plan.summary.append(
+        f"create {path.relative_to(ctx.base).as_posix()} (in-place change of {feat})"
+    )
+    plan.summary.append(
+        f"then edit {feat} top down: story (back it up first), tasks, plans; accept it again"
+        + ("; the tracker is updated only when you publish again (sw-ship)" if published else "")
+    )
+    return plan, "in-place"

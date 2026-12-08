@@ -20,6 +20,7 @@
    "sources": 0,
    "gate": null,
    "currentGroup": "general",
+   "currentMilestone": null,
    "codeRoots": []
   }
  ],
@@ -42,5 +43,6 @@
    "current": false,
    "features": 1
   }
- ]
+ ],
+ "milestones": []
 }

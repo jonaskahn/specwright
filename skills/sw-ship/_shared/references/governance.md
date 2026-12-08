@@ -8,7 +8,7 @@ modes needs no migration.
 governance:
   signoff: optional   # optional (default) | required (the strict, formal rules)
   flow: auto          # auto (default): hand off on its own, stop only for the user | guided | step
-  depth: full         # full | light. sw-start intake always asks and recommends light; full is only the fallback for older manifests
+  depth: full         # full | light. sw-start intake asks and recommends one from the idea; full is the fallback for older manifests
   session: medium     # small | medium (default) | large: files one coding-agent prompt may carry (4 / 8 / 15)
   parallel: auto      # auto (default): fan out when the host has sub-agents | on | off (one item at a time)
   workers: 5          # 1-8: items one run of several features works on at once
@@ -58,8 +58,8 @@ is never remote permission unless it answers the exact dry-run just shown.
 
 ## Flow: how the run goes from station to station
 
-The BA stations run in order: shape, spec, review (accept). Acceptance ends the BA run;
-planning starts only on an explicit Dev request. Publish is entered only on an
+The BA line runs in order: discover, shape, stories, review (accept), tasks. Confirmed tasks
+end the BA run; planning starts only on an explicit Dev request. Publish is entered only on an
 explicit request (`lifecycle.md`), never as a next step. `handoff.md` is the procedure; the
 answer comes from `_shared/scripts/handoff.py next`, the same in every skill and every state.
 
@@ -74,7 +74,8 @@ In every mode:
 - Stop only on a human decision or a blocker: split acceptance, story acceptance or sign-off,
   a blocking question, a lint error after the one repair pass, an ambiguous scope, a missing
   input, an unknown state, or a publish step. Ask once, with everything gathered, and let the
-  user decide. Completing the BA role also ends the run; auto never grants Dev or publish permission.
+  user decide. Completing the BA role (tasks confirmed) also ends the run; auto never grants
+  Dev or publish permission.
 - Local transitions such as `submit-review` after passing review lint are taken by the agent:
   preview the TRANSITION token and pass it under auto, or after the plain yes under guided.
   An accepted feature is eligible for plan, but eligibility never authorizes entry into sw-forge.

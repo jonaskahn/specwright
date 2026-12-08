@@ -12,6 +12,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from kitlib import runapp
+
 # Per language: options per concern, first option is the default.
 CATALOG: dict[str, dict[str, Any]] = {
     "java": {
@@ -520,7 +522,9 @@ def decision(tooling: dict[str, Any] | None) -> str:
 def questions(
     profile: dict[str, Any] | None, design: bool = False, mockups: bool = True
 ) -> list[dict[str, Any]]:
-    """At most five questions, options first-is-default, prefilled from the stack.
+    """The foundation questions, options first-is-default, prefilled from the stack.
+
+    Each carries `batch`: ask batch 1 (at most five) in one message, then batch 2.
 
     `design` (the stack has a UI layer) widens the last question so DESIGN.md is offered with
     AGENTS.md instead of costing a sixth question. Without `mockups` the screens cannot be
@@ -592,6 +596,17 @@ def questions(
             "default": 0,
         }
     )
+    shown = default_tooling(profile)
+    out.append(
+        {
+            "key": "e2e",
+            "q": "End-to-end tests that walk the business flows of each story (its acceptance "
+            "criteria) against the running app? Optional: slower than unit tests, so they run "
+            "as `make e2e` and in CI, not in `make check`.",
+            "options": runapp.e2e_options(profile, shown),
+            "default": 0,
+        }
+    )
     out.append(
         {
             "key": "ai_workflow",
@@ -613,7 +628,11 @@ def questions(
             "default": 0,
         }
     )
-    return out[:5]
+    # The kit asks at most five questions in one message: number the batches, ask the first,
+    # then the next. Nothing is dropped.
+    for index, item in enumerate(out):
+        item["batch"] = index // 5 + 1
+    return out
 
 
 def default_tooling(profile: dict[str, Any] | None, shape: str | None = None) -> dict[str, Any]:
@@ -644,7 +663,31 @@ def default_tooling(profile: dict[str, Any] | None, shape: str | None = None) ->
             "ai_workflow": "AGENTS.md",
         }
     )
+    best = runapp.e2e_default(profile, tooling)
+    tooling["e2e"] = {
+        "tool": best["tool"],
+        "command": best["command"],
+        **({"layer": best["layer"]} if best.get("layer") else {}),
+    }
+    dev = runapp.dev_default(profile, tooling)
+    tooling["run"] = {
+        "dev": dev["command"],
+        "url": dev["url"],
+        **(
+            {"layers": {k: v["command"] for k, v in dev["per_layer"].items()}}
+            if len(dev["per_layer"]) > 1
+            else {}
+        ),
+    }
     return tooling
+
+
+def e2e_of(tooling: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The chosen end-to-end tests, or None when the owner said no (or never answered)."""
+    value = (tooling or {}).get("e2e")
+    if not value or value == "none" or (isinstance(value, dict) and value.get("tool") == "none"):
+        return None
+    return value if isinstance(value, dict) else {"tool": str(value), "command": None}
 
 
 def commands(tooling: dict[str, Any]) -> dict[str, dict[str, str]]:
@@ -664,7 +707,10 @@ def makefile(tooling: dict[str, Any], name: str) -> str:
     lines = [
         f"# {name} — one entry point for humans, CI and coding agents.",
         "# `make check` is the gate: it must pass before every commit and in CI.",
-        ".PHONY: " + " ".join(targets + ["check", "coverage", "help"]),
+        ".PHONY: "
+        + " ".join(
+            targets + ["check", "dev", *(["e2e"] if e2e_of(tooling) else []), "coverage", "help"]
+        ),
         "",
         "help:  ## list targets",
         "\t@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\\t/'",
@@ -683,8 +729,19 @@ def makefile(tooling: dict[str, Any], name: str) -> str:
     lines += [
         "check: fmt-check lint typecheck test  ## the gate: format, lint, types, tests + coverage",
         "",
-        "coverage: test  ## open the coverage report paths",
     ]
+    lines += _dev_targets(tooling, list(cmds))
+    e2e = e2e_of(tooling)
+    if e2e:
+        lines.append(f"e2e:  ## end-to-end tests of the business flows ({e2e['tool']})")
+        folder = f"cd {e2e['layer']} && " if e2e.get("layer") and len(cmds) > 1 else ""
+        lines.append(
+            f"\t{folder}{e2e['command']}"
+            if e2e.get("command")
+            else "\t@echo 'write the e2e command for the chosen tool'; exit 1"
+        )
+        lines.append("")
+    lines += ["coverage: test  ## open the coverage report paths"]
     for layer, c in cmds.items():
         if c.get("coverage-report"):
             lines.append(f"\t@echo '{layer}: {c['coverage-report']}'")
@@ -697,6 +754,35 @@ def makefile(tooling: dict[str, Any], name: str) -> str:
             "\t@exit 1",
         ]
     return "\n".join(lines) + "\n"
+
+
+def _dev_targets(tooling: dict[str, Any], layers: list[str]) -> list[str]:
+    """`make dev`: start the app in the dev environment; with several apps, all of them."""
+    run = tooling.get("run") or {}
+    url = run.get("url")
+    where = f" and open {url}" if url else ""
+    per_layer = run.get("layers") or {}
+    missing = "\t@echo 'write the command that starts the app in development'; exit 1"
+    if len(layers) > 1 and per_layer:
+        out = [
+            f"dev:  ## start every app in the dev environment{where}",
+            "\t$(MAKE) -j " + " ".join(f"dev-{layer}" for layer in layers),
+            "",
+        ]
+        for layer in layers:
+            command = per_layer.get(layer)
+            out += [
+                f"dev-{layer}:  ## start {layer} in the dev environment",
+                f"\tcd {layer} && {command}" if command else missing,
+                "",
+            ]
+        return out
+    command = run.get("dev")
+    return [
+        f"dev:  ## start the app in the dev environment{where}",
+        f"\t{command}" if command else missing,
+        "",
+    ]
 
 
 def guidelines_of(tooling: dict[str, Any] | None) -> str | None:
@@ -900,6 +986,20 @@ def agents_md(
             "- `make typecheck` — types (where the language has them)",
             f"- `make test` — tests with coverage; below {cov}% line coverage fails",
             "- `make check` — the gate: run it before every commit; CI runs the same",
+            "- `make dev` — start the app in the dev environment"
+            + (
+                f" ({(tooling.get('run') or {})['url']})"
+                if (tooling.get("run") or {}).get("url")
+                else ""
+            ),
+            *(
+                [
+                    f"- `make e2e` — end-to-end tests of the business flows "
+                    f"({e2e_of(tooling)['tool']}); needs the running app; CI runs it too"
+                ]
+                if e2e_of(tooling)
+                else []
+            ),
             "",
             "## Structure",
             *(structure or ["- see the README"]),
@@ -921,6 +1021,14 @@ def agents_md(
             ),
             "## Definition of done",
             "- Every acceptance criterion the task covers has a test.",
+            *(
+                [
+                    "- Every acceptance criterion that is a user or API flow has an end-to-end "
+                    "test, and `make e2e` passes."
+                ]
+                if e2e_of(tooling)
+                else []
+            ),
             f"- `make check` passes; coverage ≥ {cov}%.",
             "- No new dependency outside the fixed stack.",
             "- The report names the files changed, the tests added and the criteria met.",
@@ -1356,6 +1464,29 @@ def story_sections(
                 "as a reference only; no file names a framework or needs another file",
             )
         )
+    run = tooling.get("run") or {}
+    acs.append(
+        ac(
+            "The app starts in the dev environment in one command",
+            "a fresh clone after `make setup`",
+            "a developer runs `make dev`",
+            "the app starts in development mode and prints where to open it"
+            + (f" ({run['url']})" if run.get("url") else "")
+            + "; it stops cleanly on Ctrl+C",
+        )
+    )
+    e2e = e2e_of(tooling)
+    if e2e:
+        acs.append(
+            ac(
+                "End-to-end tests walk the business flows",
+                f"the running app and one sample flow written with {e2e['tool']}",
+                "`make e2e` runs, locally and in CI" if ci != "none" else "`make e2e` runs",
+                "the sample flow passes, a failing step exits non-zero and names the step, and "
+                "the tests live in their own folder outside the unit tests; later stories add "
+                "one e2e test per acceptance criterion flow",
+            )
+        )
     acs.append(
         ac(
             "Structure follows the convention",
@@ -1384,7 +1515,9 @@ def story_sections(
         ),
         "Context": (
             f"Structure: {names}. Coverage floor {cov}%. CI: {ci}. Hooks: "
-            f"{tooling.get('hooks', 'none')}. Reference files, beside this story: "
+            f"{tooling.get('hooks', 'none')}. End-to-end tests: "
+            f"{(e2e_of(tooling) or {}).get('tool') or 'none'}. Dev run: `make dev`. "
+            "Reference files, beside this story: "
             "`foundation/Makefile`"
             + (", `foundation/AGENTS.md`" if agent_file else "")
             + (f", `foundation/{CONVENTIONS_DIR}/`" if conventions else "")
@@ -1428,8 +1561,15 @@ def story_sections(
             else "None — no user interface in the foundation."
         ),
         "Out of scope": (
-            "- Deployment and environments — reason: a later story per target.\n"
-            "- Feature code — reason: each feature has its own story."
+            "- Deployment and environments beyond local development — reason: a later story "
+            "per target.\n"
+            + (
+                ""
+                if e2e_of(tooling)
+                else "- End-to-end tests — reason: the owner chose unit and integration tests "
+                "only.\n"
+            )
+            + "- Feature code — reason: each feature has its own story."
             + (
                 "\n- Screen documents — reason: each story writes its own when its UI "
                 "tasks are planned in sw-forge."

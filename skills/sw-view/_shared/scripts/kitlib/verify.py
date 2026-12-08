@@ -10,8 +10,10 @@ foundation (`stack.py show`, `make check`):
     Test: `make test`
     Coverage: `make coverage` · floor 80%
     Gate: `make check`
+    E2E: `make e2e`                 only when the foundation chose end-to-end tests
 
-A check the project does not have reads `None — <reason>`; the gate never does. Done is then
+A check the project does not have reads `None — <reason>`; the gate never does. `E2E:` is
+optional; when the plan names it, the feature is verified with it too. Done is then
 proven, never just claimed, and Specwright still runs no code: the builder runs the commands
 and reports each exit code.
 
@@ -34,9 +36,13 @@ from pathlib import Path
 from kitlib import frontmatter, fsio, plan_doc
 
 SECTION = "Verify"
-CHECKS = ("format", "lint", "test", "coverage", "gate")
+REQUIRED = ("format", "lint", "test", "coverage", "gate")
+# Optional: present only when the foundation chose end-to-end tests (`make e2e`). They need the
+# running app, so they prove the feature, not each task.
+OPTIONAL = ("e2e",)
+CHECKS = REQUIRED + OPTIONAL
 TASK_CHECKS = ("format", "lint", "test")
-FIELDS = {name: name.capitalize() for name in CHECKS}
+FIELDS = {**{name: name.capitalize() for name in REQUIRED}, "e2e": "E2E"}
 VERIFIED = "verified"
 _COMMAND = re.compile(r"`[^`]+`")
 _FLOOR = re.compile(r"\bfloor\s+\d+(?:\.\d+)?\s*%", re.I)
@@ -73,7 +79,8 @@ def section_findings(feat: str, plan: plan_doc.Plan) -> list[str]:
         value = lines.get(name)
         label = FIELDS[name]
         if value is None:
-            out.append(f"{feat}: Verify has no {label}: line")
+            if name in REQUIRED:
+                out.append(f"{feat}: Verify has no {label}: line")
         elif _NONE.match(value):
             if name == "gate":
                 out.append(f"{feat}: Verify Gate cannot be None: the gate is the one command")

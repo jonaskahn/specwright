@@ -58,13 +58,16 @@ right skill. Slash commands (`/sw-start`, `/sw-craft`, …) are shortcuts.
 | --- | --- | --- |
 | `start a spec for the refunds flow` | Setup, then a conversation about the idea | `.specwright/` and an idea brief |
 | `yes, that is the purpose` | Your agreement is recorded against the brief's text | the purpose, fixed |
-| `accept the split` | The idea becomes the fewest features that each ship alone | `FEAT-001`, `FEAT-002` … in a group |
+| `accept the split` | The whole scope becomes the fewest features that each ship alone, cut into milestones | `FEAT-001`, `FEAT-002` … in a group, `m1` first |
 | `continue` | Every story of the group is written | stories with criteria, rules, diagrams |
 | `accept FEAT-001` | Your accept, bound to the story's exact text | an accepted story |
-| `continue` | Tasks per feature, traced to criteria | a tasks file you confirm |
+| `continue` | Tasks for the current milestone's features, traced to criteria | a tasks file you confirm |
 | `plan FEAT-001` | A file-level plan, then session-sized prompts | `plans/` and `SESSION-n.md` |
 | *(hand `SESSION-1.md` to your coding agent)* | It builds, runs the checks, writes the status back | tasks `done`, with evidence |
-| `verify FEAT-001` | The whole gate and the Definition of Done are reported | the feature `done` |
+| `verify FEAT-001` | The whole gate and the Definition of Done are reported | the feature `done`, and "see it now?" |
+| `yes, show me` | The app starts in the dev environment (`make dev`) | the address to open, and how to stop it |
+| `change FEAT-001: refunds up to 30 days` | In place while nothing is built; a new feature once building began | a change request, then the updated story, tasks and plan |
+| `move FEAT-004 to m2`, `tag it area:billing` | Labels in the story's front matter; nothing goes stale | milestone and tags, also on the tracker |
 | `publish FEAT-001 to Jira` | A dry run, then your fresh yes | tracker issues |
 | `open the console` | A local web view: see the work, answer, accept, move it | `http://127.0.0.1:4173` |
 | `resume REF:FEAT-004` | Picks up one named item, wherever it stopped | that item only moves |
@@ -119,18 +122,23 @@ Sets up the workspace, says where the work stands, and moves it on.
 | Keep everything moving | `continue` |
 | Pin the tech stack | `lock the stack` |
 | Change the order of work | `work on checkout before admin` |
+| Cut or reorder milestones | `add milestone m2: refunds by bank transfer` · `m2 before m3` |
+| Label features | `tag FEAT-004 priority:high` · `what is in m1?` |
 | Keep the spec out of the code's remote | `keep the spec local` |
 
 - **Stack.** Reads your build files and proposes a stack; with no code yet, it asks plain questions
   and offers two or three complete stacks. You lock one. A plan that names anything outside it stops.
-- **Foundation (`FEAT-000`).** Format, lint, tests with a coverage floor, one `make check`, CI,
-  hooks, `AGENTS.md` and `docs/conventions/`. An existing repo gets only what it is missing.
+- **Foundation (`FEAT-000`).** Format, lint, tests with a coverage floor, one `make check`,
+  `make dev` to run the app locally, CI, hooks, `AGENTS.md` and `docs/conventions/`. It asks
+  whether you want end-to-end tests of the business flows too (Playwright for a web UI,
+  integration tests for Flutter, Maestro for React Native, API tests otherwise): `make e2e`,
+  one test per acceptance-criterion flow. An existing repo gets only what it is missing.
 - **Several apps in one folder.** At `platform/` with `mobile/`, `frontend/` and `backend/`, it
   asks: one project for all, or one project per app (see [Several projects](#several-projects)).
 
 ### `sw-craft` · the BA line
 
-`INTAKE ▸ AS-IS ▸ DISCOVER ▸ SHAPE ▸ STORY ▸ REVIEW`
+`INTAKE ▸ AS-IS ▸ DISCOVER ▸ SHAPE ▸ STORY ▸ REVIEW ▸ TASKS`
 
 <p align="center">
   <img src="docs/diagrams/chat-craft.svg" alt="A chat thread: the person asks what refunds do today; sw-craft reports four criteria across six files and offers version 1 plus a fix." width="920" />
@@ -148,7 +156,9 @@ Finds out what is really needed, then writes it so a builder needs no guesswork.
 
 - **Discover** the purpose, the people, today's workaround, the worst pain and the riskiest
   assumption. You get two or three directions with a recommendation, and honest push-back.
-- **Shape** the purpose into the fewest slices that each ship alone; you accept the split.
+- **Shape** everything you want now into the fewest slices that each ship alone, then cut it
+  into milestones: `m1` is the smallest outcome you can use. You accept the split and the
+  milestones together.
 - **Write** each story only after the clarity gate: Given/When/Then criteria with real values,
   rules with a worked example, measurable NFRs, a diagram when it helps, then tasks traced to
   criteria. An unknown stays `Unknown — Q-NNN` until you answer it.
@@ -185,10 +195,12 @@ Turns an accepted story into a plan a coding agent can follow without judgement.
 | Prompts for your coding agent | *(automatic)* | `plans/prompts/SESSION-n.md` + `_order.md` |
 | Record finished work | `TASK-004-1 is done: format, lint and tests pass` | status and evidence in `FEAT-004.tasks.md` |
 | Close the feature | `verify FEAT-004` | the feature `done` |
+| See it running | `show me FEAT-004` | the app in the dev environment, its address |
 
 - **Each task section** names the exact files, the change, the test that proves it, and when the
   coder must stop and ask.
-- **Every plan ends with Verify**: format, lint, test, coverage (with its floor) and the gate.
+- **Every plan ends with Verify**: format, lint, test, coverage (with its floor) and the gate,
+  plus `make e2e` when the project chose end-to-end tests.
   A task is `done` only with its checks reported at exit 0; the feature only after
   `forge.py verify` reports the whole gate and every Definition of Done line.
 - **Hand over one `SESSION-n.md` at a time.** Each session ends with the exact commands that
@@ -298,12 +310,14 @@ manual test cases a tester runs by hand.
 
 ## `04` ▸ FEATURES IN SHORT
 
-### One model: groups, rounds, plans
+### One model: groups, milestones, plans
 
-Work breaks down one way: **story → tasks → plans**, one **group** at a time. A group is a free
-label (`refunds`, `checkout`) named when you accept a split. Every story of a group is written
-first and accepted; then each feature moves alone to tasks, plan and code. `FEAT-000`, the
-foundation, is always first.
+Work breaks down one way: **story → tasks → plans**. A **group** (`refunds`, `checkout`) is what
+a feature belongs to; a **milestone** (`m1`, `m2`) is when it is delivered; **tags**
+(`area:billing`, `priority:high`) are free labels. Plan everything you want now, accept every
+story of the group, then build milestone by milestone: the earliest open milestone is
+recommended first, so you see a small working outcome early. `FEAT-000`, the foundation, is
+always first.
 
 ```text
 ┌─ ONE MODEL ──────────────────────────────────────────── GROUP BY GROUP ┐
@@ -312,6 +326,7 @@ foundation, is always first.
 │  THEN         each feature alone: tasks → plan → code                  │
 │  NEXT GROUP   its stories may start once these stories are accepted    │
 │  PLANS        per feature, as soon as its own tasks are confirmed      │
+│  MILESTONES   build order: m1 first, then m2 (advice, never a gate)    │
 │  ORDER        depends_on (stories) · Depends on (tasks)                │
 └────────────────────────────────────────────────────────────────────────┘
 ```
@@ -362,17 +377,23 @@ Specwright never runs your code, and never takes "done" on trust either. Every p
 Verify section, the builder reports each check's exit code, and the story becomes `done` only
 when every task passed its checks and the whole gate passed.
 
-### Built stays built
+### One rule for changes
 
-A `done` feature never changes in place: the scripts refuse, and lint flags a hand edit. Ask for
-a change (`record.py increment --of FEAT-001`, or **Request a change** in the console) and you
-get a change request plus a new feature in the same group. It carries only the change, through
-story, accept, tasks, plan and build, like any feature.
+Ask for a change (`record.py change --of FEAT-001`, or **Request a change** in the console) and
+the kit reads the feature's state:
+
+- **Nothing built yet** (no task started): the change lands right in the feature. A change
+  request records why, then the story, its tasks and its plan are updated top down and you
+  accept it again. A planned feature is simply re-planned.
+- **Building began, or it is built**: the feature stays as it is. A new feature in the same
+  group carries only the change, through story, accept, tasks, plan and build. The scripts
+  refuse an in-place edit, and lint flags one done by hand.
 
 ### It asks what next
 
 When a step ends, Specwright asks instead of guessing: after a plan, **implement now or later?**;
-after accepted stories, **plan them, craft the next story, or later?** When a step finds a
+after confirmed tasks, **plan them, craft the next story, or later?**; after a verified
+feature, **see it now?** (it starts the app in the dev environment and gives you the address). When a step finds a
 problem an earlier one owns (a criterion that cannot be built, tasks that contradict the
 story), it offers to **hand it back** to that skill first, carry on with the rest, or stop.
 

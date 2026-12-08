@@ -23,6 +23,7 @@ from kitlib import (
     graph,
     graph_query,
     ids,
+    labels,
     markdown,
     paths,
     plan_doc,
@@ -227,6 +228,7 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "groupGoal": norm(dataformat.clean_text(lane.get("goal") or "")) if lane else None,
                 "groupRound": lane["round"] if lane else None,
                 "wave": waves.stories(base, group).get(feat, 0) if group else 0,
+                "milestone": norm(str(fm.get("milestone") or "").strip() or None),
                 "tags": _list(fm.get("tags")),
                 "dependsOn": [
                     d if ":" in d else f"{scope}:{d}" for d in _list(fm.get("depends_on"))
@@ -353,6 +355,7 @@ def export_scopes(root: Path, scopes: list[str]) -> dict[str, Any]:
     entities = _entities(root)
     rows = []
     groups: list[dict[str, Any]] = []
+    milestones: list[dict[str, Any]] = []
     for scope in scopes:
         base = _base(root, scope)
         manifest_file = base / workspace.FLAT_MANIFEST
@@ -376,10 +379,26 @@ def export_scopes(root: Path, scopes: list[str]) -> dict[str, Any]:
                     "features": len(lane["features"]),
                 }
             )
+        current_milestone = None
+        for order, item in enumerate([m for m in labels.summary(base) if m.get("name")], 1):
+            current_milestone = item["name"] if item["current"] else current_milestone
+            milestones.append(
+                {
+                    "scope": scope,
+                    "name": item["name"],
+                    "order": order,
+                    "goal": norm(dataformat.clean_text(item.get("goal") or "")),
+                    "due": item.get("due") or None,
+                    "current": item["current"],
+                    "features": len(item["features"]),
+                    "done": item["done"],
+                }
+            )
         rows.append(
             {
                 "codeRoots": _list([r.get("path") for r in coderoots.registered(root, scope)]),
                 "currentGroup": work["current"],
+                "currentMilestone": current_milestone,
                 "scope": scope,
                 "name": dataformat.clean_text(manifest.get("name") or scope),
                 "trackerKind": found.kind,
@@ -394,7 +413,8 @@ def export_scopes(root: Path, scopes: list[str]) -> dict[str, Any]:
         )
     rows.sort(key=lambda r: r["scope"])
     groups.sort(key=lambda r: (r["scope"], r["order"]))
-    return {"rows": rows, "groups": groups}
+    milestones.sort(key=lambda r: (r["scope"], r["order"]))
+    return {"rows": rows, "groups": groups, "milestones": milestones}
 
 
 # ---------------------------------------------------------------------------- spec records

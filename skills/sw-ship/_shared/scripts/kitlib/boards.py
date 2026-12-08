@@ -25,6 +25,7 @@ from kitlib import (
     frontmatter,
     hashing,
     increment,
+    labels,
     markdown,
     paths,
     progress,
@@ -215,6 +216,7 @@ def _feature_summary(base: Path, scope: str, feat: str, row: dict[str, Any], rou
         "feat": feat,
         "title": fm.get("title") or fm.get("jira_summary") or _reserved_title(base, scope, feat),
         "tags": _ids(fm.get("tags")),
+        "milestone": str(fm.get("milestone") or ""),
         "story": row["story"]["state"],
         "tasks": row["tasks"]["state"],
         "plans": f"{plan['covered']}/{plan['tasks']}" if plan["tasks"] else "",
@@ -286,6 +288,7 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
                 "Wave",
                 "Feature",
                 "Title",
+                "Milestone",
                 "Tags",
                 "Story",
                 "Tasks",
@@ -300,6 +303,7 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
                     wave.get(f["feat"], 0),
                     _link(f["feat"], f"{f['feat']}/{paths.VIEW_NAME}"),
                     f["title"],
+                    f["milestone"],
                     f["tags"],
                     f["story"],
                     f["tasks"],
@@ -331,6 +335,12 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
         unfinished = [r for r in group_rows if r[7] not in ("done", "reserve features")]
         root_next = unfinished[0][7] if unfinished else "every group is built; shape the next one"
         root_state = "every story is accepted and every feature has confirmed tasks"
+    current_milestone = next((m for m in labels.summary(base) if m.get("current")), None)
+    if current_milestone:
+        root_state += (
+            f" · milestone {current_milestone['name']}: {current_milestone['done']}/"
+            f"{len(current_milestone['features'])} built"
+        )
     out[paths.WORK] = _board(
         paths.WORK,
         "what is built: one folder per group, in work order",

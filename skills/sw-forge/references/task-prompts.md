@@ -28,8 +28,11 @@ engagement (scope, stack only, test command, stop conditions, report format).
   is not finished, whatever the code looks like.
 - With a `## Verify` section in the plan, the last step first lists the task-level checks
   (format, lint, test) to run, and each status line carries `--check <name>=<exit>`; the
-  **last** session ends with the whole gate, coverage included, and `forge.py verify --feat …
-  --dod`. The feature is not done before it.
+  **last** session ends with the whole gate, coverage included (and `make e2e` when the plan
+  names `E2E:`), and `forge.py verify --feat … --dod`. The feature is not done before it.
+- The last session then asks the person whether to see the feature now (`see_it` in the
+  verify output): on a yes the agent starts the app in the dev environment in the background
+  and gives the address and how to stop it (`../SKILL.md`, See it now).
 - The Context of every prompt carries the contracts: the feature's own `## Contract` (kept
   exact), and the one of each `needs_contract` feature, word for word, with "call exactly
   this, never its code" (`_shared/references/projects.md`).
