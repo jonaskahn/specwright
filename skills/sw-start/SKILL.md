@@ -22,7 +22,8 @@ order (`workspace.py group add|order`), milestones and their delivery order
 where the spec history lives (`workspace.py repo set`), the stack profile
 (`_shared/scripts/stack.py detect --write`, `lock`), the foundation decision
 (`_shared/scripts/foundation.py set`) and, on the owner's yes, the foundation reservation
-(FEAT-000), which sw-craft drafts. Never a product story, task, plan or tracker issue.
+(FEAT-000), which sw-craft drafts, and the skeleton decision per app
+(`_shared/scripts/skeleton.py set`). Never a product story, task, plan or tracker issue.
 
 ## Steps
 
@@ -66,6 +67,12 @@ where the spec history lives (`workspace.py repo set`), the stack profile
    (`record.py accept-split --foundation`), and continue in sw-craft, which drafts and reviews it.
    "Later" → `foundation.py set --defer` (sw-forge asks before the first coding plan).
    Declined → `foundation.py set --decline`; never offered again in this scope.
+   **Skeleton** (`_shared/references/skeleton.md`), asked with the foundation once the stack is
+   locked: `skeleton.py questions` — one skeleton per app (the thinnest running app: layout,
+   navigation, shared states, error format; no business logic)? Then per app its kind and what
+   it holds, core items proposed, thin (only what milestone 1 needs). Save with `skeleton.py set
+   --yes|--later|--no` and `set --app <layer> --kind <k> --items a,b`. Nothing is reserved
+   here: sw-craft reserves and drafts the skeletons after the first product split.
 7. **Route** by `handoff` (`references/routing.md`). `continue` → load
    `../<next_skill>/SKILL.md` for `items` now. "continue", "next", "resume" with no item → the
    whole scope, station by station. A named item → `start.py --item <key> --pack`, read the
@@ -112,6 +119,7 @@ On `done`: report the resulting state.
 | Adopt an existing repository or add a feature; discovery and reconciliation | ../sw-craft/references/repository-context.md |
 | Existing code or feature; gap shapes | ../sw-craft/references/method.md |
 | Foundation story: tooling, e2e tests, `make dev`, AGENTS.md | _shared/references/foundation.md |
+| Skeleton per app: kinds, items, screen map, sign-in boundary | _shared/references/skeleton.md; _shared/scripts/skeleton.py --help |
 | Project or program; folders; boards; manifest fields | references/layouts.md; references/manifest-schema.md |
 | Groups, milestones, tags, rounds, waves, changes | _shared/references/chain.md |
 | Spec history with the code or local only; what git ignores | _shared/references/checkpoint.md |

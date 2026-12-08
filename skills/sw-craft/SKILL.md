@@ -101,7 +101,11 @@ Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK
    per milestone, in order. Programs: each slice belongs to one project; run `accept-split
    --scope <S>` per project under the same group; another project's feature in `needs_contract`
    or `depends_on` (`_shared/references/projects.md`). FEAT-000 is never part of a product
-   split (sw-start, foundation). A feature in the wrong group: `record.py regroup FEAT-NNN
+   split (sw-start, foundation). **Skeleton**: after the first product split, when
+   `_shared/scripts/skeleton.py status` says the skeleton is decided yes and an app has no
+   feature yet, run the `accept-split` command `skeleton.py reserve` prints (`--dry-run` first):
+   one feature per app in the group `skeleton` (`_shared/references/skeleton.md`). A feature
+   in the wrong group: `record.py regroup FEAT-NNN
    --group '<name>'`; in the wrong milestone: `record.py label FEAT-NNN --milestone <m>`.
 5. **Stories round (parallel).** `_shared/scripts/chain.py gate stories` (exit 1 while an
    earlier group is unfinished). Write every feature of the group in one
@@ -120,7 +124,11 @@ Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK
    --rel supports`; list each ASSET in `assets:` and in UI/UX Visuals with the AC it shows.
    Link dependency lines with `_shared/scripts/sw_links.py fix`. `scripts/illustration_check.py
    FEAT-NNN`. Unknowns → Q records, back to the owner now; `[NEEDS CLARIFICATION: Q-NNN]` only
-   while drafting. Resume a draft by editing it, never by reallocating. Then
+   while drafting. Resume a draft by editing it, never by reallocating. A skeleton story is
+   generated, not written: `skeleton.py draft --app <layer> --feat FEAT-NNN`; for a UI app fill
+   its `screen-map.md` from the brief, the split and the mockups (only screens a story needs),
+   `skeleton.py screens-check FEAT-NNN` until clean, then `draft` again; the owner accepts the
+   screen map with the story. Then
    `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN` and `scripts/card_gen.py
    <story>`. **Clarity gate** (`references/clarity-gate.md`): one clear purpose, ships alone,
    zero open questions or unresolved conflicts, every assumption labelled and owner-accepted.
@@ -215,6 +223,7 @@ worked around (`handoff.md`, "Hand back").
 | Source provenance, original bytes | scripts/provenance.py --help |
 | Gherkin export; diagram render and embed | scripts/export_feature.py --help; scripts/render_diagram.py --help; scripts/embed_diagram.py --help |
 | Foundation story (structure, lint, format, coverage, e2e, `make dev`, CI, AGENTS.md) | _shared/references/foundation.md; _shared/scripts/foundation.py --help |
+| Skeleton per app (layout, navigation, shared parts; screen map; sign-in boundary) | _shared/references/skeleton.md; _shared/scripts/skeleton.py --help |
 | Design set for a UI codebase with mockups (DESIGN.md, docs/design/) | _shared/references/design-docs.md; `foundation.py design-check` |
 | Debate roles, lenses picked per feature, rounds, severity, independence | references/debate.md |
 | Formal sign-off evidence | references/approval-evidence.md |

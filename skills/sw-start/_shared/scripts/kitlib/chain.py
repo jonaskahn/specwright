@@ -483,6 +483,10 @@ def _earlier(base: Path, group: str, decs) -> list[str]:
     for name in groups.names(base):
         if name == group:
             break
+        # The skeletons are drafted after the first split, from its screens: business stories
+        # are written meanwhile. They wait on the skeleton when it is built (forge), not here.
+        if name == paths.SKELETON_GROUP:
+            continue
         if group_state(base, name, decs)["round"] == "stories":
             out.append(f"group {name} still has stories to accept; finish them first")
     return out

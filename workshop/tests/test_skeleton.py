@@ -1,0 +1,148 @@
+"""The skeleton per app: kinds, questions, answers, screen map, story, ordering."""
+
+import tempfile
+import unittest
+from pathlib import Path
+
+from kitlib import groups, paths, skeleton, workspace
+
+PROFILE = {
+    "layers": {
+        "frontend": {"language": "typescript", "framework": "next"},
+        "backend": {"language": "python", "framework": "fastapi"},
+        "data": {"language": "sql", "framework": "postgres"},
+    }
+}
+
+
+class KindTests(unittest.TestCase):
+    def test_each_app_layer_gets_a_kind(self):
+        self.assertEqual(skeleton.apps(PROFILE), {"frontend": "web", "backend": "api"})
+        self.assertEqual(skeleton.kind_of("frontend", {"framework": "tauri"}), "desktop")
+        self.assertEqual(skeleton.kind_of("mobile", {"framework": "flutter"}), "mobile")
+        self.assertEqual(skeleton.kind_of("backend", {"framework": "typer"}), "cli")
+        self.assertEqual(skeleton.kind_of("backend", {"framework": "celery"}), "worker")
+
+    def test_questions_cover_every_app_in_batches_of_five(self):
+        qs = skeleton.questions(PROFILE)
+        self.assertEqual(qs[0]["key"], "skeleton")
+        self.assertEqual(
+            [q["key"] for q in qs[1:]],
+            ["kind:frontend", "items:frontend", "kind:backend", "items:backend"],
+        )
+        for batch in {q["batch"] for q in qs}:
+            self.assertLessEqual(sum(q["batch"] == batch for q in qs), 5)
+        items = qs[2]
+        self.assertTrue(items["multi"])
+        self.assertIn(
+            "layout: shared layout: header, main navigation, content area", items["options"]
+        )
+
+    def test_answers_are_checked_and_saved(self):
+        data = {"layers": PROFILE["layers"]}
+        block = skeleton.set_answers(data, data, "yes")
+        self.assertEqual(block["apps"]["frontend"]["items"], skeleton.core_items("web"))
+        skeleton.set_answers(data, data, app="backend", kind="cli")
+        self.assertEqual(data["skeleton"]["apps"]["backend"]["items"], skeleton.core_items("cli"))
+        skeleton.set_answers(data, data, app="frontend", items=["navigation", "layout"])
+        self.assertEqual(data["skeleton"]["apps"]["frontend"]["items"], ["layout", "navigation"])
+        with self.assertRaises(skeleton.SkeletonError):
+            skeleton.set_answers(data, data, app="frontend", items=["teleport"])
+        with self.assertRaises(skeleton.SkeletonError):
+            skeleton.set_answers(data, data, app="data")
+        self.assertEqual(
+            skeleton.reserve_items(data),
+            [
+                "Web app skeleton (frontend)|skeleton-frontend",
+                "Command-line skeleton (backend)|skeleton-backend",
+            ],
+        )
+        skeleton.set_answers(data, data, app="frontend", feature="FEAT-001")
+        self.assertEqual(len(skeleton.reserve_items(data)), 1)
+
+
+class ScreenMapTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / skeleton.SCREEN_MAP
+
+    def write(self, *rows):
+        head = "| " + " | ".join(skeleton.SCREEN_COLUMNS) + " |\n"
+        sep = "| " + " | ".join("---" for _ in skeleton.SCREEN_COLUMNS) + " |\n"
+        self.path.write_text("# Screen map\n\n" + head + sep + "".join(rows))
+
+    def test_the_template_is_not_done_yet(self):
+        self.path.write_text(skeleton.screen_map_template("web"))
+        self.assertIn(
+            "<Home>: a <placeholder> is still in the row", skeleton.check_screen_map(self.path)
+        )
+
+    def test_every_screen_is_reachable_from_the_start(self):
+        self.write(
+            "| Home | / | start | m1 | no | FEAT-003 | none |\n",
+            "| Cart | /cart | Home | m1 | no | FEAT-003 | none |\n",
+            "| Pay | /pay | Cart | m2 | yes | FEAT-004 | ASSET-001 |\n",
+        )
+        self.assertEqual(skeleton.check_screen_map(self.path, ["m1", "m2"]), [])
+        self.write(
+            "| Home | / | start | m1 | no | | none |\n",
+            "| Lost | /lost | Ghost | m1 | maybe | | none |\n",
+            "| Twin | / | Home | m9 | no | | none |\n",
+        )
+        problems = skeleton.check_screen_map(self.path, ["m1"])
+        for expected in (
+            "Lost: Signed in is yes or no",
+            "Lost: reached from Ghost, which is not in the map",
+            "Lost: cannot be reached from the start screen",
+            "Twin: route / is also Home's",
+            "Twin: milestone m9 is not a project milestone",
+        ):
+            self.assertIn(expected, problems)
+
+
+class StoryTests(unittest.TestCase):
+    def test_a_story_per_app_with_testable_criteria(self):
+        entry = {"kind": "web", "items": ["layout", "navigation", "auth-boundary"]}
+        screens = [
+            {
+                "Screen": "Home",
+                "Route": "/",
+                "Reached from": "start",
+                "Milestone": "m1",
+                "Signed in": "no",
+            }
+        ]
+        s = skeleton.story_sections(
+            "frontend", entry, "FEAT-001", screens, {"tool": "playwright"}, "FEAT-000"
+        )
+        acs = s["Acceptance criteria"]
+        self.assertEqual(acs.count("### AC-001-"), 5, "3 items, the placeholders, the smoke test")
+        self.assertIn("Every screen of the screen map exists as a placeholder", acs)
+        self.assertIn("| Home | / | start | m1 | no |", s["UI/UX"])
+        self.assertIn("Real sign-in — reason: a business story", s["Out of scope"])
+        self.assertIn("404 and error pages — reason: added by the first feature", s["Out of scope"])
+        self.assertIn("Built on FEAT-000", s["Context"])
+        api = skeleton.story_sections("backend", {"kind": "api", "items": ["health"]}, "FEAT-002")
+        self.assertEqual(api["UI/UX"], "None — this app has no user interface.")
+        self.assertNotIn("FEAT-000", api["Context"] + api["Dependencies and relations"])
+
+    def test_task_layers_name_the_skeletons_a_feature_waits_for(self):
+        text = "### TASK-003-1 — [frontend] Cart page\n### TASK-003-2 — [backend] Cart API\n"
+        self.assertEqual(skeleton.layers_of_tasks(text), {"frontend", "backend"})
+
+
+class OrderTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve() / ".specwright"
+        workspace.init(self.base, "flat", "SHOP", "Shop")
+
+    def test_the_skeleton_group_always_comes_after_the_foundation(self):
+        groups.ensure(self.base, "checkout")
+        groups.ensure(self.base, paths.SKELETON_GROUP)
+        groups.ensure(self.base, paths.FOUNDATION_GROUP)
+        groups.ensure(self.base, "admin")
+        self.assertEqual(groups.names(self.base)[:3], ["foundation", "skeleton", "checkout"])
+        self.assertEqual(groups.names(self.base)[-1], "admin")

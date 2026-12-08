@@ -37,8 +37,10 @@ Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK
    - **One plan at a time.** No other feature is planned while a plan has a task that is not
      done (`open_plans`); finish it first. **Depends on means complete first**: a feature waits
      until every feature it depends on is done.
-   - **Order.** The recommendation follows the current milestone (`milestone`), then the wave,
-     then the ID. The person may pick any eligible feature; a later milestone is never refused.
+   - **Order.** The foundation leads, then the skeletons (one per app,
+     `_shared/references/skeleton.md`), then the current milestone (`milestone`), the wave and
+     the ID. A business feature waits for the skeleton of each app layer its tasks touch. The
+     person may pick any eligible feature; a later milestone is never refused.
    - One named, eligible feature with a clean state proceeds. Its own in-flight work or an
      existing plan → confirm first. Nothing named → the scope menu, the next feature recommended.
    - `gate: stack` (a feature writes code and the stack is not locked) → lock it with
@@ -142,6 +144,7 @@ sw-craft, never worked around (`handoff.md`, "Hand back").
 | Agent prompt layout | references/task-prompts.md |
 | Scope detection, gate, milestones and waves | references/scope-gate.md |
 | Deferred foundation decision; `make dev`, `make e2e` | _shared/references/foundation.md |
+| Skeleton features: what they hold, why business features wait for them | _shared/references/skeleton.md |
 | Groups, milestones, plan coverage (`covers:`), what makes a plan stale, changes | _shared/references/chain.md |
 | Several features; how status reaches the console | _shared/references/parallel-writers.md |
 | A feature another project builds against (Contract); waiting across projects | _shared/references/projects.md |

@@ -1,0 +1,87 @@
+# Skeleton: the frame each app's business features live in
+
+FEAT-000 foundation sets up how the team works: tooling, `make check`, `make dev`, CI,
+AGENTS.md, and no product code. A **skeleton** is the thinnest running version of one app,
+with no business logic: its layout and navigation, its shared screen states, its API client
+and error format, its health endpoint or command structure. Each business feature then only
+fills in its own screens, endpoints or commands. Script: `_shared/scripts/skeleton.py`
+(library: `kitlib/skeleton.py`).
+
+| | Foundation | Skeleton | Business feature |
+| --- | --- | --- | --- |
+| Holds | tooling, gate, conventions | the app's frame, shared parts | one outcome for a user |
+| How many | one per codebase (FEAT-000) | one per app (next free ID) | many |
+| Group | `foundation`, always first | `skeleton`, always second | the owner's groups |
+| Product code | none | frame only, no business logic | yes |
+
+## By kind of app
+
+`skeleton.py questions` detects each app layer's kind from the locked stack (`frontend` →
+web, or desktop for Tauri, Electron, GPUI and the like; `mobile` → mobile; `backend` → api,
+or cli or worker by framework); the owner may change it.
+
+- **web**: layout, navigation between the screens of the screen map, 404 and error pages,
+  shared loading / empty / error states, one API client, sign-in boundary; optional: theme
+  from DESIGN.md, translations, notices.
+- **mobile**: navigation, shared states, API client with offline handling, sign-in boundary,
+  dev / staging / production builds, app name, icon and bundle ID; optional: deep links,
+  theme, translations, local storage, a way to ask for permissions.
+- **desktop**: main window with layout (size and place kept), views of the screen map, menus
+  and shortcuts, shared states; optional: settings, file dialogs, packaging, sign-in boundary.
+- **api**: versioned routes with one example resource end to end, request validation, one
+  error format (RFC 9457), sign-in boundary, configuration from the environment, health and
+  readiness, structured logs with a request ID; optional: database and migrations, OpenAPI.
+- **cli**: commands with help, configuration from file, environment and flags, text and JSON
+  output, exit codes; optional: verbosity, one-line errors.
+- **worker**: a runner with one example job, retries and dead letters, safe re-runs,
+  graceful shutdown, configuration; optional: schedules, metrics.
+- **library**: public interface, versioning, generated docs; optional: a checked example.
+
+Core items are proposed. Keep it **thin**: only what the first milestone's features need;
+an item left out is added by the first feature that needs it (the story's Out of scope says
+so). Every chosen item becomes an acceptance criterion a test can prove.
+
+## Sign-in is a boundary
+
+The skeleton marks which screens (`Signed in: yes` in the screen map) or routes need a
+signed-in user and shows the sign-in placeholder (UI) or answers 401 (API). Real sign-in,
+sessions and accounts are a business story.
+
+## The screen map (web, mobile, desktop)
+
+`work/skeleton/FEAT-NNN/screen-map.md`, beside the story: every screen the stories need, in
+one table: Screen, Route (or view ID), Reached from (screens of the table, or `start`),
+Milestone, Signed in (yes / no), Stories (the FEAT IDs that fill it), Mockup (ASSET ID or
+none). Write it from the agreed brief, the accepted split and the mockups; never invent a
+screen no story needs. `skeleton.py screens-check FEAT-NNN` refuses placeholders, empty
+cells, duplicate routes, unknown sources, unknown milestones and screens that cannot be
+reached from the start. The owner accepts the screen map with the story: it is the first
+thing they review that is about the product, not the tooling. Then `draft` again so the
+story's UI/UX lists the screens.
+
+## When
+
+1. **Offered with the foundation** (sw-start step 6), once the stack is locked: `skeleton.py
+   questions` — yes / later / no, then per app its kind and items (batches of five). Save with
+   `skeleton.py set --yes|--later|--no` and `set --app <layer> --kind <k> --items a,b,...`.
+   Never decide for the owner.
+2. **Reserved after the first product split** (sw-craft step 4), when the screens and
+   milestone 1 are agreed: `skeleton.py reserve` prints the `record.py accept-split --group
+   skeleton --item ...` command; run it with `--dry-run`, then for real. One feature per app.
+3. **Drafted** in the stories round: `skeleton.py draft --app <layer> --feat FEAT-NNN` writes
+   the story (`kind: skeleton`, `app: <layer>`) and, for a UI app, the screen map template.
+   Fill the screen map, `screens-check`, `draft` again, then review and accept as usual.
+   The skeleton group does not hold the business groups' stories back: they are written
+   meanwhile.
+4. **Built first**: sw-forge recommends the foundation, then the skeletons, before any
+   business feature, whatever its milestone. A business feature waits for the skeleton of
+   each app layer its tasks touch (`[frontend]`, `[backend]`, …), and for every unbuilt
+   skeleton while it has no tasks yet. When a skeleton is built, "see it now" lets the owner
+   click through every screen of the screen map.
+
+## Existing code
+
+When the app already exists, the skeleton covers only the gaps: read the code first
+(sw-craft as-is), drop every item the app already has (`skeleton.py set --app <layer>
+--items ...`), and say in the story's Context what is adopted as it is. Declined when the app
+already has its whole frame: `skeleton.py set --no`.

@@ -32,6 +32,9 @@ from kitlib import foundation as foundation_lib
 from kitlib import (
     graph as graph_lib,
 )
+from kitlib import (
+    skeleton as skeleton_lib,
+)
 
 FROZEN = ("in-progress", "done", "blocked")
 MAX_WORKERS = 5  # parallel plan writers at a time
@@ -148,9 +151,27 @@ class ScopeGate:
             raise workspace.WorkspaceError("no workspace")
         self.delivery = readiness.compute(graph)
         self.foundation = readiness._foundation(graph, scope)
+        # One skeleton per app; a business feature waits for the skeleton of each app its
+        # tasks touch (every unbuilt skeleton while it has no tasks yet).
+        self.skeletons = skeleton_lib.features(base)
         self.stack_profile = stack.effective(self.root, scope) or {}
         self.locked = bool((self.stack_profile.get("locked") or {}).get("hash"))
         self.code_roots = coderoots.registered(self.root, scope)
+
+    def skeleton_deps(self, feat: str) -> set[str]:
+        """The unbuilt skeletons this feature is built on: those of the app layers its tasks
+        touch, or every one while it has no tasks."""
+        path = paths.tasks_file(self.base, feat)
+        layers = (
+            skeleton_lib.layers_of_tasks(path.read_text(encoding="utf-8"))
+            if (path.is_file())
+            else set()
+        )
+        return {
+            sk
+            for sk, row in self.skeletons.items()
+            if row["status"] not in ("done", "shipped") and (not layers or row["app"] in layers)
+        }
 
     def story(self, feat: str) -> str:
         path = paths.story(self.base, feat)
@@ -266,6 +287,8 @@ class ScopeGate:
             and not is_docs
         ):
             deps.add(self.foundation.split(":")[-1])
+        if feat not in self.skeletons and not is_docs and key != self.foundation:
+            deps |= self.skeleton_deps(feat) & allowed
         if deps - allowed:
             return None
         sub_waves = [self.wave(d, allowed, seen | {feat}, foundation_done) for d in sorted(deps)]
@@ -655,6 +678,12 @@ def detect_scope(
     eligible = sorted(
         (i for i in items if i["eligible"]),
         key=lambda i: (
+            # The foundation, then the skeletons, lead whatever their milestone.
+            0
+            if i["group"] == paths.FOUNDATION_GROUP
+            else 1
+            if i["group"] == paths.SKELETON_GROUP
+            else 2,
             labels.position(base, i["milestone"]),
             i["wave"] or WAVES_LIMIT + 1,
             i["feature"],

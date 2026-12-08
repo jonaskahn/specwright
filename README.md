@@ -166,6 +166,13 @@ Finds out what is really needed, then writes it so a builder needs no guesswork.
   a rich map of the material, the picture Discover starts from.
 - **Discover** the purpose, the people, today's workaround, the worst pain and the riskiest
   assumption. You get two or three directions with a recommendation, and honest push-back.
+- **Skeleton per app.** Before the business features, each app gets its frame: the thinnest
+  running app with no business logic. For a web or mobile app that's the layout, navigation
+  between the screens of a screen map you accept, shared loading / empty / error states, the
+  API client and a sign-in boundary; for an API it's versioned routes, validation, one error
+  format, health checks and structured logs; desktop, CLI, worker and library apps get their
+  own. Thin on purpose: only what milestone 1 needs. Built right after the foundation, and
+  you can click through every screen before any business logic exists.
 - **Shape** everything you want now into the fewest slices that each ship alone, then cut it
   into milestones: `m1` is the smallest outcome you can use. You accept the split and the
   milestones together.

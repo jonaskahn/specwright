@@ -1052,6 +1052,9 @@ def discover(base, ignore=()):
         # keeps it under tasks/ (skipped above); the compact layout keeps it beside its story.
         if path.name.endswith(".tasks.md"):
             continue
+        # A skeleton's screen map is checked by `skeleton.py screens-check`, never as a record.
+        if path.name == "screen-map.md":
+            continue
         if path.is_symlink():
             raise workspace.WorkspaceError(f"refusing symbolic link {path}")
         if path.is_file() and path.suffix in {".md", ".html", ".css", ".svg"}:

@@ -69,8 +69,9 @@ def _text(base: Path, groups: list[dict[str, str]]) -> str:
 def with_group(base: Path, name: str, goal: str = "") -> tuple[str, str | None]:
     """`(folder name, new manifest text or None)` for a group that must be in the work order.
 
-    A new group goes to the end; the foundation group always leads, because everything else
-    is built on it. None means the manifest already says it.
+    A new group goes to the end; the foundation group always leads and the skeleton group
+    (one skeleton per app) always comes second, because everything else is built on them.
+    None means the manifest already says it.
     """
     if not str(name).strip():
         raise GroupError("a group needs a name")
@@ -82,10 +83,12 @@ def with_group(base: Path, name: str, goal: str = "") -> tuple[str, str | None]:
                 group["goal"] = goal
                 return slug, _text(base, stored)
             return slug, None
-    first = [g for g in stored if g["name"] == paths.FOUNDATION_GROUP]
-    rest = [g for g in stored if g["name"] != paths.FOUNDATION_GROUP]
+    lead = (paths.FOUNDATION_GROUP, paths.SKELETON_GROUP)
     new = {"name": slug, "goal": goal}
-    ordered = [new, *rest] if slug == paths.FOUNDATION_GROUP else [*first, *rest, new]
+    ordered = sorted(
+        [*stored, new],
+        key=lambda g: lead.index(g["name"]) if g["name"] in lead else len(lead),
+    )
     return slug, _text(base, ordered)
 
 

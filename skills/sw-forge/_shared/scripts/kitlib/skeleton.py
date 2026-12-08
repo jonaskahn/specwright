@@ -1,0 +1,1008 @@
+"""The skeleton: the frame every business feature of one app lives in.
+
+FEAT-000 foundation sets up how the team works (tooling, `make check`, CI, AGENTS.md) and
+holds no product code. A **skeleton** is the thinnest running version of one app: its layout
+and navigation, its shared screen states, its API client and error format, its health
+endpoint or command structure, with no business logic. Each business feature then only fills
+in its own screens, endpoints or commands.
+
+- One skeleton per app (one per code layer that is an app: `frontend`, `mobile`, `backend`),
+  each its own feature in the group `skeleton`, which always comes right after `foundation`.
+  The feature takes the next free ID (FEAT-001 in a new project).
+- What it holds depends on the kind of app (`KINDS`): web, mobile, desktop, api, cli, worker,
+  library. Core items are proposed; the owner picks. **Thin**: only what the first
+  milestone's features need; anything else is added by the feature that needs it.
+- UI apps carry a **screen map** beside the story (`screen-map.md`): every screen the
+  stories need, its route, where it is reached from, its milestone, and whether it needs a
+  signed-in user. The owner accepts it with the story; `check_screen_map` keeps it whole.
+- Sign-in is a boundary only: the skeleton marks which screens or endpoints need a signed-in
+  user, behind a placeholder. Real sign-in is a business story.
+- Offered with the foundation (the app kinds are known once the stack is locked); drafted
+  after the first split, when the screens and milestone 1 are agreed.
+
+Answers live in `stack.yaml` under `skeleton:` (outside the stack hash, so saving them never
+unlocks the stack).
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+from typing import Any
+
+from kitlib import frontmatter, paths, runapp
+
+GROUP = "skeleton"
+GROUP_GOAL = "the frame the business features of each app live in: layout, navigation, shared parts"
+SCREEN_MAP = "screen-map.md"
+UI_KINDS = ("web", "mobile", "desktop")
+APP_LAYERS = ("frontend", "mobile", "backend")
+
+DESKTOP = {
+    "electron",
+    "tauri",
+    "gpui",
+    "egui",
+    "eframe",
+    "iced",
+    "slint",
+    "wails",
+    "qt",
+    "pyqt",
+    "pyside",
+    "wpf",
+    "winui",
+    "avalonia",
+    "javafx",
+    "swing",
+    "maui",
+    "compose",
+}
+CLI = {"click", "typer", "cobra", "clap", "commander", "oclif", "picocli", "argparse", "thor"}
+WORKER = {
+    "celery",
+    "sidekiq",
+    "temporal",
+    "airflow",
+    "dagster",
+    "prefect",
+    "bullmq",
+    "rq",
+    "hangfire",
+    "quartz",
+}
+
+Item = tuple[str, str, bool, tuple[str, str, str]]  # key, label, core, (given, when, then)
+
+KINDS: dict[str, dict[str, Any]] = {
+    "web": {
+        "title": "Web app skeleton",
+        "items": [
+            (
+                "layout",
+                "shared layout: header, main navigation, content area",
+                True,
+                (
+                    "the app running in the dev environment",
+                    "any screen of the screen map opens",
+                    "it shows inside the shared layout (app name, main navigation, content area) "
+                    "and the navigation marks where the user is",
+                ),
+            ),
+            (
+                "navigation",
+                "routing between the screens of the screen map",
+                True,
+                (
+                    "the screen map and its routes",
+                    "a user follows the 'Reached from' links from the start screen, and opens a "
+                    "route directly as a deep link",
+                    "every screen opens at its route, back and forward work, and a deep link opens "
+                    "the screen directly",
+                ),
+            ),
+            (
+                "not-found",
+                "404 and error pages",
+                True,
+                (
+                    "the app running",
+                    "a user opens a route that is not in the screen map, or a screen fails while "
+                    "rendering",
+                    "a not-found page or an error page shows, each with a way back to the start "
+                    "screen; nothing blank",
+                ),
+            ),
+            (
+                "states",
+                "loading, empty and error states every screen reuses",
+                True,
+                (
+                    "a placeholder screen whose data call is slow, returns nothing, or fails",
+                    "the screen opens",
+                    "it shows the shared loading state, the shared empty message, or the shared "
+                    "error state with a retry that calls again",
+                ),
+            ),
+            (
+                "api-client",
+                "one API client with shared error handling",
+                True,
+                (
+                    "the API base address set in the environment",
+                    "a screen calls the API and the call fails",
+                    "the shared error state shows, and the failure is logged with its request ID",
+                ),
+            ),
+            (
+                "auth-boundary",
+                "sign-in boundary (placeholder, no real sign-in)",
+                True,
+                (
+                    "a screen marked 'signed in' in the screen map and no session",
+                    "a user opens it",
+                    "the sign-in placeholder shows; screens not marked open without a session",
+                ),
+            ),
+            (
+                "theme",
+                "theme from DESIGN.md tokens",
+                False,
+                (
+                    "the design tokens in DESIGN.md",
+                    "any screen renders",
+                    "colours, type and spacing come from the tokens only",
+                ),
+            ),
+            (
+                "i18n",
+                "translations setup",
+                False,
+                (
+                    "two languages in the message catalogue",
+                    "the user switches language",
+                    "every visible text changes; a missing key shows the key and is logged",
+                ),
+            ),
+            (
+                "notifications",
+                "shared notices (success, error)",
+                False,
+                (
+                    "an action that succeeds and one that fails",
+                    "each finishes",
+                    "a short notice says so and disappears by itself; errors stay until closed",
+                ),
+            ),
+        ],
+    },
+    "mobile": {
+        "title": "Mobile app skeleton",
+        "items": [
+            (
+                "navigation",
+                "tabs or stack navigation between the screens of the screen map",
+                True,
+                (
+                    "the screen map",
+                    "a user follows the 'Reached from' links from the start screen",
+                    "every screen opens, the system back gesture goes back, and tabs keep their "
+                    "place",
+                ),
+            ),
+            (
+                "deep-links",
+                "deep links to screens",
+                False,
+                (
+                    "a deep link to a screen of the screen map",
+                    "it is opened on a device with the app installed",
+                    "the app opens on that screen",
+                ),
+            ),
+            (
+                "states",
+                "loading, empty and error states every screen reuses",
+                True,
+                (
+                    "a placeholder screen whose data call is slow, returns nothing, or fails",
+                    "the screen opens",
+                    "it shows the shared loading state, empty message, or error with a retry",
+                ),
+            ),
+            (
+                "api-client",
+                "one API client with shared error and offline handling",
+                True,
+                (
+                    "the API base address per build flavour",
+                    "a call fails or the device is offline",
+                    "the shared error or offline state shows, and the failure is logged",
+                ),
+            ),
+            (
+                "auth-boundary",
+                "sign-in boundary (placeholder, no real sign-in)",
+                True,
+                (
+                    "a screen marked 'signed in' and no session",
+                    "a user opens it",
+                    "the sign-in placeholder shows; other screens open without a session",
+                ),
+            ),
+            (
+                "flavors",
+                "dev, staging and production builds",
+                True,
+                (
+                    "the three build flavours",
+                    "each is built and installed side by side",
+                    "each has its own app ID suffix, name and API address",
+                ),
+            ),
+            (
+                "app-identity",
+                "app name, icon and bundle ID",
+                True,
+                (
+                    "the app installed",
+                    "a user looks at the home screen",
+                    "the agreed name and icon show; the bundle ID is the agreed one",
+                ),
+            ),
+            (
+                "theme",
+                "theme from DESIGN.md tokens",
+                False,
+                ("the design tokens", "any screen renders", "it uses the tokens only"),
+            ),
+            (
+                "i18n",
+                "translations setup",
+                False,
+                ("two languages", "the device language changes", "every visible text follows"),
+            ),
+            (
+                "storage",
+                "local storage for settings and session",
+                False,
+                ("a setting changed", "the app is closed and opened again", "the setting is kept"),
+            ),
+            (
+                "permissions",
+                "one way to ask for a permission",
+                False,
+                (
+                    "a feature that needs a permission",
+                    "it asks and the user declines",
+                    "the app explains why first, and shows a clear state with a way to the "
+                    "system settings when declined",
+                ),
+            ),
+        ],
+    },
+    "desktop": {
+        "title": "Desktop app skeleton",
+        "items": [
+            (
+                "window",
+                "main window with the shared layout; size and position kept",
+                True,
+                (
+                    "the app started",
+                    "the window is moved and resized, and the app restarted",
+                    "it opens in the shared layout at the same size and place",
+                ),
+            ),
+            (
+                "navigation",
+                "moving between the views of the screen map",
+                True,
+                (
+                    "the screen map",
+                    "a user follows the 'Reached from' links from the start view",
+                    "every view opens, and going back returns to the previous view",
+                ),
+            ),
+            (
+                "menus",
+                "menu bar and keyboard shortcuts",
+                True,
+                (
+                    "every view of the screen map",
+                    "a user opens the menu",
+                    "each view and Settings, About and Quit can be reached, with the platform's "
+                    "usual shortcuts",
+                ),
+            ),
+            (
+                "states",
+                "loading, empty and error states every view reuses",
+                True,
+                (
+                    "a placeholder view whose work is slow, has nothing, or fails",
+                    "the view opens",
+                    "it shows the shared loading, empty or error state",
+                ),
+            ),
+            (
+                "settings",
+                "settings view, stored per user",
+                False,
+                ("a setting changed", "the app restarts", "the setting is kept"),
+            ),
+            (
+                "file-dialogs",
+                "one way to open and save files",
+                False,
+                (
+                    "an open and a save action",
+                    "each is used, then cancelled",
+                    "the system dialog shows; cancelling changes nothing",
+                ),
+            ),
+            (
+                "packaging",
+                "an installer or bundle per target OS",
+                False,
+                (
+                    "the target operating systems",
+                    "`make package` runs",
+                    "one installable package per target is produced and starts",
+                ),
+            ),
+            (
+                "auth-boundary",
+                "sign-in boundary (placeholder)",
+                False,
+                (
+                    "a view marked 'signed in' and no session",
+                    "it opens",
+                    "the sign-in placeholder shows",
+                ),
+            ),
+        ],
+    },
+    "api": {
+        "title": "API skeleton",
+        "items": [
+            (
+                "routing",
+                "versioned routes and one example resource end to end",
+                True,
+                (
+                    "the service running in the dev environment",
+                    "a client calls the example resource under `/v1`",
+                    "it answers through every layer (route, validation, handler, storage) with "
+                    "the documented response",
+                ),
+            ),
+            (
+                "validation",
+                "request validation",
+                True,
+                (
+                    "a request with a missing and a malformed field",
+                    "it is sent",
+                    "the service answers 400 with one entry per field in the shared error format",
+                ),
+            ),
+            (
+                "errors",
+                "one error format (RFC 9457 problem details)",
+                True,
+                (
+                    "any failing request, including an unknown route",
+                    "the service answers",
+                    "the body is `application/problem+json` with type, title, status, detail and "
+                    "the request ID; no stack trace",
+                ),
+            ),
+            (
+                "auth-boundary",
+                "sign-in boundary (placeholder middleware)",
+                True,
+                (
+                    "a route marked protected and no credentials",
+                    "it is called",
+                    "the service answers 401 in the shared error format; open routes answer",
+                ),
+            ),
+            (
+                "config",
+                "configuration from the environment",
+                True,
+                (
+                    "a required setting missing from the environment",
+                    "the service starts",
+                    "it stops at once and names the missing setting; no secret is logged",
+                ),
+            ),
+            (
+                "health",
+                "health and readiness endpoints",
+                True,
+                (
+                    "the service running, and then its database stopped",
+                    "`/health` and `/ready` are called",
+                    "`/health` answers 200; `/ready` answers 503 while the database is down",
+                ),
+            ),
+            (
+                "logging",
+                "structured logs with a request ID",
+                True,
+                (
+                    "any request",
+                    "it is handled",
+                    "one structured log line carries the request ID, route, status and time; "
+                    "no secret or personal data",
+                ),
+            ),
+            (
+                "database",
+                "database connection and migrations",
+                False,
+                (
+                    "an empty database",
+                    "`make migrate` runs, twice",
+                    "the schema is created once; the second run changes nothing",
+                ),
+            ),
+            (
+                "openapi",
+                "API description generated from the code",
+                False,
+                (
+                    "the running service",
+                    "`/docs` is opened",
+                    "the OpenAPI description lists every route, and CI fails when it is out of "
+                    "date",
+                ),
+            ),
+        ],
+    },
+    "cli": {
+        "title": "Command-line skeleton",
+        "items": [
+            (
+                "commands",
+                "command and subcommand structure with help",
+                True,
+                (
+                    "the tool installed",
+                    "a user runs it with `--help`, and with an unknown command",
+                    "help lists every command; an unknown command exits 2 with the usage line",
+                ),
+            ),
+            (
+                "config",
+                "configuration from file, environment and flags",
+                True,
+                (
+                    "the same setting in the config file, the environment and a flag",
+                    "a command runs",
+                    "the flag wins over the environment, the environment over the file",
+                ),
+            ),
+            (
+                "output",
+                "text and JSON output",
+                True,
+                (
+                    "the example command",
+                    "it runs with and without `--json`",
+                    "it prints readable text by default and valid JSON with `--json`",
+                ),
+            ),
+            (
+                "exit-codes",
+                "documented exit codes",
+                True,
+                (
+                    "a run that works, one that fails and one with a usage mistake",
+                    "each finishes",
+                    "they exit 0, 1 and 2, as the help says",
+                ),
+            ),
+            (
+                "logging",
+                "verbosity flags; logs on stderr",
+                False,
+                (
+                    "the example command",
+                    "it runs with `-v` and with `-q`",
+                    "more and less detail goes to stderr; stdout keeps only the output",
+                ),
+            ),
+            (
+                "errors",
+                "one-line error messages",
+                False,
+                (
+                    "a failing command",
+                    "it fails",
+                    "one line names what went wrong and what to do; the trace only with `-v`",
+                ),
+            ),
+        ],
+    },
+    "worker": {
+        "title": "Worker skeleton",
+        "items": [
+            (
+                "runner",
+                "worker that runs one example job",
+                True,
+                (
+                    "the worker and the queue running",
+                    "the example job is queued",
+                    "the worker runs it once and records the result",
+                ),
+            ),
+            (
+                "retries",
+                "retries with backoff, then dead letters",
+                True,
+                (
+                    "a job that fails every time",
+                    "it runs",
+                    "it is retried the configured number of times with growing waits, then moved "
+                    "to the dead-letter queue with its error",
+                ),
+            ),
+            (
+                "idempotency",
+                "safe re-runs",
+                True,
+                ("the same job delivered twice", "both deliveries run", "the effect happens once"),
+            ),
+            (
+                "shutdown",
+                "graceful shutdown",
+                True,
+                (
+                    "a job in progress",
+                    "the worker is told to stop",
+                    "it finishes the job, takes no new one, then exits",
+                ),
+            ),
+            (
+                "config",
+                "configuration from the environment",
+                True,
+                ("a required setting missing", "the worker starts", "it stops and names it"),
+            ),
+            (
+                "schedule",
+                "scheduled jobs from configuration",
+                False,
+                (
+                    "a schedule in the configuration",
+                    "its time comes",
+                    "the job is queued once per due time",
+                ),
+            ),
+            (
+                "metrics",
+                "job metrics",
+                False,
+                (
+                    "jobs that succeed and fail",
+                    "the metrics are read",
+                    "done, failed and duration are reported per job type",
+                ),
+            ),
+        ],
+    },
+    "library": {
+        "title": "Library skeleton",
+        "items": [
+            (
+                "api-surface",
+                "public interface laid out; the rest private",
+                True,
+                (
+                    "the package installed",
+                    "a user imports it",
+                    "only the documented entry points are public",
+                ),
+            ),
+            (
+                "versioning",
+                "semantic versioning and a changelog",
+                True,
+                (
+                    "a release",
+                    "it is made",
+                    "the version follows semantic versioning and the changelog names the changes",
+                ),
+            ),
+            (
+                "docs",
+                "generated API documentation",
+                True,
+                (
+                    "the public interface",
+                    "the docs are built",
+                    "every public entry point has a page with an example",
+                ),
+            ),
+            (
+                "examples",
+                "a runnable example checked in CI",
+                False,
+                ("the example in `examples/`", "CI runs", "the example runs without error"),
+            ),
+        ],
+    },
+}
+
+
+class SkeletonError(ValueError):
+    """A skeleton request that cannot be carried out as given."""
+
+
+# ----------------------------------------------------------------------------- apps and kinds
+
+
+def _framework(values: dict[str, Any]) -> str:
+    return str(values.get("framework") or "").strip().lower().replace(" ", "-")
+
+
+def kind_of(layer: str, values: dict[str, Any]) -> str:
+    """The kind of app a stack layer is; the owner can change it (`set --kind`)."""
+    framework = _framework(values)
+    if layer == "mobile" or framework in runapp.MOBILE:
+        return "mobile"
+    if framework in DESKTOP:
+        return "desktop"
+    if layer == "frontend":
+        return "web"
+    if framework in CLI:
+        return "cli"
+    if framework in WORKER:
+        return "worker"
+    return "api"
+
+
+def apps(profile: dict[str, Any] | None) -> dict[str, str]:
+    """Each code layer that is an app, with its detected kind."""
+    layers = (profile or {}).get("layers") or {}
+    return {
+        layer: kind_of(layer, values or {})
+        for layer, values in layers.items()
+        if layer in APP_LAYERS
+    }
+
+
+def saved(data: dict[str, Any] | None) -> dict[str, Any]:
+    return dict((data or {}).get("skeleton") or {})
+
+
+def decision(data: dict[str, Any] | None) -> str:
+    """`unanswered`, `yes`, `declined` or `deferred`."""
+    return str(saved(data).get("decision") or "unanswered")
+
+
+def questions(profile: dict[str, Any] | None, data: dict[str, Any] | None = None) -> list[dict]:
+    """Per app: its kind, then what its skeleton holds (core items first). In batches of five."""
+    found = apps(profile)
+    if not found:
+        return []
+    chosen = saved(data).get("apps") or {}
+    out: list[dict] = [
+        {
+            "key": "skeleton",
+            "q": "Set up a skeleton per app before the business features: the thinnest "
+            "running app (layout, navigation, shared states and errors), no business logic? "
+            f"Apps: {', '.join(f'{k} ({v})' for k, v in found.items())}.",
+            "options": ["yes, one skeleton per app", "later", "no"],
+            "default": 0,
+        }
+    ]
+    for layer, kind in found.items():
+        kind = (chosen.get(layer) or {}).get("kind") or kind
+        out.append(
+            {
+                "key": f"kind:{layer}",
+                "q": f"What kind of app is `{layer}`?",
+                "options": [kind, *[k for k in KINDS if k != kind]],
+                "default": 0,
+            }
+        )
+        items = KINDS[kind]["items"]
+        out.append(
+            {
+                "key": f"items:{layer}",
+                "q": f"What should the {kind} skeleton of `{layer}` hold? Keep it to what the "
+                "first milestone's features need.",
+                "options": [f"{key}: {label}" for key, label, _, _ in items],
+                "default": [i for i, item in enumerate(items) if item[2]],
+                "multi": True,
+            }
+        )
+    for index, item in enumerate(out):
+        item["batch"] = index // 5 + 1
+    return out
+
+
+def set_answers(
+    data: dict[str, Any],
+    profile: dict[str, Any] | None,
+    decision_value: str | None = None,
+    app: str | None = None,
+    kind: str | None = None,
+    items: list[str] | None = None,
+    feature: str | None = None,
+) -> dict[str, Any]:
+    """Save the owner's answers into `data` (the stack file) and return the skeleton block."""
+    block = saved(data)
+    found = apps(profile)
+    if decision_value:
+        if decision_value not in ("yes", "declined", "deferred"):
+            raise SkeletonError("the decision is yes, declined or deferred")
+        block["decision"] = decision_value
+        if decision_value == "yes":
+            stored = block.setdefault("apps", {})
+            for layer, detected in found.items():
+                entry = stored.setdefault(layer, {"kind": detected})
+                entry.setdefault("items", core_items(entry["kind"]))
+    if app:
+        if app not in found and app not in (block.get("apps") or {}):
+            raise SkeletonError(f"`{app}` is not an app layer of the stack: {sorted(found)}")
+        entry = block.setdefault("apps", {}).setdefault(
+            app, {"kind": found.get(app, "api"), "items": []}
+        )
+        if kind:
+            if kind not in KINDS:
+                raise SkeletonError(f"kind is one of {', '.join(KINDS)}")
+            if kind != entry.get("kind"):
+                entry["items"] = core_items(kind)
+            entry["kind"] = kind
+        if items is not None:
+            known = [key for key, *_ in KINDS[entry["kind"]]["items"]]
+            unknown = [i for i in items if i not in known]
+            if unknown:
+                raise SkeletonError(
+                    f"{', '.join(unknown)}: not an item of a {entry['kind']} skeleton; "
+                    f"known: {', '.join(known)}"
+                )
+            entry["items"] = [k for k in known if k in items]
+        if feature:
+            entry["feature"] = feature
+        block.setdefault("decision", "yes")
+    data["skeleton"] = block
+    return block
+
+
+def core_items(kind: str) -> list[str]:
+    return [key for key, _, core, _ in KINDS[kind]["items"] if core]
+
+
+def reserve_items(data: dict[str, Any]) -> list[str]:
+    """`--item` values for `record.py accept-split --group skeleton`: apps without a feature."""
+    out = []
+    for layer, entry in (saved(data).get("apps") or {}).items():
+        if not entry.get("feature"):
+            title = KINDS[entry["kind"]]["title"]
+            out.append(f"{title} ({layer})|skeleton-{layer}")
+    return out
+
+
+# ------------------------------------------------------------------------------- screen map
+
+
+SCREEN_COLUMNS = ("Screen", "Route", "Reached from", "Milestone", "Signed in", "Stories", "Mockup")
+
+
+def screen_map_template(kind: str) -> str:
+    where = "Route" if kind == "web" else "Route or view ID"
+    return (
+        "# Screen map\n\n"
+        "Every screen the stories need, and how the user moves between them. The skeleton "
+        "builds each one as a placeholder inside the shared layout; each story fills its own. "
+        "The first row is the start screen. `Reached from` names screens of this table "
+        "(comma-separated) or `start`. `Signed in`: yes or no. `Stories`: the FEAT IDs that "
+        "fill the screen. `Mockup`: an ASSET ID, or none.\n\n"
+        f"<!-- {where} goes in the Route column. -->\n\n"
+        "| " + " | ".join(SCREEN_COLUMNS) + " |\n"
+        "| " + " | ".join("---" for _ in SCREEN_COLUMNS) + " |\n"
+        "| <Home> | </> | start | <m1> | no | <FEAT-…> | <ASSET-… or none> |\n"
+    )
+
+
+def read_screen_map(path: Path) -> list[dict[str, str]]:
+    rows = []
+    header: list[str] | None = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header is None:
+            header = cells
+            continue
+        if all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+            continue
+        rows.append(dict(zip(header, cells, strict=False)))
+    return rows
+
+
+def check_screen_map(path: Path, milestones: list[str] | None = None) -> list[str]:
+    """Problems with a screen map: missing columns or cells, placeholders left, duplicate
+    routes, `Reached from` naming an unknown screen, screens not reachable from the start."""
+    if not path.is_file():
+        return [f"no screen map at {path.name}: write it from the brief and the mockups"]
+    rows = read_screen_map(path)
+    if not rows:
+        return ["the screen map has no screens"]
+    missing = [c for c in SCREEN_COLUMNS if c not in rows[0]]
+    if missing:
+        return [f"the screen map has no column {', '.join(missing)}"]
+    problems = []
+    names = {r["Screen"] for r in rows}
+    routes: dict[str, str] = {}
+    for row in rows:
+        screen = row["Screen"] or "(no name)"
+        for column in ("Screen", "Route", "Reached from", "Signed in"):
+            if not row.get(column):
+                problems.append(f"{screen}: {column} is empty")
+        if any("<" in row.get(c, "") and ">" in row.get(c, "") for c in SCREEN_COLUMNS):
+            problems.append(f"{screen}: a <placeholder> is still in the row")
+        if row["Route"] in routes:
+            problems.append(f"{screen}: route {row['Route']} is also {routes[row['Route']]}'s")
+        routes.setdefault(row["Route"], screen)
+        if row.get("Signed in", "").lower() not in ("yes", "no"):
+            problems.append(f"{screen}: Signed in is yes or no")
+        for source in _sources(row):
+            if source != "start" and source not in names:
+                problems.append(f"{screen}: reached from {source}, which is not in the map")
+        if milestones is not None and row.get("Milestone") and row["Milestone"] not in milestones:
+            problems.append(f"{screen}: milestone {row['Milestone']} is not a project milestone")
+    reached = {r["Screen"] for r in rows if "start" in _sources(r)}
+    if not reached:
+        problems.append("no screen is reached from `start`")
+    changed = True
+    while changed:
+        changed = False
+        for row in rows:
+            if row["Screen"] not in reached and set(_sources(row)) & reached:
+                reached.add(row["Screen"])
+                changed = True
+    for row in rows:
+        if row["Screen"] not in reached:
+            problems.append(f"{row['Screen']}: cannot be reached from the start screen")
+    return problems
+
+
+def _sources(row: dict[str, str]) -> list[str]:
+    return [s.strip() for s in row.get("Reached from", "").split(",") if s.strip()]
+
+
+# ------------------------------------------------------------------------------------ story
+
+
+def story_sections(
+    layer: str,
+    entry: dict[str, Any],
+    feat: str,
+    screens: list[dict[str, str]] | None = None,
+    e2e: dict[str, Any] | None = None,
+    foundation: str | None = None,
+) -> dict[str, str]:
+    """The story's canonical sections for one app's skeleton."""
+    kind = entry["kind"]
+    spec = KINDS[kind]
+    chosen = [i for i in spec["items"] if i[0] in entry.get("items", [])]
+    left = [i for i in spec["items"] if i[0] not in entry.get("items", [])]
+    num = feat.split("-")[1]
+    acs = []
+    for n, (_, label, _, (given, when, then)) in enumerate(chosen, 1):
+        acs.append(
+            f"### AC-{num}-{n} — {label[0].upper()}{label[1:]}\n\n- **Given** {given}\n"
+            f"- **When** {when}\n- **Then** {then}\n"
+        )
+    ui = kind in UI_KINDS
+    if ui:
+        n = len(chosen) + 1
+        acs.append(
+            f"### AC-{num}-{n} — Every screen of the screen map exists as a placeholder\n\n"
+            f"- **Given** the accepted screen map (`{SCREEN_MAP}`, {len(screens or [])} "
+            "screens)\n- **When** the app runs in the dev environment\n"
+            "- **Then** each screen opens at its route inside the shared layout, shows its "
+            "name and the stories that will fill it, and holds no business logic\n"
+        )
+    if e2e:
+        n = len(acs) + 1
+        walk = "walks the screen map from the start screen" if ui else "calls the example"
+        acs.append(
+            f"### AC-{num}-{n} — A smoke test {walk}\n\n- **Given** the running app\n"
+            f"- **When** `make e2e` runs ({e2e.get('tool')})\n"
+            "- **Then** the smoke test passes, and fails naming the step when a screen or "
+            "route is missing\n"
+        )
+    screen_rows = "".join(
+        f"| {r.get('Screen')} | {r.get('Route')} | {r.get('Reached from')} | "
+        f"{r.get('Milestone')} | {r.get('Signed in')} |\n"
+        for r in screens or []
+    )
+    return {
+        "Goal": (
+            f"As the team building `{layer}`, we want the thinnest running {kind} app, its "
+            "frame without business logic, so that every business feature only fills in its "
+            "own screens, endpoints or commands, and the owner can see the structure early."
+        ),
+        "Context": (
+            f"App: `{layer}` ({kind}). Holds: {', '.join(k for k, *_ in chosen)}. "
+            + (
+                f"Built on {foundation} foundation (tooling, `make check`, `make dev`). "
+                if foundation
+                else ""
+            )
+            + "Thin on purpose: only "
+            "what the first milestone's features need; the rest is added by the feature that "
+            "needs it."
+            + (f" Screens: `{SCREEN_MAP}` beside this story, accepted with it." if ui else "")
+        ),
+        "Acceptance criteria": "\n".join(acs),
+        "Business rules": (
+            "- Sign-in is a boundary only: the screens or routes marked 'signed in' show the "
+            "sign-in placeholder (UI) or answer 401 (API) until the sign-in story is built."
+            if "auth-boundary" in entry.get("items", [])
+            else "None — the skeleton holds no business rule."
+        ),
+        "Edge cases and error behavior": (
+            "- An unknown route or command, a failing call and a missing setting each end in "
+            "the shared error behaviour above, never a blank screen or a stack trace."
+        ),
+        "Non-functional": (
+            "- NFR: the app starts with `make dev` in ≤ 30 s on a developer machine, measured "
+            "from the command to the first screen or the first `/health` 200."
+        ),
+        "UI/UX": (
+            "Screens (placeholders):\n\n| Screen | Route | Reached from | Milestone | "
+            "Signed in |\n| --- | --- | --- | --- | --- |\n" + screen_rows
+            if ui and screen_rows
+            else f"The screen map (`{SCREEN_MAP}`) lists every screen; each is a placeholder."
+            if ui
+            else "None — this app has no user interface."
+        ),
+        "Out of scope": (
+            "- Business logic and real data — reason: each business story fills its own "
+            "screens, endpoints or commands.\n"
+            "- Real sign-in — reason: a business story; the skeleton holds the boundary only.\n"
+            + "".join(
+                f"- {label[0].upper()}{label[1:]} — reason: added by the first feature that "
+                "needs it.\n"
+                for _, label, _, _ in left
+            )
+        ).rstrip(),
+        "Dependencies and relations": (
+            f"- Built on {foundation} (foundation)."
+            if foundation
+            else "None — the first story of this app."
+        ),
+        "Open questions": "None — the skeleton is generated from the owner's answers.",
+    }
+
+
+def features(base: Path) -> dict[str, dict[str, Any]]:
+    """Skeleton features of a scope: `{FEAT-NNN: {"app", "kind", "status"}}`."""
+    out = {}
+    for story in paths.stories(base):
+        fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
+        if fm.get("kind") == "skeleton":
+            out[str(fm.get("id") or story.parent.name)] = {
+                "app": str(fm.get("app") or ""),
+                "kind": str(fm.get("app_kind") or ""),
+                "status": str(fm.get("status") or ""),
+            }
+    return out
+
+
+LAYER_TAG = re.compile(r"\[(backend|frontend|mobile|data|devops)\]")
+
+
+def layers_of_tasks(text: str) -> set[str]:
+    """The app layers a feature's tasks touch, from their `[layer]` prefixes."""
+    return set(LAYER_TAG.findall(text))

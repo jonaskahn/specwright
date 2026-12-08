@@ -46,6 +46,8 @@ FOUNDATION = "foundation"
 # The group a feature lands in when none was named, and the group of FEAT-000.
 DEFAULT_GROUP = "general"
 FOUNDATION_GROUP = "foundation"
+# The skeletons (one per app: layout, navigation, shared parts) always come right after it.
+SKELETON_GROUP = "skeleton"
 GROUP_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 _FEAT = "FEAT-[0-9][0-9][0-9]*"
 
