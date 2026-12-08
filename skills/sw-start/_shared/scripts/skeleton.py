@@ -68,10 +68,11 @@ def _status(base: Path, data: dict) -> dict:
     profile = data
     block = skeleton.saved(data)
     built = skeleton.features(base)
+    have = skeleton.reserved(base)
     apps = {}
     for layer, kind in skeleton.apps(profile).items():
         entry = (block.get("apps") or {}).get(layer, {})
-        feat = entry.get("feature")
+        feat = entry.get("feature") or have.get(layer)
         row = {
             "kind": entry.get("kind") or kind,
             "items": entry.get("items") or [],
@@ -92,10 +93,31 @@ def _status(base: Path, data: dict) -> dict:
         step = "no app layer in the stack: lock the stack first (stack.py)"
     elif decision == "unanswered":
         step = "ask: skeleton.py questions, then set"
-    elif decision == "yes" and skeleton.reserve_items(data):
-        step = "after the first product split: skeleton.py reserve, then draft per app"
+    elif decision == "yes" and skeleton.reserve_items(data, base):
+        step = (
+            "reserve now, with the foundation and before any business split: skeleton.py "
+            "reserve, then run the command it prints"
+        )
     elif decision == "yes":
-        step = "draft or review each app's skeleton (sw-craft)"
+        waiting = [k for k, r in apps.items() if not r["story"]]
+        ui = [k for k in waiting if apps[k]["kind"] in skeleton.UI_KINDS]
+        other = [k for k in waiting if k not in ui]
+        step = (
+            "; ".join(
+                part
+                for part in (
+                    f"draft now: {', '.join(other)} (skeleton.py draft --app <layer>)"
+                    if other
+                    else "",
+                    f"draft after the first product split, when the screens are agreed: "
+                    f"{', '.join(ui)}"
+                    if ui
+                    else "",
+                )
+                if part
+            )
+            or "review each app's skeleton (sw-craft)"
+        )
     else:
         step = f"nothing: the skeleton is {decision}"
     return {"decision": decision, "apps": apps, "next": step}
@@ -148,22 +170,23 @@ def main(argv=None) -> int:
         if a.command == "reserve":
             if skeleton.decision(data) != "yes":
                 raise ValueError("the skeleton is not decided yes: skeleton.py set --yes first")
-            items = skeleton.reserve_items(data)
+            items = skeleton.reserve_items(data, base)
             if not items:
                 print(json.dumps({"reserve": [], "why": "every app has its feature"}, indent=2))
                 return 0
             command = (
-                f"record.py accept-split --group {skeleton.GROUP} --goal "
-                f"'{skeleton.GROUP_GOAL}' "
+                f"record.py accept-split --group {skeleton.GROUP} "
                 + " ".join(f"--item '{i}'" for i in items)
                 + f" --cwd {base} --dry-run"
             )
             print(json.dumps({"reserve": items, "run": command}, indent=2))
             return 0
         if a.command == "draft":
-            if not (a.app and a.feat):
-                raise ValueError("draft needs --app LAYER and --feat FEAT-NNN")
-            feat = a.feat.split(":")[-1]
+            if not a.app:
+                raise ValueError("draft needs --app LAYER (and --feat FEAT-NNN when not reserved)")
+            feat = (a.feat or skeleton.reserved(base).get(a.app) or "").split(":")[-1]
+            if not feat:
+                raise ValueError(f"no skeleton feature for {a.app}: skeleton.py reserve first")
             block = skeleton.set_answers(data, data, None, a.app, None, None, feat)
             entry = block["apps"][a.app]
             if not entry.get("items"):
@@ -172,7 +195,7 @@ def main(argv=None) -> int:
             title = f"{skeleton.KINDS[kind]['title']} ({a.app})"
             _create_story(base, scope, feat, title)
             story = paths.story(base, feat)
-            if paths.group_of(base, feat) != skeleton.GROUP:
+            if paths.group_of(base, feat) not in skeleton.GROUPS:
                 raise ValueError(
                     f"{feat} is not in group {skeleton.GROUP}: reserve it with skeleton.py "
                     f"reserve, or move it (record.py regroup {feat} --group {skeleton.GROUP})"

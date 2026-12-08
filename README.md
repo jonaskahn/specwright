@@ -171,8 +171,10 @@ Finds out what is really needed, then writes it so a builder needs no guesswork.
   between the screens of a screen map you accept, shared loading / empty / error states, the
   API client and a sign-in boundary; for an API it's versioned routes, validation, one error
   format, health checks and structured logs; desktop, CLI, worker and library apps get their
-  own. Thin on purpose: only what milestone 1 needs. Built right after the foundation, and
-  you can click through every screen before any business logic exists.
+  own. Thin on purpose: only what the first milestone needs. The skeletons are part of the
+  foundation: reserved with it as FEAT-001, FEAT-002 …, one per app, so every business
+  feature comes after them. You can click through every screen before any business logic
+  exists.
 - **Shape** everything you want now into the fewest slices that each ship alone, then cut it
   into milestones: `m1` is the smallest outcome you can use. You accept the split and the
   milestones together.

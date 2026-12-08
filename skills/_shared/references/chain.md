@@ -16,10 +16,12 @@ A group is a free-text label for features that are worked together: "refunds", "
 
 Groups are not fixed. `record.py accept-split --group '<name>' [--goal '…']` adds a new one at
 the end when a split is accepted; `workspace.py group add|order|list` manages the list;
-`record.py regroup FEAT-NNN --group '<name>'` moves a feature. `foundation` (FEAT-000) is
-always first and `skeleton` (one skeleton per app, `skeleton.md`) always second. The skeleton
-group does not hold later groups' stories back; its features are built before the business
-features of their app.
+`record.py regroup FEAT-NNN --group '<name>'` moves a feature. `foundation` is always first:
+FEAT-000 and one skeleton per app (FEAT-001 …, `skeleton.md`), reserved together at setup, so
+every business feature comes after them. Its stories are accepted before any business group's
+stories are written; its features are built before the business features. (A workspace that
+already keeps its skeletons in a group `skeleton` keeps it, right after `foundation`; that
+older group does not hold stories back.)
 
 ## Milestones and tags
 

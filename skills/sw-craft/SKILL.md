@@ -101,11 +101,11 @@ Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK
    per milestone, in order. Programs: each slice belongs to one project; run `accept-split
    --scope <S>` per project under the same group; another project's feature in `needs_contract`
    or `depends_on` (`_shared/references/projects.md`). FEAT-000 is never part of a product
-   split (sw-start, foundation). **Skeleton**: after the first product split, when
-   `_shared/scripts/skeleton.py status` says the skeleton is decided yes and an app has no
-   feature yet, run the `accept-split` command `skeleton.py reserve` prints (`--dry-run` first):
-   one feature per app in the group `skeleton` (`_shared/references/skeleton.md`). A feature
-   in the wrong group: `record.py regroup FEAT-NNN
+   split (sw-start, foundation), nor are the skeletons (FEAT-001 …, reserved with it). **Right
+   after the first product split**, draft each UI skeleton still waiting
+   (`_shared/scripts/skeleton.py status` names them): its screen map comes from this split
+   (`_shared/references/skeleton.md`). The business groups' stories wait until the foundation
+   group's stories are accepted. A feature in the wrong group: `record.py regroup FEAT-NNN
    --group '<name>'`; in the wrong milestone: `record.py label FEAT-NNN --milestone <m>`.
 5. **Stories round (parallel).** `_shared/scripts/chain.py gate stories` (exit 1 while an
    earlier group is unfinished). Write every feature of the group in one

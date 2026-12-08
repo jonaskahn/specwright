@@ -146,3 +146,34 @@ class OrderTests(unittest.TestCase):
         groups.ensure(self.base, "admin")
         self.assertEqual(groups.names(self.base)[:3], ["foundation", "skeleton", "checkout"])
         self.assertEqual(groups.names(self.base)[-1], "admin")
+
+
+class ReserveTests(unittest.TestCase):
+    """The skeletons are reserved with the foundation: FEAT-001 … before any business feature."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve() / ".specwright"
+        workspace.init(self.base, "flat", "SHOP", "Shop")
+
+    def test_reserved_skeletons_are_found_by_their_alias(self):
+        import io
+        from contextlib import redirect_stdout
+
+        from tests.test_generated_stories import record_cli
+
+        data = {"layers": PROFILE["layers"]}
+        skeleton.set_answers(data, data, "yes")
+        items = skeleton.reserve_items(data, self.base)
+        self.assertEqual(len(items), 2)
+        argv = ["accept-split", "--group", skeleton.GROUP]
+        for item in items:
+            argv += ["--item", item]
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(record_cli.main([*argv, "--cwd", str(self.base)]), 0)
+        self.assertEqual(
+            skeleton.reserved(self.base), {"frontend": "FEAT-001", "backend": "FEAT-002"}
+        )
+        self.assertEqual(skeleton.reserve_items(data, self.base), [])
+        self.assertEqual(paths.group_of(self.base, "FEAT-001"), "foundation")

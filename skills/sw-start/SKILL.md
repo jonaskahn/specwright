@@ -22,8 +22,8 @@ order (`workspace.py group add|order`), milestones and their delivery order
 where the spec history lives (`workspace.py repo set`), the stack profile
 (`_shared/scripts/stack.py detect --write`, `lock`), the foundation decision
 (`_shared/scripts/foundation.py set`) and, on the owner's yes, the foundation reservation
-(FEAT-000), which sw-craft drafts, and the skeleton decision per app
-(`_shared/scripts/skeleton.py set`). Never a product story, task, plan or tracker issue.
+(FEAT-000), which sw-craft drafts, the skeleton decision per app
+(`_shared/scripts/skeleton.py set`) and their reservations (FEAT-001 …, group `foundation`). Never a product story, task, plan or tracker issue.
 
 ## Steps
 
@@ -70,9 +70,13 @@ where the spec history lives (`workspace.py repo set`), the stack profile
    **Skeleton** (`_shared/references/skeleton.md`), asked with the foundation once the stack is
    locked: `skeleton.py questions` — one skeleton per app (the thinnest running app: layout,
    navigation, shared states, error format; no business logic)? Then per app its kind and what
-   it holds, core items proposed, thin (only what milestone 1 needs). Save with `skeleton.py set
-   --yes|--later|--no` and `set --app <layer> --kind <k> --items a,b`. Nothing is reserved
-   here: sw-craft reserves and drafts the skeletons after the first product split.
+   it holds, core items proposed, thin (only what the first milestone needs). Save with `skeleton.py set
+   --yes|--later|--no` and `set --app <layer> --kind <k> --items a,b`. On yes, **reserve them
+   now**, right after FEAT-000 and before any product split: run the `accept-split` command
+   `skeleton.py reserve` prints (`--dry-run` first). They join the group `foundation` as
+   FEAT-001, FEAT-002 …, one per app; every business feature comes after them. A skeleton
+   without a user interface is drafted at once (`skeleton.py draft --app <layer>`, sw-craft
+   reviews it); a UI skeleton waits for the first product split, when its screens are agreed.
 7. **Route** by `handoff` (`references/routing.md`). `continue` → load
    `../<next_skill>/SKILL.md` for `items` now. "continue", "next", "resume" with no item → the
    whole scope, station by station. A named item → `start.py --item <key> --pack`, read the

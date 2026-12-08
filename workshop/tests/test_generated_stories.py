@@ -56,13 +56,13 @@ class GeneratedStoryTests(unittest.TestCase):
         self.run_cli(record_cli, "accept-split", "--foundation")
         self.run_cli(foundation_cli, "draft", "--feat", "FEAT-000")
 
-    def draft_skeleton(self, layer, kind, items):
+    def draft_skeleton(self, layer, kind, items, group="foundation"):
         self.run_cli(skeleton_cli, "set", "--yes")
         self.run_cli(skeleton_cli, "set", "--app", layer, "--kind", kind)
         self.run_cli(skeleton_cli, "set", "--app", layer, "--items", ",".join(items))
         title = skeleton.KINDS[kind]["title"]
         self.run_cli(
-            record_cli, "accept-split", "--group", "skeleton", "--item", f"{title}|skel-{layer}"
+            record_cli, "accept-split", "--group", group, "--item", f"{title}|skeleton-{layer}"
         )
         self.run_cli(skeleton_cli, "draft", "--app", layer, "--feat", "FEAT-001")
         if kind in skeleton.UI_KINDS:
@@ -158,3 +158,10 @@ class GeneratedStoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_a_skeleton_reserved_in_an_older_skeleton_group_still_drafts(self):
+        # Workspaces from before the skeletons joined the foundation keep their own group.
+        self.project({"backend": {"language": "python", "framework": "fastapi"}})
+        self.draft_skeleton("backend", "api", skeleton.core_items("api"), group="skeleton")
+        self.assertEqual(paths.group_of(self.root, "FEAT-001"), "skeleton")
+        self.assert_ready("FEAT-001")

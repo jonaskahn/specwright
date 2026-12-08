@@ -4,14 +4,16 @@ FEAT-000 foundation sets up how the team works: tooling, `make check`, `make dev
 AGENTS.md, and no product code. A **skeleton** is the thinnest running version of one app,
 with no business logic: its layout and navigation, its shared screen states, its API client
 and error format, its health endpoint or command structure. Each business feature then only
-fills in its own screens, endpoints or commands. Script: `_shared/scripts/skeleton.py`
+fills in its own screens, endpoints or commands. The skeletons are **part of the
+foundation**: one feature per app, reserved with FEAT-000 at setup, so they take FEAT-001,
+FEAT-002 … and every business feature comes after them. Script: `_shared/scripts/skeleton.py`
 (library: `kitlib/skeleton.py`).
 
 | | Foundation | Skeleton | Business feature |
 | --- | --- | --- | --- |
 | Holds | tooling, gate, conventions | the app's frame, shared parts | one outcome for a user |
-| How many | one per codebase (FEAT-000) | one per app (next free ID) | many |
-| Group | `foundation`, always first | `skeleton`, always second | the owner's groups |
+| How many | one per codebase (FEAT-000) | one per app (FEAT-001, FEAT-002 …) | many |
+| Group | `foundation`, always first | `foundation`, beside FEAT-000 | the owner's groups |
 | Product code | none | frame only, no business logic | yes |
 
 ## By kind of app
@@ -49,7 +51,7 @@ sessions and accounts are a business story.
 
 ## The screen map (web, mobile, desktop)
 
-`work/skeleton/FEAT-NNN/screen-map.md`, beside the story: every screen the stories need, in
+`work/foundation/FEAT-NNN/screen-map.md`, beside the story: every screen the stories need, in
 one table: Screen, Route (or view ID), Reached from (screens of the table, or `start`),
 Milestone, Signed in (yes / no), Stories (the FEAT IDs that fill it), Mockup (ASSET ID or
 none). Write it from the agreed brief, the accepted split and the mockups; never invent a
@@ -65,19 +67,30 @@ story's UI/UX lists the screens.
    questions` — yes / later / no, then per app its kind and items (batches of five). Save with
    `skeleton.py set --yes|--later|--no` and `set --app <layer> --kind <k> --items a,b,...`.
    Never decide for the owner.
-2. **Reserved after the first product split** (sw-craft step 4), when the screens and
-   milestone 1 are agreed: `skeleton.py reserve` prints the `record.py accept-split --group
-   skeleton --item ...` command; run it with `--dry-run`, then for real. One feature per app.
-3. **Drafted** in the stories round: `skeleton.py draft --app <layer> --feat FEAT-NNN` writes
-   the story (`kind: skeleton`, `app: <layer>`) and, for a UI app, the screen map template.
-   Fill the screen map, `screens-check`, `draft` again, then review and accept as usual.
-   The skeleton group does not hold the business groups' stories back: they are written
-   meanwhile.
-4. **Built first**: sw-forge recommends the foundation, then the skeletons, before any
-   business feature, whatever its milestone. A business feature waits for the skeleton of
+2. **Reserved at once, with the foundation** (sw-start step 6), right after FEAT-000 and
+   before any product split: `skeleton.py reserve` prints the `record.py accept-split --group
+   foundation --item '<title>|skeleton-<layer>' ...` command; run it with `--dry-run`, then
+   for real. One feature per app, FEAT-001, FEAT-002 … in a new project; in a project that
+   already has features, the next free IDs (nothing is renumbered).
+3. **Drafted**: `skeleton.py draft --app <layer>` writes the story (`kind: skeleton`, `app:
+   <layer>`). A skeleton **without a user interface** (api, cli, worker, library) is drafted at
+   once. A **UI skeleton** (web, mobile, desktop) is drafted right after the first product
+   split, when its screens are agreed: the draft writes the screen map template; fill it,
+   `screens-check`, `draft` again, then review and accept as usual. `skeleton.py status` names
+   what is waiting and when.
+4. **Business stories wait**: the foundation group comes first, so the business groups'
+   stories are written once FEAT-000 and every skeleton story are accepted.
+5. **Built first**: sw-forge recommends the foundation group (FEAT-000, then the skeletons)
+   before any business feature, whatever its milestone. A business feature waits for the skeleton of
    each app layer its tasks touch (`[frontend]`, `[backend]`, …), and for every unbuilt
    skeleton while it has no tasks yet. When a skeleton is built, "see it now" lets the owner
    click through every screen of the screen map.
+
+## Workspaces from before
+
+A workspace that already reserved its skeletons in a group `skeleton` keeps them there: no
+migration. That group stays right after `foundation`, its features are still skeletons
+(`kind: skeleton`), and it does not hold the business groups' stories back.
 
 ## Existing code
 

@@ -20,7 +20,8 @@ repeats these rules.
 ## Words
 - **Feature** (FEAT-NNN): one story, then its tasks, then its plans. FEAT-000 is the foundation.
 - **Skeleton**: the thinnest running version of one app (layout, navigation, shared parts),
-  no business logic; one feature per app in the group `skeleton`, built right after FEAT-000.
+  no business logic; one feature per app in the group `foundation` (FEAT-001 …), reserved
+  with FEAT-000 and built before every business feature.
 - **Group**: what a feature belongs to; its folder `work/<group>/`. Groups set the order in
   which stories are written (`chain.md`).
 - **Milestone**: when a feature is delivered (`milestone:` in its front matter, the order in

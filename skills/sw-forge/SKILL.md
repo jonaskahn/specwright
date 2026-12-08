@@ -37,8 +37,8 @@ Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK
    - **One plan at a time.** No other feature is planned while a plan has a task that is not
      done (`open_plans`); finish it first. **Depends on means complete first**: a feature waits
      until every feature it depends on is done.
-   - **Order.** The foundation leads, then the skeletons (one per app,
-     `_shared/references/skeleton.md`), then the current milestone (`milestone`), the wave and
+   - **Order.** The foundation group leads: FEAT-000, then the skeletons (one per app,
+     `_shared/references/skeleton.md`); then the current milestone (`milestone`), the wave and
      the ID. A business feature waits for the skeleton of each app layer its tasks touch. The
      person may pick any eligible feature; a later milestone is never refused.
    - One named, eligible feature with a clean state proceeds. Its own in-flight work or an

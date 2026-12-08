@@ -7,8 +7,9 @@ endpoint or command structure, with no business logic. Each business feature the
 in its own screens, endpoints or commands.
 
 - One skeleton per app (one per code layer that is an app: `frontend`, `mobile`, `backend`),
-  each its own feature in the group `skeleton`, which always comes right after `foundation`.
-  The feature takes the next free ID (FEAT-001 in a new project).
+  each its own feature in the group `foundation`, beside FEAT-000. They are reserved with the
+  foundation at setup, so they take FEAT-001, FEAT-002 … and every business feature comes
+  later. (Workspaces that already keep them in a group `skeleton` are left as they are.)
 - What it holds depends on the kind of app (`KINDS`): web, mobile, desktop, api, cli, worker,
   library. Core items are proposed; the owner picks. **Thin**: only what the first
   milestone's features need; anything else is added by the feature that needs it.
@@ -17,8 +18,9 @@ in its own screens, endpoints or commands.
   signed-in user. The owner accepts it with the story; `check_screen_map` keeps it whole.
 - Sign-in is a boundary only: the skeleton marks which screens or endpoints need a signed-in
   user, behind a placeholder. Real sign-in is a business story.
-- Offered with the foundation (the app kinds are known once the stack is locked); drafted
-  after the first split, when the screens and milestone 1 are agreed.
+- Offered and reserved with the foundation (the app kinds are known once the stack is
+  locked). A skeleton without a user interface is drafted at once; a UI skeleton is drafted
+  after the first product split, when the screens and the first milestone are agreed.
 
 Answers live in `stack.yaml` under `skeleton:` (outside the stack hash, so saving them never
 unlocks the stack).
@@ -32,8 +34,12 @@ from typing import Any
 
 from kitlib import frontmatter, paths, runapp
 
-GROUP = "skeleton"
-GROUP_GOAL = "the frame the business features of each app live in: layout, navigation, shared parts"
+# The skeletons are part of the foundation: FEAT-000 and one feature per app, reserved
+# together at setup, so they take FEAT-001, FEAT-002 … and every business feature comes later.
+GROUP = paths.FOUNDATION_GROUP
+# Workspaces made before that keep their skeletons in a group of their own; they still work.
+LEGACY_GROUP = paths.SKELETON_GROUP
+GROUPS = (GROUP, LEGACY_GROUP)
 SCREEN_MAP = "screen-map.md"
 UI_KINDS = ("web", "mobile", "desktop")
 APP_LAYERS = ("frontend", "mobile", "backend")
@@ -828,11 +834,36 @@ def core_items(kind: str) -> list[str]:
     return [key for key, _, core, _ in KINDS[kind]["items"] if core]
 
 
-def reserve_items(data: dict[str, Any]) -> list[str]:
-    """`--item` values for `record.py accept-split --group skeleton`: apps without a feature."""
+REGISTRY = ".metadata/id-registry.md"
+
+
+def reserved(base: Path) -> dict[str, str]:
+    """`{layer: FEAT-NNN}` for every app whose skeleton feature exists: a story with
+    `kind: skeleton`, or a live registry row with the alias `skeleton-<layer>`."""
+    out = {row["app"]: feat for feat, row in features(base).items() if row["app"]}
+    registry = base / REGISTRY
+    if registry.is_file():
+        for line in registry.read_text(encoding="utf-8").splitlines():
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) < 3 or not re.fullmatch(r"(?:[A-Z][A-Z0-9]*:)?FEAT-\d{3}", cells[0]):
+                continue
+            if any(c in ("withdrawn", "superseded") for c in cells):
+                continue
+            for cell in cells:
+                for alias in cell.split("|"):
+                    found = re.fullmatch(r"skeleton-(\w+)", alias.strip())
+                    if found:
+                        out.setdefault(found.group(1), cells[0].split(":")[-1])
+    return out
+
+
+def reserve_items(data: dict[str, Any], base: Path | None = None) -> list[str]:
+    """`--item` values for `record.py accept-split --group foundation`: apps without a
+    feature yet."""
+    have = reserved(base) if base else {}
     out = []
     for layer, entry in (saved(data).get("apps") or {}).items():
-        if not entry.get("feature"):
+        if not entry.get("feature") and layer not in have:
             title = KINDS[entry["kind"]]["title"]
             out.append(f"{title} ({layer})|skeleton-{layer}")
     return out

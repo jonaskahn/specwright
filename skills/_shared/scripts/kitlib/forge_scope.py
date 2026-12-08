@@ -287,7 +287,10 @@ class ScopeGate:
             and not is_docs
         ):
             deps.add(self.foundation.split(":")[-1])
-        if feat not in self.skeletons and not is_docs and key != self.foundation:
+        # Nothing of the foundation group waits for a skeleton: FEAT-000 and the skeletons
+        # themselves, drafted or only reserved, come before the business features.
+        frame = feat in self.skeletons or paths.group_of(self.base, feat) in skeleton_lib.GROUPS
+        if not frame and not is_docs and key != self.foundation:
             deps |= self.skeleton_deps(feat) & allowed
         if deps - allowed:
             return None
