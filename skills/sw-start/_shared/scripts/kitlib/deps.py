@@ -3,7 +3,8 @@
 A story names what it needs in its front matter, with the project prefix when the other feature
 lives in another project of the program:
 
-    depends_on: [FEAT-002, API:FEAT-003]   complete first: every task of that feature is done
+    depends_on: [FEAT-002, API:FEAT-003]   complete first: every task of that feature is done,
+                                           or done and blocked (settled, kitlib/readiness.py)
     needs_contract: [API:FEAT-003]         its contract first: that feature has a plan that is
                                            ready (or further) with a `## Contract` section, so
                                            this feature can be built against it in parallel
@@ -90,6 +91,21 @@ def contract_text(root: Path, scope: str, feat: str) -> str:
     return ""
 
 
+def tasks_settled(root: Path, scope: str, feat: str) -> bool:
+    """Every active task done or blocked, at least one done: safe to build on
+    (kitlib/readiness.py). Not the same as done: the feature cannot be verified yet."""
+    from kitlib import readiness
+
+    blocks = progress.task_blocks(workspace.scope_dir(root, scope), feat)
+    return readiness.settled([markdown.task_progress(b) for b in blocks.values()])
+
+
+def blocked_tasks(root: Path, scope: str, feat: str) -> list[str]:
+    """Task IDs of the feature whose Status is blocked."""
+    blocks = progress.task_blocks(workspace.scope_dir(root, scope), feat)
+    return sorted(t for t, b in blocks.items() if markdown.task_progress(b) == "blocked")
+
+
 def unmet(root: Path, dep: Dep) -> str | None:
     """Why the dependency is not met yet, or None when it is."""
     if dep.scope not in workspace.list_scopes(root):
@@ -97,7 +113,10 @@ def unmet(root: Path, dep: Dep) -> str | None:
     if not paths.story(workspace.scope_dir(root, dep.scope), dep.feat).is_file():
         return f"{dep.key} has no story"
     if dep.kind == "depends_on":
-        return None if tasks_done(root, dep.scope, dep.feat) else "not done yet"
+        settled_ok = tasks_done(root, dep.scope, dep.feat) or tasks_settled(
+            root, dep.scope, dep.feat
+        )
+        return None if settled_ok else "not done yet"
     return None if contract_text(root, dep.scope, dep.feat) else "its contract is not ready yet"
 
 

@@ -78,7 +78,8 @@ its tasks in one parallel run; features of a later milestone get theirs when tha
 comes up, so tasks are written close to the build and stay fresh. The stories of the next group may be written as
 soon as the stories of this one are accepted; tasks and plans of this group do not hold them
 back. What still holds a plan back is sw-forge's own rule: one plan at a time, and no new plan
-while a plan has a task that is not done (`sw-forge/SKILL.md`).
+while a plan has a task that is planned or in progress; a blocked task does not hold it
+(`sw-forge/SKILL.md`).
 
 A group's **round** is a summary, not a gate: `stories` (a story is still open), `tasks` (all
 stories accepted; some feature has no confirmed tasks yet), `done` (every feature has

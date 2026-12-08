@@ -281,6 +281,62 @@ class ForgeScopeTests(WorkflowTestCase):
         again = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
         self.assertEqual(again["gate"], "confirm")
 
+    def settle(self, feat="FEAT-001", one="done", two="blocked"):
+        """FEAT's two tasks: one done with evidence, the other as given."""
+        path = self.base / "work" / "general" / feat / f"{feat}.tasks.md"
+        text = path.read_text()
+        num = feat[-3:]
+        for tid, word in ((f"TASK-{num}-1", one), (f"TASK-{num}-2", two)):
+            head, sep, rest = text.partition(f"### {tid}")
+            rest = rest.replace("Status: not-started", f"Status: {word}", 1)
+            if word == "done":
+                rest = rest.replace("Done when:", "Evidence: make test -> 4 passed\nDone when:", 1)
+            if word == "blocked":
+                rest = rest.replace("Done when:", "Blocked: no GitHub remote yet\nDone when:", 1)
+            text = head + sep + rest
+        path.write_text(text)
+
+    def test_a_blocked_task_does_not_hold_the_plan_slot(self):
+        """Nobody can work on a blocked task: the next feature may be planned."""
+        self.accepted()
+        self.tasks(one="done", two="blocked", evidence_one="Evidence: make test -> 4 passed")
+        self.plan()
+        self.add_feature("FEAT-002")
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-002")
+        self.assertEqual(answer["open_plans"], {})
+        self.assertEqual(answer["blocked_tasks"], {"FEAT-001": ["TASK-001-2"]})
+        self.assertTrue(answer["items"][0]["eligible"], answer["items"][0].get("why_not"))
+
+    def test_a_feature_builds_on_a_settled_dependency_with_a_note(self):
+        """Done except blocked tasks is enough to build on, and the plan is told what is held."""
+        self.accepted()
+        self.tasks(one="done", two="blocked", evidence_one="Evidence: make test -> 4 passed")
+        self.add_feature("FEAT-002", depends_on=["FEAT-001"])
+        item = forge_scope.detect_scope(self.root, "REF", feat="FEAT-002")["items"][0]
+        self.assertTrue(item["eligible"], item.get("why_not"))
+        self.assertEqual(
+            item["notes"],
+            ["FEAT-001 still has blocked TASK-001-2: check this feature does not need it"],
+        )
+
+    def test_a_feature_with_nothing_done_is_not_settled(self):
+        self.accepted()
+        self.tasks(one="blocked", two="blocked")
+        self.add_feature("FEAT-002", depends_on=["FEAT-001"])
+        item = forge_scope.detect_scope(self.root, "REF", feat="FEAT-002")["items"][0]
+        self.assertIn("waits for FEAT-001 to be done (Depends on)", item["why_not"])
+
+    def test_a_settled_foundation_lets_code_features_plan(self):
+        """A foundation task blocked from outside (CI without a remote) freezes nothing."""
+        self.accepted()
+        self.tasks()
+        self.add_feature("FEAT-002", kind="foundation")
+        self.settle("FEAT-002")
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        item = answer["items"][0]
+        self.assertTrue(item["eligible"], item.get("why_not"))
+        self.assertIn("FEAT-002 still has blocked TASK-002-2", item["notes"][0])
+
     def test_several_eligible_features_plan_one_at_a_time(self):
         self.accepted()
         self.tasks()

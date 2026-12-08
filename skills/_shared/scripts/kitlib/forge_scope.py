@@ -507,9 +507,12 @@ FOUNDATION_OPTIONS = [
 
 
 def unfinished_plans(gate: ScopeGate, graph: graph_lib.Graph, scope: str) -> dict[str, list]:
-    """Features of this project whose plan exists and still has a task that is not done.
+    """Features of this project whose plan exists and still has a task someone can work on
+    (planned or in progress).
 
-    One plan at a time: no new feature is planned while one of these is open.
+    One plan at a time: no new feature is planned while one of these is open. A blocked task
+    does not hold the slot: nobody can work on it, it carries its reason, and it stays listed
+    (`blocked_tasks`); its feature is still not done until it is.
     """
     out = {}
     for node in graph.nodes.values():
@@ -518,7 +521,9 @@ def unfinished_plans(gate: ScopeGate, graph: graph_lib.Graph, scope: str) -> dic
         feat = node.key.split(":")[-1]
         if not gate.plan_state(feat)["exists"]:
             continue
-        open_tasks = [t["id"] for t in gate.task_rows(feat) if t["status"] != "done"]
+        open_tasks = [
+            t["id"] for t in gate.task_rows(feat) if t["status"] not in ("done", "blocked")
+        ]
         if open_tasks:
             out[feat] = open_tasks
     return out
@@ -653,6 +658,18 @@ def detect_scope(
             item["eligible"] = False
             item["why_not"] = waits
             continue
+        # Built on a settled feature (done except blocked tasks): say which tasks are still
+        # blocked there, so the plan checks it does not need them.
+        under = [d.feat for d in deps.of_story(root, scope, item["feature"]) if d.scope == scope]
+        if gate.foundation and item["feature"] != gate.foundation.split(":")[-1]:
+            under.append(gate.foundation.split(":")[-1])
+        notes = [
+            f"{d} still has blocked {', '.join(held)}: check this feature does not need it"
+            for d in sorted(set(under))
+            if (held := deps.blocked_tasks(root, scope, d))
+        ]
+        if notes:
+            item["notes"] = notes
         others = sorted(f for f in open_plans if f != item["feature"])
         if others:
             item["eligible"] = False
@@ -738,6 +755,17 @@ def detect_scope(
             "options": STACK_OPTIONS.get(stack_decision, []) if ask_stack else [],
         },
         "open_plans": open_plans,
+        # Tasks nobody can work on now, with their reason in the tasks file; they do not hold
+        # the one-plan slot, and their feature is not done until they are.
+        "blocked_tasks": {
+            f: held
+            for f in sorted(
+                n.key.split(":")[-1]
+                for n in graph.nodes.values()
+                if n.kind == "feat" and n.key.startswith(f"{scope}:")
+            )
+            if (held := deps.blocked_tasks(root, scope, f))
+        },
         "milestone": labels.current(base),
         "code_roots": gate.code_roots,
         "items": items,

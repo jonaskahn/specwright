@@ -72,9 +72,12 @@ Never re-number, re-scope or re-layer a BA task.
 `Depends on` means "complete first", for features and for tasks:
 
 - A feature is planned only when every feature it depends on is **done** (all its tasks done
-  with evidence), and when no other plan of the project still has a task that is not done. The
-  foundation feature counts like any other: coding features wait for it; documentation-only
-  features (`code: false`) do not.
+  with evidence) or **settled** (every task done or blocked, at least one done), and when no
+  other plan of the project still has a task that is planned or in progress. A blocked task
+  holds neither: nobody can work on it, so it never freezes the project; the scope output
+  lists it (`blocked_tasks`) and tells each dependant which blocked tasks it builds over
+  (`notes`). The foundation feature counts like any other: coding features wait for it until
+  it is done or settled; documentation-only features (`code: false`) do not.
 - Inside one feature, all tasks are planned together in dependency order. A task starts
   (`forge.py status … in-progress`) only when every task it depends on is done; the command
   refuses otherwise.

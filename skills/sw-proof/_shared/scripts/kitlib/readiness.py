@@ -8,6 +8,12 @@ while a blocking question is open; blocked is never stored. Ready means todo and
 The foundation feature of a project is a hard prerequisite too: a feature whose `code:` is not
 false waits until the project's foundation is done, because every later task runs `make check`.
 A documentation-only feature sets `code: false` and is exempt.
+
+A feature is **settled** when every active task is done or blocked, and at least one is done:
+nothing in it is moving any more. Another feature can be built on a settled one, so a task
+blocked by something outside the work (no remote yet, a missing credential) never freezes the
+project. The settled feature itself is still not done: it cannot be verified until the blocked
+task is.
 """
 
 from __future__ import annotations
@@ -19,6 +25,18 @@ STATUSES = (TODO, IN_PROGRESS, DONE)
 KINDS = ("group", "feat", "task")
 _PROGRESS = {"in-progress": IN_PROGRESS, "done": DONE}
 _OUT = {"withdrawn", "superseded"}
+
+
+SETTLED = ("done", "blocked")
+
+
+def settled(progress_words: list[str]) -> bool:
+    """Every task done or blocked, and at least one done: safe to build on."""
+    return (
+        bool(progress_words)
+        and all(w in SETTLED for w in progress_words)
+        and any(w == "done" for w in progress_words)
+    )
 
 
 def _rollup(children: list[str]) -> str:
@@ -63,6 +81,15 @@ def compute(graph: Graph) -> dict[str, dict]:
     for key, node in live.items():
         if node.kind == "feat":
             status[key] = _rollup([status[t] for t in tasks_of.get(key, []) if t in status])
+    # Built on as if done: every task done or blocked, at least one done (see the module doc).
+    calm = {
+        key
+        for key, node in live.items()
+        if node.kind == "feat"
+        and settled(
+            [str(live[t].extra.get("progress", "")) for t in tasks_of.get(key, []) if t in live]
+        )
+    }
     for key, node in live.items():
         if node.kind == "group":
             status[key] = _rollup([status[f] for f in feats_of.get(key, []) if f in status])
@@ -74,7 +101,12 @@ def compute(graph: Graph) -> dict[str, dict]:
     foundations = {scope: _foundation(graph, scope) for scope in {k.split(":")[0] for k in live}}
     for key in sorted(live):
         node = live[key]
-        blocked = [d for d in sorted(set(deps.get(key, []))) if status.get(d) != DONE]
+        # A feature may be built on a settled one; a task still needs its tasks done.
+        blocked = [
+            d
+            for d in sorted(set(deps.get(key, [])))
+            if status.get(d) != DONE and not (node.kind == "feat" and d in calm)
+        ]
         scope = key.split(":")[0]
         gate = foundations.get(scope)
         if (
@@ -83,6 +115,7 @@ def compute(graph: Graph) -> dict[str, dict]:
             and gate != key
             and node.extra.get("code") is not False
             and status.get(gate) != DONE
+            and gate not in calm
         ):
             blocked.append(gate)
         blocked += [

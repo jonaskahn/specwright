@@ -34,9 +34,13 @@ Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK
    approval, or whose tasks are missing, unconfirmed or stale (`_shared/scripts/chain.py gate
    plans --feat FEAT-NNN`). Not passing → hand back to sw-craft (`_shared/references/chain.md`).
 3. **Choose what to plan** (`references/scope-gate.md`), from `forge.py scope`:
-   - **One plan at a time.** No other feature is planned while a plan has a task that is not
-     done (`open_plans`); finish it first. **Depends on means complete first**: a feature waits
-     until every feature it depends on is done.
+   - **One plan at a time.** No other feature is planned while a plan has a task someone can
+     work on, planned or in progress (`open_plans`); finish it first. A **blocked** task does
+     not hold the slot: nobody can work on it, it carries its reason, and it stays listed
+     (`blocked_tasks`). **Depends on means complete first**: a feature waits until every
+     feature it depends on is done or **settled** (every task done or blocked, at least one
+     done), the foundation included. Building on a settled feature, its item says which tasks
+     are still blocked there (`notes`): check the plan does not need them, else wait.
    - **Order.** The foundation group leads: FEAT-000, then the skeletons (one per app,
      `_shared/references/skeleton.md`); then the current milestone (`milestone`), the wave and
      the ID. A business feature waits for the skeleton of each app layer its tasks touch. The
@@ -100,6 +104,12 @@ nothing stale or pending before prompts are handed over.
     scripts/forge.py verify --feat FEAT-001 --check format=0 --check lint=0 --check test=0 \
         --check coverage=0 --check gate=0 [--check e2e=0] --dod --evidence "make check → green"
     scripts/forge.py preview --feat FEAT-001
+
+`blocked` needs a reason from outside the work: a missing remote, credential, decision or
+answer (a question goes to sw-craft as a Q). It frees the plan slot and lets dependants build
+on the rest, but the feature is not done, and cannot be verified, until the task is: unblock
+it with `status TASK-… in-progress` once the reason is gone. A task's own `Depends on` stays
+strict: a task never starts on a blocked one.
 
 `done` needs evidence and, with a Verify section, exit 0 for each task-level check it names
 (format, lint, test). Once every task is done, `verify` takes the whole gate (coverage, and
