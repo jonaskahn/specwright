@@ -1026,6 +1026,7 @@ def discover(base, ignore=()):
         "tasks",
         "plans",
         "as-is",  # analysis files: checked by sw-craft (analyze.py check)
+        "material",  # the generated material map: written by sw-craft (intake.py)
         "review",  # review packs and debate records: checked by sw-craft
         "tests",  # manual test cases: checked by sw-proof (proof.py check)
         *(str(i).strip("/") for i in ignore),

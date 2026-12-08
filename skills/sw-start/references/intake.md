@@ -21,8 +21,11 @@ default. Defaults are recommendations only.
    for this?" with several picks allowed: mockups or designs, documents, tickets or a backlog,
    an app or code that already runs, links, or nothing yet. For each pick, ask the user to
    attach the files or give the path or link, in the same message. "Nothing yet" is a fine
-   answer; never push. Everything collected is imported as a source in sw-craft Intake before
-   Discover starts, and is treated as material, not as the structure of the analysis.
+   answer; never push. Everything collected is imported in sw-craft Intake before Discover
+   starts, and is treated as material, not as the structure of the analysis. More than a few
+   files (a folder, an export, a drive): say it is imported in batches under a token budget
+   (default 40,000 tokens; the owner may change it) and that the owner is asked only when a
+   new kind of document appears (`../sw-craft/references/intake-batches.md`).
 2. How far: spec / review / plan → pass as `--until spec|review|plan` to every `finish.py` call
    of this run. Skip when the message already says how far. Recommend review for BA delivery.
    Select plan only on the user’s explicit Dev request; it adds implementation plans and

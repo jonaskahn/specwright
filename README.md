@@ -149,11 +149,21 @@ Finds out what is really needed, then writes it so a builder needs no guesswork.
 | You want | Say |
 | --- | --- |
 | Talk an idea through | `I want customers to request refunds` |
-| Bring material in | `import these docs` · `import the Jira export` |
+| Bring material in | `import these docs` · `import the Jira export` · `import this folder` |
+| Add more material later | `here are more documents` |
 | See what exists today | `what do refunds do today?` |
 | Write the stories | `continue` |
 | Review with independent reviewers | `review FEAT-001 in full` |
 
+- **Import everything, batch by batch.** A preflight looks at the whole corpus first (types,
+  duplicates, what cannot be read, estimated tokens). Then the material comes in in small
+  batches under a token budget: maps first, then a sample of every folder, then the rest.
+  Each batch is read and understood, and what was learned (the project's own categories,
+  tags, topics, glossary, who and what is named, which sources to trust, conflicts, gaps) is
+  kept, so the next batch and every future import start from it. A new kind of document is
+  the only thing it asks you about: add a category, or merge it into one you have. Once the
+  rules predict well, they file what they recognise and only the rest is read. The result is
+  a rich map of the material, the picture Discover starts from.
 - **Discover** the purpose, the people, today's workaround, the worst pain and the riskiest
   assumption. You get two or three directions with a recommendation, and honest push-back.
 - **Shape** everything you want now into the fewest slices that each ship alone, then cut it
@@ -423,7 +433,7 @@ story), it offers to **hand it back** to that skill first, carry on with the res
 │  your-repo/.specwright/                                                │
 │  INDEX.md         the board           stages, groups, what is next     │
 │  inputs/          what came in        sources/ · assets/ · snapshots/  │
-│  analysis/        what we understood  ideas/ · baseline/ · candidates/ │
+│  analysis/        what we understood  material/MAP.md · ideas/ · …     │
 │  work/            what we build       <group>/FEAT-001/                │
 │    FEAT-001/      one feature         .story.md · .tasks.md · .card.md │
 │      plans/       how to build it     FEAT-001.plan.md · prompts/      │

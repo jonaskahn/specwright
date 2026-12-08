@@ -9,6 +9,9 @@
 | Touched | A feature with a started task (`in-progress`, `done`, `blocked`), or whose story is `in-development`, `done` or `shipped`. |
 | Change request | `CR-NNN`, opened by `record.py change`. Untouched feature: `subtype: in-place`, then the story, tasks and plans are updated top down and accepted again. Touched feature: `subtype: increment`, plus a new feature that carries the change. |
 | Increment | A new feature that carries a change to a touched or built one (`increment_of`, `depends_on`); the original stays as built. |
+| Material profile | `.metadata/material/profile.json`: what batch intake learned about a project's material, so every later import starts from it: categories (the project's own), rules (folder, extension and name words → category, topic, tags, each with how often it was right), topics, glossary, named things, source trust, conflict hints, gaps, and each batch's novelty and rule accuracy. |
+| Material map | `analysis/material/MAP.md`, rebuilt from the profile: the picture of the material Discover starts from. Never requirements. |
+| Learning, filing | The two modes of batch intake: learning reads every file; filing lets confident rules file what they know and reads only the rest. |
 | Feature | `FEAT-NNN`. Also called Story by product and QA. One document, one Jira Story. |
 | Story | The BA/PO word for a Feature. STORY-001 is an input alias only; files use FEAT-001. |
 | Acceptance criterion | `AC-<feature number>-<n>`. A Given/When/Then observable criterion inside a FEAT. |

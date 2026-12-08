@@ -15,6 +15,7 @@ own prerequisites. Two roles, plus publishing and viewing:
 | No workspace | Confirm the shape and setup, then the requested step (sources, or an idea brief). |
 | A request to list, add or reorder groups | Stay in sw-start: `workspace.py group list|add|order` (`_shared/references/chain.md`). Moving a feature between groups is `record.py regroup`, on the owner's word. |
 | A request about milestones or tags ("what is in m1", "move FEAT-004 to m2", "tag it beta") | Stay in sw-start: `workspace.py milestone list|add|order`, `workspace.py label list`, `record.py label FEAT-NNN --milestone m2 --add beta` (`_shared/references/chain.md`, Milestones and tags). |
+| Material to add ("import this folder", "here are more documents", "add material") | sw-craft batch intake: `../sw-craft/scripts/intake.py preflight`, then `plan` and the batch loop (`../sw-craft/references/intake-batches.md`). Material already imported is skipped by hash; changed files become new versions. |
 | A change to a feature ("change FEAT-004", "the refund window is now 30 days") | sw-craft: `record.py change --of FEAT-NNN` takes the path (`_shared/references/chain.md`, Changes). |
 | "Show me", "see it running", a feature just verified | sw-forge `forge.py preview --feat FEAT-NNN`; start the app only after the person's yes. |
 | Missing or incompatible graph schema | Show the upgrade dry-run; migrate only after agreement. |

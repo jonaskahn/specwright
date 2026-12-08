@@ -232,6 +232,7 @@
     "scripts/kitlib/links.py",
     "scripts/kitlib/live.py",
     "scripts/kitlib/markdown.py",
+    "scripts/kitlib/material.py",
     "scripts/kitlib/miniyaml.py",
     "scripts/kitlib/paths.py",
     "scripts/kitlib/plan_doc.py",

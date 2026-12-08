@@ -85,6 +85,7 @@
   "scripts/kitlib/links.py": "a4a7fe85446c",
   "scripts/kitlib/live.py": "89006b25ce7a",
   "scripts/kitlib/markdown.py": "5c5a007a953f",
+  "scripts/kitlib/material.py": "f196671df369",
   "scripts/kitlib/miniyaml.py": "73a1bbe68a05",
   "scripts/kitlib/paths.py": "6ad0d8751761",
   "scripts/kitlib/plan_doc.py": "4d860aefe835",
@@ -126,7 +127,7 @@
   "scripts/store.py": "7e4f12407563",
   "scripts/style_check.py": "52dc70162707",
   "scripts/sw_links.py": "fe44883a8780",
-  "scripts/sw_lint.py": "8989ec6aa954",
+  "scripts/sw_lint.py": "f1ced0b2061f",
   "scripts/trace.py": "48a7a9892a3f"
  },
  "kit_version": "1.1.2"
