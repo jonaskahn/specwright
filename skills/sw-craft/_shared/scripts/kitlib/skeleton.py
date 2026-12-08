@@ -85,8 +85,8 @@ KINDS: dict[str, dict[str, Any]] = {
                 (
                     "the app running in the dev environment",
                     "any screen of the screen map opens",
-                    "it shows inside the shared layout (app name, main navigation, content area) "
-                    "and the navigation marks where the user is",
+                    "it shows inside the shared layout of 3 parts (app name, main navigation, "
+                    "content area) and the navigation marks where the user is",
                 ),
             ),
             (
@@ -109,7 +109,7 @@ KINDS: dict[str, dict[str, Any]] = {
                     "the app running",
                     "a user opens a route that is not in the screen map, or a screen fails while "
                     "rendering",
-                    "a not-found page or an error page shows, each with a way back to the start "
+                    "a not-found page or an error page shows, each with 1 way back to the start "
                     "screen; nothing blank",
                 ),
             ),
@@ -118,7 +118,8 @@ KINDS: dict[str, dict[str, Any]] = {
                 "loading, empty and error states every screen reuses",
                 True,
                 (
-                    "a placeholder screen whose data call is slow, returns nothing, or fails",
+                    "a placeholder screen whose data call takes more than 1 s, returns 0 items, "
+                    "or fails",
                     "the screen opens",
                     "it shows the shared loading state, the shared empty message, or the shared "
                     "error state with a retry that calls again",
@@ -130,7 +131,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 True,
                 (
                     "the API base address set in the environment",
-                    "a screen calls the API and the call fails",
+                    "a screen calls the API and the call answers with status 500",
                     "the shared error state shows, and the failure is logged with its request ID",
                 ),
             ),
@@ -149,7 +150,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "theme from DESIGN.md tokens",
                 False,
                 (
-                    "the design tokens in DESIGN.md",
+                    "the design tokens in `DESIGN.md`",
                     "any screen renders",
                     "colours, type and spacing come from the tokens only",
                 ),
@@ -159,7 +160,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "translations setup",
                 False,
                 (
-                    "two languages in the message catalogue",
+                    "2 languages in the message catalogue",
                     "the user switches language",
                     "every visible text changes; a missing key shows the key and is logged",
                 ),
@@ -169,7 +170,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "shared notices (success, error)",
                 False,
                 (
-                    "an action that succeeds and one that fails",
+                    "1 action that succeeds and 1 that fails",
                     "each finishes",
                     "a short notice says so and disappears by itself; errors stay until closed",
                 ),
@@ -195,7 +196,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "deep links to screens",
                 False,
                 (
-                    "a deep link to a screen of the screen map",
+                    "a deep link to 1 screen of the screen map",
                     "it is opened on a device with the app installed",
                     "the app opens on that screen",
                 ),
@@ -205,7 +206,8 @@ KINDS: dict[str, dict[str, Any]] = {
                 "loading, empty and error states every screen reuses",
                 True,
                 (
-                    "a placeholder screen whose data call is slow, returns nothing, or fails",
+                    "a placeholder screen whose data call takes more than 1 s, returns 0 items, "
+                    "or fails",
                     "the screen opens",
                     "it shows the shared loading state, empty message, or error with a retry",
                 ),
@@ -216,7 +218,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 True,
                 (
                     "the API base address per build flavour",
-                    "a call fails or the device is offline",
+                    "a call answers with status 500, or the device is offline",
                     "the shared error or offline state shows, and the failure is logged",
                 ),
             ),
@@ -235,7 +237,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "dev, staging and production builds",
                 True,
                 (
-                    "the three build flavours",
+                    "the 3 build flavours (`dev`, `staging`, `production`)",
                     "each is built and installed side by side",
                     "each has its own app ID suffix, name and API address",
                 ),
@@ -245,7 +247,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "app name, icon and bundle ID",
                 True,
                 (
-                    "the app installed",
+                    "the app installed on 1 device",
                     "a user looks at the home screen",
                     "the agreed name and icon show; the bundle ID is the agreed one",
                 ),
@@ -254,26 +256,26 @@ KINDS: dict[str, dict[str, Any]] = {
                 "theme",
                 "theme from DESIGN.md tokens",
                 False,
-                ("the design tokens", "any screen renders", "it uses the tokens only"),
+                ("the tokens in `DESIGN.md`", "any screen renders", "it uses the tokens only"),
             ),
             (
                 "i18n",
                 "translations setup",
                 False,
-                ("two languages", "the device language changes", "every visible text follows"),
+                ("2 languages", "the device language changes", "every visible text follows"),
             ),
             (
                 "storage",
                 "local storage for settings and session",
                 False,
-                ("a setting changed", "the app is closed and opened again", "the setting is kept"),
+                ("1 setting changed", "the app is closed and opened again", "the setting is kept"),
             ),
             (
                 "permissions",
                 "one way to ask for a permission",
                 False,
                 (
-                    "a feature that needs a permission",
+                    "a feature that needs 1 permission",
                     "it asks and the user declines",
                     "the app explains why first, and shows a clear state with a way to the "
                     "system settings when declined",
@@ -290,8 +292,8 @@ KINDS: dict[str, dict[str, Any]] = {
                 True,
                 (
                     "the app started",
-                    "the window is moved and resized, and the app restarted",
-                    "it opens in the shared layout at the same size and place",
+                    "the window is moved, resized to 900 x 600, and the app restarted",
+                    "it opens in the shared layout at 900 x 600 in the same place",
                 ),
             ),
             (
@@ -311,8 +313,8 @@ KINDS: dict[str, dict[str, Any]] = {
                 (
                     "every view of the screen map",
                     "a user opens the menu",
-                    "each view and Settings, About and Quit can be reached, with the platform's "
-                    "usual shortcuts",
+                    "each view and `Settings`, `About` and `Quit` can be reached, with the "
+                    "platform's usual shortcuts",
                 ),
             ),
             (
@@ -320,7 +322,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "loading, empty and error states every view reuses",
                 True,
                 (
-                    "a placeholder view whose work is slow, has nothing, or fails",
+                    "a placeholder view whose work takes more than 1 s, has 0 items, or fails",
                     "the view opens",
                     "it shows the shared loading, empty or error state",
                 ),
@@ -329,14 +331,14 @@ KINDS: dict[str, dict[str, Any]] = {
                 "settings",
                 "settings view, stored per user",
                 False,
-                ("a setting changed", "the app restarts", "the setting is kept"),
+                ("1 setting changed", "the app restarts", "the setting is kept"),
             ),
             (
                 "file-dialogs",
                 "one way to open and save files",
                 False,
                 (
-                    "an open and a save action",
+                    "1 open and 1 save action",
                     "each is used, then cancelled",
                     "the system dialog shows; cancelling changes nothing",
                 ),
@@ -413,7 +415,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "configuration from the environment",
                 True,
                 (
-                    "a required setting missing from the environment",
+                    "1 required setting missing from the environment",
                     "the service starts",
                     "it stops at once and names the missing setting; no secret is logged",
                 ),
@@ -423,7 +425,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "health and readiness endpoints",
                 True,
                 (
-                    "the service running, and then its database stopped",
+                    "the service running, and later its database stopped",
                     "`/health` and `/ready` are called",
                     "`/health` answers 200; `/ready` answers 503 while the database is down",
                 ),
@@ -433,7 +435,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "structured logs with a request ID",
                 True,
                 (
-                    "any request",
+                    "1 request",
                     "it is handled",
                     "one structured log line carries the request ID, route, status and time; "
                     "no secret or personal data",
@@ -480,7 +482,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "configuration from file, environment and flags",
                 True,
                 (
-                    "the same setting in the config file, the environment and a flag",
+                    "1 setting with 3 values: in the config file, the environment and a flag",
                     "a command runs",
                     "the flag wins over the environment, the environment over the file",
                 ),
@@ -536,7 +538,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 True,
                 (
                     "the worker and the queue running",
-                    "the example job is queued",
+                    "1 example job is queued",
                     "the worker runs it once and records the result",
                 ),
             ),
@@ -545,24 +547,28 @@ KINDS: dict[str, dict[str, Any]] = {
                 "retries with backoff, then dead letters",
                 True,
                 (
-                    "a job that fails every time",
+                    "a job that fails every time and a limit of 3 retries",
                     "it runs",
-                    "it is retried the configured number of times with growing waits, then moved "
-                    "to the dead-letter queue with its error",
+                    "it is retried 3 times with growing waits, then moved to the dead-letter "
+                    "queue with its error",
                 ),
             ),
             (
                 "idempotency",
                 "safe re-runs",
                 True,
-                ("the same job delivered twice", "both deliveries run", "the effect happens once"),
+                (
+                    "the same job delivered 2 times",
+                    "both deliveries run",
+                    "the effect happens once",
+                ),
             ),
             (
                 "shutdown",
                 "graceful shutdown",
                 True,
                 (
-                    "a job in progress",
+                    "1 job in progress",
                     "the worker is told to stop",
                     "it finishes the job, takes no new one, then exits",
                 ),
@@ -571,14 +577,14 @@ KINDS: dict[str, dict[str, Any]] = {
                 "config",
                 "configuration from the environment",
                 True,
-                ("a required setting missing", "the worker starts", "it stops and names it"),
+                ("1 required setting missing", "the worker starts", "it stops and names it"),
             ),
             (
                 "schedule",
                 "scheduled jobs from configuration",
                 False,
                 (
-                    "a schedule in the configuration",
+                    "1 schedule in the configuration",
                     "its time comes",
                     "the job is queued once per due time",
                 ),
@@ -588,7 +594,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "job metrics",
                 False,
                 (
-                    "jobs that succeed and fail",
+                    "1 job that succeeds and 1 that fails",
                     "the metrics are read",
                     "done, failed and duration are reported per job type",
                 ),
@@ -604,7 +610,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 True,
                 (
                     "the package installed",
-                    "a user imports it",
+                    "a user imports it 1 time",
                     "only the documented entry points are public",
                 ),
             ),
@@ -613,7 +619,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 "semantic versioning and a changelog",
                 True,
                 (
-                    "a release",
+                    "a release after `1.0.0`",
                     "it is made",
                     "the version follows semantic versioning and the changelog names the changes",
                 ),
@@ -625,7 +631,7 @@ KINDS: dict[str, dict[str, Any]] = {
                 (
                     "the public interface",
                     "the docs are built",
-                    "every public entry point has a page with an example",
+                    "every public entry point has a page with at least 1 example",
                 ),
             ),
             (
@@ -636,6 +642,48 @@ KINDS: dict[str, dict[str, Any]] = {
             ),
         ],
     },
+}
+
+
+_SCREEN_RULE = (
+    "a placeholder screen shows only its name and the stories that will fill it",
+    "opening the start screen shows its name, and no business data is saved",
+)
+# Per kind: the rule that keeps the skeleton free of business logic, with its worked example.
+NO_LOGIC: dict[str, tuple[str, str]] = {
+    "web": _SCREEN_RULE,
+    "mobile": _SCREEN_RULE,
+    "desktop": _SCREEN_RULE,
+    "api": (
+        "the example resource holds sample data only",
+        "calling the example resource returns the sample record, and no business data changes",
+    ),
+    "cli": (
+        "the example command prints sample output only",
+        "running the example command prints the sample output and changes no business data",
+    ),
+    "worker": (
+        "the example job does no business work",
+        "the example job records its result, and no business data changes",
+    ),
+    "library": (
+        "the entry points return sample values only",
+        "calling an entry point returns its sample value and changes nothing",
+    ),
+}
+
+_DEV = "start-up time with `make dev` ≤ 30 s on a developer machine, measured from the command to"
+# Per kind: the start-up measure. A built app is timed from launch, not through the build.
+STARTUP: dict[str, str] = {
+    "web": f"{_DEV} the first screen",
+    "mobile": f"{_DEV} the first screen on a device or emulator",
+    "desktop": "start-up time of the built app ≤ 3 s on a developer machine, measured from "
+    "launch to the first window",
+    "api": f"{_DEV} the first answered request",
+    "cli": "response time of `--help` ≤ 1 s on a developer machine, measured from the command "
+    "to its exit",
+    "worker": f"{_DEV} the worker taking its first job",
+    "library": "import time of the package ≤ 1 s on a developer machine, measured in a new process",
 }
 
 
@@ -926,6 +974,28 @@ def story_sections(
         f"{r.get('Milestone')} | {r.get('Signed in')} |\n"
         for r in screens or []
     )
+    items = entry.get("items", [])
+    rule, example = NO_LOGIC[kind]
+    rules = f"- The skeleton holds no business logic: {rule}. Example: {example}."
+    if "auth-boundary" in items:
+        rules += (
+            "\n- Sign-in is a boundary only: the screens or routes marked 'signed in' show the "
+            "sign-in placeholder (UI) or answer 401 (API) until the sign-in story is built. "
+            "Example: with no session, one marked 'signed in' "
+            + ("shows the sign-in placeholder." if ui else "answers 401.")
+        )
+    startup = STARTUP[kind]
+    if kind == "api" and "health" in items:
+        startup = f"{_DEV} the first `/health` 200"
+    states = (
+        "States of each placeholder: default shows its name and the stories that will fill it; "
+        "loading, empty and error "
+        + (
+            "use the shared states."
+            if "states" in items
+            else "are not built here, because a placeholder loads no data."
+        )
+    )
     return {
         "Goal": (
             f"As the team building `{layer}`, we want the thinnest running {kind} app, its "
@@ -945,25 +1015,18 @@ def story_sections(
             + (f" Screens: `{SCREEN_MAP}` beside this story, accepted with it." if ui else "")
         ),
         "Acceptance criteria": "\n".join(acs),
-        "Business rules": (
-            "- Sign-in is a boundary only: the screens or routes marked 'signed in' show the "
-            "sign-in placeholder (UI) or answer 401 (API) until the sign-in story is built."
-            if "auth-boundary" in entry.get("items", [])
-            else "None — the skeleton holds no business rule."
-        ),
+        "Business rules": rules,
         "Edge cases and error behavior": (
             "- An unknown route or command, a failing call and a missing setting each end in "
             "the shared error behaviour above, never a blank screen or a stack trace."
         ),
-        "Non-functional": (
-            "- NFR: the app starts with `make dev` in ≤ 30 s on a developer machine, measured "
-            "from the command to the first screen or the first `/health` 200."
-        ),
+        "Non-functional": f"- NFR: {startup}.",
         "UI/UX": (
             "Screens (placeholders):\n\n| Screen | Route | Reached from | Milestone | "
-            "Signed in |\n| --- | --- | --- | --- | --- |\n" + screen_rows
+            "Signed in |\n| --- | --- | --- | --- | --- |\n" + screen_rows + "\n" + states
             if ui and screen_rows
-            else f"The screen map (`{SCREEN_MAP}`) lists every screen; each is a placeholder."
+            else f"The screen map (`{SCREEN_MAP}`) lists every screen; each is a placeholder.\n\n"
+            + states
             if ui
             else "None — this app has no user interface."
         ),

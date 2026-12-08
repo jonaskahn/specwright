@@ -1,0 +1,157 @@
+"""A freshly drafted foundation or skeleton story passes the review lint and the readiness check.
+
+The only hand edit allowed is real content: here, the rows of the screen map.
+"""
+
+import importlib.util
+import io
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+from kitlib import foundation, paths, review, skeleton, stack, workspace
+from tests.support import put
+from tests.test_design import BUTTON, CHECKOUT, DESIGN
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _load(name, rel):
+    spec = importlib.util.spec_from_file_location(name, ROOT / rel)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+foundation_cli = _load("foundation_for_drafts", "skills/_shared/scripts/foundation.py")
+skeleton_cli = _load("skeleton_for_drafts", "skills/_shared/scripts/skeleton.py")
+record_cli = _load("record_for_drafts", "skills/_shared/scripts/record.py")
+sw_lint = _load("lint_for_drafts", "skills/_shared/scripts/sw_lint.py")
+
+SCREENS = "| Home | /home | start | m1 | no | none | none |\n"
+
+
+class GeneratedStoryTests(unittest.TestCase):
+    def project(self, layers):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve() / ".specwright"
+        workspace.init(self.root, "flat", "APP", "App", governance={"signoff": "optional"})
+        stack.save(stack.path_for(self.root, "APP"), {**stack.empty(), "layers": layers})
+
+    def run_cli(self, module, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = module.main([*argv, "--cwd", str(self.root)])
+        self.assertEqual(code, 0, f"{argv}: {out.getvalue()}{err.getvalue()}")
+
+    def draft_foundation(self, design):
+        self.run_cli(foundation_cli, "set", "--defaults")
+        if design:
+            self.run_cli(foundation_cli, "set", "--design", design)
+        self.run_cli(record_cli, "accept-split", "--foundation")
+        self.run_cli(foundation_cli, "draft", "--feat", "FEAT-000")
+
+    def draft_skeleton(self, layer, kind, items):
+        self.run_cli(skeleton_cli, "set", "--yes")
+        self.run_cli(skeleton_cli, "set", "--app", layer, "--kind", kind)
+        self.run_cli(skeleton_cli, "set", "--app", layer, "--items", ",".join(items))
+        title = skeleton.KINDS[kind]["title"]
+        self.run_cli(
+            record_cli, "accept-split", "--group", "skeleton", "--item", f"{title}|skel-{layer}"
+        )
+        self.run_cli(skeleton_cli, "draft", "--app", layer, "--feat", "FEAT-001")
+        if kind in skeleton.UI_KINDS:
+            screen_map = paths.story(self.root, "FEAT-001").parent / skeleton.SCREEN_MAP
+            head = screen_map.read_text(encoding="utf-8").split("| <Home>")[0]
+            screen_map.write_text(head + SCREENS, encoding="utf-8")
+            self.run_cli(skeleton_cli, "draft", "--app", layer, "--feat", "FEAT-001")
+
+    def lint(self):
+        _, data = sw_lint.run(self.root, "review")
+        return [f for f in data["findings"] if f["sev"] == "error" and not f["waiver"]]
+
+    def assert_ready(self, *feats):
+        self.assertEqual(self.lint(), [])
+        for feat in feats:
+            story = paths.story(self.root, feat)
+            review.accept(story, f"APP:{feat}", self.root / workspace.FLAT_MANIFEST)
+
+    def test_desktop_foundation_and_skeleton_are_ready_as_drafted(self):
+        self.project({"frontend": {"language": "rust", "framework": "gpui"}})
+        self.draft_foundation("per-story")
+        # Real content: the design values the owner confirms.
+        out = paths.foundation_dir(self.root, "FEAT-000")
+        put(out / "DESIGN.md", DESIGN)
+        put(out / "docs/design/components/button.md", BUTTON)
+        put(out / "docs/design/screens/checkout.md", CHECKOUT)
+        put(out / "docs/design/screens/images/asset-001.png", "png")
+        self.draft_skeleton("frontend", "desktop", skeleton.core_items("desktop"))
+        self.assert_ready("FEAT-000", "FEAT-001")
+
+    def test_design_documents_are_not_read_as_specification_records(self):
+        self.project({"frontend": {"language": "rust", "framework": "gpui"}})
+        self.draft_foundation("per-story")
+        for kind, name in (("--component", "button"), ("--screen", "home")):
+            self.run_cli(foundation_cli, "design-new", kind, name, "--feat", "FEAT-000")
+        found = {(f["rule"], f["path"]) for f in self.lint()}
+        # The unfilled values still block, as findings of the story (L-084), not as records.
+        self.assertEqual(found, {("L-084", "work/foundation/FEAT-000/FEAT-000.story.md")})
+
+    def test_a_foundation_without_design_documents_is_ready_as_drafted(self):
+        self.project({"backend": {"language": "python", "framework": "fastapi"}})
+        self.draft_foundation(None)
+        self.assert_ready("FEAT-000")
+
+    def test_every_skeleton_kind_is_ready_as_drafted(self):
+        for kind, spec in skeleton.KINDS.items():
+            every = [item[0] for item in spec["items"]]
+            for items in (every, [i for i in every if i != "auth-boundary"][:2]):
+                with self.subTest(kind=kind, items=items):
+                    self.project({"backend": {"language": "python"}})
+                    self.draft_skeleton("backend", kind, items)
+                    self.assert_ready("FEAT-001")
+
+    def test_a_desktop_skeleton_measures_start_up_without_a_health_check(self):
+        for kind, health in (("desktop", False), ("api", True)):
+            entry = {"kind": kind, "items": skeleton.core_items(kind)}
+            nfr = skeleton.story_sections("backend", entry, "FEAT-001")["Non-functional"]
+            self.assertEqual("/health" in nfr, health, nfr)
+            self.assertEqual("30 s" in nfr, health, nfr)
+
+    def test_the_rust_gate_installs_its_coverage_tool_and_runs_the_tests_once(self):
+        tooling = foundation.default_tooling({"layers": {"backend": {"language": "rust"}}})
+        cmds = foundation.commands(tooling)["backend"]
+        self.assertIn("cargo install cargo-llvm-cov --locked", cmds["setup"])
+        self.assertIn("rustup component add llvm-tools-preview", cmds["setup"])
+        self.assertIn("cargo llvm-cov --workspace --locked --fail-under-lines 80", cmds["test"])
+        # The only plain `cargo test` left is the doctest run, which llvm-cov skips.
+        self.assertEqual(cmds["test"].count("cargo test"), 1)
+        self.assertIn("cargo test --workspace --locked --doc", cmds["test"])
+        acs = foundation.story_sections(tooling, None, "000")["Acceptance criteria"]
+        self.assertIn("`cargo-llvm-cov` when it is missing", acs)
+
+    def test_convention_rules_are_not_listed_as_things_to_avoid(self):
+        text = foundation.convention_md(
+            {"slug": "rust", "name": "rust", "kind": "language", "language": "rust"}
+        )
+        rules = text.split("## Rules\n")[1].split("\n## ")[0]
+        avoid = text.split("## Do not\n")[1]
+        for rule in foundation.clean_code("rust"):
+            self.assertIn(rule, rules)
+            self.assertNotIn(rule, avoid)
+        self.assertIn("UNKNOWN", avoid)
+
+    def test_a_business_story_still_names_its_business_objective(self):
+        self.project({"backend": {"language": "python"}})
+        self.draft_skeleton("backend", "api", skeleton.core_items("api"))
+        story = paths.story(self.root, "FEAT-001")
+        story.write_text(story.read_text(encoding="utf-8").replace("kind: skeleton\n", ""))
+        self.assertEqual(self.lint(), [])
+        with self.assertRaisesRegex(review.ApprovalError, "business objective"):
+            review.accept(story, "APP:FEAT-001", self.root / workspace.FLAT_MANIFEST)
+
+
+if __name__ == "__main__":
+    unittest.main()

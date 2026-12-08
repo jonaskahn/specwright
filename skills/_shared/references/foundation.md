@@ -218,10 +218,11 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted story goes b
 
 ## Rust tooling
 
-Rust profiles use Cargo, rustfmt and Clippy. Tests run through `cargo test`; the coverage
-step uses `cargo-llvm-cov` and enforces the chosen line-coverage floor. The implementing
-agent provisions rustfmt, Clippy, llvm-tools-preview and cargo-llvm-cov using reviewed
-current tooling versions; generating the foundation story does not install them.
+Rust profiles use Cargo, rustfmt and Clippy. `make test` runs the tests once, through
+`cargo-llvm-cov`, which enforces the chosen line-coverage floor; doctests, which it skips, run
+after it when the workspace has a library. `make setup` adds llvm-tools-preview and installs
+cargo-llvm-cov when missing. The implementing agent provisions rustfmt and Clippy using
+reviewed current tooling versions; generating the foundation story installs nothing.
 The Cargo workspace must have a committed lockfile before the generated `--locked` checks run.
 
 ## Other language presets

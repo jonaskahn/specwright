@@ -139,7 +139,7 @@ def promote(draft_path: Path, scope_id: str, manifest: Path, evidence: Evidence)
 
 def _write_dor(draft_path: Path, text: str) -> None:
     """Write the readiness checklist beside the story and refuse when a check fails."""
-    _, body = frontmatter.split(text)
+    fm, body = frontmatter.split(text)
     sections = markdown.sections(body)
 
     def section(name: str) -> str:
@@ -148,8 +148,15 @@ def _write_dor(draft_path: Path, text: str) -> None:
     goal, rules, nfr = section("Goal"), section("Business rules"), section("Non-functional")
     ui, questions = section("UI/UX"), section("Open questions")
     ac = markdown.ac_blocks(sections.get("Acceptance criteria"))
+    # A foundation or skeleton story builds the frame, not an outcome for a user.
+    frame = str(fm.get("kind")) in ("foundation", "skeleton")
+    objective = (
+        ("No business objective needed: foundation or skeleton story", True)
+        if frame
+        else ("Goal names a business objective", "BO-" in goal)
+    )
     checks = [
-        ("Goal names a business objective", "BO-" in goal),
+        objective,
         ("At least two acceptance criteria", len(ac) >= 2),
         (
             "Rules have a worked example or an explicit none",

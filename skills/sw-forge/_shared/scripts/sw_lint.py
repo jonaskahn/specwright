@@ -23,6 +23,7 @@ from kitlib import (  # noqa: E402
     blockers,
     borders,
     cite,
+    design,
     frontmatter,
     fsio,
     graph,
@@ -1009,6 +1010,14 @@ def registry_definitions(registry, scope):
     return defined
 
 
+def _foundation_product_file(parts):
+    """True for `FEAT-NNN/foundation/DESIGN.md` and everything under its `docs/`."""
+    for i in range(1, len(parts) - 1):
+        if parts[i] == paths.FOUNDATION and parts[i - 1].startswith("FEAT-"):
+            return parts[i + 1] == "docs" or parts[i + 1 :] == (design.DESIGN_FILE,)
+    return False
+
+
 def discover(base, ignore=()):
     """Exclude originals, derived reports and installed code from document checks."""
     if base.is_symlink():
@@ -1038,9 +1047,9 @@ def discover(base, ignore=()):
             continue
         if path.name in {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md"}:
             continue
-        # Reference conventions of the foundation story: product files, checked by
-        # `foundation.py repo-check`, never specification records.
-        if paths.FOUNDATION in parts and "conventions" in parts:
+        # Product files the foundation story holds for the repository, checked by
+        # `foundation.py repo-check` and `design-check`, never specification records.
+        if _foundation_product_file(parts):
             continue
         # Spec-root reading guide. Example IDs in it are not specification records.
         if path.name == workspace.DOC_INDEX_NAME and path.parent == base:
@@ -1427,7 +1436,7 @@ def report_text(ctx, findings):
 
 def _design_findings(ctx, spec_id: str) -> list[str]:
     """design-check findings for the foundation story when the owner chose design documents."""
-    from kitlib import design, stack
+    from kitlib import stack
 
     root = workspace.find_root(ctx.base)
     data = stack.load(stack.path_for(root, ctx.scope)) if root else None

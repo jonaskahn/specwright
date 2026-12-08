@@ -190,14 +190,23 @@ CATALOG: dict[str, dict[str, Any]] = {
         "test": ["cargo test + cargo-llvm-cov", "cargo test"],
         "cmd": {
             "cargo": {
-                "setup": "cargo fetch --locked",
+                # The coverage tool is not in the lockfile: install it when it is missing.
+                "setup": (
+                    "cargo fetch --locked && "
+                    "(! command -v rustup >/dev/null || rustup component add llvm-tools-preview) "
+                    "&& (cargo llvm-cov --version >/dev/null 2>&1 "
+                    "|| cargo install cargo-llvm-cov --locked)"
+                ),
                 "fmt": "cargo fmt --all",
                 "fmt-check": "cargo fmt --all -- --check",
                 "lint": "cargo clippy --workspace --all-targets --locked -- -D warnings",
                 "typecheck": "cargo check --workspace --all-targets --locked",
+                # llvm-cov runs the tests itself but skips doctests on stable; `--doc` fails
+                # without a library target, so it runs only when there is one.
                 "test": (
-                    "cargo test --workspace --locked && "
-                    "cargo llvm-cov --workspace --locked --fail-under-lines {coverage}"
+                    "cargo llvm-cov --workspace --locked --fail-under-lines {coverage} && "
+                    "(! cargo metadata --no-deps --format-version 1 --locked "
+                    "| grep -q '\"doctest\":true' || cargo test --workspace --locked --doc)"
                 ),
                 "build": "cargo build --workspace --release --locked",
                 "coverage-report": "target/llvm-cov/html/index.html (cargo llvm-cov --html)",
@@ -863,12 +872,12 @@ def convention_md(target: dict[str, str]) -> str:
         "UNKNOWN — list each official guide these rules come from: title, address, date read.",
         "",
     ]
+    if seed:
+        lines += ["## Rules", "", *seed, ""]
     for title, hint in sections:
         lines += [f"## {title}", "", f"UNKNOWN — {hint}", ""]
         if title == "Structure" and kind == "language" and lang in CATALOG:
             lines[-2:] = [f"- {CATALOG[lang]['structure']}", ""]
-        if title == "Do not" and seed:
-            lines[-2:] = [*seed, ""]
     return "\n".join(lines)
 
 
@@ -1354,12 +1363,18 @@ def story_sections(
             f"- **Then** {then}\n"
         )
 
+    setup = "it exits with code 0 and installs only what the lockfile lists"
+    if any(v.get("language") == "rust" for v in layers.values()):
+        setup = (
+            "it exits with code 0, takes project dependencies only from the lockfile and "
+            "installs the coverage tool `cargo-llvm-cov` when it is missing"
+        )
     acs = [
         ac(
             "Fresh clone sets up in one command",
             "a fresh clone on a machine with the locked runtime versions",
             "a developer runs `make setup`",
-            "it exits with code 0 and installs only what the lockfile lists",
+            setup,
         ),
         ac(
             "Formatting is enforced",
@@ -1471,7 +1486,8 @@ def story_sections(
             "a fresh clone after `make setup`",
             "a developer runs `make dev`",
             "the app starts in development mode and prints where to open it"
-            + (f" ({run['url']})" if run.get("url") else "")
+            # A local http address is written without its scheme: stories hold https links.
+            + (f" ({run['url'].removeprefix('http://')})" if run.get("url") else "")
             + "; it stops cleanly on Ctrl+C",
         )
     )
@@ -1550,7 +1566,7 @@ def story_sections(
             "measured from the CI job log."
         ),
         "UI/UX": (
-            "Design rules only, no screens are built: `DESIGN.md` (tokens and rules, "
+            "None — no screens are built here. Design rules only: `DESIGN.md` (tokens and rules, "
             f"{FORMAT_NOTE}) and `docs/design/` drawn from the confirmed mockups"
             + (
                 "; every mockup screen gets its file now."
