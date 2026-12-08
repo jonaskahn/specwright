@@ -5,6 +5,7 @@ The only hand edit allowed is real content: here, the rows of the screen map.
 
 import importlib.util
 import io
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -20,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[2]
 def _load(name, rel):
     spec = importlib.util.spec_from_file_location(name, ROOT / rel)
     module = importlib.util.module_from_spec(spec)
+    # Registered before it runs: a dataclass looks its module up in sys.modules (Python 3.12+).
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 
