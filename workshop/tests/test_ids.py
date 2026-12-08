@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kitlib import ids
+from kitlib import ids, writelog
 
 
 class IdTests(unittest.TestCase):
@@ -123,3 +123,18 @@ class NamingTests(unittest.TestCase):
             self.assertNotIn("Q-999", taken)
             self.assertEqual(ids.next_id("Q", taken), "Q-005")
             self.assertEqual(ids.next_id("DEC", taken), "DEC-008")
+
+    def test_a_failed_write_takes_no_number_in_the_log(self):
+        with tempfile.TemporaryDirectory() as raw:
+            base = Path(raw)
+            log = base / ".metadata/write-log.md"
+            writelog.intent(log, "aaaa", 1, "sw-craft", "q-new", "Q-001")
+            writelog.result(log, "aaaa", 1, "ok")
+            writelog.intent(log, "bbbb", 1, "sw-start", "accept-split", "FEAT-000, DEC-001")
+            writelog.result(log, "bbbb", 1, "error", "OwnershipError", "not owner of FEAT-000")
+            # Run ids are short and can repeat: a later success keeps its own numbers.
+            writelog.intent(log, "bbbb", 1, "sw-craft", "q-new", "Q-002")
+            writelog.result(log, "bbbb", 1, "ok")
+            # No result: the write may have landed, so its number stays taken.
+            writelog.intent(log, "cccc", 1, "sw-craft", "q-new", "Q-003")
+            self.assertEqual(ids.taken_ids(base), ["Q-001", "Q-002", "Q-003"])

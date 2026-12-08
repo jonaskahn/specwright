@@ -8,6 +8,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
+from kitlib import writelog
+
 TYPE_PATTERNS = {
     "feature": r"FEAT-\d{3}",
     "bo": r"BO-\d{3}",
@@ -191,7 +193,10 @@ _SKIP_DIRS = {".git", "raw", "graph", "node_modules", "__pycache__"}
 
 
 def taken_ids(base: Path) -> list[str]:
-    """Every ID named by any file name or text under a scope, withdrawn ones included."""
+    """Every ID named by any file name or text under a scope, withdrawn ones included.
+
+    The write log's lines for a failed operation do not count: that write was undone.
+    """
     found: list[str] = []
     for path in sorted(base.rglob("*.md")):
         # A backup of `X.md` lives in a folder named `X.md` (record.py backup), so match files only.
@@ -208,5 +213,8 @@ def taken_ids(base: Path) -> list[str]:
         if path.name == "INDEX.md":
             continue
         found.extend(ref.id for ref in find_refs(path.name))
-        found.extend(ref.id for ref in find_refs(path.read_text(encoding="utf-8")))
+        text = path.read_text(encoding="utf-8")
+        if path.name == "write-log.md":
+            text = writelog.without_failed(text)
+        found.extend(ref.id for ref in find_refs(text))
     return found

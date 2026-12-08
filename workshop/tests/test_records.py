@@ -397,6 +397,15 @@ class RecordTests(WorkflowTestCase):
         self.assertEqual(writelog.read(self.base / ".metadata/write-log.md")[-1].fields[0], "error")
         self.assertEqual(writelog.unfinished(self.base / ".metadata/write-log.md"), [])
 
+    def test_a_refused_reservation_does_not_hold_its_numbers(self):
+        refused = recordops.Ctx(self.root, "REF", "sw-start", today="2026-11-12")
+        plan = recordops.reserve_foundation(refused)
+        with self.assertRaises(ValueError):
+            recordops.execute(refused, plan, "accept-split", ", ".join(plan.made))
+        retry = recordops.reserve_foundation(self.ctx)
+        self.assertEqual(retry.made, plan.made)
+        recordops.execute(self.ctx, retry, "accept-split", ", ".join(retry.made))
+
     def test_accept_split_needs_url_evidence_and_a_group(self):
         meeting = recordops.decision_fields(self.ctx, "PO", "Lan", "", "meeting", "minutes-7")
         with self.assertRaisesRegex(recordops.RecordError, "url evidence"):

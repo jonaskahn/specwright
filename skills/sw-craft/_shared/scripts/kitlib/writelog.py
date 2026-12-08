@@ -81,23 +81,48 @@ class Entry:
     fields: list[str]
 
 
+def _entry(line: str) -> Entry | None:
+    parts = [p.strip() for p in line.split(" | ")]
+    if len(parts) < 4 or parts[1] not in ("INTENT", "RESULT"):
+        return None
+    if not (parts[2].startswith("run=") and parts[3].startswith("op=")):
+        return None
+    try:
+        op = int(parts[3][3:])
+    except ValueError:
+        return None
+    return Entry(parts[0], parts[1], parts[2][4:], op, parts[4:])
+
+
 def read(path: str | Path) -> list[Entry]:
     target = Path(path)
     if not target.exists():
         return []
-    entries = []
-    for line in target.read_text(encoding="utf-8").splitlines():
-        parts = [p.strip() for p in line.split(" | ")]
-        if len(parts) < 4 or parts[1] not in ("INTENT", "RESULT"):
+    lines = target.read_text(encoding="utf-8").splitlines()
+    return [entry for entry in map(_entry, lines) if entry]
+
+
+def without_failed(text: str) -> str:
+    """The log text minus both lines of every operation that ended in `error`.
+
+    A failed local write is undone, so the IDs its lines name were never allocated. A result
+    closes the latest open intent with its run and op, because run ids are short and can repeat.
+    """
+    lines = text.splitlines()
+    pending: dict[tuple[str, int], int] = {}
+    failed: set[int] = set()
+    for number, line in enumerate(lines):
+        entry = _entry(line)
+        if entry is None:
             continue
-        if not (parts[2].startswith("run=") and parts[3].startswith("op=")):
-            continue
-        try:
-            op = int(parts[3][3:])
-        except ValueError:
-            continue
-        entries.append(Entry(parts[0], parts[1], parts[2][4:], op, parts[4:]))
-    return entries
+        key = (entry.run, entry.op)
+        if entry.kind == "INTENT":
+            pending[key] = number
+        elif key in pending:
+            start = pending.pop(key)
+            if entry.fields[:1] == ["error"]:
+                failed.update((start, number))
+    return "\n".join(line for number, line in enumerate(lines) if number not in failed)
 
 
 def unfinished(path: str | Path) -> list[Entry]:
