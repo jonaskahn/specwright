@@ -84,7 +84,9 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
 - `## Last step` — fixed text, kept as the template has it: every session ends by writing
   the status back. `task_prompts.py` generates the exact commands at the end of each
   `SESSION-n.md` (status per task, which moves the plan and the feature; then `graph.py build`
-  for the `INDEX.md` boards), so no plan can leave it out.
+  for the `INDEX.md` boards), so no plan can leave it out. After it comes the optional
+  review: when the coding agent has a code-review or security-review skill or agent
+  installed, it asks the person whether to run it on the changes.
 - `## Open Dev questions` — `None`, or Q records (`--stage dev`); a blocking one stops forge
   from marking its tasks planned. An answered one becomes `- Q-001 → DEC-004: <answer>`.
 - One `### TASK-…` section per task that is `planned` or beyond, in dependency order, with:

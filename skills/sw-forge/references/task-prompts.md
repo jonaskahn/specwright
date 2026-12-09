@@ -33,6 +33,11 @@ engagement (scope, stack only, test command, stop conditions, report format).
 - The last session then asks the person whether to see the feature now (`see_it` in the
   verify output): on a yes the agent starts the app in the dev environment in the background
   and gives the address and how to stop it (`../SKILL.md`, See it now).
+- Every session's very last step is an **optional review**: the coding agent looks at the
+  skills, agents and commands it has installed; if one does code review or security review it
+  asks the person whether to run it on the session's changes (the whole feature's in the last
+  session), otherwise it skips the step in silence. Never installed or run without a yes
+  (`../SKILL.md`, Review).
 - The Context of every prompt carries the contracts: the feature's own `## Contract` (kept
   exact), and the one of each `needs_contract` feature, word for word, with "call exactly
   this, never its code" (`_shared/references/projects.md`).

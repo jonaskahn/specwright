@@ -125,12 +125,19 @@ against production or real data. No command known → ask once how the app start
 development and save it (`_shared/scripts/foundation.py set --dev "<command>" --dev-url
 <address>`). `forge.py preview --feat FEAT-NNN` gives the same answer any time later.
 
+**Review, the optional last check.** Every session ends, after its checks (and in the last
+session after the gate and "see it now"), with a step for the coding agent: look at the skills,
+agents and commands it has installed. If one does code review or security review, ask the
+person whether to run it on the changes; none installed, skip in silence. Nothing is scanned,
+installed or run without a yes. Accepted fixes inside the session's files are made and the
+tests (and the gate) run again; anything larger is a change request or a Q record.
+
 ## Stop when
 
 Feature not accepted; tasks stale or unconfirmed; a planned task with no plan section; a
 plan/story conflict; tasks that break the locked stack; a change request to apply first;
 in-flight work or an existing plan until the person confirms what to plan; "see it now"
-until the person answers.
+or the review offer until the person answers.
 
 ## Finish
 

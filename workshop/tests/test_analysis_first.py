@@ -198,7 +198,18 @@ class SessionPackingTests(WorkflowTestCase):
         (written,) = self.tp._write_sessions(folder, "FEAT-001", "s", "h", sessions, parts)
         text = written.read_text()
         self.assertLess(text.index("## Task TASK-001-1"), text.index("## Last step"))
-        self.assertTrue(text.rstrip().endswith("the criteria met."))
+        self.assertLess(text.index("the criteria met."), text.index("4. Last check (optional"))
+        self.assertTrue(text.rstrip().endswith("not a silent change."))
+
+    def test_every_session_offers_a_review_last_and_only_when_a_reviewer_exists(self):
+        tids = ["TASK-001-1"]
+        middle = "\n".join(self.tp._last_step(self.base, "REF", "FEAT-001", tids))
+        self.assertIn("4. Last check (optional)", middle)
+        self.assertNotIn("reviewers.py", middle, "the agent checks its own; nothing is scanned")
+        self.assertIn("look at the skills, agents and commands you have installed", middle)
+        self.assertIn("I can review this session's changes", middle)
+        self.assertIn("None installed: skip this step and say nothing", middle)
+        self.assertNotIn("the verify command", middle)
 
     def test_a_plan_with_verify_makes_the_last_session_prove_the_gate(self):
         from kitlib import plan_doc
@@ -220,6 +231,11 @@ class SessionPackingTests(WorkflowTestCase):
             last, r"verify --feat FEAT-001 --scope REF .*--check gate=<exit> --dod --evidence"
         )
         self.assertIn("coverage: `make coverage` · floor 80%", last)
+        # The review comes after the gate and the offer to see it, as the very last check.
+        self.assertIn("6. Last check (optional", last)
+        self.assertLess(last.index("see it now"), last.index("6. Last check"))
+        self.assertIn("I can review the whole feature's changes", last)
+        self.assertIn("run the tests and the verify command again", last)
 
     def test_a_small_feature_becomes_one_session(self):
         blocks = {

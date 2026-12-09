@@ -493,7 +493,28 @@ def _last_step(
             "environment. On a yes, start it in the background, give the address and how to "
             "stop it. Never start it against production or real data.",
         ]
+    steps = sum(1 for line in lines if re.match(r"\d+\. ", line))
+    lines += _review_step(steps + 1, last)
     return lines
+
+
+def _review_step(n: int, last: bool) -> list[str]:
+    """The optional, conditional last check: a code or security review by a skill or agent the
+    coding agent already has installed. The agent checks its own; nothing is scanned or
+    installed, and nothing runs without a yes."""
+    scope = "the whole feature's changes" if last else "this session's changes"
+    return [
+        f"{n}. Last check (optional): once every check above passed, look at the skills, "
+        "agents and commands you have installed. If one does code review or security review, "
+        'ask the person: "The work is done and every check passed. I can review '
+        f'{scope} with <name> (code review / security review). Run it now?" Name each one '
+        "that fits. On a yes, load it and review the changes (`git diff` since the session "
+        "began). None installed: skip this step and say nothing. Never install one.",
+        "   Report the findings by severity. Fix the ones the person accepts that lie in this "
+        "session's files, then run the tests"
+        + (" and the verify command" if last else "")
+        + " again; anything larger becomes a change request or a Q record, not a silent change.",
+    ]
 
 
 def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> list[Path]:

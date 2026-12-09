@@ -43,6 +43,8 @@ E2E: `make e2e`
 
 Every session ends by writing the status back: `forge.py status <task> done --check format=0 --check lint=0 --check test=0 --evidence "…"` per task (this moves the plan and the feature), then `graph.py build` so every INDEX.md shows it. The session prompt carries the exact commands; keep this section as it is.
 
+Last check, optional: when the coding agent has a code-review or security-review skill, agent or command installed, it asks the person whether to run it on the changes; with none installed it skips this in silence.
+
 ## Open Dev questions
 
 <None, or Q records (`--stage dev`) that must be answered before the tasks they block.>
