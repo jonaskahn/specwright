@@ -39,9 +39,36 @@ or cli or worker by framework); the owner may change it.
   graceful shutdown, configuration; optional: schedules, metrics.
 - **library**: public interface, versioning, generated docs; optional: a checked example.
 
+Every UI kind also offers **theme** (from `DESIGN.md` tokens), **components** (the shared
+components of the design set, every variant and state) and **catalogue** (a dev-only
+`catalogue` screen that shows each component in each variant and state).
+
 Core items are proposed. Keep it **thin**: only what the first milestone's features need;
 an item left out is added by the first feature that needs it (the story's Out of scope says
 so). Every chosen item becomes an acceptance criterion a test can prove.
+
+## Close to the design (web, mobile, desktop)
+
+With mockups or a design set, a UI skeleton is the product's real frame, not a bare one.
+`skeleton.py` reads the design set (`DESIGN.md` and `docs/design/`, in FEAT-000's folder until
+it is built, then in the repo) and the mockups registered as assets (`status` shows both):
+
+- **theme, components and catalogue become core**, and `draft` adds them to an app whose items
+  were saved before the design arrived (`added` in its output). An owner who chose the items
+  with `set --items` keeps the choice.
+- **The layout** follows the Layout of `DESIGN.md` and what the mockups draw: the same regions
+  in the same order, sized and spaced with the tokens.
+- **Each placeholder screen** shows its regions and components in the order its screen file
+  lists (without one, as its mockup arranges them), with sample content and no business logic.
+- **Each screen with a mockup is compared with it**: captured at the mockup's width, set beside
+  it; every difference is listed in the evidence with its reason and accepted by the owner.
+- The story's `assets:` lists the mockups and its UI/UX cites each, so review sees them.
+
+The words decide where a picture differs. **Mockups but no component files yet**: `status`
+and `draft` say to document first the parts the mockups repeat (app bar, navigation, page
+header, buttons, fields, cards, lists or tables, dialogs, notices, empty and error states) with
+`foundation.py design-new --component <name> --feat FEAT-000`, run `design-check`, then draft
+again. Without any design, the skeleton stays thin: placeholders show their name only.
 
 ## Sign-in is a boundary
 

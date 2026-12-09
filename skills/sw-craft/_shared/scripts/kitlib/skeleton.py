@@ -16,6 +16,14 @@ in its own screens, endpoints or commands.
 - UI apps carry a **screen map** beside the story (`screen-map.md`): every screen the
   stories need, its route, where it is reached from, its milestone, and whether it needs a
   signed-in user. The owner accepts it with the story; `check_screen_map` keeps it whole.
+- **Close to the design.** When the project has mockups or a design set (`DESIGN.md` and
+  `docs/design/`, written by the foundation story), a UI skeleton builds from it: the shared
+  components of the component files (every variant and state, styled only through the
+  tokens), a dev-only catalogue page that shows them, the layout of `DESIGN.md`, and each
+  placeholder screen laid out as its screen file says (regions and components in order) with
+  sample content. Each screen with a mockup is then compared with it side by side. Mockups
+  but no component files yet: the shared components are documented first
+  (`foundation.py design-new --component`). The words decide; a mockup is a reference.
 - Sign-in is a boundary only: the skeleton marks which screens or endpoints need a signed-in
   user, behind a placeholder. Real sign-in is a business story.
 - Offered and reserved with the foundation (the app kinds are known once the stack is
@@ -32,7 +40,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import frontmatter, paths, runapp
+from kitlib import design as design_lib
+from kitlib import frontmatter, ids, paths, runapp
 
 # The skeletons are part of the foundation: FEAT-000 and one feature per app, reserved
 # together at setup, so they take FEAT-001, FEAT-002 … and every business feature comes later.
@@ -693,6 +702,77 @@ STARTUP: dict[str, str] = {
 }
 
 
+# Added to every UI kind: they become core items when the project has mockups or a design set.
+DESIGN_ITEMS: list[Item] = [
+    (
+        "components",
+        "shared components built from the design set, every variant and state",
+        False,
+        (
+            "the component files in `docs/design/components/` and the tokens in `DESIGN.md`",
+            "a screen uses a shared component",
+            "it renders the documented anatomy, variants and states, styled only through the "
+            "token variables; no screen restyles it",
+        ),
+    ),
+    (
+        "catalogue",
+        "a dev-only catalogue page showing every component in each variant and state",
+        False,
+        (
+            "the app running in the dev environment",
+            "the dev-only `catalogue` screen opens",
+            "every shared component shows once per documented variant and state, and a "
+            "production build does not include the screen",
+        ),
+    ),
+]
+THEME_ITEM: Item = (
+    "theme",
+    "theme from DESIGN.md tokens",
+    False,
+    (
+        "the design tokens in `DESIGN.md`",
+        "any screen renders",
+        "colours, type, radii and spacing come from the tokens only",
+    ),
+)
+for _kind in UI_KINDS:
+    _keys = [i[0] for i in KINDS[_kind]["items"]]
+    if "theme" not in _keys:
+        KINDS[_kind]["items"].append(THEME_ITEM)
+    KINDS[_kind]["items"] += [i for i in DESIGN_ITEMS if i[0] not in _keys]
+DESIGN_CORE = ("theme", "components", "catalogue")
+
+
+def design_of(base: Path, roots: list[Path] | None = None) -> dict[str, Any]:
+    """What the project's design gives a UI skeleton: the design set (`DESIGN.md` with
+    `docs/design/`, in FEAT-000's folder until it is built, else in a code root) and the
+    mockups registered as assets. `has` is true when either exists."""
+    folders = [paths.foundation_dir(base, ids.FOUNDATION_FEAT), *(roots or [])]
+    found = next((f for f in folders if (f / design_lib.DESIGN_FILE).is_file()), None)
+    components: list[str] = []
+    screens: list[str] = []
+    tokens = False
+    if found is not None:
+        components = sorted(p.stem for p in (found / design_lib.COMPONENTS).glob("*.md"))
+        screens = sorted(p.stem for p in (found / design_lib.SCREENS).glob("*.md"))
+        fm = frontmatter.parse((found / design_lib.DESIGN_FILE).read_text(encoding="utf-8")).fm
+        tokens = bool(fm) and "UNKNOWN" not in str(fm)
+    mockups = [a for a, _k, _p in design_lib.visual_assets(base) if a.startswith("ASSET-")]
+    pictures = bool(mockups) or design_lib.has_mockups(base)
+    return {
+        "dir": str(found) if found else None,
+        "design_md": found is not None,
+        "tokens": tokens,
+        "components": components,
+        "screens": screens,
+        "mockups": mockups,
+        "pictures": pictures,
+        "has": bool(components) or pictures,
+    }
+
+
 class SkeletonError(ValueError):
     """A skeleton request that cannot be carried out as given."""
 
@@ -739,8 +819,14 @@ def decision(data: dict[str, Any] | None) -> str:
     return str(saved(data).get("decision") or "unanswered")
 
 
-def questions(profile: dict[str, Any] | None, data: dict[str, Any] | None = None) -> list[dict]:
-    """Per app: its kind, then what its skeleton holds (core items first). In batches of five."""
+def questions(
+    profile: dict[str, Any] | None,
+    data: dict[str, Any] | None = None,
+    design: dict[str, Any] | None = None,
+) -> list[dict]:
+    """Per app: its kind, then what its skeleton holds (core items first). In batches of five.
+    With mockups or a design set, a UI app's shared components, catalogue and theme are
+    proposed as core."""
     found = apps(profile)
     if not found:
         return []
@@ -766,13 +852,21 @@ def questions(profile: dict[str, Any] | None, data: dict[str, Any] | None = None
             }
         )
         items = KINDS[kind]["items"]
+        core = core_items(kind, design)
+        seen = ""
+        if design and design.get("has") and kind in UI_KINDS:
+            seen = (
+                f" Found: {len(design['mockups'])} mockup(s), "
+                f"{len(design['components'])} component file(s); the skeleton builds the "
+                "shared components close to them."
+            )
         out.append(
             {
                 "key": f"items:{layer}",
                 "q": f"What should the {kind} skeleton of `{layer}` hold? Keep it to what the "
-                "first milestone's features need.",
+                "first milestone's features need." + seen,
                 "options": [f"{key}: {label}" for key, label, _, _ in items],
-                "default": [i for i, item in enumerate(items) if item[2]],
+                "default": [i for i, item in enumerate(items) if item[0] in core],
                 "multi": True,
             }
         )
@@ -789,6 +883,7 @@ def set_answers(
     kind: str | None = None,
     items: list[str] | None = None,
     feature: str | None = None,
+    design: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Save the owner's answers into `data` (the stack file) and return the skeleton block."""
     block = saved(data)
@@ -801,7 +896,7 @@ def set_answers(
             stored = block.setdefault("apps", {})
             for layer, detected in found.items():
                 entry = stored.setdefault(layer, {"kind": detected})
-                entry.setdefault("items", core_items(entry["kind"]))
+                entry.setdefault("items", core_items(entry["kind"], design))
     if app:
         if app not in found and app not in (block.get("apps") or {}):
             raise SkeletonError(f"`{app}` is not an app layer of the stack: {sorted(found)}")
@@ -812,7 +907,7 @@ def set_answers(
             if kind not in KINDS:
                 raise SkeletonError(f"kind is one of {', '.join(KINDS)}")
             if kind != entry.get("kind"):
-                entry["items"] = core_items(kind)
+                entry["items"] = core_items(kind, design)
             entry["kind"] = kind
         if items is not None:
             known = [key for key, *_ in KINDS[entry["kind"]]["items"]]
@@ -823,6 +918,7 @@ def set_answers(
                     f"known: {', '.join(known)}"
                 )
             entry["items"] = [k for k in known if k in items]
+            entry["design_items"] = True  # the owner chose: a later draft adds nothing
         if feature:
             entry["feature"] = feature
         block.setdefault("decision", "yes")
@@ -830,8 +926,26 @@ def set_answers(
     return block
 
 
-def core_items(kind: str) -> list[str]:
-    return [key for key, _, core, _ in KINDS[kind]["items"] if core]
+def core_items(kind: str, design: dict[str, Any] | None = None) -> list[str]:
+    """The items proposed for a kind; a UI app with mockups or a design set adds its theme,
+    shared components and catalogue."""
+    extra = DESIGN_CORE if design and design.get("has") and kind in UI_KINDS else ()
+    return [key for key, _, core, _ in KINDS[kind]["items"] if core or key in extra]
+
+
+def design_additions(entry: dict[str, Any], design: dict[str, Any] | None) -> list[str]:
+    """A UI app drafted once mockups or a design set exist gets its theme, shared components
+    and catalogue, even when its items were saved before the design arrived. Returns what was
+    added, so the owner can drop any of it with `set --items`."""
+    if not (design and design.get("has") and entry.get("kind") in UI_KINDS):
+        return []
+    if entry.get("design_items"):
+        return []
+    items = entry.setdefault("items", [])
+    added = [k for k in DESIGN_CORE if k not in items]
+    items += added
+    entry["design_items"] = True
+    return added
 
 
 REGISTRY = ".metadata/id-registry.md"
@@ -968,28 +1082,62 @@ def story_sections(
     screens: list[dict[str, str]] | None = None,
     e2e: dict[str, Any] | None = None,
     foundation: str | None = None,
+    design: dict[str, Any] | None = None,
 ) -> dict[str, str]:
-    """The story's canonical sections for one app's skeleton."""
+    """The story's canonical sections for one app's skeleton. With a design set or mockups
+    (`design_of`), a UI skeleton is built close to them: its layout, shared components and
+    placeholder screens follow the design set, and each screen is compared with its mockup."""
     kind = entry["kind"]
     spec = KINDS[kind]
     chosen = [i for i in spec["items"] if i[0] in entry.get("items", [])]
     left = [i for i in spec["items"] if i[0] not in entry.get("items", [])]
     num = feat.split("-")[1]
+    ui = kind in UI_KINDS
+    styled = bool(ui and design and design.get("has"))
+    comps = (design or {}).get("components") or []
+    mocks = (design or {}).get("mockups") or []
     acs = []
-    for n, (_, label, _, (given, when, then)) in enumerate(chosen, 1):
+    for n, (key, label, _, (given, when, then)) in enumerate(chosen, 1):
+        if styled and key == "layout":
+            given = "the app running in the dev environment, and the Layout of `DESIGN.md`"
+            then = (
+                "it shows inside the shared layout that `DESIGN.md` describes and the mockups "
+                "draw: the same regions in the same order, sized and spaced with the tokens, "
+                "and the navigation marks where the user is"
+            )
+        if styled and key == "components" and comps:
+            given = (
+                f"the {len(comps)} component files in `docs/design/components/` "
+                f"({', '.join(comps)}) and the tokens in `DESIGN.md`"
+            )
         acs.append(
             f"### AC-{num}-{n} — {label[0].upper()}{label[1:]}\n\n- **Given** {given}\n"
             f"- **When** {when}\n- **Then** {then}\n"
         )
-    ui = kind in UI_KINDS
     if ui:
-        n = len(chosen) + 1
+        n = len(acs) + 1
+        look = (
+            "with its regions and components in the order its screen file in "
+            "`docs/design/screens/` lists (without one, as its mockup arranges them), filled "
+            "with sample content, and the stories that will fill it named"
+            if styled
+            else "shows its name and the stories that will fill it"
+        )
         acs.append(
             f"### AC-{num}-{n} — Every screen of the screen map exists as a placeholder\n\n"
             f"- **Given** the accepted screen map (`{SCREEN_MAP}`, {len(screens or [])} "
             "screens)\n- **When** the app runs in the dev environment\n"
-            "- **Then** each screen opens at its route inside the shared layout, shows its "
-            "name and the stories that will fill it, and holds no business logic\n"
+            f"- **Then** each screen opens at its route inside the shared layout, {look}; it "
+            "holds no business logic and no real data\n"
+        )
+    if styled and mocks:
+        n = len(acs) + 1
+        acs.append(
+            f"### AC-{num}-{n} — Each screen with a mockup matches it\n\n"
+            f"- **Given** each screen of the screen map with a mockup ({', '.join(mocks)})\n"
+            "- **When** its placeholder is captured at the mockup's width and set beside it\n"
+            "- **Then** the regions, their order, alignment and spacing match; every "
+            "difference is listed in the evidence with 1 reason, and the owner accepts it\n"
         )
     if e2e:
         n = len(acs) + 1
@@ -1027,6 +1175,23 @@ def story_sections(
             else "are not built here, because a placeholder loads no data."
         )
     )
+    if styled:
+        visuals = "".join(
+            f"\n- {m} — reference for the layout and the placeholder screens it shows"
+            for m in mocks
+        )
+        design_lines = (
+            "\n\nDesign: "
+            + (
+                f"shared components {', '.join(comps)} (`docs/design/components/`)"
+                if comps
+                else "the shared components are documented before they are built "
+                "(`docs/design/components/`)"
+            )
+            + "; layout and tokens in `DESIGN.md`."
+            + (f"\n\nVisuals:{visuals}" if visuals else "")
+        )
+        states += design_lines
     return {
         "Goal": (
             f"As the team building `{layer}`, we want the thinnest running {kind} app, its "
@@ -1035,6 +1200,15 @@ def story_sections(
         ),
         "Context": (
             f"App: `{layer}` ({kind}). Holds: {', '.join(k for k, *_ in chosen)}. "
+            + (
+                "Design source: `DESIGN.md` and `docs/design/` ("
+                f"{len(comps)} component files, {len((design or {}).get('screens') or [])} "
+                "screen files), in the foundation's folder until it is built"
+                + (f"; mockups {', '.join(mocks)} are references" if mocks else "")
+                + ". The words decide where a picture differs. "
+                if styled
+                else ""
+            )
             + (
                 f"Built on {foundation} foundation (tooling, `make check`, `make dev`). "
                 if foundation

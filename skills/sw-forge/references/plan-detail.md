@@ -74,6 +74,13 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
 - `## Design docs` — required when design documents are on (`foundation.md`) and a planned
   task is frontend, mobile or design: each `docs/design/` file the tasks add or update, with
   the task that does it, or `None — reason`. See `_shared/references/design-docs.md`.
+  A UI skeleton built close to the design (`_shared/references/skeleton.md`) reads
+  `DESIGN.md`, every component file and the screen files before its first task: the theme
+  task maps the tokens, one task per related set of shared components builds them with every
+  variant and state, the catalogue task shows them, and the screen tasks lay out each
+  placeholder as its screen file says. The task that completes the screens carries the
+  mockup comparison in its `Evidence:` (one capture per screen with a mockup, differences with
+  their reasons).
 - `## Last step` — fixed text, kept as the template has it: every session ends by writing
   the status back. `task_prompts.py` generates the exact commands at the end of each
   `SESSION-n.md` (status per task, which moves the plan and the feature; then `graph.py build`

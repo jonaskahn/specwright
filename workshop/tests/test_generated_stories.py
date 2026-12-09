@@ -30,6 +30,7 @@ def _load(name, rel):
 foundation_cli = _load("foundation_for_drafts", "skills/_shared/scripts/foundation.py")
 skeleton_cli = _load("skeleton_for_drafts", "skills/_shared/scripts/skeleton.py")
 record_cli = _load("record_for_drafts", "skills/_shared/scripts/record.py")
+store_cli = _load("store_for_drafts", "skills/_shared/scripts/store.py")
 sw_lint = _load("lint_for_drafts", "skills/_shared/scripts/sw_lint.py")
 
 SCREENS = "| Home | /home | start | m1 | no | none | none |\n"
@@ -43,10 +44,11 @@ class GeneratedStoryTests(unittest.TestCase):
         workspace.init(self.root, "flat", "APP", "App", governance={"signoff": "optional"})
         stack.save(stack.path_for(self.root, "APP"), {**stack.empty(), "layers": layers})
 
-    def run_cli(self, module, *argv):
+    def run_cli(self, module, *argv, cwd=True):
         out, err = io.StringIO(), io.StringIO()
+        where = ["--cwd", str(self.root)] if cwd else ["--root", str(self.root)]
         with redirect_stdout(out), redirect_stderr(err):
-            code = module.main([*argv, "--cwd", str(self.root)])
+            code = module.main([*argv, *where])
         self.assertEqual(code, 0, f"{argv}: {out.getvalue()}{err.getvalue()}")
 
     def draft_foundation(self, design):
@@ -59,7 +61,8 @@ class GeneratedStoryTests(unittest.TestCase):
     def draft_skeleton(self, layer, kind, items, group="foundation"):
         self.run_cli(skeleton_cli, "set", "--yes")
         self.run_cli(skeleton_cli, "set", "--app", layer, "--kind", kind)
-        self.run_cli(skeleton_cli, "set", "--app", layer, "--items", ",".join(items))
+        if items is not None:
+            self.run_cli(skeleton_cli, "set", "--app", layer, "--items", ",".join(items))
         title = skeleton.KINDS[kind]["title"]
         self.run_cli(
             record_cli, "accept-split", "--group", group, "--item", f"{title}|skeleton-{layer}"
@@ -155,9 +158,48 @@ class GeneratedStoryTests(unittest.TestCase):
         with self.assertRaisesRegex(review.ApprovalError, "business objective"):
             review.accept(story, "APP:FEAT-001", self.root / workspace.FLAT_MANIFEST)
 
+    def design_with_mockup(self):
+        """The foundation's design set plus 1 mockup stored as an asset, as intake does."""
+        out = paths.foundation_dir(self.root, "FEAT-000")
+        put(out / "DESIGN.md", DESIGN)
+        put(out / "docs/design/components/button.md", BUTTON)
+        put(out / "docs/design/screens/checkout.md", CHECKOUT)
+        put(out / "docs/design/screens/images/asset-001.png", "png")
+        picture = self.root.parent / "home.png"
+        picture.write_bytes(b"\x89PNG fake")
+        self.run_cli(store_cli, "--kind", "mockup", "--source", str(picture), cwd=False)
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_a_ui_skeleton_is_built_close_to_the_design_and_its_mockups(self):
+        self.project({"frontend": {"language": "typescript", "framework": "next"}})
+        self.draft_foundation("per-story")
+        self.design_with_mockup()
+        # The app's items were saved before the design arrived: the draft adds what it needs.
+        self.run_cli(skeleton_cli, "set", "--yes")
+        self.draft_skeleton("frontend", "web", None)
+        story = paths.story(self.root, "FEAT-001").read_text(encoding="utf-8")
+        for words in (
+            "Shared components built from the design set",
+            "the dev-only `catalogue` screen opens",
+            "the shared layout that `DESIGN.md` describes and the mockups draw",
+            "in the order its screen file in `docs/design/screens/` lists",
+            "Each screen with a mockup matches it",
+            "component files in `docs/design/components/` (button)",
+            "- ASSET-001 — reference",
+        ):
+            self.assertIn(words, story)
+        self.assertIn("assets: [ASSET-001]", story)
+        self.assert_ready("FEAT-000", "FEAT-001")
+
+    def test_an_owner_who_left_the_components_out_keeps_that_choice(self):
+        self.project({"frontend": {"language": "typescript", "framework": "next"}})
+        self.draft_foundation("per-story")
+        self.design_with_mockup()
+        self.draft_skeleton("frontend", "web", ["layout", "navigation"])
+        story = paths.story(self.root, "FEAT-001").read_text(encoding="utf-8")
+        self.assertNotIn("dev-only `catalogue`", story)
+        # The layout and the screens still follow the design; the mockup is still compared.
+        self.assertIn("Each screen with a mockup matches it", story)
+        self.assert_ready("FEAT-000", "FEAT-001")
 
     def test_a_skeleton_reserved_in_an_older_skeleton_group_still_drafts(self):
         # Workspaces from before the skeletons joined the foundation keep their own group.
@@ -165,3 +207,7 @@ if __name__ == "__main__":
         self.draft_skeleton("backend", "api", skeleton.core_items("api"), group="skeleton")
         self.assertEqual(paths.group_of(self.root, "FEAT-001"), "skeleton")
         self.assert_ready("FEAT-001")
+
+
+if __name__ == "__main__":
+    unittest.main()

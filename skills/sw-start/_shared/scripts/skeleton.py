@@ -59,12 +59,27 @@ def _create_story(base: Path, scope: str, feat: str, title: str) -> None:
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    # A reservation keeps its group: an older workspace reserved skeletons in their own.
+    home = paths.group_of(base, feat)
+    group = home if home in skeleton.GROUPS else skeleton.GROUP
     module.create(
-        base, scope, title, template=module.default_template(), group=skeleton.GROUP, reserved=feat
+        base, scope, title, template=module.default_template(), group=group, reserved=feat
     )
 
 
-def _status(base: Path, data: dict) -> dict:
+def _design_step(design: dict) -> str:
+    """What to do before a UI skeleton is drafted from mockups that have no component files."""
+    if not design.get("pictures") or design.get("components"):
+        return ""
+    return (
+        "document the parts the mockups repeat (app bar, navigation, page header, buttons, "
+        "fields, cards, lists or tables, dialogs, notices, empty and error states) with "
+        f"foundation.py design-new --component <name> --feat {ids.FOUNDATION_FEAT}, run "
+        "foundation.py design-check, then draft again so the skeleton builds them"
+    )
+
+
+def _status(base: Path, data: dict, design: dict | None = None) -> dict:
     profile = data
     block = skeleton.saved(data)
     built = skeleton.features(base)
@@ -120,7 +135,15 @@ def _status(base: Path, data: dict) -> dict:
         )
     else:
         step = f"nothing: the skeleton is {decision}"
-    return {"decision": decision, "apps": apps, "next": step}
+    out = {"decision": decision, "apps": apps, "next": step}
+    if design is not None and any(r["kind"] in skeleton.UI_KINDS for r in apps.values()):
+        out["design"] = {
+            k: design[k] for k in ("design_md", "tokens", "components", "screens", "mockups")
+        }
+        before = _design_step(design)
+        if before and decision == "yes":
+            out["next"] = f"{before}; {step}"
+    return out
 
 
 @live.fresh_after
@@ -152,18 +175,19 @@ def main(argv=None) -> int:
         base = workspace.scope_dir(root, scope)
         path = stack.path_for(root, scope)
         data = stack.load(path) or stack.empty()
+        design = skeleton.design_of(base, [root])
         if a.command == "status":
-            print(json.dumps(_status(base, data), indent=2))
+            print(json.dumps(_status(base, data, design), indent=2))
             return 0
         if a.command == "questions":
-            print(json.dumps(skeleton.questions(data, data), indent=2))
+            print(json.dumps(skeleton.questions(data, data, design), indent=2))
             return 0
         if a.command == "set":
             value = "yes" if a.yes else "deferred" if a.later else "declined" if a.no else None
             if not (value or a.app):
                 raise ValueError("set needs --yes, --later, --no, or --app with --kind/--items")
             items = [i.strip() for i in a.items.split(",") if i.strip()] if a.items else None
-            block = skeleton.set_answers(data, data, value, a.app, a.kind, items)
+            block = skeleton.set_answers(data, data, value, a.app, a.kind, items, None, design)
             stack.save(path, data)
             print(json.dumps({"saved": str(path.relative_to(root)), "skeleton": block}, indent=2))
             return 0
@@ -187,11 +211,12 @@ def main(argv=None) -> int:
             feat = (a.feat or skeleton.reserved(base).get(a.app) or "").split(":")[-1]
             if not feat:
                 raise ValueError(f"no skeleton feature for {a.app}: skeleton.py reserve first")
-            block = skeleton.set_answers(data, data, None, a.app, None, None, feat)
+            block = skeleton.set_answers(data, data, None, a.app, None, None, feat, design)
             entry = block["apps"][a.app]
             if not entry.get("items"):
-                entry["items"] = skeleton.core_items(entry["kind"])
+                entry["items"] = skeleton.core_items(entry["kind"], design)
             kind = entry["kind"]
+            added = skeleton.design_additions(entry, design)
             title = f"{skeleton.KINDS[kind]['title']} ({a.app})"
             _create_story(base, scope, feat, title)
             story = paths.story(base, feat)
@@ -221,9 +246,13 @@ def main(argv=None) -> int:
                     ids.FOUNDATION_FEAT
                     if paths.story(base, ids.FOUNDATION_FEAT).is_file()
                     else None,
+                    design,
                 ),
             )
-            text = frontmatter.update(text, {"kind": "skeleton", "app": a.app, "app_kind": kind})
+            meta = {"kind": "skeleton", "app": a.app, "app_kind": kind}
+            if kind in skeleton.UI_KINDS and design["mockups"]:
+                meta["assets"] = design["mockups"]
+            text = frontmatter.update(text, meta)
             fsio.atomic_write(story, text)
             stack.save(path, data)
             print(
@@ -231,12 +260,14 @@ def main(argv=None) -> int:
                     {
                         "story": story.relative_to(base).as_posix(),
                         "files": [(story.parent / w).relative_to(base).as_posix() for w in written],
+                        "added": added,
                         "next": (
                             f"fill {skeleton.SCREEN_MAP} from the brief and the mockups, run "
                             f"skeleton.py screens-check {feat}, then draft again so the story "
                             "lists the screens"
                             if screens is not None and not screens
-                            else "review it with the owner (sw-craft review)"
+                            else (kind in skeleton.UI_KINDS and _design_step(design))
+                            or "review it with the owner (sw-craft review)"
                         ),
                     },
                     indent=2,

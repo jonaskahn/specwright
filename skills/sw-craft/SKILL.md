@@ -128,7 +128,10 @@ Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK
    generated, not written: `skeleton.py draft --app <layer> --feat FEAT-NNN`; for a UI app fill
    its `screen-map.md` from the brief, the split and the mockups (only screens a story needs),
    `skeleton.py screens-check FEAT-NNN` until clean, then `draft` again; the owner accepts the
-   screen map with the story. Then
+   screen map with the story. With mockups or a design set the draft builds the UI skeleton
+   close to them (shared components, catalogue, layout and screens from the design set, a
+   mockup comparison); when it asks for component files first, write them
+   (`foundation.py design-new --component`) and draft again. Then
    `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN` and `scripts/card_gen.py
    <story>`. **Clarity gate** (`references/clarity-gate.md`): one clear purpose, ships alone,
    zero open questions or unresolved conflicts, every assumption labelled and owner-accepted.

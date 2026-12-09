@@ -1487,6 +1487,8 @@ def run(root, gate="review", scope=None):
     # A reserved registry row is a definition even before its draft exists, so referencing a
     # sibling reservation does not fail L-004. Withdrawn and superseded rows do not define.
     defined.update(registry_definitions(registry, selected))
+    # A stored file (a mockup, an image, a link) is defined by its asset registry row.
+    defined.update(ids.qualify(selected, asset) for asset in task_validation.asset_rows(base))
     ctx = Context(
         base,
         selected,

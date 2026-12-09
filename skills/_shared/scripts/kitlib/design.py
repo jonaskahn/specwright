@@ -24,7 +24,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from kitlib import frontmatter, schema
+from kitlib import frontmatter, paths, schema
 
 FORMAT_SOURCE = "google-labs-code/design.md (version alpha)"
 DESIGN_FILE = "DESIGN.md"
@@ -157,9 +157,10 @@ def visual_assets(base: Path) -> list[tuple[str, str, Path]]:
         if kind not in ("mockup", "image", "figma"):
             continue
         rel = files.get(asset, "")
-        path = base / rel if rel else None
-        if path is not None and path.is_file():
-            out.append((asset, kind, path))
+        # The store records the bare file name, inside the assets folder; older rows a path.
+        found = [p for p in (base / paths.ASSETS / rel, base / rel) if rel and p.is_file()]
+        if found:
+            out.append((asset, kind, found[0]))
     return out + source_images(base)
 
 

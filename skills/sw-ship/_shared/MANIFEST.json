@@ -44,7 +44,7 @@
   "scripts/kitlib/data_export.py": "62fa792b194d",
   "scripts/kitlib/dataformat.py": "364ce76d7463",
   "scripts/kitlib/deps.py": "45d6cfc7ee02",
-  "scripts/kitlib/design.py": "3a534ef3afb8",
+  "scripts/kitlib/design.py": "6b0691708f8c",
   "scripts/kitlib/foundation.py": "8b5c46d3cd35",
   "scripts/kitlib/frontmatter.py": "8f5e22fd72e7",
   "scripts/kitlib/fsio.py": "ab1846444c3c",
@@ -99,7 +99,7 @@
   "scripts/runtime.sh": "0728558e61b1",
   "scripts/status.py": "6c67e43e086c",
   "scripts/style_check.py": "52dc70162707",
-  "scripts/sw_lint.py": "5e87b4f49438",
+  "scripts/sw_lint.py": "2ad10d0de90b",
   "scripts/trace.py": "48a7a9892a3f"
  },
  "kit_version": "1.1.2"

@@ -177,3 +177,41 @@ class ReserveTests(unittest.TestCase):
         )
         self.assertEqual(skeleton.reserve_items(data, self.base), [])
         self.assertEqual(paths.group_of(self.base, "FEAT-001"), "foundation")
+
+
+class DesignTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+
+    def test_no_design_keeps_the_thin_core(self):
+        found = skeleton.design_of(self.base)
+        self.assertFalse(found["has"])
+        self.assertEqual(skeleton.core_items("web", found), skeleton.core_items("web"))
+        self.assertNotIn("components", skeleton.core_items("web"))
+
+    def test_component_files_make_theme_components_and_catalogue_core(self):
+        out = paths.foundation_dir(self.base, "FEAT-000")
+        (out / "docs/design/components").mkdir(parents=True)
+        (out / "DESIGN.md").write_text("---\nname: Shop\n---\n# Shop\n")
+        (out / "docs/design/components/button.md").write_text("# Button\n")
+        found = skeleton.design_of(self.base)
+        self.assertEqual((found["components"], found["tokens"]), (["button"], True))
+        for kind in skeleton.UI_KINDS:
+            self.assertTrue(set(skeleton.DESIGN_CORE) <= set(skeleton.core_items(kind, found)))
+        self.assertEqual(skeleton.core_items("api", found), skeleton.core_items("api"))
+        qs = skeleton.questions(PROFILE, None, found)
+        self.assertIn("1 component file(s)", qs[2]["q"])
+
+    def test_the_draft_adds_design_items_once_and_respects_the_owner(self):
+        found = {"has": True}
+        entry = {"kind": "web", "items": ["layout"]}
+        self.assertEqual(skeleton.design_additions(entry, found), list(skeleton.DESIGN_CORE))
+        entry["items"] = ["layout"]
+        self.assertEqual(skeleton.design_additions(entry, found), [])
+        data = {"layers": PROFILE["layers"]}
+        skeleton.set_answers(data, data, app="frontend", items=["layout"])
+        chosen = data["skeleton"]["apps"]["frontend"]
+        self.assertEqual(skeleton.design_additions(chosen, found), [])
+        self.assertEqual(chosen["items"], ["layout"])
