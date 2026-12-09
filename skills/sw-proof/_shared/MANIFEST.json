@@ -64,7 +64,7 @@
   "scripts/kitlib/workspace.py": "385c4a944ca2",
   "scripts/kitlib/writelog.py": "3342945a8e6e",
   "scripts/recap.py": "88043abd843c",
-  "scripts/runtime-pins.tsv": "0f5aa7d4506e",
+  "scripts/runtime-pins.tsv": "171edd1c7961",
   "scripts/runtime.ps1": "771f91a98c4b",
   "scripts/runtime.sh": "0728558e61b1",
   "scripts/status.py": "6c67e43e086c"

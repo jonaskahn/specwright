@@ -115,7 +115,7 @@
   "scripts/parallel_guard.py": "cae70482ddd7",
   "scripts/recap.py": "88043abd843c",
   "scripts/record.py": "d6e002859db6",
-  "scripts/runtime-pins.tsv": "0f5aa7d4506e",
+  "scripts/runtime-pins.tsv": "171edd1c7961",
   "scripts/runtime.ps1": "771f91a98c4b",
   "scripts/runtime.sh": "0728558e61b1",
   "scripts/skeleton.py": "fb5eec46cc4e",
