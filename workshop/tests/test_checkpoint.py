@@ -68,7 +68,7 @@ class CheckpointTests(unittest.TestCase):
         result = self.run_commit()
         self.assertEqual((result.status, result.pushed), ("committed", None))
         self.assertEqual(
-            git(self.repo, "log", "-1", "--format=%s"), "sw-craft: FEAT-001 story draft"
+            git(self.repo, "log", "-1", "--format=%s"), "docs(sw-craft): FEAT-001 story draft"
         )
         self.assertEqual(git(self.repo, "log", "-1", "--format=%b"), "")
         files = git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
@@ -152,7 +152,7 @@ class CheckpointTests(unittest.TestCase):
         self.assertEqual(result.exit_code, 4)
         self.assertIn("push failed", result.line())
         self.assertEqual(
-            git(self.repo, "log", "-1", "--format=%s"), "sw-craft: FEAT-001 story draft"
+            git(self.repo, "log", "-1", "--format=%s"), "docs(sw-craft): FEAT-001 story draft"
         )
 
     def test_never_forces_a_rejected_push(self):

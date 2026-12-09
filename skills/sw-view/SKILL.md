@@ -34,29 +34,19 @@ script, the same call the agent would make, so every gate holds (`kitlib/console
 | Task | planned, in progress, blocked with a reason (never done: that needs the plan's checks) | `forge.py status` |
 | Decision | record that a feature layer reflects it (the console lists the features that have not yet) | `chain.py apply` |
 
-The page lists the next step first (its main button), then the other actions, then "Go back"
-moves; actions that cannot run yet fold under "Not yet" with their reasons. A form suggests only
-what the data holds: a question's own options and suggested answer, a feature's open questions
-and waits as the reason a task is blocked.
-
-Each action is checked first on a throwaway copy of the workspace (the dialog shows what would
-change, or the script's refusal), then confirmed. It is refused while a parallel run is open, or
-when the item changed since the page showed it. Writes need the page's session token and come
-only from its own origin. Nothing is committed: the next `finish.py` or checkpoint does that.
-The next session's `start.py --brief` (and the session hook) lists what was done in the console.
+Each action runs first on a throwaway copy of the workspace (the dialog shows the change or
+the script's refusal), then on the person's confirm. It is refused while a parallel run is
+open or when the item changed since the page showed it. Writes need the page's session token
+and its own origin. Nothing is committed: the next `finish.py` or checkpoint does that, and
+the next `start.py --brief` (and the session hook) lists what was done in the console. Layout
+of the actions and forms: `references/console.md`.
 
 ## Live
 
-The open page updates on its own: it polls the server's `/live` every 2 s, shows each item of
-an open run (a batch of features that sw-craft or sw-forge works on) as Working, Check failed or Just updated, and reloads
-the data whenever it changes. Nothing to export or run again:
-
-- `prepare` and `serve` build missing or stale data before the page opens.
-- Every kit script that writes specs (a story, tasks, a plan, a task status, a record) brings
-  the shown data up to date when it ends.
-- Each poll rebuilds the data of a project whose spec files changed by hand (an edited story,
-  a ticked task), within a poll or two. A project with an open run waits for `batch.py`, which
-  refreshes after each settled item.
+The open page updates on its own (it polls `/live` every 2 s; `references/console.md`).
+Nothing to export or run again: `prepare` and `serve` build missing or stale data, every kit
+script that writes specs refreshes it when it ends, and a poll rebuilds a project whose spec
+files changed by hand (a project with an open run waits for `batch.py`).
 
 ## Steps
 

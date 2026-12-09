@@ -46,6 +46,15 @@ repeats these rules.
 - Never edit a view or anything in `.metadata/generated/` or `.metadata/run/`.
 - Never weaken a rule to make a check pass.
 
+## Replies
+- Result first: what changed or what is decided, then the reason, then the next step. No
+  greeting, no recap of the request, no closing offer.
+- Between commands print one line, not a report; the full summary comes once, at a stop or done.
+- Copy IDs, hashes, commands, paths, numbers and errors exactly. Never drop a not, never, no or
+  only to save words.
+- Full sentences for a question or its options, a warning, an action that cannot be undone,
+  and steps whose order matters. Files the kit writes follow `agent-style.md`, not this brevity.
+
 ## Agents
 - Many agents (Claude Code, Codex, any other) may share one workspace, one at a time or
   together. Name yourself once per command with `SPECWRIGHT_AGENT=<short name>`; without it a

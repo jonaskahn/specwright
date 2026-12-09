@@ -2,8 +2,8 @@
 
 ## Universal installation
 
-Specwright ships five public `skills/<name>/SKILL.md` folders: `sw-start`, `sw-craft`,
-`sw-forge`, `sw-ship` and `sw-view`. Shared runtime and
+Specwright ships six public `skills/<name>/SKILL.md` folders: `sw-start`, `sw-craft`,
+`sw-forge`, `sw-ship`, `sw-view` and `sw-proof`. Shared runtime and
 references live once in `skills/_shared/`. Packaging embeds a local `_shared/` copy in
 each shipped folder, so an uploaded ZIP is self-contained and never depends on a sibling.
 
@@ -95,7 +95,7 @@ copy; do not leave two managers publishing the same skill names. For manual ZIP 
 remove the previous Specwright skill folders (including retired skills) before extracting
 the new set; never unzip over old folders. Never delete the whole shared skills directory.
 
-The plugin manifests declare all five public skills and six command wrappers (the five
+The plugin manifests declare all six public skills and seven command wrappers (the six
 skills plus `sw-continue`). Commands carry Claude-specific `${CLAUDE_PLUGIN_ROOT}` paths;
 skill folders themselves remain host-neutral. A local install rewrites those paths to
 absolute ones, so the same wrappers work without the plugin — see above. Installation writes

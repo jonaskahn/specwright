@@ -40,6 +40,8 @@ FILLER = [
     "please note",
     "simply",
     "just",
+    "really",
+    "actually",
     "obviously",
     "of course",
 ]

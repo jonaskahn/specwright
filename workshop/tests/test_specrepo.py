@@ -75,7 +75,7 @@ class LocalRepoTests(SpecRepoTestCase):
         result = checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story")
         self.assertEqual((result.status, result.pushed), ("committed", None))
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), before)
-        self.assertIn("sw-craft: FEAT-001 story", git(self.root, "log", "--format=%s"))
+        self.assertIn("docs(sw-craft): FEAT-001 story", git(self.root, "log", "--format=%s"))
         self.assertIn("work/general/FEAT-001/FEAT-001.story.md", git(self.root, "ls-files"))
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
 
@@ -111,7 +111,7 @@ class SharedRepoTests(SpecRepoTestCase):
         self.story()
         result = checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story")
         self.assertEqual(result.status, "committed")
-        self.assertIn("sw-craft: FEAT-001 story", git(self.repo, "log", "-1", "--format=%s"))
+        self.assertIn("docs(sw-craft): FEAT-001 story", git(self.repo, "log", "-1", "--format=%s"))
 
     def test_spec_files_the_code_repository_tracks_are_reported_never_removed(self):
         self.story()

@@ -20,7 +20,8 @@ by the lead; a worker never runs it.
    left out, even when the spec `.gitignore` lines that ignore them were removed. A file git
    already tracks stays tracked; the kit never untracks anything. Other work in the same repository, staged or not, is neither
    committed nor unstaged.
-2. Commits them as `<skill>: <subject>`, at most 72 characters, with no trailer. Hooks run; it
+2. Commits them as `docs(<skill>): <subject>` (Conventional Commits), at most 72 characters,
+   with no trailer. Hooks run; it
    never skips one.
 3. When the mode is `push` and a remote is set up, pushes the current branch: to its upstream, or
    to `origin` (the only remote when there is no `origin`) with `-u` on the first push. It never

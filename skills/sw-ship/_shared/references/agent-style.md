@@ -11,11 +11,16 @@ guessing or spending tokens on filler. Both want the same thing: one meaning per
 4. Use IDs instead of restating: "per BR-002", not the rule text again.
 5. No hedges: drop "should probably", "might", "ideally", "as needed", "if possible",
    "appropriate", "user-friendly", "etc.", "and so on", "various", "some".
-6. No filler: drop "In order to", "It is important to note", "Basically", "Please".
+6. No filler: drop "In order to", "It is important to note", "Basically", "Please", "really",
+   "actually".
 7. Unknowns are explicit: `UNKNOWN` or a Q-NNN link. Never a vague placeholder or "TBD".
 8. Lists over paragraphs when items are parallel. Tables for decision logic.
 9. Keep required template sections. Write `None — reason` for an intentionally empty one.
 10. Do not repeat across sections. The card summarises; the story holds the contract once.
+11. Shorten by cutting words, never conditions. Keep every not, never, no, only, except,
+    unit and limit; a dropped negation costs more than every word saved.
+12. Payload is copied, not retyped: IDs, hashes, commands, paths, field names, numbers and
+    quoted source text stay exactly as the script or source gave them.
 
 ## Words that need a number or a rule
 fast, slow, large, small, many, few, soon, recent, secure, scalable, robust, simple, easy,

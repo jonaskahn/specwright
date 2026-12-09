@@ -338,6 +338,35 @@ BEFORE_CODE = (
     "Can it be written as a single readable line?",
     "Write only the minimum new code needed.",
 )
+# How a coding agent talks in chat: result first, nothing that is not information, and the
+# exact text of anything a reader may paste. Files and messages that persist keep full wording.
+REPLY_RULES = (
+    "Lead with the result or the answer. Then the reason, then the next step.",
+    "No greeting, no restating the request, no closing offer of more help.",
+    "Short words, one idea per sentence. Drop an article only when the sentence still reads "
+    "in one pass; never drop not, never, no, only or except.",
+    "Copy code, commands, paths, numbers and error lines exactly. Quote the shortest error "
+    "line that decides the issue.",
+    "Show a code change as the changed lines with one or two lines around them, unless the "
+    "file is new or most of it changed.",
+    "Use full sentences for a security warning, an action that cannot be undone, steps whose "
+    "order matters, and every question or option put to the person.",
+    "This brevity is for chat only. Code, comments, commit messages, docs and tickets keep "
+    "complete wording.",
+)
+# Conventional Commits, written for the reader of `git log` a year from now.
+COMMIT_RULES = (
+    "Subject: `<type>(<scope>): <summary>` (Conventional Commits; the scope is optional). "
+    "Types: feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert.",
+    "The summary is imperative (`add`, not `added`), about 50 characters, never over 72, "
+    "with no trailing period.",
+    "The diff shows what changed; the message says why. No `this commit`, no `I` or `we`.",
+    "Add a body only when the subject is not enough: the reason, a migration, a linked issue. "
+    "Wrap it at 72 characters, use `-` bullets, put issue references last (`Closes #42`).",
+    "Always add a body for a breaking change (`!` after the type and a `BREAKING CHANGE:` "
+    "footer), a security fix, a data migration or a revert.",
+    "No tool or AI attribution and no emoji, unless this project's own rules ask for them.",
+)
 PRINCIPLES = ("SOLID", "KISS", "DRY", "YAGNI")
 # Words no file written for the product repository may contain: those files stand alone.
 TOOL_WORDS = re.compile(r"specwright|\bsw-(?:start|craft|forge|ship|view)\b", re.I)
@@ -981,6 +1010,9 @@ def agents_md(
             "End your reply with one or two lines: what you skipped or did not check, and any "
             "risk the user must know.",
             "",
+            "## Replies",
+            *(f"- {rule}" for rule in REPLY_RULES),
+            "",
             (
                 "## Stack (fixed; no framework or library outside it without asking)"
                 if lock
@@ -1009,6 +1041,9 @@ def agents_md(
                 if e2e_of(tooling)
                 else []
             ),
+            "",
+            "## Commits",
+            *(f"- {rule}" for rule in COMMIT_RULES),
             "",
             "## Structure",
             *(structure or ["- see the README"]),
@@ -1420,8 +1455,9 @@ def story_sections(
                 "it finds the working guidelines, a Before writing code section (read the "
                 "conventions first, then the six-step ladder that stops at the first option "
                 "that works, what is never cut, the `shortcut:` comment, the closing lines on "
-                "what was skipped), the fixed stack, the `make` commands, the structure, the "
-                "coding conventions and the definition of done; the file "
+                "what was skipped), how to reply in chat, the fixed stack, the `make` commands, "
+                "the commit message rules, the structure, the coding conventions and the "
+                "definition of done; the file "
                 "stands alone and names no specification tool, folder or item ID",
             )
         )

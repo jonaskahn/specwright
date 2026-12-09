@@ -8,8 +8,11 @@ in the same turn. The run stops at the role boundary, or where a person has some
 ## Contents
 
 - The rule
+- The role boundary
 - When the run stops
 - Procedure at the end of every station
+- Next step menu
+- Hand back, do not work around
 - Entering at any state
 - The user stays in control
 - What a hand-off never does

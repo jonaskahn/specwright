@@ -1,25 +1,26 @@
 # Shared context
 
-Specwright turns a software idea into implementation-ready work through five public skills
-in two roles: sw-craft (BA) and sw-forge (Dev), with sw-start routing, sw-ship publishing and
-sw-view reading. A story (BA/PO word) and a feature (Dev/QA word) are the same item, written
+Specwright turns a software idea into implementation-ready work through six public skills
+in two roles: sw-craft (BA) and sw-forge (Dev), with sw-start routing, sw-ship publishing,
+sw-view showing the state and sw-proof writing manual test cases on request. A story (BA/PO word) and a feature (Dev/QA word) are the same item, written
 FEAT-NNN; never create a STORY identifier.
 
 ## Skills and owners
 
 | Skill | Role | Owns |
 | --- | --- | --- |
-| sw-start | — | Detection, routing, workspace setup, guarded transitions, completion maintenance. |
+| sw-start | — | Detection, routing, workspace setup, the stack lock, the foundation and skeleton decisions, guarded transitions. |
 | sw-craft | BA | Source snapshots, assets, candidate facts and conflicts; as-is analysis; the idea brief, INVEST split and FEAT reservation; story drafts, cards, diagrams, RTM draft columns and the task breakdown; the only recorder of approval (the owner's accept, or a formal sign-off). |
-| sw-forge | Dev | The detailed implementation plan, task statuses and evidence, and the derived prompts. |
-| sw-ship | — | The only writer to Jira or Confluence, at the level the user chooses. |
-| sw-view | — | A read-only local web console over the workspace data; never advances an item. |
+| sw-forge | Dev | The detailed implementation plan, task statuses and evidence, feature verification, and the derived prompts. |
+| sw-ship | — | The only writer to the tracker (Jira, GitHub or GitLab), at the level the user chooses. |
+| sw-view | — | The local web console over the workspace data. The agent never advances an item there; the person can, through the kit's own scripts. |
+| sw-proof | QA | Manual test cases from accepted stories, only when called by name. |
 
 Knowledge, trace, lint, status, assets, visuals, data, citations and records are shared
 capabilities; they are not stations.
 
-Governance (optional or required sign-off; auto, guided or step flow; Markdown or Jira) is set
-in the manifest; `governance.md` is the one table of what each setting allows. Stations hand
+Governance (light or full depth; optional or required sign-off; auto, guided or step flow) is
+set in the manifest; `governance.md` is the one table of what each setting allows. Stations hand
 off to each other by `handoff.md`.
 
 ## Read order
@@ -29,6 +30,7 @@ off to each other by `handoff.md`.
 2. Route: the output of sw-start's start script and its routing reference.
 3. Work: the routed skill's SKILL.md and the references it names.
 4. Finish with finish.py and follow handoff.md; completion.md explains repair details.
+   (sw-proof finishes with a checkpoint only; sw-view does not finish a station.)
    BA completion never automatically enters the Dev role.
 
 ## Terms

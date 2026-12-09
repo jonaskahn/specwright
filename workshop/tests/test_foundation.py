@@ -131,9 +131,15 @@ class Foundation(unittest.TestCase):
             "## 3. Surgical changes",
             "## 4. Goal-driven execution",
             "## Coding conventions",
+            "## Replies",
+            "## Commits",
             "`make lint`",
         ):
             self.assertIn(heading, locked)
+        self.assertIn("never drop not, never, no, only or except", locked)
+        self.assertIn("No tool or AI attribution", locked)
+        self.assertLess(locked.index("## Replies"), locked.index("## Stack"))
+        self.assertLess(locked.index("## Commands"), locked.index("## Commits"))
         self.assertIsNone(foundation.TOOL_WORDS.search(locked))
         self.assertNotIn("Don't assume. Don't hide confusion.", locked)
 

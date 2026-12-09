@@ -38,7 +38,7 @@ rows and RTM columns via scripts. Never an `INDEX.md`: every board is generated 
 
 ## Steps
 
-Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`) answers where an item stands; open a story, tasks file or plan only to edit or quote it (`_shared/references/capabilities/knowledge.md`).
+Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`.
 
 0. **Existing project.** Before a new feature, changed scope or new source, follow
    `references/repository-context.md`: offer scan / selected material / describe; ask before
@@ -48,22 +48,25 @@ Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK
    `_shared/scripts/stack.py show` says `missing` and code exists, run sw-start step 5 first.
 1. **Intake** (idea text, files, tracker issues, email). Import everything the user gave or
    pointed to before Discover; when sw-start did not ask, ask once "What material do you have
-   for this?" (several picks, "nothing yet" is fine). **More than a few files, or material
-   arriving later: batch intake** (`references/intake-batches.md`): `scripts/intake.py
-   preflight <paths>` (whole corpus, nothing read), `plan <paths> [--budget N]` (token budget
-   per batch, default 40000), then per batch `import`, `template`, read every listed file,
-   `record`. Each batch teaches the material profile (categories, tags, topics, glossary,
-   named things, source trust, conflict hints, gaps) and rebuilds the rich map
-   (`analysis/material/MAP.md`). **Stop when `record` proposes a new category or a merge:
-   the owner decides** (`intake.py category confirm|rename|merge|reject`). Repeat until
-   `intake.py next` names no batch, then show the map. A few files: `scripts/to_md.py <file>
-   --out <project>/inputs/sources/` and `_shared/scripts/store.py` for images directly. Either way every
-   snapshot is scanned (`scripts/secrets_scan.py`; exit 1 → redact a copy with `--redact
-   --out`, ingest it with `--redacted-from <sha256>`). The map is a picture, never
-   requirements: facts are extracted with citations after it (`scripts/candidates.py`, by
-   topic, usable files first); a conflict becomes a Q record quoting both sources
-   (`record.py q new --raised-from SRC-…`), never a winner. Changed logic in an accepted story
-   → `scripts/impact.py` saves a proposed impact; the change itself goes through Changes, below.
+   for this?" (several picks, "nothing yet" is fine).
+   - **More than a few files, or material arriving later: batch intake**
+     (`references/intake-batches.md`). `scripts/intake.py preflight <paths>` (whole corpus,
+     nothing read), `plan <paths> [--budget N]` (token budget per batch, default 40000), then
+     per batch `import`, `template`, read every listed file, `record`. Each batch teaches the
+     material profile (categories, tags, topics, glossary, named things, source trust,
+     conflict hints, gaps) and rebuilds the rich map (`analysis/material/MAP.md`). **Stop when
+     `record` proposes a new category or a merge: the owner decides** (`intake.py category
+     confirm|rename|merge|reject`). Repeat until `intake.py next` names no batch, then show
+     the map.
+   - **A few files:** `scripts/to_md.py <file> --out <project>/inputs/sources/`, and
+     `_shared/scripts/store.py` for images.
+   - **Every snapshot is scanned** (`scripts/secrets_scan.py`; exit 1 → redact a copy with
+     `--redact --out`, ingest it with `--redacted-from <sha256>`).
+   - **The map is a picture, never requirements.** Facts are extracted with citations after
+     it (`scripts/candidates.py`, by topic, usable files first); a conflict becomes a Q record
+     quoting both sources (`record.py q new --raised-from SRC-…`), never a winner. Changed
+     logic in an accepted story → `scripts/impact.py` saves a proposed impact; the change
+     itself goes through Changes, below.
 2. **As-is** (code exists, or the request changes, fixes or completes existing behaviour).
    No `inventory.md`, or the user wants an overview → `scripts/analyze.py inventory`; show the
    top candidates, let the user pick. Then `scripts/analyze.py area <keywords>`, read only the
@@ -111,31 +114,35 @@ Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK
    earlier group is unfinished). Write every feature of the group in one
    `_shared/scripts/batch.py` run, one worker per feature, `workers` at a time, each starting
    once what it `depends_on` is settled (`references/parallel-spec.md`); one feature alone is
-   written directly. A story starts from `assets/jira-story.md`: `scripts/new_story.py
-   --scope-root <project> --scope <S> --reserved FEAT-NNN --milestone <m from the slices
-   table> [--tag <tag>]…`. A catalogue feature is compiled, not transcribed:
-   `scripts/compile_story.py split`, `record.py accept-split --proposal`, then `compile_story.py
-   compile`; never add a criterion, rule or NFR without a row in `FEAT-NNN.coverage.json`.
-   Fill the canonical sections in order; an empty one is `None — reason`. Open with the
-   one-sentence purpose. Each Given, When and Then derives from the agreed Purpose and your
-   analysis, and every fact in it cites a source (`cite.py stamp`), an answered Q or a DEC. A
-   source's proposed solution or NFR is not a requirement until the owner confirms it. A rule
-   has one worked example or a Q. Visual references: `graph.py neighbors FEAT-NNN --dir in
-   --rel supports`; list each ASSET in `assets:` and in UI/UX Visuals with the AC it shows.
-   Link dependency lines with `_shared/scripts/sw_links.py fix`. `scripts/illustration_check.py
-   FEAT-NNN`. Unknowns → Q records, back to the owner now; `[NEEDS CLARIFICATION: Q-NNN]` only
-   while drafting. Resume a draft by editing it, never by reallocating. A skeleton story is
-   generated, not written: `skeleton.py draft --app <layer> --feat FEAT-NNN`; for a UI app fill
-   its `screen-map.md` from the brief, the split and the mockups (only screens a story needs),
-   `skeleton.py screens-check FEAT-NNN` until clean, then `draft` again; the owner accepts the
-   screen map with the story. With mockups or a design set the draft builds the UI skeleton
-   close to them (shared components, catalogue, layout and screens from the design set, a
-   mockup comparison); when it asks for component files first, write them
-   (`foundation.py design-new --component`) and draft again. Then
-   `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN` and `scripts/card_gen.py
-   <story>`. **Clarity gate** (`references/clarity-gate.md`): one clear purpose, ships alone,
-   zero open questions or unresolved conflicts, every assumption labelled and owner-accepted.
-   Not clear → ask now, or back to Discover.
+   written directly.
+   - **Start.** From `assets/jira-story.md`: `scripts/new_story.py --scope-root <project>
+     --scope <S> --reserved FEAT-NNN --milestone <m from the slices table> [--tag <tag>]…`.
+     Resume a draft by editing it, never by reallocating.
+   - **Catalogue feature: compiled, not transcribed.** `scripts/compile_story.py split`,
+     `record.py accept-split --proposal`, then `compile_story.py compile`; never add a
+     criterion, rule or NFR without a row in `FEAT-NNN.coverage.json`.
+   - **Content.** Canonical sections in order; an empty one is `None — reason`. Open with the
+     one-sentence purpose. Each Given, When and Then derives from the agreed Purpose and your
+     analysis; every fact in it cites a source (`cite.py stamp`), an answered Q or a DEC. A
+     source's proposed solution or NFR is not a requirement until the owner confirms it. A
+     rule has one worked example or a Q.
+   - **Visuals and links.** `graph.py neighbors FEAT-NNN --dir in --rel supports`; list each
+     ASSET in `assets:` and in UI/UX Visuals with the AC it shows. Link dependency lines with
+     `_shared/scripts/sw_links.py fix`. Run `scripts/illustration_check.py FEAT-NNN`.
+   - **Unknowns** → Q records, back to the owner now; `[NEEDS CLARIFICATION: Q-NNN]` only
+     while drafting.
+   - **Skeleton story: generated, not written.** `skeleton.py draft --app <layer> --feat
+     FEAT-NNN`. For a UI app fill its `screen-map.md` from the brief, the split and the mockups
+     (only screens a story needs), run `skeleton.py screens-check FEAT-NNN` until clean, then
+     `draft` again; the owner accepts the screen map with the story. With mockups or a design
+     set the draft builds the UI skeleton close to them (shared components, catalogue, layout
+     and screens from the design set, a mockup comparison); when it asks for component files
+     first, write them (`foundation.py design-new --component`) and draft again.
+   - **Seal.** `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN` and
+     `scripts/card_gen.py <story>`.
+   - **Clarity gate** (`references/clarity-gate.md`): one clear purpose, ships alone, zero
+     open questions or unresolved conflicts, every assumption labelled and owner-accepted.
+     Not clear → ask now, or back to Discover.
 6. **Review.** No feature named → every row of `graph.py board --station review --format
    json`. Machine gates first: `_shared/scripts/sw_lint.py --gate review` and DoR; a failing
    gate sends the item back to step 5. `depth: light`: show purpose, criteria and hash, then
@@ -189,12 +196,11 @@ Labels are not changes: `record.py label FEAT-NNN --milestone <m> --add <tag>` i
 The Purpose card, the split and its milestones, the finalize, the tasks confirm, a blocking
 question, a scope-changing choice, ambiguous scope, registration of code roots, sensitive
 retention, leakage that needs the owner's wording, a change request whose base hash is stale.
-The hand-off to sw-forge is never automatic.
 
 ## Finish
 
-Run `_shared/scripts/finish.py --skill sw-craft --subject "<what changed>" --cwd <project>`.
-Follow `_shared/references/handoff.md` for item selection, limits and every `handoff.mode`.
+Run `_shared/scripts/finish.py --skill sw-craft --subject "<what changed>" --cwd <project>`
+and act on its `handoff.mode` (`_shared/references/handoff.md`).
 On `done`: report accepted stories and confirmed tasks, by milestone. Ask `handoff.ask` with its
 `menu` (plan with sw-forge, craft the next story, or later); load sw-forge only when the person
 picks it. A problem an earlier step owns (the Purpose card, the split) is handed back, not

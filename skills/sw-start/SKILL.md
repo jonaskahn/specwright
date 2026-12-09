@@ -7,7 +7,7 @@ description: Routes Specwright work from saved workspace state. Use when startin
 
 Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md (the host's skill base directory). `_shared/…` is this skill's bundled copy, `<skill folder>/_shared/…`; there is no `skills/_shared/` beside the skills. Never look for these files from the project's working directory.
 
-The door. Read the state from files, brief the user, set up what is missing, route to the
+The door: read the state from files, brief the user, set up what is missing, route to the
 skill that owns the next step, and keep the run going until a person must decide.
 
 Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`;
@@ -67,19 +67,17 @@ where the spec history lives (`workspace.py repo set`), the stack profile
    (`record.py accept-split --foundation`), and continue in sw-craft, which drafts and reviews it.
    "Later" → `foundation.py set --defer` (sw-forge asks before the first coding plan).
    Declined → `foundation.py set --decline`; never offered again in this scope.
-   **Skeleton** (`_shared/references/skeleton.md`), asked with the foundation once the stack is
-   locked: `skeleton.py questions` — one skeleton per app (the thinnest running app: layout,
-   navigation, shared states, error format; no business logic)? Then per app its kind and what
-   it holds, core items proposed, thin (only what the first milestone needs). Save with `skeleton.py set
-   --yes|--later|--no` and `set --app <layer> --kind <k> --items a,b`. On yes, **reserve them
-   now**, right after FEAT-000 and before any product split: run the `accept-split` command
-   `skeleton.py reserve` prints (`--dry-run` first). They join the group `foundation` as
-   FEAT-001, FEAT-002 …, one per app; every business feature comes after them. A skeleton
-   without a user interface is drafted at once (`skeleton.py draft --app <layer>`, sw-craft
-   reviews it); a UI skeleton waits for the first product split, when its screens are agreed.
-7. **Route** by `handoff` (`references/routing.md`). `continue` → load
-   `../<next_skill>/SKILL.md` for `items` now. "continue", "next", "resume" with no item → the
-   whole scope, station by station. A named item → `start.py --item <key> --pack`, read the
+   **Skeleton** (`_shared/references/skeleton.md`; kernel.md, Words), asked with the foundation
+   once the stack is locked: `skeleton.py questions` — one skeleton per app? Then per app its
+   kind and items, core items proposed, thin (only what the first milestone needs). Save with
+   `skeleton.py set --yes|--later|--no` and `set --app <layer> --kind <k> --items a,b`. On yes,
+   **reserve them now**, right after FEAT-000 and before any product split: run the
+   `accept-split` command `skeleton.py reserve` prints (`--dry-run` first). A skeleton without a
+   user interface is drafted at once (`skeleton.py draft --app <layer>`, sw-craft reviews it);
+   a UI skeleton waits for the first product split, when its screens are agreed.
+7. **Route** by `handoff` (`references/routing.md`). `handoff.mode: continue` → load
+   `../<next_skill>/SKILL.md` for `items` now. The user saying "continue", "next" or "resume"
+   with no item → the whole scope, station by station. A named item → `start.py --item <key> --pack`, read the
    listed files, run its station. `stop` with a `menu` → ask one question with its options;
    picking plan loads sw-forge with that option's `args`; a generic continue never enters
    sw-forge by itself. `stop` → show the board, `ranking` as advice, ask.
@@ -109,9 +107,9 @@ questions at most five per message.
 
 ## Finish
 
-Run `_shared/scripts/finish.py --skill sw-start --subject "<what changed>" --cwd <project>`.
-Follow `_shared/references/handoff.md` for item selection, limits and every `handoff.mode`.
-On `done`: report the resulting state.
+Run `_shared/scripts/finish.py --skill sw-start --subject "<what changed>" --cwd <project>`
+and act on its `handoff.mode` (`_shared/references/handoff.md`). On `done`: report the
+resulting state.
 
 ## Load only when
 

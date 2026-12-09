@@ -26,7 +26,7 @@ through `_shared/scripts/foundation.py set` (nothing else).
 
 ## Steps
 
-Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`) answers where an item stands; open a story, tasks file or plan only to edit or quote it (`_shared/references/capabilities/knowledge.md`).
+Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`.
 
 1. `scripts/forge.py scope` — detect the state without writing: per accepted feature its
    tasks, plan, in-flight work, blockers, milestone and wave, plus the recommendation.
@@ -141,8 +141,8 @@ or the review offer until the person answers.
 
 ## Finish
 
-Run `_shared/scripts/finish.py --skill sw-forge --subject "<FEAT-NNN> plan" --cwd <project>`.
-Follow `_shared/references/handoff.md` for item selection, limits and every `handoff.mode`.
+Run `_shared/scripts/finish.py --skill sw-forge --subject "<FEAT-NNN> plan" --cwd <project>`
+and act on its `handoff.mode` (`_shared/references/handoff.md`).
 `finish.py` reports `newly_ready`: name them in the reply. On `done`: report the targeted code
 roots, plan and prompts. Implementation runs one `SESSION-n.md` at a time (each ends by writing
 the status back), in the order of `work/<group>/FEAT-NNN/plans/prompts/_order.md`. Then ask

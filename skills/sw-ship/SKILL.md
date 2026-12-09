@@ -24,7 +24,7 @@ The tracker, through a session tool (`tracker-write`) or, for GitHub and GitLab,
 
 ## Steps
 
-Read before you open: `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`) answers where an item stands; open a story, tasks file or plan only to edit or quote it (`_shared/references/capabilities/knowledge.md`).
+Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`.
 
 1. **Detect.** `workspace.py tracker get` names the tracker. Say which session tool or CLI
    will write (Jira, GitHub or GitLab MCP server; `gh`; `glab`), once. None, or the tracker not
@@ -66,9 +66,9 @@ ambiguous create, no write tool or CLI, no fresh yes, a task level before its st
 
 ## Finish
 
-Run `_shared/scripts/finish.py --skill sw-ship --subject "<FEAT-NNN> publish record" --cwd <project>`.
-Follow `_shared/references/handoff.md` for item selection, limits and every `handoff.mode`.
-On `done`: Report what was created or updated per level and what stayed local.
+Run `_shared/scripts/finish.py --skill sw-ship --subject "<FEAT-NNN> publish record" --cwd <project>`
+and act on its `handoff.mode` (`_shared/references/handoff.md`).
+On `done`: report what was created or updated per level and what stayed local.
 
 ## Load only when
 

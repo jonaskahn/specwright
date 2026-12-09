@@ -168,7 +168,8 @@ def _busy(top: Path) -> str | None:
 
 
 def _subject(skill: str, subject: str) -> str:
-    text = f"{skill}: {' '.join(subject.split())}".strip()
+    """A Conventional Commits subject: spec files are documentation, the skill is the scope."""
+    text = f"docs({skill}): {' '.join(subject.split())}".strip()
     return text if len(text) <= SUBJECT_MAX else text[: SUBJECT_MAX - 1].rstrip() + "…"
 
 
