@@ -8,6 +8,7 @@ a person decides it, and the smallest fitting piece of work carries it.
 ## Contents
 - Who raises it
 - The discussion
+- Postponing to the plan
 - Outcomes
 - Technical tasks in a started feature
 - Technical stories
@@ -51,6 +52,24 @@ whether to load it for the discussion; none, go on in silence. Nothing is loaded
 
 The person's choice is a decision: `record.py dec new --title … --affects FEAT-NNN` (or the
 concern's features), then `record.py concern decide`.
+
+## Postponing to the plan
+
+Business analysis often cannot judge a technical concern: nobody in the room knows yet what the
+load is or which store fits. Then the person postpones it instead of guessing:
+
+    _shared/scripts/record.py concern postpone TC-NNN --touches FEAT-NNN --why "<what is unknown>"
+
+It stays open, names the features it waits for, and stops no business work: stories, review
+and tasks go on. It must come back before those features are planned. `chain.py gate plans`,
+`tasks.py` and `forge.py plan` refuse a feature while an open concern raised by a station
+touches it, postponed or not, and the hand-off marks its plan row "decide technical concern …
+before planning". The discussion then runs where the work is, in sw-forge, with the person and
+the five steps above; record the DEC and `concern decide`. `task` or `story` hands back to
+sw-craft to write them; `absorb`, `defer` or `reject` lets the plan go on.
+
+Only a station's concern is postponed. One the builder raised on a task is decided while that
+task waits; it never holds the plan.
 
 ## Outcomes
 
@@ -108,6 +127,7 @@ Unblock with `forge.py status TASK-… in-progress` once the concern is decided.
     _shared/scripts/record.py concern decide TC-NNN --outcome task|story|reject --dec DEC-NNN
     _shared/scripts/record.py concern decide TC-NNN --outcome defer --why W
     _shared/scripts/record.py concern decide TC-NNN --outcome absorb
+    _shared/scripts/record.py concern postpone TC-NNN --touches FEAT-NNN --why W
     _shared/scripts/record.py concern close TC-NNN [--reason R]
     _shared/scripts/record.py concern list
 

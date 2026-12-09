@@ -156,7 +156,8 @@ the builder; `concern.md`). `finish.py` reports `concerns`: open ones, fixes the
 absorbed (listed once; say them in the reply), and ones whose work is done (close them). An
 open concern never stops work that needs no answer: the run goes on and carries it in
 `concerns_waiting`. A run that would end instead stops with `ask` and a `menu`: discuss the
-concerns in sw-craft now, or later.
+concerns in sw-craft now, or later. A postponed concern stops nothing until the plan of a
+feature it touches: that plan row waits ("decide technical concern … before planning").
 
 ## Entering at any state
 

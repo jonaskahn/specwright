@@ -15,7 +15,7 @@ a new feature in the same group that carries the change (kitlib/increment.py).
 milestone and free tags in the story's front matter (kitlib/labels.py); it never makes
 anything stale.
 
-`concern new|decide|close|list` records a technical concern and the person's outcome for it
+`concern new|decide|postpone|close|list` records a technical concern and the person's outcome for it
 (kitlib/concerns.py, _shared/references/concern.md).
 
 `backup <path>` archives the exact bytes of one authored artifact under .metadata/run/history/
@@ -233,6 +233,10 @@ def _parser():
     tdec.add_argument("--outcome", required=True, choices=concerns.OUTCOMES)
     tdec.add_argument("--dec", default="", help="DEC-NNN; needed for task, story and reject")
     tdec.add_argument("--why", default="", help="needed for defer")
+    tpost = _add(tc, "postpone", "keep an open concern for the plan of the features it touches")
+    tpost.add_argument("id")
+    tpost.add_argument("--touches", action="append", default=[], help="feature it waits for")
+    tpost.add_argument("--why", required=True, help="what the analysis cannot judge yet")
     tclose = _add(tc, "close", "close a decided concern once its work is done")
     tclose.add_argument("id")
     tclose.add_argument("--reason", default="")
@@ -312,6 +316,9 @@ def _build(ctx, args):
     if args.noun == "concern" and args.verb == "decide":
         plan = concerns.concern_decide(ctx, args.id, args.outcome, args.dec, args.why)
         return plan, "concern-decide", f"{ctx.scope}:{args.id}"
+    if args.noun == "concern" and args.verb == "postpone":
+        plan = concerns.concern_postpone(ctx, args.id, args.touches, args.why)
+        return plan, "concern-postpone", f"{ctx.scope}:{args.id}"
     if args.noun == "concern" and args.verb == "close":
         plan = concerns.concern_close(ctx, args.id, args.reason)
         return plan, "concern-close", f"{ctx.scope}:{args.id}"

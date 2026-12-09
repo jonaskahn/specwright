@@ -13,6 +13,10 @@ smallest that fits (the concern.md reference):
 - ``defer``: kept on the deferred list until someone decides again.
 - ``reject``: closed with the reason.
 
+A concern raised in sw-craft may be **postponed**: the analysis cannot judge it yet, so it stays
+open, names the features it touches and stops no business work. It comes back before their
+plan: `chain.plan_gate` and `forge.py plan` refuse while it is open (blockers.plan_concerns).
+
 `task`, `story` and `reject` cite the decision record (`DEC-NNN`) that holds who decided and why.
 The concern closes once the work it led to is done (`close` refuses before that).
 """
@@ -117,6 +121,32 @@ def concern_new(
     return plan
 
 
+def concern_postpone(ctx: Ctx, identity: str, touches: list[str], why: str) -> Plan:
+    """Keep an open concern for the plan of the features it touches (they must be named)."""
+    path, fm, body = _record(ctx, identity)
+    if fm.get("type") != "concern":
+        raise RecordError(f"{identity} is not a concern")
+    if fm.get("status") != "open":
+        raise RecordError(f"{identity} is {fm.get('status')}; only an open concern is postponed")
+    if _TASK.match(str(fm.get("raised_by") or "")):
+        raise RecordError(f"{identity} came from a task being built: it is decided now")
+    if not why.strip():
+        raise RecordError("postpone needs --why: what the analysis cannot judge yet")
+    merged = list(fm.get("touches") or [])
+    for target in affects_list(ctx, touches, "touches") if touches else []:
+        if target not in merged:
+            merged.append(target)
+    if not merged:
+        raise RecordError("postpone names the features it waits for: --touches FEAT-NNN")
+    fm = {**fm, "touches": merged, "postponed": "plan"}
+    text = f"Postponed until the plan of {', '.join(merged)}: {_line(why, 'why', 400)}"
+    body = re.sub(r"## Decision\n\n.*?(?=\n## |\Z)", f"## Decision\n\n{text}\n", body, flags=re.S)
+    plan = new_plan(ctx)
+    plan.rewrites[path] = frontmatter.render(fm, body)
+    plan.summary.append(f"postpone {identity} until the plan of {', '.join(merged)}")
+    return plan
+
+
 def _decisions(ctx: Ctx) -> set[str]:
     return {p.name.split("--")[0].split(".")[0] for p in paths.record_files(ctx.base, "DEC")}
 
@@ -144,6 +174,7 @@ def concern_decide(ctx: Ctx, identity: str, outcome: str, dec: str = "", why: st
         raise RecordError("defer needs --why: what must happen before it is picked up")
     fm = {**fm, "status": "closed" if outcome == "reject" else "decided", "outcome": outcome}
     fm["decision"] = dec
+    fm.pop("postponed", None)
     text = f"Outcome: {outcome}" + (f" ({dec})" if dec else "") + "."
     if why.strip():
         text += f" {_line(why, 'why', 400)}"
@@ -220,9 +251,11 @@ def mark_reported(ctx: Ctx, identities: list[str]) -> Plan:
 
 
 def listing(base: Path) -> dict[str, list[dict[str, Any]]]:
-    """Every concern by what it needs: discussion, work, closing, or nothing (reported)."""
+    """Every concern by what it needs: discussion now or before a plan (postponed), work,
+    closing, or nothing (reported)."""
     out: dict[str, list[dict[str, Any]]] = {
         "open": [],
+        "postponed": [],
         "in_work": [],
         "ready_to_close": [],
         "deferred": [],
@@ -240,7 +273,7 @@ def listing(base: Path) -> dict[str, list[dict[str, Any]]]:
         }
         state = str(fm.get("status"))
         if state == "open":
-            out["open"].append(row)
+            out["postponed" if fm.get("postponed") else "open"].append(row)
         elif state == "decided" and row["outcome"] == "defer":
             out["deferred"].append(row)
         elif state == "decided":

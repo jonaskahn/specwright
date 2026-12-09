@@ -969,7 +969,7 @@ def _concern_counts(base: Path) -> dict[str, list[str]]:
         found = concerns.listing(base)
     except (OSError, ValueError):
         return {}
-    keep = ("open", "deferred", "in_work", "ready_to_close")
+    keep = ("open", "postponed", "deferred", "in_work", "ready_to_close")
     return {k: [concerns.line(r) for r in found[k]] for k in keep if found[k]}
 
 
@@ -981,6 +981,7 @@ def _concern_lines(item: dict) -> list[str]:
         f"{len(found[k])} {label}"
         for k, label in (
             ("open", "open (a person decides)"),
+            ("postponed", "postponed to their plan"),
             ("in_work", "in work"),
             ("ready_to_close", "ready to close"),
             ("deferred", "deferred"),

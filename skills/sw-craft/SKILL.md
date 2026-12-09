@@ -197,7 +197,9 @@ A technical issue (cache, slow query, race, migration, timeout, dependency) is a
 Q (`_shared/references/concern.md`). Raise it when Discover, Shape, the as-is or a review lens
 finds it: `_shared/scripts/record.py concern new --raised-by sw-craft|review --kind <k>
 --title "<it>"`. Discuss each open one with the person in that file's five steps, record the
-choice as a DEC, then `record.py concern decide TC-NNN --outcome <o>`. `task`: technical tasks
+choice as a DEC, then `record.py concern decide TC-NNN --outcome <o>`. Cannot judge it yet →
+`concern postpone TC-NNN --touches FEAT-NNN --why "<unknown>"`: business work goes on, and it
+returns before those features are planned. `task`: technical tasks
 `Traces to: TC-NNN` join the feature, even a started one, until it is built; the story stays
 as it is; confirm the tasks again. `story`: a feature in group `technical`, `concern: TC-NNN`.
 

@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from kitlib import (
+    blockers,
     deps,
     frontmatter,
     fsio,
@@ -473,7 +474,16 @@ def plan_gate(base: Path, feat: str) -> list[str]:
     if root is not None:
         scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
         problems += [f"{feat}: {line}" for line in deps.waits(root, scope, feat)]
-    return problems
+    return problems + concern_problems(base, feat)
+
+
+def concern_problems(base: Path, feat: str) -> list[str]:
+    """A technical concern postponed (or left open) in sw-craft comes back before the plan."""
+    return [
+        f"{feat}: technical concern {tc} is open ({title}); a person decides it before "
+        "planning (record.py concern decide, concern.md)"
+        for tc, title in blockers.plan_concerns(base, feat)
+    ]
 
 
 def _earlier(base: Path, group: str, decs) -> list[str]:
@@ -498,7 +508,8 @@ def gate(base: Path, layer: str, group: str | None = None) -> list[str]:
     stories: every story of every earlier group is accepted.
     tasks:   the same, and every story of the group is accepted with no pending decision
              (one feature alone: `tasks_gate`).
-    plans:   every feature of the group has an accepted story and confirmed tasks
+    plans:   every feature of the group has an accepted story and confirmed tasks, and no
+             open technical concern a station raised touches it
              (one feature alone: `plan_gate`; a feature never waits for a sibling).
     """
     if layer not in LAYERS:
@@ -514,7 +525,7 @@ def gate(base: Path, layer: str, group: str | None = None) -> list[str]:
     if layer == "plans":
         problems: list[str] = []
         for feat in groups.features(base, group):
-            problems += feature_problems(base, feat, decs)
+            problems += feature_problems(base, feat, decs) + concern_problems(base, feat)
         return problems
     problems = _earlier(base, group, decs)
     if layer == "stories":

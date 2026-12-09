@@ -120,7 +120,10 @@ the story `done`. A task that changes before that clears the record. After it, t
 built and does not change in place: a change is an increment (sw-craft, `record.py change`).
 The builder runs the commands; sw-forge never does.
 
-**Technical concerns** (`_shared/references/concern.md`). The builder records what it finds
+**Technical concerns** (`_shared/references/concern.md`). A concern sw-craft postponed or left
+open holds the plan of every feature it touches (`chain.py gate plans`): discuss it with the
+person here, record the DEC and `record.py concern decide`; `task` or `story` hands back to
+sw-craft. The builder records what it finds
 with `forge.py concern`. It may fix alone only inside the task in progress, when no
 criterion, stack item or file outside the plan changes (`--absorbed`); the next finish lists
 the fix for the owner. Anything bigger stays open for a person: carry on with the task when

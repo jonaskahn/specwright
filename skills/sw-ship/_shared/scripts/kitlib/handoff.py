@@ -44,13 +44,17 @@ BATCHABLE = {"spec": "sw-craft", "review": "sw-craft", "plan": "sw-forge"}
 
 
 def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
-    """Add the open business questions of each feature row (read from records, not the graph)."""
+    """Add the open business questions of each feature row, and the open technical concerns
+    that must be decided before its plan (read from records, not the graph)."""
     base = workspace.scope_dir(root, scope)
     for row in rows:
         if row.get("kind", "feat") == "feat" and ":FEAT-" in row.get("id", ""):
             feat = row["id"].split(":")[-1]
             found = blockers.open_questions(base, scope, feat, stage="spec")
             row["questions"] = [f"{qid} {title}".strip() for qid, title in found]
+            row["concerns"] = [
+                f"{tc} {title}".strip() for tc, title in blockers.plan_concerns(base, feat)
+            ]
             story = paths.story(base, feat)
             if story.is_file():
                 fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
@@ -118,6 +122,15 @@ def _row_next(row: dict, done: str | None, signoff: str) -> dict:
                 }
             why = "; ".join(blockers) or "the task check still fails"
             return {"item": rid, "wait": "blocked", "why": why}
+        if row.get("concerns"):
+            # Postponed in sw-craft; it comes back here, before any plan (concern.md).
+            return {
+                "item": rid,
+                "wait": "input",
+                "why": "decide technical concern "
+                + "; ".join(row["concerns"][:3])
+                + " before planning (concern.md)",
+            }
         return {"item": rid, "skill": STATION_SKILL["plan"]}
     if station == "publish":
         return {

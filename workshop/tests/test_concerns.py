@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from kitlib import concerns, frontmatter, recordops, task_validation
+from kitlib import chain, concerns, frontmatter, handoff, recordops, task_validation
 from tests import test_task_progress
 from tests.test_workflow import WorkflowTestCase
 
@@ -37,7 +37,9 @@ TECH_TASK = (
 )
 
 
-class ConcernTests(WorkflowTestCase):
+class ConcernCase(WorkflowTestCase):
+    """Fixtures only; the tests live in the classes below."""
+
     signoff = "optional"
     # The fixture helpers only; subclassing would run that file's tests a second time.
     tasks = test_task_progress.TaskProgressTests.tasks
@@ -87,6 +89,8 @@ class ConcernTests(WorkflowTestCase):
         )
         return forge.raise_concern(self.root, args)
 
+
+class ConcernTests(ConcernCase):
     # ---- the record -------------------------------------------------------------------------
 
     def test_a_station_raises_an_open_concern_even_before_any_feature(self):
@@ -287,3 +291,103 @@ class ConcernTests(WorkflowTestCase):
         listed = cli("list")
         self.assertIn('"deferred"', listed.stdout)
         self.assertIn("TC-001", listed.stdout)
+
+
+class PostponedConcernTests(ConcernCase):
+    """sw-craft may postpone a concern it cannot judge; it must return before the plan."""
+
+    def test_postpone_needs_a_reason_and_the_features_it_waits_for(self):
+        identity = self.raise_one(touches=())
+        with self.assertRaisesRegex(recordops.RecordError, "postpone needs --why"):
+            concerns.concern_postpone(self.ctx, identity, ["FEAT-001"], "")
+        with self.assertRaisesRegex(recordops.RecordError, "names the features"):
+            concerns.concern_postpone(self.ctx, identity, [], "load unknown")
+        self.run_plan(concerns.concern_postpone(self.ctx, identity, ["FEAT-001"], "load unknown"))
+        fm = self.fm(identity)
+        self.assertEqual(
+            (fm["status"], fm["postponed"], fm["touches"]), ("open", "plan", ["FEAT-001"])
+        )
+        listed = concerns.listing(self.base)
+        self.assertEqual(([r["id"] for r in listed["postponed"]], listed["open"]), ([identity], []))
+
+    def test_only_an_open_station_concern_is_postponed(self):
+        self.accepted()
+        self.tasks(one="in-progress")
+        built = self.forge_concern("TASK-001-1", block=True)["concern"]
+        with self.assertRaisesRegex(recordops.RecordError, "came from a task"):
+            concerns.concern_postpone(self.ctx, built, ["FEAT-001"], "later")
+        identity = self.raise_one()
+        self.run_plan(concerns.concern_decide(self.ctx, identity, "defer", why="after launch"))
+        with self.assertRaisesRegex(recordops.RecordError, "only an open concern"):
+            concerns.concern_postpone(self.ctx, identity, ["FEAT-001"], "later")
+
+    def test_a_postponed_concern_stops_no_business_run(self):
+        ended = finish._with_concerns(
+            {"mode": "done", "say": "Stories written."}, {"postponed": ["TC-001 [cache] x"]}
+        )
+        self.assertEqual(ended["mode"], "done")
+        self.assertNotIn("concerns_waiting", ended)
+
+    def test_it_holds_the_plan_of_the_features_it_touches_until_decided(self):
+        identity = self.raise_one()
+        self.run_plan(concerns.concern_postpone(self.ctx, identity, ["FEAT-001"], "load unknown"))
+        held = [p for p in chain.plan_gate(self.base, "FEAT-001") if "technical concern" in p]
+        self.assertEqual(len(held), 1)
+        self.assertIn(f"technical concern {identity} is open", held[0])
+        self.assertIn(held[0], chain.gate(self.base, "plans"))
+        self.run_plan(concerns.concern_decide(self.ctx, identity, "defer", why="pilot first"))
+        self.assertFalse([p for p in chain.plan_gate(self.base, "FEAT-001") if identity in p])
+
+    def test_an_open_concern_left_undecided_holds_the_plan_too(self):
+        identity = self.raise_one()
+        self.assertTrue([p for p in chain.plan_gate(self.base, "FEAT-001") if identity in p])
+
+    def test_a_builder_concern_never_holds_the_plan(self):
+        self.accepted()
+        self.tasks(one="in-progress")
+        identity = self.forge_concern("TASK-001-2", block=True)["concern"]
+        self.assertFalse([p for p in chain.plan_gate(self.base, "FEAT-001") if identity in p])
+
+    def test_the_plan_row_waits_for_the_decision(self):
+        row = {
+            "id": "REF:FEAT-001",
+            "station": "plan",
+            "condition": "complete",
+            "concerns": ["TC-001 Rates read per row"],
+        }
+        self.assertTrue(handoff._row_next(row, None, "optional").get("complete"))
+        row["condition"] = "not-started"
+        waiting = handoff._row_next(row, None, "optional")
+        self.assertEqual(waiting["wait"], "input")
+        self.assertIn("decide technical concern TC-001", waiting["why"])
+        row["concerns"] = []
+        self.assertEqual(handoff._row_next(row, None, "optional")["skill"], "sw-forge")
+
+    def test_annotate_reads_the_concerns_from_records(self):
+        identity = self.raise_one()
+        self.run_plan(concerns.concern_postpone(self.ctx, identity, ["FEAT-001"], "load unknown"))
+        rows = handoff.annotate(self.root, "REF", [{"id": "REF:FEAT-001"}])
+        self.assertEqual(rows[0]["concerns"], [f"{identity} Rates read per row"])
+
+    def test_the_cli_postpones(self):
+        self.raise_one(touches=())
+        done = subprocess.run(
+            [
+                sys.executable,
+                str(RECORD),
+                "concern",
+                "postpone",
+                "TC-001",
+                "--touches",
+                "FEAT-001",
+                "--why",
+                "no load figures yet",
+                "--cwd",
+                str(self.root),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(self.fm("TC-001")["postponed"], "plan")
