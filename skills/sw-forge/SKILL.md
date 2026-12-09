@@ -104,9 +104,11 @@ nothing stale or pending before prompts are handed over.
     scripts/forge.py verify --feat FEAT-001 --check format=0 --check lint=0 --check test=0 \
         --check coverage=0 --check gate=0 [--check e2e=0] --dod --evidence "make check → green"
     scripts/forge.py preview --feat FEAT-001
+    scripts/forge.py concern TASK-001-2 --kind cache --title "Rates read per row" \
+        --evidence "list 1.8 s p95, 40 queries" [--absorbed "<what changed>" | --block]
 
 `blocked` needs a reason from outside the work: a missing remote, credential, decision or
-answer (a question goes to sw-craft as a Q). It frees the plan slot and lets dependants build
+answer (a question goes to sw-craft as a Q), or an open technical concern (`concern --block`). It frees the plan slot and lets dependants build
 on the rest, but the feature is not done, and cannot be verified, until the task is: unblock
 it with `status TASK-… in-progress` once the reason is gone. A task's own `Depends on` stays
 strict: a task never starts on a blocked one.
@@ -117,6 +119,13 @@ e2e when the plan names it) and `--dod` after each Feature DoD line was checked;
 the story `done`. A task that changes before that clears the record. After it, the feature is
 built and does not change in place: a change is an increment (sw-craft, `record.py change`).
 The builder runs the commands; sw-forge never does.
+
+**Technical concerns** (`_shared/references/concern.md`). The builder records what it finds
+with `forge.py concern`. It may fix alone only inside the task in progress, when no
+criterion, stack item or file outside the plan changes (`--absorbed`); the next finish lists
+the fix for the owner. Anything bigger stays open for a person: carry on with the task when
+you can, else `--block` it and go on with other tasks. A decided concern returns as technical
+tasks (`Traces to: TC-NNN`) to plan like any other, or as a technical story.
 
 **See it now.** When `verify` makes the feature `done`, its output carries `see_it`: ask the
 person "FEAT-001 is built. Do you want to see it now?". On a yes, start its `command` in its
@@ -161,6 +170,7 @@ sw-craft, never worked around (`handoff.md`, "Hand back").
 | Agent prompt layout | references/task-prompts.md |
 | Scope detection, gate, milestones and waves | references/scope-gate.md |
 | Deferred foundation decision; `make dev`, `make e2e` | _shared/references/foundation.md |
+| A technical concern found while building; technical tasks | _shared/references/concern.md |
 | Skeleton features: what they hold, why business features wait for them | _shared/references/skeleton.md |
 | Groups, milestones, plan coverage (`covers:`), what makes a plan stale, changes | _shared/references/chain.md |
 | Several features; how status reaches the console | _shared/references/parallel-writers.md |

@@ -49,6 +49,10 @@ passwords gets `security`; a billing product's "rename a label" story gets none.
 
 No evidence and no stated need means no lens: the three roles are the review.
 
+A finding that needs a technical decision rather than a story edit (a cache, a timeout, a
+migration path, a load the design cannot carry) is not fixed in the story: raise it as a
+concern (`record.py concern new --raised-by review`, `_shared/references/concern.md`).
+
 For a change or fix, all roles also read the target story and the analysis: regression
 guards, delta correctness, migration of existing data.
 

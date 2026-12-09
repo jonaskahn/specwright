@@ -593,6 +593,7 @@ def _records(base: Path, digest: str) -> tuple[dict[str, str], int]:
         (paths.QUESTIONS, "questions", ("Q",), "questions (Q-NNN) and their answers"),
         (paths.DECISIONS, "decisions", ("DEC",), "decisions (DEC-NNN), accepted splits included"),
         (paths.CHANGES, "changes", ("CR", "AMD"), "change requests (CR-NNN) and amendments"),
+        (paths.CONCERNS, "concerns", ("TC",), "technical concerns (TC-NNN) and their outcome"),
     ):
         rows = []
         open_ = 0
@@ -606,12 +607,14 @@ def _records(base: Path, digest: str) -> tuple[dict[str, str], int]:
                     if str(fm.get("blocking", "")).lower() in ("true", "yes"):
                         blocks = _ids(fm.get("affects"))
                         blocking_open += 1
+                if prefix == "TC" and status == "open":
+                    open_ += 1
                 rows.append(
                     [
                         str(fm.get("id") or path.name.split("--")[0]),
                         fm.get("title", ""),
                         status,
-                        _ids(fm.get("affects") or fm.get("target")),
+                        _ids(fm.get("affects") or fm.get("target") or fm.get("touches")),
                         blocks,
                     ]
                 )
@@ -620,7 +623,11 @@ def _records(base: Path, digest: str) -> tuple[dict[str, str], int]:
             holds,
             "record.py (sw-craft)",
             f"{len(rows)} record(s)" + (f" · {open_} open" if open_ else ""),
-            "answer the open questions with the owner (record.py q answer)"
+            (
+                "discuss the open concerns with the owner (concern.md)"
+                if name == "concerns"
+                else "answer the open questions with the owner (record.py q answer)"
+            )
             if open_
             else "nothing here",
             ["Record", "Title", "Status", "Affects", "Blocks"],

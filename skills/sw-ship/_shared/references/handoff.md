@@ -13,6 +13,7 @@ in the same turn. The run stops at the role boundary, or where a person has some
 - Procedure at the end of every station
 - Next step menu
 - Hand back, do not work around
+- Technical concerns
 - Entering at any state
 - The user stays in control
 - What a hand-off never does
@@ -147,6 +148,15 @@ finds the Purpose card or the split no longer fits. Ask one question with three 
 
 Record the problem where its owner will find it (an open question with `record.py q new
 --affects <item>`, or the blocker the script printed), so the next run sees it.
+
+## Technical concerns
+
+A technical issue is recorded as a concern (`record.py concern new`, or `forge.py concern` by
+the builder; `concern.md`). `finish.py` reports `concerns`: open ones, fixes the builder
+absorbed (listed once; say them in the reply), and ones whose work is done (close them). An
+open concern never stops work that needs no answer: the run goes on and carries it in
+`concerns_waiting`. A run that would end instead stops with `ask` and a `menu`: discuss the
+concerns in sw-craft now, or later.
 
 ## Entering at any state
 

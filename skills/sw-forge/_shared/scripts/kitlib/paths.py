@@ -36,6 +36,7 @@ RECORDS = "records"
 QUESTIONS = f"{RECORDS}/questions"
 DECISIONS = f"{RECORDS}/decisions"
 CHANGES = f"{RECORDS}/changes"
+CONCERNS = f"{RECORDS}/concerns"
 STAGES = (INPUTS, ANALYSIS, WORK, RECORDS)
 
 PLANS = "plans"
@@ -265,17 +266,23 @@ def is_view(path: Path, base: Path | None = None) -> bool:
 
 # ---- records and diagrams ------------------------------------------------------------------
 
-_RECORD_HOME = {"Q": QUESTIONS, "DEC": DECISIONS, "CR": CHANGES, "AMD": CHANGES}
+_RECORD_HOME = {
+    "Q": QUESTIONS,
+    "DEC": DECISIONS,
+    "CR": CHANGES,
+    "AMD": CHANGES,
+    "TC": CONCERNS,
+}
 
 
 def record_dir(base: Path, ident: str) -> Path:
-    """The folder a record lives in, by its ID prefix: questions, decisions or changes."""
+    """The folder a record lives in, by its ID prefix: questions, decisions, changes or concerns."""
     prefix = str(ident).split(":")[-1].split("-")[0].upper()
     return base / _RECORD_HOME.get(prefix, DECISIONS)
 
 
 def record_files(base: Path, prefix: str) -> list[Path]:
-    """Every record of one kind (`Q`, `DEC`, `CR`, `AMD`), in ID order."""
+    """Every record of one kind (`Q`, `DEC`, `CR`, `AMD`, `TC`), in ID order."""
     return sorted(record_dir(base, prefix).glob(f"{prefix}-*.md"))
 
 

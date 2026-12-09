@@ -65,6 +65,9 @@ STATUSES = {
     "amendment": ["proposed", "applied", "rejected", "withdrawn"],
     "candidates": ["raw", "verified", "withdrawn"],
     "dec": ["accepted", "superseded"],
+    # A technical concern (kitlib/concerns.py): raised, then decided by a person, closed when
+    # the work it led to is done.
+    "concern": ["open", "decided", "closed"],
     "idea": ["draft", "accepted", "withdrawn"],
     # The four delivery kinds. Early states are set by people; in-progress, in-development
     # and done follow the tasks (kitlib/progress.py).

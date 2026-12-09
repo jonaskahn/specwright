@@ -189,6 +189,22 @@ def _block_lines(body: str, block) -> list[str]:
     return body.splitlines()[block.line - 1 : block.end]
 
 
+def _concern_findings(base: Path, tid: str, concern: str) -> list[str]:
+    """A traced concern must exist and be decided for tasks (or absorbed into this one)."""
+    path = ids.find_record(paths.record_dir(base, concern), concern)
+    if path is None:
+        return [f"{tid}: traces to {concern}, which is not a recorded concern"]
+    fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
+    outcome, state = str(fm.get("outcome") or ""), str(fm.get("status") or "")
+    if outcome == "reject":
+        return [f"{tid}: traces to {concern}, which was rejected; withdraw the task"]
+    if state == "open":
+        return [f"{tid}: traces to {concern}, which is still open; a person decides it first"]
+    if outcome not in ("task", "absorb"):
+        return [f"{tid}: traces to {concern}, decided as {outcome}, not as tasks"]
+    return []
+
+
 def check(base: Path, feat: str):
     """Keep the CLI's (path, findings, parsed) contract without writing files."""
     findings = []
@@ -249,6 +265,9 @@ def check(base: Path, feat: str):
                 covered.add(ref.id)
                 if ref.id not in acs or (ref.scope and ref.scope != parsed.fm.get("scope")):
                     findings.append(f"{tid}: traces to {ref}, which is not an active criterion")
+            elif ref.id.startswith("TC-"):
+                # A technical task traces to the concern it answers (concern.md), not an AC.
+                findings += _concern_findings(base, tid, ref.id)
         if not block.field_line("Do"):
             findings.append(f"{tid}: Do is empty; list the steps that complete this piece")
         if not block.field_line("Done when"):

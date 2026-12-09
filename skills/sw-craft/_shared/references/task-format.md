@@ -34,7 +34,8 @@ it never re-numbers, re-scopes or re-layers the BA's tasks.
   backend, frontend, mobile, devops, data, qa, design and docs (`schema.TASK_LAYERS`).
   Split work spanning layers by layer, not one task per acceptance criterion.
 - `Traces to:` at least one AC, plus BR or NFR when it drives the task. Every active AC
-  needs a task; one task may cover several criteria.
+  needs a task; one task may cover several criteria. A technical task traces to the decided
+  concern it answers (`TC-NNN`, `concern.md`) and needs no AC of its own.
 - `Depends on:` task IDs, or `None`. It means **must be complete first**, never "related to": the
   task starts only when every task it names is done (`forge.py status` refuses otherwise).
   It may name a task of this feature or of a feature the story depends on. It also sets the

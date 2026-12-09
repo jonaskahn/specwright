@@ -57,6 +57,9 @@ where the spec history lives (`workspace.py repo set`), the stack profile
    sw-forge asks before the first plan that writes code. `deferred` → do not ask again. A
    `foundation:` line from `lock`, or `foundation.design: undecided`, means the stack gained a UI
    layer: ask the design question and save it (`_shared/references/foundation.md`).
+   A technical issue seen while locking (a service the stack lacks, a known limit, a load
+   the material states) → `_shared/scripts/record.py concern new --raised-by sw-start`
+   (`_shared/references/concern.md`); sw-craft discusses it with the person.
 6. **Foundation** (`foundation.suggest` true: a new repo, or one missing pieces such as
    AGENTS.md, CI, Makefile, formatter, linter, tests, hooks, `.gitignore`, README, `make dev`).
    Existing code (`foundation.mode: adopt`): `foundation.py scan --write` first and show its

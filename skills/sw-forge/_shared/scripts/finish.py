@@ -23,7 +23,7 @@ import argparse  # noqa: E402
 import json  # noqa: E402
 import subprocess  # noqa: E402
 
-from kitlib import activity, live, paths, recap, workspace  # noqa: E402
+from kitlib import activity, concerns, live, paths, recap, recordops, workspace  # noqa: E402
 
 # One row per public skill. sw-craft runs the BA line, so it takes the union of every phase
 # gate: the narrowest gate that still lets its automatic review pass. Its `analyze` flag runs
@@ -119,6 +119,52 @@ LATER = {
     "recommended": False,
     "why": "the files keep the state; say continue any time",
 }
+
+
+def _concerns(root: Path, scope: str, base: Path, skill: str) -> dict[str, list[str]]:
+    """Technical concerns by what they need; absorbed fixes are reported once, then marked."""
+    try:
+        found = concerns.listing(base)
+        unreported = [row["id"] for row in found["absorbed_unreported"]]
+        if unreported:
+            ctx = recordops.Ctx(root, scope, skill)
+            recordops.execute(
+                ctx, concerns.mark_reported(ctx, unreported), "concern-reported", scope
+            )
+    except (OSError, ValueError) as exc:
+        return {"error": [str(exc)]}
+    return {key: [concerns.line(r) for r in rows] for key, rows in found.items() if rows}
+
+
+def _with_concerns(handoff: dict, found: dict[str, list[str]]) -> dict:
+    """An open concern waits for a person: it never stops work that needs no answer, but a run
+    that would end anyway ends at the discussion (concern.md)."""
+    notes = []
+    if found.get("absorbed_unreported"):
+        notes.append("Fixed by the builder: " + "; ".join(found["absorbed_unreported"]) + ".")
+    if found.get("ready_to_close"):
+        notes.append(
+            "Work done, close with record.py concern close: "
+            + "; ".join(found["ready_to_close"])
+            + "."
+        )
+    if notes:
+        handoff = {**handoff, "say": " ".join([handoff.get("say", ""), *notes]).strip()}
+    waiting = found.get("open") or []
+    if waiting and handoff.get("mode") in ("done", "continue", "confirm"):
+        handoff = {**handoff, "concerns_waiting": waiting}
+    if waiting and handoff.get("mode") == "done":
+        handoff = {
+            **handoff,
+            "mode": "stop",
+            "reason": "technical concern(s) wait for a decision: " + "; ".join(waiting[:3]),
+            "say": " ".join(
+                [handoff.get("say", ""), f"Paused: {len(waiting)} technical concern(s) open."]
+            ).strip(),
+            "ask": "Discuss the open technical concerns now, or later?",
+            "menu": [_handback("sw-craft", "discuss the technical concerns", waiting[:3]), LATER],
+        }
+    return handoff
 
 
 def _handback(skill: str, label: str, why: list[str]) -> dict:
@@ -264,6 +310,12 @@ def main(argv=None):
     except (OSError, ValueError) as exc:
         report["activity"] = f"not noted: {exc}"
 
+    # Technical concerns (kitlib/concerns.py): read, and absorbed fixes marked, before the
+    # checkpoint, so the mark is committed with the rest.
+    found = _concerns(root, scope, base, a.skill)
+    if found:
+        report["concerns"] = found
+
     if not a.no_checkpoint:
         cp = _run(
             [
@@ -320,7 +372,7 @@ def main(argv=None):
             if handoff["mode"] == "continue"
             else "Paused: " + handoff["reason"]
         )
-        report["handoff"] = handoff
+        report["handoff"] = _with_concerns(handoff, found)
         print(json.dumps(report, indent=2, sort_keys=True))
         return 0
 
@@ -364,7 +416,7 @@ def main(argv=None):
                 LATER,
             ],
         }
-    report["handoff"] = handoff
+    report["handoff"] = _with_concerns(handoff, found)
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0
 

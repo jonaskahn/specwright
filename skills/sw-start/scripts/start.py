@@ -29,6 +29,7 @@ from kitlib import (  # noqa: E402
     adopt,
     baseline,
     coderoots,
+    concerns,
     console_act,
     design,
     foundation,
@@ -150,6 +151,7 @@ def scope_state(root, scope):
         "feat_ids": drafts,
         "with_tasks": sorted(tasks),
         "open_questions": open_q,
+        "concerns": _concern_counts(base),
         "graph": freshness,
         "graph_cmd": graph_command(root, scope),
         "output_default": workspace.output_default(root, scope),
@@ -857,6 +859,7 @@ def brief(data):
         now = (item.get("work") or {}).get("current_group") or "none open"
         lines.append(f"Here: {item['scope']}: {feats}; stack {lock}; current group {now}.")
         lines += _console_lines(item)
+        lines += _concern_lines(item)
         lines += _agent_lines(item)
         h = item.get("handoff") or {}
         if h.get("say"):
@@ -960,6 +963,34 @@ def _console_lines(item: dict) -> list[str]:
     return [f"Done in the console since last session ({item['scope']}): {shown}."]
 
 
+def _concern_counts(base: Path) -> dict[str, list[str]]:
+    """Open, deferred and in-work technical concerns, one line each (kitlib/concerns.py)."""
+    try:
+        found = concerns.listing(base)
+    except (OSError, ValueError):
+        return {}
+    keep = ("open", "deferred", "in_work", "ready_to_close")
+    return {k: [concerns.line(r) for r in found[k]] for k in keep if found[k]}
+
+
+def _concern_lines(item: dict) -> list[str]:
+    found = item.get("concerns") or {}
+    if not found:
+        return []
+    parts = [
+        f"{len(found[k])} {label}"
+        for k, label in (
+            ("open", "open (a person decides)"),
+            ("in_work", "in work"),
+            ("ready_to_close", "ready to close"),
+            ("deferred", "deferred"),
+        )
+        if found.get(k)
+    ]
+    lines = [f"Technical concerns ({item['scope']}): " + ", ".join(parts) + "."]
+    return lines + [f"  {row}" for row in (found.get("open") or [])[:3]]
+
+
 def _agent_lines(item: dict) -> list[str]:
     """Other agents working here, from their own notes (kitlib/activity.py). Never a lock."""
     found = activity.describe(item.get("agents") or [], activity.who())
@@ -977,6 +1008,7 @@ def hook_lines(data):
         feats = ", ".join(f"{n} {s}" for s, n in sorted(item["feats"].items())) or "no features"
         lines.append(f"- {item['scope']}: {feats}; graph {item['graph']}; next: {item['next'][0]}")
         lines += _console_lines(item)
+        lines += _concern_lines(item)[:2]
         lines += _agent_lines(item)[:3]
     if not data.get("runtime", {}).get("node", True):
         lines.append("Node 24 is not installed; sw-view needs it. Ask before installing it.")

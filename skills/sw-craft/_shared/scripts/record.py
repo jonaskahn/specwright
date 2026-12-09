@@ -15,6 +15,9 @@ a new feature in the same group that carries the change (kitlib/increment.py).
 milestone and free tags in the story's front matter (kitlib/labels.py); it never makes
 anything stale.
 
+`concern new|decide|close|list` records a technical concern and the person's outcome for it
+(kitlib/concerns.py, _shared/references/concern.md).
+
 `backup <path>` archives the exact bytes of one authored artifact under .metadata/run/history/
 just before an accepted requirement edit.
 
@@ -33,6 +36,7 @@ import argparse
 import json
 
 from kitlib import (  # noqa: E402
+    concerns,
     dataformat,
     foundation,
     ids,
@@ -214,6 +218,27 @@ def _parser():
     reg = _add(top, "register", "set registry cells (ownership checked)")
     reg.add_argument("key")
     reg.add_argument("--set", action="append", default=[], metavar="COLUMN=VALUE", dest="cells")
+
+    tc = top.add_parser("concern", help="technical concerns (concern.md)").add_subparsers(
+        dest="verb", required=True
+    )
+    tnew = _add(tc, "new", "raise a technical concern")
+    tnew.add_argument("--title", required=True)
+    tnew.add_argument("--kind", required=True, choices=concerns.KINDS)
+    tnew.add_argument("--evidence", default="", help="what shows it: a measurement, a log")
+    tnew.add_argument("--touches", action="append", default=[], help="feature it touches")
+    tnew.add_argument("--raised-by", required=True, help="sw-start, sw-craft, review or a TASK id")
+    tdec = _add(tc, "decide", "record the person's outcome for a concern")
+    tdec.add_argument("id")
+    tdec.add_argument("--outcome", required=True, choices=concerns.OUTCOMES)
+    tdec.add_argument("--dec", default="", help="DEC-NNN; needed for task, story and reject")
+    tdec.add_argument("--why", default="", help="needed for defer")
+    tclose = _add(tc, "close", "close a decided concern once its work is done")
+    tclose.add_argument("id")
+    tclose.add_argument("--reason", default="")
+    tlist = tc.add_parser("list", help="every concern by what it needs; writes nothing")
+    for flag, kwargs in COMMON.items():
+        tlist.add_argument(flag, **kwargs)
     return parser
 
 
@@ -279,6 +304,17 @@ def _build(ctx, args):
             args.supersedes,
         )
         return plan, "dec-new", f"{ctx.scope}:{identity}"
+    if args.noun == "concern" and args.verb == "new":
+        plan = concerns.concern_new(
+            ctx, args.title, args.kind, args.evidence, args.touches, args.raised_by
+        )
+        return plan, "concern-new", f"{ctx.scope}:{plan.made[0]}"
+    if args.noun == "concern" and args.verb == "decide":
+        plan = concerns.concern_decide(ctx, args.id, args.outcome, args.dec, args.why)
+        return plan, "concern-decide", f"{ctx.scope}:{args.id}"
+    if args.noun == "concern" and args.verb == "close":
+        plan = concerns.concern_close(ctx, args.id, args.reason)
+        return plan, "concern-close", f"{ctx.scope}:{args.id}"
     if args.noun == "change":
         plan, kind = recordops.change_of(ctx, args.of, args.title, args.why, _who(ctx, args))
         return plan, f"change-{kind}", ", ".join(plan.made)
@@ -360,6 +396,9 @@ def main(argv=None):
                 for kind in ("features", "scopes"):
                     dataformat.refresh(root, kind, scope)
             print(json.dumps(result, indent=1))
+            return 0
+        if args.noun == "concern" and args.verb == "list":
+            print(json.dumps(concerns.listing(workspace.scope_dir(root, scope)), indent=1))
             return 0
         if args.noun == "regroup":
             moved = recordops.regroup(recordops.Ctx(root, scope, args.skill), args.feat, args.group)

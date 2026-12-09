@@ -28,10 +28,11 @@ TYPE_PATTERNS = {
     "asset": r"ASSET-\d{3}",
     "amendment": r"AMD-\d{3}",
     "candidates": r"CAND-\d{3}",
+    "concern": r"TC-\d{3}",
 }
 
 _ID = (
-    r"(?:FEAT|BO|BR|STK|DEC|Q|CR|RISK|AMD|CAND)-\d{3}|SRC-\d{4}|N?FR-[A-Z]{2,5}-\d{3}"
+    r"(?:FEAT|BO|BR|STK|DEC|Q|CR|RISK|AMD|CAND|TC)-\d{3}|SRC-\d{4}|N?FR-[A-Z]{2,5}-\d{3}"
     r"|AC-\d{3}-\d+|TASK-\d{3}-\d+|ASSET-\d{3}"
 )
 _REF = re.compile(rf"\b(?:([A-Z]{{2,5}}):)?({_ID})\b")

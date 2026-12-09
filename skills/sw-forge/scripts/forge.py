@@ -11,6 +11,13 @@
     forge.py verify --feat FEAT-NNN --check format=0 --check lint=0 --check test=0 \
         --check coverage=0 --check gate=0 [--check e2e=0] --dod --evidence "make check -> green"
     forge.py preview --feat FEAT-NNN    how to start the app in the dev environment to see it
+    forge.py concern TASK-001-1 --kind cache --title "List reads repeat per row" \
+        --evidence "list 1.8 s p95, 40 queries" [--absorbed "what changed" | --block]
+
+`concern` records a technical concern the builder found (kitlib/concerns.py). `--absorbed`: fixed
+inside this in-progress task with no criterion, stack item or file outside the plan changed;
+it is closed and listed once at the next finish. Otherwise it stays open for a person, and
+`--block` also sets the task blocked on it while the rest of the work goes on.
 
 When `verify` makes the feature `done`, its output carries `see_it`: the question to ask the
 person ("See it now?") and how the app starts (kitlib/runapp.py). On a yes the agent starts
@@ -52,6 +59,8 @@ if str(_shared) not in sys.path:
 from kitlib import (  # noqa: E402
     blockers,
     chain,
+    concerns,
+    dataformat,
     forge_scope,
     frontmatter,
     fsio,
@@ -63,6 +72,7 @@ from kitlib import (  # noqa: E402
     plan_doc,
     progress,
     recap,
+    recordops,
     task_validation,
     verify,
     workspace,
@@ -228,6 +238,52 @@ def _title(base: Path, feat: str) -> str:
     return str((frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}).get("title") or feat)
 
 
+def raise_concern(root: Path, args) -> dict:
+    """`concern`: record what the builder found; absorb it, or leave it open (and block)."""
+    tid = args.task.split(":")[-1]
+    parsed_task = ids.parse_task(tid)
+    if parsed_task is None:
+        raise ValueError(f"not a task id: {args.task}")
+    if args.absorbed and args.block:
+        raise ValueError("an absorbed concern is fixed; it blocks nothing: drop --block")
+    scope = workspace.resolve(root, args.scope, args.task, Path(args.cwd).resolve(), True)
+    base = workspace.scope_dir(root, scope)
+    feat = f"FEAT-{parsed_task[0]:03d}"
+    increment.guard(base, feat, "take a concern on its tasks")
+    blocks = progress.task_blocks(base, feat)
+    if tid not in blocks:
+        raise ValueError(f"{feat} has no active task {tid}")
+    state = markdown.task_progress(blocks[tid])
+    if args.absorbed and state != "in-progress":
+        raise ValueError(f"{tid} is {state}: only a task in progress absorbs a fix")
+    ctx = recordops.Ctx(root, scope, "sw-forge")
+    plan = concerns.concern_new(
+        ctx, args.title, args.kind, args.evidence, [], tid, fix=args.absorbed or ""
+    )
+    warnings = recordops.execute(ctx, plan, "concern-new", f"{scope}:{plan.made[0]}")
+    identity = plan.made[0]
+    out = {"concern": identity, "task": tid, "absorbed": bool(args.absorbed), "warnings": warnings}
+    if args.block:
+        path = paths.tasks_file(base, feat)
+        text = path.read_text(encoding="utf-8")
+        reason = f"{identity} {args.title.strip()} (open concern; a person decides)"
+        values = {"Status": "blocked", "Blocked because": reason}
+        fsio.atomic_write(path, progress.rewrite_block(text, tid, values))
+        verify.clear(base, feat)
+        out.update(sync_story(base, feat, root))
+        recap.stamp_feature(base, feat)
+    out["blocked"] = bool(args.block)
+    out["next"] = (
+        f"{identity} is closed and listed once at the next finish"
+        if args.absorbed
+        else f"sw-craft discusses {identity} with the owner (concern.md); other tasks go on"
+    )
+    for kind in ("records", "registry"):
+        dataformat.refresh(root, kind, scope)
+    live.refresh_if_shown(root, scope)
+    return out
+
+
 def scope_detect(root: Path, args) -> dict:
     """Report the current state of one scope without writing anything."""
     cwd = Path(args.cwd).resolve()
@@ -308,6 +364,15 @@ def main(argv=None):
     prev.add_argument("--feat", required=True)
     prev.add_argument("--cwd", default=".")
     prev.add_argument("--scope")
+    conc = sub.add_parser("concern", help="record a technical concern found on a task")
+    conc.add_argument("task")
+    conc.add_argument("--kind", required=True, choices=concerns.KINDS)
+    conc.add_argument("--title", required=True)
+    conc.add_argument("--evidence", default="", help="what shows it: a measurement, a log")
+    conc.add_argument("--absorbed", metavar="FIX", help="fixed in this task: what changed")
+    conc.add_argument("--block", action="store_true", help="block this task on the concern")
+    conc.add_argument("--cwd", default=".")
+    conc.add_argument("--scope")
     show = sub.add_parser("show", help="print every task's state and the story condition")
     show.add_argument("--feat", required=True)
     show.add_argument("--cwd", default=".")
@@ -341,6 +406,9 @@ def main(argv=None):
             data = mark_planned(root, args)
             _recap(root, args)
             print(json.dumps(data, indent=2, sort_keys=True))
+            return 0
+        if args.command == "concern":
+            print(json.dumps(raise_concern(root, args), indent=2, sort_keys=True))
             return 0
         if args.command == "verify":
             data = verify_feature(root, args)

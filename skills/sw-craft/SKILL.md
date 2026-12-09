@@ -191,10 +191,20 @@ One command for every change to a feature; it reads the state and takes the path
 
 Labels are not changes: `record.py label FEAT-NNN --milestone <m> --add <tag>` in any state.
 
+## Technical concerns
+
+A technical issue (cache, slow query, race, migration, timeout, dependency) is a concern, not a
+Q (`_shared/references/concern.md`). Raise it when Discover, Shape, the as-is or a review lens
+finds it: `_shared/scripts/record.py concern new --raised-by sw-craft|review --kind <k>
+--title "<it>"`. Discuss each open one with the person in that file's five steps, record the
+choice as a DEC, then `record.py concern decide TC-NNN --outcome <o>`. `task`: technical tasks
+`Traces to: TC-NNN` join the feature, even a started one, until it is built; the story stays
+as it is; confirm the tasks again. `story`: a feature in group `technical`, `concern: TC-NNN`.
+
 ## Stop when
 
 The Purpose card, the split and its milestones, the finalize, the tasks confirm, a blocking
-question, a scope-changing choice, ambiguous scope, registration of code roots, sensitive
+question, an open technical concern's outcome, a scope-changing choice, ambiguous scope, registration of code roots, sensitive
 retention, leakage that needs the owner's wording, a change request whose base hash is stale.
 
 ## Finish
@@ -231,6 +241,7 @@ worked around (`handoff.md`, "Hand back").
 | Drawing (chip says needs or check) | references/illustration-need.md; references/type-picker.md; the chosen references/type-<kind>.md |
 | Source provenance, original bytes | scripts/provenance.py --help |
 | Gherkin export; diagram render and embed | scripts/export_feature.py --help; scripts/render_diagram.py --help; scripts/embed_diagram.py --help |
+| A technical concern: discussion, outcomes, technical tasks and stories | _shared/references/concern.md |
 | Foundation story (structure, lint, format, coverage, e2e, `make dev`, CI, AGENTS.md) | _shared/references/foundation.md; _shared/scripts/foundation.py --help |
 | Skeleton per app (layout, navigation, shared parts; screen map; sign-in boundary) | _shared/references/skeleton.md; _shared/scripts/skeleton.py --help |
 | Design set for a UI codebase with mockups (DESIGN.md, docs/design/) | _shared/references/design-docs.md; `foundation.py design-check` |
