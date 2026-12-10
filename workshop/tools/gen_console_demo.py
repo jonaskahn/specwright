@@ -26,6 +26,9 @@ sys.path.insert(0, str(ROOT / "skills" / "_shared" / "scripts"))
 from kitlib import dataformat, schema  # noqa: E402
 
 OUT = ROOT / "workshop" / "fixtures" / "console-demo" / "data"
+# People (kitlib/identity.py) and the agent each one mostly works through.
+PEOPLE = (("tuyen", "claude-code"), ("anh", "console"), ("duc", "codex"))
+NAMES = {"tuyen": "Tuyen Nguyen", "anh": "Anh Bui", "duc": "Duc Tran"}
 PROJECTS = (
     ("API", "Backend API", "../backend"),
     ("WEB", "Web app", "../frontend"),
@@ -222,6 +225,8 @@ def build(seed: int) -> dict[str, dict]:
                     "openChanges": [],
                     "signoff": None,
                     "confirmedBy": None,
+                    "acceptedBy": None,
+                    "tasksConfirmedBy": None,
                     "updated": f"2026-12-{rnd.randint(1, 6):02d}" if rel >= 0 else "2026-11-20",
                     "snapshotDate": None,
                     "next": None,
@@ -367,6 +372,7 @@ def build(seed: int) -> dict[str, dict]:
                             "path": feat["path"].replace("story", "tasks"),
                             "line": 8 * k,
                             "blockedBecause": None,
+                            "statusBy": None,
                             "plan": None,
                             "session": None,
                         }
@@ -412,6 +418,11 @@ def build(seed: int) -> dict[str, dict]:
         task["progress"] = progress
     if len(shown) > 2:
         shown[2]["blockedBecause"] = "Waits for API:Q-001: the refund window is not decided"
+    for task, (who, agent) in zip(shown, PEOPLE * 2, strict=False):
+        task["statusBy"] = f"{who} via {agent}, 2026-12-06T11:0{len(task['id']) % 10}:00Z"
+    example["confirmedBy"] = "human"
+    example["acceptedBy"] = "Tuyen Nguyen (tuyen) · via claude-code · human"
+    example["tasksConfirmedBy"] = "Anh Bui (anh) · via console · human"
     example["doneTasks"] = sum(1 for t in shown if t["progress"] == "done")
     # cross-project waits: the web and mobile twins need the API contract
     for feat in features:
@@ -724,13 +735,17 @@ def build(seed: int) -> dict[str, dict]:
         ),
     ]
     credits: dict[tuple, dict] = {}
+    by_agent = {"claude-code": "tuyen", "you": "anh", "codex": "duc", "gemini-cli": "duc"}
     for stamp, who, skill, verb, item, step, mark, doing, outcome in said:
         at = f"2026-12-06T{stamp}:00Z"
+        user = by_agent.get(who)
         activity.append(
             {
                 "at": at,
                 "scope": item.split(":")[0],
                 "who": who,
+                "user": user,
+                "name": NAMES.get(user or ""),
                 "skill": skill,
                 "verb": verb,
                 "item": item,
@@ -807,6 +822,7 @@ def build(seed: int) -> dict[str, dict]:
                 "codeRoots": [code],
             }
         )
+    history = demo_history(example, shown)
     sort = lambda rows, *k: sorted(rows, key=lambda r: tuple(r[x] for x in k))  # noqa: E731
     return {
         "scopes": {
@@ -824,6 +840,7 @@ def build(seed: int) -> dict[str, dict]:
             "credits": sorted(
                 credits.values(), key=lambda r: (r["item"], r["step"], r["at"], r["who"])
             ),
+            "history": history,
         },
         "sources": {"rows": []},
         "registry": {"rows": []},
@@ -831,6 +848,115 @@ def build(seed: int) -> dict[str, dict]:
         "rtm": {"rows": []},
         "proofs": {"rows": [], "coverage": []},
     }
+
+
+def demo_history(feature: dict, tasks: list[dict]) -> list[dict]:
+    """The example feature's story, tasks and plan, changed by three people over a week."""
+    scope, feat = feature["id"].split(":")
+    folder = f"work/{feature['group']}/{feat}"
+    files = {
+        "story": (f"{folder}/{feat}.story.md", feature["id"]),
+        "tasks": (f"{folder}/{feat}.tasks.md", feature["id"]),
+        "plan": (f"{folder}/plans/{feat}.plan.md", f"{feature['id']}/{feat}.plan.md"),
+    }
+    lines = [
+        ("2026-11-28T09:12:00Z", "story", "created", "tuyen", "git", None, None, True),
+        (
+            "2026-12-02T14:05:00Z",
+            "story",
+            "changed",
+            "tuyen",
+            "claude-code",
+            "wrote the story of",
+            feature["id"],
+            False,
+        ),
+        ("2026-12-02T16:40:00Z", "story", "edited", "anh", "claude-code", None, None, False),
+        (
+            "2026-12-03T10:02:00Z",
+            "story",
+            "changed",
+            "anh",
+            "console",
+            "accepted the story of",
+            feature["id"],
+            False,
+        ),
+        (
+            "2026-12-04T09:30:00Z",
+            "tasks",
+            "created",
+            "tuyen",
+            "claude-code",
+            "wrote the tasks of",
+            feature["id"],
+            False,
+        ),
+        (
+            "2026-12-04T11:15:00Z",
+            "tasks",
+            "changed",
+            "anh",
+            "console",
+            "confirmed the tasks of",
+            feature["id"],
+            False,
+        ),
+        ("2026-12-05T08:20:00Z", "plan", "created", "duc", "codex", None, None, False),
+        (
+            "2026-12-05T08:47:00Z",
+            "tasks",
+            "changed",
+            "duc",
+            "codex",
+            "planned",
+            feature["id"],
+            False,
+        ),
+    ]
+    for n, task in enumerate(tasks[:3]):
+        lines.append(
+            (
+                f"2026-12-06T1{n}:0{n}:00Z",
+                "tasks",
+                "changed",
+                PEOPLE[n % 3][0],
+                PEOPLE[n % 3][1],
+                "set the status of",
+                task["id"],
+                False,
+            )
+        )
+    out = []
+    for digest, (at, kind, action, user, via, verb, target, backfilled) in enumerate(lines, 1):
+        path, item = files[kind]
+        detected = action == "edited" or (action == "created" and verb is None and not backfilled)
+        out.append(
+            {
+                "scope": scope,
+                "item": item,
+                "feature": feature["id"],
+                "kind": kind,
+                "file": path,
+                "at": at,
+                "action": action,
+                "user": user,
+                "name": NAMES[user],
+                "via": via,
+                "verb": verb,
+                "script": None if detected or backfilled else verb and verb.split()[0],
+                "target": target,
+                "before": None if action == "created" else f"{digest - 1:07x}a1b2c",
+                "after": f"{digest:07x}a1b2c",
+                "from": None,
+                "commit": "3f9c2e1a7b40" if backfilled else None,
+                "detected": detected,
+                "backfilled": backfilled,
+                "unconfirmed": False,
+            }
+        )
+    out.sort(key=lambda r: (r["at"], r["scope"], r["file"]), reverse=True)
+    return out
 
 
 def nodes_title(nodes: list[dict], key: str) -> str:

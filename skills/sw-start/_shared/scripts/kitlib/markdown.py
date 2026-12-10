@@ -14,7 +14,7 @@ _TASK_TOMBSTONE = re.compile(r"~~(TASK-\d{3}-\d+)~~")
 _TASK_FIELD = re.compile(
     r"^\s*(?:[-*]\s+)?"
     r"(Traces to|Depends on|Do|Done when|Stop and ask if|Visuals"
-    r"|Status|Evidence|Checks|Blocked because)"
+    r"|Status by|Status|Evidence|Checks|Blocked because)"
     r"\s*:\s*(.*)$"
 )
 # Fields moved out of the tasks file: files and stack belong to the plan, not the BA's tasks.

@@ -24,7 +24,8 @@ STORY_FOLLOWS = (*ACCEPTED, "in-development", "done")
 PLAN_FOLLOWS = ("ready", "in-progress", "done")
 STARTED = ("in-progress", "done", "blocked")
 INACTIVE = ("withdrawn", "superseded")
-TASK_LINES = ("Status", "Evidence", "Checks", "Blocked because")
+# `Status by` names who set the status and through which agent (kitlib/identity.py).
+TASK_LINES = ("Status", "Status by", "Evidence", "Checks", "Blocked because")
 
 
 def rewrite_block(text: str, tid: str, values: dict) -> str:

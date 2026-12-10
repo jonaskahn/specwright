@@ -30,6 +30,7 @@ from kitlib import (
     workspace,
     writelog,
 )
+from kitlib import identity as people
 
 
 class RecordError(ValueError):
@@ -474,7 +475,20 @@ def decision_fields(
     kind: str,
     ref: str,
 ) -> dict[str, Any]:
+    signoff = workspace.governance(ctx.root, ctx.scope)["signoff"]
+    try:
+        people.require_confirmed(signoff, "a decision", ctx.base)
+    except people.IdentityError as exc:
+        raise AskError(str(exc)) from exc
     who = decided_by(ctx, role, name, account_id)
+    # The person who recorded it and the agent that typed it (kitlib/identity.py), beside the
+    # role and name the governance rules check.
+    signed = people.stamp(None, ctx.base)
+    who = {**who, "user": signed["user"], "via": signed["via"], "at": signed["at"]}
+    if signed.get("unconfirmed"):
+        who["unconfirmed"] = True
+    if who.get("role") == "owner" and who.get("name") == "self":
+        who["person"] = signed["name"]
     kind, ref = evidence(ctx, kind, ref)
     fields: dict[str, Any] = {
         "decided_by": who,

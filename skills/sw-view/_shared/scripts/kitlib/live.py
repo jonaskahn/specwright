@@ -36,7 +36,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from kitlib import activity, dataformat, fsio, graph, paths, schema, workspace
+from kitlib import activity, dataformat, fsio, graph, history, paths, schema, workspace
 
 PROGRESS = f"{paths.RUN}/progress"
 # A heartbeat's state. queued is never written: an item with no file has not been claimed.
@@ -282,12 +282,23 @@ def fresh_after(main):
             root = workspace.find_root(_start(args).resolve())
         except Exception:  # a script pointed nowhere still runs; it only leaves no note
             root = None
+        script = Path(inspect.getfile(main))
+        # Every spec file's hash, so its history can say what this script changed, and what
+        # changed outside the kit before it (kitlib/history.py).
+        tracked = history.snapshot(root)
         before = activity.digests(root)
         try:
             return main(argv, *rest, **kwargs)
         finally:
-            # The note goes first, so the data the refresh writes already lists it.
-            activity.record_changes(root, before, Path(inspect.getfile(main)), args)
+            # The notes go first, so the data the refresh writes already lists them.
+            activity.record_changes(root, before, script, args)
+            history.settle(
+                root,
+                tracked,
+                activity.script_label(script, args),
+                activity.verb(script, args),
+                args,
+            )
             after_script(argv)
 
     return run

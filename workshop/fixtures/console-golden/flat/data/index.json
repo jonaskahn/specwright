@@ -10,15 +10,15 @@
  "files": {
   "activity.json": {
    "owner": "sw-start",
-   "sha256": "sha256:3ee51098201352fbf25e785c0b8d728b55d1a3c6b02cef2e1d147c041aa51ef3",
-   "bytes": 314,
+   "sha256": "sha256:1fc70d26720e67e2cbdfd35ff74782d8071afab28ae2338fecaf927962ef4730",
+   "bytes": 330,
    "rows": 0,
    "inputsDigest": "sha256:7c8df1ea3f43ffe99b1b64ee3bcabdadc254850fe7157dde10122a6d5a4f4caa"
   },
   "features.json": {
    "owner": "sw-start",
-   "sha256": "sha256:2e04cb117143c9f111f0cdc2c79800f9bfc533d2dd1b60f2b079fb20cc92d3c5",
-   "bytes": 2295,
+   "sha256": "sha256:ed348e6b3e7c7fafdea146307af981ac0911b881cd1875e564b419af5a3b935d",
+   "bytes": 2399,
    "rows": 2,
    "inputsDigest": "sha256:7c8df1ea3f43ffe99b1b64ee3bcabdadc254850fe7157dde10122a6d5a4f4caa"
   },
@@ -92,5 +92,5 @@
  "scopes": [
   "REF"
  ],
- "digest": "sha256:ab0a29e63e5cd62b78a2e28b7320fa3923c2494a9e411462cf54c9ee19db5a52"
+ "digest": "sha256:1da1e8be6e782f90a4ff5f72d38bb60fb56d3ab467467ac682faafacb3fd5e44"
 }

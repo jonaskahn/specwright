@@ -6,7 +6,9 @@
   import { preview } from '../lib/preview.svelte';
   import { href } from '../lib/router';
   import { wordLook } from '../lib/status';
+  import { historyOf } from '../lib/model';
   import { confirmedWords, kindWords, stationWords } from '../lib/vocabulary';
+  import History from './History.svelte';
   import Icon from './Icon.svelte';
   import Markdown from './Markdown.svelte';
   import NodeLinks from './NodeLinks.svelte';
@@ -38,7 +40,8 @@
   const readable = $derived(t?.scope && t.path && previewable(t.path) ? { scope: t.scope, path: t.path } : null);
   const raw = $derived(readable && preview.docs !== 'off' ? docUrl(readable.scope, readable.path) : null);
 
-  let tab = $state<'content' | 'links' | 'details'>('content');
+  const changes = $derived(t?.key && app.model.kindOf.has(t.key) ? historyOf(app.model, t.key) : []);
+  let tab = $state<'content' | 'links' | 'details' | 'history'>('content');
   let body = $state<Body>({ kind: 'idle' });
   let outline = $state<OutlineEntry[]>([]);
   let head = $state<HTMLElement | null>(null);
@@ -138,6 +141,7 @@
         <button type="button" aria-pressed={tab === 'content'} onclick={() => (tab = 'content')}>Content</button>
         {#if t.key}<button type="button" aria-pressed={tab === 'links'} onclick={() => (tab = 'links')}>Connections</button>{/if}
         {#if node || feature}<button type="button" aria-pressed={tab === 'details'} onclick={() => (tab = 'details')}>Details</button>{/if}
+        {#if t.key && app.model.kindOf.has(t.key)}<button type="button" aria-pressed={tab === 'history'} onclick={() => (tab = 'history')}>History{changes.length ? ` (${changes.length})` : ''}</button>{/if}
       </div>
     </header>
 
@@ -170,6 +174,8 @@
             <pre class="md-code">{body.text}</pre>
           {/if}
         {/if}
+      {:else if tab === 'history' && t.key}
+        <History rows={changes} kinds={!!feature} filter={!!feature} limit={20} />
       {:else if tab === 'links' && t.key}
         {#if node}<NodeLinks nodeKey={t.key} onpick={(k) => preview.openKey(k)} />{:else}<p class="muted">This item has no links in the graph.</p>{/if}
       {:else}
@@ -184,7 +190,8 @@
           {#if feature}
             {#if feature.lint}<dt>Lint</dt><dd>{feature.lint}</dd>{/if}
             {#if feature.signoff}<dt>Sign-off</dt><dd>{feature.signoff}</dd>{/if}
-            {#if feature.confirmedBy}<dt>Confirmed by</dt><dd>{confirmedWords(feature.confirmedBy)}</dd>{/if}
+            {#if feature.confirmedBy}<dt>Confirmed by</dt><dd>{feature.acceptedBy ?? confirmedWords(feature.confirmedBy)}</dd>{/if}
+            {#if feature.tasksConfirmedBy}<dt>Tasks confirmed by</dt><dd>{feature.tasksConfirmedBy}</dd>{/if}
             <dt>Criteria</dt><dd>{feature.acCount}</dd>
             <dt>Tasks</dt><dd>{feature.taskCount}</dd>
             {#if feature.next}<dt>Next</dt><dd>{feature.next}{feature.turn ? ` · ${feature.turn}'s turn` : ''}</dd>{/if}

@@ -28,7 +28,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import chain, live, recap, workspace  # noqa: E402
+from kitlib import chain, identity, live, recap, workspace  # noqa: E402
 
 MARK = {
     "confirmed": "ok",
@@ -41,7 +41,7 @@ MARK = {
 def _word(row: dict) -> str:
     text = MARK.get(row["state"], row["state"])
     if row.get("by") and row["state"] == "confirmed":
-        text += f" ({row['by']})"
+        text += f" ({identity.words(row['by'])})"
     if row.get("pending"):
         text += f", decisions to take in: {', '.join(row['pending'])}"
     return text

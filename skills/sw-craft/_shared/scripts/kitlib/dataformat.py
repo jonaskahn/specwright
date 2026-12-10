@@ -45,6 +45,21 @@ PLACEHOLDERS = {"", "-", "—", "unknown", "UNKNOWN", "None", "none", "null"}
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
+# Kept here, not imported, so the data contract never depends on the history writer.
+HISTORY_KINDS = (
+    "idea",
+    "objective",
+    "story",
+    "tasks",
+    "plan",
+    "proof",
+    "question",
+    "decision",
+    "change",
+    "concern",
+)
+HISTORY_ACTIONS = ("created", "changed", "moved", "removed", "edited", "commit")
+
 ALL_SKILLS = (
     "sw-start",
     "sw-craft",
@@ -144,6 +159,10 @@ KINDS: dict[str, Kind] = {
                     "openChanges": "[str]",
                     "signoff": "str?",
                     "confirmedBy": "str?",
+                    # Who accepted the story and who confirmed its tasks, as a person reads it:
+                    # "Tuyen Nguyen (tuyen) · via claude-code · human" (kitlib/identity.py).
+                    "acceptedBy": "str?",
+                    "tasksConfirmedBy": "str?",
                     "updated": "date?",
                     "snapshotDate": "date?",
                     "next": "str?",
@@ -241,6 +260,8 @@ KINDS: dict[str, Kind] = {
                     "line": "int",
                     # What a blocked task waits for, as its tasks file says ("Blocked because").
                     "blockedBecause": "str?",
+                    # Who set the task's status and through which agent ("Status by").
+                    "statusBy": "str?",
                     # The plan file whose section covers the task, and the session prompt that
                     # packs it (SESSION-n.md); null when no plan or prompt names it yet.
                     "plan": "str?",
@@ -363,6 +384,9 @@ KINDS: dict[str, Kind] = {
                     "at": "str",
                     "scope": "str",
                     "who": "str",
+                    # The person behind the note (kitlib/identity.py); null in older notes.
+                    "user": "str?",
+                    "name": "str?",
                     "skill": "str?",
                     "verb": "str",
                     "item": "str?",
@@ -389,6 +413,33 @@ KINDS: dict[str, Kind] = {
                     "who": "str",
                     "verb": "str",
                     "at": "str",
+                },
+                # Every change to every tracked spec file (kitlib/history.py), newest first.
+                # `item` is the file's own item (a feature for its story, tasks and manual tests;
+                # the plan key; the record); `target` is what the script was pointed at, such as
+                # the task whose status was set. `detected`: changed between two kit scripts;
+                # `backfilled`: seeded from git.
+                "history": {
+                    "scope": "str",
+                    "item": "str",
+                    "feature": "str?",
+                    "kind": _enum(HISTORY_KINDS),
+                    "file": "str",
+                    "at": "str",
+                    "action": _enum(HISTORY_ACTIONS),
+                    "user": "str?",
+                    "name": "str?",
+                    "via": "str?",
+                    "verb": "str?",
+                    "script": "str?",
+                    "target": "str?",
+                    "before": "str?",
+                    "after": "str?",
+                    "from": "str?",
+                    "commit": "str?",
+                    "detected": "bool",
+                    "backfilled": "bool",
+                    "unconfirmed": "bool",
                 },
             },
         ),

@@ -22,6 +22,8 @@ from kitlib import (
     frontmatter,
     graph,
     graph_query,
+    history,
+    identity,
     ids,
     labels,
     markdown,
@@ -265,7 +267,9 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "openQuestions": _list(item["open_questions"]),
                 "openChanges": _list(item["open_changes"]),
                 "signoff": norm(item["signoff"]),
-                "confirmedBy": norm(fm.get("confirmed_by")),
+                "confirmedBy": norm(identity.mode_of(fm.get("confirmed_by")) or None),
+                "acceptedBy": norm(identity.words(fm.get("confirmed_by")) or None),
+                "tasksConfirmedBy": norm(identity.words(chain_row["tasks"].get("by")) or None),
                 "updated": norm_date(fm.get("updated")),
                 "snapshotDate": _snapshot_date(base, cell),
                 "next": norm(item["next"]),
@@ -440,6 +444,7 @@ def _task_places(base: Path, feat: str) -> dict[str, dict[str, str | None]]:
             "plan": plan.name if planned and tid in planned.tasks else None,
             "session": sessions.get(tid),
             "blockedBecause": norm(block.field_line("Blocked because")),
+            "statusBy": norm(block.field_line("Status by")),
         }
     return out
 
@@ -474,6 +479,7 @@ def export_tasks(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "path": _rel(entity.path, base),
                 "line": int(entity.fm.get("line") or 0),
                 "blockedBecause": place.get("blockedBecause"),
+                "statusBy": place.get("statusBy"),
                 "plan": place.get("plan"),
                 "session": place.get("session"),
             }
@@ -703,6 +709,8 @@ def export_activity(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "at": dataformat.clean_text(note.get("at") or "", 40),
                 "scope": scope,
                 "who": dataformat.clean_text(note.get("who") or "agent", 40),
+                "user": _text(note.get("user"), 40),
+                "name": _text(note.get("name"), 60),
                 "skill": _text(note.get("skill"), 40),
                 "verb": dataformat.clean_text(note.get("verb") or "updated", 60),
                 "item": _item(scope, note.get("item")),
@@ -757,6 +765,8 @@ def export_activity(root: Path, scopes: list[str]) -> dict[str, Any]:
                     "at": entry.stamp,
                     "scope": scope,
                     "who": "agent",
+                    "user": None,
+                    "name": None,
                     "skill": dataformat.clean_text(skill, 40),
                     "verb": _verb(action),
                     "item": item if ids.find_refs(item) else None,
@@ -775,7 +785,45 @@ def export_activity(root: Path, scopes: list[str]) -> dict[str, Any]:
         "rows": rows[: ACTIVITY_MAX * max(1, len(scopes))],
         "agents": agents,
         "credits": ordered,
+        "history": _history(root, scopes),
     }
+
+
+def _history(root: Path, scopes: list[str]) -> list[dict[str, Any]]:
+    """Every line of every spec file's history (kitlib/history.py), newest first."""
+    out: list[dict[str, Any]] = []
+    for scope in scopes:
+        for row in history.rows(_base(root, scope), scope):
+            e = row["entry"]
+            action = e.get("action")
+            if action not in dataformat.HISTORY_ACTIONS:
+                continue
+            out.append(
+                {
+                    "scope": scope,
+                    "item": row["item"],
+                    "feature": row["feature"],
+                    "kind": row["kind"],
+                    "file": row["file"],
+                    "at": dataformat.clean_text(e.get("at") or "", 40),
+                    "action": action,
+                    "user": _text(e.get("user"), 40),
+                    "name": _text(e.get("name"), 60),
+                    "via": _text(e.get("via"), 40),
+                    "verb": _text(e.get("verb"), 60),
+                    "script": _text(e.get("script"), 40),
+                    "target": _item(scope, e.get("target")),
+                    "before": _text(e.get("before"), 40),
+                    "after": _text(e.get("after"), 40),
+                    "from": _text(e.get("from"), 200),
+                    "commit": _text(e.get("commit"), 40),
+                    "detected": bool(e.get("detected")),
+                    "backfilled": bool(e.get("backfilled")),
+                    "unconfirmed": bool(e.get("unconfirmed")),
+                }
+            )
+    out.sort(key=lambda r: (r["at"], r["scope"], r["file"]), reverse=True)
+    return out
 
 
 # ---------------------------------------------------------------------------- proofs

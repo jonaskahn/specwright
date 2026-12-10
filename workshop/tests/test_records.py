@@ -153,8 +153,10 @@ class RecordTests(WorkflowTestCase):
             next((self.base / "records" / "decisions").glob("DEC-001--*.md")).read_text()
         )[0]
         self.assertEqual(
-            dec["decided_by"], {"role": "PO", "name": "Lan", "account_id": "712020:aa11"}
+            {k: dec["decided_by"][k] for k in ("role", "name", "account_id")},
+            {"role": "PO", "name": "Lan", "account_id": "712020:aa11"},
         )
+        self.assertEqual(dec["decided_by"]["user"], "tester")
         self.assertEqual((dec["answers"], dec["affects"]), (["Q-001"], ["FEAT-001"]))
         self.assertEqual(dec["evidence_url"], "https://example.test/minutes/1")
         rows = graph_query.board(graph_query.Store(self.root, "REF"))

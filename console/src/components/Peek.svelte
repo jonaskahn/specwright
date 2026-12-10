@@ -2,13 +2,14 @@
   // The details drawer: any item, its links, and what the person can do to it.
   import { act } from '../lib/act.svelte';
   import { app } from '../lib/data/store.svelte';
-  import { MOOD_WORD, STAGE_NAME, type Criterion, type Feature, type Plan, type Rec, type Task } from '../lib/model';
+  import { historyOf, MOOD_WORD, STAGE_NAME, type Criterion, type Feature, type Plan, type Rec, type Task } from '../lib/model';
   import { preview } from '../lib/preview.svelte';
   import { forKey } from '../lib/preview-target';
   import { href } from '../lib/router';
   import { sheet } from '../lib/sheet.svelte';
   import { label } from '../lib/status';
   import { kindWords } from '../lib/vocabulary';
+  import History from './History.svelte';
   import Icon from './Icon.svelte';
   import Ident from './Ident.svelte';
   import Mk from './Mk.svelte';
@@ -25,6 +26,7 @@
   const plan = $derived(kind === 'plan' ? (item as Plan) : null);
   const rec = $derived(kind === 'rec' ? (item as Rec) : null);
   const kindWord = $derived(feat ? 'Feature' : ac ? 'Acceptance criterion' : task ? 'Task' : plan ? 'Plan' : rec ? kindWords(rec.kind) : '');
+  const changes = $derived(id ? historyOf(m, id) : []);
   const readable = $derived(!!id && kind !== 'plan' && app.loaded.status === 'ready' && !!forKey(app.loaded, id));
   let panel: HTMLElement | undefined = $state();
 
@@ -74,6 +76,7 @@
           <div class="kv"><span>Plan</span><span>{#if task.plan}<Ident id={task.plan} />{#if task.session} · {task.session.replace('SESSION-', 'session ')}{/if}{:else}<span class="pill bad">In no plan</span>{/if}</span></div>
           {#if task.layer}<div class="kv"><span>Layer</span><span>{task.layer}</span></div>{/if}
           {#if task.why}<div class="kv"><span>Blocked by</span><span>{task.why}</span></div>{/if}
+          {#if task.statusBy}<div class="kv"><span>Status by</span><span>{task.statusBy}</span></div>{/if}
         </div>
       {:else if plan}
         <div>
@@ -92,6 +95,7 @@
           {#if rec.path}<div class="kv"><span>File</span><span class="mono">{rec.path}</span></div>{/if}
         </div>
       {/if}
+      <History rows={changes} kinds={kind === 'feat'} filter={kind === 'feat'} limit={6} />
       {#if act.edit}
         <div class="row-flex wrap">
           {#if rec && rec.kind === 'q' && rec.open}<button class="btn primary" type="button" onclick={() => sheet.open(rec.id, 'q-answer')}>Answer</button>{/if}

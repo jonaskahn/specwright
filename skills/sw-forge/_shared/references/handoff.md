@@ -79,7 +79,7 @@ work depending on it and continue independent items. A non-blocking question cha
 
 1. Finish the station's own work.
 2. Run one command; it does maintenance, checks, notes "done" for the items under your agent
-   name (`kernel.md`, Agents), checkpoint and the hand-off decision:
+   name (`kernel.md`, People and agents), checkpoint and the hand-off decision:
 
    ```sh
    _shared/scripts/finish.py --skill <this skill> --subject "<what changed>" --cwd <project> [--item <key>]... [--until <station>]
@@ -174,7 +174,7 @@ The board, not the conversation, says where work stands, so a run can start anyw
 - **A new chat**: same as "continue". Nothing from an earlier chat is needed; a remembered yes
   never counts as an approval.
 - **Another agent stopped** (out of tokens, closed) and you open a new one: the brief names the
-  quiet agent, its item and its last step (`kernel.md`, Agents). Say so, and carry its item on
+  quiet agent, its item and its last step (`kernel.md`, People and agents). Say so, and carry its item on
   only after the person says yes; the files hold where it stopped.
 - **After a stop is answered**: record the answer (records, accept, split), then run
   `handoff.py next` again and keep going.

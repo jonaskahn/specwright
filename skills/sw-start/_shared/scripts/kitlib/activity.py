@@ -13,7 +13,8 @@ it). Nothing here locks anything: the notes only report, and the person decides.
 
 An agent names itself with SPECWRIGHT_AGENT (any short name); without it a few known hosts are
 recognised from their environment, else the name is "agent". The console's own runs set
-SPECWRIGHT_ACTOR=you.
+SPECWRIGHT_ACTOR=you. Every note also names the person (`user`, `name`) from kitlib/identity.py;
+the per-file history of what changed lives beside each file (kitlib/history.py).
 
 Notes are metadata only: no answer, reason or other field value. They live in
 `.metadata/activity.log`, tracked by git with `merge=union` so a team that commits the spec
@@ -29,7 +30,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from kitlib import dataformat, paths, workspace
+from kitlib import dataformat, identity, paths, workspace
 
 LOG = f"{paths.META}/activity.log"
 LEGACY_LOG = f"{paths.RUN}/activity.log"  # before notes were shared; still read
@@ -39,13 +40,7 @@ ACTOR_ENV = "SPECWRIGHT_ACTOR"
 AGENT_ENV = "SPECWRIGHT_AGENT"
 PERSON = "you"
 # Best effort when the agent did not name itself: an environment variable its host sets.
-HOSTS = (
-    ("CLAUDECODE", "claude-code"),
-    ("CODEX_SANDBOX", "codex"),
-    ("CODEX_SANDBOX_NETWORK_DISABLED", "codex"),
-    ("GEMINI_CLI", "gemini-cli"),
-    ("CURSOR_AGENT", "cursor"),
-)
+HOSTS = identity.HOSTS
 MARKS = ("change", "working", "done")
 STEPS = ("purpose", "split", "story", "tasks", "plan", "build", "tests", "publish")
 ACTIVE_MINUTES = 60  # an agent with a note this recent is working; older, it went quiet
@@ -123,13 +118,13 @@ def name(text: str) -> str:
 
 def agent() -> str:
     """This agent's name: SPECWRIGHT_AGENT, else a known host, else "agent"."""
-    own = name(os.environ.get(AGENT_ENV, ""))
-    if own:
-        return own
-    for var, host in HOSTS:
-        if os.environ.get(var):
-            return host
-    return "agent"
+    return identity.agent()
+
+
+def person(cwd: Path | None = None) -> dict[str, str]:
+    """The person behind the note (kitlib/identity.py): username and display name."""
+    found = identity.current(cwd)
+    return {"user": found.username, "name": found.name}
 
 
 def _flag(argv: list[str], flag: str) -> str | None:
@@ -159,6 +154,13 @@ def skill(script: Path, argv: list[str]) -> str:
         if part.startswith("sw-"):
             return part
     return OWNERS.get(script.stem, "kit")
+
+
+def script_label(script: Path, argv: list[str]) -> str:
+    """`forge status`, `record q`, `review accept`: the script and its subcommand, if it has one."""
+    name_, first = _key(script, argv)
+    words = {w for (n, w) in (*VERBS, *STEP_OF) if n == name_ and w}
+    return f"{name_} {first}" if first in words else name_
 
 
 def _key(script: Path, argv: list[str]) -> tuple[str, str]:
@@ -268,9 +270,11 @@ def record_changes(
         for scope, digest in after.items():
             if before.get(scope) in (None, digest):
                 continue
+            base = workspace.scope_dir(root, scope)
             entry = {
                 "at": stamp,
                 "who": who(script, argv),
+                **person(base),
                 "skill": skill(script, argv),
                 "verb": verb(script, argv),
                 "item": item(argv, scope),
@@ -279,7 +283,7 @@ def record_changes(
             found = step(script, argv)
             if found:
                 entry["step"] = found
-            note(workspace.scope_dir(root, scope), entry)
+            note(base, entry)
     except (OSError, ValueError, workspace.WorkspaceError):
         return
 
@@ -301,6 +305,7 @@ def mark(
         entry: dict[str, Any] = {
             "at": stamp,
             "who": who(),
+            **person(base),
             "verb": "is working on" if kind == "working" else "finished",
             "item": item([key], scope) if key else None,
             "mark": kind,

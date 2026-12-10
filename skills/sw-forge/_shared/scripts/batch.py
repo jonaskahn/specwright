@@ -41,18 +41,22 @@ import shutil
 
 import parallel_guard
 
-from kitlib import activity, chain, deps, groups, live, paths, recap, workspace
+from kitlib import activity, chain, deps, groups, history, live, paths, recap, workspace
 
 ROUNDS = ("stories", "tasks", "plans", "review")
 SNAPSHOT = "_snapshot.json"
 # Rebuilt while workers run, never hand-written: the guard leaves them out.
-# Generated data, the run's heartbeats and the activity notes every writing script appends.
+# Generated data, the run's heartbeats, the activity notes every writing script appends, and
+# the history lines it adds beside each spec file it touches (kitlib/history.py).
 IGNORE = (
     f"{paths.GENERATED}/**",
     f"{live.PROGRESS}/**",
     activity.LOG,
     activity.LEGACY_LOG,
     activity.ATTRIBUTES,
+    f"**/*{history.SUFFIX}",
+    history.ATTRIBUTES,
+    history.MARKER,
 )
 MAX_ATTEMPTS = 2  # the first try and one retry; after that the person decides
 

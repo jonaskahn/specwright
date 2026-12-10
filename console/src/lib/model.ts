@@ -2,7 +2,7 @@
 // their stage, state, waits and missing links, criteria, tasks, plans, records, and what waits on
 // a person. Built from the data files only; it decides nothing the kit has not written down.
 
-import type { ActivityAgents, ActivityCredits, ActivityRow, FeaturesRow, GraphEdge, RecordsRow, ScopesGroups, TasksRow } from '../../contract/types';
+import type { ActivityAgents, ActivityCredits, ActivityHistory, ActivityRow, FeaturesRow, GraphEdge, RecordsRow, ScopesGroups, TasksRow } from '../../contract/types';
 import type { Loaded } from './data/loader';
 
 /** Where a feature is on its way, as a person reads it. Derived from the kit's state and station. */
@@ -96,6 +96,8 @@ export interface Task {
   plan: string | null;
   session: string | null;
   why: string | null;
+  /** Who set the status and through which agent ("tuyen via codex, 2026-12-10T03:40:00Z"). */
+  statusBy: string | null;
   path: string | null;
 }
 
@@ -175,6 +177,8 @@ export interface Model {
   agents: ActivityAgents[];
   /** Who worked on each feature, per step: credits on its tasks, criteria and plans count too. */
   credits: Map<string, ActivityCredits[]>;
+  /** Every change to every spec file, newest first (kitlib/history.py). */
+  history: ActivityHistory[];
   byId: Map<string, Feature | Criterion | Task | Plan | Rec>;
   kindOf: Map<string, 'feat' | 'ac' | 'task' | 'plan' | 'rec'>;
   /** Group names across projects, in the order they first come up in work. */
@@ -284,6 +288,7 @@ export function buildModel(d: Loaded): Model {
     plan: t.plan ? `${t.feature}/${t.plan}` : null,
     session: t.session ?? null,
     why: t.blockedBecause ?? null,
+    statusBy: t.statusBy ?? null,
     path: t.path,
   }));
   const taskBy = new Map(tasks.map((t) => [t.id, t]));
@@ -457,7 +462,7 @@ export function buildModel(d: Loaded): Model {
     if (owner) credits.set(owner, [...(credits.get(owner) ?? []), c]);
   }
 
-  return { projects, groups, features, criteria, tasks, plans, records, decisions, activity: d.data.activity?.rows ?? [], agents: d.data.activity?.agents ?? [], credits, byId, kindOf, groupNames };
+  return { projects, groups, features, criteria, tasks, plans, records, decisions, activity: d.data.activity?.rows ?? [], agents: d.data.activity?.agents ?? [], credits, history: d.data.activity?.history ?? [], byId, kindOf, groupNames };
 }
 
 /** What one group name holds across the projects in view. */
@@ -624,4 +629,69 @@ export function recentlyFinished(m: Model, inView: (scope: string) => boolean, l
     if (out.length >= limit) break;
   }
   return out;
+}
+
+// ---------------------------------------------------------------- history of the spec files
+
+export type HistoryRow = ActivityHistory;
+
+/** What each kind of spec file is called beside a history line. */
+export const HISTORY_KIND_WORD: Record<HistoryRow['kind'], string> = {
+  idea: 'Idea brief',
+  objective: 'Objective',
+  story: 'Story',
+  tasks: 'Tasks',
+  plan: 'Plan',
+  proof: 'Manual tests',
+  question: 'Question',
+  decision: 'Decision',
+  change: 'Change',
+  concern: 'Concern',
+};
+
+/**
+ * The history lines that belong to one item, newest first. A feature gathers its story, tasks,
+ * plans and manual tests; a task, the lines of its tasks file that were about it (its status, its
+ * plan) and the line that wrote the file; a criterion, its story's lines; a plan or a record, its
+ * own file.
+ */
+export function historyOf(m: Model, key: string): HistoryRow[] {
+  const kind = m.kindOf.get(key);
+  if (kind === 'feat') return m.history.filter((h) => h.feature === key);
+  if (kind === 'task') {
+    const feature = (m.byId.get(key) as Task | undefined)?.feature;
+    return m.history.filter((h) => h.kind === 'tasks' && h.feature === feature && (h.target === key || h.action === 'created'));
+  }
+  if (kind === 'ac') {
+    const feature = (m.byId.get(key) as Criterion | undefined)?.feature;
+    return m.history.filter((h) => h.kind === 'story' && h.feature === feature);
+  }
+  return m.history.filter((h) => h.item === key);
+}
+
+/** The person on a history line as a person reads it: the name, else the username. */
+export const historyWho = (h: Pick<HistoryRow, 'name' | 'user'>): string => h.name || h.user || 'unknown';
+
+/** Two letters for a person: "Tuyen Nguyen" → "TN", "tuyen" → "TU". */
+export function personMark(name: string): string {
+  const parts = name.split(/[\s._-]+/).filter(Boolean);
+  const text = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? '?').slice(0, 2);
+  return text.toUpperCase();
+}
+
+/** What happened on one line, in a few words; a line that names a target ends "…of". */
+export function historyWhat(h: HistoryRow): string {
+  if (h.action === 'commit') return `committed${h.commit ? ` ${h.commit.slice(0, 7)}` : ''} (from git)`;
+  if (h.action === 'moved') return `moved here${h.from ? ` from ${h.from.split('/').slice(0, -1).join('/')}` : ''}`;
+  if (h.action === 'edited') return 'edited outside the kit';
+  if (h.action === 'removed') return h.detected ? 'removed outside the kit' : 'removed';
+  if (h.action === 'created') return h.detected ? 'created outside the kit' : h.backfilled ? 'created (from git)' : 'created';
+  const verb = h.verb || 'changed';
+  return h.target && h.target !== h.item ? verb : verb.replace(/ (of|for|on)$/, '');
+}
+
+/** Who made a file: its first "created" line (or, seeded from git, its first commit). */
+export function createdBy(rows: HistoryRow[]): HistoryRow | null {
+  for (let i = rows.length - 1; i >= 0; i--) if (rows[i].action === 'created') return rows[i];
+  return null;
 }

@@ -312,3 +312,18 @@ details.more-f summary { cursor: pointer; font-size: var(--text-sm); color: var(
 .ci .tx .idt { margin-inline-end: 6px; }
 .card-quote { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--radius); background: var(--fill); border-inline-start: 3px solid var(--accent); font-size: var(--text-sm); }
 .card-quote p:first-child { font-size: var(--text-md); font-weight: 600; }
+
+/* History of an item's spec files (History.svelte): one row per change, newest first. */
+.hist { display: grid; gap: var(--space-xs); }
+.hist-h { display: flex; align-items: baseline; gap: var(--space-xs); flex-wrap: wrap; }
+.hist-h h3 { margin: 0; }
+.hist-seg { justify-self: start; flex-wrap: wrap; }
+.hist-made { margin: 0; }
+.hist-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.hist-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--fill); }
+.hist-row .av { margin-block-start: 2px; }
+.hist-main { display: grid; gap: 3px; min-inline-size: 0; }
+.hist-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: var(--text-sm); }
+.hist-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: var(--text-xs); color: var(--muted); }
+.hist-meta .pill { padding-block: 0; }
+.hist-hash { font-size: 10.5px; color: var(--muted); }

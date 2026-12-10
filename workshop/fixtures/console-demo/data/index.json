@@ -10,15 +10,15 @@
  "files": {
   "activity.json": {
    "owner": "sw-start",
-   "sha256": "sha256:9b69da239303a090a6042f7e903b4df463ccd2f3778e159df54839661dec5225",
-   "bytes": 7199,
-   "rows": 32,
+   "sha256": "sha256:58b5a6c08afcdceee08eb311f46953c447ce1e38d88a72a578bd5cad33c8c569",
+   "bytes": 13177,
+   "rows": 42,
    "inputsDigest": "sha256:demo"
   },
   "features.json": {
    "owner": "sw-start",
-   "sha256": "sha256:b0187d02dfa75c10bfcfcedbbf838f71f42c9ff4fb43db6998c02ffe7c150041",
-   "bytes": 58818,
+   "sha256": "sha256:1d0a200f1e6dfdf208e2134402a29c1d45a6adff3defd2258ffe89bca6804b1d",
+   "bytes": 61814,
    "rows": 59,
    "inputsDigest": "sha256:demo"
   },
@@ -80,8 +80,8 @@
   },
   "tasks.json": {
    "owner": "sw-forge",
-   "sha256": "sha256:f64d584f3ef4b38946ab5865145d537eb9e5c44714d7bab0695bf4ed558c9ae8",
-   "bytes": 82241,
+   "sha256": "sha256:bd8197c0f7aa52af60ab0fc5b26d6333e30969d0d7d9a5c22af5db5cb2c658b0",
+   "bytes": 85866,
    "rows": 169,
    "inputsDigest": "sha256:demo"
   }
@@ -94,5 +94,5 @@
   "WEB",
   "MOB"
  ],
- "digest": "sha256:6139904e421b0e256f53191d1cbedc83488841345b1de48fe2a36b09c3877d86"
+ "digest": "sha256:812d1dc4ea655da78af55c48ccf7cf3289d13c938c5b3ade3117d7d4f71c6b41"
 }

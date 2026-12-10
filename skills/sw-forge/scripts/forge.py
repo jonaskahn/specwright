@@ -77,6 +77,7 @@ from kitlib import (  # noqa: E402
     verify,
     workspace,
 )
+from kitlib import identity as people  # noqa: E402
 
 STATES = ("not-started", "planned", "in-progress", "done", "blocked")
 
@@ -161,7 +162,9 @@ def mark_planned(root: Path, args) -> dict:
         problems = task_validation.section_findings(section)
         if problems:
             raise ValueError(f"{tid}: incomplete plan section: {'; '.join(problems[:3])}")
-        text = progress.rewrite_block(text, tid, {"Status": "planned"})
+        text = progress.rewrite_block(
+            text, tid, {"Status": "planned", "Status by": people.short(base)}
+        )
     fsio.atomic_write(path, text)
     _ready_plan(base, feat)
     data = {"feature": feat, "planned": targets, **sync_story(base, feat, root)}
@@ -267,7 +270,7 @@ def raise_concern(root: Path, args) -> dict:
         path = paths.tasks_file(base, feat)
         text = path.read_text(encoding="utf-8")
         reason = f"{identity} {args.title.strip()} (open concern; a person decides)"
-        values = {"Status": "blocked", "Blocked because": reason}
+        values = {"Status": "blocked", "Status by": people.short(base), "Blocked because": reason}
         fsio.atomic_write(path, progress.rewrite_block(text, tid, values))
         verify.clear(base, feat)
         out.update(sync_story(base, feat, root))
@@ -448,6 +451,7 @@ def main(argv=None):
             raise ValueError("blocked needs --reason")
         values = {
             "Status": args.state,
+            "Status by": people.short(base),
             "Evidence": (args.evidence or "").strip(),
             "Checks": verify.render(given) if args.state == "done" else "",
             "Blocked because": (args.reason or "").strip(),

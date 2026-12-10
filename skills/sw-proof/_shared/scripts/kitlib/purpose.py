@@ -10,9 +10,11 @@ import re
 from datetime import date
 from pathlib import Path
 
-from kitlib import frontmatter, fsio, hashing, markdown
+from kitlib import frontmatter, fsio, hashing, identity, markdown
 
 FIELD = "purpose_agreed"
+# Who agreed, as a sign-off map (kitlib/identity.py); FIELD keeps the hash the agreement binds.
+AGREED_BY = "agreed_by"
 UNKNOWN = re.compile(
     r"\bunknown\b|<[^>]+>|\btbd\b|\bto be decided\b|\bnot (?:sure|decided)\b", re.I
 )
@@ -150,6 +152,18 @@ def agree(base: Path, idea: str, shown: str, depth: str = "full", by: str = "hum
             f"the brief changed: shown {hashing.short(shown)}, now {hashing.short(current)}; "
             "show the current Purpose card again"
         )
+    from kitlib import workspace
+
+    identity.require_confirmed(workspace.signoff_mode(base), f"agreeing {idea}", base)
     value = f"{current} | {date.today().isoformat()} | {by}"
-    fsio.atomic_write(brief_path(base, idea), frontmatter.update(text, {FIELD: value}))
+    signed = identity.stamp(by, base)
+    fsio.atomic_write(
+        brief_path(base, idea), frontmatter.update(text, {FIELD: value, AGREED_BY: signed})
+    )
     return current
+
+
+def agreed_by(base: Path, idea: str) -> dict:
+    """Who agreed the brief (kitlib/identity.py), as a map; empty when nobody did yet."""
+    fm, _, _ = _read(base, idea)
+    return identity.parse(fm.get(AGREED_BY))

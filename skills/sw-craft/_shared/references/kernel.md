@@ -59,7 +59,18 @@ repeats these rules.
 - Full sentences for a question or its options, a warning, an action that cannot be undone,
   and steps whose order matters. Files the kit writes follow `agent-style.md`, not this brevity.
 
-## Agents
+## People and agents
+- Every change names a **person** and the **agent** that typed it. The person comes from
+  `~/.specwright/identity.json` on their own machine (never the spec, never an email):
+  `_shared/scripts/identity.py show|suggest|set` (kitlib/identity.py). sw-start asks once when
+  it is missing or unconfirmed; a repository whose own git identity differs is named that way.
+  Sign-offs (accept, confirm, agree, decide) store `{user, name, via, mode, at}`; under
+  `signoff: required` an unconfirmed person cannot sign off.
+- Every spec file keeps its history beside it (`FEAT-001.story.history.jsonl`, kitlib/history.py),
+  written by `fresh_after` for every script that changes a file, and for edits made between
+  scripts (noticed by the next writing script). Never edit or delete a history log; the console
+  shows it on each feature, task, plan and record. Older files: `_shared/scripts/history.py
+  backfill` (dry run first) seeds lines from git.
 - Many agents (Claude Code, Codex, any other) may share one workspace, one at a time or
   together. Name yourself once per command with `SPECWRIGHT_AGENT=<short name>`; without it a
   few hosts are recognised, else you show as "agent". The console's own actions show as "you".

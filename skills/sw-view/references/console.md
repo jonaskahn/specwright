@@ -53,7 +53,12 @@ else it carries the prefix in the project's colour. Every ID opens the details d
 | Features | Every feature as a card: station track, tasks done, waits across projects, missing links, open questions. |
 | Records | Idea briefs (agreed or not, their slices and the features shaped from them), questions, decisions (and the features that have not taken one in) and change requests, with the features each affects. |
 | Trace | **Browse**: columns from a group to its features, criteria, tasks and the plan that covers each task; each column filters and can show only missing links. **Missing links**: every criterion no task covers and every task in no plan, each with the prompt that fixes it (sw-craft or sw-forge), ready to copy. |
-| Feature page | Its stations and tracker key, then each criterion with the tasks that build it and the plan of each task, the tasks with their status and why one is blocked, manual tests (sw-proof). Beside it: the next step, who worked on it (one line per step: story, tasks, plan, build..., with the agents and you, and any agent on it now), what it waits for (questions, decisions not taken in, built first, contract only, met or not), what needs it, the same slice in other projects, and its records. |
+| Feature page | Its stations and tracker key, then each criterion with the tasks that build it and the plan of each task, the tasks with their status and why one is blocked, manual tests (sw-proof). Beside it: the next step, who worked on it (one line per step: story, tasks, plan, build..., with the agents and you, and any agent on it now), what it waits for (questions, decisions not taken in, built first, contract only, met or not), what needs it, the same slice in other projects, and its records. Its **history**: every change to its story, tasks, plans and manual tests, newest first, filterable by file: who (the person), via which agent, what (created, the script's verb, edited outside the kit, moved, from git), when, and the content hash before and after (`activity.json` `history`). |
+
+Every item's details drawer and its preview carry the same **History** (a feature, task, plan,
+criterion, question, decision, change or idea brief): a task shows the lines about it (its status,
+who planned it) and who wrote its tasks file; a record, its own file. There is no history page:
+history lives on the item it belongs to.
 
 Every list (decisions, features, records, groups, missing links) has the same toolkit: a search,
 filters, toggles, a sort, chips that name what narrows the list, and pages of 12 to 96 cards.

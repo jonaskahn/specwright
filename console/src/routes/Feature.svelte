@@ -1,5 +1,6 @@
 <script lang="ts">
   import Agent from '../components/Agent.svelte';
+  import History from '../components/History.svelte';
   import Icon from '../components/Icon.svelte';
   import Ident from '../components/Ident.svelte';
   import LiveMark from '../components/LiveMark.svelte';
@@ -9,7 +10,7 @@
   import State from '../components/State.svelte';
   import { act } from '../lib/act.svelte';
   import { app } from '../lib/data/store.svelte';
-  import { age, agentActive, MOOD_WORD, STAGE_INDEX, STAGES, whoWorked, type Criterion, type Feature, type Task } from '../lib/model';
+  import { age, agentActive, historyOf, MOOD_WORD, STAGE_INDEX, STAGES, whoWorked, type Criterion, type Feature, type Task } from '../lib/model';
   import { preview } from '../lib/preview.svelte';
   import { href } from '../lib/router';
   import { sheet } from '../lib/sheet.svelte';
@@ -26,6 +27,7 @@
   const questions = $derived(f ? f.openQuestions.map((q) => m.records.find((r) => r.id === q)).filter((r) => !!r) : []);
   const coverage = $derived(f ? (app.loaded.data.proofs?.coverage ?? []).find((c) => c.feature === f.id) : undefined);
   const worked = $derived(f ? whoWorked(m, f.id) : []);
+  const changes = $derived(f ? historyOf(m, f.id) : []);
   // Agents whose current item is this feature or one of its parts (they report it themselves).
   const onIt = $derived(f ? m.agents.filter((a) => a.item && (a.item === f.id || f.tasks.includes(a.item) || f.criteria.includes(a.item))) : []);
   const fallback = $derived(f?.stage === 'build' ? 'Agents are building. Nothing to do.' : f?.stage === 'done' ? 'Built. A change comes as a new feature (Request a change).' : 'The agent works on this. Nothing to do.');
@@ -106,11 +108,18 @@
               <b>{t.title}</b>
               <div class="meta"><span>{t.layer ?? ''}</span><span>{t.plan ? t.plan.split('/').pop() : 'in no plan'}</span>{#if t.session}<span>{t.session.replace('SESSION-', 'session ')}</span>{/if}</div>
               {#if t.why}<div class="sub"><Mk kind="block" /> {t.why}</div>{/if}
+              {#if t.statusBy}<div class="sub">Status set by {t.statusBy.split(',')[0]}</div>{/if}
               {#if act.edit && t.progress !== 'done'}<div class="acts"><button class="btn sm" type="button" onclick={() => sheet.open(t.id, 'task-status')}>Set status</button></div>{/if}
             </article>
           {/each}
         </div>
       {/if}
+      <div class="card pad-md">
+        <History rows={changes} kinds filter title="History of this feature" limit={10} />
+        {#if f.row.acceptedBy || f.row.tasksConfirmedBy}
+          <p class="sub mt4">{#if f.row.acceptedBy}Story accepted by {f.row.acceptedBy}.{/if} {#if f.row.tasksConfirmedBy}Tasks confirmed by {f.row.tasksConfirmedBy}.{/if}</p>
+        {/if}
+      </div>
       {#if coverage}
         <div class="card pad-md">
           <b>Manual tests</b>

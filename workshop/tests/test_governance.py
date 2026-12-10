@@ -421,7 +421,12 @@ class RecordTests(SoloTestCase):
 
     def test_a_decision_without_a_decider_is_the_owner_in_this_session(self):
         who = recordops.decision_fields(self.ctx, "", "", "", "", "")
-        self.assertEqual(who["decided_by"], {"role": "owner", "name": "self", "account_id": ""})
+        signed = who["decided_by"]
+        self.assertEqual(
+            {k: signed[k] for k in ("role", "name", "account_id")},
+            {"role": "owner", "name": "self", "account_id": ""},
+        )
+        self.assertEqual((signed["user"], signed["person"]), ("tester", "Test Person"))
         self.assertEqual((who["evidence_kind"], who["evidence_ref"]), ("session", "2026-11-12"))
         self.assertNotIn("evidence_url", who)
 
@@ -438,7 +443,11 @@ class RecordTests(SoloTestCase):
         records = sorted((self.base / "records" / "decisions").glob("DEC-*.md"))
         fm, _ = frontmatter.split(records[-1].read_text())
         self.assertEqual(fm["subtype"], "accepted-split")
-        self.assertEqual(fm["decided_by"], {"role": "owner", "name": "self", "account_id": ""})
+        self.assertEqual(
+            {k: fm["decided_by"][k] for k in ("role", "name", "account_id")},
+            {"role": "owner", "name": "self", "account_id": ""},
+        )
+        self.assertEqual(fm["decided_by"]["user"], "tester")
         self.assertEqual(fm["evidence_kind"], "session")
 
     def test_accept_split_in_required_mode_still_asks_for_an_approver(self):

@@ -25,6 +25,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-1"
   },
@@ -45,6 +46,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-1"
   },
@@ -65,6 +67,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-1"
   },
@@ -85,6 +88,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-2"
   },
@@ -105,6 +109,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-2"
   },
@@ -125,6 +130,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 48,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-2"
   },
@@ -145,6 +151,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-1"
   },
@@ -165,6 +172,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-1"
   },
@@ -185,6 +193,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-1"
   },
@@ -205,6 +214,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-2"
   },
@@ -225,6 +235,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-2"
   },
@@ -245,6 +256,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 48,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-2"
   },
@@ -265,6 +277,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-1"
   },
@@ -285,6 +298,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-1"
   },
@@ -305,6 +319,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-1"
   },
@@ -325,6 +340,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-2"
   },
@@ -345,6 +361,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-2"
   },
@@ -365,6 +382,7 @@
    "path": "work/login/FEAT-003/FEAT-003.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-003.plan.md",
    "session": "SESSION-1"
   },
@@ -385,6 +403,7 @@
    "path": "work/login/FEAT-003/FEAT-003.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-003.plan.md",
    "session": "SESSION-1"
   },
@@ -405,6 +424,7 @@
    "path": "work/login/FEAT-004/FEAT-004.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-1"
   },
@@ -425,6 +445,7 @@
    "path": "work/login/FEAT-004/FEAT-004.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-1"
   },
@@ -445,6 +466,7 @@
    "path": "work/login/FEAT-004/FEAT-004.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-1"
   },
@@ -465,6 +487,7 @@
    "path": "work/login/FEAT-004/FEAT-004.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-2"
   },
@@ -485,6 +508,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-1"
   },
@@ -505,6 +529,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-1"
   },
@@ -525,6 +550,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-1"
   },
@@ -545,6 +571,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-2"
   },
@@ -565,6 +592,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-1"
   },
@@ -585,6 +613,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-1"
   },
@@ -605,6 +634,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-1"
   },
@@ -625,6 +655,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-1"
   },
@@ -645,6 +676,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-1"
   },
@@ -665,6 +697,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-1"
   },
@@ -685,6 +718,7 @@
    "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-008.plan.md",
    "session": "SESSION-1"
   },
@@ -705,6 +739,7 @@
    "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-008.plan.md",
    "session": "SESSION-1"
   },
@@ -725,6 +760,7 @@
    "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-008.plan.md",
    "session": "SESSION-1"
   },
@@ -745,6 +781,7 @@
    "path": "work/refunds/FEAT-009/FEAT-009.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": "tuyen via claude-code, 2026-12-06T11:04:00Z",
    "plan": "FEAT-009.plan.md",
    "session": "SESSION-1"
   },
@@ -765,6 +802,7 @@
    "path": "work/refunds/FEAT-009/FEAT-009.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": "anh via console, 2026-12-06T11:04:00Z",
    "plan": "FEAT-009.plan.md",
    "session": "SESSION-1"
   },
@@ -785,6 +823,7 @@
    "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -805,6 +844,7 @@
    "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": null
   },
@@ -825,6 +865,7 @@
    "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": null
   },
@@ -845,6 +886,7 @@
    "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": null
   },
@@ -865,6 +907,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-011.plan.md",
    "session": "SESSION-1"
   },
@@ -885,6 +928,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-011.plan.md",
    "session": "SESSION-1"
   },
@@ -905,6 +949,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-011.plan.md",
    "session": "SESSION-1"
   },
@@ -925,6 +970,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-011.plan.md",
    "session": "SESSION-2"
   },
@@ -945,6 +991,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-011.plan.md",
    "session": "SESSION-2"
   },
@@ -965,6 +1012,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 48,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-011.plan.md",
    "session": "SESSION-2"
   },
@@ -985,6 +1033,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 56,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-011.plan.md",
    "session": "SESSION-3"
   },
@@ -1005,6 +1054,7 @@
    "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-012.plan.md",
    "session": "SESSION-1"
   },
@@ -1025,6 +1075,7 @@
    "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-012.plan.md",
    "session": "SESSION-1"
   },
@@ -1045,6 +1096,7 @@
    "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-012.plan.md",
    "session": "SESSION-1"
   },
@@ -1065,6 +1117,7 @@
    "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-012.plan.md",
    "session": "SESSION-2"
   },
@@ -1085,6 +1138,7 @@
    "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-012.plan.md",
    "session": "SESSION-2"
   },
@@ -1105,6 +1159,7 @@
    "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-013.plan.md",
    "session": "SESSION-1"
   },
@@ -1125,6 +1180,7 @@
    "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-013.plan.md",
    "session": "SESSION-1"
   },
@@ -1145,6 +1201,7 @@
    "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-013.plan.md",
    "session": "SESSION-1"
   },
@@ -1165,6 +1222,7 @@
    "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-013.plan.md",
    "session": "SESSION-2"
   },
@@ -1185,6 +1243,7 @@
    "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-013.plan.md",
    "session": "SESSION-2"
   },
@@ -1205,6 +1264,7 @@
    "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
    "line": 48,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-013.plan.md",
    "session": "SESSION-2"
   },
@@ -1225,6 +1285,7 @@
    "path": "work/refunds/FEAT-013/FEAT-013.tasks.md",
    "line": 56,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-013.plan.md",
    "session": "SESSION-3"
   },
@@ -1245,6 +1306,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-1"
   },
@@ -1265,6 +1327,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-1"
   },
@@ -1285,6 +1348,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-1"
   },
@@ -1305,6 +1369,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-2"
   },
@@ -1325,6 +1390,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-1"
   },
@@ -1345,6 +1411,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-1"
   },
@@ -1365,6 +1432,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-1"
   },
@@ -1385,6 +1453,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-2"
   },
@@ -1405,6 +1474,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-2"
   },
@@ -1425,6 +1495,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-1"
   },
@@ -1445,6 +1516,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-1"
   },
@@ -1465,6 +1537,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-1"
   },
@@ -1485,6 +1558,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-2"
   },
@@ -1505,6 +1579,7 @@
    "path": "work/login/FEAT-003/FEAT-003.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-003.plan.md",
    "session": "SESSION-1"
   },
@@ -1525,6 +1600,7 @@
    "path": "work/login/FEAT-003/FEAT-003.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-003.plan.md",
    "session": "SESSION-1"
   },
@@ -1545,6 +1621,7 @@
    "path": "work/login/FEAT-004/FEAT-004.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-1"
   },
@@ -1565,6 +1642,7 @@
    "path": "work/login/FEAT-004/FEAT-004.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-1"
   },
@@ -1585,6 +1663,7 @@
    "path": "work/login/FEAT-004/FEAT-004.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-1"
   },
@@ -1605,6 +1684,7 @@
    "path": "work/login/FEAT-004/FEAT-004.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-2"
   },
@@ -1625,6 +1705,7 @@
    "path": "work/login/FEAT-004/FEAT-004.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-2"
   },
@@ -1645,6 +1726,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-1"
   },
@@ -1665,6 +1747,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-1"
   },
@@ -1685,6 +1768,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-1"
   },
@@ -1705,6 +1789,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-2"
   },
@@ -1725,6 +1810,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-2"
   },
@@ -1745,6 +1831,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 48,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-2"
   },
@@ -1765,6 +1852,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 56,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-3"
   },
@@ -1785,6 +1873,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 64,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-3"
   },
@@ -1805,6 +1894,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-1"
   },
@@ -1825,6 +1915,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-1"
   },
@@ -1845,6 +1936,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-1"
   },
@@ -1865,6 +1957,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-2"
   },
@@ -1885,6 +1978,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-1"
   },
@@ -1905,6 +1999,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-1"
   },
@@ -1925,6 +2020,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-1"
   },
@@ -1945,6 +2041,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-2"
   },
@@ -1965,6 +2062,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-2"
   },
@@ -1985,6 +2083,7 @@
    "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-008.plan.md",
    "session": "SESSION-1"
   },
@@ -2005,6 +2104,7 @@
    "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-008.plan.md",
    "session": "SESSION-1"
   },
@@ -2025,6 +2125,7 @@
    "path": "work/checkout/FEAT-008/FEAT-008.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-008.plan.md",
    "session": "SESSION-1"
   },
@@ -2045,6 +2146,7 @@
    "path": "work/order-hitasks/FEAT-009/FEAT-009.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -2065,6 +2167,7 @@
    "path": "work/order-hitasks/FEAT-009/FEAT-009.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -2085,6 +2188,7 @@
    "path": "work/order-hitasks/FEAT-009/FEAT-009.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -2105,6 +2209,7 @@
    "path": "work/order-hitasks/FEAT-010/FEAT-010.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": "SESSION-1"
   },
@@ -2125,6 +2230,7 @@
    "path": "work/order-hitasks/FEAT-010/FEAT-010.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": "SESSION-1"
   },
@@ -2145,6 +2251,7 @@
    "path": "work/order-hitasks/FEAT-010/FEAT-010.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": "SESSION-1"
   },
@@ -2165,6 +2272,7 @@
    "path": "work/order-hitasks/FEAT-010/FEAT-010.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": "SESSION-2"
   },
@@ -2185,6 +2293,7 @@
    "path": "work/order-hitasks/FEAT-010/FEAT-010.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": "SESSION-2"
   },
@@ -2205,6 +2314,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-1"
   },
@@ -2225,6 +2335,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-1"
   },
@@ -2245,6 +2356,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-1"
   },
@@ -2265,6 +2377,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-2"
   },
@@ -2285,6 +2398,7 @@
    "path": "work/foundation/FEAT-000/FEAT-000.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-000.plan.md",
    "session": "SESSION-2"
   },
@@ -2305,6 +2419,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-1"
   },
@@ -2325,6 +2440,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-1"
   },
@@ -2345,6 +2461,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-1"
   },
@@ -2365,6 +2482,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-2"
   },
@@ -2385,6 +2503,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-2"
   },
@@ -2405,6 +2524,7 @@
    "path": "work/login/FEAT-001/FEAT-001.tasks.md",
    "line": 48,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": "SESSION-2"
   },
@@ -2425,6 +2545,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-1"
   },
@@ -2445,6 +2566,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-1"
   },
@@ -2465,6 +2587,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-1"
   },
@@ -2485,6 +2608,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-2"
   },
@@ -2505,6 +2629,7 @@
    "path": "work/login/FEAT-002/FEAT-002.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": "SESSION-2"
   },
@@ -2525,6 +2650,7 @@
    "path": "work/login/FEAT-003/FEAT-003.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-003.plan.md",
    "session": "SESSION-1"
   },
@@ -2545,6 +2671,7 @@
    "path": "work/login/FEAT-003/FEAT-003.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-003.plan.md",
    "session": "SESSION-1"
   },
@@ -2565,6 +2692,7 @@
    "path": "work/login/FEAT-003/FEAT-003.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-003.plan.md",
    "session": "SESSION-1"
   },
@@ -2585,6 +2713,7 @@
    "path": "work/login/FEAT-003/FEAT-003.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-003.plan.md",
    "session": "SESSION-2"
   },
@@ -2605,6 +2734,7 @@
    "path": "work/checkout/FEAT-004/FEAT-004.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-1"
   },
@@ -2625,6 +2755,7 @@
    "path": "work/checkout/FEAT-004/FEAT-004.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-1"
   },
@@ -2645,6 +2776,7 @@
    "path": "work/checkout/FEAT-004/FEAT-004.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-1"
   },
@@ -2665,6 +2797,7 @@
    "path": "work/checkout/FEAT-004/FEAT-004.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-004.plan.md",
    "session": "SESSION-2"
   },
@@ -2685,6 +2818,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-1"
   },
@@ -2705,6 +2839,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-1"
   },
@@ -2725,6 +2860,7 @@
    "path": "work/checkout/FEAT-005/FEAT-005.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-005.plan.md",
    "session": "SESSION-1"
   },
@@ -2745,6 +2881,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-1"
   },
@@ -2765,6 +2902,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-1"
   },
@@ -2785,6 +2923,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-1"
   },
@@ -2805,6 +2944,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-2"
   },
@@ -2825,6 +2965,7 @@
    "path": "work/checkout/FEAT-006/FEAT-006.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-006.plan.md",
    "session": "SESSION-2"
   },
@@ -2845,6 +2986,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-1"
   },
@@ -2865,6 +3007,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-1"
   },
@@ -2885,6 +3028,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-1"
   },
@@ -2905,6 +3049,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-2"
   },
@@ -2925,6 +3070,7 @@
    "path": "work/checkout/FEAT-007/FEAT-007.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-007.plan.md",
    "session": "SESSION-2"
   },
@@ -2945,6 +3091,7 @@
    "path": "work/refunds/FEAT-008/FEAT-008.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-008.plan.md",
    "session": null
   },
@@ -2965,6 +3112,7 @@
    "path": "work/refunds/FEAT-008/FEAT-008.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-008.plan.md",
    "session": null
   },
@@ -2985,6 +3133,7 @@
    "path": "work/refunds/FEAT-008/FEAT-008.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-008.plan.md",
    "session": null
   },
@@ -3005,6 +3154,7 @@
    "path": "work/refunds/FEAT-009/FEAT-009.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -3025,6 +3175,7 @@
    "path": "work/refunds/FEAT-009/FEAT-009.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -3045,6 +3196,7 @@
    "path": "work/refunds/FEAT-009/FEAT-009.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -3065,6 +3217,7 @@
    "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": "SESSION-1"
   },
@@ -3085,6 +3238,7 @@
    "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": "SESSION-1"
   },
@@ -3105,6 +3259,7 @@
    "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": "SESSION-1"
   },
@@ -3125,6 +3280,7 @@
    "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": "SESSION-2"
   },
@@ -3145,6 +3301,7 @@
    "path": "work/refunds/FEAT-010/FEAT-010.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-010.plan.md",
    "session": "SESSION-2"
   },
@@ -3165,6 +3322,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -3185,6 +3343,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -3205,6 +3364,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -3225,6 +3385,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -3245,6 +3406,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -3265,6 +3427,7 @@
    "path": "work/refunds/FEAT-011/FEAT-011.tasks.md",
    "line": 48,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -3285,6 +3448,7 @@
    "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-012.plan.md",
    "session": null
   },
@@ -3305,6 +3469,7 @@
    "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-012.plan.md",
    "session": null
   },
@@ -3325,6 +3490,7 @@
    "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
    "line": 24,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-012.plan.md",
    "session": null
   },
@@ -3345,6 +3511,7 @@
    "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
    "line": 32,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -3365,6 +3532,7 @@
    "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
    "line": 40,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-012.plan.md",
    "session": null
   },
@@ -3385,6 +3553,7 @@
    "path": "work/refunds/FEAT-012/FEAT-012.tasks.md",
    "line": 48,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-012.plan.md",
    "session": null
   }

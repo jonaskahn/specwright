@@ -4,7 +4,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from kitlib import chain, frontmatter, groups, hashing, paths, waves
+from kitlib import chain, frontmatter, groups, hashing, identity, paths, waves
 from tests import test_forge_scope as _forge
 from tests.support import put
 from tests.test_workflow import WorkflowTestCase
@@ -60,7 +60,9 @@ class ChainTests(WorkflowTestCase):
         chain.confirm_tasks(self.base, "FEAT-001", "both")
         self.assertEqual(chain.plan_gate(self.base, "FEAT-001"), [])
         self.assertEqual(chain.group_state(self.base, "general")["round"], "done")
-        self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["by"], "both")
+        by = chain.feature_state(self.base, "FEAT-001")["tasks"]["by"]
+        self.assertEqual(identity.mode_of(by), "both")
+        self.assertEqual((by["user"], by["name"]), ("tester", "Test Person"))
 
     def accept(self, feat, group="general"):
         path = self.base / f"work/{group}/{feat}/{feat}.story.md"

@@ -33,6 +33,7 @@ from kitlib import (  # noqa: E402
     frontmatter,
     fsio,
     hashing,
+    identity,
     increment,
     live,
     paths,
@@ -170,11 +171,15 @@ def main(argv=None):
             _require_no_open_questions(args)
             base = paths.base_of(args.draft)
             feat = args.draft.name.split(".")[0]
+            identity.require_confirmed(
+                workspace.signoff_mode(base), f"accepting the story of {feat}", base
+            )
             updated = review.accept(args.draft, args.scope_id, args.manifest)
             if skip_note:
                 _record_skip(args, skip_note)
             stamp = chain.story_stamp(base, feat, frontmatter.parse(updated).fm or {})
-            updated = frontmatter.update(updated, {"confirmed_by": args.by, **stamp})
+            signed = identity.stamp(args.by, base)
+            updated = frontmatter.update(updated, {"confirmed_by": signed, **stamp})
             updated = frontmatter.update(updated, {recap.KEY: recap.build(args.draft, updated)})
             fsio.atomic_write(args.draft, updated)
             digest = hashing.short(hashing.draft_hash(updated))
@@ -183,6 +188,7 @@ def main(argv=None):
                 "accepted": True,
                 "sha256": digest,
                 "confirmed_by": args.by,
+                "accepted_by": identity.words(signed),
             }
             print(json.dumps(result))
             return 0

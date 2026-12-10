@@ -25,6 +25,7 @@
    "path": "work/general/FEAT-001/FEAT-001.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": null
   },
@@ -46,6 +47,7 @@
    "path": "work/general/FEAT-001/FEAT-001.tasks.md",
    "line": 16,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-001.plan.md",
    "session": null
   },
@@ -64,6 +66,7 @@
    "path": "work/general/FEAT-001/FEAT-001.tasks.md",
    "line": 24,
    "blockedBecause": "the refund window is not defined in BR-001.",
+   "statusBy": null,
    "plan": null,
    "session": null
   },
@@ -84,6 +87,7 @@
    "path": "work/general/FEAT-002/FEAT-002.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": "FEAT-002.plan.md",
    "session": null
   },
@@ -104,6 +108,7 @@
    "path": "work/notify/FEAT-003/FEAT-003.tasks.md",
    "line": 8,
    "blockedBecause": null,
+   "statusBy": null,
    "plan": null,
    "session": null
   }

@@ -55,6 +55,9 @@ it never re-numbers, re-scopes or re-layers the BA's tasks.
 - `Evidence:` command and result proving completion, required for `done`.
   `Blocked because:` names the missing input for `blocked`. sw-forge records both with
   `forge.py status`; supplied claims are not independently executed test results.
+- `Status by:` who set the status and through which agent (`tuyen via codex, <time>`), written
+  by `forge.py plan|status` beside `Status:`; never typed by hand. Like the other progress lines
+  it is outside the tasks hash.
 
 `Touches:` and `Stack:` are not task fields: the files a task changes are the plan's `Files:`
 line and the stack is the plan's Context. A task that still has them fails the task check.

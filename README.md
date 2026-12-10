@@ -369,6 +369,19 @@ same: agents working now, what was finished and who did it, and on each feature 
 which step. Nothing locks; it only reports, and you decide. The notes live in
 `.metadata/activity.log`, so a team that commits the spec shares them through git.
 
+### Every change has a name
+
+Each person tells the kit once who they are, on their own machine: `identity.py set --username
+tuyen --name "Tuyen Nguyen"` writes `~/.specwright/identity.json` (no email, never in the spec;
+`identity.py suggest` offers what git says, and a repository with its own git identity is named
+that way). From then on every idea brief, story, tasks file, plan, test file and record keeps
+its **history** beside it (`FEAT-001.story.history.jsonl`): who changed it, through which agent,
+what the script did, when, and the content hash before and after. Edits made by hand between
+two kit commands are noticed by the next one. Accepts, task confirmations, purpose agreements
+and decisions carry `{user, name, via, mode, at}`, and each task's `Status by:` line says who
+set its status. The console shows the history on every feature, task, plan and record.
+`history.py backfill` seeds older files from git (dry run first).
+
 ### Several projects
 
 One spec can hold several projects when apps are built or released apart:

@@ -38,6 +38,7 @@ from kitlib import (
     fsio,
     groups,
     hashing,
+    identity,
     increment,
     markdown,
     paths,
@@ -50,7 +51,7 @@ LAYERS = ("stories", "tasks", "plans")
 ROUNDS = ("empty", "stories", "tasks", "done")
 ALL = "all"
 # Every line `forge.py status` writes, and only those: a build record, not the task's content.
-_PROGRESS = re.compile(r"^\s*(?:[-*]\s+)?(Status|Evidence|Checks|Blocked because)\s*:")
+_PROGRESS = re.compile(r"^\s*(?:[-*]\s+)?(Status by|Status|Evidence|Checks|Blocked because)\s*:")
 # The rule plans were sealed under before Checks lines and bullets were read as progress.
 _PROGRESS_OLD = re.compile(r"^(Status|Evidence|Blocked because):")
 _TASK_ID = re.compile(r"TASK-\d{3,}-\d+")
@@ -241,10 +242,17 @@ def confirm_tasks(base: Path, feat: str, by: str = "human") -> str:
             f"{feat}: tasks are confirmed only after every story of its group is accepted: "
             + "; ".join(waiting)
         )
+    identity.require_confirmed(
+        workspace.signoff_mode(base), f"confirming the tasks of {feat}", base
+    )
     digest = confirmed_tasks_hash(text)
     _write_fm(
         path,
-        {"confirmed_by": by, "confirmed_hash": digest, "decisions": applicable(base, feat)},
+        {
+            "confirmed_by": identity.stamp(by, base),
+            "confirmed_hash": digest,
+            "decisions": applicable(base, feat),
+        },
     )
     return digest
 
