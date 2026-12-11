@@ -266,9 +266,9 @@ class ForgeScopeTests(WorkflowTestCase):
         self.assertIn("waits for FEAT-001 to be done (Depends on)", answer["items"][0]["why_not"])
 
     def test_one_plan_at_a_time(self):
-        """No new plan while another plan still has a task that is not done."""
+        """No new plan while another plan still has a task being implemented."""
         self.accepted()
-        self.tasks()
+        self.tasks(one="planned")
         self.plan()
         self.add_feature("FEAT-002")
         answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-002")
@@ -306,6 +306,25 @@ class ForgeScopeTests(WorkflowTestCase):
         self.assertEqual(answer["open_plans"], {})
         self.assertEqual(answer["blocked_tasks"], {"FEAT-001": ["TASK-001-2"]})
         self.assertTrue(answer["items"][0]["eligible"], answer["items"][0].get("why_not"))
+
+    def test_an_unplanned_task_does_not_hold_the_plan_slot(self):
+        """After a partial plan, a not-started task nobody planned holds nothing."""
+        self.accepted()
+        self.tasks(one="done", evidence_one="Evidence: make test -> 4 passed")
+        self.plan(tasks=["TASK-001-1"])
+        self.add_feature("FEAT-002")
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-002")
+        self.assertEqual(answer["open_plans"], {})
+        self.assertTrue(answer["items"][0]["eligible"], answer["items"][0].get("why_not"))
+
+    def test_an_in_progress_task_holds_the_plan_slot(self):
+        self.accepted()
+        self.tasks(one="in-progress")
+        self.plan(tasks=["TASK-001-1"])
+        self.add_feature("FEAT-002")
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-002")
+        self.assertEqual(answer["open_plans"], {"FEAT-001": ["TASK-001-1"]})
+        self.assertFalse(answer["items"][0]["eligible"])
 
     def test_a_feature_builds_on_a_settled_dependency_with_a_note(self):
         """Done except blocked tasks is enough to build on, and the plan is told what is held."""

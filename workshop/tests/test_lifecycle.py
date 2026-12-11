@@ -6,6 +6,7 @@ import subprocess
 from unittest.mock import patch
 
 from kitlib import (
+    chain,
     frontmatter,
     graph,
     graph_query,
@@ -43,6 +44,10 @@ class LifecycleTests(WorkflowTestCase):
                 tasks,
             ),
         )
+        # Confirmed tasks: the feature has left the BA's `tasks` station (only once every
+        # story of its group is accepted).
+        if not chain.tasks_gate(self.base, "FEAT-001"):
+            chain.confirm_tasks(self.base, "FEAT-001")
 
     def test_deferral_survives_restart_and_rebuild(self):
         self.approve()
@@ -188,7 +193,8 @@ class LifecycleTests(WorkflowTestCase):
         self.assertEqual(report["scopes_state"][0]["next"][0], "choose item")
         before = other.read_bytes()
         report = module.report(self.root, "REF:FEAT-001")
-        self.assertEqual(report["scopes_state"][0]["next"][0], "sw-forge")
+        # Its tasks wait for the sibling story (BA work): sw-craft, never forge.
+        self.assertEqual(report["scopes_state"][0]["next"][0], "sw-craft")
         self.assertEqual(other.read_bytes(), before)
         self.assertEqual(
             module.report(self.root, "FEAT-002")["scopes_state"][0]["next"][0], "sw-craft"

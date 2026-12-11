@@ -47,9 +47,13 @@ def main(argv=None):
         current = lifecycle.feature(base, key)
         if action == "step-back":
             station = current["station"]
-            target = {"publish": "plan", "review": "spec", "spec": "shape", "plan": "spec"}.get(
-                station
-            )
+            target = {
+                "publish": "plan",
+                "review": "spec",
+                "spec": "shape",
+                "tasks": "review",
+                "plan": "spec",
+            }.get(station)
             if station == "plan" and not (paths.tasks_file(base, key.split(":")[-1])).exists():
                 target = "review"
         else:

@@ -21,13 +21,16 @@ from pathlib import Path
 
 from kitlib import blockers, frontmatter, paths, schema, workspace
 
-STATION_ORDER = ("shape", "spec", "review", "plan", "publish")
-# Which skill owns each station. The BA skill holds shape, spec and review; the Dev skill plans;
-# publishing is optional and never runs on its own.
+STATION_ORDER = ("shape", "spec", "review", "tasks", "plan", "publish")
+# Which skill owns each station. The BA skill holds shape, spec, review and tasks; the Dev skill
+# plans; publishing is optional and never runs on its own. Every BA station stays reachable from a
+# generic continue, whatever the Dev role is doing: the BA is never told to wait for a plan.
+BA_STATIONS = ("shape", "spec", "review", "tasks")
 STATION_SKILL = {
     "shape": "sw-craft",
     "spec": "sw-craft",
     "review": "sw-craft",
+    "tasks": "sw-craft",
     "plan": "sw-forge",
     "publish": "sw-ship",
 }
@@ -40,7 +43,7 @@ GATED = {"sw-craft"}
 # so this order never lets a generic run (done=None) enter forge.
 FREE_ORDER = ("sw-forge",)
 GATED_ORDER = ("sw-craft",)
-BATCHABLE = {"spec": "sw-craft", "review": "sw-craft", "plan": "sw-forge"}
+BATCHABLE = {"spec": "sw-craft", "review": "sw-craft", "tasks": "sw-craft", "plan": "sw-forge"}
 
 
 def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
@@ -103,6 +106,14 @@ def _row_next(row: dict, done: str | None, signoff: str) -> dict:
             )
             return {"item": rid, "wait": "decision", "why": why}
         return {"item": rid, "skill": STATION_SKILL["review"]}
+    if station == "tasks":
+        # Written by sw-craft from the accepted story; only the BA's own gates hold it (the
+        # group's stories, a dependency's tasks), never a plan or a build.
+        if cond == "blocked":
+            return {"item": rid, "wait": "blocked", "why": "; ".join(blockers) or "tasks held"}
+        if done == STATION_SKILL["tasks"] and row.get("tasks") == "unconfirmed":
+            return {"item": rid, "wait": "decision", "why": "the owner confirms the tasks shown"}
+        return {"item": rid, "skill": STATION_SKILL["tasks"]}
     if station == "plan":
         # Version 1 of an existing feature is already built: finalizing it ends its pipeline.
         if cond == "complete" or row.get("origin") == "as-is":
@@ -180,8 +191,12 @@ def decide(
     # own progress checks below.
     authorized = done == STATION_SKILL["plan"]
     plan_next = sorted({p["item"] for p in plans if p.get("skill") == STATION_SKILL["plan"]})
-    runnable_all = [p for p in plans if "skill" in p]
     by_item = {r["id"]: r for r in rows}
+    # Being built (a task started): the Dev role's work in flight, not something to plan.
+    building = sorted(i for i in plan_next if by_item.get(i, {}).get("status") == "in-development")
+    if not authorized:
+        plan_next = [i for i in plan_next if i not in building]
+    runnable_all = [p for p in plans if "skill" in p]
     held = [p for p in runnable_all if _beyond(by_item.get(p["item"], {}), p, until)]
     runnable = [
         p
@@ -198,6 +213,7 @@ def decide(
         "waiting": waiting,
         "held_by_until": [p["item"] for p in held],
         "plan_next": plan_next,
+        "building": building,
         "next_skill": None,
         "items": [],
         "transitions": [],
@@ -267,6 +283,33 @@ def decide(
                 ),
                 say=f"Accepted: {', '.join(plan_next)}. Say **forge** to plan them.",
                 menu=menu,
+            )
+        elif building:
+            # Nothing waits for the BA; the Dev role is building. Report it, never a stop that
+            # reads as if the BA had to wait.
+            answer.update(
+                mode="stop",
+                reason="nothing waits in the BA line; being built: " + ", ".join(building),
+                say=(
+                    f"Being built: {', '.join(building)}. Nothing waits for the BA; "
+                    "start a new idea or change with sw-craft, or say **forge** for progress."
+                ),
+                menu=[
+                    {
+                        "skill": "sw-craft",
+                        "label": "shape a new idea or change with sw-craft",
+                        "args": [],
+                        "recommended": True,
+                        "why": "the BA line is free while the Dev role builds",
+                    },
+                    {
+                        "skill": STATION_SKILL["plan"],
+                        "label": f"record progress or plan the rest of {', '.join(building)}",
+                        "args": ["--feat", building[0]] if len(building) == 1 else [],
+                        "recommended": False,
+                        "why": "sw-forge owns the task statuses and the next plan",
+                    },
+                ],
             )
         else:
             answer.update(
@@ -359,7 +402,7 @@ BA_WORDS = ("story", "criteri", "AC-", "question", "tasks file", "task file", "t
 def fixer(row: dict, why: str) -> str:
     """The skill that owns the fix for a blocker, by where the item stands and what it says."""
     station = row.get("station", "spec")
-    if station in ("shape", "spec", "review"):
+    if station in BA_STATIONS:
         return "sw-craft"
     if station == "plan" and any(w.lower() in why.lower() for w in BA_WORDS):
         return "sw-craft"
@@ -441,7 +484,7 @@ def suggest(answer: dict, rows: list[dict], base: Path | None = None) -> dict:
     ba_left = sorted(
         r["id"]
         for r in rows
-        if r.get("station") in ("shape", "spec", "review") and r.get("condition") != "complete"
+        if r.get("station") in BA_STATIONS and r.get("condition") != "complete"
     )
     # Planned but not built yet, with a session prompt to work from.
     to_build = [

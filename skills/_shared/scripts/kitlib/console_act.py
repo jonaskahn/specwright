@@ -724,9 +724,9 @@ def _moves(current: dict) -> list[str]:
     station = current.get("station")
     published = (current.get("publication") or {}).get("published")
     moves = [m for m in ("submit-review", "accept-slice") if m in available]
-    if station in ("review", "plan", "publish") and not published:
+    if station in ("review", "tasks", "plan", "publish") and not published:
         moves.append("return-spec")
-    if station == "plan" and not published:
+    if station in ("tasks", "plan") and not published:
         moves.append("return-review")
     if station == "spec" and current.get("status") == "draft":
         moves.append("reopen-shape")

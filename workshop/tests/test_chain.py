@@ -98,6 +98,13 @@ class ChainTests(WorkflowTestCase):
         self.assertEqual(chain.group_state(self.base, "general")["round"], "tasks")
         self.assertIn("FEAT-002: tasks are missing", chain.gate(self.base, "plans"))
 
+    def test_an_open_sibling_story_never_holds_a_plan(self):
+        """A new increment drafted in the group holds sibling tasks, not sibling plans."""
+        self.whole()
+        self.story("FEAT-002")
+        self.assertEqual(chain.plan_gate(self.base, "FEAT-001"), [])
+        self.assertTrue(chain.tasks_gate(self.base, "FEAT-001"))
+
     def test_tasks_follow_the_order_of_depends_on(self):
         self.accept_story()
         self.story("FEAT-002", extra="depends_on: [FEAT-001]\n")

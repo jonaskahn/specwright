@@ -195,7 +195,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(board.splitlines()[0], "# work/general/FEAT-001")
         self.assertRegex(board, r"\| 1 \| TASK-001-1 \| backend \| done \|[^\n]*make test -> ok \|")
         self.assertRegex(board, r"\| 1 \| TASK-001-2 \| backend \| planned \|")
-        self.assertIn("Next: confirm the tasks of FEAT-001", board)
+        self.assertIn("Next: build TASK-001-2", board)
         plans = (self.root / "work/general/FEAT-001/plans/INDEX.md").read_text()
         self.assertRegex(plans, r"\| FEAT-001.plan.md \| all tasks \| fresh \|")
         group = (self.root / "work/general/INDEX.md").read_text()

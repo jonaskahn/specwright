@@ -507,12 +507,14 @@ FOUNDATION_OPTIONS = [
 
 
 def unfinished_plans(gate: ScopeGate, graph: graph_lib.Graph, scope: str) -> dict[str, list]:
-    """Features of this project whose plan exists and still has a task someone can work on
-    (planned or in progress).
+    """Features of this project whose plan exists and still has a task being implemented:
+    `planned` or `in-progress`.
 
-    One plan at a time: no new feature is planned while one of these is open. A blocked task
-    does not hold the slot: nobody can work on it, it carries its reason, and it stays listed
-    (`blocked_tasks`); its feature is still not done until it is.
+    One plan at a time: no new feature is planned while one of these is open, because its
+    implementation is not done. A `not-started` task no plan covers yet (a partial plan) does
+    not hold the slot: nothing of it is being built. A blocked task does not hold it either:
+    nobody can work on it, it carries its reason, and it stays listed (`blocked_tasks`). Either
+    way the feature is not done until every task is.
     """
     out = {}
     for node in graph.nodes.values():
@@ -522,7 +524,7 @@ def unfinished_plans(gate: ScopeGate, graph: graph_lib.Graph, scope: str) -> dic
         if not gate.plan_state(feat)["exists"]:
             continue
         open_tasks = [
-            t["id"] for t in gate.task_rows(feat) if t["status"] not in ("done", "blocked")
+            t["id"] for t in gate.task_rows(feat) if t["status"] in ("planned", "in-progress")
         ]
         if open_tasks:
             out[feat] = open_tasks

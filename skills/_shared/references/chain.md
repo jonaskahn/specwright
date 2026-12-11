@@ -70,15 +70,19 @@ waits for a sibling's tasks.
 | --- | --- | --- | --- |
 | stories of a group | sw-craft, one worker per feature, in parallel | every story of every earlier group is accepted | `chain.py gate stories` |
 | tasks of ONE feature | sw-craft | every story of its group is accepted, and each feature it depends on already has tasks | `chain.py gate tasks --feat FEAT-NNN` |
-| plans of ONE feature | sw-forge | its own tasks are confirmed (`chain.py confirm FEAT-NNN --tasks --by …`) | `chain.py gate plans --feat FEAT-NNN` |
+| plans of ONE feature | sw-forge | its own tasks are confirmed (`chain.py confirm FEAT-NNN --tasks --by …`); no task elsewhere is planned or in progress | `chain.py gate plans --feat FEAT-NNN` |
 
 So a feature can be planned and built the moment its own tasks are confirmed, while other
-features of the group have no tasks yet. Every ready feature of the current milestone may get
-its tasks in one parallel run; features of a later milestone get theirs when that milestone
-comes up, so tasks are written close to the build and stay fresh. The stories of the next group may be written as
-soon as the stories of this one are accepted; tasks and plans of this group do not hold them
-back. What still holds a plan back is sw-forge's own rule: one plan at a time, and no new plan
-while a plan has a task that is planned or in progress; a blocked task does not hold it
+features of the group have no tasks yet. Every ready feature may get its tasks in one parallel
+run, the current milestone's first; the BA never waits for a plan or a build. The stories of
+the next group may be written as soon as the stories of this one are accepted; tasks and plans
+of this group do not hold them back.
+
+The BA line never waits for the Dev role. A plan waits only for its own feature (story
+accepted, tasks confirmed and fresh, `depends_on` done, contracts ready, concerns decided) and
+for sw-forge's rule: one plan at a time, no new plan while a task is `planned` or
+`in-progress`. A not-started task no plan covers yet and a blocked task hold nothing; a
+sibling's story still open (a new increment, say) holds no plan either
 (`sw-forge/SKILL.md`).
 
 A group's **round** is a summary, not a gate: `stories` (a story is still open), `tasks` (all

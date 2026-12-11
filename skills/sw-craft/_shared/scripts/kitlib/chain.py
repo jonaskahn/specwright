@@ -89,6 +89,10 @@ def decisions(base: Path) -> list[dict[str, Any]]:
         fm, _ = _read(path)
         if fm.get("type") != "dec" or fm.get("status") != "accepted":
             continue
+        # A lifecycle move (submit, publish, defer) records where an item went, not a rule to
+        # take in: it never makes a story, its tasks or a plan wait.
+        if fm.get("subtype") == "lifecycle":
+            continue
         out.append({"id": str(fm.get("id") or path.stem), "affects": _ids(fm.get("affects"))})
     return out
 
@@ -471,13 +475,11 @@ def tasks_gate(base: Path, feat: str) -> list[str]:
 
 def plan_gate(base: Path, feat: str) -> list[str]:
     """What holds the plans of ONE feature back: its own accepted story and confirmed tasks,
-    the stories of its group (all accepted), and what its story needs in this or another
-    project (kitlib/deps.py): a `depends_on` feature done, a `needs_contract` feature's
-    contract ready. It never waits for a sibling's tasks."""
+    and what its story needs in this or another project (kitlib/deps.py): a `depends_on`
+    feature done, a `needs_contract` feature's contract ready. It never waits for the BA line:
+    a sibling's story still open (a new increment, say) or a sibling's tasks hold no plan."""
     decs = decisions(base)
-    problems = feature_problems(base, feat, decs) + _open_stories(
-        base, groups.of(base, feat), decs, skip=feat
-    )
+    problems = feature_problems(base, feat, decs)
     root = workspace.find_root(base)
     if root is not None:
         scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")

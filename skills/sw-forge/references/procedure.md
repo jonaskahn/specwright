@@ -41,9 +41,10 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
 
 ## Several features
 
-Features are planned **one at a time**. A new plan starts only when every task of the open plan
-is done (`forge.py scope` lists `open_plans`; any other feature shows "finish the open plan of
-FEAT-NNN first"). A feature whose `depends_on` features are not done waits too. When a group or
+Features are planned **one at a time**. A new plan starts only when no task is being
+implemented: none is `planned` or `in-progress` (`forge.py scope` lists `open_plans`; any other
+feature shows "finish the open plan of FEAT-NNN first"). A `not-started` task that no plan covers
+yet, or a `blocked` one, holds nothing. A feature whose `depends_on` features are not done waits too. When a group or
 the whole scope is selected, plan the recommended feature (`suggestion`), finish it, then run
 `forge.py scope` again for the next one. A dependent feature's plan reuses the `Shared shapes:`
 its prerequisite's plan defined.

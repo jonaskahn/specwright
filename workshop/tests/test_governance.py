@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from kitlib import (
+    chain,
     frontmatter,
     graph,
     hashing,
@@ -75,6 +76,8 @@ class SoloTestCase(WorkflowTestCase):
                 tasks,
             ),
         )
+        # Confirmed tasks: the feature has left the BA's `tasks` station.
+        chain.confirm_tasks(self.base, "FEAT-001")
 
     def set_mode(self, value):
         workspace.set_governance(self.root, "REF", "signoff", value)
@@ -585,7 +588,8 @@ class StatusTests(SoloTestCase):
         feature = self.status.build_report(self.root)["features"][0]
         self.assertEqual(feature["signoff"], "accepted")
         self.assertEqual(feature["state_label"], "accepted")
-        self.assertEqual(feature["next"], "sw-forge")
+        # Accepted with no tasks yet: the BA writes them next, never told to wait for forge.
+        self.assertEqual(feature["next"], "sw-craft")
         self.set_mode("required")
         graph.build(self.root, "REF")
         feature = self.status.build_report(self.root)["features"][0]

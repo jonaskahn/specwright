@@ -124,6 +124,16 @@ def publication(base: Path, key: str) -> dict:
     }
 
 
+def _tasks_state(base: Path, feat: str) -> dict:
+    """The tasks layer of one accepted feature: its state, decisions to take in, and what
+    holds it back on the BA side (chain.tasks_gate). Never anything the Dev role does."""
+    from kitlib import chain
+
+    row = chain.feature_state(base, feat)["tasks"]
+    held = chain.tasks_gate(base, feat) if row["state"] != "confirmed" else []
+    return {"state": row["state"], "pending": row["pending"], "held": held}
+
+
 def feature(base: Path, key: str, status: str = "reserved") -> dict:
     feat = key.split(":")[-1]
     path = paths.story(base, feat)
@@ -197,6 +207,24 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
                 blockers=planning["findings"] if not partial else [],
                 available=["sw-forge"],
             )
+            # Tasks are the BA's: an accepted story whose tasks are missing, stale or not
+            # confirmed sits at `tasks`, so a generic continue routes it to sw-craft and never
+            # tells the BA to wait for the Dev role.
+            tasks = _tasks_state(base, feat)
+            if tasks["state"] != "confirmed" or tasks["pending"]:
+                result.update(
+                    station="tasks",
+                    condition=(
+                        "blocked"
+                        if tasks["held"]
+                        else "not-started"
+                        if tasks["state"] == "missing"
+                        else "in-progress"
+                    ),
+                    blockers=tasks["held"],
+                    available=["sw-craft"],
+                    tasks=tasks["state"],
+                )
             # Publishing needs an accepted story, not a plan; the level is the user's choice.
             if not result["publication"]["published"]:
                 result["available"].append("request-publish")
@@ -263,7 +291,7 @@ def transition(
     if action in INVALIDATES:
         increment.guard(base, key.split(":")[-1], "go back a station")
     allowed_from = {
-        "return-spec": {"review", "plan", "publish"},
+        "return-spec": {"review", "tasks", "plan", "publish"},
         "reopen-shape": {"spec"},
     }
     if action in allowed_from and current["station"] not in allowed_from[action]:
@@ -282,8 +310,8 @@ def transition(
             )
     if action == "accept-slice" and current["station"] != "shape":
         raise ValueError("feature slice is not reopened")
-    if action == "return-review" and current["station"] != "plan":
-        raise ValueError("return-review requires an approved feature in plan")
+    if action == "return-review" and current["station"] not in ("tasks", "plan"):
+        raise ValueError("return-review requires an approved feature in tasks or plan")
     if (
         action in ("return-spec", "return-review", "reopen-shape")
         and current["publication"]["published"]

@@ -157,15 +157,16 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    --hash <hash shown> --by human|agent|both` (at full depth it refuses without a passing
    debate, or `--skip-debate "<reason>"`). `signoff: required`: `verify`, then `promote`. A
    changed draft after the accept opens a fresh round; the old hash never carries over.
-7. **Tasks, by milestone.** Once every story of the group is accepted, write tasks for the
-   features of the **current milestone** that are ready (`_shared/scripts/chain.py gate tasks
-   --feat FEAT-NNN`: its group's stories accepted, and the features it depends on have tasks).
+7. **Tasks.** Once every story of the group is accepted, write tasks for every feature that is
+   ready (`_shared/scripts/chain.py gate tasks --feat FEAT-NNN`: its group's stories accepted,
+   and the features it depends on have tasks), the current milestone's first. Planning or
+   building elsewhere never holds them: the BA line does not wait for the Dev role.
    Several in one `batch.py --round tasks` run. `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`
    (`references/task-format.md`): `TASK-<n>-<k>`, one `[layer]` prefix, one outcome, ordered
    `Do:` steps, `Depends on`, no file names (those are the plan's), the story's `draft_hash`
    as `spec_hash`. Show the tasks; confirm each feature's set with `_shared/scripts/chain.py
    confirm FEAT-NNN --tasks --by human|agent|both`. The feature is then ready for sw-forge,
-   even while its siblings have no tasks. Later milestones get their tasks when they come up.
+   even while its siblings have no tasks.
 
 **Everything stays connected** (`_shared/references/chain.md`). Run `chain.py status` whenever
 a decision is made or anything is edited. Every layer keeps the hash of the one above: an

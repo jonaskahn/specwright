@@ -1,8 +1,9 @@
 # Lifecycle
 
-`shape -> spec -> review (accept)` are the BA stations a story passes; the tasks are written
-after the accept, still by sw-craft (`chain.md`). Accepted with confirmed tasks, an item is
-eligible for `plan`, entered only on an explicit Dev request. Publish is also a station, but it is entered only on an
+`shape -> spec -> review (accept) -> tasks` are the BA stations a story passes; at `tasks`
+sw-craft writes and confirms the tasks after the accept (`chain.md`), whatever the Dev role is
+doing. Accepted with confirmed tasks, an item is at `plan`, entered only on an explicit Dev
+request. Publish is also a station, but it is entered only on an
 explicit request for an accepted story (`request-publish`), never as the next step.
 `governance.md` sets how much ceremony each step needs and how the run moves on (`flow`);
 `handoff.md` is the hand-off procedure.
@@ -39,15 +40,15 @@ until its story/DEC changes are inspected and repaired; never delete it blindly.
 - submit-review: spec to review after a passing lint gate; not approval. Under `flow: auto`
   the agent passes its token itself when sw-craft finishes cleanly; under `guided` after the
   user's plain yes.
-- return-spec: review/plan/publish to spec; preserve files and invalidate active approval.
-- return-review: plan to review, including unstarted plan; old approval remains history.
+- return-spec: review/tasks/plan/publish to spec; preserve files and invalidate active approval.
+- return-review: tasks or plan to review, including unstarted plan; old approval remains history.
 - reopen-shape: spec to shape for this feature slice only; siblings stay unchanged.
 - accept-slice: shape to spec after explicit acceptance of the reopened slice.
 - request-publish / defer-publish: enter or leave publication without erasing preferences.
 - set-destination: persist the named item's preference; never permits a remote write.
 
-Step-back maps publish to plan, review to spec, spec to shape, and plan to spec; an
-unstarted plan (no tasks) returns to review instead. Reset uses the same guards, never
+Step-back maps publish to plan, review to spec, spec to shape, tasks to review, and plan to
+spec; an unstarted plan (no tasks) returns to review instead. Reset uses the same guards, never
 promotes forward, withdraws an ID, deletes an artifact or bypasses approval.
 
 Metadata-only rollback preserves the story hash. Tasks are blocked by lifecycle state,
@@ -55,7 +56,7 @@ not falsely content-stale. A real requirement change makes spec_hash stale. Only
 sw-craft can restore active approval after invalidation: a fresh accept, or fresh
 evidence under required sign-off. Published
 text cannot rewind: supply a current immutable baseline and use the CR amendment path.
-Task-only repair remains in plan.
+Task-only repair stays at `tasks` with sw-craft.
 
 ## Accepted split membership
 

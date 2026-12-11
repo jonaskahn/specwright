@@ -40,7 +40,7 @@ external key mappings in the ID registry. Use qualified IDs (`SCOPE:FEAT-NNN`) a
 
 | Term | Meaning |
 | --- | --- |
-| Station | Where an item sits: `shape`, `spec`, `review`, `plan`, `publish`, or `inactive` (withdrawn or superseded). |
+| Station | Where an item sits: `shape`, `spec`, `review`, `tasks`, `plan`, `publish`, or `inactive` (withdrawn or superseded). |
 | Condition | The state inside a station: `not-started`, `in-progress`, `blocked`, `complete` or `unknown`. |
 | Chip | A feature's illustration status: `needs illustration`, `no illustration`, `illustrated` or `check illustration`. sw-craft's illustration_check script prints it. |
 | Spec root | The folder holding `project.yaml` (flat) or `workspace.yaml` (program). |

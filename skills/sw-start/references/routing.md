@@ -32,8 +32,8 @@ own prerequisites. Two roles, plus publishing and viewing:
 | One reserved accepted feature | sw-craft story, not started. |
 | Named draft, including open questions | sw-craft story. |
 | Submitted feature, stale or invalidated approval | sw-craft review; accept in plain words, or formal sign-off when `signoff: required`. |
-| Accepted, tasks written, no current passing plan | Eligible for sw-forge; invite an explicit planning request, the current milestone's features first. Generic resume stays within BA. |
-| Accepted, no tasks file yet | sw-craft writes this feature's tasks once every story of its group is accepted (`chain.py gate tasks --feat FEAT-NNN`) and confirms them (`chain.py confirm FEAT-NNN --tasks`); the feature can then be planned without waiting for its siblings; sw-forge refuses until then. |
+| Accepted, tasks confirmed, no current passing plan | Eligible for sw-forge; invite an explicit planning request, the current milestone's features first. Generic resume stays within BA. |
+| Accepted, tasks missing, stale or unconfirmed (`tasks` station) | sw-craft, also from a generic continue and while other features are planned or built: it writes this feature's tasks once every story of its group is accepted (`chain.py gate tasks --feat FEAT-NNN`) and confirms them (`chain.py confirm FEAT-NNN --tasks`); the feature can then be planned without waiting for its siblings; sw-forge refuses until then. |
 | Passing plan, no publication request | Markdown delivery complete; stay in plan. The user may say "forge" for another feature. |
 | Explicit publication request, accepted story | Tracker configured: sw-ship (asks the level, then a dry-run, then a fresh yes). Otherwise Markdown is delivered; offer `scripts/workspace.py tracker set --kind jira|github|gitlab ...`. |
 | Accepted or published feature, wording change | sw-craft: `record.py change` (in place while untouched, else an increment). |

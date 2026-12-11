@@ -34,7 +34,7 @@ person can make. Each stop asks one batch of questions, never a bare "continue?"
 | sw-craft Shape | — | The owner accepts the split and its milestones (`accept-split`) |
 | Split accepted | sw-craft stories round: every reserved feature of the group, in parallel | — |
 | A story written | `submit-review` (the agent passes the token itself), then review | `depth: full`: reviewers debate first; then the owner accepts (or signs off under `required`) |
-| Every story of the group accepted | sw-craft tasks for the ready features of the current milestone | The owner confirms each feature's tasks |
+| Every story of the group accepted | sw-craft tasks for every ready feature (`tasks` station), the current milestone's first | The owner confirms each feature's tasks |
 | Tasks confirmed | The BA role ends: the menu (`Next step menu`) | The person picks: plan, craft more, or later |
 | sw-forge wrote a plan | The menu: implement now, plan the next, craft the next, later | The person picks |
 | An implementing session verified a feature | Ask "See it now?" (`forge.py preview`) | The person says yes or later |
@@ -166,9 +166,12 @@ The board, not the conversation, says where work stands, so a run can start anyw
 - **A skill invoked by name** (`/sw-craft FEAT-004`) checks its own prerequisites, does its
   work, then hands off by this procedure like any other station.
 - **"continue", "go on", "next", "resume"** with no item: run `handoff.py next` (no `--done`)
-  and start the skill it names for the whole scope. sw-start does this when it is loaded. When
-  only plan rows remain, the answer is `stop` with a `menu`; the user's choice to plan is the
-  explicit Dev request. A generic continue never enters forge by itself.
+  and start the skill it names for the whole scope. sw-start does this when it is loaded. Every
+  BA station (`shape`, `spec`, `review`, `tasks`) stays runnable whatever the Dev role is doing:
+  a plan being written or a feature being built never stops the BA. When only plan rows
+  remain, the answer is `stop` with a `menu`; the user's choice to plan is the explicit Dev
+  request. Features being built are reported as such, not as "to plan". A generic continue
+  never enters forge by itself.
 - **A named item mid-pipeline** ("resume FEAT-004"): `handoff.py next --item FEAT-004`; an
   unfinished station resumes without repeating its entry.
 - **A new chat**: same as "continue". Nothing from an earlier chat is needed; a remembered yes

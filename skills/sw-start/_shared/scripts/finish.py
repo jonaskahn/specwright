@@ -187,7 +187,7 @@ def main(argv=None):
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--scope")
     parser.add_argument("--item", action="append", default=[])
-    parser.add_argument("--until", choices=["shape", "spec", "review", "plan", "publish"])
+    parser.add_argument("--until", choices=["shape", "spec", "review", "tasks", "plan", "publish"])
     parser.add_argument("--repaired", action="store_true", help="the one repair pass is done")
     parser.add_argument("--no-checkpoint", action="store_true")
     a = parser.parse_args(argv)

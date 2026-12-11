@@ -34,8 +34,9 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    approval, or whose tasks are missing, unconfirmed or stale (`_shared/scripts/chain.py gate
    plans --feat FEAT-NNN`). Not passing → hand back to sw-craft (`_shared/references/chain.md`).
 3. **Choose what to plan** (`references/scope-gate.md`), from `forge.py scope`:
-   - **One plan at a time.** No other feature is planned while a plan has a task someone can
-     work on, planned or in progress (`open_plans`); finish it first. A **blocked** task does
+   - **One plan at a time.** No other feature is planned while a plan has a task being
+     implemented, planned or in progress (`open_plans`); finish it first. A not-started task
+     no plan covers yet (after a partial plan) does not hold the slot. A **blocked** task does
      not hold the slot: nobody can work on it, it carries its reason, and it stays listed
      (`blocked_tasks`). **Depends on means complete first**: a feature waits until every
      feature it depends on is done or **settled** (every task done or blocked, at least one
