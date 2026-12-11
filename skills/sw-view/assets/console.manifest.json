@@ -1,14 +1,14 @@
 {
  "bytes": 601912,
- "console": "1.1.2",
+ "console": "1.1.3",
  "files": {
   ".nvmrc": "sha256:68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
   "README.md": "sha256:270289576ca964d8024295d0111b334198adc31da71da43af11d2700bbe5b22a",
   "contract/console-data.schema.json": "sha256:693a1d2bcd896de5eece85496577a3bb1ff12ee2257f516c4dbed626c8d6ed58",
   "contract/types.ts": "sha256:93eead2e5f0b6e7e31499f2eff9db6854652ab2e522f0fc8d1d94b58c3b47046",
   "index.html": "sha256:fdda151a641aa12223ccfc96a24c3c29e3abf742e5d5c91c3387d3718274670b",
-  "package-lock.json": "sha256:fb0a511b71923562731c69ecc3017616cc0626a624711702df142efa33cc5377",
-  "package.json": "sha256:a4bb4566fdf988b76fde700ae4eae10aa1ecc0311597220aedbd544ea2dc4850",
+  "package-lock.json": "sha256:7e3b2bc2d9f1d424e0d3cc044bdf82f0c0f483b513aff264c0f17d9b534ac306",
+  "package.json": "sha256:41bf3bfae9a706b2688f7bbec10577d36f5397cdfdcef8dc028e93fa36460b4b",
   "src/App.svelte": "sha256:b22e178083286c9c2ce9fb798e095b5f0f38d5b1121a0240c135fb44291acacb",
   "src/assets/fonts/ibm-plex-mono-latin-400-normal.woff2": "sha256:08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7",
   "src/assets/fonts/ibm-plex-mono-latin-500-normal.woff2": "sha256:01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22",
@@ -113,6 +113,6 @@
   "vite.config.ts": "sha256:4de61798e95d9ea3cf3879ff2b4973a72f5b7938a31272670eb177a9c319709c"
  },
  "formatVersion": 1,
- "tree": "sha256:4979d8e408fec7d48aa8f9ac1661f05858281a86cfc217b9929321dd8958fdaa",
- "zip": "sha256:3a3c5a98be22541a4397f19cbdbb307169470cfbd81a00478736f7a9da72ab10"
+ "tree": "sha256:4ed780aad69f61714de5698053f563f05b8ef241cc93105a5655f1b0ce59857e",
+ "zip": "sha256:1981d8a954077f0d6b96402a494353409e896bb3fd51bf3c230dbb78b42ef7d8"
 }

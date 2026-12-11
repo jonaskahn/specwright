@@ -27,11 +27,25 @@ https://github.com/user-attachments/assets/88707ef3-d205-4041-a97b-2bf1fd80fccc
 
 ## `01` ▸ QUICK START
 
-Install once:
+Install once — pick your platform:
 
 ```sh
+# macOS and Linux
 curl -fsSL https://raw.githubusercontent.com/jonaskahn/specwright/main/install.sh | sh
 ```
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/jonaskahn/specwright/main/install.ps1 | iex
+```
+
+```sh
+# npx (needs Node)
+npx skills add jonaskahn/specwright -g
+```
+
+All three install the same skills; rerunning any of them upgrades. The install scripts
+themselves need neither Python nor Node.
 
 Then, in your repository, talk to your coding agent in plain words:
 
@@ -476,20 +490,25 @@ root and follows `Next:` down. In a program, each project has this tree under `p
 ## `06` ▸ INSTALL
 
 ```sh
-# macOS and Linux: every project · this project only · named agents, no questions
+# macOS and Linux: every project · this project only · named agents, no questions · pinned release
 curl -fsSL https://raw.githubusercontent.com/jonaskahn/specwright/main/install.sh | sh
 curl -fsSL https://raw.githubusercontent.com/jonaskahn/specwright/main/install.sh | sh -s -- --project
 curl -fsSL https://raw.githubusercontent.com/jonaskahn/specwright/main/install.sh | sh -s -- --agent cursor --agent claude-code -y
+curl -fsSL https://raw.githubusercontent.com/jonaskahn/specwright/main/install.sh | sh -s -- --version 1.1.3
 ```
 
 ```powershell
-# Windows
+# Windows (PowerShell): every project · this project only · named agents, no questions · pinned release
 irm https://raw.githubusercontent.com/jonaskahn/specwright/main/install.ps1 | iex
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/jonaskahn/specwright/main/install.ps1))) -Project
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/jonaskahn/specwright/main/install.ps1))) -Agent cursor,claude-code -Yes
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/jonaskahn/specwright/main/install.ps1))) -Version 1.1.3 -Yes
 ```
 
 ```sh
-# npx
+# npx (Skills CLI; needs Node): every project · this project only
 npx skills add jonaskahn/specwright -g
+npx skills add jonaskahn/specwright
 ```
 
 ```text
@@ -500,8 +519,9 @@ npx skills add jonaskahn/specwright -g
 
 - **Upgrade:** rerun the same install command. It is staged with automatic rollback and never
   touches spec work.
-- **Needs:** Python 3.10+ and Git to run the skills (standard library only); Node 24+ only for
-  `sw-view`, offered once and installed only after a yes.
+- **Needs to run the skills:** Python 3.10+ and Git (standard library only); Node 24+ only for
+  `sw-view`, offered once and installed only after a yes. Installing itself needs neither Python
+  nor Node — except `npx`, which needs Node to run.
 - Releases, branches, offline mirrors and archives: [docs/install.md](docs/install.md).
 
 ---
