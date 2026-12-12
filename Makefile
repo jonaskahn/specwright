@@ -140,7 +140,7 @@ console.test:
 	docker run --rm -v "$(CURDIR):/repo:ro" node:24-slim \
 		sh -ec 'mkdir -p /w/console /w/workshop/fixtures && cp -R /repo/console/. /w/console && \
 		        rm -rf /w/console/node_modules /w/console/dist && \
-		        cp -R /repo/workshop/fixtures/console-golden /w/workshop/fixtures/ && \
+		        cp -R /repo/workshop/fixtures/console-golden /repo/workshop/fixtures/console-demo /w/workshop/fixtures/ && \
 		        cd /w/console && npm ci --ignore-scripts >/dev/null 2>&1 && npm test'
 
 ## console.build: build the console into console/dist
