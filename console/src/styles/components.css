@@ -361,27 +361,20 @@ details.more-f summary { cursor: pointer; font-size: var(--text-sm); color: var(
 /* Icons: one stroke family, sized by the line they sit on. */
 .icon.sm { margin-inline-end: 0.3em; vertical-align: -0.17em; }
 .btn > .icon, .btn > .icon.sm, .pill > .icon, .kind > .icon, .row-flex > .icon, .c-top > .icon, .seg button > .icon, .tabs button > .icon, .ledger .icon, .fsearch > .icon,
-.page-h h1 > .icon, .sec-h h2 > .icon, .rail-h h2 > .icon, .aside h3 > .icon, .hist-h h3 > .icon, .ac-title h2 > .icon, .stn-name > .icon, .field .label > .icon, .sb-h > .icon, .fig > .icon { margin-inline-end: 0; vertical-align: baseline; }
-.kind, .stn-name, .fig, .field .label, .sb-h, .c .meta > span, .tlabel > span:first-child, .slip-k { display: inline-flex; align-items: center; gap: 6px; }
+.page-h h1 > .icon, .sec-h h2 > .icon, .rail-h h2 > .icon, .aside h3 > .icon, .hist-h h3 > .icon, .ac-title h2 > .icon, .stn-name > .icon, .field .label > .icon, .fig > .icon { margin-inline-end: 0; vertical-align: baseline; }
+.kind, .stn-name, .fig, .field .label, .c .meta > span, .tlabel > span:first-child, .slip-k { display: inline-flex; align-items: center; gap: 6px; }
 .c .meta > span .icon, .tlabel .icon { color: var(--muted); }
 .page-h h1, .sec-h h2, .rail-h h2, .aside h3, .hist-h h3, .ac-title h2 { display: flex; align-items: center; gap: 10px; }
 .page-h h1 > .icon { inline-size: 1.6rem; block-size: 1.6rem; color: var(--muted); }
 .sec-h h2 > .icon, .rail-h h2 > .icon, .ac-title h2 > .icon, .aside h3 > .icon, .hist-h h3 > .icon { inline-size: 1.1rem; block-size: 1.1rem; color: var(--muted); }
 .ledger > a .icon, .ledger > button .icon { color: var(--muted); }
 .ledger > a, .ledger > button { align-items: center; }
-.sb-h { margin-block-start: var(--space-lg); }
-.sb-h .icon { color: var(--muted); }
-.tn > .icon:not(.chev) { color: var(--muted); }
-.tn.on > .icon:not(.chev) { color: var(--color-focus); }
+.tn > .icon { color: var(--muted); }
+.tn[aria-current="page"] > .icon, .tn.on > .icon { color: var(--color-focus); }
 
-/* Project code, then a clear space, then the project's name. */
-.pname { display: inline-flex; align-items: baseline; gap: 0.25em; min-inline-size: 0; }
-.pname .code { flex: none; }
-.pname .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-top > .ptag + b, .c-top > .ptag + .sub, .lane-h > .ptag + b { margin-inline-start: 6px; }
 .c-top > .ptag { margin-inline-end: 2px; }
 .ptag { min-inline-size: 2.4rem; }
-.tg-group { display: flex; flex-direction: column; gap: 2px; }
 
 /* Grid cells that glide when the list reorders. */
 .cell { display: flex; flex-direction: column; min-inline-size: 0; }

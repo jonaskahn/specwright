@@ -13,7 +13,6 @@ class App {
   scope = $state('*');
   route = $state<Route>(parseHash(location.hash));
   prefs = $state<Prefs>(loadPrefs());
-  menuOpen = $state(false);
   paletteOpen = $state(false);
   /** The feature and group pages opened last, newest first. */
   recent = $state<Recent[]>(loadRecent());
@@ -180,7 +179,6 @@ export function startApp(): void {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyPrefs(app.prefs));
   addEventListener('hashchange', () => {
     app.route = parseHash(location.hash);
-    app.menuOpen = false;
     app.peek = null;
   });
   const first = app.reload();

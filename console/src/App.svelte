@@ -45,7 +45,7 @@
 <svelte:window bind:scrollY />
 
 <a class="skip" href="#main">Skip to content</a>
-<div class="app" class:folded={app.prefs.folded} class:drawer={app.menuOpen} class:scrolled={scrollY > 8} class:docked={app.prefs.previewPinned && !!preview.current} style:--preview-w={app.prefs.previewWidth ? `${app.prefs.previewWidth}px` : '50vw'}>
+<div class="app" class:folded={app.prefs.folded} class:scrolled={scrollY > 8} class:docked={app.prefs.previewPinned && !!preview.current} style:--preview-w={app.prefs.previewWidth ? `${app.prefs.previewWidth}px` : '50vw'}>
   <Topbar />
   <div class="body">
     <Sidebar />
@@ -76,7 +76,6 @@
       {/key}
     </main>
   </div>
-  <button class="side-scrim" type="button" aria-label="Close the project menu" tabindex="-1" onclick={() => (app.menuOpen = false)}></button>
   <TabBar />
 </div>
 <Peek />
