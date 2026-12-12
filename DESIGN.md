@@ -1,68 +1,66 @@
 ---
 version: alpha
 name: Specwright Console
-description: A read-only dashboard for a Specwright workspace, in a spatial-glass language: flat canvas, solid content cards, translucent floating bars, capsule controls.
+description: A read-only dashboard for a Specwright workspace, as a work-order ledger. Graphite bar, tonal panels with full outlines, square-cornered controls, one crimson signal for what needs a person.
 colors:
   primary: "oklch(52% 0.205 25)"
-  canvas: "oklch(97.4% 0.005 265)"
-  surface: "oklch(99.8% 0.002 265)"
-  sunken: "oklch(95.2% 0.007 265)"
-  on-surface: "oklch(20% 0.014 265)"
-  on-surface-2: "oklch(35% 0.014 265)"
-  muted: "oklch(47% 0.014 265)"
-  rule: "oklch(92% 0.006 265)"
-  rule-strong: "oklch(83% 0.01 265)"
-  ok: "oklch(46% 0.13 150)"
-  warn: "oklch(50% 0.13 55)"
-  danger: "oklch(52% 0.21 27)"
-  focus: "oklch(52% 0.17 255)"
-  link: "oklch(48% 0.16 258)"
-  canvas-dark: "oklch(14% 0.012 265)"
-  surface-dark: "oklch(21% 0.013 265)"
-  sunken-dark: "oklch(17.5% 0.012 265)"
-  on-surface-dark: "oklch(96% 0.004 265)"
-  on-surface-2-dark: "oklch(86% 0.006 265)"
-  muted-dark: "oklch(74% 0.008 265)"
-  rule-dark: "oklch(29% 0.01 265)"
-  rule-strong-dark: "oklch(41% 0.012 265)"
-  ok-dark: "oklch(78% 0.16 150)"
-  warn-dark: "oklch(80% 0.14 70)"
-  danger-dark: "oklch(72% 0.18 25)"
+  canvas: "oklch(96.4% 0.004 250)"
+  surface: "oklch(99.3% 0.002 250)"
+  sunken: "oklch(93% 0.006 250)"
+  bar: "oklch(20% 0.014 250)"
+  on-surface: "oklch(21% 0.016 250)"
+  on-surface-2: "oklch(36% 0.016 250)"
+  muted: "oklch(46% 0.014 250)"
+  rule: "oklch(89% 0.006 250)"
+  rule-strong: "oklch(78% 0.01 250)"
+  ok: "oklch(45% 0.12 155)"
+  warn: "oklch(49% 0.12 75)"
+  danger: "oklch(46% 0.2 36)"
+  focus: "oklch(50% 0.17 255)"
+  link: "oklch(46% 0.16 258)"
+  canvas-dark: "oklch(16% 0.008 250)"
+  surface-dark: "oklch(20.5% 0.009 250)"
+  sunken-dark: "oklch(13% 0.008 250)"
+  bar-dark: "oklch(11% 0.009 250)"
+  on-surface-dark: "oklch(95% 0.004 250)"
+  on-surface-2-dark: "oklch(84% 0.006 250)"
+  muted-dark: "oklch(72% 0.008 250)"
+  rule-dark: "oklch(28% 0.01 250)"
+  rule-strong-dark: "oklch(40% 0.012 250)"
+  ok-dark: "oklch(76% 0.15 155)"
+  warn-dark: "oklch(80% 0.13 80)"
+  danger-dark: "oklch(73% 0.17 38)"
   focus-dark: "oklch(74% 0.13 255)"
   link-dark: "oklch(76% 0.12 258)"
 typography:
   display:
-    fontFamily: "-apple-system, SF Pro Text, Inter, sans-serif"
-    fontSize: 34px
-    fontWeight: 680
-    lineHeight: 1.15
-    letterSpacing: -0.03em
+    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
+    fontSize: 36px
+    fontWeight: 760
+    lineHeight: 1.08
   heading:
-    fontFamily: "-apple-system, SF Pro Text, Inter, sans-serif"
+    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
     fontSize: 20px
-    fontWeight: 650
-    lineHeight: 1.25
-    letterSpacing: -0.015em
+    fontWeight: 720
+    lineHeight: 1.2
   body:
-    fontFamily: "-apple-system, SF Pro Text, Inter, sans-serif"
+    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
     fontSize: 15px
     fontWeight: 400
     lineHeight: 1.5
   figure:
-    fontFamily: "-apple-system, SF Pro Text, Inter, sans-serif"
+    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
     fontSize: 40px
-    fontWeight: 640
+    fontWeight: 760
     lineHeight: 1
-    letterSpacing: -0.04em
   mono:
-    fontFamily: "ui-monospace, SF Mono, IBM Plex Mono, monospace"
+    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
     fontSize: 14px
 rounded:
-  sm: 8px
-  md: 12px
-  lg: 20px
-  xl: 28px
-  full: 999px
+  xs: 4px
+  sm: 6px
+  lg: 10px
+  xl: 14px
 spacing:
   xs: 8px
   sm: 12px
@@ -73,53 +71,57 @@ components:
   button:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
-    rounded: "{rounded.full}"
+    rounded: "{rounded.sm}"
     height: 36px
-    padding: 16px
+    padding: 14px
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.surface}"
-    rounded: "{rounded.full}"
+    rounded: "{rounded.sm}"
     height: 36px
   card:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.lg}"
     padding: 16px
-  glass-bar:
-    rounded: "{rounded.full}"
-    height: 56px
+  bar:
+    backgroundColor: "{colors.bar}"
+    height: 52px
   pill:
-    rounded: "{rounded.full}"
-    padding: 11px
+    rounded: "{rounded.xs}"
+    padding: 9px
+  station-rail:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.lg}"
+    padding: 12px
 ---
 
 ## Overview
 Library: docs/designs/ · Status: confirmed 2026-12-12
 
-Spatial glass for 2026, restrained. Two layers only: a solid content layer (cards, rows, tables) and a functional glass layer above it (top bar, sidebar, tab bar, menus, dialogs, preview panel). The canvas is flat, there are no gradients, and content never sits on glass. Controls are capsules; containers use concentric radii. Crimson stays the default accent because the logo sets it; the other seven accents remain user-selectable.
+A work-order ledger. Work moves through six stations (Shape, Spec, Review, Plan, Build, Done) and the console shows where it stands and what is waiting on a person. One graphite bar, a tonal sidebar and solid panels with full outlines; no glass, no blur, no gradients, no shadows on content. Corners are square-ish (6px controls, 10px panels). Crimson (the logo's colour) is spent only on what needs a person: the primary action, a decision waiting, the current station. Everything else is graphite and one status colour per meaning.
 
 ## Colors
-Source: existing `console/src/styles/tokens.css` (hue family and accent set kept) · neutrals re-tuned to a cool 265° hue and re-checked for contrast on 2026-12-12. Light and dark each have their own neutral ramp; dark raises elevation by lighter surface tone. Eight accents (`red` default) are applied through `--accent`; the dark theme lightens the accent.
+Source: previous accent set and logo crimson kept · neutrals re-derived at hue 250 and contrast re-checked on 2026-12-12 · picked by the user ("refine"). The bar is graphite in both themes. Eight accents (`red` default) apply through `--accent`; the dark theme lightens the accent.
 
 Details: [docs/designs/color-palette.md](docs/designs/color-palette.md)
 
 ## Typography
-System UI face (SF on Apple, Inter elsewhere, bundled); IBM Plex Mono for ids. Body 15px, nothing below 12px, no tracked all-caps labels. Figures use tabular numerals.
+Archivo, one bundled variable face, used at normal width for text and at 84% width in heavy weights for headings, figures and the bar's name. IBM Plex Mono for ids and times. Body 15px, nothing below 12px, sentence case, no tracked all-caps labels.
 
 Details: [docs/designs/typography.md](docs/designs/typography.md)
 
 ## Layout
-Floating frame: 10px gap around a glass top bar and a glass sidebar (17.5rem), content max 92rem. Comfortable and compact density. Below 900px the sidebar is a drawer and the main menu becomes a floating tab bar.
+Full-bleed: a 52px graphite bar, a 16.5rem tonal sidebar, and a page of at most 92rem. Home leads with the station rail across the full width. Comfortable and compact density. Below 900px the sidebar is a drawer and the main menu a bottom tab bar.
 
 Details: [docs/designs/layout.md](docs/designs/layout.md)
 
 ## Elevation & Depth
-Content cards separate by a 1px ring and a faint shadow, not by blur. Glass surfaces (`--glass`, 24px blur, 1.8 saturation) add an inner top highlight and a ring. Pop surfaces (menus, dialogs, peek, preview) use `--glass-strong` and `--shadow-pop`. With `prefers-reduced-transparency` the glass becomes opaque; with `prefers-contrast: more` rings strengthen.
+Depth is tone, not shadow: canvas, then surface panels with a 1px outline, then sunken wells. Only sheets that float (menus, dialogs, details, preview) carry `--shadow-pop`. The sidebar is a tonal column, not a floating card.
 
 Details: inline
 
 ## Shapes
-Capsule (`full`) for buttons, pills, fields, nav, segmented controls, bars. `lg` 20px for cards, `xl` 28px for the sidebar and floating sheets, `md` 12px for inner tiles and rows, `sm` 8px for list items.
+`xs` 4px for tags, pills, kbd; `sm` 6px for buttons, fields, selectors and list rows; `lg` 10px for panels; `xl` 14px for dialogs. Status marks stay round or square by meaning.
 
 Details: inline
 
@@ -127,9 +129,11 @@ Details: inline
 | component | file | source | status |
 |---|---|---|---|
 | button | [components/button.md](docs/designs/components/button.md) | console/src/styles/components.css | built |
-| glass-bar | [components/glass-bar.md](docs/designs/components/glass-bar.md) | console/src/styles/shell.css | built |
+| bar | [components/bar.md](docs/designs/components/bar.md) | console/src/styles/shell.css | built |
 | card | [components/card.md](docs/designs/components/card.md) | console/src/styles/components.css | built |
 | pill | [components/pill.md](docs/designs/components/pill.md) | console/src/styles/components.css | built |
+| task-tree | [components/task-tree.md](docs/designs/components/task-tree.md) | console/src/styles/components.css | built |
+| station-rail | [components/station-rail.md](docs/designs/components/station-rail.md) | console/src/routes/Home.svelte | built |
 | other (fields, lists, board, lanes, trace columns, preview, markdown) | code only | console/src/styles/*.css | restyled by token, not documented |
 
 Status is `built`, not `verified`: contrast and overflow were audited by script on all routes, but no one has judged them in screenshots.
@@ -138,12 +142,12 @@ Status is `built`, not `verified`: contrast and overflow were audited by script 
 | token | value |
 |---|---|
 | `--dur-micro` | 120ms |
-| `--dur-short` | 220ms |
-| `--dur-medium` | 360ms |
+| `--dur-short` | 200ms |
+| `--dur-medium` | 320ms |
 | `--ease-out` | cubic-bezier(0.16, 1, 0.3, 1) |
 | `--ease-std` | cubic-bezier(0.32, 0.72, 0, 1) |
 
-Operating screens: feedback only (press scale 0.97, thumb slide, drawer). Skeletons breathe instead of sweeping. `prefers-reduced-motion` removes all transitions.
+Operating screens: feedback only (press 1px, outline and fill changes, drawer, toast). Skeletons breathe instead of sweeping. `prefers-reduced-motion` removes all transitions.
 
 Details: [docs/designs/motion.md](docs/designs/motion.md)
 
@@ -153,11 +157,16 @@ Details: [docs/designs/motion.md](docs/designs/motion.md)
 | home | [screens/home.md](docs/designs/screens/home.md) | #/home · console/src/routes/Home.svelte | built |
 | decisions, work, features, feature, records, trace | none | console/src/routes/ | code only (restyled by token) |
 
+## Anti-slop ledger
+Signature: the station rail. The home screen opens on the six stations a feature passes, with a count at each, the blocked and waiting ones named under it.
+Rejected: a row of KPI cards with trends (a station rail with real counts) · glass bars and capsules (a graphite bar and square-cornered controls) · Inter and the system face (Archivo, drawn narrow for headings) · a tinted "hero" decision card with a ring (a slip with a header strip) · one-sided dividers between rows (tonal zebra and full outlines) · accent colour on everything selected (graphite selection; crimson only for people).
+
 ## Do's and Don'ts
-- Do: keep glass to bars, sidebar, menus and sheets; cards are solid.
-- Do: use capsules for controls and a `Mk` shape plus a word for every status.
+- Do: keep surfaces solid; separate by tone, spacing and full 1px outlines.
+- Do: spend crimson only where a person must act.
+- Do: pair every status with a shape and a word.
 - Do: keep body text at 14px or more and labels at 12px or more.
-- Don't: use gradients, glows, ambient color washes, or colored drop shadows.
-- Don't: put glass on cards or list rows, or stack glass on glass.
-- Don't: use tracked all-caps eyebrows, KPI rows with invented trends, or decorative blur.
+- Don't: use blur, glass, gradients, glows, or shadows on content panels.
+- Don't: use one-sided borders, stripes or underlines as dividers or indicators.
+- Don't: use tracked all-caps eyebrows, KPI rows with invented trends, or decorative motion.
 - Don't: change the logo or its colors.
