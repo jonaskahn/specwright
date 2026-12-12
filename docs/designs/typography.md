@@ -1,15 +1,15 @@
 # Typography
 
-Tokens in [DESIGN.md](../../DESIGN.md). One bundled variable face, Archivo (weight 100–900, width 62–125%), drawn two ways: body text at normal width, headings, figures and the bar's name at 84% width in heavy weights, like signage. Ids, times and code use bundled IBM Plex Mono. No remote fonts (the page policy forbids them). Inter is removed.
+Tokens in [DESIGN.md](../../DESIGN.md). The platform system face: `-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif`. No bundled or remote font. The real console forbids remote fonts, and the system face needs none. Tabular numerals everywhere.
 
-| role | size | weight / width | notes |
+| role | size | weight | tracking |
 |---|---|---|---|
-| display (page title) | 2.25rem | 760 / 84% | balanced wrap |
-| figure | 2.5rem | 760 / 78% | tabular numerals, station counts |
-| heading | 1.25rem | 720 / 84% | section titles |
-| title | 1.0625rem | 700 / 84% | card titles |
-| body | 0.9375rem | 400 / 100% | 1rem on touch |
-| small | 0.875rem | | `--text-sm` |
-| caption | 0.8125rem | | `--text-xs`; floor is 12px anywhere |
+| page title | 2rem | 650 | -0.022em |
+| panel title | 1.375rem | 650 | -0.016em |
+| section / wave heading | 1.0625rem | 700 | -0.008em |
+| card title | 0.9375rem | 600 | -0.006em |
+| body | 0.875rem | 400 | 0 |
+| meta | 0.8125rem | 400 to 600 | 0 |
+| caption, tags | 0.75rem | 600 to 700 | +0.01em |
 
-Sentence case everywhere; no tracked all-caps labels. Headings use `text-wrap: balance`, body `pretty`.
+Larger type is tightened and small type opened, as size changes the shape of the letters. Nothing under 12px. Sentence case; no tracked all-caps labels. All sizes are `rem`.

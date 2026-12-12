@@ -1,172 +1,186 @@
 ---
 version: alpha
 name: Specwright Console
-description: A read-only dashboard for a Specwright workspace, as a work-order ledger. Graphite bar, tonal panels with full outlines, square-cornered controls, one crimson signal for what needs a person.
+description: A read-only dashboard for a Specwright workspace, as a delivery room. Square feature cards in waves, a glass split panel for the selected feature and its decisions, Apple's neutral palette with blue for action and orange for what needs a person.
 colors:
-  primary: "oklch(52% 0.205 25)"
-  canvas: "oklch(96.4% 0.004 250)"
-  surface: "oklch(99.3% 0.002 250)"
-  sunken: "oklch(93% 0.006 250)"
-  bar: "oklch(20% 0.014 250)"
-  on-surface: "oklch(21% 0.016 250)"
-  on-surface-2: "oklch(36% 0.016 250)"
-  muted: "oklch(46% 0.014 250)"
-  rule: "oklch(89% 0.006 250)"
-  rule-strong: "oklch(78% 0.01 250)"
-  ok: "oklch(45% 0.12 155)"
-  warn: "oklch(49% 0.12 75)"
-  danger: "oklch(46% 0.2 36)"
-  focus: "oklch(50% 0.17 255)"
-  link: "oklch(46% 0.16 258)"
-  canvas-dark: "oklch(16% 0.008 250)"
-  surface-dark: "oklch(20.5% 0.009 250)"
-  sunken-dark: "oklch(13% 0.008 250)"
-  bar-dark: "oklch(11% 0.009 250)"
-  on-surface-dark: "oklch(95% 0.004 250)"
-  on-surface-2-dark: "oklch(84% 0.006 250)"
-  muted-dark: "oklch(72% 0.008 250)"
-  rule-dark: "oklch(28% 0.01 250)"
-  rule-strong-dark: "oklch(40% 0.012 250)"
-  ok-dark: "oklch(76% 0.15 155)"
-  warn-dark: "oklch(80% 0.13 80)"
-  danger-dark: "oklch(73% 0.17 38)"
-  focus-dark: "oklch(74% 0.13 255)"
-  link-dark: "oklch(76% 0.12 258)"
+  canvas: "#f5f5f7"
+  surface: "#ffffff"
+  sunken: "#e8e8ed"
+  on-surface: "#1d1d1f"
+  on-surface-2: "#424245"
+  muted: "#6e6e73"
+  rule: "#d2d2d7"
+  rule-strong: "#86868b"
+  primary: "#0071e3"
+  on-primary: "#ffffff"
+  accent: "#f56300"
+  need: "#b64400"
+  ok: "#008009"
+  danger: "#e30000"
+  focus: "#0071e3"
+  link: "#0066cc"
+  canvas-dark: "#000000"
+  surface-dark: "#1d1d1f"
+  sunken-dark: "#0c0c0d"
+  on-surface-dark: "#f5f5f7"
+  on-surface-2-dark: "#d2d2d7"
+  muted-dark: "#a1a1a6"
+  rule-dark: "#424245"
+  rule-strong-dark: "#6e6e73"
+  primary-dark: "#2997ff"
+  on-primary-dark: "#000000"
+  accent-dark: "#f56300"
+  need-dark: "#ff9f5a"
+  ok-dark: "#30d158"
+  danger-dark: "#ff6961"
+  focus-dark: "#2997ff"
+  link-dark: "#2997ff"
 typography:
   display:
-    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
-    fontSize: 36px
-    fontWeight: 760
-    lineHeight: 1.08
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, system-ui, sans-serif"
+    fontSize: 2rem
+    fontWeight: 650
+    lineHeight: 1.05
+    letterSpacing: -0.022em
   heading:
-    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
-    fontSize: 20px
-    fontWeight: 720
-    lineHeight: 1.2
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, system-ui, sans-serif"
+    fontSize: 1.0625rem
+    fontWeight: 700
+    lineHeight: 1.3
+    letterSpacing: -0.008em
   body:
-    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
-    fontSize: 15px
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, system-ui, sans-serif"
+    fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.5
-  figure:
-    fontFamily: "Archivo, Helvetica Neue, Arial, sans-serif"
-    fontSize: 40px
-    fontWeight: 760
-    lineHeight: 1
-  mono:
-    fontFamily: "IBM Plex Mono, ui-monospace, monospace"
-    fontSize: 14px
+  caption:
+    fontFamily: "-apple-system, BlinkMacSystemFont, SF Pro Text, Helvetica Neue, system-ui, sans-serif"
+    fontSize: 0.75rem
+    fontWeight: 600
+    letterSpacing: 0.01em
 rounded:
-  xs: 4px
-  sm: 6px
-  lg: 10px
-  xl: 14px
+  sm: 0.5rem
+  md: 0.875rem
+  lg: 1.5rem
+  xl: 1.875rem
+  pill: 999px
 spacing:
-  xs: 8px
-  sm: 12px
-  md: 16px
-  lg: 24px
-  xl: 40px
+  xs: 0.375rem
+  sm: 0.75rem
+  md: 1rem
+  lg: 1.5rem
+  xl: 2.5rem
 components:
+  bar:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.pill}"
+    height: 3.25rem
   button:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
-    rounded: "{rounded.sm}"
-    height: 36px
-    padding: 14px
+    rounded: "{rounded.pill}"
+    height: 2.25rem
+    padding: 1.125rem
   button-primary:
     backgroundColor: "{colors.primary}"
-    textColor: "{colors.surface}"
-    rounded: "{rounded.sm}"
-    height: 36px
-  card:
+    textColor: "{colors.on-primary}"
+    rounded: "{rounded.pill}"
+    height: 2.25rem
+  feature-card:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.lg}"
-    padding: 16px
-  bar:
-    backgroundColor: "{colors.bar}"
-    height: 52px
-  pill:
-    rounded: "{rounded.xs}"
-    padding: 9px
-  station-rail:
+    padding: 1rem
+  chip:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.lg}"
-    padding: 12px
+    rounded: "{rounded.pill}"
+    height: 2rem
+  segmented:
+    backgroundColor: "{colors.sunken}"
+    rounded: "{rounded.pill}"
+    padding: 3px
+  split-panel:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.xl}"
+    padding: 1.25rem
 ---
 
 ## Overview
 Library: docs/designs/ · Status: confirmed 2026-12-12
 
-A work-order ledger. Work moves through six stations (Shape, Spec, Review, Plan, Build, Done) and the console shows where it stands and what is waiting on a person. One graphite bar, a tonal sidebar and solid panels with full outlines; no glass, no blur, no gradients, no shadows on content. Corners are square-ish (6px controls, 10px panels). Crimson (the logo's colour) is spent only on what needs a person: the primary action, a decision waiting, the current station. Everything else is graphite and one status colour per meaning.
+A delivery room. A group of features (for example `refunds`) is laid out as square cards, one section per wave, across its projects. Selecting a card opens a split panel on the right with that feature's status, slip, open questions and waits; a second tab lists the group's decisions. The page is quiet: Apple's neutral greys, one blue for action and selection, orange only for what needs a person, red only for blocked. Glass is used on floating chrome only (top bar, toolbar, panel, toast); cards and rows stay solid so text keeps its contrast. Shapes are round: pill controls, 24px cards, a 30px panel.
+
+The console's logic is unchanged: the six stations, the five moods (done, in progress, not started, blocked, needs you), decisions sorted blocking first, cross-project waits, and the fill, check on a copy, confirm flow with an Undo.
+
+Pilot: [docs/designs/previews/pilot-delivery-room.html](docs/designs/previews/pilot-delivery-room.html) (the `refunds` group from `workshop/fixtures/console-demo`).
 
 ## Colors
-Source: previous accent set and logo crimson kept · neutrals re-derived at hue 250 and contrast re-checked on 2026-12-12 · picked by the user ("refine"). The bar is graphite in both themes. Eight accents (`red` default) apply through `--accent`; the dark theme lightens the accent.
+Source: sampled from apple.com on 2026-12-12 (its published `--sk-*` tokens and computed colours); dark theme from apple.com's dark sections. The dark status tones (orange, green, red) are Apple system-dark values, not read from the page. Picked by the user ("look good").
+
+Blue (`primary`) is for the main action, selection and focus. Orange (`accent`, text `need`) means a person must act. Red (`danger`) means blocked. Green (`ok`) means done. Status is never colour alone: each carries a shape and a word.
 
 Details: [docs/designs/color-palette.md](docs/designs/color-palette.md)
 
 ## Typography
-Archivo, one bundled variable face, used at normal width for text and at 84% width in heavy weights for headings, figures and the bar's name. IBM Plex Mono for ids and times. Body 15px, nothing below 12px, sentence case, no tracked all-caps labels.
+The platform system face (SF Pro on Apple devices). The real console may not load remote fonts. Body 14px, captions 12px at weight 600, headings tightened (-0.022em at 32px, -0.008em at 17px), small text opened (+0.01em). Sentence case; sizes in `rem` so the user's text size scales the layout.
 
 Details: [docs/designs/typography.md](docs/designs/typography.md)
 
 ## Layout
-Full-bleed: a 52px graphite bar, a 16.5rem tonal sidebar, and a page of at most 92rem. Home leads with the station rail across the full width. Comfortable and compact density. Below 900px the sidebar is a drawer and the main menu a bottom tab bar.
+Three columns: a 13.5rem nav, a fluid main column, a 24.5rem split panel. Under 1320px the panel drops below the main column; under 900px the nav is hidden and the page is one column. Comfortable and compact density. Cards are square (compact lets them grow to content).
 
 Details: [docs/designs/layout.md](docs/designs/layout.md)
 
 ## Elevation & Depth
-Depth is tone, not shadow: canvas, then surface panels with a 1px outline, then sunken wells. Only sheets that float (menus, dialogs, details, preview) carry `--shadow-pop`. The sidebar is a tonal column, not a floating card.
+Glass for floating chrome: 50 to 56% surface mix, `blur(22px) saturate(1.7)`, a full 1px edge and a full inset highlight ring. Cards and rows are solid with a soft 1px shadow. Reduced transparency, increased contrast and no `backdrop-filter` all fall back to solid surfaces.
 
 Details: inline
 
 ## Shapes
-`xs` 4px for tags, pills, kbd; `sm` 6px for buttons, fields, selectors and list rows; `lg` 10px for panels; `xl` 14px for dialogs. Status marks stay round or square by meaning.
+`sm` 8px for tags and kbd; `md` 14px for fields and list rows; `lg` 24px for cards and the toolbar; `xl` 30px for the panel; `pill` for the bar, buttons, chips and segmented controls. Cards are `aspect-ratio:1/1`.
 
 Details: inline
 
 ## Components
 | component | file | source | status |
 |---|---|---|---|
-| button | [components/button.md](docs/designs/components/button.md) | console/src/styles/components.css | built |
-| bar | [components/bar.md](docs/designs/components/bar.md) | console/src/styles/shell.css | built |
-| card | [components/card.md](docs/designs/components/card.md) | console/src/styles/components.css | built |
-| pill | [components/pill.md](docs/designs/components/pill.md) | console/src/styles/components.css | built |
-| task-tree | [components/task-tree.md](docs/designs/components/task-tree.md) | console/src/styles/components.css | built |
-| station-rail | [components/station-rail.md](docs/designs/components/station-rail.md) | console/src/routes/Home.svelte | built |
-| other (fields, lists, board, lanes, trace columns, preview, markdown) | code only | console/src/styles/*.css | restyled by token, not documented |
+| bar | [components/bar.md](docs/designs/components/bar.md) | pilot-delivery-room.html | planned |
+| button | [components/button.md](docs/designs/components/button.md) | pilot-delivery-room.html | planned |
+| feature-card | [components/card.md](docs/designs/components/card.md) | pilot-delivery-room.html | planned |
+| chip and state | [components/pill.md](docs/designs/components/pill.md) | pilot-delivery-room.html | planned |
+| split-panel | [components/split-panel.md](docs/designs/components/split-panel.md) | pilot-delivery-room.html | planned |
 
-Status is `built`, not `verified`: contrast and overflow were audited by script on all routes, but no one has judged them in screenshots.
+Status is `planned`: only the preview exists. `console/src/` still carries the previous work-order ledger. The pilot passed script checks (see the screen file); no person has yet judged it live.
 
 ## Motion
 | token | value |
 |---|---|
-| `--dur-micro` | 120ms |
-| `--dur-short` | 200ms |
-| `--dur-medium` | 320ms |
-| `--ease-out` | cubic-bezier(0.16, 1, 0.3, 1) |
-| `--ease-std` | cubic-bezier(0.32, 0.72, 0, 1) |
-
-Operating screens: feedback only (press 1px, outline and fill changes, drawer, toast). Skeletons breathe instead of sweeping. `prefers-reduced-motion` removes all transitions.
+| press | scale(0.965), 80ms in, released on a spring |
+| `--spring` | cubic-bezier(.3, 1.3, .5, 1), 450 to 500ms |
+| thumb | 500ms spring slide of the segmented-control thumb |
+| theme fade | 240ms colour ease |
+| panel swap | 160ms cross-fade |
+| toast | 7s with Undo |
 
 Details: [docs/designs/motion.md](docs/designs/motion.md)
 
 ## Screens
 | screen | file | source | status |
 |---|---|---|---|
-| home | [screens/home.md](docs/designs/screens/home.md) | #/home · console/src/routes/Home.svelte | built |
-| decisions, work, features, feature, records, trace | none | console/src/routes/ | code only (restyled by token) |
+| delivery-room (group page: `#/work/<group>`) | [screens/delivery-room.md](docs/designs/screens/delivery-room.md) | docs/designs/previews/pilot-delivery-room.html | pilot confirmed |
+| home, decisions, features, feature, records, trace | none | console/src/routes/ | planned (restyle by token) |
 
 ## Anti-slop ledger
-Signature: the station rail. The home screen opens on the six stations a feature passes, with a count at each, the blocked and waiting ones named under it.
-Rejected: a row of KPI cards with trends (a station rail with real counts) · glass bars and capsules (a graphite bar and square-cornered controls) · Inter and the system face (Archivo, drawn narrow for headings) · a tinted "hero" decision card with a ring (a slip with a header strip) · one-sided dividers between rows (tonal zebra and full outlines) · accent colour on everything selected (graphite selection; crimson only for people).
+Signature: the square feature card in waves beside a glass split panel. The card carries the feature's id, project, state word and shape, station pips and waits, and the panel answers decisions without leaving the page.
+Rejected: a row of KPI cards with trends (cards are the features themselves) · a tall dense list (square cards in waves, a density switch) · near-black as the only accent (blue for action, orange for people) · glass on cards and rows (solid, so text keeps contrast) · one-sided dividers between rows (full outlines, tonal separation) · a hero decision card with a ring (a slip in the panel) · colour as the only status (shape and word on every state).
+Conventions: pill controls, 24px cards, glass only on floating chrome, one blue action per view, orange only for people, red only for blocked.
 
 ## Do's and Don'ts
-- Do: keep surfaces solid; separate by tone, spacing and full 1px outlines.
-- Do: spend crimson only where a person must act.
+- Do: keep cards and rows solid; use glass only on the bar, toolbar, panel and toast.
 - Do: pair every status with a shape and a word.
-- Do: keep body text at 14px or more and labels at 12px or more.
-- Don't: use blur, glass, gradients, glows, or shadows on content panels.
+- Do: spend blue on the main action and selection, orange only where a person must act, red only for blocked.
+- Do: show a copy-for-agent fallback and an Undo for any answer.
+- Do: provide solid fallbacks for reduced transparency, increased contrast and reduced motion.
 - Don't: use one-sided borders, stripes or underlines as dividers or indicators.
 - Don't: use tracked all-caps eyebrows, KPI rows with invented trends, or decorative motion.
-- Don't: change the logo or its colors.
+- Don't: render imported text as HTML, or add inline script or style, remote fonts or network calls to the real console.
+- Don't: change the logo or its colours.

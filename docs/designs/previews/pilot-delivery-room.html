@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery room · pilot</title>
+<style>
+:root{
+  /* Palette sampled from apple.com (published --sk-* tokens and computed colours, 2026-12-12) */
+  --canvas:#f5f5f7;--surface:#ffffff;--sunken:#e8e8ed;
+  --ink:#1d1d1f;--ink2:#424245;--muted:#6e6e73;
+  --rule:#d2d2d7;--rule2:#86868b;
+  --primary:#0071e3;--onPrimary:#ffffff;
+  --accent:#f56300;--need:#b64400;--ok:#008009;--block:#e30000;
+  --focus:#0071e3;--link:#0066cc;
+  --r:.875rem;--rs:.5rem;--rc:1.5rem;--rp:1.875rem;--pill:999px;--font:-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',system-ui,sans-serif;
+  --press:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.3,1.3,.5,1);
+  --glass:color-mix(in oklch,var(--surface) 56%,transparent);--edge:color-mix(in oklch,var(--ink) 12%,transparent);--hi:oklch(100% 0 0 / .9);
+  --lift:0 .5rem 1.75rem oklch(20% 0 0 / .10),0 1px 2px oklch(20% 0 0 / .08);--blur:blur(22px) saturate(1.7);
+  --cp:.875rem;--cg:.75rem;--stack:.375rem;color-scheme:light}
+:root[data-theme=dark]{
+  /* Dark: apple.com's own dark sections (#000, #1d1d1f, #f5f5f7, #2997ff, #424245); status tones are Apple system-dark values */
+  --canvas:#000000;--surface:#1d1d1f;--sunken:#0c0c0d;
+  --ink:#f5f5f7;--ink2:#d2d2d7;--muted:#a1a1a6;
+  --rule:#424245;--rule2:#6e6e73;
+  --primary:#2997ff;--onPrimary:#000000;
+  --accent:#f56300;--need:#ff9f5a;--ok:#30d158;--block:#ff6961;
+  --focus:#2997ff;--link:#2997ff;
+  --glass:color-mix(in oklch,var(--surface) 50%,transparent);--edge:color-mix(in oklch,var(--ink) 14%,transparent);--hi:oklch(100% 0 0 / .16);--lift:0 .5rem 1.75rem oklch(0% 0 0 / .45),0 1px 2px oklch(0% 0 0 / .4);color-scheme:dark}
+:root[data-density=compact]{--cp:.5625rem;--cg:.5rem;--stack:.1875rem}
+*{box-sizing:border-box;margin:0}
+body{background:linear-gradient(180deg,var(--canvas),color-mix(in oklch,var(--canvas) 90%,var(--ink))) fixed;color:var(--ink);font:400 .875rem/1.5 var(--font);font-optical-sizing:auto;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* Response: feedback lands on press, instantly; release springs back from the live value. */
+.btn,.ghost,.chip,.seg button,.card,.linkbtn{transition:transform .45s var(--spring)}
+.btn:active,.ghost:active,.chip:active,.seg button:active,.card:active{transform:scale(.965);transition-duration:.08s}
+/* Theme change eases instead of flashing. */
+.theming,.theming *{transition:background-color .24s ease,color .24s ease,border-color .24s ease,outline-color .24s ease!important}
+@keyframes fin{from{opacity:0}}
+aside.panel.swap>*{animation:fin .16s ease-out}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.mk{width:1rem;height:1rem;flex:none}
+.sub{color:var(--muted)}
+.id{font-weight:600;color:var(--ink2);white-space:nowrap}
+
+.app{display:grid;min-height:100vh;grid-template-columns:13.5rem minmax(0,1fr) 24.5rem;grid-template-rows:auto 1fr;grid-template-areas:"bar bar bar" "nav main panel"}
+.bar{grid-area:bar;position:sticky;top:.625rem;z-index:20;margin:.625rem .75rem 0;min-height:3.25rem;display:flex;align-items:center;gap:1rem;padding:0 .75rem 0 1rem;border-radius:var(--pill);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);box-shadow:inset 0 0 0 1px var(--hi),var(--lift)}
+.brand{display:flex;align-items:center;gap:.625rem;font-weight:700;font-size:1rem;letter-spacing:-.005em}
+.brand img{width:1.75rem;height:1.75rem}
+.bar .grow{flex:1}
+.ghost{display:inline-flex;align-items:center;gap:.5rem;min-height:2.25rem;padding:0 .75rem;border-radius:var(--pill);background:none;border:1px solid var(--edge);cursor:pointer;font-weight:500}
+.ghost[aria-pressed=true]{background:var(--primary);color:var(--onPrimary);border-color:var(--primary)}
+kbd{font:600 .75rem/1 var(--font);letter-spacing:.01em;padding:.1875rem .375rem;border:1px solid var(--edge);border-radius:var(--rs);color:var(--ink2)}
+
+nav.side{grid-area:nav;padding:1.25rem .75rem 1.75rem 1rem;display:flex;flex-direction:column;gap:1.5rem}
+.side h2{font-size:.75rem;font-weight:600;color:var(--muted);letter-spacing:.01em;margin:0 .5rem .375rem}
+.side ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:2px}
+.side a{display:flex;align-items:baseline;gap:.5rem;min-height:2.25rem;padding:.375rem .75rem;border-radius:var(--pill);color:var(--ink2)}
+.side a[aria-current=page]{background:var(--surface);color:var(--ink);font-weight:700;border:1px solid var(--edge);box-shadow:inset 0 0 0 1px var(--hi),0 2px 6px oklch(20% 0 0 / .10)}
+.side a .n{margin-left:auto;font-weight:600;color:var(--ink2)}
+.side a small{margin-left:auto;font-size:.75rem;letter-spacing:.01em;color:var(--muted);text-align:right}
+.side a .now{font-size:.75rem;font-weight:700;color:var(--need)}
+
+main{grid-area:main;padding:1.25rem 1.5rem 3rem;min-width:0;display:flex;flex-direction:column;gap:1rem}
+.crumbs{display:flex;gap:.5rem;color:var(--muted)}
+.crumbs b{color:var(--ink);font-weight:600}
+.head{display:flex;flex-wrap:wrap;gap:.75rem 1.5rem;justify-content:space-between;align-items:flex-end}
+h1{font-size:2rem;line-height:1.05;font-weight:650;letter-spacing:-.022em}
+.head .sub{margin-top:.25rem}
+.acts{display:flex;gap:.5rem;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.25rem;padding:0 1.125rem;border-radius:var(--pill);background:var(--surface);border:1px solid var(--edge);box-shadow:inset 0 0 0 1px var(--hi),0 1px 2px oklch(20% 0 0 / .08);font-weight:600;cursor:pointer}
+.btn.sq{width:2.25rem;padding:0}
+.btn.primary{background:var(--primary);color:var(--onPrimary);border-color:var(--primary)}
+.btn[aria-busy=true]{opacity:.7;cursor:progress}
+@media (hover:hover){
+  .ghost:hover,.btn:hover,.side a:hover{background:var(--sunken)}
+  .btn.primary:hover{background:var(--primary);filter:opacity(.86)}
+  .card:hover{border-color:var(--rule2)}
+  .seg button:hover:not([aria-pressed=true]){background:color-mix(in oklch,var(--ink) 6%,transparent)}
+  .chip:hover:not([aria-pressed=true]){border-color:var(--ink)}
+}
+
+.tools{position:sticky;top:4.75rem;z-index:10;display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.5rem;margin:0 -.5rem;border-radius:var(--rc);background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);box-shadow:inset 0 0 0 1px var(--hi),var(--lift)}
+.search{display:flex;align-items:center;gap:.5rem;min-height:2.25rem;padding:0 .875rem;min-width:13.75rem;flex:1 1 13.75rem;max-width:20rem;background:color-mix(in oklch,var(--surface) 70%,transparent);border:1px solid var(--rule2);border-radius:var(--pill);box-shadow:inset 0 1px 2px oklch(20% 0 0 / .07)}
+.search input{border:0;background:none;outline:0;width:100%;min-height:2rem}
+.search:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.seg{position:relative;display:inline-flex;padding:3px;gap:2px;background:color-mix(in oklch,var(--sunken) 80%,transparent);border-radius:var(--pill);border:1px solid var(--edge);box-shadow:inset 0 1px 2px oklch(20% 0 0 / .07)}
+.seg::before{content:'';position:absolute;z-index:0;top:3px;bottom:3px;left:0;width:var(--w,0);transform:translateX(var(--x,0));border-radius:var(--pill);background:var(--surface);border:1px solid var(--edge);box-shadow:inset 0 0 0 1px var(--hi),0 2px 6px oklch(20% 0 0 / .14);opacity:var(--o,0)}
+.seg.ready::before{transition:transform .5s var(--spring),width .5s var(--spring)}
+.seg button{position:relative;z-index:1;min-height:2rem;padding:0 .875rem;border:1px solid transparent;border-radius:var(--pill);background:none;color:var(--ink2);font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{display:inline-flex;align-items:center;gap:.5rem;min-height:2rem;padding:0 .75rem;border-radius:var(--pill);background:var(--surface);border:1px solid var(--edge);box-shadow:inset 0 0 0 1px var(--hi),0 1px 2px oklch(20% 0 0 / .08);cursor:pointer;font-weight:500;color:var(--ink2)}
+.chip b{font-weight:700;color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--primary);color:var(--onPrimary);border-color:var(--primary)}
+.chip[aria-pressed=true] b{color:inherit}
+.spacer{flex:1}
+
+.wave{display:flex;flex-direction:column;gap:.625rem}
+.wave h2{display:flex;align-items:baseline;gap:.75rem;font-size:1.0625rem;font-weight:700;letter-spacing:-.008em}
+.wave h2 small{font-size:.875rem;font-weight:400;letter-spacing:0;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(11.75rem,1fr));gap:var(--cg)}
+.card{display:flex;flex-direction:column;gap:var(--stack);text-align:left;padding:calc(var(--cp) + .125rem);aspect-ratio:1/1;background:var(--surface);border:1px solid var(--edge);border-radius:var(--rc);box-shadow:inset 0 0 0 1px var(--hi),0 1px 2px oklch(20% 0 0 / .08),0 .375rem 1rem oklch(20% 0 0 / .06);cursor:pointer}
+.card .t{flex:1}
+.card[aria-pressed=true]{outline:3px solid var(--primary);outline-offset:2px}
+.card .top{display:flex;flex-wrap:wrap;align-items:center;gap:.375rem .5rem}
+.tag{font-size:.75rem;font-weight:700;letter-spacing:.01em;padding:2px .5rem;border-radius:var(--pill);background:var(--ink);color:var(--surface)}
+.state{display:inline-flex;align-items:center;gap:.3125rem;font-size:.8125rem;font-weight:600;color:var(--ink2)}
+.state.need{color:var(--need)}.state.need .mk{color:var(--accent)}.state.block{color:var(--block)}.state.done{color:var(--ok)}
+.card .t{font-size:.9375rem;font-weight:600;line-height:1.3;letter-spacing:-.006em}
+.card .meta{display:flex;align-items:center;gap:.5rem;color:var(--muted);font-size:.8125rem}
+.card .meta b{color:var(--ink2);font-weight:600}
+.pips{display:inline-flex;gap:2px}
+.p{width:9px;height:6px;background:var(--rule2);opacity:.5}
+.p.on{background:var(--ink2);opacity:1}.p.here{background:var(--surface);outline:1.5px solid var(--ink);opacity:1}
+.card .meta .tk{margin-left:auto}
+.waits{display:flex;flex-direction:column;gap:2px;font-size:.8125rem;color:var(--ink2)}
+.wait{display:flex;gap:.375rem;align-items:center}.wait .mk{width:.875rem;height:.875rem}
+.wait.cross{font-weight:700;color:var(--ink)}.wait.met{color:var(--ok)}
+.card.need{background:color-mix(in oklch,var(--accent) 10%,var(--surface));border-color:var(--accent)}
+.card.block{border:2px solid var(--block)}
+.card .meta{flex-wrap:wrap;row-gap:.25rem}
+.card .meta .tk{margin-left:0;flex-basis:100%}
+:root[data-density=compact] .waits .wait:nth-child(n+2){display:none}
+:root[data-density=compact] .card{aspect-ratio:auto}
+:root[data-density=compact] .grid{grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))}
+:root[data-density=compact] .card .t{flex:none}
+
+table{width:100%;border-collapse:separate;border-spacing:0 4px}
+th{text-align:left;font-size:.75rem;font-weight:600;letter-spacing:.01em;color:var(--muted);padding:.25rem .625rem}
+/* slop-ok: one-sided-divider — the cells of a row together draw one full outline */
+td{padding:var(--cp) .625rem;background:var(--surface);border-block:1px solid var(--rule2)}
+/* slop-ok: one-sided-divider — row end cap of the full outline */
+td:first-child{border-inline-start:1px solid var(--rule2);border-start-start-radius:var(--rc);border-end-start-radius:var(--rc)}
+/* slop-ok: one-sided-divider — row end cap of the full outline */
+td:last-child{border-inline-end:1px solid var(--rule2);border-start-end-radius:var(--rc);border-end-end-radius:var(--rc)}
+tr.row{cursor:pointer}tr.row[aria-selected=true] td{background:var(--sunken)}
+
+.empty,.skel{padding:2rem;border:1px solid var(--edge);border-radius:var(--rc);background:var(--surface);display:flex;flex-direction:column;gap:.5rem;align-items:flex-start}
+.empty h2{font-size:1.0625rem;letter-spacing:-.008em}
+.sk{aspect-ratio:1/1;border-radius:var(--rc);background:var(--sunken);animation:br 1.6s ease-in-out infinite}
+@keyframes br{50%{opacity:.5}}
+.statepick{display:flex;gap:.5rem;align-items:center;color:var(--muted);margin-top:.5rem}
+.statepick select{min-height:2rem;background:var(--surface);border:1px solid var(--rule2);border-radius:var(--r);padding:0 .5rem}
+
+aside.panel{grid-area:panel;position:sticky;align-self:start;overflow:auto;top:4.75rem;max-height:calc(100vh - 5.5rem);margin:.75rem 1rem .75rem 0;padding:1.25rem;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--edge);border-radius:var(--rp);box-shadow:inset 0 0 0 1px var(--hi),var(--lift);display:flex;flex-direction:column;gap:1rem}
+.panel .seg{align-self:flex-start}
+.panel h2{font-size:1.375rem;line-height:1.2;font-weight:650;letter-spacing:-.016em}
+.panel h3{font-size:.875rem;font-weight:700;margin-bottom:.375rem}
+.kv{display:flex;flex-wrap:wrap;gap:.5rem 1rem;color:var(--ink2)}
+.kv span{display:inline-flex;gap:.375rem;align-items:center}
+.slip{display:flex;flex-direction:column;gap:.625rem;padding:1rem;border:2px solid var(--accent);border-radius:var(--rc);background:color-mix(in oklch,var(--accent) 8%,var(--surface))}
+.slip .k{display:flex;gap:.5rem;align-items:center;font-weight:700;color:var(--need)}
+.slip .k .mk{color:var(--accent)}
+.slip .k .id{margin-left:auto}
+.slip h3{font-size:1.0625rem;font-weight:620;letter-spacing:-.01em;margin:0}
+.steps{display:flex;gap:.375rem;flex-wrap:wrap;list-style:none;padding:0}
+.steps li{padding:.25rem .625rem;border-radius:var(--pill);background:var(--sunken);color:var(--ink2);font-size:.8125rem;font-weight:600}
+.steps li.here{background:var(--ink);color:var(--surface)}
+.steps li.past{color:var(--ink2)}
+textarea{width:100%;padding:.625rem .875rem;background:color-mix(in oklch,var(--surface) 75%,transparent);border:1px solid var(--rule2);border-radius:var(--r);box-shadow:inset 0 1px 2px oklch(20% 0 0 / .07);resize:vertical}
+textarea[aria-invalid=true]{border:2px solid var(--need)}
+.err{display:flex;gap:.375rem;align-items:center;color:var(--need);font-weight:600}
+label.l{font-weight:600}
+.linkbtn{align-self:flex-start;min-height:1.75rem;border:0;background:none;color:var(--link);text-decoration:underline;font-weight:600;cursor:pointer;padding:0}
+.checked{display:flex;flex-direction:column;gap:.25rem;padding:.75rem;border:1px solid var(--ok);border-radius:var(--r);color:var(--ink)}
+.checked .ok{display:flex;gap:.375rem;align-items:center;font-weight:700;color:var(--ok)}
+.settled{display:flex;flex-direction:column;gap:.375rem;padding:1rem;border:1px solid var(--ok);border-radius:var(--rc)}
+.settled .ok{display:flex;gap:.375rem;align-items:center;font-weight:700;color:var(--ok)}
+.lst{list-style:none;padding:0;display:flex;flex-direction:column;gap:.5rem}
+.lst li{display:flex;flex-direction:column;gap:2px;padding:.75rem .875rem;border:1px solid var(--edge);border-radius:var(--r);background:color-mix(in oklch,var(--surface) 60%,transparent)}
+.lst li b{font-weight:600}
+.lst .kk{display:flex;gap:.375rem;align-items:center;font-size:.8125rem;font-weight:600;color:var(--need)}
+.lst .kk .mk{color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:1.25rem;transform:translate(-50%,.5rem);display:flex;align-items:center;gap:.75rem;background:color-mix(in oklch,var(--ink) 82%,transparent);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 0 0 1px oklch(100% 0 0 / .18),var(--lift);color:var(--surface);padding:.375rem .375rem .375rem 1.25rem;min-height:2.75rem;border-radius:var(--pill);font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s ease,transform .3s var(--press)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{min-height:2rem;padding:0 1rem;border-radius:var(--pill);border:1px solid color-mix(in oklch,var(--surface) 55%,transparent);background:none;color:var(--surface);font-weight:700;cursor:pointer}
+.toast button[hidden]{display:none}
+@media (max-width:1320px){.app{grid-template-columns:13.5rem minmax(0,1fr);grid-template-areas:"bar bar" "nav main" "nav panel"}aside.panel{position:static;max-height:none;margin:0 1.5rem 2.5rem}}
+@media (max-width:900px){.bar{margin:.5rem}.tools{margin:0}}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "main" "panel"}nav.side{display:none}}
+/* Reduced motion: no scale, no slide, no pulse. Short cross-fades stay, because they aid comprehension. */
+@media (prefers-reduced-motion:reduce){
+  .sk{animation:none}
+  .btn,.ghost,.chip,.seg button,.card,.linkbtn{transition:none}
+  .btn:active,.ghost:active,.chip:active,.seg button:active,.card:active{transform:none}
+  .toast{transform:translateX(-50%);transition:opacity .15s linear}
+  .toast.on{transform:translateX(-50%)}
+  aside.panel.swap>*{animation-duration:.01ms}
+}
+/* Increased contrast: stronger edges, no tonal-only separation. */
+@media (prefers-contrast:more){
+  :root{--rule2:#424245;--rule:#6e6e73;--muted:#424245}
+  :root[data-theme=dark]{--rule2:#d2d2d7;--rule:#a1a1a6;--muted:#d2d2d7}
+}
+/* slop-ok: backdrop-blur — glass requested by the user; floating chrome only, content scrolls under it, contrast checked, solid fallbacks below */
+/* Glass lives only on floating chrome (bar, toolbar, panel, toast). Cards and rows stay solid so text keeps its contrast. */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--glass:var(--surface)}.toast{background:var(--ink)}}
+@media (prefers-reduced-transparency:reduce){:root,:root[data-theme=dark]{--glass:var(--surface);--blur:none}.toast{background:var(--ink)}}
+@media (prefers-contrast:more){:root,:root[data-theme=dark]{--glass:var(--surface);--blur:none;--edge:var(--rule2)}.toast{background:var(--ink)}}
+@media (prefers-reduced-motion:reduce){.seg.ready::before{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="m-prog" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor"/></symbol>
+<symbol id="m-todo" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2"/></symbol>
+<symbol id="m-block" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" fill="currentColor"/><path d="M5.5 8h5" stroke="var(--surface)" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="m-need" viewBox="0 0 16 16"><path d="M8 1.5 14.5 8 8 14.5 1.5 8z" fill="currentColor"/><path d="M8 5v3.4M8 10.4v.2" stroke="var(--surface)" stroke-width="1.6" stroke-linecap="round"/></symbol>
+<symbol id="m-wait" viewBox="0 0 16 16"><path d="M8 2 14 8 8 14 2 8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="m-ready" viewBox="0 0 16 16"><path d="M8 2 14 8 8 14 2 8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m5.6 8 1.7 1.7L10.4 6.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<div class="app">
+  <header class="bar">
+    <a class="brand" href="#home"><img src="../../../console/src/assets/logo.svg" alt="">Specwright</a>
+    <span class="grow"></span>
+    <button class="ghost" type="button">Search <kbd>⌘K</kbd></button>
+    <button class="ghost" type="button" id="theme" aria-pressed="false">Dark mode</button>
+  </header>
+
+  <nav class="side" aria-label="Main">
+    <div>
+      <h2>Console</h2>
+      <ul>
+        <li><a href="#room" aria-current="page">Delivery room</a></li>
+        <li><a href="#decisions">Decisions <span class="n" id="dn">4</span></a></li>
+        <li><a href="#features">Features <span class="n">56</span></a></li>
+        <li><a href="#records">Records</a></li>
+        <li><a href="#trace">Trace</a></li>
+      </ul>
+    </div>
+    <div>
+      <h2>Groups · 3 projects</h2>
+      <ul>
+        <li><a href="#g1">foundation <small>Done</small></a></li>
+        <li><a href="#g2">login <small>Done</small></a></li>
+        <li><a href="#g3">checkout <small>Done</small></a></li>
+        <li><a href="#g4">order-history <small>Stories</small></a></li>
+        <li><a href="#g5" aria-current="page">refunds <small><span class="now">NOW</span> Feature by feature</small></a></li>
+        <li><a href="#g6">admin <small>Stories</small></a></li>
+        <li><a href="#g7">notifications <small>Stories</small></a></li>
+        <li><a href="#g8">offline <small>Empty</small></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main id="main">
+    <div class="crumbs"><span>Program</span><span aria-hidden="true">›</span><span>Delivery room</span><span aria-hidden="true">›</span><b>refunds</b></div>
+    <div class="head">
+      <div>
+        <h1>refunds</h1>
+        <p class="sub" id="sum"></p>
+      </div>
+      <div class="acts">
+        <a class="btn sq" href="#g4" aria-label="Previous group: order-history"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="btn sq" href="#g6" aria-label="Next group: admin"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="btn" href="#all">All groups</a>
+      </div>
+    </div>
+
+    <div class="tools" role="group" aria-label="Find and filter">
+      <label class="search" for="q"><span class="sub">Find</span><input id="q" type="search" placeholder="Feature title or id"></label>
+      <div class="seg" role="group" aria-label="Project" id="proj">
+        <button type="button" aria-pressed="true" data-p="">All</button><button type="button" aria-pressed="false" data-p="API">API</button><button type="button" aria-pressed="false" data-p="MOB">MOB</button><button type="button" aria-pressed="false" data-p="WEB">WEB</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <span class="spacer"></span>
+      <div class="seg" role="group" aria-label="Density" id="dens"><button type="button" aria-pressed="true" data-d="comfortable">Comfortable</button><button type="button" aria-pressed="false" data-d="compact">Compact</button></div>
+      <div class="seg" role="group" aria-label="View" id="view"><button type="button" aria-pressed="true" data-v="cards">Cards</button><button type="button" aria-pressed="false" data-v="table">Table</button></div>
+    </div>
+
+    <div id="body"></div>
+    <div class="statepick"><label for="st">Sample state (preview only)</label>
+      <select id="st"><option value="normal">Normal</option><option value="empty">No match for the filters</option><option value="loading">Loading</option></select></div>
+  </main>
+
+  <aside class="panel" id="panel" aria-label="Details"></aside>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><button type="button" id="undo" hidden>Undo</button></div>
+
+<script>
+const STAGES=['Shape','Spec','Review','Plan','Build','Done'];
+const NAME={API:'Backend API',MOB:'Mobile app',WEB:'Web app'};
+const MOODW={prog:'In progress',todo:'Not started',block:'Blocked',need:'Needs you',done:'Done'};
+const W=(on,kind,met,cross)=>({on,kind,met:!!met,cross:!!cross});
+const F=(id,title,wave,st,d,t,mood,waits=[])=>({id,p:id.slice(0,3),title,wave,st,d,t,mood,waits});
+const FEATS=[
+F('API-009','Submit a refund request',1,4,1,2,'prog'),
+F('API-012','Partial refunds',1,4,3,5,'prog'),
+F('API-013','Refund status',1,4,2,7,'prog'),
+F('MOB-011','Submit a refund request',1,2,0,0,'need',[W('API-009','contract',1)]),
+F('MOB-013','Partial refunds',1,0,0,0,'todo',[W('API-012','contract',1)]),
+F('MOB-014','Refund status',1,2,0,0,'need',[W('API-013','contract',1)]),
+F('WEB-008','Submit a refund request',1,3,0,3,'todo',[W('API-009','contract',1)]),
+F('WEB-009','Decide a refund request',1,3,0,3,'todo',[W('API-010','built',0,1)]),
+F('WEB-010','Refund to the original card',1,4,1,5,'prog',[W('API-011','contract',1)]),
+F('WEB-011','Partial refunds',1,3,0,6,'todo',[W('API-012','built',0,1)]),
+F('API-010','Decide a refund request',2,3,0,4,'block',[W('API-009','built',0)]),
+F('API-011','Refund to the original card',2,4,4,7,'prog',[W('API-009','built',0)]),
+F('MOB-012','Decide a refund request',2,2,0,0,'todo',[W('API-010','built',0,1),W('MOB-011','feature',0)]),
+F('WEB-012','Refund status',2,3,0,6,'todo',[W('WEB-009','feature',0),W('API-013','contract',1)]),
+];
+const DECISIONS=[
+{k:'Answer a question',id:'API:Q-002',t:'Do partial refunds need a manager’s OK?',blocking:1,feat:'API-010'},
+{k:'Answer a question',id:'API:Q-001',t:'Which refund window applies?',feat:'API-009'},
+{k:'Answer a question',id:'API:Q-009',t:'Can staff refund without a request?',feat:'API-010'},
+{k:'Accept the story',id:'MOB-011',t:'Submit a refund request',feat:'MOB-011'},
+];
+const MK=k=>`<svg class="mk" aria-hidden="true"><use href="#m-${k}"/></svg>`;
+const waitText=w=>w.kind==='contract'?`${w.on} contract is ready`:w.kind==='built'?`Waits for ${w.on} to be built`:`Waits for ${w.on}`;
+const crossCount=FEATS.filter(f=>f.waits.some(w=>w.cross&&!w.met)).length;
+const R=document.documentElement;
+const S={sel:'API-010',p:'',q:'',chip:new Set(),view:'cards',st:'normal',tab:'feature',step:1,ans:'',err:false,busy:false,settled:null};
+const ALL_DECISIONS=DECISIONS.slice();
+const byId=id=>FEATS.find(f=>f.id===id);
+const $=s=>document.querySelector(s);
+
+function visible(){return FEATS.filter(f=>(!S.p||f.p===S.p)&&(!S.q||(f.id+' '+f.title).toLowerCase().includes(S.q.toLowerCase()))&&(!S.chip.has('need')||f.mood==='need')&&(!S.chip.has('block')||f.mood==='block')&&(!S.chip.has('xw')||f.waits.some(w=>w.cross&&!w.met)));}
+function card(f){
+  const pips=STAGES.map((_,i)=>`<i class="p ${i<f.st?'on':i===f.st?'here':''}"></i>`).join('');
+  const waits=f.waits.map(w=>`<span class="wait ${w.met?'met':''} ${w.cross&&!w.met?'cross':''}">${MK(w.met?'ready':'wait')}${waitText(w)}</span>`).join('');
+  return `<button type="button" class="card ${f.mood==='need'?'need':''} ${f.mood==='block'?'block':''}" data-id="${f.id}" aria-pressed="${f.id===S.sel}"><span class="top"><span class="tag">${f.p}</span><span class="id">${f.id.slice(4)}</span><span class="state ${f.mood}">${MK(f.mood)}${MOODW[f.mood]}</span></span><span class="t">${f.title}</span><span class="meta"><b>${STAGES[f.st]}</b><span class="pips" aria-hidden="true">${pips}</span><span class="tk">${f.t?`${f.d}/${f.t} tasks`:'no tasks yet'}</span></span>${waits?`<span class="waits">${waits}</span>`:''}</button>`;
+}
+function renderBody(){
+  const box=$('#body');const rows=visible();
+  if(S.st==='loading'){box.innerHTML=`<div class="grid" aria-busy="true" aria-label="Loading">${'<div class="sk"></div>'.repeat(6)}</div>`;return}
+  if(S.st==='empty'||!rows.length){box.innerHTML=`<div class="empty" role="status"><h2>No feature matches</h2><p class="sub">Nothing in refunds fits the search and filters you set. The group has ${FEATS.length} features.</p><button class="btn" type="button" id="clear">Clear search and filters</button></div>`;$('#clear').onclick=()=>{S.q='';S.p='';S.chip.clear();S.st='normal';$('#st').value='normal';$('#q').value='';syncTools();render()};return}
+  if(S.view==='table'){
+    box.innerHTML=`<table><thead><tr><th scope="col">Feature</th><th scope="col">Wave</th><th scope="col">Station</th><th scope="col">Tasks</th><th scope="col">Status</th><th scope="col">Waits for</th></tr></thead><tbody>${rows.map(f=>`<tr class="row" data-id="${f.id}" aria-selected="${f.id===S.sel}" tabindex="0"><td><span class="tag">${f.p}</span> <span class="id">${f.id.slice(4)}</span> <b>${f.title}</b></td><td>${f.wave}</td><td>${STAGES[f.st]}</td><td>${f.t?`${f.d}/${f.t}`:'—'}</td><td><span class="state ${f.mood}" style="margin:0">${MK(f.mood)}${MOODW[f.mood]}</span></td><td>${f.waits.filter(w=>!w.met).map(waitText).join(', ')||'—'}</td></tr>`).join('')}</tbody></table>`;
+    return}
+  box.innerHTML=[1,2].map(w=>{const r=rows.filter(f=>f.wave===w);return r.length?`<section class="wave" aria-labelledby="w${w}"><h2 id="w${w}">Wave ${w}<small>${w===1?'starts now':'starts when wave 1 settles'} · ${r.length} feature${r.length>1?'s':''}</small></h2><div class="grid">${r.map(card).join('')}</div></section>`:''}).join('<div style="height:8px"></div>');
+}
+function renderTools(){
+  const need=FEATS.filter(f=>f.mood==='need').length,blk=FEATS.filter(f=>f.mood==='block').length;
+  $('#chips').innerHTML=[['need',MK('need')+'Needs you',need],['block',MK('block')+'Blocked',blk],['xw',MK('wait')+'Waiting on another project',crossCount]].map(([k,l,n])=>`<button type="button" class="chip" data-chip="${k}" aria-pressed="${S.chip.has(k)}">${l} <b>${n}</b></button>`).join('');
+  $('#sum').textContent=`Group 5 of 8 · Feature by feature · ${FEATS.length} features in 3 projects · none done yet`;
+}
+function syncTools(){document.querySelectorAll('#proj button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===S.p)));renderTools()}
+function renderPanel(){
+  const tabs=`<div class="seg" role="group" aria-label="Panel"><button type="button" data-tab="feature" aria-pressed="${S.tab==='feature'}">This feature</button><button type="button" data-tab="dec" aria-pressed="${S.tab==='dec'}">Decisions ${DECISIONS.length}</button></div>`;
+  if(S.tab==='dec'){
+    $('#panel').innerHTML=tabs+`<div><h2>Waiting on you</h2><p class="sub">Blocking first, then what frees the most.</p></div><ul class="lst">${DECISIONS.map(d=>`<li><span class="kk">${MK('need')}${d.k}${d.blocking?' · Blocking':''}</span><b>${d.t}</b><span class="id">${d.id}</span></li>`).join('')}</ul>`;return}
+  const f=byId(S.sel);
+  const needed=FEATS.filter(x=>x.waits.some(w=>w.on===f.id&&!w.met));
+  const dec=DECISIONS.find(d=>d.feat===f.id&&(d.blocking||d.k==='Accept the story'));
+  const open=f.id==='API-010'?`<div><h3>Open questions</h3><ul class="lst"><li><span class="kk">${MK('need')}Blocking</span><b>Do partial refunds need a manager’s OK?</b><span class="id">API:Q-002</span></li><li><b>Which refund window applies?</b><span class="id">API:Q-001</span></li><li><b>Can staff refund without a request?</b><span class="id">API:Q-009</span></li></ul></div>`:'';
+  const st=n=>S.step>n?'past':S.step===n?'here':'';
+  const settled=S.settled&&S.settled.feat===f.id?`<section class="settled" aria-labelledby="sd"><div class="ok" id="sd">${MK('ready')}Answered · ${S.settled.id}</div><p>“${S.settled.ans}”</p><p class="sub">Written to the record. ${f.id} no longer waits on you for this.</p></section>`:'';
+  const slip=settled||(dec?(dec.k==='Accept the story'?`<section class="slip"><div class="k">${MK('need')}Accept the story<span class="id">${dec.id}</span></div><h3>${dec.t}</h3><p class="sub">Its criteria are written. Accepting lets tasks be drafted.</p><div class="acts"><button class="btn primary" type="button" data-say="Checking on a copy first">Check, then accept</button><button class="btn" type="button">Read the story</button></div></section>`
+  :`<section class="slip" aria-labelledby="sl"><div class="k">${MK('need')}Answer a question · Blocking<span class="id">${dec.id}</span></div><h3 id="sl">${dec.t}</h3><p class="sub">Holds back ${f.id}. Two more wait on it: MOB-012 and WEB-009.</p><ol class="steps" aria-label="Steps, ${S.step} of 3"><li class="${st(1)}">1 Answer</li><li class="${st(2)}">2 Check on a copy</li><li class="${st(3)}">3 Confirm</li></ol>${S.step===1?`<label class="l" for="ans">Your answer</label><textarea id="ans" rows="3" placeholder="For example: yes, above 50 EUR" aria-describedby="ans-h" ${S.err?'aria-invalid="true"':''}>${S.ans}</textarea>${S.err?`<p class="err" id="ans-h" role="alert">${MK('need')}Write an answer first. Nothing is checked or written until you do.</p>`:`<p class="sub" id="ans-h">The kit checks it on a copy before anything is written.</p>`}<div class="acts"><button class="btn primary" type="button" data-act="check"${S.busy?' aria-busy="true"':''}>${S.busy?'Checking on a copy…':'Check answer'}</button><button class="btn" type="button">Details</button></div>`:`<div class="checked" role="status"><span class="ok">${MK('ready')}Checked on a copy. Nothing was written.</span><span>“${S.ans}”</span><span class="sub">Confirming records it for ${dec.id}. You can undo for a few seconds.</span></div><div class="acts"><button class="btn primary" type="button" data-act="confirm">Confirm answer</button><button class="btn" type="button" data-act="edit">Edit answer</button></div>`}<button class="linkbtn" type="button" data-say="Copied: request for the agent">Copy request for the agent instead</button></section>`):'');
+  $('#panel').innerHTML=tabs+`<div><div class="kv"><span><span class="tag">${f.p}</span> ${NAME[f.p]}</span><span class="id">${f.id}</span><span>Wave ${f.wave}</span></div><h2 style="margin-top:6px">${f.title}</h2><div class="kv" style="margin-top:6px"><span class="state ${f.mood}" style="margin:0">${MK(f.mood)}${MOODW[f.mood]}</span><span>${STAGES[f.st]}</span><span>${f.t?`${f.d}/${f.t} tasks`:'no tasks yet'}</span></div></div>${slip}${open}<div><h3>Waits for</h3>${f.waits.length?`<ul class="lst">${f.waits.map(w=>`<li><span class="wait ${w.met?'met':''}">${MK(w.met?'ready':'wait')}${waitText(w)}</span>${w.cross?'<span class="sub">In another project</span>':''}</li>`).join('')}</ul>`:'<p class="sub">Nothing.</p>'}</div><div><h3>Needed by</h3>${needed.length?`<ul class="lst">${needed.map(x=>`<li><span><span class="id">${x.id}</span> ${x.title}</span></li>`).join('')}</ul>`:'<p class="sub">Nothing waits on this.</p>'}</div><a class="btn" href="#${f.id}">Open the feature</a>`;
+}
+const _renderPanel=renderPanel;
+renderPanel=function(swap){const p=$('#panel');const keep=document.activeElement&&document.activeElement.id==='ans'?{s:$('#ans').selectionStart}:null;p.classList.remove('swap');_renderPanel();if(swap){void p.offsetWidth;p.classList.add('swap')}if(keep&&$('#ans')){$('#ans').focus();$('#ans').setSelectionRange(keep.s,keep.s)}$('#dn').textContent=DECISIONS.length};
+function placeThumbs(){document.querySelectorAll('.seg').forEach(g=>{const b=g.querySelector('[aria-pressed=true]');if(!b)return;g.style.setProperty('--x',b.offsetLeft+'px');g.style.setProperty('--w',b.offsetWidth+'px');g.style.setProperty('--o','1');if(!g.classList.contains('ready'))requestAnimationFrame(()=>requestAnimationFrame(()=>g.classList.add('ready')))})}
+function render(swap){renderBody();renderPanel(swap);placeThumbs()}
+function say(t,undo){const e=$('#toast');$('#toastText').textContent=t;const u=$('#undo');u.hidden=!undo;u.onclick=undo?()=>{undo();say('Undone')}:null;e.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>e.classList.remove('on'),undo?7000:2200)}
+function resetFlow(){S.step=1;S.ans='';S.err=false;S.busy=false}
+addEventListener('resize',placeThumbs);document.fonts&&document.fonts.ready.then(placeThumbs);
+document.addEventListener('click',()=>requestAnimationFrame(placeThumbs));
+document.addEventListener('input',e=>{if(e.target.id==='ans'){S.ans=e.target.value;if(S.err&&S.ans.trim()){S.err=false;renderPanel()}}});
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]');if(a){
+    const k=a.dataset.act;
+    if(k==='check'){if(!S.ans.trim()){S.err=true;renderPanel();$('#ans').focus();return}S.busy=true;renderPanel();setTimeout(()=>{S.busy=false;S.step=2;renderPanel();const b=$('[data-act=confirm]');b&&b.focus()},700);return}
+    if(k==='edit'){S.step=1;renderPanel();$('#ans').focus();return}
+    if(k==='confirm'){const d=DECISIONS.find(x=>x.id==='API:Q-002');const i=DECISIONS.indexOf(d);const ans=S.ans;DECISIONS.splice(i,1);S.settled={id:d.id,feat:d.feat,ans};S.step=1;S.ans='';render(true);say(`Answer to ${d.id} recorded`,()=>{DECISIONS.splice(i,0,d);S.settled=null;S.step=1;S.ans=ans;render(true)});return}
+  }
+  const c=e.target.closest('[data-id]');if(c){S.sel=c.dataset.id;S.tab='feature';resetFlow();render(true);return}
+  const p=e.target.closest('#proj button');if(p){S.p=p.dataset.p;syncTools();render();return}
+  const ch=e.target.closest('[data-chip]');if(ch){const k=ch.dataset.chip;S.chip.has(k)?S.chip.delete(k):S.chip.add(k);renderTools();render();return}
+  const d=e.target.closest('#dens button');if(d){R.dataset.density=d.dataset.d;document.querySelectorAll('#dens button').forEach(b=>b.setAttribute('aria-pressed',String(b===d)));return}
+  const v=e.target.closest('#view button');if(v){S.view=v.dataset.v;document.querySelectorAll('#view button').forEach(b=>b.setAttribute('aria-pressed',String(b===v)));render();return}
+  const t=e.target.closest('[data-tab]');if(t){S.tab=t.dataset.tab;renderPanel(true);return}
+  const s=e.target.closest('[data-say]');if(s){say(s.dataset.say);return}
+});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr.row')){e.preventDefault();S.sel=e.target.dataset.id;render()}});
+$('#q').oninput=e=>{S.q=e.target.value;render()};
+$('#st').onchange=e=>{S.st=e.target.value;renderBody()};
+const setTheme=(t,soft)=>{if(soft){R.classList.add('theming');setTimeout(()=>R.classList.remove('theming'),300)}R.dataset.theme=t;$('#theme').setAttribute('aria-pressed',String(t==='dark'))};
+$('#theme').onclick=()=>setTheme(R.dataset.theme==='dark'?'light':'dark',true);
+setTheme(location.hash==='#dark'||(matchMedia('(prefers-color-scheme: dark)').matches&&location.hash!=='#light')?'dark':'light');
+renderTools();render();
+</script>
+</body>
+</html>

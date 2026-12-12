@@ -1,18 +1,12 @@
 # Layout
 
-Full-bleed frame, no floating gaps: a 52px graphite bar (sticky), a tonal sidebar column (`--sidebar-w` 16.5rem, sticky, full height), and the page (`max-inline-size` 92rem, gutter 40px, 24px under 1024px). Panels touch nothing but their own outline; sections are spaced 40px apart.
+Grid areas: `bar` across the top, then `nav` (13.5rem), `main` (fluid) and `panel` (24.5rem).
 
-- Breakpoints: 1240px (menu icons hide), 1100px (two-column grids collapse), 900px (sidebar becomes a drawer, main menu becomes the bottom tab bar, station rail wraps to three columns), 760px and 640px (lists and filters simplify).
-- Density: `data-density="compact"` lowers control height to 2.125rem and rows to 2.5rem. Touch raises controls to 2.75rem.
-- Spacing scale: 2, 4, 8, 12, 16, 24, 40, 64px.
-- The preview panel and the details drawer are solid sheets flush with the right edge; the preview can dock, pushing the page.
-- Home: station rail across the full width, then a main column (decision slip, next decisions, projects) beside a side column (open items, agents, recent activity).
-
-## Modern layout pass (2026-12-12)
-- **Fluid scale.** `--gutter`, `--section` and the page title (`--title`) use `clamp()` so spacing and type follow the window without jumps.
-- **Container queries.** `.page` is a size container; Home, the feature page, the station rail and the stations track reflow by the page's own width (60rem, 46rem, 30rem), so folding the sidebar or docking the preview reflows them correctly. Project rows and the task tree each query their own container.
-- **Master and detail.** On a feature page the right column is sticky under the bar and scrolls on its own, so Next step and Waits for stay in view while the long column scrolls.
-- **Sticky controls.** The list filter bar sticks under the top bar on every list.
-- **Home leads with a one-line summary** (features, decisions waiting, agents working) under the title.
-- **Spring settle.** The details drawer, toast and preview panel arrive with a damping ~0.8 spring (`--ease-spring`, `spring()`); everything else stays critically damped. Taps scale to 0.99 on press, immediately.
-- **Tracking.** Large type is tightened (-0.012em to -0.014em) and small text opened slightly (+0.006em).
+- Top bar: a floating glass pill, sticky at 0.625rem, with the logo, search (⌘K) and the theme toggle.
+- Nav: Console links, then the group list with the current group marked NOW and a count of decisions waiting.
+- Main: breadcrumbs, page title with a previous and next group control, a sticky glass toolbar (search, project pills, chips for Needs you, Blocked and Waiting on another project, a density switch, a Cards or Table switch), then one section per wave.
+- Cards: `repeat(auto-fill, minmax(11.75rem, 1fr))`, square. Compact density uses `minmax(10rem, 1fr)`, lets the card grow to its content and shows one wait.
+- Panel: sticky under the bar, scrolls on its own. Tabs "This feature" and "Decisions".
+- Breakpoints: 1320px (panel moves below main), 900px (nav hides, one column). Mobile at 390px has no horizontal overflow.
+- Spacing: 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 1, 1.25, 1.5, 2, 2.5rem.
+- Table view: rows as separate full-outline pills, 4px apart.

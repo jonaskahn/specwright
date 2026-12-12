@@ -1,6 +1,6 @@
-# Card
+# Feature card
 
-Source: `console/src/styles/components.css` (`.card`, `.c`, `.slip`, `.prow2`). Token: `card`.
+Source: pilot (`.card`). Token: `feature-card`.
 
-Solid `{colors.surface}` with a full 1px `{colors.rule}` outline and `{rounded.lg}` corners. No shadow. Clickable cards darken the outline on hover. `.need` and `.blocked` tint the outline. `.slip` is the decision slip: an accent-tinted header strip, then the title and its two actions; it is the one accented panel on Home. Do not nest cards; rows inside a panel separate by tone, not by rules.
-Used in: home, decisions, work, features.
+A square (`aspect-ratio:1/1`) solid surface, `{rounded.lg}`, a 1px edge, a soft shadow, one `button` with `aria-pressed`. Content top to bottom: project tag and id, the state (shape plus word), the title, station pips (done, current and ahead), the waits (a cross-project wait is bold, a met one is green), and the task count. Selected: a 3px `{colors.primary}` outline with a 2px offset. `.need` tints the fill orange and uses an accent border; `.block` has a 2px red border. Compact density drops the square, shows one wait and tightens padding. In Table view the same data shows as full-outline pill rows. Do not nest cards.
+Used in: delivery-room.

@@ -1,21 +1,20 @@
 # Color palette
 
-Values live in [DESIGN.md](../../DESIGN.md) (`colors`) and `console/src/styles/tokens.css`. Source: the previous palette's accent set and logo crimson kept; neutrals re-derived at hue 250 (graphite) on 2026-12-12 for the work-order ledger direction.
+Values live in [DESIGN.md](../../DESIGN.md) (`colors`). Source: apple.com on 2026-12-12, its published `--sk-*` tokens and computed colours. The dark status tones are Apple system-dark values and approximate.
 
-| role | token | use |
-|---|---|---|
-| canvas | `--canvas` | page background |
-| surface | `--surface` | panels, rows, dialogs (solid) |
-| sunken | `--sunken` | sidebar, panel headers, code, wells |
-| on-surface / on-surface-2 / muted | `--ink`, `--ink-2`, `--muted` | text, in order of emphasis |
-| rule / rule-strong / field | `--rule`, `--rule-strong`, `--color-field` | panel outlines, dividers between tones, control outlines |
-| bar | `--bar`, `--on-bar`, `--bar-muted` | the graphite top bar, same in both themes |
-| primary (accent) | `--accent` | the primary action, a decision waiting, the current station |
-| ok / warn / danger | `--color-ok/warn/danger` | status, always with a shape and a word |
-| focus, link | `--color-focus`, `--link` | focus ring, links |
+| role | light | dark | use |
+|---|---|---|---|
+| canvas | `#f5f5f7` | `#000000` | page background |
+| surface | `#ffffff` | `#1d1d1f` | cards, rows, fields (solid); glass is a mix of this |
+| sunken | `#e8e8ed` | `#0c0c0d` | segmented-control track, selected table row |
+| ink / ink-2 / muted | `#1d1d1f` / `#424245` / `#6e6e73` | `#f5f5f7` / `#d2d2d7` / `#a1a1a6` | text, in order of emphasis |
+| rule / rule-strong | `#d2d2d7` / `#86868b` | `#424245` / `#6e6e73` | outlines, field borders (rule-strong gives 3:1) |
+| primary | `#0071e3` | `#2997ff` | main action, selection, focus |
+| accent / need | `#f56300` / `#b64400` | `#f56300` / `#ff9f5a` | needs a person: accent for fills, need for text |
+| ok | `#008009` | `#30d158` | done |
+| danger | `#e30000` | `#ff6961` | blocked |
+| link | `#0066cc` | `#2997ff` | links |
 
-Accents: red (default, the logo's crimson), orange, amber, green, teal, cyan, blue, rose. Crimson is spent only where a person must act; everything else is graphite. Project colors `--pc-0..5` identify projects and are darker in light so their prefixes pass 4.5:1.
+Rules: status always has a shape and a word. Muted text is not used on `sunken` (4.15:1); use ink-2 there. Increased contrast darkens rule, rule-strong and muted.
 
-Contrast: every text node on the six routes, light and dark at 1440 and 390px, passes (0 failures on 2026-12-12; script in the session, rerun after any token change).
-
-History: 2026-12-12 spatial-glass neutrals (hue 265, glass tokens) replaced by graphite neutrals (hue 250), the bar token added, glass tokens removed. Light danger darkened to 46% for 4.5:1 on tinted fills.
+Contrast: rendered text in the main area, the panel and the validation-error state passes 4.5:1 in both themes (0 failures on 2026-12-12; checked by script in the session).
