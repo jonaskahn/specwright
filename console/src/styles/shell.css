@@ -84,7 +84,8 @@ code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
   overflow-y: auto; background: var(--sunken); color: var(--ink);
   scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent;
 }
-.sb-bottom { position: sticky; inset-block-end: 0; display: flex; justify-content: flex-end; margin: auto calc(-1 * var(--space-xs)) 0; padding: 8px var(--space-sm) var(--space-sm); background: var(--sunken); }
+.sb-bottom { position: sticky; inset-block-end: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); flex-shrink: 0; align-self: stretch; margin: auto calc(-1 * var(--space-xs)) 0; padding: 8px var(--space-sm) var(--space-sm); background: var(--sunken); }
+.sb-bottom .sb-toggle { flex-shrink: 0; }
 .sb-prog { display: flex; align-items: center; gap: 10px; padding: 4px 10px var(--space-md); }
 .sb-prog .ic { display: grid; place-items: center; inline-size: 2.25rem; block-size: 2.25rem; border-radius: var(--radius); background: var(--ink); color: var(--canvas); }
 .sb-prog b { display: block; font-size: var(--text-md); font-weight: 700; font-stretch: var(--head-stretch); }
@@ -114,7 +115,7 @@ code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
 .pdots i { inline-size: 7px; block-size: 7px; border-radius: 2px; background: var(--pc); }
 .now-t { font-size: 12px; font-weight: 700; padding: 0 6px; border-radius: var(--radius-xs); background: var(--accent); color: var(--on-accent); }
 .sb-h { margin: var(--space-lg) 10px 4px; font-size: var(--text-xs); color: var(--muted); font-weight: 680; }
-.sb-foot { margin-block-start: auto; padding: var(--space-sm) 10px 0; font-size: var(--text-xs); color: var(--muted); display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.sb-foot { flex: 1; min-inline-size: 0; font-size: var(--text-xs); color: var(--muted); display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .sb-key { display: flex; flex-wrap: wrap; gap: 4px 10px; padding: 6px 10px; font-size: var(--text-xs); color: var(--muted); }
 .sb-key span { display: inline-flex; align-items: center; gap: 5px; }
 

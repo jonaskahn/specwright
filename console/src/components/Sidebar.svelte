@@ -106,7 +106,8 @@
   {#each shortcuts as s (s.label)}
     <button class="tn sc" type="button" title={s.label} aria-label="{s.label}: {s.n}" onclick={() => { s.go(); app.menuOpen = false; }}><Icon name={s.icon} /><span class="lbl">{s.label}</span><span class="count" class:hot={s.n > 0}>{s.n}</span></button>
   {/each}
-  <div class="sb-foot">
+  <div class="sb-bottom">
+    <div class="sb-foot">
     {#if project}
       {#each project.codeRoots as c (c)}<span>Code: <span class="mono">{c}</span></span>{/each}
       {#if project.tracker}<span>Tracker: {project.tracker}</span>{/if}
@@ -114,8 +115,7 @@
       <span>Each project keeps its own order and records.</span>
     {/if}
     <span>Data: {app.loaded.index?.layout ?? ''} · kit {app.loaded.index?.kit ?? ''}</span>
-  </div>
-  <div class="sb-bottom">
+    </div>
     <button class="btn icon plain sb-toggle" type="button" aria-controls="side" aria-expanded={!folded} aria-label={folded ? 'Expand the sidebar' : 'Collapse the sidebar'} title={folded ? 'Expand the sidebar' : 'Collapse the sidebar'} onclick={toggleSide}><Icon name="sidebar" /></button>
   </div>
 </aside>
