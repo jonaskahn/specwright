@@ -3,6 +3,7 @@
   import { act, type Options } from '../lib/act.svelte';
   import { app } from '../lib/data/store.svelte';
   import { sheet } from '../lib/sheet.svelte';
+  import Icon from './Icon.svelte';
 
   let { id, fallback }: { id: string; fallback: string } = $props();
   let offered = $state<Options | null>(null);
@@ -31,7 +32,7 @@
 </script>
 
 <div class="card" class:nextstep={forward.length > 0}>
-  <h3>Next step</h3>
+  <h3><Icon name="arrow" />Next step</h3>
   {#if forward.length || back.length}
     <div class="row-flex wrap">
       {#each forward as a, i (a.action)}<button class="btn" class:primary={i === 0} type="button" onclick={() => sheet.open(id, a.action)}>{a.label}</button>{/each}

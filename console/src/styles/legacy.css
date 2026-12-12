@@ -1,10 +1,10 @@
 /* What the document preview, the appearance menu and the live marks still use from the first console. */
 
 .field { display: flex; flex-direction: column; gap: var(--space-2xs); }
-.field .label { font-size: var(--text-sm); color: var(--muted); font-weight: 500; }
+.field .label { font-size: var(--text-sm); color: var(--muted); font-weight: 560; }
 .input, .select {
-  block-size: var(--control-h); padding-inline: var(--space-md); inline-size: 100%;
-  border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--surface); color: var(--ink);
+  block-size: var(--control-h); padding-inline: var(--space-sm); inline-size: 100%;
+  border: 1px solid var(--color-field); border-radius: var(--radius); background: var(--surface); color: var(--ink);
 }
 .input::placeholder { color: var(--muted); }
 /* A select draws its own chevron, from two gradients (the page policy blocks data: images). */
@@ -14,19 +14,19 @@
   background-position: calc(100% - 1.2rem) 52%, calc(100% - 0.85rem) 52%;
   background-size: 0.35rem 0.35rem; background-repeat: no-repeat;
 }
-.select:hover { border-color: var(--muted); }
+.select:hover { border-color: var(--ink-2); }
 .select:focus-visible { border-color: var(--accent); }
 .select option { background: var(--surface); color: var(--ink); }
 
-.swatch { inline-size: 1.625rem; block-size: 1.625rem; border: 2px solid transparent; border-radius: 50%; cursor: pointer; background: var(--sw); }
+.swatch { inline-size: 1.625rem; block-size: 1.625rem; border: 2px solid transparent; border-radius: var(--radius-sm); cursor: pointer; background: var(--sw); }
 .swatch[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .mk { inline-size: 0.8rem; block-size: 0.8rem; flex: none; }
 
-.banner { display: flex; align-items: flex-start; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-lg); background: var(--fill); box-shadow: inset 0 0 0 1px var(--ring); }
+.banner { display: flex; align-items: flex-start; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--rule-strong); }
 .banner .icon { margin-block-start: 2px; }
-.banner.warn { background: color-mix(in oklab, var(--color-warn) 12%, transparent); }
-.banner.danger { background: color-mix(in oklab, var(--color-danger) 11%, transparent); }
+.banner.warn { background: color-mix(in oklab, var(--color-warn) 10%, var(--surface)); border-color: color-mix(in oklab, var(--color-warn) 40%, transparent); }
+.banner.danger { background: color-mix(in oklab, var(--color-danger) 9%, var(--surface)); border-color: color-mix(in oklab, var(--color-danger) 40%, transparent); }
 .banner p + p { margin-block-start: var(--space-2xs); }
 
 .skeleton { border-radius: var(--radius); background: var(--fill-2); animation: breathe 1.8s ease-in-out infinite; block-size: 1rem; }
@@ -37,19 +37,19 @@
 .menu {
   position: absolute; inset-block-start: calc(100% + var(--space-xs)); inset-inline-end: 0; z-index: var(--z-popover);
   display: flex; flex-direction: column; gap: var(--space-sm); min-inline-size: 16rem; max-inline-size: calc(100vw - 2rem); padding: var(--space-md);
-  border-radius: var(--radius-xl); background: var(--glass-strong); box-shadow: var(--shadow-pop);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--rule-strong); box-shadow: var(--shadow-pop);
 }
 
 .linklist { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm); }
-.linklist button { all: unset; cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 var(--space-xs); padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-sm); font-size: var(--text-xs); }
+.linklist button { all: unset; cursor: pointer; display: flex; flex-wrap: wrap; gap: 0 var(--space-xs); padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-xs); font-size: var(--text-xs); }
 .linklist button .mono { color: var(--muted); }
 .linklist button:hover { background: var(--fill); }
+.linklist button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 /* Live status: an open run in the top bar, and a pill beside each feature it holds.
    Heartbeats are unchecked, so they never replace the state pill; they sit beside it. */
 .pill.live { color: var(--color-focus); background: color-mix(in oklab, var(--color-focus) 12%, transparent); }
-.live-run { display: inline-flex; align-items: center; gap: 8px; min-inline-size: 0; max-inline-size: 26rem; padding: 4px 12px; border-radius: 999px; background: color-mix(in oklab, var(--color-focus) 10%, transparent); color: var(--color-focus); font-size: var(--text-sm); font-weight: 500; text-decoration: none; }
+.live-run { display: inline-flex; align-items: center; gap: 8px; min-inline-size: 0; max-inline-size: 26rem; padding: 4px 12px; border-radius: var(--radius); background: color-mix(in oklab, var(--color-focus) 10%, transparent); color: var(--color-focus); font-size: var(--text-sm); font-weight: 560; text-decoration: none; }
 .live-run.failed { background: color-mix(in oklab, var(--color-danger) 10%, transparent); color: var(--color-danger); }
 .live-run .words { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .live-run .dot { inline-size: 8px; block-size: 8px; flex: none; border-radius: 50%; background: currentColor; }
@@ -59,4 +59,3 @@
 @media (prefers-reduced-motion: reduce) { .pulse .mk, .dot.pulse { animation: none; } }
 .live-run .short { display: none; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .live-run { padding-inline: 8px; } .live-run .words { display: none; } .live-run .short { display: inline; } }
-

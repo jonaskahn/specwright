@@ -11,6 +11,7 @@
   import { act } from '../lib/act.svelte';
   import { app } from '../lib/data/store.svelte';
   import { age, agentActive, historyOf, MOOD_WORD, STAGE_INDEX, STAGES, whoWorked, type Criterion, type Feature, type Task } from '../lib/model';
+  import { arrive, move } from '../lib/motion';
   import { preview } from '../lib/preview.svelte';
   import { href } from '../lib/router';
   import { sheet } from '../lib/sheet.svelte';
@@ -76,15 +77,15 @@
   <div class="fgrid">
     <div class="stack">
       <div class="card pad-md">
-        <div class="row-flex mb-sm"><b>Criteria, tasks and plans</b><span class="spacer"></span>{#if f.gaps.criteria + f.gaps.plan}<span class="pill bad"><Mk kind="gap" />{f.gaps.criteria + f.gaps.plan} missing</span>{:else if f.criteria.length}<span class="pill ok"><Mk kind="done" />Fully linked</span>{/if}</div>
+        <div class="row-flex mb-sm"><b class="kind"><Icon name="link" />Criteria, tasks and plans</b><span class="spacer"></span>{#if f.gaps.criteria + f.gaps.plan}<span class="pill bad"><Mk kind="gap" />{f.gaps.criteria + f.gaps.plan} missing</span>{:else if f.criteria.length}<span class="pill ok"><Mk kind="done" />Fully linked</span>{/if}</div>
         {#each f.criteria as cid (cid)}
           {@const c = m.byId.get(cid) as Criterion}
           <div class="acrow">
-            <div><Ident id={cid} /> <b>{c.title}</b></div>
+            <div><Icon name="check" size="sm" /> <Ident id={cid} /> <b>{c.title}</b></div>
             <div class="tl">
               {#if c.gap}
                 <span class="pill bad"><Mk kind="gap" />No task covers this</span>
-                <button class="btn sm" type="button" onclick={() => copy(`sw-craft: cover ${cid} of ${f.id} with a task`)}>Copy prompt for sw-craft</button>
+                <button class="btn sm" type="button" onclick={() => copy(`sw-craft: cover ${cid} of ${f.id} with a task`)}><Icon name="copy" size="sm" />Copy prompt for sw-craft</button>
               {:else}
                 {#each c.tasks as tid (tid)}
                   {@const t = m.byId.get(tid) as Task}
@@ -100,18 +101,24 @@
         {/each}
       </div>
       {#if tasks.length}
-        <div class="sec-h"><h2>Tasks</h2><a class="more" href={href('work', f.group)}>Open in work ›</a></div>
-        <div class="cards">
-          {#each tasks as t (t.id)}
-            <article class="c">
-              <div class="c-top"><Mk kind={t.mood} /><Ident id={t.id} /><span class="spacer"></span><span class="pill">{MOOD_WORD[t.mood]}</span></div>
-              <b>{t.title}</b>
-              <div class="meta"><span>{t.layer ?? ''}</span><span>{t.plan ? t.plan.split('/').pop() : 'in no plan'}</span>{#if t.session}<span>{t.session.replace('SESSION-', 'session ')}</span>{/if}</div>
-              {#if t.why}<div class="sub"><Mk kind="block" /> {t.why}</div>{/if}
-              {#if t.statusBy}<div class="sub">Status set by {t.statusBy.split(',')[0]}</div>{/if}
-              {#if act.edit && t.progress !== 'done'}<div class="acts"><button class="btn sm" type="button" onclick={() => sheet.open(t.id, 'task-status')}>Set status</button></div>{/if}
-            </article>
+        <div class="sec-h"><h2><Icon name="tasks" />Tasks</h2><span class="sub">{tasks.filter((t) => t.mood === 'done').length}/{tasks.length} done</span><span class="spacer"></span><a class="more" href={href('work', f.group)}>Open in work ›</a></div>
+        <div class="tree-box">
+        <ol class="tree" aria-label="Tasks in order">
+          {#each tasks as t, i (t.id)}
+            {@const side = i % 2 === 0 ? 'l' : 'r'}
+            <li class="tn-item {side}" animate:move in:arrive={{ x: side === 'l' ? -18 : 18, y: 0 }}>
+              <span class="tn-node {t.mood}" aria-hidden="true"><Mk kind={t.mood} /></span>
+              <article class="c tn-card" class:blocked={t.mood === 'block'} class:need={t.mood === 'wait'}>
+                <div class="c-top"><Ident id={t.id} /><span class="spacer"></span><span class="pill"><Mk kind={t.mood} />{MOOD_WORD[t.mood]}</span></div>
+                <b>{t.title}</b>
+                <div class="meta"><span><Icon name="layers" size="sm" />{t.layer ?? 'no layer'}</span><span><Icon name="board" size="sm" />{t.plan ? t.plan.split('/').pop() : 'in no plan'}</span>{#if t.session}<span><Icon name="play" size="sm" />{t.session.replace('SESSION-', 'session ')}</span>{/if}</div>
+                {#if t.why}<div class="sub"><Icon name="block" size="sm" /> {t.why}</div>{/if}
+                {#if t.statusBy}<div class="sub"><Icon name="user" size="sm" /> Status set by {t.statusBy.split(',')[0]}</div>{/if}
+                {#if act.edit && t.progress !== 'done'}<div class="acts"><button class="btn sm" type="button" onclick={() => sheet.open(t.id, 'task-status')}><Icon name="play" size="sm" />Set status</button></div>{/if}
+              </article>
+            </li>
           {/each}
+        </ol>
         </div>
       {/if}
       <div class="card pad-md">
@@ -122,7 +129,7 @@
       </div>
       {#if coverage}
         <div class="card pad-md">
-          <b>Manual tests</b>
+          <b class="kind"><Icon name="flask" />Manual tests</b>
           <p class="sub">{coverage.cases} cases · {coverage.criteriaCovered}/{coverage.criteriaTotal} criteria covered{coverage.stale ? ' · out of date: the story changed after they were written' : ''}{coverage.uncovered.length ? ` · no case for ${coverage.uncovered.map((u) => u.split(':').pop()).join(', ')}` : ''}</p>
         </div>
       {/if}
@@ -130,7 +137,7 @@
     <div class="aside">
       <NextStep id={f.id} {fallback} />
       <div class="card">
-        <h3>Who worked on it</h3>
+        <h3><Icon name="people" />Who worked on it</h3>
         {#each onIt as a (a.who)}
           {@const live = agentActive(a.last, Date.now())}
           <p class="sub mb-sm"><Agent who={a.who} /> {live ? 'is working on it now' : 'went quiet on it'}{a.doing ? ` · ${a.doing}` : ''}</p>
@@ -147,7 +154,7 @@
         {/if}
       </div>
       <div class="card">
-        <h3>Waits for</h3>
+        <h3><Icon name="clock" />Waits for</h3>
         {#each questions as q (q.id)}<div class="lnk"><div><Ident id={q.id} /> {#if q.blocking}<span class="pill bad">Blocking</span>{/if}</div><span class="sub">{q.title}</span></div>{/each}
         {#each f.waits as w (w.id + w.kind)}
           <div class="lnk">
@@ -160,14 +167,14 @@
         {#if !questions.length && !f.waits.length && !pendingDecs.length}<p class="sub">Nothing.</p>{/if}
       </div>
       <div class="card">
-        <h3>Needed by</h3>
+        <h3><Icon name="arrow" />Needed by</h3>
         {#each f.neededBy as n (n.id + n.kind)}<div class="lnk"><div><Ident id={n.id} /> <span class="sub">· {n.kind}</span></div><span class="sub">{(m.byId.get(n.id) as Feature | undefined)?.title ?? ''}</span></div>{:else}<p class="sub">Nothing depends on this.</p>{/each}
         {#if f.neededBy.some((n) => n.kind === 'contract only')}<p class="src mt4">{f.row.hasContract ? '✓ This plan has the Contract section they use.' : 'They wait for this plan’s Contract section.'}</p>{/if}
       </div>
       {#if siblings.length}
-        <div class="card"><h3>Same slice in other projects</h3>{#each siblings as x (x.id)}<div class="lnk"><div><Ident id={x.id} open={() => (location.hash = href('features', x.id))} /> <State mood={x.mood} /></div><span class="sub">{STAGES[STAGE_INDEX[x.stage]][1]}</span></div>{/each}</div>
+        <div class="card"><h3><Icon name="split" />Same slice in other projects</h3>{#each siblings as x (x.id)}<div class="lnk"><div><Ident id={x.id} open={() => (location.hash = href('features', x.id))} /> <State mood={x.mood} /></div><span class="sub">{STAGES[STAGE_INDEX[x.stage]][1]}</span></div>{/each}</div>
       {/if}
-      <div class="card"><h3>Records</h3>{#each records as r (r.id)}<div class="lnk"><div><Ident id={r.id} /></div><span class="sub">{r.title}</span></div>{:else}<p class="sub">None.</p>{/each}</div>
+      <div class="card"><h3><Icon name="records" />Records</h3>{#each records as r (r.id)}<div class="lnk"><div><Ident id={r.id} /></div><span class="sub">{r.title}</span></div>{:else}<p class="sub">None.</p>{/each}</div>
     </div>
   </div>
 {/if}

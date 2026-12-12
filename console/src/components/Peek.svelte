@@ -6,6 +6,7 @@
   import { preview } from '../lib/preview.svelte';
   import { forKey, forPlan } from '../lib/preview-target';
   import { href } from '../lib/router';
+  import { arrive } from '../lib/motion';
   import { sheet } from '../lib/sheet.svelte';
   import { label } from '../lib/status';
   import { kindWords } from '../lib/vocabulary';
@@ -26,6 +27,7 @@
   const plan = $derived(kind === 'plan' ? (item as Plan) : null);
   const rec = $derived(kind === 'rec' ? (item as Rec) : null);
   const kindWord = $derived(feat ? 'Feature' : ac ? 'Acceptance criterion' : task ? 'Task' : plan ? 'Plan' : rec ? kindWords(rec.kind) : '');
+  const kindIcon = $derived(feat ? 'features' : ac ? 'check' : task ? 'tasks' : plan ? 'board' : rec ? (rec.kind === 'q' ? 'help' : rec.kind === 'dec' ? 'link' : rec.kind === 'idea' ? 'flag' : 'records') : 'file');
   const changes = $derived(id ? historyOf(m, id) : []);
   /** What Read opens: the item's own file, or for a plan the plan file the graph names. */
   const target = $derived(!id || app.loaded.status !== 'ready' ? null : plan ? forPlan(app.loaded, plan.scope, plan.file) : forKey(app.loaded, id));
@@ -47,12 +49,13 @@
 <aside class="peek" class:on={!!id && !!item} aria-label="Details" bind:this={panel}>
   {#if id && item}
     <div class="peek-h">
-      <PTag scope={item.scope} /><span class="sub strong">{kindWord}</span><span class="spacer"></span>
-      {#if feat}<a class="btn sm" href={href('features', feat.id)} onclick={() => (app.peek = null)}>Open page</a>{/if}
+      <PTag scope={item.scope} /><span class="sub strong kind"><Icon name={kindIcon} size="sm" />{kindWord}</span><span class="spacer"></span>
+      {#if feat}<a class="btn sm" href={href('features', feat.id)} onclick={() => (app.peek = null)}><Icon name="arrow" size="sm" />Open page</a>{/if}
       {#if readable}<button class="btn sm plain" type="button" onclick={read}><Icon name="file" />Read</button>{/if}
       <button class="btn icon plain" type="button" data-close aria-label="Close" onclick={() => (app.peek = null)}><Icon name="close" /></button>
     </div>
-    <div class="peek-b">
+    {#key id}
+    <div class="peek-b" in:arrive={{ y: 6, duration: 180 }}>
       <div><Ident id={id} plain /><h2>{'title' in item ? item.title : (item as Plan).file}</h2></div>
       {#if feat}
         <div><State mood={feat.mood} /></div>
@@ -100,12 +103,13 @@
       <History rows={changes} kinds={kind === 'feat'} filter={kind === 'feat'} limit={6} />
       {#if act.edit}
         <div class="row-flex wrap">
-          {#if rec && rec.kind === 'q' && rec.open}<button class="btn primary" type="button" onclick={() => sheet.open(rec.id, 'q-answer')}>Answer</button>{/if}
-          {#if rec && rec.kind === 'dec' && rec.pendingIn.length}<button class="btn" type="button" onclick={() => sheet.open(rec.id, 'dec-apply')}>Mark as taken in</button>{/if}
-          {#if rec && rec.kind === 'idea' && rec.ready && rec.agreement !== 'fresh'}<button class="btn primary" type="button" onclick={() => sheet.open(rec.id, 'purpose-agree')}>Read and agree</button>{/if}
-          {#if task && task.progress !== 'done'}<button class="btn" type="button" onclick={() => sheet.open(task.id, 'task-status')}>Set status</button>{/if}
+          {#if rec && rec.kind === 'q' && rec.open}<button class="btn primary" type="button" onclick={() => sheet.open(rec.id, 'q-answer')}><Icon name="edit" size="sm" />Answer</button>{/if}
+          {#if rec && rec.kind === 'dec' && rec.pendingIn.length}<button class="btn" type="button" onclick={() => sheet.open(rec.id, 'dec-apply')}><Icon name="check" size="sm" />Mark as taken in</button>{/if}
+          {#if rec && rec.kind === 'idea' && rec.ready && rec.agreement !== 'fresh'}<button class="btn primary" type="button" onclick={() => sheet.open(rec.id, 'purpose-agree')}><Icon name="check" size="sm" />Read and agree</button>{/if}
+          {#if task && task.progress !== 'done'}<button class="btn" type="button" onclick={() => sheet.open(task.id, 'task-status')}><Icon name="play" size="sm" />Set status</button>{/if}
         </div>
       {/if}
     </div>
+    {/key}
   {/if}
 </aside>

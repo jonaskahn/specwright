@@ -4,6 +4,7 @@
   // questions and waits of the task's feature. A refusal is the script's own words.
   import { act, missing, startFields, type ActOption, type Effect, type Fields, type Options, type Result } from '../lib/act.svelte';
   import { app } from '../lib/data/store.svelte';
+  import { drop, soft } from '../lib/motion';
   import type { Feature, Task } from '../lib/model';
   import { preview } from '../lib/preview.svelte';
   import { sheet } from '../lib/sheet.svelte';
@@ -115,8 +116,8 @@
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && key) close(); }} />
 
 {#if key}
-  <div class="modal" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) close(); }}>
-    <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="sheet-title" bind:this={box}>
+  <div class="modal" transition:soft role="presentation" onclick={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <div class="dlg" transition:drop role="dialog" aria-modal="true" aria-labelledby="sheet-title" bind:this={box}>
       <div class="dlg-h">
         <span class="sub"><Ident id={key} plain /></span>
         <h2 id="sheet-title">{option?.label ?? 'Action'}</h2>

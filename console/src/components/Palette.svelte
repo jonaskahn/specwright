@@ -1,6 +1,7 @@
 <script lang="ts">
   // Search: any page, group, feature, criterion, task, plan or record, by ID or title.
   import { app } from '../lib/data/store.svelte';
+  import { drop, soft } from '../lib/motion';
   import type { Feature, Plan } from '../lib/model';
   import { href } from '../lib/router';
   import Ident from './Ident.svelte';
@@ -85,8 +86,8 @@
 <svelte:window onkeydown={onKey} />
 
 {#if app.paletteOpen}
-  <div class="modal" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) app.paletteOpen = false; }}>
-    <div class="pal" role="dialog" aria-label="Search">
+  <div class="modal" transition:soft role="presentation" onclick={(e) => { if (e.target === e.currentTarget) app.paletteOpen = false; }}>
+    <div class="pal" transition:drop role="dialog" aria-label="Search">
       <input bind:this={input} bind:value={q} oninput={() => (sel = 0)} placeholder="Search by identifier or title" autocomplete="off" aria-label="Search by identifier or title" />
       <div class="pal-list" role="listbox">
         {#each groups as g (g)}

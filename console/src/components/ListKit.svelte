@@ -3,9 +3,10 @@
   import type { Snippet } from 'svelte';
   import { app } from '../lib/data/store.svelte';
   import { applyList, clearList, PAGE_SIZES, type ListConfig } from '../lib/listkit';
+  import { arrive, move } from '../lib/motion';
   import Icon from './Icon.svelte';
 
-  let { id, rows, config, card, grid = 'cards' }: { id: string; rows: T[]; config: ListConfig<T>; card: Snippet<[T]>; grid?: string } = $props();
+  let { id, rows, config, card, grid = 'cards', keyOf }: { id: string; rows: T[]; config: ListConfig<T>; card: Snippet<[T]>; grid?: string; /** A stable key per row, so a row that moves glides instead of being redrawn. */ keyOf?: (row: T, index: number) => string } = $props();
   // The list keeps its own state for the page's life; created here, never inside a derived value.
   // svelte-ignore state_referenced_locally
   const s = app.list(id);
@@ -21,7 +22,7 @@
 <div bind:this={top} class="listkit">
   <div class="fbar" class:open={s.open}>
     <label class="fsearch"><Icon name="search" /><span class="sr-only">Search {config.noun}</span><input type="search" placeholder={`Search ${config.noun}`} value={s.q} oninput={(e) => { s.q = e.currentTarget.value; s.page = 1; }} /></label>
-    <button class="btn sm ftoggle" type="button" aria-expanded={s.open} onclick={() => (s.open = !s.open)}>Filters{out.active.length ? ` (${out.active.length})` : ''}</button>
+    <button class="btn sm ftoggle" type="button" aria-expanded={s.open} onclick={() => (s.open = !s.open)}><Icon name="list" />Filters{out.active.length ? ` (${out.active.length})` : ''}</button>
     {#each config.filters as f (f.key)}
       <select class="fsel" class:set={!!s.filters[f.key]} aria-label={f.label} value={s.filters[f.key] ?? ''} onchange={(e) => { s.filters[f.key] = e.currentTarget.value; s.page = 1; }}>
         <option value="">{f.label}: All</option>
@@ -45,7 +46,7 @@
     </div>
   {/if}
   {#if out.shown.length}
-    <div class={grid}>{#each out.shown as row, i (i)}{@render card(row)}{/each}</div>
+    <div class={grid}>{#each out.shown as row, i (keyOf ? keyOf(row, i) : i)}<div class="cell" animate:move in:arrive={{ y: 8 }}>{@render card(row)}</div>{/each}</div>
   {:else}
     <div class="empty">No {config.noun} match. {#if out.active.length}<button class="more" type="button" onclick={() => clearList(s, null)}>Clear filters</button>{/if}</div>
   {/if}

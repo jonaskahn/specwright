@@ -1,5 +1,6 @@
 <script lang="ts">
   import Ctx from '../components/Ctx.svelte';
+  import Icon from '../components/Icon.svelte';
   import ListKit from '../components/ListKit.svelte';
   import RecordCard from '../components/RecordCard.svelte';
   import { app } from '../lib/data/store.svelte';
@@ -36,7 +37,7 @@
 </script>
 
 <Ctx page="Records" />
-<div class="page-h"><h1>Records</h1></div>
-<ListKit id="records" {rows} {config}>
+<div class="page-h"><h1><Icon name="records" />Records</h1></div>
+<ListKit id="records" {rows} {config} keyOf={(r) => r.id}>
   {#snippet card(r: Rec)}<RecordCard {r} />{/snippet}
 </ListKit>

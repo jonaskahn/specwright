@@ -1,6 +1,7 @@
 <script lang="ts">
   // From a group down to the plan that builds it, one column per level, and the missing links.
   import Ctx from '../components/Ctx.svelte';
+  import Icon from '../components/Icon.svelte';
   import Ident from '../components/Ident.svelte';
   import ListKit from '../components/ListKit.svelte';
   import Mk from '../components/Mk.svelte';
@@ -8,6 +9,7 @@
   import { groupFilter, projectFilter } from '../lib/filters';
   import type { ListConfig } from '../lib/listkit';
   import { STAGE_NAME, summarize, type Criterion, type Feature, type Plan, type Task } from '../lib/model';
+  import { arrive, move, soft } from '../lib/motion';
   import { href } from '../lib/router';
 
   interface Gap {
@@ -93,13 +95,15 @@
 </script>
 
 <Ctx page="Trace" />
-<div class="page-h"><h1>Trace</h1></div>
+<div class="page-h"><h1><Icon name="trace" />Trace</h1></div>
 <div class="tabs" role="tablist">
-  <button role="tab" type="button" aria-selected={tab === 'browse'} onclick={() => app.setQuery({ tab: null })}>Browse</button>
-  <button role="tab" type="button" aria-selected={tab === 'gaps'} onclick={() => app.setQuery({ tab: 'gaps' })}>Missing links <span class="pill" class:bad={gaps.length > 0}>{gaps.length}</span></button>
+  <button role="tab" type="button" aria-selected={tab === 'browse'} onclick={() => app.setQuery({ tab: null })}><Icon name="tree" />Browse</button>
+  <button role="tab" type="button" aria-selected={tab === 'gaps'} onclick={() => app.setQuery({ tab: 'gaps' })}><Icon name="gap" />Missing links <span class="pill" class:bad={gaps.length > 0}>{gaps.length}</span></button>
 </div>
+{#key tab}
+<div in:arrive={{ y: 8 }}>
 {#if tab === 'gaps'}
-  <ListKit id="gaps" rows={gaps} {config}>
+  <ListKit id="gaps" rows={gaps} {config} keyOf={(g) => g.type + g.id}>
     {#snippet card(g: Gap)}
       <article class="c">
         <div class="c-top"><span class="pill bad"><Mk kind="gap" />{g.type}</span></div>
@@ -128,7 +132,7 @@
           </div>
           <div class="col-b">
             {#each items.slice(0, n) as x (x.id)}
-              <button class="ci" type="button" aria-pressed={sel[l.key] === x.id} onclick={() => pick(l.key, x.id)}>
+              <button class="ci" animate:move in:soft type="button" aria-pressed={sel[l.key] === x.id} onclick={() => pick(l.key, x.id)}>
                 {#if x.mark}<Mk kind={x.mark} />{/if}
                 <span class="tx"><span class:cap={!x.tag}>{#if x.tag}<Ident id={x.id} plain /> {/if}{x.title}</span><small>{x.sub}</small></span>
                 {#if x.gap}<span class="gapn">{x.gap} missing</span>{/if}
@@ -142,3 +146,5 @@
     {/each}
   </div>
 {/if}
+</div>
+{/key}

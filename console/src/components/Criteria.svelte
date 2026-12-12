@@ -1,9 +1,8 @@
 <script lang="ts">
   import { getContext } from 'svelte';
-  import { slide } from 'svelte/transition';
   import { app } from '../lib/data/store.svelte';
   import { columns, type Criterion, type Section, type Step, type Tag } from '../lib/markdown/criteria';
-  import { ms } from '../lib/motion';
+  import { arrive, fold, move } from '../lib/motion';
   import Icon from './Icon.svelte';
   import ListBar from './ListBar.svelte';
   import { MD, type MdContext } from './md';
@@ -51,7 +50,7 @@
 
 <section class="ac">
   <div class="ac-title">
-    <h2 class="md-h" id="md-acceptance-criteria">Acceptance criteria</h2>
+    <h2 class="md-h" id="md-acceptance-criteria"><Icon name="check" />Acceptance criteria</h2>
     <span class="ac-count">{items.length}</span>
   </div>
   {#if section.lead.length}<MdBlocks blocks={section.lead} />{/if}
@@ -72,10 +71,12 @@
     </div>
   {/if}
 
+  {#key view}
+  <div in:arrive={{ y: 6 }}>
   {#if view === 'cards'}
     <div class="ac-list">
       {#each shown as c (c.id)}
-        <article class="ac-card" class:md-hit={heldBy(c)} data-line={c.line}>
+        <article class="ac-card" animate:move class:md-hit={heldBy(c)} data-line={c.line}>
           <button class="ac-head" type="button" aria-expanded={!!open[c.id]} onclick={() => toggle(c)}>
             <span class="ac-chev" class:open={open[c.id]}><Icon name="chevron" /></span>
             <span class="ac-id">{c.id}</span>
@@ -84,7 +85,7 @@
             <span class="pill {TAGS[c.tag].tone}">{TAGS[c.tag].label}</span>
           </button>
           {#if open[c.id]}
-            <div class="ac-body" transition:slide={{ duration: ms(180) }}>
+            <div class="ac-body" transition:fold>
               {#each c.steps as s, n (n)}
                 <p class="ac-step"><span class={kwClass(s)}>{s.kw}</span><span class="ac-text"><StepText items={s.c} /></span></p>
               {/each}
@@ -118,4 +119,6 @@
       </table>
     </div>
   {/if}
+  </div>
+  {/key}
 </section>

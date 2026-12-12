@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app } from '../lib/data/store.svelte';
+  import Icon from './Icon.svelte';
 
   type Chip = { key: string; label: string; count: number };
 
@@ -33,10 +34,10 @@
     </div>
   {/if}
   <div class="ac-tools">
-    {#if view === 'cards' && expand}<button class="ac-link" type="button" onclick={onexpand}>{expand}</button>{/if}
+    {#if view === 'cards' && expand}<button class="ac-link" type="button" onclick={onexpand}><Icon name={expand.startsWith('Collapse') ? 'foldup' : 'unfold'} size="sm" />{expand}</button>{/if}
     <div class="seg" role="group" aria-label={`Layout of the ${what}`}>
-      <button type="button" aria-pressed={view === 'cards'} onclick={() => app.setPref('listView', 'cards')}>Cards</button>
-      <button type="button" aria-pressed={view === 'table'} onclick={() => app.setPref('listView', 'table')}>Table</button>
+      <button type="button" aria-pressed={view === 'cards'} onclick={() => app.setPref('listView', 'cards')}><Icon name="overview" size="sm" />Cards</button>
+      <button type="button" aria-pressed={view === 'table'} onclick={() => app.setPref('listView', 'table')}><Icon name="list" size="sm" />Table</button>
     </div>
   </div>
 </div>

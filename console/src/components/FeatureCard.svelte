@@ -2,6 +2,7 @@
   import { app } from '../lib/data/store.svelte';
   import { STAGE_NAME, type Feature, type Task } from '../lib/model';
   import { href } from '../lib/router';
+  import Icon from './Icon.svelte';
   import Ident from './Ident.svelte';
   import LiveMark from './LiveMark.svelte';
   import Mk from './Mk.svelte';
@@ -20,13 +21,13 @@
 <a class="c click" class:blocked={f.mood === 'block'} class:need={f.mood === 'wait'} href={href('features', f.id)}>
   <span class="c-top"><Ident id={f.id} plain /><LiveMark id={f.id} /><span class="spacer"></span><State mood={f.mood} /></span>
   <h3>{f.title}</h3>
-  <span class="tlabel"><span>{f.group} · wave {f.wave}</span><b>{STAGE_NAME[f.stage]}</b></span>
+  <span class="tlabel"><span><Icon name="folder" size="sm" />{f.group} · wave {f.wave}</span><b>{STAGE_NAME[f.stage]}</b></span>
   <Track stage={f.stage} />
   {#if tasks.length}
-    <span class="meta"><span>{f.criteria.length} criteria</span><span>{done}/{tasks.length} tasks done</span></span>
+    <span class="meta"><span><Icon name="check" size="sm" />{f.criteria.length} criteria</span><span><Icon name="tasks" size="sm" />{done}/{tasks.length} tasks done</span></span>
     <TaskBar {tasks} />
   {:else if f.criteria.length}
-    <span class="meta"><span>{f.criteria.length} criteria</span><span>no tasks yet</span></span>
+    <span class="meta"><span><Icon name="check" size="sm" />{f.criteria.length} criteria</span><span><Icon name="tasks" size="sm" />no tasks yet</span></span>
   {/if}
   {#if crossWaits.length || gaps || f.openQuestions.length}
     <span class="row-flex wrap">

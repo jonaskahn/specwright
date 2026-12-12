@@ -3,6 +3,7 @@
   // Lines come from the history logs beside each file (kitlib/history.py), newest first.
   import { app } from '../lib/data/store.svelte';
   import { age, createdBy, HISTORY_KIND_WORD, historyWhat, historyWho, personMark, type HistoryRow } from '../lib/model';
+  import Icon from './Icon.svelte';
   import Ident from './Ident.svelte';
 
   let {
@@ -32,7 +33,7 @@
 
 <section class="hist" aria-label={title}>
   <div class="hist-h">
-    <h3>{title}</h3>
+    <h3><Icon name="history" />{title}</h3>
     {#if shown.length}<span class="sub">{shown.length} change{shown.length === 1 ? '' : 's'} · {people.length} {people.length === 1 ? 'person' : 'people'}</span>{/if}
   </div>
   {#if filter && present.length > 1}

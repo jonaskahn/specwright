@@ -10,6 +10,7 @@
   import Topbar from './components/Topbar.svelte';
   import { app } from './lib/data/store.svelte';
   import { preview } from './lib/preview.svelte';
+  import { arrive } from './lib/motion';
   import { href } from './lib/router';
   import Decisions from './routes/Decisions.svelte';
   import Feature from './routes/Feature.svelte';
@@ -49,6 +50,8 @@
   <div class="body">
     <Sidebar />
     <main class="page" id="main">
+      {#key `${phase}|${name}|${app.route.param ?? ''}`}
+      <div class="route" in:arrive>
       {#if fromDisk}
         <div class="banner danger"><Icon name="warn" /><div><p><strong>This page was opened from disk.</strong> Browsers block its scripts there.</p><p>Run <code>view.py serve</code> (sw-view prints the command) and open the address it shows.</p></div></div>
       {:else if phase === 'loading'}
@@ -69,6 +72,8 @@
       {:else}
         <div class="empty"><h3>Nothing here</h3><a class="btn" href={href('home')}>Back to Home</a></div>
       {/if}
+      </div>
+      {/key}
     </main>
   </div>
   <button class="side-scrim" type="button" aria-label="Close the project menu" tabindex="-1" onclick={() => (app.menuOpen = false)}></button>

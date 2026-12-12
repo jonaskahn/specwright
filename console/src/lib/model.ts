@@ -144,6 +144,9 @@ export const DECISION_WORD: Record<DecisionKind, string> = {
   split: 'Accept the slice',
 };
 
+/** An icon name (components/Icon.svelte) for each kind of decision. */
+export const DECISION_ICON: Record<DecisionKind, string> = { purpose: 'flag', shape: 'tree', answer: 'help', apply: 'link', accept: 'check', confirm: 'tasks', ready: 'board', split: 'split' };
+
 export interface Decision {
   kind: DecisionKind;
   /** The console action that does it (kitlib/console_act.py); null when only the agent can. */

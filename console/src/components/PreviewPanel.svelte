@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { slideIn } from '../lib/motion';
   import { app } from '../lib/data/store.svelte';
   import { docUrl, isImage, previewable, suffixOf } from '../lib/markdown/links';
   import type { OutlineEntry } from '../lib/markdown/parse';
@@ -114,7 +115,7 @@
 <svelte:window onkeydown={key} />
 
 {#if t}
-  <aside class="preview" aria-label="Preview">
+  <aside class="preview" aria-label="Preview" transition:slideIn>
     <button class="preview-grip" type="button" aria-label="Resize the preview (arrow keys)" onpointerdown={grip} onkeydown={nudge}></button>
     <header class="preview-head">
       <div class="preview-title" bind:this={head} tabindex="-1">

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Ctx from '../components/Ctx.svelte';
+  import Icon from '../components/Icon.svelte';
   import DecisionCard from '../components/DecisionCard.svelte';
   import ListKit from '../components/ListKit.svelte';
   import { app } from '../lib/data/store.svelte';
@@ -29,8 +30,8 @@
 </script>
 
 <Ctx page="Decisions" />
-<div class="page-h"><h1>Decisions</h1></div>
+<div class="page-h"><h1><Icon name="inbox" />Decisions</h1></div>
 <p class="sub lede">What waits on a person, blocking first and then what frees the most: purposes to agree, splits to accept, questions to answer, stories to accept, tasks to confirm, plans to mark ready, decisions to take in.</p>
-<ListKit id="decisions" {rows} {config}>
+<ListKit id="decisions" {rows} {config} keyOf={(d) => d.kind + d.id}>
   {#snippet card(d: Decision)}<DecisionCard {d} />{/snippet}
 </ListKit>

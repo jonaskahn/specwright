@@ -14,6 +14,7 @@
   import { app } from '../lib/data/store.svelte';
   import type { ListConfig } from '../lib/listkit';
   import { ROUND_WORD, STAGE_NAME, summarize, type GroupSummary, type Task } from '../lib/model';
+  import { arrive, move } from '../lib/motion';
   import { href } from '../lib/router';
 
   const m = $derived(app.model);
@@ -58,11 +59,11 @@
 <Ctx page="Work" withGroup={false} />
 {#if !s}
   <div class="page-h">
-    <h1>Work</h1>
+    <h1><Icon name="board" />Work</h1>
     {#if current}<div class="seg" role="group" aria-label="Show"><button type="button" aria-pressed="true">All groups</button><button type="button" aria-pressed="false" onclick={() => (location.hash = href('work', current.name))}>One group</button></div>{/if}
   </div>
   <p class="sub lede">{app.scope === '*' && m.projects.length > 1 ? 'A group name is shared by the projects. Each project keeps its own order (#).' : 'In this project’s work order.'}</p>
-  <ListKit id="groups" rows={all} {config}>
+  <ListKit id="groups" rows={all} {config} keyOf={(g) => g.name}>
     {#snippet card(g: GroupSummary)}<GroupCard s={g} />{/snippet}
   </ListKit>
 {:else}
@@ -87,7 +88,7 @@
     {/each}
   </div>
   <div class="row-flex wrap mb-sm">
-    <div class="seg" role="group" aria-label="View"><button type="button" aria-pressed={by === 'wave'} onclick={() => (by = 'wave')}>Features by wave</button><button type="button" aria-pressed={by === 'status'} onclick={() => (by = 'status')}>Tasks by status</button></div>
+    <div class="seg" role="group" aria-label="View"><button type="button" aria-pressed={by === 'wave'} onclick={() => (by = 'wave')}><Icon name="layers" />Features by wave</button><button type="button" aria-pressed={by === 'status'} onclick={() => (by = 'status')}><Icon name="board" />Tasks by status</button></div>
     <span class="spacer"></span>
     {#if by === 'status'}
       <label class="fsearch"><Icon name="search" /><span class="sr-only">Search tasks</span><input type="search" bind:value={tq} placeholder="Search tasks" /></label>
@@ -96,6 +97,8 @@
       <span class="sub">A wave starts when what it waits for inside its project is settled.</span>
     {/if}
   </div>
+  {#key by}
+  <div in:arrive={{ y: 8 }}>
   {#if by === 'wave'}
     <div class="lanes" style:--waves={waves}>
       <div class="lane whead"><div class="lane-h">Project</div>{#each Array.from({ length: waves }, (_, i) => i + 1) as w (w)}<div class="wcol">Wave {w}</div>{/each}</div>
@@ -107,7 +110,7 @@
             <div class="wcol">
               {#each fs.filter((f) => f.wave === w) as f (f.id)}
                 {@const ts = f.tasks.map((t) => m.byId.get(t) as Task)}
-                <a class="fmini" class:blocked={f.mood === 'block'} class:need={f.mood === 'wait'} href={href('features', f.id)}>
+                <a class="fmini" animate:move class:blocked={f.mood === 'block'} class:need={f.mood === 'wait'} href={href('features', f.id)}>
                   <span class="row-flex"><Ident id={f.id} plain /><LiveMark id={f.id} /><span class="spacer"></span><State mood={f.mood} /></span>
                   <span class="t">{f.title}</span>
                   <span class="tlabel"><span>{ts.length ? `${ts.filter((t) => t.mood === 'done').length}/${ts.length} tasks` : f.criteria.length ? `${f.criteria.length} criteria` : '—'}</span><b>{STAGE_NAME[f.stage]}</b></span>
@@ -130,7 +133,7 @@
         <div class="bcol">
           <h3><Mk kind={mood} />{label}<span class="sub num">{list.length}</span></h3>
           {#each list.slice(0, n) as t (t.id)}
-            <button class="tcard" type="button" onclick={() => (app.peek = t.id)}>
+            <button class="tcard" animate:move type="button" onclick={() => (app.peek = t.id)}>
               <small><Ident id={t.id} plain /> · {(m.byId.get(t.feature) as { title: string } | undefined)?.title ?? ''}</small>{t.title}<small>{t.layer ?? ''}{t.why ? ` · ${t.why}` : ''}</small>
             </button>
           {/each}
@@ -139,4 +142,6 @@
       {/each}
     </div>
   {/if}
+  </div>
+  {/key}
 {/if}
