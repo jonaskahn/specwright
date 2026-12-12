@@ -3,8 +3,8 @@
 .field { display: flex; flex-direction: column; gap: var(--space-2xs); }
 .field .label { font-size: var(--text-sm); color: var(--muted); font-weight: 500; }
 .input, .select {
-  block-size: var(--control-h); padding-inline: var(--space-sm); inline-size: 100%;
-  border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--surface); color: var(--ink);
+  block-size: var(--control-h); padding-inline: var(--space-md); inline-size: 100%;
+  border: 1px solid var(--rule-strong); border-radius: 999px; background: var(--surface); color: var(--ink);
 }
 .input::placeholder { color: var(--muted); }
 /* A select draws its own chevron, from two gradients (the page policy blocks data: images). */
@@ -18,26 +18,26 @@
 .select:focus-visible { border-color: var(--accent); }
 .select option { background: var(--surface); color: var(--ink); }
 
-.swatch { inline-size: 1.5rem; block-size: 1.5rem; border: 2px solid transparent; border-radius: 50%; cursor: pointer; background: var(--sw); }
+.swatch { inline-size: 1.625rem; block-size: 1.625rem; border: 2px solid transparent; border-radius: 50%; cursor: pointer; background: var(--sw); }
 .swatch[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .mk { inline-size: 0.8rem; block-size: 0.8rem; flex: none; }
 
-.banner { display: flex; align-items: flex-start; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-lg); background: var(--fill); }
+.banner { display: flex; align-items: flex-start; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-lg); background: var(--fill); box-shadow: inset 0 0 0 1px var(--ring); }
 .banner .icon { margin-block-start: 2px; }
 .banner.warn { background: color-mix(in oklab, var(--color-warn) 12%, transparent); }
 .banner.danger { background: color-mix(in oklab, var(--color-danger) 11%, transparent); }
 .banner p + p { margin-block-start: var(--space-2xs); }
 
-.skeleton { border-radius: var(--radius); background: linear-gradient(90deg, var(--fill) 25%, var(--fill-2) 50%, var(--fill) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; block-size: 1rem; }
-@keyframes shimmer { to { background-position: -200% 0; } }
+.skeleton { border-radius: var(--radius); background: var(--fill-2); animation: breathe 1.8s ease-in-out infinite; block-size: 1rem; }
+@keyframes breathe { 50% { opacity: 0.45; } }
 
 /* popovers, appearance, palette */
 .pop-host { position: relative; }
 .menu {
   position: absolute; inset-block-start: calc(100% + var(--space-xs)); inset-inline-end: 0; z-index: var(--z-popover);
   display: flex; flex-direction: column; gap: var(--space-sm); min-inline-size: 16rem; max-inline-size: calc(100vw - 2rem); padding: var(--space-md);
-  border-radius: var(--radius-lg); background: var(--material-thick); box-shadow: var(--shadow-pop);
+  border-radius: var(--radius-xl); background: var(--glass-strong); box-shadow: var(--shadow-pop);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)); backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
 }
 
