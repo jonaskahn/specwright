@@ -3,7 +3,7 @@
   position: fixed; inset-block: 0; inset-inline-end: 0; z-index: var(--z-modal);
   display: flex; flex-direction: column; overflow: hidden;
   inline-size: min(var(--preview-w, 50vw), 100vw);
-  background: var(--surface); box-shadow: 0 0 0 1px var(--rule-strong), var(--shadow-pop);
+  background: var(--glass); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); box-shadow: 0 0 0 1px var(--edge), var(--shadow-pop);
 }
 .preview-grip { padding: 0; border: 0; background: transparent; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 8px; cursor: ew-resize; z-index: 1; }
 .preview-grip:hover, .preview-grip:focus-visible { background: color-mix(in oklab, var(--accent) 35%, transparent); }

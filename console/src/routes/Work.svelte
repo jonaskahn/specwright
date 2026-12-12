@@ -13,7 +13,8 @@
   import WaitChip from '../components/WaitChip.svelte';
   import { app } from '../lib/data/store.svelte';
   import type { ListConfig } from '../lib/listkit';
-  import { ROUND_WORD, STAGE_NAME, summarize, type GroupSummary, type Task } from '../lib/model';
+  import { ROUND_WORD, STAGE_NAME, age, summarize, type Feature, type GroupSummary, type Task } from '../lib/model';
+  import DecisionCard from '../components/DecisionCard.svelte';
   import { arrive, move } from '../lib/motion';
   import { href } from '../lib/router';
 
@@ -27,6 +28,12 @@
   const current = $derived(all.find((x) => x.current) ?? all[0]);
 
   let by = $state<'wave' | 'status'>('wave');
+  let look = $state<'cards' | 'table'>('cards');
+  let sel = $state<string | null>(null);
+  let tab = $state<'feature' | 'decisions'>('feature');
+  let fq = $state('');
+  let pscope = $state('');
+  let chip = $state<'' | 'need' | 'block' | 'xwait'>('');
   let layer = $state('');
   let tq = $state('');
   let shown = $state<Record<string, number>>({});
@@ -34,6 +41,40 @@
   $effect(() => {
     app.group = name;
   });
+  // A new group starts clean: no selection, no filters.
+  $effect(() => {
+    void name;
+    sel = null;
+    fq = '';
+    pscope = '';
+    chip = '';
+    tab = 'feature';
+  });
+
+  const groupDecisions = $derived(name ? m.decisions.filter((d) => d.group === name && app.inView(d.scope)) : []);
+  const crossOpen = (f: Feature) => f.waits.filter((w) => w.cross && !w.met);
+  const shown_ = $derived(
+    s
+      ? s.features.filter(
+          (f) =>
+            (!pscope || f.scope === pscope) &&
+            (!fq || `${f.id} ${f.title}`.toLowerCase().includes(fq.toLowerCase())) &&
+            (chip === '' || (chip === 'need' && f.mood === 'wait') || (chip === 'block' && f.mood === 'block') || (chip === 'xwait' && crossOpen(f).length > 0)),
+        )
+      : [],
+  );
+  const counts = $derived({
+    need: s?.features.filter((f) => f.mood === 'wait').length ?? 0,
+    block: s?.features.filter((f) => f.mood === 'block').length ?? 0,
+    xwait: s?.features.filter((f) => crossOpen(f).length > 0).length ?? 0,
+  });
+  const picked = $derived(sel && s ? (s.features.find((f) => f.id === sel) ?? null) : null);
+  const pickedDecisions = $derived(picked ? groupDecisions.filter((d) => picked.openQuestions.includes(d.id) || d.id === picked.id || d.first?.id === picked.id) : []);
+  const tasksOf = (f: Feature) => f.tasks.map((t) => m.byId.get(t) as Task);
+  const toggle = (id: string) => {
+    sel = sel === id ? null : id;
+    tab = 'feature';
+  };
 
   const columns = [['todo', 'Planned'], ['prog', 'In progress'], ['block', 'Blocked'], ['done', 'Done']] as const;
   const inColumn = (t: Task, mood: string) => t.mood === mood && (!layer || t.layer === layer) && (!tq || `${t.id} ${t.title}`.toLowerCase().includes(tq.toLowerCase()));
@@ -87,41 +128,104 @@
       </div>
     {/each}
   </div>
-  <div class="row-flex wrap mb-sm">
+  <div class="tools" role="toolbar" aria-label="Filter the features">
     <div class="seg" role="group" aria-label="View"><button type="button" aria-pressed={by === 'wave'} onclick={() => (by = 'wave')}><Icon name="layers" />Features by wave</button><button type="button" aria-pressed={by === 'status'} onclick={() => (by = 'status')}><Icon name="board" />Tasks by status</button></div>
-    <span class="spacer"></span>
-    {#if by === 'status'}
+    {#if by === 'wave'}
+      <label class="fsearch"><Icon name="search" /><span class="sr-only">Search features</span><input type="search" bind:value={fq} placeholder="Search features" /></label>
+      {#if s.groups.length > 1}
+        <div class="seg" role="group" aria-label="Project"><button type="button" aria-pressed={pscope === ''} onclick={() => (pscope = '')}>All</button>{#each s.groups as g (g.key)}<button type="button" aria-pressed={pscope === g.scope} onclick={() => (pscope = pscope === g.scope ? '' : g.scope)}>{g.scope}</button>{/each}</div>
+      {/if}
+      <div class="chips2">
+        <button class="fchip" type="button" aria-pressed={chip === 'need'} onclick={() => (chip = chip === 'need' ? '' : 'need')}>Needs you <b>{counts.need}</b></button>
+        <button class="fchip" type="button" aria-pressed={chip === 'block'} onclick={() => (chip = chip === 'block' ? '' : 'block')}>Blocked <b>{counts.block}</b></button>
+        <button class="fchip" type="button" aria-pressed={chip === 'xwait'} onclick={() => (chip = chip === 'xwait' ? '' : 'xwait')}>Waiting on another project <b>{counts.xwait}</b></button>
+      </div>
+      <span class="spacer"></span>
+      <div class="seg" role="group" aria-label="Show as"><button type="button" aria-pressed={look === 'cards'} onclick={() => (look = 'cards')}>Cards</button><button type="button" aria-pressed={look === 'table'} onclick={() => (look = 'table')}>Table</button></div>
+    {:else}
       <label class="fsearch"><Icon name="search" /><span class="sr-only">Search tasks</span><input type="search" bind:value={tq} placeholder="Search tasks" /></label>
       <select class="fsel" class:set={!!layer} aria-label="Layer" bind:value={layer}><option value="">Layer: All</option>{#each layers as l (l)}<option value={l}>Layer: {l}</option>{/each}</select>
-    {:else}
-      <span class="sub">A wave starts when what it waits for inside its project is settled.</span>
     {/if}
   </div>
   {#key by}
   <div in:arrive={{ y: 8 }}>
   {#if by === 'wave'}
-    <div class="lanes" style:--waves={waves}>
-      <div class="lane whead"><div class="lane-h">Project</div>{#each Array.from({ length: waves }, (_, i) => i + 1) as w (w)}<div class="wcol">Wave {w}</div>{/each}</div>
-      {#each s.groups as g (g.key)}
-        {@const fs = s.features.filter((f) => f.scope === g.scope)}
-        <div class="lane">
-          <div class="lane-h"><PTag scope={g.scope} /><b>{m.projects.find((p) => p.scope === g.scope)?.name}</b><span class="sub">{fs.length} features</span></div>
-          {#each Array.from({ length: waves }, (_, i) => i + 1) as w (w)}
-            <div class="wcol">
-              {#each fs.filter((f) => f.wave === w) as f (f.id)}
-                {@const ts = f.tasks.map((t) => m.byId.get(t) as Task)}
-                <a class="fmini" animate:move class:blocked={f.mood === 'block'} class:need={f.mood === 'wait'} href={href('features', f.id)}>
-                  <span class="row-flex"><Ident id={f.id} plain /><LiveMark id={f.id} /><span class="spacer"></span><State mood={f.mood} /></span>
-                  <span class="t">{f.title}</span>
-                  <span class="tlabel"><span>{ts.length ? `${ts.filter((t) => t.mood === 'done').length}/${ts.length} tasks` : f.criteria.length ? `${f.criteria.length} criteria` : '—'}</span><b>{STAGE_NAME[f.stage]}</b></span>
-                  <Track stage={f.stage} />
-                  {#each f.waits.filter((x) => x.cross) as wt (wt.id + wt.kind)}<WaitChip wait={wt} />{/each}
-                </a>
-              {:else}<span class="sub">—</span>{/each}
-            </div>
-          {/each}
+    <div class="room">
+      <div class="room-main">
+        {#each Array.from({ length: waves }, (_, i) => i + 1) as w (w)}
+          {@const inWave = shown_.filter((f) => f.wave === w)}
+          {#if inWave.length || (!fq && !pscope && !chip)}
+            <section class="wave" aria-label="Wave {w}">
+              <h2>Wave {w}<small>{inWave.length} feature{inWave.length === 1 ? '' : 's'}</small></h2>
+              {#if !inWave.length}
+                <p class="sub">Nothing in this wave.</p>
+              {:else if look === 'cards'}
+                <div class="sqgrid">
+                  {#each inWave as f (f.id)}
+                    {@const ts = tasksOf(f)}
+                    {@const xw = crossOpen(f)}
+                    <button class="sq" type="button" animate:move aria-pressed={sel === f.id} class:blocked={f.mood === 'block'} class:need={f.mood === 'wait'} onclick={() => toggle(f.id)}>
+                      <span class="sq-top"><PTag scope={f.scope} /><Ident id={f.id} plain /><LiveMark id={f.id} /></span>
+                      <State mood={f.mood} />
+                      <span class="sq-t">{f.title}</span>
+                      <span class="sq-foot">
+                        <Track stage={f.stage} />
+                        <span class="tlabel"><span>{ts.length ? `${ts.filter((t) => t.mood === 'done').length}/${ts.length} tasks` : f.criteria.length ? `${f.criteria.length} criteria` : '—'}</span><b>{STAGE_NAME[f.stage]}</b></span>
+                        {#each xw as wt (wt.id + wt.kind)}<WaitChip wait={wt} />{/each}
+                      </span>
+                    </button>
+                  {/each}
+                </div>
+              {:else}
+                <table class="rows-t">
+                  <thead><tr><th scope="col">Feature</th><th scope="col">Project</th><th scope="col">State</th><th scope="col">Station</th><th scope="col">Waits for</th></tr></thead>
+                  <tbody>
+                    {#each inWave as f (f.id)}
+                      <tr class:on={sel === f.id}>
+                        <td><button class="rowbtn" type="button" aria-pressed={sel === f.id} onclick={() => toggle(f.id)}><Ident id={f.id} plain /> {f.title}</button></td>
+                        <td><PTag scope={f.scope} /></td>
+                        <td><State mood={f.mood} /></td>
+                        <td>{STAGE_NAME[f.stage]}</td>
+                        <td>{#each crossOpen(f) as wt (wt.id + wt.kind)}<WaitChip wait={wt} />{:else}<span class="sub">—</span>{/each}</td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              {/if}
+            </section>
+          {/if}
+        {/each}
+        {#if !shown_.length}<div class="empty"><h3>No features match</h3><p>Clear a filter to see the whole group.</p><button class="btn" type="button" onclick={() => { fq = ''; pscope = ''; chip = ''; }}>Clear filters</button></div>{/if}
+      </div>
+      <aside class="panel" aria-label="Feature and decisions">
+        <div class="seg" role="group" aria-label="Panel"><button type="button" aria-pressed={tab === 'feature'} onclick={() => (tab = 'feature')}>This feature</button><button type="button" aria-pressed={tab === 'decisions'} onclick={() => (tab = 'decisions')}>Decisions <b class="num">{groupDecisions.length}</b></button></div>
+        {#key `${tab}|${sel ?? ''}`}
+        <div class="panel-b" in:arrive={{ y: 4 }}>
+          {#if tab === 'decisions'}
+            {#if !groupDecisions.length}<p class="sub">Nothing waits on you in this group.</p>{/if}
+            {#each groupDecisions as d (d.id)}<DecisionCard {d} />{/each}
+          {:else if !picked}
+            <p class="sub">Select a feature to see its state, what it waits for and the questions still open.</p>
+          {:else}
+            {@const ts = tasksOf(picked)}
+            <div class="c-top"><PTag scope={picked.scope} /><Ident id={picked.id} plain /><span class="spacer"></span><State mood={picked.mood} /></div>
+            <h2 class="panel-h">{picked.title}</h2>
+            <div class="tlabel"><span>{picked.group} · wave {picked.wave}</span><b>{STAGE_NAME[picked.stage]}</b></div>
+            <Track stage={picked.stage} />
+            <p class="sub">{ts.length ? `${ts.filter((t) => t.mood === 'done').length} of ${ts.length} tasks done` : `${picked.criteria.length} criteria, no tasks yet`}{picked.updated ? ` · updated ${age(picked.updated, app.today)}` : ''}</p>
+            {#each pickedDecisions as d (d.id)}<DecisionCard {d} />{/each}
+            {#if !pickedDecisions.length && picked.openQuestions.length}<p class="pill warn">{picked.openQuestions.length} open question{picked.openQuestions.length > 1 ? 's' : ''}</p>{/if}
+            {#if picked.waits.length}
+              <div class="stack-sm"><h3>Waits for</h3><span class="row-flex wrap">{#each picked.waits as wt (wt.id + wt.kind)}<WaitChip wait={wt} />{/each}</span></div>
+            {/if}
+            {#if picked.neededBy.length}
+              <div class="stack-sm"><h3>Needed by</h3><span class="row-flex wrap">{#each picked.neededBy as nb (nb.id)}<Ident id={nb.id} /><span class="sub">· {nb.kind}</span>{/each}</span></div>
+            {/if}
+            <div class="row-flex wrap"><a class="btn primary" href={href('features', picked.id)}>Open the feature</a><button class="btn plain" type="button" onclick={() => (app.peek = picked.id)}>Details</button></div>
+          {/if}
         </div>
-      {/each}
+        {/key}
+      </aside>
     </div>
   {:else if !s.tasks.length}
     <div class="empty">No tasks yet. Tasks are written once every story of this group is accepted.</div>

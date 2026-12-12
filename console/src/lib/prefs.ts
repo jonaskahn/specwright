@@ -19,7 +19,7 @@ export interface Prefs {
 }
 
 const KEY = 'specwright-';
-export const DEFAULTS: Prefs = { theme: 'system', accent: 'red', density: 'comfortable', folded: false, previewPinned: false, previewWidth: 0, listView: 'cards' };
+export const DEFAULTS: Prefs = { theme: 'system', accent: 'blue', density: 'comfortable', folded: false, previewPinned: false, previewWidth: 0, listView: 'cards' };
 /** The preview is half the screen until the user drags it; 0 stands for that. */
 export const PREVIEW_WIDTH = { min: 380, share: 0.85 };
 
@@ -62,7 +62,13 @@ export function savePref(name: keyof Prefs, value: string | boolean | number): v
 
 export function applyPrefs(prefs: Prefs, root: HTMLElement = document.documentElement): void {
   const dark = prefs.theme === 'dark' || (prefs.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  const next = dark ? 'dark' : 'light';
+  if (root.getAttribute('data-theme') && root.getAttribute('data-theme') !== next) {
+    // Colours ease over a moment instead of flashing.
+    root.classList.add('theming');
+    setTimeout(() => root.classList.remove('theming'), 300);
+  }
+  root.setAttribute('data-theme', next);
   root.setAttribute('data-accent', prefs.accent);
   root.setAttribute('data-density', prefs.density);
 }

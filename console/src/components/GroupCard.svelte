@@ -29,6 +29,6 @@
     <span><Icon name="tasks" size="sm" />{s.tasks.filter((t) => t.mood === 'done').length}/{s.tasks.length} tasks done</span>
     {#if s.blocked}<span class="t-bad">{s.blocked} blocked</span>{/if}
     {#if s.crossWaits}<span class="t-warn">{s.crossWaits} cross-project waits</span>{/if}
-    {#if s.needYou}<span class="t-accent">{s.needYou} need you</span>{/if}
+    {#if s.needYou}<span class="t-warn">{s.needYou} need you</span>{/if}
   </span>
 </a>

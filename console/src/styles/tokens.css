@@ -1,35 +1,11 @@
-/* Design tokens: the work-order ledger. OKLCH colour, solid surfaces, square-cornered controls.
-   Graphite neutrals tinted toward 250°; crimson (the logo's colour) is spent only where a person is
-   needed: the primary action, a decision waiting, the current station. */
-
-@font-face {
-  font-family: "Archivo";
-  font-style: normal;
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  font-display: swap;
-  src: url("../assets/fonts/archivo-latin-wdth-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("../assets/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
-}
-@font-face {
-  font-family: "IBM Plex Mono";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("../assets/fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2");
-}
+/* Design tokens: the delivery room. Apple's neutral palette (sampled from apple.com), the system
+   typeface, round shapes. Blue is the action and the selection; orange means a person is needed;
+   red means blocked. Glass is for floating chrome only (bar, toolbar, panels); cards stay solid. */
 
 :root {
-  --font-body: "Archivo", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  /* Headings and figures use the same face, drawn narrower: signage, not prose. */
-  --head-stretch: 84%;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --head-stretch: 100%;
 
   --space-3xs: 2px;
   --space-2xs: 4px;
@@ -49,17 +25,19 @@
   --text-2xl: 2.25rem;
   --text-figure: 2.5rem;
 
-  /* One shape scale: tags 4, controls 6, panels 10, sheets 14. */
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius: 0.375rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.875rem;
+  /* One shape scale: tags 8, fields 14, cards and panels 24, sheets 30; controls are pills. */
+  --radius-xs: 0.5rem;
+  --radius-sm: 0.5rem;
+  --radius: 0.875rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 1.875rem;
+  --pill: 999px;
 
   --control-h: 2.375rem;
   --row-h: 3rem;
-  --topbar-h: 3.25rem;
-  --sidebar-w: 16.5rem;
+  --topbar-h: 4.5rem;
+  --bar-h: 3.25rem;
+  --sidebar-w: 15rem;
   --page-max: 92rem;
   /* Fluid: the page breathes with the window instead of jumping at breakpoints. */
   --gutter: clamp(1rem, 0.25rem + 2.6vw, 2.5rem);
@@ -75,18 +53,20 @@
   --ease-std: cubic-bezier(0.32, 0.72, 0, 1);
   /* A spring settle (damping about 0.8, ~4% overshoot) for panels that arrive; a flick has momentum, a fade does not. */
   --ease-spring: linear(0, 0.18 6%, 0.52 14%, 0.8 22%, 0.97 32%, 1.035 42%, 1.04 50%, 1.02 60%, 1.005 72%, 1);
+  --spring-press: cubic-bezier(0.3, 1.3, 0.5, 1);
+  --blur: blur(22px) saturate(1.7);
   --z-raised: 10;
   --z-sticky: 200;
   --z-popover: 300;
   --z-modal: 400;
 
-  --accent-red: oklch(52% 0.205 25);
-  --accent-orange: oklch(62% 0.17 50);
+  --accent-red: #d6001c;
+  --accent-orange: #f56300;
   --accent-amber: oklch(68% 0.15 78);
   --accent-green: oklch(54% 0.13 155);
   --accent-teal: oklch(54% 0.1 192);
   --accent-cyan: oklch(58% 0.1 225);
-  --accent-blue: oklch(52% 0.19 262);
+  --accent-blue: #0071e3;
   --accent-rose: oklch(56% 0.19 8);
   --ink-light: oklch(16% 0.01 60);
   --paper-light: oklch(99% 0.005 85);
@@ -110,77 +90,85 @@
   }
 }
 
+/* Light: apple.com's tertiary fill, fill, body text and secondary gray. */
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --color-paper: oklch(96.4% 0.004 250);
-  --color-paper-2: oklch(99.3% 0.002 250);
-  --color-paper-3: oklch(93% 0.006 250);
-  --color-ink: oklch(21% 0.016 250);
-  --color-ink-2: oklch(36% 0.016 250);
-  --color-muted: oklch(46% 0.014 250);
-  --color-rule: oklch(89% 0.006 250);
-  --color-rule-strong: oklch(78% 0.01 250);
-  --color-field: oklch(62% 0.01 250);
-  --color-ok: oklch(45% 0.12 155);
-  --color-warn: oklch(49% 0.12 75);
-  --color-danger: oklch(46% 0.2 36);
-  --color-on-danger: oklch(99% 0.005 25);
+  --color-paper: #f5f5f7;
+  --color-paper-2: #ffffff;
+  --color-paper-3: #e8e8ed;
+  --color-ink: #1d1d1f;
+  --color-ink-2: #424245;
+  --color-muted: #6e6e73;
+  --color-rule: #d2d2d7;
+  --color-rule-strong: #86868b;
+  --color-field: #86868b;
+  --color-ok: #008009;
+  --color-warn: #b64400;
+  --color-danger: #e30000;
+  --color-on-danger: #ffffff;
   --color-scrim: oklch(20% 0.02 250 / 0.4);
   --ring: var(--color-rule);
-  --shadow-pop: 0 1px 2px oklch(20% 0.03 250 / 0.12), 0 20px 48px -14px oklch(20% 0.04 250 / 0.36);
-  /* The bar is graphite in both themes; it is the one dark object on a light page. */
-  --bar: oklch(20% 0.014 250);
-  --on-bar: oklch(96% 0.004 250);
-  --bar-muted: oklch(78% 0.01 250);
-  --bar-hover: oklch(100% 0 0 / 0.09);
-  --bar-active: oklch(100% 0 0 / 0.16);
-  --bar-field: oklch(100% 0 0 / 0.1);
+  --shadow-pop: 0 0.5rem 1.75rem oklch(20% 0 0 / 0.14), 0 1px 2px oklch(20% 0 0 / 0.1);
+  --need-fill: #f56300;
+  --glass: color-mix(in oklch, var(--surface) 56%, transparent);
+  --edge: color-mix(in oklch, var(--ink) 12%, transparent);
+  --hi: oklch(100% 0 0 / 0.9);
+  --lift: 0 0.5rem 1.75rem oklch(20% 0 0 / 0.1), 0 1px 2px oklch(20% 0 0 / 0.08);
+  /* The bar is glass: text on it is ordinary ink. */
+  --bar: var(--glass);
+  --on-bar: var(--color-ink);
+  --bar-muted: var(--color-ink-2);
+  --bar-hover: color-mix(in oklch, var(--color-ink) 7%, transparent);
+  --bar-active: color-mix(in oklch, var(--color-ink) 11%, transparent);
+  --bar-field: color-mix(in oklch, var(--color-ink) 6%, transparent);
   --shade: var(--ink-light);
   --accent: var(--accent-base);
   --on-accent: var(--on-accent-base, var(--paper-light));
-  --color-focus: oklch(50% 0.17 255);
-  --link: oklch(46% 0.16 258);
+  --color-focus: #0071e3;
+  --link: #0066cc;
   --pc-0: oklch(47% 0.14 258); --pc-1: oklch(46% 0.12 160); --pc-2: oklch(48% 0.13 60);
   --pc-3: oklch(47% 0.15 320); --pc-4: oklch(47% 0.1 200); --pc-5: oklch(48% 0.14 25);
 }
+/* Dark: apple.com's own dark sections; the status tones are Apple system-dark values. */
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-paper: oklch(16% 0.008 250);
-  --color-paper-2: oklch(20.5% 0.009 250);
-  --color-paper-3: oklch(13% 0.008 250);
-  --color-ink: oklch(95% 0.004 250);
-  --color-ink-2: oklch(84% 0.006 250);
-  --color-muted: oklch(72% 0.008 250);
-  --color-rule: oklch(28% 0.01 250);
-  --color-rule-strong: oklch(40% 0.012 250);
-  --color-field: oklch(58% 0.01 250);
-  --color-ok: oklch(76% 0.15 155);
-  --color-warn: oklch(80% 0.13 80);
-  --color-danger: oklch(73% 0.17 38);
-  --color-on-danger: oklch(16% 0.01 27);
+  --color-paper: #000000;
+  --color-paper-2: #1d1d1f;
+  --color-paper-3: #0c0c0d;
+  --color-ink: #f5f5f7;
+  --color-ink-2: #d2d2d7;
+  --color-muted: #a1a1a6;
+  --color-rule: #424245;
+  --color-rule-strong: #6e6e73;
+  --color-field: #86868b;
+  --color-ok: #30d158;
+  --color-warn: #ff9f5a;
+  --color-danger: #ff6961;
+  --color-on-danger: #000000;
   --color-scrim: oklch(4% 0.02 250 / 0.66);
-  --shadow-pop: 0 1px 2px oklch(0% 0 0 / 0.5), 0 24px 56px -14px oklch(0% 0 0 / 0.8);
-  --bar: oklch(11% 0.009 250);
-  --bar-hover: oklch(100% 0 0 / 0.07);
-  --bar-active: oklch(100% 0 0 / 0.13);
-  --bar-field: oklch(100% 0 0 / 0.08);
+  --shadow-pop: 0 0.5rem 1.75rem oklch(0% 0 0 / 0.5), 0 1px 2px oklch(0% 0 0 / 0.4);
+  --glass: color-mix(in oklch, var(--surface) 50%, transparent);
+  --edge: color-mix(in oklch, var(--ink) 14%, transparent);
+  --hi: oklch(100% 0 0 / 0.16);
+  --lift: 0 0.5rem 1.75rem oklch(0% 0 0 / 0.45), 0 1px 2px oklch(0% 0 0 / 0.4);
   --shade: oklch(98% 0.005 85);
   --accent: color-mix(in oklab, var(--accent-base) 72%, var(--paper-light));
   --on-accent: var(--ink-light);
-  --color-focus: oklch(74% 0.13 255);
-  --link: oklch(76% 0.12 258);
+  --color-focus: #2997ff;
+  --link: #2997ff;
   --pc-0: oklch(74% 0.12 258); --pc-1: oklch(76% 0.13 160); --pc-2: oklch(78% 0.13 70);
   --pc-3: oklch(76% 0.12 320); --pc-4: oklch(76% 0.1 200); --pc-5: oklch(74% 0.13 25);
 }
+[data-theme="dark"][data-accent="blue"] { --accent: #2997ff; --on-accent: #000000; }
 :root,
+[data-accent="blue"] { --accent-base: var(--accent-blue); --on-accent-base: #ffffff; }
 [data-accent="red"] { --accent-base: var(--accent-red); --on-accent-base: var(--paper-light); }
 [data-accent="orange"] { --accent-base: var(--accent-orange); --on-accent-base: var(--ink-light); }
 [data-accent="amber"] { --accent-base: var(--accent-amber); --on-accent-base: var(--ink-light); }
 [data-accent="green"] { --accent-base: var(--accent-green); --on-accent-base: var(--paper-light); }
 [data-accent="teal"] { --accent-base: var(--accent-teal); --on-accent-base: var(--paper-light); }
 [data-accent="cyan"] { --accent-base: var(--accent-cyan); --on-accent-base: var(--ink-light); }
-[data-accent="blue"] { --accent-base: var(--accent-blue); --on-accent-base: var(--paper-light); }
 [data-accent="rose"] { --accent-base: var(--accent-rose); --on-accent-base: var(--paper-light); }
 
 :root,
@@ -198,7 +186,8 @@
   --fill-3: color-mix(in oklab, var(--shade) 16%, transparent);
   --accent-soft: color-mix(in oklab, var(--accent) 9%, var(--surface));
   /* The accent as it reads on the graphite bar. */
-  --accent-on-bar: color-mix(in oklab, var(--accent-base) 62%, white);
+  --accent-on-bar: var(--accent);
+  --need: var(--color-warn);
 }
 
 /* Six project colours: a project wears one beside its prefix and in the sidebar. */
