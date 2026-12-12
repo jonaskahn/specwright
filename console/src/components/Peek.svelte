@@ -4,7 +4,7 @@
   import { app } from '../lib/data/store.svelte';
   import { historyOf, MOOD_WORD, STAGE_NAME, type Criterion, type Feature, type Plan, type Rec, type Task } from '../lib/model';
   import { preview } from '../lib/preview.svelte';
-  import { forKey } from '../lib/preview-target';
+  import { forKey, forPlan } from '../lib/preview-target';
   import { href } from '../lib/router';
   import { sheet } from '../lib/sheet.svelte';
   import { label } from '../lib/status';
@@ -27,7 +27,9 @@
   const rec = $derived(kind === 'rec' ? (item as Rec) : null);
   const kindWord = $derived(feat ? 'Feature' : ac ? 'Acceptance criterion' : task ? 'Task' : plan ? 'Plan' : rec ? kindWords(rec.kind) : '');
   const changes = $derived(id ? historyOf(m, id) : []);
-  const readable = $derived(!!id && kind !== 'plan' && app.loaded.status === 'ready' && !!forKey(app.loaded, id));
+  /** What Read opens: the item's own file, or for a plan the plan file the graph names. */
+  const target = $derived(!id || app.loaded.status !== 'ready' ? null : plan ? forPlan(app.loaded, plan.scope, plan.file) : forKey(app.loaded, id));
+  const readable = $derived(!!target);
   let panel: HTMLElement | undefined = $state();
 
   $effect(() => {
@@ -35,8 +37,8 @@
   });
 
   function read() {
-    if (!id) return;
-    preview.openKey(id);
+    if (!target) return;
+    preview.open(target);
     app.peek = null;
   }
 </script>

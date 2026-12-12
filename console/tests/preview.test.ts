@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadAll } from '../src/lib/data/loader';
-import { decode, encode, forFile, forKey } from '../src/lib/preview-target';
+import { decode, encode, forFile, forKey, forPlan } from '../src/lib/preview-target';
 import { serve } from './golden';
 
 describe('a program names files from the workspace root, the server from the project', async () => {
@@ -43,5 +43,13 @@ describe('what the preview opens for an item or a file', async () => {
   it('refuses a file address that leaves the project or names an unreadable kind', () => {
     for (const p of ['REF/../x.md', 'REF/run.py', 'ref/a.md', 'REF/']) expect(decode(new URLSearchParams({ p }), trace), p).toBeNull();
     expect(decode(new URLSearchParams({ pk: 'REF:NOPE-001' }), trace)).toBeNull();
+  });
+});
+
+describe('a plan is read from its file', async () => {
+  const trace = await loadAll('./data/', serve('trace'));
+  it('finds the plan file by scope and name', () => {
+    expect(forPlan(trace, 'REF', 'FEAT-001.plan.md')).toMatchObject({ key: 'REF:plan/FEAT-001', kind: 'plan', path: 'work/general/FEAT-001/plans/FEAT-001.plan.md' });
+    expect(forPlan(trace, 'REF', 'FEAT-999.plan.md')).toBeNull();
   });
 });

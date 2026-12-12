@@ -49,6 +49,15 @@ export function forKey(d: Loaded, key: string): PreviewTarget | null {
   return row ? { key: row.id, kind: row.kind, scope: row.scope, path: row.path ?? null, line: row.line || 1, title: row.title || row.id } : null;
 }
 
+/**
+ * A plan is known to the model by its file name alone, while the graph names it `SCOPE:plan/FEAT-001`,
+ * so its file is found by scope and name.
+ */
+export function forPlan(d: Loaded, scope: string, file: string): PreviewTarget | null {
+  const node = (d.data.graph?.nodes ?? []).find((n) => n.kind === 'plan' && n.scope === scope && n.path?.split('/').pop() === file);
+  return node ? forKey(d, node.key) : null;
+}
+
 export function encode(t: PreviewTarget | null): Record<string, string | null> {
   if (!t) return { pk: null, p: null };
   if (t.key) return { pk: t.key, p: null };
