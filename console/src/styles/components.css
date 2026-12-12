@@ -385,8 +385,8 @@ details.more-f summary { cursor: pointer; font-size: var(--text-sm); color: var(
 .tn.on > .icon:not(.chev) { color: var(--accent); }
 
 /* Project code, then a clear space, then the project's name. */
-.pname { display: inline-flex; align-items: baseline; gap: 12px; min-inline-size: 0; }
-.pname .code { inline-size: 2.4rem; flex: none; }
+.pname { display: inline-flex; align-items: baseline; gap: 0.25em; min-inline-size: 0; }
+.pname .code { flex: none; }
 .pname .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .c-top > .ptag + b, .c-top > .ptag + .sub, .lane-h > .ptag + b { margin-inline-start: 6px; }
 .c-top > .ptag { margin-inline-end: 2px; }

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "console-demo",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "console", "run", "dev:demo", "--", "--host", "127.0.0.1", "--port", "5199", "--strictPort"],
+      "port": 5199
+    }
+  ]
+}
