@@ -12,9 +12,9 @@ Design (UI tasks with design documents) · Stack (layer line, lock hash, forbidd
 needs-approval, conventions) · Existing code · Inputs (Depends on, Visuals) · Rules of
 engagement (scope, stack only, test command, stop conditions, report format).
 
-- Derived files: never edit; change the story or tasks, then regenerate. Withdrawn tasks'
+- Derived files: never edit; change the feature or tasks, then regenerate. Withdrawn tasks'
   prompts are removed on regeneration.
-- Refused when tasks are not `ready`, are stale against the story, or have no plan section
+- Refused when tasks are not `ready`, are stale against the feature, or have no plan section
   (`--draft` overrides for
   preview; the prompt then says "DRAFT: do not start").
 - Hand the `SESSION-n.md` files to the implementing agent, one session at a time, in the
@@ -22,7 +22,7 @@ engagement (scope, stack only, test command, stop conditions, report format).
 - Every `SESSION-n.md` ends with a generated **Last step: write the status back**: one
   `forge.py status <task> done --evidence "…"` line per task of the session (or `blocked
   --reason`), which writes the task's `Status:` and `Evidence:` and moves the plan and the
-  feature (story); then `graph.py build`, which rewrites every `INDEX.md`; then the report
+  feature (feature); then `graph.py build`, which rewrites every `INDEX.md`; then the report
   ends with the feature board's `State:` and `Next:` lines. The coding agent runs the
   commands; it never edits those files by hand. A session whose status was not written back
   is not finished, whatever the code looks like.

@@ -1,4 +1,4 @@
-"""Turn a heading-feature catalogue snapshot into story text.
+"""Turn a heading-feature catalogue snapshot into feature text.
 
 The compiler copies clauses that are already in the source. A missing Given, When, Then,
 example, or observable result becomes an open question. It does not invent a sentence.
@@ -20,7 +20,7 @@ _LABEL = re.compile(r"^\*\*(.+?)\*\*:?\s*(.*)$")
 _PRIORITY = {"must": "must", "should": "should", "could": "could"}
 _RANK = {"must": 0, "should": 1, "could": 2}
 _BLOCKS = {
-    "user story": "story",
+    "user feature": "feature",
     "what it does": "does",
     "business rules": "rules",
     "empty, loading and error states": "edge",
@@ -117,7 +117,7 @@ def parse_snapshot(text: str, source: str) -> Catalogue:
 
 
 def propose(text: str, source: str) -> dict[str, Any]:
-    """Bundle features that share a legacy group, actor and mockup page. Do not write stories."""
+    """Bundle features that share a legacy group, actor and mockup page. Do not write features."""
     catalogue = parse_snapshot(text, source)
     groups: dict[tuple[str, str, str], list[Feature]] = {}
     for feature in catalogue.features:
@@ -158,9 +158,9 @@ def render(
     taken: list[str],
     dep_map: dict[str, str] | None = None,
     base: Path | None = None,
-    story_path: Path | None = None,
+    feature_path: Path | None = None,
 ) -> Compiled:
-    """Story body, coverage and the questions a writer still has to open."""
+    """Feature body, coverage and the questions a writer still has to open."""
     if not features:
         raise ValueError("compile needs at least one source feature")
     if not bo or not ids.matches_type("bo", bo.split(":")[-1]):
@@ -197,21 +197,21 @@ def render(
     depends: list[str] = []
     actors = {feature.actor for feature in features if feature.actor}
     if len(actors) > 1:
-        raise ValueError("a story bundles one actor; split the source features first")
+        raise ValueError("a feature bundles one actor; split the source features first")
     actor = next(iter(actors), "")
     wants, outcomes = [], []
 
     for feature in features:
-        story = feature.item("story")
-        if story:
-            sentence = story[0].text
-            who, want, outcome = _split_story(sentence)
+        feature_doc = feature.item("feature")
+        if feature_doc:
+            sentence = feature_doc[0].text
+            who, want, outcome = _split_feature(sentence)
             if who:
                 wants.append(want)
                 outcomes.append(outcome)
-            goal_bits.append(story[0].citation(catalogue.source, lines))
-            context.append(f"{sentence} ({story[0].citation(catalogue.source, lines)})")
-            rows.append(_row(catalogue, feature.legacy_id, story[0], "context", ""))
+            goal_bits.append(feature_doc[0].citation(catalogue.source, lines))
+            context.append(f"{sentence} ({feature_doc[0].citation(catalogue.source, lines)})")
+            rows.append(_row(catalogue, feature.legacy_id, feature_doc[0], "context", ""))
         elif feature.actor == "":
             pass
         ac_text = []
@@ -296,13 +296,13 @@ def render(
             if owner and owner not in depends:
                 depends.append(owner)
                 linked = (
-                    links.link_for(owner, story_path, base)
-                    if base is not None and story_path
+                    links.link_for(owner, feature_path, base)
+                    if base is not None and feature_path
                     else None
                 )
                 dep_lines.append(linked or owner)
             elif not owner:
-                probe = feature.item("story") or feature.items[:1]
+                probe = feature.item("feature") or feature.items[:1]
                 if not probe:
                     continue
                 qid = gap(
@@ -324,7 +324,9 @@ def render(
         goal = f"Business objective: {bo.split(':')[-1]}."
         if not qid and features[0].items:
             qid = gap(
-                "Who is the actor", "The source user story could not be read.", features[0].items[0]
+                "Who is the actor",
+                "The source user feature could not be read.",
+                features[0].items[0],
             )
             goal += f" unanswered ({qid})."
     if goal_bits:
@@ -368,7 +370,7 @@ def render(
         "Dependencies and relations": "\n".join(dep_lines),
         "Open questions": open_q,
     }
-    body = "".join(f"## {name}\n\n{sections[name].strip()}\n\n" for name in schema.STORY_SECTIONS)
+    body = "".join(f"## {name}\n\n{sections[name].strip()}\n\n" for name in schema.FEATURE_SECTIONS)
     priority = min((feature.priority for feature in features), key=lambda item: _RANK.get(item, 9))
     releases = [feature.release for feature in features if feature.release]
     fm: dict[str, Any] = {
@@ -445,7 +447,7 @@ def write_reserved(
     bo: str,
     dry_run: bool = False,
 ) -> Path:
-    """Write the story, coverage, rule cards and questions for one reserved feature."""
+    """Write the feature, coverage, rule cards and questions for one reserved feature."""
     from kitlib import fsio, recordops, workspace
 
     base = workspace.scope_dir(root, scope)
@@ -457,9 +459,9 @@ def write_reserved(
     missing = [item for item in legacy_ids if item not in by_id]
     if missing:
         raise ValueError(f"not in {source_id}: {', '.join(missing)}")
-    target = paths.story(base, feat)
+    target = paths.feature_doc(base, feat)
     if target.exists():
-        raise ValueError(f"{feat} already has a story")
+        raise ValueError(f"{feat} already has a feature")
     taken = ids.taken_ids(base)
     compiled = render(
         catalogue,
@@ -472,12 +474,12 @@ def write_reserved(
         base,
         target,
     )
-    story = hashing.stamp(frontmatter.render(compiled.fm, compiled.body))
+    feature_doc = hashing.stamp(frontmatter.render(compiled.fm, compiled.body))
     if dry_run:
-        print(json.dumps({"story": str(target), "questions": [q.id for q in compiled.questions]}))
+        print(json.dumps({"feature": str(target), "questions": [q.id for q in compiled.questions]}))
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
-    fsio.atomic_write(target, story)
+    fsio.atomic_write(target, feature_doc)
     fsio.atomic_write(
         target.with_name(f"{feat}.coverage.json"),
         json.dumps(compiled.coverage, indent=1) + "\n",
@@ -507,7 +509,7 @@ def write_reserved(
 def _write_rule(base: Path, scope: str, rule: dict[str, str]) -> None:
     from kitlib import fsio
 
-    example = f"unanswered ({rule['question']})." if rule.get("question") else "see the story."
+    example = f"unanswered ({rule['question']})." if rule.get("question") else "see the feature."
     fm = {
         "id": rule["id"],
         "type": "br",
@@ -562,8 +564,8 @@ def _feature(lines: list[str], start: int, end: int, legacy: str, title: str) ->
         label, rest = _label(line)
         if label:
             block = label
-            if label == "story" and rest:
-                feature.items.append(Item(legacy, number + 1, number + 1, rest, "story"))
+            if label == "feature" and rest:
+                feature.items.append(Item(legacy, number + 1, number + 1, rest, "feature"))
             elif label == "mockup" and rest:
                 feature.items.append(Item(legacy, number + 1, number + 1, rest, "mockup"))
             continue
@@ -643,7 +645,7 @@ def _gwt(sentence: str) -> tuple[str, str, str]:
     return given, when, then
 
 
-def _split_story(sentence: str) -> tuple[str, str, str]:
+def _split_feature(sentence: str) -> tuple[str, str, str]:
     match = re.match(r"As (an? .+?), I want (.+?), so that (.+?)\.?$", sentence.strip(), re.I)
     if not match:
         return "", "", ""
@@ -651,8 +653,8 @@ def _split_story(sentence: str) -> tuple[str, str, str]:
 
 
 def _persona(feature: Feature) -> tuple[str, str, str]:
-    story = feature.item("story")
-    return _split_story(story[0].text) if story else ("", "", "")
+    feature_doc = feature.item("feature")
+    return _split_feature(feature_doc[0].text) if feature_doc else ("", "", "")
 
 
 def _page(mockup: str) -> str:

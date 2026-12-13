@@ -368,8 +368,8 @@ class CollisionTests(Nested):
         found = changes.check(self.base, "FEAT-001", cr)
         self.assertEqual(found["criteria"], ["CR-001-AC-1", "CR-001-AC-2"])
         self.assertNotIn("AC-001-3", json.dumps(found))
-        story = frontmatter.parse(self.draft.read_text()).body
-        self.assertNotIn("CR-001-AC", story)
+        feature_doc = frontmatter.parse(self.draft.read_text()).body
+        self.assertNotIn("CR-001-AC", feature_doc)
 
 
 class ImmutabilityTests(Nested):
@@ -403,12 +403,12 @@ class ImmutabilityTests(Nested):
         with self.assertRaises(ValueError):
             changes.set_task_status(self.base, "FEAT-001", cr, "TASK-001-1", "not-started")
 
-    def test_a_story_edit_after_the_cr_opened_is_caught(self):
+    def test_a_feature_edit_after_the_cr_opened_is_caught(self):
         cr = self.open()
         self.write(cr)
         self.draft.write_text(self.draft.read_text().replace("5 days ago", "6 days ago"))
         found = changes.check(self.base, "FEAT-001", cr)
-        self.assertTrue(any("story changed" in f for f in found["findings"]), found["findings"])
+        self.assertTrue(any("feature changed" in f for f in found["findings"]), found["findings"])
 
 
 class GroupRoundTests(Nested):

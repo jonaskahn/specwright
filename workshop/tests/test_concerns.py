@@ -123,9 +123,9 @@ class ConcernTests(ConcernCase):
 
     # ---- deciding -----------------------------------------------------------------------------
 
-    def test_task_story_and_reject_cite_a_real_decision_and_defer_a_reason(self):
+    def test_task_feature_and_reject_cite_a_real_decision_and_defer_a_reason(self):
         identity = self.raise_one()
-        for outcome in ("task", "story", "reject"):
+        for outcome in ("task", "feature", "reject"):
             with self.assertRaisesRegex(recordops.RecordError, "cites the decision"):
                 concerns.concern_decide(self.ctx, identity, outcome)
         with self.assertRaisesRegex(recordops.RecordError, "no decision DEC-009"):
@@ -150,7 +150,7 @@ class ConcernTests(ConcernCase):
         identity = self.raise_one()
         self.run_plan(concerns.concern_decide(self.ctx, identity, "task", self.decision()))
         with self.assertRaisesRegex(recordops.RecordError, "only a deferred one"):
-            concerns.concern_decide(self.ctx, identity, "story", "DEC-001")
+            concerns.concern_decide(self.ctx, identity, "feature", "DEC-001")
 
     # ---- technical tasks ----------------------------------------------------------------------
 
@@ -177,32 +177,32 @@ class ConcernTests(ConcernCase):
         self.run_plan(concerns.concern_close(self.ctx, identity, "rates cached"))
         self.assertEqual(self.fm(identity)["status"], "closed")
 
-    def test_a_task_may_not_trace_to_an_open_rejected_or_story_concern(self):
+    def test_a_task_may_not_trace_to_an_open_rejected_or_feature_concern(self):
         self.accepted()
         self.tasks()
         identity = self.raise_one()
         self.add_technical_task(identity)
         _, findings, _ = task_validation.check(self.base, "FEAT-001")
         self.assertIn(f"TASK-001-3: traces to {identity}, which is still open", " ".join(findings))
-        self.run_plan(concerns.concern_decide(self.ctx, identity, "story", self.decision()))
+        self.run_plan(concerns.concern_decide(self.ctx, identity, "feature", self.decision()))
         _, findings, _ = task_validation.check(self.base, "FEAT-001")
-        self.assertIn("decided as story, not as tasks", " ".join(findings))
+        self.assertIn("decided as feature, not as tasks", " ".join(findings))
         self.tasks()
         self.add_technical_task("TC-042")
         _, findings, _ = task_validation.check(self.base, "FEAT-001")
         self.assertIn("TC-042, which is not a recorded concern", " ".join(findings))
 
-    def test_a_story_concern_waits_for_the_story_that_names_it(self):
+    def test_a_feature_concern_waits_for_the_feature_that_names_it(self):
         identity = self.raise_one()
-        self.run_plan(concerns.concern_decide(self.ctx, identity, "story", self.decision()))
+        self.run_plan(concerns.concern_decide(self.ctx, identity, "feature", self.decision()))
         self.assertIn(
-            "no technical story names it",
-            " ".join(concerns.unfinished(self.base, identity, "story")),
+            "no technical feature names it",
+            " ".join(concerns.unfinished(self.base, identity, "feature")),
         )
         self.draft.write_text(
             self.draft.read_text().replace("status:", f"concern: {identity}\nstatus:", 1)
         )
-        waiting = concerns.unfinished(self.base, identity, "story")
+        waiting = concerns.unfinished(self.base, identity, "feature")
         self.assertTrue(waiting and waiting[0].startswith("FEAT-001 is "), waiting)
 
     # ---- the builder --------------------------------------------------------------------------
@@ -323,7 +323,7 @@ class PostponedConcernTests(ConcernCase):
 
     def test_a_postponed_concern_stops_no_business_run(self):
         ended = finish._with_concerns(
-            {"mode": "done", "say": "Stories written."}, {"postponed": ["TC-001 [cache] x"]}
+            {"mode": "done", "say": "Features written."}, {"postponed": ["TC-001 [cache] x"]}
         )
         self.assertEqual(ended["mode"], "done")
         self.assertNotIn("concerns_waiting", ended)

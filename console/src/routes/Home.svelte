@@ -122,7 +122,7 @@
         </div>
       </section>
     {:else}
-      <div class="card"><p>Every question is answered and every story, task list and plan that needs a person is settled.</p><p class="mt4"><a class="more" href={href('work')}>Open the work ›</a></p></div>
+      <div class="card"><p>Every question is answered and every feature, task list and plan that needs a person is settled.</p><p class="mt4"><a class="more" href={href('work')}>Open the work ›</a></p></div>
     {/if}
 
     {#if decisions.length > 1}
@@ -140,7 +140,7 @@
         {@const pf = m.features.filter((f) => f.scope === p.scope)}
         {@const ts = pf.flatMap((f) => f.tasks.map((t) => m.byId.get(t) as Task))}
         {#if cur}
-          {@const at = ['stories', 'tasks', 'done'].indexOf(cur.round)}
+          {@const at = ['features', 'tasks', 'done'].indexOf(cur.round)}
           <a class="prow2" href={href('work', cur.name)} onclick={() => { if (app.scope === '*' && m.projects.length > 1) app.setScope(p.scope); }}>
             <div>
               <span class="c-top"><PTag scope={p.scope} /><b>{p.name}</b></span>
@@ -149,7 +149,7 @@
             <div>
               <span class="sub">Now: group {cur.order} of {mine.length}</span>
               <h3>{cur.name}</h3>
-              <span class="steps3">{#each ['Stories', 'Feature by feature', 'Done'] as l, i (l)}<span class:past={i < at} class:here={i === at}>{l}</span>{/each}</span>
+              <span class="steps3">{#each ['Features', 'Feature by feature', 'Done'] as l, i (l)}<span class:past={i < at} class:here={i === at}>{l}</span>{/each}</span>
             </div>
             <div>
               <span class="fig"><Icon name="features" size="sm" />{pf.filter((f) => f.stage === 'done').length}/{pf.length} features done</span>

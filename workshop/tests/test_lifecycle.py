@@ -45,7 +45,7 @@ class LifecycleTests(WorkflowTestCase):
             ),
         )
         # Confirmed tasks: the feature has left the BA's `tasks` station (only once every
-        # story of its group is accepted).
+        # feature of its group is accepted).
         if not chain.tasks_gate(self.base, "FEAT-001"):
             chain.confirm_tasks(self.base, "FEAT-001")
 
@@ -100,7 +100,7 @@ class LifecycleTests(WorkflowTestCase):
         self.apply("accept-slice")
         self.assertEqual(lifecycle.feature(self.base, "REF:FEAT-001")["station"], "spec")
 
-    def test_published_story_rewind_is_refused(self):
+    def test_published_feature_rewind_is_refused(self):
         publish.record(publish.context(self.root, "FEAT-001", "REF"), "PROJ-14", DRAFT)
         with self.assertRaisesRegex(ValueError, "amendment"):
             lifecycle.transition(self.base, "REF:FEAT-001", "return-spec")
@@ -130,14 +130,14 @@ class LifecycleTests(WorkflowTestCase):
         from kitlib import rtm
 
         rtm.registry_upsert(
-            self.base / ".metadata/id-registry.md", "REF:FEAT-002", {"Kind": "story"}, "sw-craft"
+            self.base / ".metadata/id-registry.md", "REF:FEAT-002", {"Kind": "feature"}, "sw-craft"
         )
         graph.build(self.root, "REF")
         rows = graph_query.board(graph_query.Store(self.root, "REF"))
         reserved = next(r for r in rows if r["id"] == "REF:FEAT-002")
         self.assertEqual((reserved["station"], reserved["condition"]), ("spec", "not-started"))
 
-    def test_publication_needs_an_accepted_story_but_not_a_plan(self):
+    def test_publication_needs_an_accepted_feature_but_not_a_plan(self):
         ctx = publish.context(self.root, "FEAT-001", "REF")
         self.assertTrue(publish.preconditions(ctx))
         with self.assertRaises(ValueError):
@@ -178,7 +178,7 @@ class LifecycleTests(WorkflowTestCase):
     def test_mixed_stations_and_explicit_resume_do_not_move_siblings(self):
         from pathlib import Path
 
-        other = self.base / "work/general/FEAT-002/FEAT-002.story.md"
+        other = self.base / "work/general/FEAT-002/FEAT-002.feature.md"
 
         other.parent.mkdir(parents=True, exist_ok=True)
         other.write_text(frontmatter.update(DRAFT, {"id": "FEAT-002", "status": "draft"}))
@@ -193,7 +193,7 @@ class LifecycleTests(WorkflowTestCase):
         self.assertEqual(report["scopes_state"][0]["next"][0], "choose item")
         before = other.read_bytes()
         report = module.report(self.root, "REF:FEAT-001")
-        # Its tasks wait for the sibling story (BA work): sw-craft, never forge.
+        # Its tasks wait for the sibling feature (BA work): sw-craft, never forge.
         self.assertEqual(report["scopes_state"][0]["next"][0], "sw-craft")
         self.assertEqual(other.read_bytes(), before)
         self.assertEqual(
@@ -211,8 +211,10 @@ class LifecycleTests(WorkflowTestCase):
                 with self.assertRaisesRegex(ValueError, "touched.*record.py change"):
                     lifecycle.transition(self.base, "REF:FEAT-001", action)
         tasks.write_text(text)
-        story = self.draft.read_text()
-        self.draft.write_text(story.replace("status: ready-to-publish", "status: in-development"))
+        feature_doc = self.draft.read_text()
+        self.draft.write_text(
+            feature_doc.replace("status: ready-to-publish", "status: in-development")
+        )
         for action in ("return-spec", "return-review"):
             with (
                 self.subTest(action=action, how="in-development"),

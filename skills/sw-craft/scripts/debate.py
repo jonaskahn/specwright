@@ -13,7 +13,7 @@ reviewers, and a check of the debate record.
 Three roles review every feature: critic, builder, tester. A lens is one more reviewer with a
 viewpoint this feature needs (security, privacy, money, compliance, data, experience,
 operations, performance, integration, or `domain:<field>`). Lenses come from what the idea and
-the story are about, never from a fixed list per project kind.
+the feature are about, never from a fixed list per project kind.
     debate.py seal  --feat FEAT-NNN    after fixes: bind the record to the current hash
     debate.py check --feat FEAT-NNN    validate the record; finalizable or not, open disputes
 
@@ -44,7 +44,7 @@ from kitlib import frontmatter, fsio, hashing, live, markdown, paths, workspace 
 ROLES = ("critic", "builder", "tester")
 MAX_LENSES = 3
 DOMAIN_LENS = re.compile(r"^domain:[a-z][a-z0-9-]{1,30}$")
-# A lens: what its reviewer asks, and the words that show a story touches it. The words only
+# A lens: what its reviewer asks, and the words that show a feature touches it. The words only
 # find evidence in English text; the agent adds a lens they miss and says why.
 LENSES: dict[str, tuple[str, tuple[str, ...]]] = {
     "security": (
@@ -110,7 +110,7 @@ LENSES: dict[str, tuple[str, tuple[str, ...]]] = {
     ),
     "compliance": (
         "Act as the auditor. Which rule, contract or policy does this answer to, and where is "
-        "the proof kept? List duties the story states without a source, and steps that leave "
+        "the proof kept? List duties the feature states without a source, and steps that leave "
         "no record.",
         (
             "regulat",
@@ -201,7 +201,7 @@ LENSES: dict[str, tuple[str, tuple[str, ...]]] = {
     ),
     "integration": (
         "Act as the other system. What exactly is sent and received, what if it is slow, down "
-        "or answers twice? List contracts the story assumes and does not state.",
+        "or answers twice? List contracts the feature assumes and does not state.",
         (
             "api",
             "webhook",
@@ -223,7 +223,7 @@ EVIDENCE = re.compile(
 )
 
 ROLE_BRIEF = {
-    "critic": "Find ambiguity, contradictions (inside the story, with its sources, with the target "
+    "critic": "Find ambiguity, contradictions (in the feature, its sources or the target "
     "feature for a change), hidden assumptions, missing rules or edge cases, scope creep.",
     "builder": "Act as the developer who must build this alone. List every point where you would "
     "have to guess: undefined data, states, errors, limits, integrations, existing code impact.",
@@ -241,7 +241,7 @@ def _git(cwd: Path, *args: str) -> str:
 
 def _paths(base: Path, feat: str) -> dict[str, Path]:
     return {
-        "story": paths.story(base, feat),
+        "feature": paths.feature_doc(base, feat),
         "card": paths.card(base, feat),
         "pack": paths.review_dir(base, feat) / f"{feat}.pack.md",
         "brief": paths.review_dir(base, feat) / f"{feat}.brief.md",
@@ -263,7 +263,7 @@ def _questions(base: Path, feat: str) -> list[str]:
 def _analyses(base: Path, feat: str, fm: dict) -> list[str]:
     """Analysis files for this feature: by target, or cited by path in it or its target."""
     target = str(fm.get("changes") or "").split(":")[-1]
-    texts = [_paths(base, f)["story"] for f in (feat, target) if f]
+    texts = [_paths(base, f)["feature"] for f in (feat, target) if f]
     cited = " ".join(t.read_text(encoding="utf-8") for t in texts if t.is_file())
     out = []
     for a in sorted((base / paths.ANALYSIS / "as-is").glob("*.analysis.md")):
@@ -276,13 +276,13 @@ def _analyses(base: Path, feat: str, fm: dict) -> list[str]:
 
 def pack(base: Path, feat: str) -> Path:
     p = _paths(base, feat)
-    story = p["story"].read_text(encoding="utf-8")
-    fm = frontmatter.parse(story).fm or {}
-    digest = hashing.draft_hash(story)
+    feature_doc = p["feature"].read_text(encoding="utf-8")
+    fm = frontmatter.parse(feature_doc).fm or {}
+    digest = hashing.draft_hash(feature_doc)
     card = p["card"].read_text(encoding="utf-8") if p["card"].is_file() else ""
     summary = markdown.sections(frontmatter.parse(card).body).get("Summary") if card else None
-    rel = p["story"].relative_to(workspace.find_root(base) or base)
-    last = _git(base, "log", "-1", "--format=%h", "--grep=^sw-craft", "--", str(p["story"]))
+    rel = p["feature"].relative_to(workspace.find_root(base) or base)
+    last = _git(base, "log", "-1", "--format=%h", "--grep=^sw-craft", "--", str(p["feature"]))
     last = last.strip()
     lines = [
         f"# Review pack — {feat}: {fm.get('title') or fm.get('jira_summary', '')}",
@@ -291,12 +291,12 @@ def pack(base: Path, feat: str) -> Path:
         + (f" · changes {fm['changes']}" if fm.get("changes") else ""),
         "",
         "## What it promises",
-        summary.text if summary else "No card yet — read the story Goal.",
+        summary.text if summary else "No card yet — read the feature Goal.",
         "",
         "## Not yet reviewed by you",
     ]
     if last:
-        diff = _git(base, "diff", "--unified=1", last, "--", str(p["story"]))
+        diff = _git(base, "diff", "--unified=1", last, "--", str(p["feature"]))
         changed = [
             ln for ln in diff.splitlines() if ln[:1] in "+-" and not ln.startswith(("+++", "---"))
         ]
@@ -305,7 +305,7 @@ def pack(base: Path, feat: str) -> Path:
         if len(changed) > 80:
             lines.append(f"… {len(changed) - 80} more: git diff {last} -- {rel}")
     else:
-        lines.append("First review: the whole story is new to you.")
+        lines.append("First review: the whole feature is new to you.")
     qs = _questions(base, feat)
     lines += ["", "## Assumptions and open questions", *(f"- {q}" for q in qs or ["None"])]
     if fm.get("changes") or fm.get("origin") == "as-is":
@@ -347,7 +347,7 @@ def lens_brief(name: str) -> str:
         return LENSES[name][0]
     field = name.split(":", 1)[1].replace("-", " ")
     return (
-        f"Act as an expert in {field}. Judge the story against how that field really works: "
+        f"Act as an expert in {field}. Judge the feature against how that field really works: "
         "list rules, terms, cases and limits it gets wrong or leaves out."
     )
 
@@ -361,13 +361,13 @@ def _idea_file(base: Path, fm: dict) -> Path | None:
 def lenses(base: Path, feat: str) -> dict:
     """The lenses this feature's own text calls for, each with the lines that say so.
 
-    Read from the story and the idea brief it was shaped from: our analysis, not an imported
+    Read from the feature and the idea brief it was shaped from: our analysis, not an imported
     source. The result is advice. A lens the words miss (another language, a special field) is
     added by the agent; one the owner does not want is dropped.
     """
-    story = _paths(base, feat)["story"]
-    parsed = frontmatter.parse(story.read_text(encoding="utf-8"))
-    files = [story]
+    feature_doc = _paths(base, feat)["feature"]
+    parsed = frontmatter.parse(feature_doc.read_text(encoding="utf-8"))
+    files = [feature_doc]
     idea = _idea_file(base, parsed.fm or {})
     if idea:
         files.append(idea)
@@ -405,22 +405,22 @@ def lenses(base: Path, feat: str) -> dict:
 def brief(base: Path, feat: str, chosen: list[str] | None = None) -> Path:
     chosen = check_lenses(chosen)
     p = _paths(base, feat)
-    story = p["story"].read_text(encoding="utf-8")
-    fm = frontmatter.parse(story).fm or {}
-    srcs = sorted(set(re.findall(r"SRC-\d{4}", story)))
-    files = [p["story"].relative_to(base).as_posix()]
+    feature_doc = p["feature"].read_text(encoding="utf-8")
+    fm = frontmatter.parse(feature_doc).fm or {}
+    srcs = sorted(set(re.findall(r"SRC-\d{4}", feature_doc)))
+    files = [p["feature"].relative_to(base).as_posix()]
     if p["card"].is_file():
         files.append(p["card"].relative_to(base).as_posix())
     for s in srcs:
         files += [x.relative_to(base).as_posix() for x in (base / paths.SOURCES).glob(f"{s}--*.md")]
     if fm.get("changes"):
         t = str(fm["changes"]).split(":")[-1]
-        files.append(paths.story(base, t).relative_to(base).as_posix())
+        files.append(paths.feature_doc(base, t).relative_to(base).as_posix())
     files += _analyses(base, feat, fm)
     lines = [
         f"# Reviewer brief — {feat}",
         "",
-        "You did not write this story. You have no chat history. Judge only the files below.",
+        "You did not write this feature. You have no chat history. Judge only the files below.",
         "Report problems only, each with evidence (an AC/BR/NFR ID, a SRC or CODE cite, or a",
         "quoted line). No praise, no style nits, at most 8 findings, most severe first.",
         "",
@@ -456,7 +456,7 @@ def brief(base: Path, feat: str, chosen: list[str] | None = None) -> Path:
 def start(base: Path, feat: str, independence: str, chosen: list[str] | None = None) -> Path:
     chosen = check_lenses(chosen)
     p = _paths(base, feat)
-    digest = hashing.draft_hash(p["story"].read_text(encoding="utf-8"))
+    digest = hashing.draft_hash(p["feature"].read_text(encoding="utf-8"))
     if p["debate"].is_file():
         old = p["debate"].read_text(encoding="utf-8")
         ofm = frontmatter.parse(old).fm or {}
@@ -512,7 +512,7 @@ def check(base: Path, feat: str) -> dict:
         return {"finalizable": False, "findings": ["no debate record; run the independent review"]}
     parsed = frontmatter.parse(p["debate"].read_text(encoding="utf-8"))
     fm = parsed.fm or {}
-    now = hashing.draft_hash(p["story"].read_text(encoding="utf-8"))
+    now = hashing.draft_hash(p["feature"].read_text(encoding="utf-8"))
     rows = _rows(parsed.body)
     problems, disputes = [], []
     # A finding may come from a core role or from a lens this record was started with.
@@ -573,7 +573,7 @@ def check(base: Path, feat: str) -> dict:
 def seal(base: Path, feat: str) -> str:
     p = _paths(base, feat)
     text = p["debate"].read_text(encoding="utf-8")
-    now = hashing.draft_hash(p["story"].read_text(encoding="utf-8"))
+    now = hashing.draft_hash(p["feature"].read_text(encoding="utf-8"))
     text = re.sub(r"^final_hash:.*$", f"final_hash: {now}", text, count=1, flags=re.M)
     m = re.search(r"^rounds:\s*(\d+)", text, re.M)
     rounds = int(m.group(1)) + 1 if m else 1
@@ -607,8 +607,8 @@ def main(argv=None):
         scope = workspace.resolve(root, args.scope, args.feat, cwd, args.command != "check")
         base = workspace.scope_dir(root, scope)
         feat = args.feat.split(":")[-1]
-        if not _paths(base, feat)["story"].is_file():
-            raise ValueError(f"no story for {feat}")
+        if not _paths(base, feat)["feature"].is_file():
+            raise ValueError(f"no feature for {feat}")
         if args.command == "check":
             result = check(base, feat)
             print(json.dumps(result, indent=2))

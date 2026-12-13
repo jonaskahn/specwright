@@ -139,7 +139,7 @@ def affects_list(ctx: Ctx, values: list[str], label: str = "affects") -> list[st
                 raise RecordError(f"{label}: {raw.strip()} has no brief in analysis/ideas/")
             out.append(raw.strip())
             continue
-        ref = ids.parse_ref(ids.story_alias(raw.strip()))
+        ref = ids.parse_ref(raw.strip())
         if ref is None:
             raise RecordError(f"{label}: '{raw}' is not a spec ID")
         key = rtm.qualify(str(ref), ctx.scope)
@@ -381,7 +381,7 @@ def question_stage(ctx: Ctx, identity: str, stage: str, reason: str) -> Plan:
     return plan
 
 
-# ---- writing an outcome back into the story and plan that named the question ------------
+# ---- writing an outcome back into the feature and plan that named the question ------------
 
 _RESOLVED_LINE = re.compile(r"^\s*-\s*Q-\d{3}\s*→\s")
 _NONE_LINE = re.compile(r"(?i)^\s*none\b")
@@ -434,10 +434,10 @@ def close_listing(
 
 
 def _write_back(ctx: Ctx, plan: Plan, fm: dict[str, Any], qid: str, outcome: str) -> list[str]:
-    """Reflect a closed question in what it named: the draft story and its plans.
+    """Reflect a closed question in what it named: the draft feature and its plans.
 
-    A story that is no longer a draft keeps its approved text; its change goes through an
-    amendment and a change request. A dev-stage question is never written into the story.
+    A feature that is no longer a draft keeps its approved text; its change goes through an
+    amendment and a change request. A dev-stage question is never written into the feature.
     """
     feats = _local(ctx, fm.get("affects"))
     cites = " ".join(str(c) for c in fm.get("raised_from") or [])
@@ -455,11 +455,13 @@ def _write_back(ctx: Ctx, plan: Plan, fm: dict[str, Any], qid: str, outcome: str
         touched.append(path.relative_to(ctx.base).as_posix())
 
     for feat in feats:
-        story = paths.story(ctx.base, feat)
-        if not dev and story.is_file():
-            status = (frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}).get("status")
+        feature_doc = paths.feature_doc(ctx.base, feat)
+        if not dev and feature_doc.is_file():
+            status = (frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}).get(
+                "status"
+            )
             if status == "draft":
-                rewrite(story, "Open questions", always=False, restamp=True)
+                rewrite(feature_doc, "Open questions", always=False, restamp=True)
         for plan_path in paths.plans_of(ctx.base, feat):
             rewrite(plan_path, "Open Dev questions", always=dev)
     if touched:
@@ -562,13 +564,13 @@ def _dispositions(
         parts = [p.strip() for p in raw.split("||")]
         if len(parts) != 3:
             raise RecordError("--amend is 'FEAT-001||current wording||proposed wording'")
-        ref = ids.parse_ref(ids.story_alias(parts[0]))
+        ref = ids.parse_ref(parts[0])
         feat = ref.id if ref else parts[0]
         amendments.append((feat, parts[1], parts[2]))
         named.add(feat)
     unchanged: list[str] = []
     for raw in no_change:
-        ref = ids.parse_ref(ids.story_alias(raw.strip()))
+        ref = ids.parse_ref(raw.strip())
         feat = ref.id if ref else raw.strip()
         if feat not in feats:
             raise RecordError(f"--no-change {raw}: the question does not name that feature")
@@ -590,7 +592,7 @@ def _needs_change_request(ctx: Ctx, feat: str) -> bool:
     """An answer's wording change reaches a feature whose building began: it goes to a CR."""
     from kitlib import increment
 
-    ref = ids.parse_ref(ids.story_alias(feat.strip()))
+    ref = ids.parse_ref(feat.strip())
     feat_id = ref.id if ref else feat
     return bool(increment.status(ctx.base, feat_id)) and bool(increment.touched(ctx.base, feat_id))
 
@@ -609,9 +611,9 @@ def _answer_change(
         raise RecordError("a change needs the current wording and the proposed wording")
     if cite.normalize(quote) == cite.normalize(proposed):
         raise RecordError("the proposed wording equals the current wording")
-    _, text = _story(ctx, feat)
+    _, text = _feature(ctx, feat)
     if cite.normalize(quote) not in cite.normalize(frontmatter.parse(text).body):
-        raise RecordError(f"the quoted wording is not in the saved story of {feat}")
+        raise RecordError(f"the quoted wording is not in the saved feature of {feat}")
     title = f"{question.get('title', 'Answer')}: {' '.join(proposed.split()[:8])}"[:100]
     change_of(
         ctx,
@@ -663,7 +665,7 @@ def question_answer(
     reflected: dict[str, str] = {feat: "none" for feat in unchanged}
     for feat, quote, proposed in amendments:
         if _needs_change_request(ctx, feat):
-            # Building began: the wording does not edit the story; a nested CR carries it.
+            # Building began: the wording does not edit the feature; a nested CR carries it.
             reflected[feat] = _answer_change(ctx, feat, quote, proposed, who, decision, plan, fm)
             continue
         _, amd = amendment_new(ctx, feat, quote, proposed, decision=decision, plan=plan)
@@ -684,13 +686,13 @@ def _quoted(block: str) -> str:
     return "\n".join("> " + line for line in block.strip().splitlines())
 
 
-def _story(ctx: Ctx, feat: str) -> tuple[str, str]:
-    ref = ids.parse_ref(ids.story_alias(feat.strip()))
+def _feature(ctx: Ctx, feat: str) -> tuple[str, str]:
+    ref = ids.parse_ref(feat.strip())
     if ref is None or not ids.matches_type("feature", ref.id):
         raise RecordError(f"'{feat}' is not a feature ID")
-    path = paths.story(ctx.base, ref.id)
+    path = paths.feature_doc(ctx.base, ref.id)
     if not path.is_file():
-        raise RecordError(f"{ref.id} has no saved story text to amend")
+        raise RecordError(f"{ref.id} has no saved feature text to amend")
     return ref.id, path.read_text(encoding="utf-8")
 
 
@@ -704,11 +706,11 @@ def amendment_new(
     plan: Plan | None = None,
 ) -> tuple[Plan, str]:
     """Track a wording change that an answer implies, so it reaches the acceptance criteria."""
-    feat_id, text = _story(ctx, feat)
+    feat_id, text = _feature(ctx, feat)
     from kitlib import increment
 
     if increment.built(ctx.base, feat_id):
-        # A built story does not change in place: the answer's change goes to a nested CR.
+        # A built feature does not change in place: the answer's change goes to a nested CR.
         raise RecordError(
             f"{feat_id} is built, so its wording does not change: answer with --amend and the "
             f"question opens a change request for it, or --no-change {feat_id} and open one "
@@ -717,7 +719,7 @@ def amendment_new(
     if not quote.strip() or not proposed.strip():
         raise RecordError("an amendment needs the current wording and the proposed wording")
     if cite.normalize(quote) not in cite.normalize(frontmatter.parse(text).body):
-        raise RecordError(f"the quoted wording is not in the saved story of {feat_id}")
+        raise RecordError(f"the quoted wording is not in the saved feature of {feat_id}")
     if cite.normalize(quote) == cite.normalize(proposed):
         raise RecordError("the proposed wording equals the current wording")
     stamped, _ = citations(ctx, [source]) if source else ([], [])
@@ -766,11 +768,11 @@ def amendment_close(ctx: Ctx, identity: str, outcome: str, reason: str = "") -> 
         raise RecordError(f"{identity} is not a proposed amendment")
     plan = new_plan(ctx)
     if outcome == "applied":
-        feat_id, text = _story(ctx, str(fm["affects"][0]))
-        story_body = cite.normalize(frontmatter.parse(text).body)
-        if cite.normalize(_wording(body, "Current wording")) in story_body:
+        feat_id, text = _feature(ctx, str(fm["affects"][0]))
+        feature_body = cite.normalize(frontmatter.parse(text).body)
+        if cite.normalize(_wording(body, "Current wording")) in feature_body:
             raise RecordError("the draft still carries the current wording; edit it first")
-        if cite.normalize(_wording(body, "Proposed wording")) not in story_body:
+        if cite.normalize(_wording(body, "Proposed wording")) not in feature_body:
             raise RecordError("the draft does not carry the proposed wording yet")
         fm["applied_hash"] = hashing.draft_hash(text)
         note = f"Applied to {feat_id}; a changed draft needs fresh approval."
@@ -794,7 +796,7 @@ def reserve_features(ctx: Ctx, items: list[str], plan: Plan | None = None) -> Pl
         title, aliases = _item(raw)
         _check_aliases(ctx, aliases, taken)
         identity = plan.next_id("FEAT")
-        cells = {"Kind": "story", "Title": title, "State": "reserved"}
+        cells = {"Kind": "feature", "Title": title, "State": "reserved"}
         if aliases:
             cells["Aliases"] = "|".join(aliases)
         plan.registry.append((f"{ctx.scope}:{identity}", cells))
@@ -803,7 +805,7 @@ def reserve_features(ctx: Ctx, items: list[str], plan: Plan | None = None) -> Pl
 
 
 def reserve_foundation(ctx: Ctx, plan: Plan | None = None) -> Plan:
-    """Reserve the foundation story as FEAT-000; refused when that number is already used."""
+    """Reserve the foundation feature as FEAT-000; refused when that number is already used."""
     plan = plan or new_plan(ctx)
     identity = ids.FOUNDATION_FEAT
     if identity in plan.taken:
@@ -812,7 +814,7 @@ def reserve_foundation(ctx: Ctx, plan: Plan | None = None) -> Plan:
     plan.taken.append(identity)
     plan.made.append(identity)
     cells = {
-        "Kind": "story",
+        "Kind": "feature",
         "Title": ids.FOUNDATION_TITLE,
         "State": "reserved",
         "Aliases": "foundation",
@@ -905,7 +907,7 @@ def accept_split(
     features = [key for key, _ in plan.registry[before:]]
     known = _known(ctx)
     for raw in existing:
-        key = rtm.qualify(ids.story_alias(raw), ctx.scope)
+        key = rtm.qualify(raw, ctx.scope)
         if key not in known or ":FEAT-" not in key:
             raise RecordError(f"{raw} is not a defined or reserved feature")
         features.append(key)
@@ -1060,18 +1062,18 @@ def change_of(
 ) -> tuple[Plan, str]:
     """One entry for a change to a feature; the feature's state picks the path.
 
-    `in-place`: accepted and untouched; a CR records the change and the story, tasks and plans
+    `in-place`: accepted and untouched; a CR records the change and the feature, tasks and plans
     are then edited top down. `nested`: building began; a nested CR inside the feature
     (`work/<group>/FEAT-NNN/changes/CR-NNN/`, kitlib/changes.py) carries the change with its own
     delta criteria, tasks and plan under the same feature ID; no new feature is reserved.
-    A draft or a story in review is edited directly and needs no record.
+    A draft or a feature in review is edited directly and needs no record.
 
     `wording` (current, proposed) and `decision` let an answer to a question carry the
     change it implies into the request.
     """
     from kitlib import increment
 
-    feat = ids.story_alias(of).split(":")[-1]
+    feat = of.split(":")[-1]
     if not ids.matches_type("feature", feat):
         raise RecordError(f"{of} is not a feature")
     try:
@@ -1080,20 +1082,20 @@ def change_of(
         raise RecordError(str(exc)) from exc
     if path_kind == "nested":
         return nested_change(ctx, feat, title, why, who, plan, wording, decision), "nested"
-    if path_kind == "change-story":
+    if path_kind == "change-feature":
         raise RecordError(
             f"{feat} is version 1 of a live feature (origin: as-is): write a change or fix "
-            f"story (`kind: change`, `changes: {feat}`, then merge.py base --change <new>); it "
+            f"feature (`kind: change`, `changes: {feat}`, then merge.py base --change <new>); it "
             "is merged back into it once shipped (sw-craft/references/change-fix.md)"
         )
     if path_kind == "edit":
         raise RecordError(
-            f"{feat} is {increment.status(ctx.base, feat)}, not accepted yet: edit its story "
+            f"{feat} is {increment.status(ctx.base, feat)}, not accepted yet: edit its feature "
             "directly; no change request is needed"
         )
     title = _line(title, "title", 100)
     why = " ".join(str(why or "").split()) or "Not given."
-    story = paths.story(ctx.base, feat).read_text(encoding="utf-8")
+    feature_doc = paths.feature_doc(ctx.base, feat).read_text(encoding="utf-8")
     plan = plan or new_plan(ctx)
     cr = plan.next_id("CR")
     key = f"{ctx.scope}:{feat}"
@@ -1109,7 +1111,7 @@ def change_of(
         **who,
         "affects": [key],
         "base": key,
-        "base_hash": hashing.draft_hash(story),
+        "base_hash": hashing.draft_hash(feature_doc),
         "created": ctx.today,
     }
     if decision:
@@ -1122,7 +1124,7 @@ def change_of(
         f"create {path.relative_to(ctx.base).as_posix()} (in-place change of {feat})"
     )
     plan.summary.append(
-        f"then edit {feat} top down: story (back it up first), tasks, plans; accept it again"
+        f"then edit {feat} top down: feature (back it up first), tasks, plans; accept it again"
         + ("; the tracker is updated only when you publish again (sw-ship)" if published else "")
     )
     return plan, "in-place"
@@ -1140,7 +1142,7 @@ def nested_change(
 ) -> Plan:
     """A nested CR inside a touched feature: `changes/CR-NNN/CR-NNN.md` with delta criteria.
 
-    The feature keeps its ID, story, tasks and plans (kitlib/changes.py). The CR starts as a
+    The feature keeps its ID, feature, tasks and plans (kitlib/changes.py). The CR starts as a
     proposal: its Delta rows and criteria are for the author to complete, and the owner then
     accepts it (`record.py accept-change`); its tasks and plan follow. It writes nothing outside
     its own folder.
@@ -1160,7 +1162,7 @@ def nested_change(
     plan = plan or new_plan(ctx)
     cr = plan.next_id("CR")
     key = f"{ctx.scope}:{feat}"
-    story = paths.story(ctx.base, feat).read_text(encoding="utf-8")
+    feature_doc = paths.feature_doc(ctx.base, feat).read_text(encoding="utf-8")
     fm: dict[str, Any] = {
         "id": cr,
         "type": "cr",
@@ -1172,7 +1174,7 @@ def nested_change(
         **who,
         "affects": [key],
         "base": key,
-        "base_hash": hashing.draft_hash(story),
+        "base_hash": hashing.draft_hash(feature_doc),
         "created": ctx.today,
     }
     if decision:
@@ -1196,7 +1198,7 @@ def accept_change(ctx: Ctx, of: str, cr: str, by: str = "human") -> Plan:
     """
     from kitlib import changes
 
-    feat = ids.story_alias(of).split(":")[-1]
+    feat = of.split(":")[-1]
     cr = changes.bare(cr)
     try:
         feat, path = changes.locate(ctx.base, cr, feat)

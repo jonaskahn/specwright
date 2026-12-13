@@ -9,4 +9,4 @@ updated: 2026-11-10
 ---
 # Submit a refund request
 
-Summary of FEAT-001; the story contains the acceptance criteria.
+Summary of FEAT-001; the feature contains the acceptance criteria.

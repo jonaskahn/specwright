@@ -1,6 +1,6 @@
-"""Status that follows the work: a task's recorded state moves its plan and story.
+"""Status that follows the work: a task's recorded state moves its plan and feature.
 
-Every story, task and plan has one closed set of states (`schema.STATUSES`). People and
+Every feature, task and plan has one closed set of states (`schema.STATUSES`). People and
 agents set the early states (draft, approved or accepted, ready). The later ones
 (in-progress, in-development, done) follow the tasks: `sync` recomputes them from the tasks
 file, so they are never typed by hand and never disagree with it.
@@ -8,7 +8,7 @@ file, so they are never typed by hand and never disagree with it.
     task      Status: line in the tasks file, set by `forge.py status` and `forge.py plan`
     plan      draft → ready (every active task planned and the plan passes)
               → in-progress (a task started) → done (every task done)
-    story     accepted → in-development (a task started) → done (every task done with
+    feature     accepted → in-development (a task started) → done (every task done with
               evidence and every criterion covered)
 """
 
@@ -20,7 +20,7 @@ from pathlib import Path
 from kitlib import frontmatter, fsio, ids, markdown, paths, workspace
 
 ACCEPTED = ("ready-to-publish", "published", "ready-for-dev")
-STORY_FOLLOWS = (*ACCEPTED, "in-development", "done")
+FEATURE_FOLLOWS = (*ACCEPTED, "in-development", "done")
 PLAN_FOLLOWS = ("ready", "in-progress", "done")
 STARTED = ("in-progress", "done", "blocked")
 INACTIVE = ("withdrawn", "superseded")
@@ -82,9 +82,9 @@ def task_blocks(base: Path, feat: str) -> dict:
     return markdown.task_blocks(frontmatter.parse(path.read_text(encoding="utf-8")).body)
 
 
-def criterion_evidence(story_body: str, blocks: dict) -> list[str]:
-    """What still keeps the story from done: criteria without a done, proven task."""
-    section = markdown.sections(story_body).get("Acceptance criteria")
+def criterion_evidence(feature_body: str, blocks: dict) -> list[str]:
+    """What still keeps the feature from done: criteria without a done, proven task."""
+    section = markdown.sections(feature_body).get("Acceptance criteria")
     covering: dict[str, list[str]] = {ac: [] for ac in markdown.ac_blocks(section)}
     for tid, block in blocks.items():
         for ref in ids.find_refs(block.field_line("Traces to")):
@@ -103,8 +103,8 @@ def criterion_evidence(story_body: str, blocks: dict) -> list[str]:
     return missing
 
 
-def story_condition(status: str, states: dict, missing: list[str]) -> str:
-    if status not in STORY_FOLLOWS:
+def feature_condition(status: str, states: dict, missing: list[str]) -> str:
+    if status not in FEATURE_FOLLOWS:
         return status
     if states and all(s == "done" for s in states.values()) and not missing:
         return "done"
@@ -125,7 +125,7 @@ def plan_condition(status: str, states: dict) -> str:
 
 
 def sync(root: Path, scope: str, feat: str) -> dict:
-    """Recompute plan and story status from the tasks; write only what changed."""
+    """Recompute plan and feature status from the tasks; write only what changed."""
     base = workspace.scope_dir(root, scope)
     blocks = task_blocks(base, feat)
     states = {tid: markdown.task_progress(b) for tid, b in blocks.items()}
@@ -146,15 +146,15 @@ def sync(root: Path, scope: str, feat: str) -> dict:
         )
     if out["plans"]:
         out["plan"] = out["plans"][0]
-    story = paths.story(base, feat)
-    if not story.is_file():
-        out["story"] = "missing"
+    feature_doc = paths.feature_doc(base, feat)
+    if not feature_doc.is_file():
+        out["feature"] = "missing"
         out["changed"] = False
         return out
-    parsed = frontmatter.parse(story.read_text(encoding="utf-8"))
+    parsed = frontmatter.parse(feature_doc.read_text(encoding="utf-8"))
     before = str((parsed.fm or {}).get("status", "draft"))
     missing = criterion_evidence(parsed.body, blocks)
-    after = story_condition(before, states, missing)
+    after = feature_condition(before, states, missing)
     # A plan with a Verify section makes `done` wait for the whole gate (kitlib/verify.py).
     from kitlib import verify
 
@@ -162,14 +162,14 @@ def sync(root: Path, scope: str, feat: str) -> dict:
     if after == "done" and not out["verified"]:
         after = "in-development"
     if after != before:
-        set_status(story, after)
-    out.update(story=after, previous=before, changed=after != before)
+        set_status(feature_doc, after)
+    out.update(feature=after, previous=before, changed=after != before)
     out["criteria_missing_evidence"] = missing
     return out
 
 
 def counts(states) -> str:
-    """`2/5 done` for a list of task or story states, ignoring inactive ones."""
+    """`2/5 done` for a list of task or feature states, ignoring inactive ones."""
     active = [s for s in states if s not in INACTIVE]
     if not active:
         return ""
@@ -179,7 +179,7 @@ def counts(states) -> str:
 def delivery_state(
     status: str, *, planned: bool = False, shipped: bool = False, as_is: bool = False
 ) -> str:
-    """The delivery state a story shows in its tracker, from its status and a few file facts.
+    """The delivery state a feature shows in its tracker, from its status and a few file facts.
 
     spec and review are never synced; withdrawn and superseded both read withdrawn.
     """
@@ -194,11 +194,11 @@ def delivery_state(
     return "review" if status == "in-review" else "spec"
 
 
-def story_delivery_state(base: Path, feat: str) -> str:
-    story = paths.story(base, feat)
-    if not story.is_file():
+def feature_delivery_state(base: Path, feat: str) -> str:
+    feature_doc = paths.feature_doc(base, feat)
+    if not feature_doc.is_file():
         return "unknown"
-    fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
+    fm = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}
     tasks = paths.tasks_file(base, feat)
     ready = tasks.is_file() and (
         (frontmatter.parse(tasks.read_text(encoding="utf-8")).fm or {}).get("status") == "ready"

@@ -15,7 +15,7 @@ setting (small / medium / large = a budget of files touched). A small feature be
 session; related tasks share one; a task bigger than the budget gets its own session and is
 flagged in _order.md so sw-forge splits it. A SESSION file is what you hand to a coding agent.
 The folder is regenerated each run (prompts of withdrawn tasks are removed). Prompts are
-derived: never edit them; change the story or tasks and regenerate.
+derived: never edit them; change the feature or tasks and regenerate.
 
 Exit codes: 0 written, 1 tasks not ready (without --draft) or invalid, 2 usage or file error.
 """
@@ -84,8 +84,10 @@ def _existing(base: Path, feat: str, fm: dict, body: str) -> dict:
     target = str(fm.get("changes") or "").split(":")[-1]
     cited = body
     tbody = ""
-    if target and (paths.story(base, target)).is_file():
-        tbody = frontmatter.parse((paths.story(base, target)).read_text(encoding="utf-8")).body
+    if target and (paths.feature_doc(base, target)).is_file():
+        tbody = frontmatter.parse(
+            (paths.feature_doc(base, target)).read_text(encoding="utf-8")
+        ).body
         cited += tbody
     code, tests = [], []
     for a in sorted((base / paths.ANALYSIS / "as-is").glob("*.analysis.md")):
@@ -146,13 +148,13 @@ def _rule_lines(body: str, refs: list[str]) -> list[str]:
 
 
 def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], list[str]]:
-    story_path = paths.story(base, feat)
+    feature_path = paths.feature_doc(base, feat)
     tasks_path = paths.tasks_file(base, feat)
-    if not story_path.is_file() or not tasks_path.is_file():
-        return [], [f"{feat}: story or tasks file missing"]
-    story = story_path.read_text(encoding="utf-8")
+    if not feature_path.is_file() or not tasks_path.is_file():
+        return [], [f"{feat}: feature or tasks file missing"]
+    feature_doc = feature_path.read_text(encoding="utf-8")
     tasks_text = tasks_path.read_text(encoding="utf-8")
-    sp, tp = frontmatter.parse(story), frontmatter.parse(tasks_text)
+    sp, tp = frontmatter.parse(feature_doc), frontmatter.parse(tasks_text)
     if sp.error or tp.error or not sp.fm or not tp.fm:
         return [], [f"{feat}: invalid front matter"]
     status = str(tp.fm.get("status", "draft"))
@@ -176,10 +178,10 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     dod = plan.section_text("Feature DoD") if plan else ""
     context += _contracts(base, scope, feat, plan)
     design_docs = plan.section_text(plan_doc.DESIGN_SECTION) if plan else ""
-    full_hash = hashing.draft_hash(story)
+    full_hash = hashing.draft_hash(feature_doc)
     spec_hash = full_hash[:19]  # sha256:<12>, enough to detect a stale prompt
     if tp.fm.get("spec_hash") != full_hash:
-        return [], [f"{feat}: tasks are stale against the story; regenerate tasks first"]
+        return [], [f"{feat}: tasks are stale against the feature; regenerate tasks first"]
     acs = markdown.ac_blocks(markdown.sections(sp.body).get("Acceptance criteria"))
     blocks = markdown.task_blocks(tp.body)
     profile = stack.effective(_root_of(base), scope)
@@ -289,7 +291,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         lines += [
             "",
             "## Rules of engagement",
-            "- Implement this task only, in the files the plan names. Do not edit story, plan, "
+            "- Implement this task only, in the files the plan names. Do not edit feature, plan, "
             "tasks or prompt files.",
             "- Use only the stack above. New libraries outside it: stop and ask.",
             f"- Before done: `{test}` passes."
@@ -407,7 +409,7 @@ def _contracts(base: Path, scope: str, feat: str, plan) -> str:
     own = plan.section_text(deps.CONTRACT_SECTION) if plan else ""
     if own.strip():
         parts += ["", "Contract (other features build against it; keep it exact):", own]
-    for dep in deps.of_story(root, scope, feat):
+    for dep in deps.of_feature(root, scope, feat):
         if dep.kind != "needs_contract":
             continue
         text = deps.contract_text(root, dep.scope, dep.feat)
@@ -440,7 +442,7 @@ def _last_step(
         "## Last step: write the status back (always, also when a task is blocked)",
         "",
         "The session is finished only when these ran, from the project folder. Never edit "
-        "the tasks, story or INDEX.md files by hand; the commands write them.",
+        "the tasks, feature or INDEX.md files by hand; the commands write them.",
         "",
         "1. Each task, as soon as its tests pass (or it is blocked):",
         "",
@@ -466,7 +468,7 @@ def _last_step(
         f'   Blocked instead: `{forge} status <task> blocked --scope {scope} --reason "<what '
         'is missing>"`.',
         "   This writes the task's `Status:` and `Evidence:` lines and moves the status of "
-        "the plan and of the feature (story) with them.",
+        "the plan and of the feature (feature) with them.",
         "2. Rebuild the boards, so every `INDEX.md` shows the new state:",
         "",
         f"       {graph} build --scope {scope}",

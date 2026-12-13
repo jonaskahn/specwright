@@ -2,20 +2,20 @@
 
 One rule decides how a change lands (`record.py change --of FEAT-NNN`):
 
-- **untouched**: no task has started (`in-progress`, `done` or `blocked`) and the story is
+- **untouched**: no task has started (`in-progress`, `done` or `blocked`) and the feature is
   not `in-development`, `done` or `shipped`. The change is made in place: a change request
-  (CR, subtype `in-place`) records why and the story's base hash, then the story is edited,
-  its tasks and plans go stale through the chain and are updated top down, and the story is
+  (CR, subtype `in-place`) records why and the feature's base hash, then the feature is edited,
+  its tasks and plans go stale through the chain and are updated top down, and the feature is
   accepted again. A planned but unbuilt feature is simply re-planned.
 - **touched**: building has begun (or is finished). The feature stays as it is; the change is
   a nested CR (subtype `nested`) inside the same feature, `work/<group>/FEAT-NNN/changes/CR-NNN/`,
   with its own delta criteria, tasks and plan under the SAME feature ID (kitlib/changes.py). No
   new feature is reserved.
 
-Once a feature is touched, its story, tasks and plan are the record of what is being made or
+Once a feature is touched, its feature, tasks and plan are the record of what is being made or
 was made. The scripts that could change them in place (a backward lifecycle move, a task
 status, a tasks confirm, an accept) refuse a built feature with `refusal()`, which points to
-`record.py change`, and lint L-085 flags a built story edited by hand.
+`record.py change`, and lint L-085 flags a built feature edited by hand.
 """
 
 from __future__ import annotations
@@ -28,10 +28,10 @@ BUILT = ("done", "shipped")
 
 
 def status(base: Path, feat: str) -> str:
-    story = paths.story(base, feat)
-    if not story.is_file():
+    feature_doc = paths.feature_doc(base, feat)
+    if not feature_doc.is_file():
         return ""
-    fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
+    fm = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}
     return str(fm.get("status") or "")
 
 
@@ -59,7 +59,7 @@ def touched(base: Path, feat: str) -> list[str]:
     reasons = []
     state = status(base, feat)
     if state in BUILDING:
-        reasons.append(f"story is {state}")
+        reasons.append(f"feature is {state}")
     started = started_tasks(base, feat)
     if started:
         reasons.append("started tasks: " + ", ".join(started))
@@ -90,20 +90,20 @@ DELTA_STUB = (
 
 def route(base: Path, feat: str) -> str:
     """How a change to the feature lands: `edit` (not accepted yet: edit the draft, no record),
-    `in-place` (accepted and untouched: a CR, then edit story, tasks and plans), `nested`
+    `in-place` (accepted and untouched: a CR, then edit feature, tasks and plans), `nested`
     (building began or ended: a nested CR inside the feature carries the change) or
-    `change-story` (version 1 of a feature that was live before the kit: a `kind: change|fix`
-    story, merged back on ship)."""
+    `change-feature` (version 1 of a feature that was live before the kit: a `kind: change|fix`
+    feature, merged back on ship)."""
     state = status(base, feat)
     if not state:
-        raise ValueError(f"{feat} has no story to change")
+        raise ValueError(f"{feat} has no feature to change")
     if state in ("withdrawn", "superseded"):
         raise ValueError(f"{feat} is {state}; it does not change")
-    fm = frontmatter.parse(paths.story(base, feat).read_text(encoding="utf-8")).fm or {}
+    fm = frontmatter.parse(paths.feature_doc(base, feat).read_text(encoding="utf-8")).fm or {}
     if fm.get("origin") == "as-is":
-        # Version 1 of a feature that was live before the kit: a change or fix story carries
+        # Version 1 of a feature that was live before the kit: a change or fix feature carries
         # the change and is merged back into it once shipped (merge.py, change-fix.md).
-        return "change-story"
+        return "change-feature"
     if touched(base, feat):
         return "nested"
     if state in ACCEPTED:
@@ -121,8 +121,8 @@ def in_place_body(title: str, why: str, feat_key: str, delta: str | None = None)
         "## Proposed wording\n\n<the new criteria, rules and NFR lines, verbatim>\n\n"
         "## Apply in place\n\n"
         f"Nothing of {feat_key} was built yet, so the change lands in its own files, top down:\n\n"
-        "1. Back up and edit the story (`record.py backup`); its approval goes stale.\n"
+        "1. Back up and edit the feature (`record.py backup`); its approval goes stale.\n"
         "2. Update the tasks; confirm them again (`chain.py confirm --tasks`).\n"
         "3. Re-plan every plan whose tasks changed (sw-forge); the prompts are rebuilt.\n"
-        "4. The owner accepts the story again (sw-craft review).\n"
+        "4. The owner accepts the feature again (sw-craft review).\n"
     )

@@ -43,16 +43,16 @@ class ParallelGuardTests(unittest.TestCase):
         path.write_text(text, encoding="utf-8")
 
     def test_each_worker_in_its_own_files_is_clean(self):
-        self.write("work/general/FEAT-001/FEAT-001.story.md")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
         self.write("work/general/FEAT-001/FEAT-001.card.md")
-        self.write("work/general/FEAT-002/FEAT-002.story.md")
+        self.write("work/general/FEAT-002/FEAT-002.feature.md")
         self.write("diagrams/FEAT-002-flow.json")
         result = self.verify()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("clean", result.stdout)
 
     def test_write_to_a_shared_file_is_stray(self):
-        self.write("work/general/FEAT-001/FEAT-001.story.md")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
         self.write(".metadata/id-registry.md", "tampered\n")
         result = self.verify()
         self.assertEqual(result.returncode, 1)
@@ -70,19 +70,19 @@ class ParallelGuardTests(unittest.TestCase):
         self.assertEqual(data["changes"]["records/questions/Q-001.md"], "deleted")
 
     def test_sibling_write_is_attributed_to_the_sibling(self):
-        self.write("work/general/FEAT-002/FEAT-002.story.md")
+        self.write("work/general/FEAT-002/FEAT-002.feature.md")
         result = self.verify("FEAT-001=work/general/FEAT-001/FEAT-001.*")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("STRAY created work/general/FEAT-002/FEAT-002.story.md", result.stdout)
+        self.assertIn("STRAY created work/general/FEAT-002/FEAT-002.feature.md", result.stdout)
 
     def test_two_owners_of_one_file_collide(self):
-        self.write("work/general/FEAT-001/FEAT-001.story.md")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
         result = self.verify(
-            "A=work/general/FEAT-001/FEAT-001.*", "B=work/general/FEAT-001/*.story.md"
+            "A=work/general/FEAT-001/FEAT-001.*", "B=work/general/FEAT-001/*.feature.md"
         )
         self.assertEqual(result.returncode, 1)
         self.assertIn(
-            "COLLISION work/general/FEAT-001/FEAT-001.story.md: owned by A, B", result.stdout
+            "COLLISION work/general/FEAT-001/FEAT-001.feature.md: owned by A, B", result.stdout
         )
 
     def test_star_does_not_cross_a_folder(self):
@@ -97,16 +97,16 @@ class ParallelGuardTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout)
 
     def test_only_checks_one_finished_worker_while_a_sibling_still_writes(self):
-        self.write("work/general/FEAT-001/FEAT-001.story.md")
-        self.write("work/general/FEAT-002/FEAT-002.story.md")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
+        self.write("work/general/FEAT-002/FEAT-002.feature.md")
         result = self.verify(extra=("--only", "FEAT-001", "--json"))
         self.assertEqual(result.returncode, 0, result.stdout)
         data = json.loads(result.stdout)
-        self.assertEqual(data["owned"], {"FEAT-001": ["work/general/FEAT-001/FEAT-001.story.md"]})
-        self.assertNotIn("work/general/FEAT-002/FEAT-002.story.md", data["changes"])
+        self.assertEqual(data["owned"], {"FEAT-001": ["work/general/FEAT-001/FEAT-001.feature.md"]})
+        self.assertNotIn("work/general/FEAT-002/FEAT-002.feature.md", data["changes"])
 
     def test_only_still_fails_on_a_stray_write(self):
-        self.write("work/general/FEAT-001/FEAT-001.story.md")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
         self.write(".metadata/id-registry.md", "tampered\n")
         result = self.verify(extra=("--only", "FEAT-001"))
         self.assertEqual(result.returncode, 1)
@@ -151,7 +151,7 @@ Status: planned
 
 Done when: it renders.
 """
-STORY = "---\nid: FEAT-002\nstatus: ready-for-dev\naliases: []\n---\n\n# Story\n"
+FEATURE = "---\nid: FEAT-002\nstatus: ready-for-dev\naliases: []\n---\n\n# Feature\n"
 PLAN = "---\nid: FEAT-002\nstatus: ready\ncovers: all\n---\n\n# Plan\n"
 FEAT = "work/general/FEAT-002"
 
@@ -164,9 +164,9 @@ class BuilderProgressTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / "scope"
         self.write(f"{FEAT}/FEAT-002.tasks.md", TASKS)
-        self.write(f"{FEAT}/FEAT-002.story.md", STORY)
+        self.write(f"{FEAT}/FEAT-002.feature.md", FEATURE)
         self.write(f"{FEAT}/plans/FEAT-002.plan.md", PLAN)
-        self.write("work/general/FEAT-001/FEAT-001.story.md", "story\n")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md", "feature\n")
         self.before = Path(self.temp.name) / "before.json"
         self.run_cli("snapshot", "--scope-root", str(self.root), "--out", str(self.before))
 
@@ -206,17 +206,17 @@ class BuilderProgressTests(unittest.TestCase):
             f"{FEAT}/FEAT-002.tasks.md", self.read(f"{FEAT}/FEAT-002.tasks.md").replace(old, new)
         )
 
-    def test_the_snapshot_keeps_the_text_of_story_tasks_and_plan_files(self):
+    def test_the_snapshot_keeps_the_text_of_feature_tasks_and_plan_files(self):
         data = json.loads(self.before.read_text())
         self.assertEqual(data["version"], 2)
         self.assertEqual(
             sorted(data["baseline"]),
             sorted(
                 [
-                    f"{FEAT}/FEAT-002.story.md",
+                    f"{FEAT}/FEAT-002.feature.md",
                     f"{FEAT}/FEAT-002.tasks.md",
                     f"{FEAT}/plans/FEAT-002.plan.md",
-                    "work/general/FEAT-001/FEAT-001.story.md",
+                    "work/general/FEAT-001/FEAT-001.feature.md",
                 ]
             ),
         )
@@ -308,8 +308,10 @@ class BuilderProgressTests(unittest.TestCase):
         )
         self.assertIn("never progress", data["reasons"][f"{FEAT}/FEAT-002.tasks.md"])
 
-    def test_a_story_and_a_plan_may_move_only_their_status(self):
-        self.write(f"{FEAT}/FEAT-002.story.md", STORY.replace("ready-for-dev", "in-development"))
+    def test_a_feature_and_a_plan_may_move_only_their_status(self):
+        self.write(
+            f"{FEAT}/FEAT-002.feature.md", FEATURE.replace("ready-for-dev", "in-development")
+        )
         self.write(f"{FEAT}/plans/FEAT-002.plan.md", PLAN.replace("ready", "in-progress"))
         code, data = self.judge()
         self.assertEqual((code, data["stray"]), (0, []))
@@ -317,8 +319,8 @@ class BuilderProgressTests(unittest.TestCase):
 
     def test_a_status_the_builder_does_not_own_is_stray(self):
         for rel, text, old, new in (
-            (f"{FEAT}/FEAT-002.story.md", STORY, "ready-for-dev", "approved"),
-            (f"{FEAT}/FEAT-002.story.md", STORY, "ready-for-dev", "published"),
+            (f"{FEAT}/FEAT-002.feature.md", FEATURE, "ready-for-dev", "approved"),
+            (f"{FEAT}/FEAT-002.feature.md", FEATURE, "ready-for-dev", "published"),
             (f"{FEAT}/plans/FEAT-002.plan.md", PLAN, "ready", "superseded"),
             (f"{FEAT}/plans/FEAT-002.plan.md", PLAN, "ready", "draft"),
         ):
@@ -329,13 +331,15 @@ class BuilderProgressTests(unittest.TestCase):
                 self.write(rel, text)
 
     def test_other_front_matter_or_body_changes_are_stray(self):
-        story = f"{FEAT}/FEAT-002.story.md"
-        self.write(story, STORY.replace("ready-for-dev", "in-development").replace("[]", "[x]"))
+        feature_doc = f"{FEAT}/FEAT-002.feature.md"
+        self.write(
+            feature_doc, FEATURE.replace("ready-for-dev", "in-development").replace("[]", "[x]")
+        )
         code, data = self.judge()
-        self.assertEqual(data["reasons"][story], "front matter other than status changed")
-        self.write(story, STORY.replace("ready-for-dev", "in-development") + "more\n")
+        self.assertEqual(data["reasons"][feature_doc], "front matter other than status changed")
+        self.write(feature_doc, FEATURE.replace("ready-for-dev", "in-development") + "more\n")
         code, data = self.judge()
-        self.assertEqual(data["reasons"][story], "the body changed")
+        self.assertEqual(data["reasons"][feature_doc], "the body changed")
 
     def test_a_snapshot_without_a_baseline_never_passes_progress(self):
         old = Path(self.temp.name) / "old.json"

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 940" role="img" aria-labelledby="chat-session-title chat-session-desc" id="chat-session-root">
-<title id="chat-session-title">Specwright session: from idea to accepted story</title>
-<desc id="chat-session-desc">A chat thread where the person asks for a refunds spec and Specwright freezes the source, proposes two story slices, records acceptance and hands over to planning.</desc>
+<title id="chat-session-title">Specwright session: from idea to accepted feature</title>
+<desc id="chat-session-desc">A chat thread where the person asks for a refunds spec and Specwright freezes the source, proposes two feature slices, records acceptance and hands over to planning.</desc>
 <defs><style>
   #chat-session-root { --paper:#ffffff; --paper-2:#f7f5f6; --ink:#242129; --muted:#625c68; --accent:#ae0631; --tint:#fff0f3; --rule:#aca4ae; color-scheme:light; }
   @media (prefers-color-scheme: dark) {
@@ -67,7 +67,7 @@
 <rect class="b-skill" x="40" y="581" width="536" height="105" shape-rendering="crispEdges"/>
 <text class="who" x="58" y="605">SW-CRAFT</text>
 <text class="say" x="58" y="629">FEAT-001 · 3 criteria · BR-001 · NFR-REF-001 · 4 tasks. review</text>
-<text class="say" x="58" y="649">lint ✓ DoR ✓ critic 1 · builder 2 · tester 1. Accept the story?</text>
+<text class="say" x="58" y="649">lint ✓ DoR ✓ critic 1 · builder 2 · tester 1. Accept the feature?</text>
 <text class="say" x="58" y="669">hash 7c1a9f3d2e41</text>
 </g>
 <g class="turn right">

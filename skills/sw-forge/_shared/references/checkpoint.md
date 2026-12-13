@@ -4,7 +4,7 @@ Every skill command that changed the spec ends with one git checkpoint, so each 
 commit a person can read, compare and revert, and a team sees it when a remote is set up.
 
 ```
-_shared/scripts/checkpoint.py commit --skill sw-craft --subject "FEAT-001 story" --cwd <project>
+_shared/scripts/checkpoint.py commit --skill sw-craft --subject "FEAT-001 feature" --cwd <project>
 ```
 
 Add `--scope SCOPE` in a program. `--path <file>` (repeatable) adds a file the command wrote

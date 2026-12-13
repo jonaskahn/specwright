@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""The delivery chain story → tasks → plans, stories first: status, confirm, gates.
+"""The delivery chain feature → tasks → plans, features first: status, confirm, gates.
 
     chain.py status                                 every group in work order, its round, and
-                                                    each feature's story, tasks and plans
+                                                    each feature's feature, tasks and plans
     chain.py confirm FEAT-NNN --tasks --by human|agent|both
                                                     confirm a feature's tasks
-    chain.py gate stories|tasks|plans [--group G]   exit 1 while that round of the group (the
+    chain.py gate features|tasks|plans [--group G]   exit 1 while that round of the group (the
                                                     current group by default) must still wait
     chain.py gate tasks --feat FEAT-NNN             may this feature's tasks be written: every
-                                                    story of its group is accepted
+                                                    feature of its group is accepted
     chain.py gate plans --feat FEAT-NNN             may this feature be planned: its own tasks
                                                     are confirmed (it never waits for a sibling)
-    chain.py apply DEC-NNN --to FEAT-NNN --layer story|tasks|plan [--plan FILE]
+    chain.py apply DEC-NNN --to FEAT-NNN --layer feature|tasks|plan [--plan FILE]
                                                     record that a layer has taken a decision in
 
 A nested change request (work/<group>/FEAT-NNN/changes/CR-NNN/, opened by `record.py change`
 once the feature's building began) runs its own short chain under the same feature, with
-`--cr CR-NNN` (kitlib/changes.py); the feature's own story, tasks and plans never move:
+`--cr CR-NNN` (kitlib/changes.py); the feature's own feature, tasks and plans never move:
 
     chain.py changes [FEAT-NNN] [--cr CR-NNN]       state of the nested CRs (stage, accept,
                                                     tasks, plan, next step); --json
@@ -33,7 +33,7 @@ once the feature's building began) runs its own short chain under the same featu
 
 The owner accepts a nested CR with `record.py accept-change --of FEAT-NNN --cr CR-NNN`.
 
-Stories are confirmed by `sw-craft/scripts/review.py accept`. Common: --cwd <project>
+Features are confirmed by `sw-craft/scripts/review.py accept`. Common: --cwd <project>
 [--scope S]. Exit codes: 0 ok, 1 gate held or refused, 2 usage or file error.
 """
 
@@ -72,7 +72,8 @@ def _feature_line(feat: str, row: dict, indent: str) -> str:
     if row.get("plans"):
         plans += f" ({len(row['plans'])} plan(s), {plan['covered']}/{plan['tasks']} tasks covered)"
     return (
-        f"{indent}{feat}: story {_word(row['story'])} · tasks {_word(row['tasks'])} · plans {plans}"
+        f"{indent}{feat}: feature {_word(row['feature'])} · "
+        f"tasks {_word(row['tasks'])} · plans {plans}"
     )
 
 
@@ -189,7 +190,7 @@ def main(argv=None):
     ap = sub.add_parser("apply")
     ap.add_argument("dec")
     ap.add_argument("--to", required=True)
-    ap.add_argument("--layer", required=True, choices=["story", "tasks", "plan"])
+    ap.add_argument("--layer", required=True, choices=["feature", "tasks", "plan"])
     ap.add_argument("--plan", help="layer plan: one plan file name (default: every plan)")
     ch = sub.add_parser("changes")
     ch.add_argument("feat", nargs="?")
@@ -245,7 +246,7 @@ def main(argv=None):
             item = args.item.split(":")[-1]
             if not (item.startswith("FEAT-") and args.tasks):
                 raise ValueError(
-                    "confirm a feature's tasks (FEAT-NNN --tasks); stories are confirmed by "
+                    "confirm a feature's tasks (FEAT-NNN --tasks); features are confirmed by "
                     "sw-craft review.py accept"
                 )
             digest = chain.confirm_tasks(base, item, args.by)
@@ -261,12 +262,12 @@ def main(argv=None):
                 raise ValueError("--cr needs --feat FEAT-NNN")
             if args.feat and args.cr:
                 gate = changes.tasks_gate if args.layer == "tasks" else changes.plan_gate
-                if args.layer == "stories":
+                if args.layer == "features":
                     raise ValueError("--cr applies to the tasks and plans gates")
                 problems = gate(base, args.feat.split(":")[-1], args.cr)
             elif args.feat:
                 feat = args.feat.split(":")[-1]
-                if args.layer == "stories":
+                if args.layer == "features":
                     raise ValueError("--feat applies to the tasks and plans gates")
                 gate = chain.tasks_gate if args.layer == "tasks" else chain.plan_gate
                 problems = gate(base, feat)

@@ -41,7 +41,6 @@ _AC = re.compile(r"^AC-(\d{3})-(\d+)$")
 _TASK = re.compile(r"^TASK-(\d{3})-(\d+)$")
 _TOMBSTONE = re.compile(r"~~(AC-\d{3}-\d+)~~")
 _TASK_TOMBSTONE = re.compile(r"~~(TASK-\d{3}-\d+)~~")
-_STORY = re.compile(r"^(?:([A-Z]{2,5}):)?STORY-(\d{3})$")
 _SCOPE = re.compile(r"^[A-Z]{2,5}$")
 
 
@@ -127,18 +126,6 @@ def task_tombstones(text: str) -> list[str]:
     return _TASK_TOMBSTONE.findall(text)
 
 
-def story_alias(text: str) -> str:
-    """Map the BA/PO word STORY-001 to the canonical FEAT-001; other text is unchanged.
-
-    STORY is an input alias only. No STORY id is ever written to an artifact.
-    """
-    match = _STORY.match(text.strip())
-    if not match:
-        return text
-    prefix = f"{match.group(1)}:" if match.group(1) else ""
-    return f"{prefix}FEAT-{match.group(2)}"
-
-
 def next_id(prefix: str, taken: Iterable[str], width: int = 3) -> str:
     """Next free id for a prefix such as 'BR' or 'NFR-REF'.
 
@@ -154,7 +141,7 @@ def next_id(prefix: str, taken: Iterable[str], width: int = 3) -> str:
 
 
 _NAME_ID = re.compile(rf"^(?:{_ID})(?=--|\.|$)")
-# The foundation story is always feature zero, so it sorts first and later features start at 001.
+# The foundation feature is always feature zero, so it sorts first and later features start at 001.
 FOUNDATION_FEAT = "FEAT-000"
 FOUNDATION_TITLE = "Set up project foundation"
 SLUG_MAX = 48
@@ -176,7 +163,7 @@ def record_filename(identity: str, title: str, suffix: str = ".md") -> str:
 
 
 def id_from_name(name: str) -> str | None:
-    """The ID leading a file name or stem: `Q-001`, `Q-001--slug.md` or `FEAT-001.story.md`."""
+    """The ID leading a file name or stem: `Q-001`, `Q-001--slug.md` or `FEAT-001.feature.md`."""
     match = _NAME_ID.match(Path(name).name)
     return match.group(0) if match else None
 

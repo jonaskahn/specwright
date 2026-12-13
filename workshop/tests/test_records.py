@@ -58,12 +58,12 @@ class RecordTests(WorkflowTestCase):
         )
 
     def test_backup_cli_archives_an_authored_artifact_only(self):
-        done = self.cli("backup", "work/general/FEAT-001/FEAT-001.story.md")
+        done = self.cli("backup", "work/general/FEAT-001/FEAT-001.feature.md")
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(len(list((self.base / ".metadata/run/history").rglob("*.bak"))), 1)
         refused = self.cli("backup", "inputs/sources/SRC-0001.md")
         self.assertEqual(refused.returncode, 2)
-        planned = self.cli("backup", "work/general/FEAT-001/FEAT-001.story.md", "--dry-run")
+        planned = self.cli("backup", "work/general/FEAT-001/FEAT-001.feature.md", "--dry-run")
         self.assertIn("plan:", planned.stdout)
 
     def make_question(self, **kwargs):
@@ -183,7 +183,7 @@ class RecordTests(WorkflowTestCase):
                 ["FEAT-001"],
             )
 
-    def test_an_answer_is_written_back_into_the_draft_story(self):
+    def test_an_answer_is_written_back_into_the_draft_feature(self):
         who = recordops.decision_fields(self.ctx, "PO", "Lan", "", "url", "https://e.test/s")
         split = recordops.accept_split(self.ctx, ["Payout"], [], "Refund journeys", who)
         recordops.execute(self.ctx, split, "accept-split", "x")
@@ -197,10 +197,10 @@ class RecordTests(WorkflowTestCase):
             self.ctx, "Q-001", "Use 14 days.", self.answerer(), no_change=["FEAT-001"]
         )
         recordops.execute(self.ctx, plan, "q-answer", "REF:Q-001")
-        story = self.draft.read_text()
-        self.assertIn("- Q-002 Which currency", story)
-        self.assertNotIn("Q-001", story)
-        self.assertFalse(hashing.needs_stamp(story))
+        feature_doc = self.draft.read_text()
+        self.assertIn("- Q-002 Which currency", feature_doc)
+        self.assertNotIn("Q-001", feature_doc)
+        self.assertFalse(hashing.needs_stamp(feature_doc))
 
     def test_the_decision_records_what_it_changed_per_feature(self):
         self.make_question()
@@ -213,7 +213,7 @@ class RecordTests(WorkflowTestCase):
         )[0]
         self.assertEqual(dec["reflected"], {"FEAT-001": "none"})
 
-    def test_an_approved_story_keeps_its_text_when_a_question_about_it_is_answered(self):
+    def test_an_approved_feature_keeps_its_text_when_a_question_about_it_is_answered(self):
         before = self.draft.read_text()
         self.make_question()
         plan = recordops.question_answer(
@@ -222,7 +222,7 @@ class RecordTests(WorkflowTestCase):
         recordops.execute(self.ctx, plan, "q-answer", "REF:Q-001")
         self.assertEqual(self.draft.read_text(), before)
 
-    def test_a_dev_question_is_answered_into_the_plan_and_never_the_story(self):
+    def test_a_dev_question_is_answered_into_the_plan_and_never_the_feature(self):
         before = self.draft.read_text()
         with self.assertRaisesRegex(recordops.RecordError, "needs --why"):
             recordops.question_new(
@@ -243,7 +243,7 @@ class RecordTests(WorkflowTestCase):
         )
         self.assertEqual(self.draft.read_text(), before)
 
-    def test_withdrawing_a_question_takes_it_out_of_the_draft_story(self):
+    def test_withdrawing_a_question_takes_it_out_of_the_draft_feature(self):
         self.make_question()
         text = self.draft.read_text().replace("status: in-review", "status: draft")
         text = text.replace(

@@ -3,7 +3,7 @@
 </p>
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
-  <strong>A rough idea goes in. A clear purpose, a story, a plan and a task list come out.</strong><br />
+  <strong>A rough idea goes in. A clear purpose, a feature, a plan and a task list come out.</strong><br />
   Six agent skills. Every step a file you can read, diff and commit.
 </p>
 <p align="center">
@@ -54,7 +54,7 @@ start a spec for the refunds flow
 ```
 
 <p align="center">
-  <img src="docs/diagrams/chat-session.svg" alt="A chat thread: the person asks for a refunds spec; sw-start reports the workspace and asks three prefilled questions; sw-craft freezes the policy snapshot, proposes FEAT-001 and FEAT-002, records the accepted story at hash 7c1a9f3d2e41 and says forge to continue." width="920" />
+  <img src="docs/diagrams/chat-session.svg" alt="A chat thread: the person asks for a refunds spec; sw-start reports the workspace and asks three prefilled questions; sw-craft freezes the policy snapshot, proposes FEAT-001 and FEAT-002, records the accepted feature at hash 7c1a9f3d2e41 and says forge to continue." width="920" />
 </p>
 
 The first run asks a few questions, each with a suggested answer: what material you have, how far
@@ -73,21 +73,21 @@ right skill. Slash commands (`/sw-start`, `/sw-craft`, …) are shortcuts.
 | `start a spec for the refunds flow` | Setup, then a conversation about the idea | `.specwright/` and an idea brief |
 | `yes, that is the purpose` | Your agreement is recorded against the brief's text | the purpose, fixed |
 | `accept the split` | The whole scope becomes the fewest features that each ship alone, cut into milestones | `FEAT-001`, `FEAT-002` … in a group, `m1` first |
-| `continue` | Every story of the group is written | stories with criteria, rules, diagrams |
-| `accept FEAT-001` | Your accept, bound to the story's exact text | an accepted story |
+| `continue` | Every feature of the group is written | features with criteria, rules, diagrams |
+| `accept FEAT-001` | Your accept, bound to the feature's exact text | an accepted feature |
 | `continue` | Tasks for the current milestone's features, traced to criteria | a tasks file you confirm |
 | `plan FEAT-001` | A file-level plan, then session-sized prompts | `plans/` and `SESSION-n.md` |
 | *(hand `SESSION-1.md` to your coding agent)* | It builds, runs the checks, writes the status back | tasks `done`, with evidence |
 | `verify FEAT-001` | The whole gate and the Definition of Done are reported | the feature `done`, and "see it now?" |
 | `yes, show me` | The app starts in the dev environment (`make dev`) | the address to open, and how to stop it |
-| `change FEAT-001: refunds up to 30 days` | In place while nothing is built; once building began, a change request nested under the same feature | a change request, then the updated story, tasks and plan (or the change's own delta, tasks and plan) |
-| `move FEAT-004 to m2`, `tag it area:billing` | Labels in the story's front matter; nothing goes stale | milestone and tags, also on the tracker |
+| `change FEAT-001: refunds up to 30 days` | In place while nothing is built; once building began, a change request nested under the same feature | a change request, then the updated feature, tasks and plan (or the change's own delta, tasks and plan) |
+| `move FEAT-004 to m2`, `tag it area:billing` | Labels in the feature's front matter; nothing goes stale | milestone and tags, also on the tracker |
 | `publish FEAT-001 to Jira` | A dry run, then your fresh yes | tracker issues |
 | `open the console` | A local web view: see the work, answer, accept, move it | `http://127.0.0.1:4173` |
 | `resume REF:FEAT-004` | Picks up one named item, wherever it stopped | that item only moves |
 
 <p align="center">
-  <img src="docs/diagrams/lifecycle.svg" alt="Per-item lifecycle: Shape, Spec and Review advance on saved evidence; the owner says forge to start Plan, which delivers Markdown; publication branches from the accepted story on an explicit request and a fresh confirmation." width="920" />
+  <img src="docs/diagrams/lifecycle.svg" alt="Per-item lifecycle: Shape, Spec and Review advance on saved evidence; the owner says forge to start Plan, which delivers Markdown; publication branches from the accepted feature on an explicit request and a fresh confirmation." width="920" />
 </p>
 
 Each feature walks this rail on its own, so `FEAT-004` can sit in spec while `FEAT-002` already
@@ -99,10 +99,10 @@ has a plan. The rail stops only for you:
 ├────────────────────────────────────────────────────────────────────────┤
 │  [0] DISCOVER purpose, pain, options, risks   agree the purpose        │
 │  [1] SHAPE    the fewest slices, no open Qs   accept the split         │
-│  [2] SPEC     criteria, rules, clarity gate   accept the story         │
+│  [2] SPEC     criteria, rules, clarity gate   accept the feature         │
 │  [3] REVIEW   your yes (+reviewers if full)   your plain yes           │
 │  [4] PLAN     files, the change, the test     hand to a coder          │
-│  [5] SHIP     tracker stories and tasks       a fresh yes              │
+│  [5] SHIP     tracker features and tasks       a fresh yes              │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -113,11 +113,11 @@ has a plan. The rail stops only for you:
 | Skill | Role | Turns | Into |
 | --- | --- | --- | --- |
 | `sw-start` | the door | any request | the right skill, or the board |
-| `sw-craft` | BA | idea, mockup, document, live system | a purpose, accepted stories, tasks, diagrams |
-| `sw-forge` | Dev | an accepted story | a file-level plan and session-sized prompts |
-| `sw-ship` | publish | an accepted story | Jira, GitHub or GitLab issues, behind a fresh yes |
+| `sw-craft` | BA | idea, mockup, document, live system | a purpose, accepted features, tasks, diagrams |
+| `sw-forge` | Dev | an accepted feature | a file-level plan and session-sized prompts |
+| `sw-ship` | publish | an accepted feature | Jira, GitHub or GitLab issues, behind a fresh yes |
 | `sw-view` | see and decide | the files | a live console you can act in |
-| `sw-proof` | QA, optional | an accepted story | manual test cases as CSV or JSON, only when you call it |
+| `sw-proof` | QA, optional | an accepted feature | manual test cases as CSV or JSON, only when you call it |
 
 ### `sw-start` · the door
 
@@ -152,7 +152,7 @@ Sets up the workspace, says where the work stands, and moves it on.
 
 ### `sw-craft` · the BA line
 
-`INTAKE ▸ AS-IS ▸ DISCOVER ▸ SHAPE ▸ STORY ▸ REVIEW ▸ TASKS`
+`INTAKE ▸ AS-IS ▸ DISCOVER ▸ SHAPE ▸ FEATURE ▸ REVIEW ▸ TASKS`
 
 <p align="center">
   <img src="docs/diagrams/chat-craft.svg" alt="A chat thread: the person asks what refunds do today; sw-craft reports four criteria across six files and offers version 1 plus a fix." width="920" />
@@ -166,7 +166,7 @@ Finds out what is really needed, then writes it so a builder needs no guesswork.
 | Bring material in | `import these docs` · `import the Jira export` · `import this folder` |
 | Add more material later | `here are more documents` |
 | See what exists today | `what do refunds do today?` |
-| Write the stories | `continue` |
+| Write the features | `continue` |
 | Review with independent reviewers | `review FEAT-001 in full` |
 
 - **Import everything, batch by batch.** A preflight looks at the whole corpus first (types,
@@ -187,13 +187,13 @@ Finds out what is really needed, then writes it so a builder needs no guesswork.
   format, health checks and structured logs; desktop, CLI, worker and library apps get their
   own. Thin on purpose: only what the first milestone needs. The skeletons are part of the
   foundation: reserved with it as FEAT-001, FEAT-002 …, one per app, so every business
-  feature is built after them. They hold only the building: business stories and tasks are
+  feature is built after them. They hold only the building: business features and tasks are
   written and accepted without waiting for them. You can click through every screen before
   any business logic exists.
 - **Shape** everything you want now into the fewest slices that each ship alone, then cut it
   into milestones: `m1` is the smallest outcome you can use. You accept the split and the
   milestones together.
-- **Write** each story only after the clarity gate: Given/When/Then criteria with real values,
+- **Write** each feature only after the clarity gate: Given/When/Then criteria with real values,
   rules with a worked example, measurable NFRs, a diagram when it helps, then tasks traced to
   criteria. An unknown stays `Unknown — Q-NNN` until you answer it.
 - **Analyse** a live system into a gap table, criterion by criterion:
@@ -212,8 +212,8 @@ Finds out what is really needed, then writes it so a builder needs no guesswork.
 ```
 
 - **Review** with your plain accept (`depth: light`), or independent reviewers first
-  (`depth: full`): a critic, a builder, a tester, plus the lenses a story calls for (`security`,
-  `money`, `domain:clinical` …). Edit a story after the accept and the approval goes stale.
+  (`depth: full`): a critic, a builder, a tester, plus the lenses a feature calls for (`security`,
+  `money`, `domain:clinical` …). Edit a feature after the accept and the approval goes stale.
 
 ### `sw-forge` · the Dev plan
 
@@ -221,7 +221,7 @@ Finds out what is really needed, then writes it so a builder needs no guesswork.
   <img src="docs/diagrams/chat-forge.svg" alt="A chat thread: the person asks to plan FEAT-004; sw-forge asks for a stack lock, then writes a four-section plan and session-sized prompts." width="920" />
 </p>
 
-Turns an accepted story into a plan a coding agent can follow without judgement. It writes no code.
+Turns an accepted feature into a plan a coding agent can follow without judgement. It writes no code.
 
 | You want | Say | Lands on disk |
 | --- | --- | --- |
@@ -267,9 +267,9 @@ or GitLab. It never runs on its own.
 ```text
 ┌─ THE DRY RUN ─────────────────────────────────────────────── THREE-WAY ┐
 │  level?   feature only · tasks only · feature + tasks                  │
-│           default: story only                                          │
+│           default: feature only                                          │
 ├────────────────────────────────────────────────────────────────────────┤
-│  FEAT-004    →  update (Story, hash 7c1a9f3d2e41)                      │
+│  FEAT-004    →  update (Feature, hash 7c1a9f3d2e41)                      │
 │  TASK-004-1  →  create (Sub-task of PROJ-123)                          │
 │  TASK-004-2  →  create (Sub-task of PROJ-123)                          │
 ├────────────────────────────────────────────────────────────────────────┤
@@ -300,7 +300,7 @@ You can also **decide in the page**, with the same rules the agent follows:
 | --- | --- |
 | An idea | Read its Purpose card and agree it (bound to the brief exactly as shown) |
 | A question | Answer it: pick one of the options sw-craft wrote (the suggested one is marked, with why) or write your own, and say what it changes in each feature; move it to dev, withdraw it |
-| A feature | Accept the story, confirm its tasks, mark its plan ready, submit it for review, send it back |
+| A feature | Accept the feature, confirm its tasks, mark its plan ready, submit it for review, send it back |
 | A built feature | Request a change: a change request nested under the same feature carries it; the built one stays as built |
 | A task | Set it planned, in progress or blocked (with a reason). Done stays with the agent and its checks |
 | A decision | Record that a feature already reflects it; the console lists those that do not yet |
@@ -321,23 +321,23 @@ session sees what you did. Want a view-only page? `view.py serve --read-only`.
 
 ### `sw-proof` · manual tests, on request
 
-Optional. It never starts by itself; type `/sw-proof` to use it. It turns an accepted story into
+Optional. It never starts by itself; type `/sw-proof` to use it. It turns an accepted feature into
 manual test cases a tester runs by hand.
 
 | You want | Say |
 | --- | --- |
 | Cases for one feature | `/sw-proof FEAT-004` |
 | Cases for a whole group | `/sw-proof refunds` |
-| Update after the story changed | `/sw-proof FEAT-004` again (IDs that stay keep their number) |
+| Update after the feature changed | `/sw-proof FEAT-004` again (IDs that stay keep their number) |
 
-- **Everything in the story is covered:** a case per acceptance criterion, boundary cases for
+- **Everything in the feature is covered:** a case per acceptance criterion, boundary cases for
   every rule with numbers (day 7, 8, 14, 15), one per edge case and per UI state. An NFR that needs
   a tool is set aside with the reason; out-of-scope items get no case.
 - **Short and checkable:** titles under 80 characters, one action per step, expected results
   that name what the tester sees ("works correctly" is refused).
 - **Your format, locked once** in `project.yaml` (`proof: {format: csv | json}`). The CSV has one
   row per step, the case's fields on its first row, and imports into TestRail, Zephyr, Qase or Xray.
-- **Kept honest:** a case set goes stale when its story changes, and `sw-view` shows cases,
+- **Kept honest:** a case set goes stale when its feature changes, and `sw-view` shows cases,
   coverage and gaps on each feature.
 
 ---
@@ -346,24 +346,24 @@ manual test cases a tester runs by hand.
 
 ### One model: groups, milestones, plans
 
-Work breaks down one way: **story → tasks → plans**. A **group** (`refunds`, `checkout`) is what
+Work breaks down one way: **feature → tasks → plans**. A **group** (`refunds`, `checkout`) is what
 a feature belongs to; a **milestone** (`m1`, `m2`) is when it is delivered; **tags**
 (`area:billing`, `priority:high`) are free labels. Plan everything you want now, accept every
-story of the group, then build milestone by milestone: the earliest open milestone is
+feature of the group, then build milestone by milestone: the earliest open milestone is
 recommended first, so you see a small working outcome early; when a milestone is done you are
 offered a look at it running, never made to wait for one. `FEAT-000`, the foundation, is always
-built first, and holds only plans: it never holds stories or tasks.
+built first, and holds only plans: it never holds features or tasks.
 
 ```text
 ┌─ ONE MODEL ──────────────────────────────────────────── GROUP BY GROUP ┐
 │  GROUP        a free label: refunds, checkout, admin                   │
-│  STORIES      every story of the group, in parallel   you accept each  │
+│  FEATURES      every feature of the group, in parallel   you accept each  │
 │  THEN         each feature alone: tasks → plan → code                  │
-│  NEXT GROUP   its stories may start once these stories are accepted    │
+│  NEXT GROUP   its features may start once these features are accepted    │
 │  PLANS        per feature: its tasks confirmed, the foundation built,  │
 │               and no decision or Dev question of its own pending       │
 │  MILESTONES   build order: m1 first, then m2 (advice, never a gate)    │
-│  ORDER        depends_on (stories) · Depends on (tasks)                │
+│  ORDER        depends_on (features) · Depends on (tasks)                │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -392,8 +392,8 @@ which step. Nothing locks; it only reports, and you decide. The notes live in
 Each person tells the kit once who they are, on their own machine: `identity.py set --username
 tuyen --name "Tuyen Nguyen"` writes `~/.specwright/identity.json` (no email, never in the spec;
 `identity.py suggest` offers what git says, and a repository with its own git identity is named
-that way). From then on every idea brief, story, tasks file, plan, test file and record keeps
-its **history** beside it (`FEAT-001.story.history.jsonl`): who changed it, through which agent,
+that way). From then on every idea brief, feature, tasks file, plan, test file and record keeps
+its **history** beside it (`FEAT-001.feature.history.jsonl`): who changed it, through which agent,
 what the script did, when, and the content hash before and after. Edits made by hand between
 two kit commands are noticed by the next one. Accepts, task confirmations, purpose agreements
 and decisions carry `{user, name, via, mode, at}`, and each task's `Status by:` line says who
@@ -424,7 +424,7 @@ platform/
 ### Done means proven
 
 Specwright never runs your code, and never takes "done" on trust either. Every plan ends with a
-Verify section, the builder reports each check's exit code, and the story becomes `done` only
+Verify section, the builder reports each check's exit code, and the feature becomes `done` only
 when every task passed its checks and the whole gate passed.
 
 ### One rule for changes
@@ -433,23 +433,23 @@ Ask for a change (`record.py change --of FEAT-001`, or **Request a change** in t
 the kit reads the feature's state:
 
 - **Nothing built yet** (no task started): the change lands right in the feature. A change
-  request records why, then the story, its tasks and its plan are updated top down and you
+  request records why, then the feature, its tasks and its plan are updated top down and you
   accept it again. A planned feature is simply re-planned.
 - **Building began, or it is built**: the feature stays as it is. A new feature in the same
-  group carries only the change, through story, accept, tasks, plan and build. The scripts
+  group carries only the change, through feature, accept, tasks, plan and build. The scripts
   refuse an in-place edit, and lint flags one done by hand.
 
 ### It asks what next
 
 When a step ends, Specwright asks instead of guessing: after a plan, **implement now or later?**;
-after confirmed tasks, **plan them, craft the next story, or later?**; after a verified
+after confirmed tasks, **plan them, craft the next feature, or later?**; after a verified
 feature, **see it now?** (it starts the app in the dev environment and gives you the address). When a step finds a
 problem an earlier one owns (a criterion that cannot be built, tasks that contradict the
-story), it offers to **hand it back** to that skill first, carry on with the rest, or stop.
+feature), it offers to **hand it back** to that skill first, carry on with the rest, or stop.
 
 ### And also
 
-- **Recaps before files.** Each story, tasks file, plan and imported source carries a short
+- **Recaps before files.** Each feature, tasks file, plan and imported source carries a short
   `recap` in its front matter (counts, progress, outline). `recap.py feature FEAT-001` or
   `recap.py task TASK-001-2` answers in one call, so an agent opens a whole file only to edit it.
 - **Everything is a file.** Open it, diff it, commit it. A new chat reads
@@ -476,7 +476,7 @@ story), it offers to **hand it back** to that skill first, carry on with the res
 │  inputs/          what came in        sources/ · assets/ · snapshots/  │
 │  analysis/        what we understood  material/MAP.md · ideas/ · …     │
 │  work/            what we build       <group>/FEAT-001/                │
-│    FEAT-001/      one feature         .story.md · .tasks.md · .card.md │
+│    FEAT-001/      one feature         .feature.md · .tasks.md · .card.md │
 │      plans/       how to build it     FEAT-001.plan.md · prompts/      │
 │      review/      the review          debate · pack · brief            │
 │      diagrams/    pictures            FEAT-001.swimlane.svg            │
@@ -553,7 +553,7 @@ Change any of them in plain words (`make the process light`) or with
 > Traceable changes. Explicit reviews. Deliberate publishing.
 
 - **Published text wins.** After publication the tracker is the authority; local work uses frozen snapshots.
-- **One skill may publish**, with an accepted story, a passing gate, a dry run and a fresh yes.
+- **One skill may publish**, with an accepted feature, a passing gate, a dry run and a fresh yes.
 - **The spec's shape is its own.** A backlog export, a document's chapters or the code's folders
   are material to cite; they never decide the groups or the split.
 - **Named items move alone.** `resume FEAT-004` moves only FEAT-004; `continue` moves the scope.

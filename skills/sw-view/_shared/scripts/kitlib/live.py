@@ -13,7 +13,7 @@ Keeping the data fresh, so nobody has to export by hand:
     scripts     every script that writes spec files is wrapped in `fresh_after`: when it ends,
                 `sync` rebuilds the data of each shown project whose inputs changed.
     the console `view.py serve` builds the data when it starts, and every `/live` poll runs a
-                `Keeper` tick: a file the agent edited by hand (a story, a plan, a ticked task)
+                `Keeper` tick: a file the agent edited by hand (a feature, a plan, a ticked task)
                 shows within a poll or two. A project with an open run is left to `batch.py`,
                 which refreshes after each settled item, so unchecked writes never show as data.
 

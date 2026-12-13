@@ -54,7 +54,7 @@ MAX_BYTES = 50 * 1024 * 1024
 CHARS_PER_TOKEN = 4
 
 BASE_CATEGORIES: dict[str, str] = {
-    "requirements": "what a product or feature must do: specs, PRDs, user stories, briefs",
+    "requirements": "what a product or feature must do: specs, PRDs, user features, briefs",
     "rules": "business rules, policies, regulations, contracts and terms that constrain it",
     "ticket": "tracker issues, bug reports, backlog items",
     "meeting-notes": "minutes, call notes, decisions taken in a meeting",

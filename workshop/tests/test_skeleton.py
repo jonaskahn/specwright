@@ -1,4 +1,4 @@
-"""The skeleton per app: kinds, questions, answers, screen map, story, ordering."""
+"""The skeleton per app: kinds, questions, answers, screen map, feature, ordering."""
 
 import tempfile
 import unittest
@@ -101,8 +101,8 @@ class ScreenMapTests(unittest.TestCase):
             self.assertIn(expected, problems)
 
 
-class StoryTests(unittest.TestCase):
-    def test_a_story_per_app_with_testable_criteria(self):
+class FeatureTests(unittest.TestCase):
+    def test_a_feature_per_app_with_testable_criteria(self):
         entry = {"kind": "web", "items": ["layout", "navigation", "auth-boundary"]}
         screens = [
             {
@@ -113,17 +113,17 @@ class StoryTests(unittest.TestCase):
                 "Signed in": "no",
             }
         ]
-        s = skeleton.story_sections(
+        s = skeleton.feature_sections(
             "frontend", entry, "FEAT-001", screens, {"tool": "playwright"}, "FEAT-000"
         )
         acs = s["Acceptance criteria"]
         self.assertEqual(acs.count("### AC-001-"), 5, "3 items, the placeholders, the smoke test")
         self.assertIn("Every screen of the screen map exists as a placeholder", acs)
         self.assertIn("| Home | / | start | m1 | no |", s["UI/UX"])
-        self.assertIn("Real sign-in — reason: a business story", s["Out of scope"])
+        self.assertIn("Real sign-in — reason: a business feature", s["Out of scope"])
         self.assertIn("404 and error pages — reason: added by the first feature", s["Out of scope"])
         self.assertIn("Built on FEAT-000", s["Context"])
-        api = skeleton.story_sections("backend", {"kind": "api", "items": ["health"]}, "FEAT-002")
+        api = skeleton.feature_sections("backend", {"kind": "api", "items": ["health"]}, "FEAT-002")
         self.assertEqual(api["UI/UX"], "None — this app has no user interface.")
         self.assertNotIn("FEAT-000", api["Context"] + api["Dependencies and relations"])
 
@@ -161,7 +161,7 @@ class ReserveTests(unittest.TestCase):
         import io
         from contextlib import redirect_stdout
 
-        from tests.test_generated_stories import record_cli
+        from tests.test_generated_features import record_cli
 
         data = {"layers": PROFILE["layers"]}
         skeleton.set_answers(data, data, "yes")

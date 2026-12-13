@@ -58,7 +58,7 @@ class StatusTests(unittest.TestCase):
         )
 
     def test_signoff_is_recomputed_from_body_hash_and_identity_is_excluded(self):
-        path = self.root / "work/general/FEAT-001/FEAT-001.story.md"
+        path = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
         digest = hashing.draft_hash(path.read_text())
         path.write_text(
             frontmatter.update(
@@ -89,7 +89,7 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(self.run_cli("--scope", "BAD", "--cwd", str(self.root)).returncode, 2)
 
     def test_ready_for_dev_first_drift_and_snapshot_age(self):
-        path = self.root / "work/general/FEAT-002/FEAT-002.story.md"
+        path = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(frontmatter.update(path.read_text(), {"status": "ready-for-dev"}))
         rtm.set_cell(self.root, "REF", "FEAT-002", "Drift", "content-edited", "sw-ship")
@@ -97,7 +97,7 @@ class StatusTests(unittest.TestCase):
         snap.write_text(
             frontmatter.render(
                 {"id": "SRC-0001", "type": "snapshot", "fetched_at": "2026-11-01T03:12:00Z"},
-                "# Imported story\n",
+                "# Imported feature\n",
             )
         )
         rtm.registry_upsert(
@@ -116,9 +116,11 @@ class StatusTests(unittest.TestCase):
         root = Path(self.temp.name) / "program" / ".specwright"
         for scope in ("REF", "ORD"):
             workspace.init(root, "program", scope, scope)
-            path = root / "projects" / scope / "work/general/FEAT-001/FEAT-001.story.md"
+            path = root / "projects" / scope / "work/general/FEAT-001/FEAT-001.feature.md"
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(frontmatter.render({"id": "FEAT-001", "type": "feature"}, "# Story\n"))
+            path.write_text(
+                frontmatter.render({"id": "FEAT-001", "type": "feature"}, "# Feature\n")
+            )
         result = self.run_cli("--cwd", str(root), "--json")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(len(json.loads(result.stdout)["features"]), 2)

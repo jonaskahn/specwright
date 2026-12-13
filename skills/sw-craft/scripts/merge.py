@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Change and fix stories: bind to the feature they change, check the delta, ship, merge.
+"""Change and fix features: bind to the feature they change, check the delta, ship, merge.
 
-A change or fix is a feature story (FEAT-NNN) with `kind: change|fix`, `changes: FEAT-TTT` and
+A change or fix is a feature feature (FEAT-NNN) with `kind: change|fix`, `changes: FEAT-TTT` and
 `base_hash` (the target's draft hash when the change was written). Its `### Delta` table (inside
 Context, so the twelve sections stay canonical) maps
 target criteria to actions; `### Must not change` lists target criteria that stay as they are.
@@ -58,8 +58,8 @@ ACCEPTED = ("ready-to-publish", "published", "ready-for-dev", "in-development")
 AC_ID = re.compile(r"AC-\d{3}-\d+")
 
 
-def _story(base: Path, feat: str) -> Path:
-    return paths.story(base, feat)
+def _feature(base: Path, feat: str) -> Path:
+    return paths.feature_doc(base, feat)
 
 
 def _load(path: Path):
@@ -111,16 +111,16 @@ def _delta(parsed) -> list[dict]:
 
 
 def check(base: Path, change: str) -> dict:
-    ctext, cp = _load(_story(base, change))
+    ctext, cp = _load(_feature(base, change))
     fm = cp.fm
     findings = []
     kind = fm.get("kind")
     if kind not in ("change", "fix"):
         return {"findings": [f"{change}: kind must be change or fix"], "rows": []}
     target = str(fm.get("changes", "")).split(":")[-1]
-    tpath = _story(base, target)
+    tpath = _feature(base, target)
     if not tpath.is_file():
-        return {"findings": [f"{change}: target {target or '?'} has no story"], "rows": []}
+        return {"findings": [f"{change}: target {target or '?'} has no feature"], "rows": []}
     ttext, tp = _load(tpath)
     now = hashing.draft_hash(ttext)
     if fm.get("base_hash") != now:
@@ -202,7 +202,7 @@ def _verification(root: Path, scope: str, base: Path, change: str) -> dict:
 def ship(
     root: Path, scope: str, base: Path, change: str, given: list[str], accept_gaps: str | None
 ) -> dict:
-    path = _story(base, change)
+    path = _feature(base, change)
     text, cp = _load(path)
     if cp.fm.get("status") not in ACCEPTED:
         raise ValueError(f"{change} is {cp.fm.get('status')}; only a finalized change ships")
@@ -229,12 +229,12 @@ def ship(
 
 
 def finish(base: Path, change: str) -> dict:
-    cpath = _story(base, change)
+    cpath = _feature(base, change)
     ctext, cp = _load(cpath)
     if not cp.fm.get("shipped"):
         raise ValueError(f"{change} is not shipped; run merge.py ship first")
     target = str(cp.fm.get("changes")).split(":")[-1]
-    tpath = _story(base, target)
+    tpath = _feature(base, target)
     ttext, tp = _load(tpath)
     tacs, cacs = _acs(tp), _acs(cp)
     tombs = markdown.ac_tombstones(markdown.sections(tp.body).get("Acceptance criteria"))
@@ -280,14 +280,14 @@ def finish(base: Path, change: str) -> dict:
 
 
 def v1(root: Path, scope: str, base: Path, feat: str, target: str) -> dict:
-    """Mark a story as version 1 of an existing feature, from a confirmed analysis."""
+    """Mark a feature as version 1 of an existing feature, from a confirmed analysis."""
     path = base / "analysis" / "as-is" / f"{target}.analysis.md"
     if not path.is_file():
         raise ValueError(f"no analysis {target}")
     afm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
     if afm.get("status") != "confirmed":
         raise ValueError(f"analysis {target} is not confirmed; analyze.py confirm {target} first")
-    spath = _story(base, feat)
+    spath = _feature(base, feat)
     text, sp = _load(spath)
     if int(sp.fm.get("version") or 1) > 1:
         raise ValueError(
@@ -307,7 +307,7 @@ def main(argv=None):
     )
     parser.add_argument("command", choices=["v1", "base", "check", "ship", "finish"])
     parser.add_argument("--change")
-    parser.add_argument("--feat", help="v1: the story to mark")
+    parser.add_argument("--feat", help="v1: the feature to mark")
     parser.add_argument("--analysis", help="v1: the confirmed analysis target")
     parser.add_argument("--accept-gaps", metavar="REASON", help="ship despite verification gaps")
     parser.add_argument("--commit", action="append", default=[])
@@ -331,11 +331,11 @@ def main(argv=None):
             print(json.dumps(v1(root, scope, base, change, args.analysis)))
             return 0
         if args.command == "base":
-            text, cp = _load(_story(base, change))
+            text, cp = _load(_feature(base, change))
             target = str(cp.fm.get("changes", "")).split(":")[-1]
-            ttext, _ = _load(_story(base, target))
+            ttext, _ = _load(_feature(base, target))
             digest = hashing.draft_hash(ttext)
-            fsio.atomic_write(_story(base, change), _set_fm(text, "base_hash", digest))
+            fsio.atomic_write(_feature(base, change), _set_fm(text, "base_hash", digest))
             print(json.dumps({"change": change, "target": target, "base_hash": digest}))
             return 0
         if args.command == "check":

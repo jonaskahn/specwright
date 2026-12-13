@@ -74,7 +74,7 @@ questions at routing time). Never choose a program default for a write.
 
 - Detection is read-only; writing starts in the routed skill.
 - A route is not approval; only sw-craft records approval.
-- STORY and FEAT are the same item. Write FEAT; say STORY only when echoing the user.
+- FEATURE and FEAT are the same item. Write FEAT; say FEATURE only when echoing the user.
 - A stored output default of tracker is neither a publish request nor confirmation.
 - In a code repository, never write outside `.specwright/` unless asked.
 - Any public skill invoked by name checks its own prerequisites; do not reroute it. When it

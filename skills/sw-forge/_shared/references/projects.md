@@ -33,7 +33,7 @@ a group `login`. Each has one owner, one code root, one plan and one tracker pro
 
 ## Waiting for another feature
 
-A story names what it needs in its front matter, with the prefix for another project:
+A feature names what it needs in its front matter, with the prefix for another project:
 
 | Field | Waits until | Use when |
 | --- | --- | --- |
@@ -45,11 +45,11 @@ A story names what it needs in its front matter, with the prefix for another pro
   messages, fields and types, errors. It is fixed once the plan is ready; a change is a DEC,
   and the features built against it are told. The dependent feature's prompts carry the text
   word for word, so its builder calls exactly that and never reads the other code.
-- **Who waits.** Tasks are written from the story alone, so neither kind holds tasks back
+- **Who waits.** Tasks are written from the feature alone, so neither kind holds tasks back
   across projects. Plans wait: `chain.py gate plans --feat` and `forge.py scope` name each
   dependency that is not met yet. Inside one run (`batch.py`) both kinds order the items.
 - **Checks.** Lint L-050 reports a dependency on an unknown project, on a feature with no
-  story, and a cycle through any project. Group order is compared inside one project only.
+  feature, and a cycle through any project. Group order is compared inside one project only.
 
 ## Agent files per project
 

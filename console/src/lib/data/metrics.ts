@@ -6,7 +6,7 @@ import { inScope, rows } from './selectors';
 export const PROGRESS_ORDER = ['done', 'in-progress', 'blocked', 'planned', 'not-started'] as const;
 
 export interface Attention {
-  /** The story's identifier, or the task's for a blocked task. */
+  /** The feature's identifier, or the task's for a blocked task. */
   id: string;
   kind: 'feature' | 'task';
   /** Words, already pluralised: "blocked", "lint failing", "2 open questions". */
@@ -23,7 +23,7 @@ export interface Metrics {
   openChanges: number;
   lintPass: number;
   lintFail: number;
-  /** One list of what needs a person: stories first, then blocked tasks. */
+  /** One list of what needs a person: features first, then blocked tasks. */
   attention: Attention[];
   /** Active tasks by recorded progress, in pipeline order. */
   progress: { progress: (typeof PROGRESS_ORDER)[number]; count: number }[];

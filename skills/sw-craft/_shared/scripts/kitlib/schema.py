@@ -1,4 +1,4 @@
-"""Constants shared by more than one skill: statuses, story sections, RTM and registry columns."""
+"""Constants shared by more than one skill: statuses, feature sections, RTM and registry columns."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ KIT_NAME = "specwright"
 # Mirrors pyproject.toml (tools/validate.py checks it) so a running skill can name its version.
 KIT_VERSION = "1.1.3"
 
-STORY_SECTIONS = [
+FEATURE_SECTIONS = [
     "Goal",
     "Context",
     "Acceptance criteria",
@@ -19,21 +19,21 @@ STORY_SECTIONS = [
     "Dependencies and relations",
     "Open questions",
 ]
-# Older stories and imported Jira snapshots may still carry these after the content sections.
-STORY_OPTIONAL_TAIL = ["DoR checklist", "Identity"]
+# Older features and imported Jira snapshots may still carry these after the content sections.
+FEATURE_OPTIONAL_TAIL = ["DoR checklist", "Identity"]
 
 
-def story_section_names(names: list[str]) -> bool:
+def feature_section_names(names: list[str]) -> bool:
     """True when headings are the content sections, plus an optional DoR and Identity tail."""
-    if names == list(STORY_SECTIONS):
+    if names == list(FEATURE_SECTIONS):
         return True
-    head = names[: len(STORY_SECTIONS)]
-    tail = names[len(STORY_SECTIONS) :]
-    return head == list(STORY_SECTIONS) and all(name in STORY_OPTIONAL_TAIL for name in tail)
+    head = names[: len(FEATURE_SECTIONS)]
+    tail = names[len(FEATURE_SECTIONS) :]
+    return head == list(FEATURE_SECTIONS) and all(name in FEATURE_OPTIONAL_TAIL for name in tail)
 
 
 # Stored copies of fields publish derives, or a second name for a value that already has a home.
-DROPPED_STORY_KEYS = (
+DROPPED_FEATURE_KEYS = (
     "jira_summary",
     "jira_issuetype",
     "jira_parent",
@@ -94,7 +94,7 @@ EVIDENCE_KINDS = (*DEFAULT_EVIDENCE_KINDS, "chat", SESSION_EVIDENCE)
 OPEN_Q = frozenset({"proposed", "candidate", "open"})
 ANSWERABLE_Q = OPEN_Q | {"assumed"}
 
-# What a story shows in its tracker, derived from the files by `progress.delivery_state`. Each
+# What a feature shows in its tracker, derived from the files by `progress.delivery_state`. Each
 # tracker kind maps these to its own words (kitlib/tracker.py); spec and review are never synced.
 DELIVERY_STATES = ("accepted", "planned", "in-development", "done", "shipped", "withdrawn")
 
@@ -104,7 +104,7 @@ RTM_ID_COLUMN = "Spec ID"
 RTM_COLUMNS = [
     ("BO", "sw-craft"),
     ("BR/NFR", "sw-craft"),
-    ("Story draft", "sw-craft"),
+    ("Feature draft", "sw-craft"),
     ("Tracker", "sw-ship"),
     ("Tracker status", "sw-ship"),
     ("Sign-off", "sw-craft"),
@@ -117,7 +117,7 @@ RTM_COLUMNS = [
 TASK_LAYERS = ("backend", "frontend", "mobile", "devops", "data", "qa", "design", "docs")
 # Layers that build what a user sees; they cite the visual reference they implement.
 UI_TASK_LAYERS = ("frontend", "mobile", "design")
-# Asset kinds (asset-kind.md) that show a design: a story or task links them, never fetches them.
+# Asset kinds (asset-kind.md) that show a design: a feature or task links them, never fetches them.
 VISUAL_ASSET_KINDS = ("figma", "mockup", "image", "diagram")
 
 ASSET_REGISTRY_COLUMNS = [
@@ -166,13 +166,13 @@ OUTPUT_CHOICES = ("ask", "markdown", "tracker", "both")
 DEFAULT_OUTPUT = "markdown"
 
 # Governance: how much ceremony a workspace wants. `optional` sign-off lets the owner accept a
-# story in plain words; `required` keeps the formal sign-off from a configured approver.
+# feature in plain words; `required` keeps the formal sign-off from a configured approver.
 # `auto` flow hands off from station to station on its own and stops only for a human decision,
 # a missing input or a blocker; `guided` asks one plain "continue?" per station; `step` stops at
 # each station and waits for the user to name the next one.
 SIGNOFF_MODES = ("optional", "required")
 FLOW_MODES = ("auto", "guided", "step")
-# depth: light skips the independent debate and the foundation story; full keeps every gate.
+# depth: light skips the independent debate and the foundation feature; full keeps every gate.
 DEPTH_MODES = ("full", "light")
 # session: how much work one implementing-agent prompt may carry (sw-forge packs or splits).
 SESSION_SIZES = ("medium", "small", "large")

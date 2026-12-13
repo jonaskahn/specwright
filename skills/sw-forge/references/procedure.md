@@ -16,7 +16,7 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
    current (`_shared/references/governance.md`), and the tasks must not be stale: run
    `scripts/tasks.py --feat FEAT-NNN` and stop on its findings.
 2. Read the graph context for the feature (`_shared/references/query-cookbook.md`) and only the
-   listed story, rules, diagrams, records and asset files. Open every local mockup, image or
+   listed feature, rules, diagrams, records and asset files. Open every local mockup, image or
    diagram; carry a Figma or other link as a link, never fetch it.
 3. Read the code each task's steps will change, read-only, in the registered code roots. Note
    `path:line` anchors for the Context's `Read first:` line. A file the plan creates needs a
@@ -35,7 +35,7 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
 7. `_shared/scripts/finish.py --skill sw-forge` regenerates `work/<group>/FEAT-NNN/plans/prompts/` from the
    ready tasks (`references/task-prompts.md`) and reports the stack check.
 8. Status: `scripts/forge.py status <TASK> <state>` rewrites the task line, then its plan and the
-   story follow (`_shared/references/status-map.md`): the story is
+   feature follow (`_shared/references/status-map.md`): the feature is
    `in-development` once a task starts and `done` only when every task is `done` and every AC
    has evidence. `done` without `--evidence` is refused. Never edit their `status:` by hand.
 
@@ -64,19 +64,19 @@ result? Record each "no" as an open Dev question rather than a guess.
 
 ## Stop and ask
 
-Stop on an unreviewed or stale feature, an AC with no plan section, or a plan/story conflict.
+Stop on an unreviewed or stale feature, an AC with no plan section, or a plan/feature conflict.
 Questions follow `_shared/references/stop-and-ask.md`. Never invent a business rule or a file
 path to fill a gap. Record a gap only a developer can settle with
 `record.py q new --stage dev --why "<what is unknown>" --affects <FEAT-NNN or TASK-NNN-n>`, with the
 options you see (`--option`) and, when one is clearly safer, `--default <letter> --default-why
 "…"` so the console's answer form can offer it, and list it under "Open Dev questions". `forge.py plan` refuses a task while a blocking question names it
 or its feature: answer with `record.py q answer ... --no-change FEAT-NNN` (or `--amend` when the
-story's wording must change, which needs fresh approval). The answer is written into the plan's
-"Open Dev questions"; it never edits the approved story.
+feature's wording must change, which needs fresh approval). The answer is written into the plan's
+"Open Dev questions"; it never edits the approved feature.
 
 ## Gotchas
 
-- A changed story makes tasks stale; the hash check reports it. Ask sw-craft to regenerate.
+- A changed feature makes tasks stale; the hash check reports it. Ask sw-craft to regenerate.
 - A task without `Status:` reads as not-started; that is compatible, not an error.
 - The plan never writes code and never runs the test command; it states it.
 - Ready means covered, not approved; done means proven, and needs `Evidence:`.

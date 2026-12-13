@@ -146,7 +146,7 @@ class PublishToGitHubTests(test_workflow.WorkflowTestCase):
             )
         return code, out.getvalue(), err.getvalue()
 
-    def token(self, level="story"):
+    def token(self, level="feature"):
         from kitlib import publish
 
         ctx = publish.context(self.root, "FEAT-001", "REF")
@@ -164,7 +164,7 @@ class PublishToGitHubTests(test_workflow.WorkflowTestCase):
 
     def test_a_stale_token_is_refused(self):
         code, _, err = self.cli(
-            "ops", "--level", "story", "--confirm", "PUBLISH REF:FEAT-001 00000000"
+            "ops", "--level", "feature", "--confirm", "PUBLISH REF:FEAT-001 00000000"
         )
         self.assertEqual(code, 1)
         self.assertIn("does not match", err)
@@ -172,7 +172,7 @@ class PublishToGitHubTests(test_workflow.WorkflowTestCase):
     def test_ops_carry_the_marker_for_an_mcp_tool(self):
         _, levels = self.token()
         code, out, _ = self.cli(
-            "ops", "--level", "story", "--confirm", f"PUBLISH REF:FEAT-001 {levels['short_hash']}"
+            "ops", "--level", "feature", "--confirm", f"PUBLISH REF:FEAT-001 {levels['short_hash']}"
         )
         self.assertEqual(code, 0)
         op = json.loads(out)["operations"][0]
@@ -210,7 +210,7 @@ class PublishToGitHubTests(test_workflow.WorkflowTestCase):
         token = f"PUBLISH REF:FEAT-001 {levels['short_hash']}"
         self.assertEqual(
             self.cli(
-                "record", "--level", "story", "--confirm", token, "--key", "REF:FEAT-001=PROJ-1"
+                "record", "--level", "feature", "--confirm", token, "--key", "REF:FEAT-001=PROJ-1"
             )[0],
             2,
         )
@@ -218,7 +218,7 @@ class PublishToGitHubTests(test_workflow.WorkflowTestCase):
             self.cli(
                 "record",
                 "--level",
-                "story",
+                "feature",
                 "--confirm",
                 token,
                 "--key",
@@ -227,12 +227,12 @@ class PublishToGitHubTests(test_workflow.WorkflowTestCase):
             2,
         )
         code, out, _ = self.cli(
-            "record", "--level", "story", "--confirm", token, "--key", "REF:FEAT-001=acme/shop#3"
+            "record", "--level", "feature", "--confirm", token, "--key", "REF:FEAT-001=acme/shop#3"
         )
         self.assertEqual(code, 0, out)
         self.assertIn("acme/shop#3", out)
 
-    def test_tasks_become_sub_issues_of_the_story(self):
+    def test_tasks_become_sub_issues_of_the_feature(self):
         ctx, levels = self.token()
         runner = FakeRunner("gh")
         from kitlib import publish
@@ -303,7 +303,7 @@ class PublishToGitLabTests(PublishToGitHubTests):
     def test_record_accepts_only_keys_of_this_tracker_and_plan(self):
         pass
 
-    def test_tasks_become_sub_issues_of_the_story(self):
+    def test_tasks_become_sub_issues_of_the_feature(self):
         ctx, levels = self.token()
         runner = FakeRunner("glab")
         from kitlib import publish
@@ -345,7 +345,7 @@ class StatusSyncTests(test_workflow.WorkflowTestCase):
         runner.issues[5] = {"state": "opened", "labels": ["workflow::todo"]}
         remote = status_sync.read_remote(self.manifest, self.root, [], runner)
         result = status_sync.plan(self.root, "REF", self.manifest, [], remote)
-        self.assertEqual(progress.story_delivery_state(self.root, "FEAT-001"), "planned")
+        self.assertEqual(progress.feature_delivery_state(self.root, "FEAT-001"), "planned")
         row = result["rows"][0]
         self.assertEqual(
             (row["remote"], row["target"], row["action"]),

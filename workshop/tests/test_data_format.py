@@ -113,8 +113,8 @@ class DataTests(unittest.TestCase):
         self.export_all()
         (self.root / ".metadata/generated/data/tasks.json").unlink()
         put(
-            self.root / "work/general/FEAT-002/FEAT-002.story.md",
-            (self.root / "work/general/FEAT-002/FEAT-002.story.md").read_text() + "\nmore\n",
+            self.root / "work/general/FEAT-002/FEAT-002.feature.md",
+            (self.root / "work/general/FEAT-002/FEAT-002.feature.md").read_text() + "\nmore\n",
         )
         found = {f["kind"]: f for f in dataformat.check(self.root, "REF")}
         self.assertEqual(found["tasks"]["status"], "missing")
@@ -126,8 +126,8 @@ class DataTests(unittest.TestCase):
 
     def test_graph_export_refuses_a_stale_graph(self):
         put(
-            self.root / "work/general/FEAT-002/FEAT-002.story.md",
-            (self.root / "work/general/FEAT-002/FEAT-002.story.md").read_text() + "\nmore\n",
+            self.root / "work/general/FEAT-002/FEAT-002.feature.md",
+            (self.root / "work/general/FEAT-002/FEAT-002.feature.md").read_text() + "\nmore\n",
         )
         with self.assertRaises(dataformat.DataError) as caught:
             dataformat.write_kind(self.root, "graph", "sw-start", "REF")
@@ -145,8 +145,8 @@ class DataTests(unittest.TestCase):
         self.assertTrue((self.root / ".metadata/generated/data/graph.json").is_file())
 
     def test_no_body_text_leaves_the_project(self):
-        story = self.root / "work/general/FEAT-001/FEAT-001.story.md"
-        story.write_text(story.read_text() + "\nPlain secret sentence for the body.\n")
+        feature_doc = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
+        feature_doc.write_text(feature_doc.read_text() + "\nPlain secret sentence for the body.\n")
         graph.build(self.root, "REF")
         self.export_all()
         blob = "".join(
@@ -414,19 +414,19 @@ class ActivityTests(unittest.TestCase):
     def test_agents_report_what_they_work_on_and_others_see_it(self):
         self.export_all()
         done = self.agents(
-            "working", "FEAT-001", "--skill", "sw-craft", "--doing", "writing the story",
+            "working", "FEAT-001", "--skill", "sw-craft", "--doing", "writing the feature",
             "--cwd", str(self.root),
         )  # fmt: skip
         self.assertEqual(done.returncode, 0, done.stderr)
         mine = self.agents("now", "--cwd", str(self.root))
         self.assertIn("No other agent", mine.stdout)  # an agent never sees itself
         seen = self.agents("now", "--cwd", str(self.root), name="claude-code")
-        self.assertIn("codex is working on REF:FEAT-001 (writing the story)", seen.stdout)
+        self.assertIn("codex is working on REF:FEAT-001 (writing the feature)", seen.stdout)
         self.assertIn("Leave it alone unless the person says", seen.stdout)
         data = json.loads((self.root / ".metadata/generated/data/activity.json").read_text())
         self.assertEqual(
             [(a["who"], a["item"], a["doing"]) for a in data["agents"]],
-            [("codex", "REF:FEAT-001", "writing the story")],
+            [("codex", "REF:FEAT-001", "writing the feature")],
         )  # the console shows it without any spec change
         self.agents("done", "FEAT-001", "--skill", "sw-craft", "--cwd", str(self.root))
         seen = self.agents("now", "--cwd", str(self.root), name="claude-code")
@@ -440,12 +440,12 @@ class ActivityTests(unittest.TestCase):
 
         base = self.root
         for at, who, verb, item in (
-            ("2026-12-06T09:00:00Z", "claude-code", "wrote the story of", "REF:FEAT-001"),
-            ("2026-12-06T09:30:00Z", "you", "accepted the story of", "REF:FEAT-001"),
+            ("2026-12-06T09:00:00Z", "claude-code", "wrote the feature of", "REF:FEAT-001"),
+            ("2026-12-06T09:30:00Z", "you", "accepted the feature of", "REF:FEAT-001"),
             ("2026-12-06T10:00:00Z", "codex", "planned", "REF:TASK-001-1"),
             ("2026-12-06T10:05:00Z", "codex", "planned", "REF:TASK-001-1"),
         ):
-            step = "plan" if verb == "planned" else "story"
+            step = "plan" if verb == "planned" else "feature"
             activity.note(base, {"at": at, "who": who, "verb": verb, "item": item, "step": step})
         activity.note(
             base, {"at": "2026-12-06T10:06:00Z", "who": "x", "verb": "y", "step": "bogus"}
@@ -454,8 +454,8 @@ class ActivityTests(unittest.TestCase):
         self.assertEqual(
             [(c["item"], c["step"], c["who"], c["at"][11:16]) for c in data["credits"]],
             [
-                ("REF:FEAT-001", "story", "claude-code", "09:00"),
-                ("REF:FEAT-001", "story", "you", "09:30"),
+                ("REF:FEAT-001", "feature", "claude-code", "09:00"),
+                ("REF:FEAT-001", "feature", "you", "09:30"),
                 ("REF:TASK-001-1", "plan", "codex", "10:05"),
             ],
         )  # one line per item, step, person and verb; the newest time; an unknown step is dropped

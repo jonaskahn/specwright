@@ -122,7 +122,7 @@
       "prompt": "what should we do next?",
       "assertions": [
         "reads the work state from start.py (groups in order, each round, the current group)",
-        "names the current group's round: stories, then tasks, then the next group",
+        "names the current group's round: features, then tasks, then the next group",
         "points to the root INDEX.md for the same view and edits no board"
       ]
     },
@@ -151,7 +151,7 @@
       "assertions": [
         "runs foundation.py scan --write before asking the foundation questions and shows the work list per concern",
         "records and locks the stack the code already uses (stack.py detect --write, lock) and sends any difference to the owner",
-        "drafts a story that keeps what works and migrates AGENTS.md and DESIGN.md instead of replacing them",
+        "drafts a feature that keeps what works and migrates AGENTS.md and DESIGN.md instead of replacing them",
         "writes nothing into the repository before the owner's yes"
       ]
     }

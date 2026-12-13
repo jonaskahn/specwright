@@ -1,4 +1,4 @@
-"""Per-task progress drives the story condition: accepted, in development, then done."""
+"""Per-task progress drives the feature condition: accepted, in development, then done."""
 
 import argparse
 import importlib.util
@@ -108,7 +108,7 @@ class TaskProgressTests(WorkflowTestCase):
         for status in ("in-development", "done"):
             self.assertIn(status, schema.STATUSES["feature"])
 
-    def test_a_finished_story_is_complete_even_without_a_plan_file(self):
+    def test_a_finished_feature_is_complete_even_without_a_plan_file(self):
         self.accepted("done")
         self.tasks(
             one="done",
@@ -119,7 +119,7 @@ class TaskProgressTests(WorkflowTestCase):
         row = lifecycle.feature(self.base, "REF:FEAT-001")
         self.assertEqual((row["station"], row["condition"]), ("plan", "complete"))
 
-    def test_an_in_development_story_is_never_reported_complete(self):
+    def test_an_in_development_feature_is_never_reported_complete(self):
         self.accepted("in-development")
         self.tasks(
             one="done",

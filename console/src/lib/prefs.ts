@@ -14,7 +14,7 @@ export interface Prefs {
   previewPinned: boolean;
   /** Width of the preview panel in pixels; 0 means half the screen. */
   previewWidth: number;
-  /** How a story's criteria or a plan's tasks are laid out in the preview. */
+  /** How a feature's criteria or a plan's tasks are laid out in the preview. */
   listView: (typeof LIST_VIEWS)[number];
 }
 

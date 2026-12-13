@@ -1,4 +1,4 @@
-"""Decide whether a feature needs a picture, from the story text and diagram citations.
+"""Decide whether a feature needs a picture, from the feature text and diagram citations.
 
 The counter is deterministic: it never calls a model and never invents an actor, a state or an
 ID. The word lists are the ones the sw-craft illustration note publishes, so the two stay aligned.
@@ -256,9 +256,9 @@ def _handoff_count(text: str, own: str, aliases: tuple[str, ...]) -> int:
     return len(found)
 
 
-def count_signals(story: str, aliases: tuple[str, ...] | None = None) -> Signals:
-    """Count the five signals from one story. Aliases are other features' names, if known."""
-    parsed = frontmatter.parse(story)
+def count_signals(feature_doc: str, aliases: tuple[str, ...] | None = None) -> Signals:
+    """Count the five signals from one feature. Aliases are other features' names, if known."""
+    parsed = frontmatter.parse(feature_doc)
     if parsed.error:
         raise ValueError(parsed.error)
     fm = parsed.fm or {}
@@ -318,8 +318,8 @@ def _bare(feature: str) -> str:
     return feat
 
 
-def _story_path(base: Path, feat: str) -> Path:
-    path = paths.story(base, feat)
+def _feature_path(base: Path, feat: str) -> Path:
+    path = paths.feature_doc(base, feat)
     if not path.is_file():
         raise ValueError(f"{path} does not exist")
     return path
@@ -337,9 +337,9 @@ def _belongs(qualified: str, scope: str, feat: str, number: int) -> bool:
     return parsed is not None and parsed[0] == number
 
 
-def _ids_in(story: str, scope: str) -> tuple[set[str], set[str]]:
-    """Live and withdrawn IDs this story itself defines."""
-    parsed = frontmatter.parse(story)
+def _ids_in(feature_doc: str, scope: str) -> tuple[set[str], set[str]]:
+    """Live and withdrawn IDs this feature itself defines."""
+    parsed = frontmatter.parse(feature_doc)
     fm = parsed.fm or {}
     live: set[str] = set()
     withdrawn: set[str] = set()
@@ -399,7 +399,7 @@ def _other_aliases(base: Path | None, feat: str) -> tuple[str, ...]:
     if base is None:
         return ()
     found: list[str] = []
-    for path in paths.stories(base):
+    for path in paths.feature_docs(base):
         if path.is_symlink():
             continue
         try:
@@ -484,13 +484,13 @@ _IMAGE = re.compile(r"!\[[^\]]*\]\(\s*([^)\s]+)")
 _EMBED_SECTIONS = ("Context", "UI/UX")
 
 
-def embeds(story: str, base: Path) -> list[tuple[str, Path | None]]:
-    """Local images the story shows in Context or UI/UX, as (written path, file or None).
+def embeds(feature_doc: str, base: Path) -> list[tuple[str, Path | None]]:
+    """Local images the feature shows in Context or UI/UX, as (written path, file or None).
 
-    A path is read from the story's own folder, so `../../diagrams/x.svg` is the picture
+    A path is read from the feature's own folder, so `../../diagrams/x.svg` is the picture
     `diagrams/x.svg` of the project. Remote and absolute targets are not local pictures.
     """
-    parsed = frontmatter.parse(story)
+    parsed = frontmatter.parse(feature_doc)
     sections = markdown.sections(parsed.body)
     found: list[tuple[str, Path | None]] = []
     root = base.resolve()
@@ -507,7 +507,7 @@ def embeds(story: str, base: Path) -> list[tuple[str, Path | None]]:
 
 
 def pictures(
-    story: str, base: Path | None, scope: str, feat: str, number: int
+    feature_doc: str, base: Path | None, scope: str, feat: str, number: int
 ) -> tuple[list[dict[str, Any]], list[str]]:
     """The rendered pictures of this feature, and the embedded images that point nowhere.
 
@@ -515,7 +515,7 @@ def pictures(
     """
     if base is None:
         return [], []
-    shown = {path for _, path in embeds(story, base) if path is not None}
+    shown = {path for _, path in embeds(feature_doc, base) if path is not None}
     rows: list[dict[str, Any]] = []
     for path in paths.diagram_files(base, "*.json"):
         svg = path.with_suffix(".svg")
@@ -534,7 +534,7 @@ def pictures(
                 "embedded": svg.resolve() in shown,
             }
         )
-    broken = [ref for ref, path in embeds(story, base) if path is None]
+    broken = [ref for ref, path in embeds(feature_doc, base) if path is None]
     return rows, broken
 
 
@@ -556,28 +556,28 @@ def _chip(decision: str, dismissed: bool, covering: bool, stale: list[str]) -> s
 
 
 def assess(
-    story: str,
+    feature_doc: str,
     base: Path | None = None,
     scope: str | None = None,
     aliases: tuple[str, ...] | None = None,
 ) -> dict[str, Any]:
-    """Chip for one story. `base` supplies diagrams, the graph and other features' aliases."""
-    parsed = frontmatter.parse(story)
+    """Chip for one feature. `base` supplies diagrams, the graph and other features' aliases."""
+    parsed = frontmatter.parse(feature_doc)
     if parsed.error or not parsed.fm:
-        raise ValueError(parsed.error or "story requires front matter")
+        raise ValueError(parsed.error or "feature requires front matter")
     fm = parsed.fm
     feat = _bare(str(fm.get("id") or ""))
     chosen = scope or str(fm.get("scope") or "")
     if not ids.is_scope(chosen):
-        raise ValueError("story requires a scope")
+        raise ValueError("feature requires a scope")
     number = ids.feat_number(feat)
     known = aliases if aliases is not None else _other_aliases(base, feat)
-    signals = count_signals(story, known)
+    signals = count_signals(feature_doc, known)
     decision = verdict(signals)
-    live, withdrawn = _ids_in(story, chosen)
+    live, withdrawn = _ids_in(feature_doc, chosen)
     if base is not None:
         disk_live, disk_gone = _scope_ids(base, chosen)
-        # This story's own criteria win over a stale copy on disk.
+        # This feature's own criteria win over a stale copy on disk.
         for key in list(disk_live):
             if _belongs(key, chosen, feat, number):
                 disk_live.discard(key)
@@ -590,7 +590,7 @@ def assess(
     rows = _citations(base, chosen, live, withdrawn)
     covering, stale = _covering(rows, chosen, feat, number)
     dismissed = _dismissed(fm)
-    shown, broken = pictures(story, base, chosen, feat, number)
+    shown, broken = pictures(feature_doc, base, chosen, feat, number)
     return {
         "id": feat,
         "scope": chosen,
@@ -605,9 +605,9 @@ def assess(
 
 
 def state(base: Path, feat: str, scope: str | None = None) -> dict[str, Any]:
-    """Chip for the feature whose story is `base/features/FEAT-NNN/FEAT-NNN.story.md`."""
+    """Chip for the feature whose feature is `base/features/FEAT-NNN/FEAT-NNN.feature.md`."""
     feature = _bare(feat)
-    text = _story_path(Path(base), feature).read_text(encoding="utf-8")
+    text = _feature_path(Path(base), feature).read_text(encoding="utf-8")
     return assess(text, Path(base), scope)
 
 
@@ -617,7 +617,7 @@ def dismiss(base: Path, feat: str, reason: str) -> dict[str, Any]:
     if not text:
         raise ValueError("dismissal requires a reason")
     feature = _bare(feat)
-    path = _story_path(Path(base), feature)
+    path = _feature_path(Path(base), feature)
     original = path.read_text(encoding="utf-8")
     updated = frontmatter.update(original, {"illustration": "none", "illustration_reason": text})
     fsio.atomic_write(path, updated)

@@ -12,11 +12,11 @@ split, accepted or tasked.
   a document's chapters, a mockup's screens or the code's folders are not the split.
 - Sources are material, not the analysis. Documents, mockups, tickets, emails and code are
   evidence to cite. Analyse independently: never copy a source's headings, order, screen list
-  or ticket breakdown into groups, features or stories, and never treat a proposed solution in
+  or ticket breakdown into groups, features or features, and never treat a proposed solution in
   a source as the requirement. Facts cite their source; the structure comes from your analysis.
 - Nothing is written down until the user has discussed and confirmed it: the Purpose card
-  before the split, each story before it is accepted.
-- Stories first, then feature by feature, always connected: every story of a group is
+  before the split, each feature before it is accepted.
+- Features first, then feature by feature, always connected: every feature of a group is
   accepted (parallel) before any of its features goes deeper; then each feature moves alone,
   tasks → plan → code, and is planned as soon as its own tasks are confirmed. Order inside a round comes from `depends_on`
   and `Depends on:`, never from who finished first. A decision at any stage flows back to every layer it reaches
@@ -28,7 +28,7 @@ split, accepted or tasked.
 - Never invent a number, user group, date or boundary to complete a section; unknown stays
   `Unknown — Q-NNN`.
 - Nothing open reaches a task: blocking questions close before the split, every question and
-  conflict closes before the story is accepted (`sw-craft/references/clarity-gate.md`).
+  conflict closes before the feature is accepted (`sw-craft/references/clarity-gate.md`).
 
 ## What the user said
 - The current user message is stated intent. A filename glance (names, code markers, doc

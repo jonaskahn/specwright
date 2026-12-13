@@ -60,10 +60,10 @@ def _verify_rows(base: Path, feat: str, text: str) -> str:
     """Pre-fill one Criteria row per AC of the change, Intended = that AC."""
     from kitlib import frontmatter, markdown
 
-    story = paths.story(base, feat.split(":")[-1])
-    if not story.is_file():
-        raise ValueError(f"no story for {feat}")
-    sp = frontmatter.parse(story.read_text(encoding="utf-8"))
+    feature_doc = paths.feature_doc(base, feat.split(":")[-1])
+    if not feature_doc.is_file():
+        raise ValueError(f"no feature for {feat}")
+    sp = frontmatter.parse(feature_doc.read_text(encoding="utf-8"))
     acs = markdown.ac_blocks(markdown.sections(sp.body).get("Acceptance criteria"))
     rows = [
         f"| {ac_id} | {block.title} | {ac_id} | <CODE cite or None> | <status> | <confidence> | |"

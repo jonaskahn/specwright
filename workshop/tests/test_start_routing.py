@@ -108,11 +108,11 @@ class BaselineRoutingTests(unittest.TestCase):
 
 
 class RankingAndPackTests(WorkflowTestCase):
-    def story(self, ident, title, **extra):
+    def feature_doc(self, ident, title, **extra):
         text = self.draft.read_text()
         fm = {"id": ident, "title": title, "aliases": [], "status": "draft"}
         fm.update(extra)
-        target = self.base / f"work/general/{ident}/{ident}.story.md"
+        target = self.base / f"work/general/{ident}/{ident}.feature.md"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(frontmatter.update(text, fm))
 
@@ -123,9 +123,9 @@ class RankingAndPackTests(WorkflowTestCase):
 
     def setUp(self):
         super().setUp()
-        self.story("FEAT-001", "Request a refund")
-        self.story("FEAT-002", "Decide a refund")
-        self.story("FEAT-003", "Notify the requester", depends_on=["FEAT-002"])
+        self.feature_doc("FEAT-001", "Request a refund")
+        self.feature_doc("FEAT-002", "Decide a refund")
+        self.feature_doc("FEAT-003", "Notify the requester", depends_on=["FEAT-002"])
         self.write(
             "records/questions/Q-001.md",
             {
@@ -236,7 +236,7 @@ class RankingAndPackTests(WorkflowTestCase):
         self.assertEqual(roles, sorted(roles, key=start.ROLE_ORDER.index))
         self.assertTrue(all(f["hash"] for f in pack["files"]))
         item = next(f for f in pack["files"] if f["role"] == "item")
-        self.assertEqual(item["path"], "work/general/FEAT-001/FEAT-001.story.md")
+        self.assertEqual(item["path"], "work/general/FEAT-001/FEAT-001.feature.md")
         self.assertEqual(
             pack["questions"],
             [{"key": "REF:Q-001", "title": "Window?", "blocking": True, "status": "open"}],

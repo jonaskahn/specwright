@@ -112,11 +112,11 @@ class Store:
         ]
 
     def resolve(self, text: str, fuzzy: bool = False) -> str:
-        """Qualified key for an ID or any other name; STORY aliases map to FEAT.
+        """Qualified key for an ID or any other name; FEATURE aliases map to FEAT.
 
         Ambiguity is never guessed: several matches raise an ask error that lists them.
         """
-        text = ids.story_alias(text.strip())
+        text = text.strip()
         if text.startswith(("tracker:", "code:")):
             return text
         ref = ids.parse_ref(text)
@@ -478,7 +478,7 @@ def context(store: Store, key: str, with_text: bool, budget: int) -> list[str]:
     items: list[tuple[str, str]] = []  # role, key
     items.append(("self", key))
     if focus != key:
-        items.append(("story", focus))
+        items.append(("feature", focus))
     related: dict[str, str] = {}
     children = {e.dst for e in store.edges_for({focus}, "out") if e.rel in ("has_ac", "has_task")}
     for e in store.edges_for({focus}, "out"):

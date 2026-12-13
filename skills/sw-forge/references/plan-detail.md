@@ -7,7 +7,7 @@ home, and the plan points at the others by ID:
 | Fact | Its one home |
 | --- | --- |
 | What must happen, in order, and when to stop | the task: `Do`, `Done when`, `Stop and ask if` |
-| Acceptance criteria and rules | the story; the plan names BR/NFR IDs only |
+| Acceptance criteria and rules | the feature; the plan names BR/NFR IDs only |
 | Which files change, how, and the tests | the plan's task section |
 | What the whole feature needs to read, run and reuse | the plan's `## Context`, once |
 
@@ -111,7 +111,7 @@ feat: FEAT-NNN
 type: plan
 status: draft     # ready, in-progress, done follow the tasks (status-map.md)
 tasks: [TASK-001-1, TASK-001-2]   # every task section, nothing else
-plan_hash: <hash of the story the plan was written from>
+plan_hash: <hash of the feature the plan was written from>
 ```
 
 `scripts/tasks.py --feat FEAT-NNN` and lint rule L-082 refuse a plan missing a section or a

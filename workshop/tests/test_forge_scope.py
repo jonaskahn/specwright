@@ -23,7 +23,7 @@ TASKS = (
 
 
 class ForgeScopeTests(WorkflowTestCase):
-    """An accepted story with current approval, plus an empty FEAT-002 folder."""
+    """An accepted feature with current approval, plus an empty FEAT-002 folder."""
 
     signoff = "optional"
 
@@ -140,7 +140,7 @@ class ForgeScopeTests(WorkflowTestCase):
         self.assertEqual(answer["gate"], "confirm")
         self.assertTrue(answer["items"][0]["plan"]["exists"])
 
-    def test_unaccepted_story_is_ineligible_with_a_reason(self):
+    def test_unaccepted_feature_is_ineligible_with_a_reason(self):
         self.tasks()
         answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
         self.assertFalse(answer["items"][0]["eligible"])
@@ -183,12 +183,11 @@ class ForgeScopeTests(WorkflowTestCase):
         self.assertFalse(answer["items"][0]["eligible"])
         self.assertTrue(any("blocking" in w.lower() for w in answer["items"][0]["why_not"]))
 
-    def test_story_alias_resolves_to_feature(self):
+    def test_legacy_id_is_not_an_alias(self):
         self.accepted()
         self.tasks()
         answer = forge_scope.detect_scope(self.root, "REF", feat="STORY-001")
-        self.assertEqual(answer["gate"], "proceed")
-        self.assertEqual(answer["items"][0]["feature"], "FEAT-001")
+        self.assertNotEqual(answer["gate"], "proceed")
 
     def test_partial_plan_carries_planned_and_pending(self):
         self.accepted()
@@ -217,7 +216,7 @@ class ForgeScopeTests(WorkflowTestCase):
                 head += f"\n{key}:\n{lines}"
             else:
                 head += f"\n{key}: {value}"
-        path = self.base / "work" / "general" / feat / f"{feat}.story.md"
+        path = self.base / "work" / "general" / feat / f"{feat}.feature.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(head + sep + body)
         # Bind the copied sign-off to this feature's own body, not FEAT-001's digest.

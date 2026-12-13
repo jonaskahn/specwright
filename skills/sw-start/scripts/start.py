@@ -134,8 +134,8 @@ def scope_state(root, scope):
         else 0
     )
     tasks = paths.tasks_ids(base)
-    feats = _status_counts(base / paths.WORK, "*/FEAT-*/*.story.md")
-    drafts = paths.story_ids(base)
+    feats = _status_counts(base / paths.WORK, "*/FEAT-*/*.feature.md")
+    drafts = paths.feature_ids(base)
     open_q = sum(
         n for s, n in _status_counts(base / paths.QUESTIONS, "Q-*.md").items() if s in schema.OPEN_Q
     )
@@ -169,7 +169,7 @@ def scope_state(root, scope):
 def work_state(root, scope):
     """Where the work stands: the groups in work order, the current group and its round.
 
-    Work goes one group at a time: its stories round, then its tasks round, then the next
+    Work goes one group at a time: its features round, then its tasks round, then the next
     group (`_shared/scripts/chain.py status`). `order_problems` lists dependencies that point
     at a later group; settle them (reorder the groups or move a feature) before new work.
     """
@@ -179,7 +179,7 @@ def work_state(root, scope):
     found = chain.status(base)
     rows = []
     for group in found["groups"]:
-        wave = waves.stories(base, group["group"])
+        wave = waves.feature_docs(base, group["group"])
         rows.append(
             {
                 "group": group["group"],
@@ -189,7 +189,7 @@ def work_state(root, scope):
                     {
                         "id": feat,
                         "wave": wave.get(feat, 0),
-                        "story": row["story"]["state"],
+                        "feature": row["feature"]["state"],
                         "tasks": row["tasks"]["state"],
                         "plans": f"{row['plan']['covered']}/{row['plan']['tasks']}",
                     }
@@ -224,13 +224,15 @@ def setup_needed(root, scope):
 
 def _depends(base, feat_id):
     """Dependencies of a feature that are not yet published or ready for dev."""
-    story = paths.story(base, feat_id)
-    if not story.is_file():
+    feature_doc = paths.feature_doc(base, feat_id)
+    if not feature_doc.is_file():
         return []
-    deps = (frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}).get("depends_on") or []
+    deps = (frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}).get(
+        "depends_on"
+    ) or []
     unmet = []
     for dep in deps:
-        path = paths.story(base, dep)
+        path = paths.feature_doc(base, dep)
         status = (
             (frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}).get("status")
             if path.is_file()
@@ -345,7 +347,7 @@ def route(state):
     if feats.get("ready-to-publish"):
         return (
             "sw-forge",
-            "reviewed requirements have no implementation plan yet; forge plans one story",
+            "reviewed requirements have no implementation plan yet; forge plans one feature",
         )
     if (feats.get("published") or feats.get("ready-for-dev")) and needs_tasks:
         return ("sw-forge", "approved features have no plan or tasks: " + ", ".join(needs_tasks))
@@ -550,12 +552,12 @@ def report(cwd, target=None, pack=False):
 
 
 def foundation_state(root, scope, code):
-    """Suggest the foundation story for a new codebase that has none (and was not declined)."""
+    """Suggest the foundation feature for a new codebase that has none (and was not declined)."""
     base = workspace.scope_dir(root, scope)
-    for story in paths.stories(base):
-        fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
+    for feature_doc in paths.feature_docs(base):
+        fm = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}
         if fm.get("kind") == "foundation":
-            state = {"suggest": False, "story": fm.get("id"), "status": fm.get("status")}
+            state = {"suggest": False, "feature": fm.get("id"), "status": fm.get("status")}
             tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling")
             profile = stack.effective(root, scope)
             if design.undecided(profile, tooling):
@@ -563,7 +565,7 @@ def foundation_state(root, scope, code):
                 state["design"] = "undecided"
                 state["action"] = (
                     "ask the design question (foundation.py questions), save "
-                    "foundation.py set --design foundation|per-story|none, then "
+                    "foundation.py set --design foundation|per-feature|none, then "
                     f"foundation.py draft --feat {fm.get('id')} again"
                 )
             return state
@@ -609,7 +611,7 @@ def foundation_state(root, scope, code):
         }
     )
     if any(found["mode"] == "adopt" for found in scans):
-        # Existing code: the story adopts. It keeps what works, migrates what is there in an
+        # Existing code: the feature adopts. It keeps what works, migrates what is there in an
         # older shape (AGENTS.md, DESIGN.md), and adds what is missing.
         return {
             "suggest": True,
@@ -623,7 +625,7 @@ def foundation_state(root, scope, code):
     return {
         "suggest": True,
         "mode": "new",
-        "reason": "new codebase without a foundation story",
+        "reason": "new codebase without a foundation feature",
         "missing": missing,
     }
 
@@ -772,25 +774,25 @@ def intake_questions(detected, surface=None):
         {
             "q": "How far should this run go before it stops for good?",
             "options": [
-                "stories (spec)",
-                "accepted stories (review)",
+                "features (spec)",
+                "accepted features (review)",
                 "plan, tasks and agent prompts",
             ],
-            "default": "accepted stories (review)",
+            "default": "accepted features (review)",
         },
         {
             "q": "How heavy should the process be?",
             "options": [
-                "light: discovery, clear stories, your accept",
+                "light: discovery, clear features, your accept",
                 "full: adds independent reviewers before your accept, picked for this idea",
             ],
-            "default": "light: discovery, clear stories, your accept",
+            "default": "light: discovery, clear features, your accept",
             # No fixed list of project kinds: the agent reads the idea and says what it saw.
             "recommend_from": (
-                "the idea itself. Recommend full when a wrong story would be costly here, and "
+                "the idea itself. Recommend full when a wrong feature would be costly here, and "
                 "name the reason in the user's own terms (for example: other people's money, a "
                 "legal or contract duty, personal data, safety, data that cannot be restored, "
-                "several teams building from the same story). Otherwise recommend light."
+                "several teams building from the same feature). Otherwise recommend light."
             ),
             "sets": "workspace.py governance set depth light|full",
         },
@@ -834,7 +836,7 @@ def intake_questions(detected, surface=None):
 def brief(data):
     """A short capability card fitted to what was detected; printed by --brief."""
     lines = [
-        f"Specwright {data['kit_version']}: idea -> discovery -> clear stories -> accepted -> "
+        f"Specwright {data['kit_version']}: idea -> discovery -> clear features -> accepted -> "
         "plan, tasks and session-sized prompts for an implementing agent.",
         "- discover: talk the idea through: problem, users, today's workaround, value, risks, "
         "options",

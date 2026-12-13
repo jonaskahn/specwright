@@ -32,9 +32,9 @@ person can make. Each stop asks one batch of questions, never a bare "continue?"
 | sw-start setup | sw-craft: Discover for a new idea, else the station the board names | The intake questions |
 | sw-craft Discover | Shape | The owner agrees the Purpose card |
 | sw-craft Shape | — | The owner accepts the split and its milestones (`accept-split`) |
-| Split accepted | sw-craft stories round: every reserved feature of the group, in parallel | — |
-| A story written | `submit-review` (the agent passes the token itself), then review | `depth: full`: reviewers debate first; then the owner accepts (or signs off under `required`) |
-| Every story of the group accepted | sw-craft tasks for every ready feature (`tasks` station), the current milestone's first; the foundation, a skeleton, a plan or a build never holds it | The owner confirms each feature's tasks |
+| Split accepted | sw-craft features round: every reserved feature of the group, in parallel | — |
+| A feature written | `submit-review` (the agent passes the token itself), then review | `depth: full`: reviewers debate first; then the owner accepts (or signs off under `required`) |
+| Every feature of the group accepted | sw-craft tasks for every ready feature (`tasks` station), the current milestone's first; the foundation, a skeleton, a plan or a build never holds it | The owner confirms each feature's tasks |
 | Tasks confirmed | The BA role ends: the menu (`Next step menu`) | The person picks: plan, craft more, or later |
 | sw-forge wrote a plan | The menu: implement now, plan the next, craft the next, later | The person picks |
 | An implementing session verified a feature | Ask "See it now?" (`forge.py preview`) | The person says yes or later |
@@ -50,14 +50,14 @@ the table it just showed.
 sw-craft ends when the tasks of the features to build are confirmed. It never loads sw-forge
 by itself: the BA may be a different person from the Dev, and the Dev may write code in
 another repository. The hand-off is then `done` with a question — "Plan now with sw-forge,
-craft the next story, or later?" — not a `continue` into sw-forge. Picking plan is the person's explicit
+craft the next feature, or later?" — not a `continue` into sw-forge. Picking plan is the person's explicit
 request for forge; sw-forge checks its prerequisites without another ceremonial confirmation.
 
 ## When the run stops
 
 Stop, say why in one line, and ask (at most five questions, `stop-and-ask.md`) when:
 
-1. **A human decision is due**: split acceptance, story acceptance or sign-off, a conflict
+1. **A human decision is due**: split acceptance, feature acceptance or sign-off, a conflict
    between sources, a scope choice that changes boundaries, a reopened slice.
 2. **An input is missing**: no source for a needed rule, an unanswered blocking question,
    an ambiguous write scope, sign-off evidence under `required`.
@@ -99,7 +99,7 @@ work depending on it and continue independent items. A non-blocking question cha
      together, in one batch, with 2–3 ready replies.
    - A `done` or `stop` answer with a `menu` ends with its `ask` as one question, the menu
      entries as the options (the recommended one first, `later` last). See "Next step menu".
-   - `done`: report the delivery (story, plan, tasks, agent prompts) and stop.
+   - `done`: report the delivery (feature, plan, tasks, agent prompts) and stop.
 4. After the next skill finishes, repeat from step 1. The chain ends only at a stop or done.
 
 A transition that refuses (blocking question, lint) turns that item into a stop with the
@@ -118,10 +118,10 @@ When the chain ends, the answer offers what can come next instead of just stoppi
 
 | After | `ask` | Options (`kind`) |
 | --- | --- | --- |
-| sw-forge planned a feature | "FEAT-001 is planned. Implement now, or later?" | `implement` FEAT-001 now (its `prompt`), plan the next feature (`next`, sw-forge), craft the next story (`next`, sw-craft), `later` |
-| sw-craft left accepted stories with confirmed tasks | "Plan now with sw-forge, craft the next story, or later?" | plan (`next`, sw-forge), craft the next story (`next`, sw-craft), `later` |
+| sw-forge planned a feature | "FEAT-001 is planned. Implement now, or later?" | `implement` FEAT-001 now (its `prompt`), plan the next feature (`next`, sw-forge), craft the next feature (`next`, sw-craft), `later` |
+| sw-craft left accepted features with confirmed tasks | "Plan now with sw-forge, craft the next feature, or later?" | plan (`next`, sw-forge), craft the next feature (`next`, sw-craft), `later` |
 | A blocker an earlier skill owns | "A problem from an earlier step holds FEAT-002 back. Fix it first, or carry on?" | `handback` to that skill for the item, `answer` open questions, `later` |
-| finish.py: lint still blocked, or tasks break the stack | the problem in one line | `handback` (sw-craft for stories and tasks, sw-forge for plans, sw-start for the stack profile), `later` |
+| finish.py: lint still blocked, or tasks break the stack | the problem in one line | `handback` (sw-craft for features and tasks, sw-forge for plans, sw-start for the stack profile), `later` |
 | An implementing session verified a feature (`forge.py verify` prints `see_it`) | "FEAT-001 is built. Do you want to see it now?" | `see` it now (start the app in the dev environment, give the address and how to stop it), implement or plan the next feature, `later` |
 
 The person's pick is their request, so it may cross into Dev: picking plan loads sw-forge.
@@ -139,11 +139,11 @@ The question is an offer, never a gate; the next milestone goes on whatever the 
 
 A skill that finds a problem an earlier step owns stops that item and asks; it never patches
 around it. Examples: sw-forge finds a criterion that cannot be built as worded, a rule with no
-number, tasks that contradict the story; an implementing session finds the plan wrong; sw-craft
+number, tasks that contradict the feature; an implementing session finds the plan wrong; sw-craft
 finds the Purpose card or the split no longer fits. Ask one question with three options:
 
 1. **Hand it back to <owner> to fix first** (recommended): sw-craft for discovery, the split, a
-   story or its tasks; sw-start for the stack profile; sw-forge for a plan.
+   feature or its tasks; sw-start for the stack profile; sw-forge for a plan.
 2. **Carry on with the other items** and leave this one waiting (it shows on the board).
 3. **Stop here.**
 
@@ -240,6 +240,6 @@ Finalize FEAT-002 (sha256:77c1…)?
 ```
 
 After the last acceptance, sw-craft writes the tasks of the ready features of the current
-milestone and asks the owner to confirm them. Then it reports the accepted stories and tasks
-and asks the menu's question: plan FEAT-001 with sw-forge, craft the next story, or later. Only the
+milestone and asks the owner to confirm them. Then it reports the accepted features and tasks
+and asks the menu's question: plan FEAT-001 with sw-forge, craft the next feature, or later. Only the
 person's pick (or "forge") starts sw-forge. Publication remains a separate request and exact-plan confirmation.

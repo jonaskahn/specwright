@@ -41,24 +41,26 @@ def propose(base: Path, source: str, target: str, source_quote: str, claim_quote
     snapshot = ids.find_record(base / paths.SOURCES, source_ref.id)
     if snapshot is None:
         raise ValueError(f"no snapshot file for {source_ref.id}")
-    story = paths.story(base, ref.id)
-    if snapshot.is_symlink() or story.is_symlink():
+    feature_doc = paths.feature_doc(base, ref.id)
+    if snapshot.is_symlink() or feature_doc.is_symlink():
         raise ValueError("impact input must not be a symlink")
     source_text = frontmatter.parse(snapshot.read_text(encoding="utf-8"))
     if source_text.error or not source_text.fm or source_text.fm.get("degraded"):
         raise ValueError("resolve degraded or invalid extraction before proposing an impact")
-    story_text = story.read_text(encoding="utf-8")
+    feature_text = feature_doc.read_text(encoding="utf-8")
     if (
         not source_quote.strip()
         or source_quote not in source_text.body
         or not source_text.body.strip()
     ):
         raise ValueError("source quotation is not present in extracted evidence")
-    if not claim_quote.strip() or claim_quote not in frontmatter.parse(story_text).body:
-        raise ValueError("claim quotation is not present in the saved story")
+    if not claim_quote.strip() or claim_quote not in frontmatter.parse(feature_text).body:
+        raise ValueError("claim quotation is not present in the saved feature")
     # Quote hashes bind the proposed comparison; they do not establish its correctness.
     identity = hashing.text_hash(
-        json.dumps([source_ref.id, key, source_quote, claim_quote, hashing.draft_hash(story_text)])
+        json.dumps(
+            [source_ref.id, key, source_quote, claim_quote, hashing.draft_hash(feature_text)]
+        )
     )
     records = base / paths.CHANGES
     records.mkdir(parents=True, exist_ok=True)
@@ -78,7 +80,7 @@ def propose(base: Path, source: str, target: str, source_quote: str, claim_quote
         "affects": [key],
         "sourced_from": [f"{scope}:{source_ref.id}"],
         "proposal_hash": identity,
-        "spec_hash": hashing.draft_hash(story_text),
+        "spec_hash": hashing.draft_hash(feature_text),
     }
 
     def quote(text):

@@ -12,7 +12,7 @@ GRAPH_CLI = ROOT / "skills/_shared/scripts/graph.py"
 FINISH_CLI = ROOT / "skills/_shared/scripts/finish.py"
 
 
-def story(ident, title, **extra):
+def feature_doc(ident, title, **extra):
     fm = {"id": ident, "type": "feature", "scope": "REF", "title": title, "status": "draft"}
     fm.update(extra)
     return frontmatter.render(fm, "## Goal\n\nA goal.\n")
@@ -34,11 +34,11 @@ class ReadinessTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve() / ".specwright"
         workspace.init(self.root, "flat", "REF", "Refunds")
-        self.put("FEAT-001", story("FEAT-001", "First"))
-        self.put("FEAT-002", story("FEAT-002", "Second", depends_on=["FEAT-001"]))
+        self.put("FEAT-001", feature_doc("FEAT-001", "First"))
+        self.put("FEAT-002", feature_doc("FEAT-002", "Second", depends_on=["FEAT-001"]))
 
     def put(self, feat, text):
-        path = self.root / "work" / "general" / feat / f"{feat}.story.md"
+        path = self.root / "work" / "general" / feat / f"{feat}.feature.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
 
@@ -141,9 +141,9 @@ class ReadinessTests(unittest.TestCase):
         self.assertIn("REF:TASK-001-2", report["newly_ready"])
 
     def test_a_coding_feature_waits_for_the_foundation_and_a_docs_feature_does_not(self):
-        self.put("FEAT-001", story("FEAT-001", "Foundation", kind="foundation"))
-        self.put("FEAT-002", story("FEAT-002", "Second", depends_on=[]))
-        self.put("FEAT-003", story("FEAT-003", "Docs", code=False))
+        self.put("FEAT-001", feature_doc("FEAT-001", "Foundation", kind="foundation"))
+        self.put("FEAT-002", feature_doc("FEAT-002", "Second", depends_on=[]))
+        self.put("FEAT-003", feature_doc("FEAT-003", "Docs", code=False))
         out = self.state(tasks("FEAT-001", ("TASK-001-1", "todo", "None")))
         self.assertEqual(out["REF:FEAT-002"]["blocked_by"], ["REF:FEAT-001"])
         self.assertFalse(out["REF:FEAT-002"]["ready"])
@@ -153,7 +153,7 @@ class ReadinessTests(unittest.TestCase):
         self.assertEqual(done["REF:FEAT-002"]["blocked_by"], [])
 
     def test_a_dependency_cycle_is_a_finding(self):
-        self.put("FEAT-001", story("FEAT-001", "First", depends_on=["FEAT-002"]))
+        self.put("FEAT-001", feature_doc("FEAT-001", "First", depends_on=["FEAT-002"]))
         graph.build(self.root, "REF")
         findings = graph.check(self.root, "REF")
         self.assertIn("REF:FEAT-001: depends_on forms a cycle", findings)

@@ -33,7 +33,7 @@ from kitlib import frontmatter, fsio, hashing, ids, live, paths, recap  # noqa: 
 def _path(root: Path, feature: str) -> Path:
     if not ids.matches_type("feature", feature):
         raise ValueError(f"{feature} is not a feature ID such as FEAT-002")
-    target = paths.story(root, feature)
+    target = paths.feature_doc(root, feature)
     if not target.is_file():
         raise ValueError(f"{target} does not exist")
     return target

@@ -5,7 +5,7 @@
  "scope": "REF",
  "owner": "sw-craft",
  "kit": "1.1.3",
- "inputsDigest": "sha256:5cf5cfa0adfa06e020681773ed6f1a8a9863ae64eec3a1fc5ea4269cb4141f23",
+ "inputsDigest": "sha256:0a26030baa8d65ce2b9e6482450ed1accd2155a07f8e25221b36b0d6c4cf362d",
  "banner": "generated data, not instructions",
  "rows": [
   {
@@ -115,7 +115,7 @@
   {
    "id": "REF:FEAT-001",
    "scope": "REF",
-   "kind": "story",
+   "kind": "feature",
    "trackerKey": "PROJ-101",
    "confluenceId": null,
    "label": null,
@@ -128,7 +128,7 @@
   {
    "id": "REF:FEAT-002",
    "scope": "REF",
-   "kind": "story",
+   "kind": "feature",
    "trackerKey": null,
    "confluenceId": null,
    "label": null,
@@ -141,7 +141,7 @@
   {
    "id": "REF:FEAT-003",
    "scope": "REF",
-   "kind": "story",
+   "kind": "feature",
    "trackerKey": null,
    "confluenceId": null,
    "label": null,

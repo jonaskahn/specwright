@@ -139,7 +139,7 @@ const STATIONS: Record<string, string> = {
   inactive: 'Inactive',
 };
 
-/** Who confirmed a story: the person, the agent on its own, or both together. */
+/** Who confirmed a feature: the person, the agent on its own, or both together. */
 export function confirmedWords(by: string | null | undefined): string {
   if (by === 'agent') return 'agent alone (no person confirmed)';
   if (by === 'both') return 'agent and person';

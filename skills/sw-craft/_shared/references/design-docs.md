@@ -4,7 +4,7 @@ A UI codebase gets one design source that coding agents read before any UI work.
 whenever the stack has a frontend, mobile or design layer. Writing every screen now
 (`--design foundation`) also needs at least one mockup or image: an asset, or an image file
 that came in under `inputs/sources/`. Without pictures only the design rules are written now
-(`--design per-story`).
+(`--design per-feature`).
 
 ```text
 DESIGN.md                        tokens + rules, then a Map of every file below
@@ -92,7 +92,7 @@ Example:
     4. [Button](../components/button.md), primary, "Pay now", full width — action bar.
 
 A screen file describes what the user sees. Business rules and validation belong to the
-feature's story and acceptance criteria, never here. A screen with no mockup has no Reference
+feature's feature and acceptance criteria, never here. A screen with no mockup has no Reference
 section and is still complete.
 
 ## Isolated: everything needed is inside
@@ -123,14 +123,14 @@ section and is still complete.
    whose components are not a numbered list or whose picture is not last, framework words, an
    item ID, and links or images outside the set.
 
-## Screens now or per story
+## Screens now or per feature
 
-The owner picks when screens are written (`foundation.py set --design foundation|per-story`):
+The owner picks when screens are written (`foundation.py set --design foundation|per-feature`):
 
 - `foundation`: the mockups cover the product; FEAT-000 writes every screen file now.
-- `per-story`: FEAT-000 writes DESIGN.md (the design system: colours, type, shapes, states)
+- `per-feature`: FEAT-000 writes DESIGN.md (the design system: colours, type, shapes, states)
   and the shared components only. Use it when no mockup exists, or when the mockups do not
-  cover the confirmed behaviours. Each later story with
+  cover the confirmed behaviours. Each later feature with
   UI tasks names, in its plan's `## Design docs` section, the screen and component files its
   tasks add or update; the coding agent writes them in the same task, and
   `foundation.py design-check --dir <repo>` passes before the task is done.

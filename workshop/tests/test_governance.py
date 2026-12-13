@@ -183,7 +183,7 @@ class AcceptTests(SoloTestCase):
         self.assertEqual(fm["signoffs"], [f"self | accept | sha256:{digest} | {date.today()}"])
         self.assertEqual(lifecycle.approval_state(self.base, "FEAT-001", updated), "fresh")
 
-    def test_an_accepted_story_can_be_planned(self):
+    def test_an_accepted_feature_can_be_planned(self):
         self.assertTrue(task_validation.planning(self.base, "FEAT-001")["findings"])
         self.accept()
         self.write_plan()
@@ -232,7 +232,7 @@ class AcceptTests(SoloTestCase):
         with self.assertRaisesRegex(review.ApprovalError, "lint"):
             review.accept(self.draft, "REF:FEAT-001", self.manifest)
 
-    def test_a_published_story_is_not_accepted_again(self):
+    def test_a_published_feature_is_not_accepted_again(self):
         self.draft.write_text(frontmatter.update(self.draft.read_text(), {"status": "published"}))
         with self.assertRaisesRegex(review.ApprovalError, "change request"):
             review.accept(self.draft, "REF:FEAT-001", self.manifest)
@@ -366,7 +366,7 @@ class PublishWithoutPlanTests(SoloTestCase):
     def ctx(self):
         return publish.context(self.root, "FEAT-001", "REF")
 
-    def test_publishing_an_accepted_story_needs_no_tasks(self):
+    def test_publishing_an_accepted_feature_needs_no_tasks(self):
         self.assertTrue(publish.preconditions(self.ctx()))
         self.accept()
         self.assertFalse((self.base / "work/general/FEAT-001/FEAT-001.tasks.md").exists())

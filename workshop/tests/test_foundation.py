@@ -1,4 +1,4 @@
-"""Foundation story catalog: questions, Makefile, AGENTS.md and story sections."""
+"""Foundation feature catalog: questions, Makefile, AGENTS.md and feature sections."""
 
 import re
 import sys
@@ -148,7 +148,7 @@ class Foundation(unittest.TestCase):
         self.assertIn("Source: https://e.test/rules.md", foundation.agents_md(t, "Demo", {}))
         t["guidelines"] = "none"
         self.assertNotIn("Source:", foundation.agents_md(t, "Demo", {}))
-        acs = foundation.story_sections(t, None, "000")["Acceptance criteria"]
+        acs = foundation.feature_sections(t, None, "000")["Acceptance criteria"]
         self.assertNotIn("Working guidelines are current", acs)
         self.assertIn("An existing AGENTS.md is merged, not replaced", acs)
 
@@ -185,11 +185,11 @@ class Foundation(unittest.TestCase):
         for part in ("## Sources", "## Naming", "## Principles in python", "SOLID", "KISS", "DRY"):
             self.assertIn(part, skeleton)
         self.assertIn("## Idioms", foundation.convention_md(targets[1]))
-        story = foundation.story_sections(t, None, "000", targets)
-        self.assertIn("Conventions per language and framework", story["Acceptance criteria"])
-        self.assertIn("official style guide", story["Acceptance criteria"])
-        self.assertIn("Working guidelines are current", story["Acceptance criteria"])
-        self.assertIn(foundation.GUIDELINES_URL, story["Acceptance criteria"])
+        feature_doc = foundation.feature_sections(t, None, "000", targets)
+        self.assertIn("Conventions per language and framework", feature_doc["Acceptance criteria"])
+        self.assertIn("official style guide", feature_doc["Acceptance criteria"])
+        self.assertIn("Working guidelines are current", feature_doc["Acceptance criteria"])
+        self.assertIn(foundation.GUIDELINES_URL, feature_doc["Acceptance criteria"])
         self.assertEqual(foundation.convention_targets(profile, {**t, "conventions": "none"}), [])
 
     def test_repo_check_wants_sources_no_unknowns_and_no_tool_names(self):
@@ -281,10 +281,10 @@ class Foundation(unittest.TestCase):
         self.assertEqual(full["missing"][str(folder)], [])
         self.assertFalse(foundation.setup_report([])["complete"])
 
-    def test_story_sections(self):
+    def test_feature_sections(self):
         t = foundation.default_tooling(PROFILE)
         t["coverage"] = 85
-        s = foundation.story_sections(t, "BO-001", "007")
+        s = foundation.feature_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
         # 10 base criteria, plus `make dev` and the chosen end-to-end tests.
@@ -293,7 +293,7 @@ class Foundation(unittest.TestCase):
         self.assertIn("End-to-end tests walk the business flows", s["Acceptance criteria"])
         self.assertIn("Example: 84.9% fails, 85.0% passes", s["Business rules"])
         t["ci"], t["ai_workflow"], t["e2e"] = "none", "none", "none"
-        s = foundation.story_sections(t, "BO-001", "007")
+        s = foundation.feature_sections(t, "BO-001", "007")
         acs = re.findall(r"### AC-", s["Acceptance criteria"])
         self.assertEqual(len(acs), 7, "make dev stays; no e2e criterion")
         self.assertIn("End-to-end tests — reason: the owner chose", s["Out of scope"])

@@ -49,13 +49,13 @@ def main(argv=None):
         root = workspace.find_root(cwd)
         if root is None:
             raise ValueError("no workspace; run the sw-start workspace setup first")
-        feat = ids.story_alias(args.feat).split(":")[-1]
+        feat = args.feat.split(":")[-1]
         if not ids.matches_type("feature", feat):
             raise ValueError(f"not a feature id: {args.feat}")
         scope = workspace.resolve(root, args.scope, args.feat, cwd, args.mark_ready)
         base = workspace.scope_dir(root, scope)
         path, findings, parsed = check(base, feat)
-        # The chain: a feature's plans wait only for its own accepted story and confirmed tasks.
+        # The chain: a feature's plans wait only for its own accepted feature and confirmed tasks.
         findings += [f"chain: {p}" for p in chain.plan_gate(base, feat)]
         print(task_validation.label(base, feat))
         has_plan = bool(paths.plans_of(base, feat))

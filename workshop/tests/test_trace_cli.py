@@ -51,7 +51,7 @@ class TraceCliTests(unittest.TestCase):
         self.assertEqual(self.run_cli("check", "--cwd", self.temp.name).returncode, 2)
         from kitlib import frontmatter
 
-        path = self.root / "work/general/FEAT-002/FEAT-002.story.md"
+        path = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
 
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(frontmatter.update(path.read_text(), {"bo": ["BO-001"]}))

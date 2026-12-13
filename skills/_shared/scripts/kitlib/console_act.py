@@ -168,8 +168,8 @@ def _choice(req: Req, name: str, choices: tuple[str, ...]) -> str:
     return value
 
 
-def _story(req: Req) -> Path:
-    return paths.story(req.base, req.item)
+def _feature(req: Req) -> Path:
+    return paths.feature_doc(req.base, req.item)
 
 
 def _feature_of(task: str) -> str:
@@ -235,7 +235,7 @@ def _accept(req: Req) -> list[str]:
     argv = [
         "accept",
         "--draft",
-        str(_story(req)),
+        str(_feature(req)),
         "--scope-id",
         req.key,
         "--manifest",
@@ -268,7 +268,7 @@ def _dec_apply(req: Req) -> list[str]:
     feat = _text(req, "to").split(":")[-1]
     if not ids.matches_type("feature", feat):
         raise Refused(f"not a feature: {feat!r}")
-    layer = _choice(req, "layer", ("story", "tasks", "plan"))
+    layer = _choice(req, "layer", ("feature", "tasks", "plan"))
     return ["apply", req.item, "--to", feat, "--layer", layer, "--cwd", str(req.base)]
 
 
@@ -379,8 +379,8 @@ ACTIONS: dict[str, Action] = {
             note="The question closes; its ID stays.",
         ),
         Action(
-            "story-accept",
-            "Accept story",
+            "feature-accept",
+            "Accept feature",
             "feature",
             "sw-craft",
             "review.py",
@@ -394,7 +394,7 @@ ACTIONS: dict[str, Action] = {
                     hint="Leave empty unless you mean it; the reason is recorded.",
                 ),
             ),
-            note="Your plain-words accept, bound to the story text as it is now.",
+            note="Your plain-words accept, bound to the feature text as it is now.",
             lint_first=True,
         ),
         Action(
@@ -428,7 +428,7 @@ ACTIONS: dict[str, Action] = {
                 *WHO,
             ),
             note=(
-                "Nothing built yet: the change lands in this feature (story, tasks, plans) and "
+                "Nothing built yet: the change lands in this feature (feature, tasks, plans) and "
                 "it is accepted again. Building began: the feature stays as it is, and a change "
                 "request inside it carries the change with its own criteria, tasks and plan."
             ),
@@ -483,7 +483,7 @@ ACTIONS: dict[str, Action] = {
             _dec_apply,
             (
                 Field("to", "Feature", "choice"),
-                Field("layer", "Layer", "choice", choices=("story", "tasks", "plan")),
+                Field("layer", "Layer", "choice", choices=("feature", "tasks", "plan")),
             ),
             note="Records that the layer already reflects the decision.",
         ),
@@ -589,17 +589,20 @@ def item_files(root: Path, scope: str, item: str) -> list[Path]:
     nested = paths.find_cr(base, item) if kind == "change" else None
     if nested is not None:
         feat, path = nested
-        story = paths.story(base, feat)
+        feature_doc = paths.feature_doc(base, feat)
         folder = paths.cr_dir(base, feat, item)
         return sorted(
-            [*(p for p in folder.rglob("*") if p.is_file()), *([story] if story.is_file() else [])]
+            [
+                *(p for p in folder.rglob("*") if p.is_file()),
+                *([feature_doc] if feature_doc.is_file() else []),
+            ]
         )
     path, fm, _ = _record(base, item)
     files = [path]
     for target in fm.get("affects") or []:
-        story = paths.story(base, str(target).split(":")[-1])
-        if story.is_file():
-            files.append(story)
+        feature_doc = paths.feature_doc(base, str(target).split(":")[-1])
+        if feature_doc.is_file():
+            files.append(feature_doc)
     return files
 
 
@@ -650,7 +653,7 @@ def _idea(root: Path, scope: str, base: Path, item: str) -> dict:
 ORDER = (
     "purpose-agree",
     "q-answer",
-    "story-accept",
+    "feature-accept",
     "tasks-confirm",
     "plan-ready",
     "submit-review",
@@ -666,7 +669,7 @@ ORDER = (
     "reopen-shape",
     "q-withdraw",
 )
-FORWARD = {"q-answer", "story-accept", "tasks-confirm", "plan-ready", "submit-review"}
+FORWARD = {"q-answer", "feature-accept", "tasks-confirm", "plan-ready", "submit-review"}
 FORWARD |= {"accept-slice", "change", "purpose-agree", "cr-accept", "cr-tasks-confirm"}
 BACK = {"return-review", "return-spec", "reopen-shape", "q-withdraw"}
 
@@ -746,17 +749,17 @@ def options(root: Path, key: str, edit: bool = True) -> dict:
 def _feature_options(base: Path, scope: str, feat: str) -> list[dict]:
     out = []
     state = chain.feature_state(base, feat)
-    story, tasks = state["story"]["state"], state["tasks"]["state"]
-    if story == "missing":
-        why = "no story yet: sw-craft writes it"
-        return [ACTIONS["story-accept"].describe(False, why)]
+    feature_doc, tasks = state["feature"]["state"], state["tasks"]["state"]
+    if feature_doc == "missing":
+        why = "no feature yet: sw-craft writes it"
+        return [ACTIONS["feature-accept"].describe(False, why)]
     if increment.built(base, feat):
         return [ACTIONS["change"].describe()]
-    story_why = {"confirmed": "already accepted"}.get(story, "")
-    out.append(ACTIONS["story-accept"].describe(not story_why, story_why))
+    feature_why = {"confirmed": "already accepted"}.get(feature_doc, "")
+    out.append(ACTIONS["feature-accept"].describe(not feature_why, feature_why))
     tasks_why = {
-        "missing": "no tasks yet: sw-craft writes them after the group's stories are accepted",
-        "stale-story": "the story changed after the tasks: sw-craft updates them first",
+        "missing": "no tasks yet: sw-craft writes them after the group's features are accepted",
+        "stale-feature": "the feature changed after the tasks: sw-craft updates them first",
         "confirmed": "already confirmed",
     }.get(tasks, "")
     out.append(ACTIONS["tasks-confirm"].describe(not tasks_why, tasks_why))
@@ -769,7 +772,7 @@ def _feature_options(base: Path, scope: str, feat: str) -> list[dict]:
         current = {"available": [], "publication": {}}
     for name in _moves(current):
         out.append(ACTIONS[name].describe())
-    if story == "confirmed":
+    if feature_doc == "confirmed":
         # One way to change an accepted feature (record.py change); it decides in place or a
         # nested change request from whether building began.
         out.append(ACTIONS["change"].describe())

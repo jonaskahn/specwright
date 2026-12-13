@@ -1,7 +1,7 @@
 # Stack lock
 
 `stack.yaml` sits beside `project.yaml` (program: also at the root, inherited; a project layer
-replaces the program layer of the same name). Stories never name technology; plans, tasks and
+replaces the program layer of the same name). Features never name technology; plans, tasks and
 agent prompts must use only the locked stack.
 
 ## Commands (`_shared/scripts/stack.py`)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a deterministic story index without acceptance-criterion text.
+"""Create a deterministic feature index without acceptance-criterion text.
 
 Exit codes: 0 generated, 1 invalid content, 2 usage or file error.
 Default output is the sibling .card.md; --stdout leaves files unchanged.
@@ -43,12 +43,12 @@ def validate_card(text: str) -> None:
 def generate(text: str) -> str:
     fm, body = frontmatter.split(text)
     if not fm or not ids.matches_type("feature", str(fm.get("id", ""))):
-        raise ValueError("story requires a FEAT-NNN id")
+        raise ValueError("feature requires a FEAT-NNN id")
     if not ids.is_scope(str(fm.get("scope", ""))):
-        raise ValueError("story requires a scope of 2..5 uppercase letters")
+        raise ValueError("feature requires a scope of 2..5 uppercase letters")
     sections = markdown.iter_sections(body)
-    if not schema.story_section_names([s.name for s in sections]):
-        raise ValueError("story requires the canonical sections in order")
+    if not schema.feature_section_names([s.name for s in sections]):
+        raise ValueError("feature requires the canonical sections in order")
     sec = {s.name: s for s in sections}
     goal = " ".join(sec["Goal"].text.split())
     if not goal or "<" in goal:
@@ -101,7 +101,7 @@ def generate(text: str) -> str:
     output = frontmatter.render(
         card_fm,
         f"## Summary\n{summary}\n\n## Links\n"
-        f"- Home: {home}\n- Draft: features/{fm['id']}/{fm['id']}.story.md\n"
+        f"- Home: {home}\n- Draft: features/{fm['id']}/{fm['id']}.feature.md\n"
         f"- DoR: see review/dor.md\n\n## "
         "Trace\n" + (" · ".join(dict.fromkeys(refs)) or "None") + "\n",
     )
@@ -112,17 +112,17 @@ def generate(text: str) -> str:
 @live.fresh_after
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("story", type=Path)
+    parser.add_argument("feature", type=Path)
     parser.add_argument("--stdout", action="store_true")
     args = parser.parse_args(argv)
     try:
-        if not args.story.name.endswith(".story.md"):
-            raise ValueError("input filename must end in .story.md")
-        result = generate(args.story.read_text(encoding="utf-8"))
+        if not args.feature.name.endswith(".feature.md"):
+            raise ValueError("input filename must end in .feature.md")
+        result = generate(args.feature.read_text(encoding="utf-8"))
         if args.stdout:
             print(result, end="")
         else:
-            target = args.story.with_name(args.story.name.replace(".story.md", ".card.md"))
+            target = args.feature.with_name(args.feature.name.replace(".feature.md", ".card.md"))
             fsio.atomic_write(target, result)
             print(target)
         return 0

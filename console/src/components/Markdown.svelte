@@ -25,7 +25,7 @@
 
   const doc = $derived(parseMarkdown(text));
   const hit = $derived(hitRange(doc, line > 1 ? line : 0));
-  /** A story's criteria and a plan's tasks are drawn as cards or a table, with the front matter left to the Details tab; any other file is drawn as written. */
+  /** A feature's criteria and a plan's tasks are drawn as cards or a table, with the front matter left to the Details tab; any other file is drawn as written. */
   const section = $derived(criteria ? findCriteria(doc) : null);
   const plan = $derived(tasks ? findTasks(doc) : null);
   let root = $state<HTMLElement | null>(null);

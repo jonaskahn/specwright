@@ -1,4 +1,4 @@
-"""Review checks that the story compiler and the lint gate share."""
+"""Review checks that the feature compiler and the lint gate share."""
 
 from __future__ import annotations
 
@@ -35,15 +35,15 @@ def is_reasoned_none(text: str) -> bool:
 
 
 def checks(doc, ctx, emit) -> None:
-    """Emit L-071 and the later story and plan findings for one document."""
-    if doc.story and not doc.card:
-        _story(doc, ctx, emit)
+    """Emit L-071 and the later feature and plan findings for one document."""
+    if doc.feature_doc and not doc.card:
+        _feature(doc, ctx, emit)
     if str(doc.path).startswith("tasks/") or str(doc.path).endswith(".tasks.md"):
         _filler(doc.raw, doc, emit)
     _links(doc, ctx, emit)
 
 
-def _story(doc, ctx, emit) -> None:
+def _feature(doc, ctx, emit) -> None:
     _filler(doc.body, doc, emit)
     _then(doc, emit)
     _frontmatter(doc, emit)
@@ -74,7 +74,7 @@ def _then(doc, emit) -> None:
 
 def _frontmatter(doc, emit) -> None:
     fm = doc.fm
-    for key in schema.DROPPED_STORY_KEYS:
+    for key in schema.DROPPED_FEATURE_KEYS:
         if key in fm:
             emit(
                 "L-077",
@@ -196,7 +196,7 @@ def _size(doc, ctx, emit) -> None:
     if not actor or not page:
         return
     for other in ctx.docs:
-        if other.spec_id == doc.spec_id or not other.story or other.card:
+        if other.spec_id == doc.spec_id or not other.feature_doc or other.card:
             continue
         other_ids = [str(item) for item in other.fm.get("legacy_ids") or []]
         if len(other_ids) != 1:

@@ -11,7 +11,7 @@ and points to the rest by ID, so nothing is read twice:
     ### TASK-NNN-k — …    one section per planned task: Files, Change, Tests
 
 What a task must achieve (Do, Done when, Stop and ask if) lives in the tasks file and the
-acceptance criteria in the story. The plan never copies them; the prompt joins them.
+acceptance criteria in the feature. The plan never copies them; the prompt joins them.
 """
 
 from __future__ import annotations

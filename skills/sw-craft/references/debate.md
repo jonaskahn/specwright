@@ -20,10 +20,10 @@ Three roles review every feature:
 
 ## Lenses: reviewers picked for this feature
 A lens is one more reviewer with a viewpoint this feature needs. Lenses come from what the
-idea and the story are about. No kind of project has a fixed list: a hobby tool that stores
-passwords gets `security`; a billing product's "rename a label" story gets none.
+idea and the feature are about. No kind of project has a fixed list: a hobby tool that stores
+passwords gets `security`; a billing product's "rename a label" feature gets none.
 
-1. `scripts/debate.py lenses --feat FEAT-NNN` reads the story and its idea brief and prints up
+1. `scripts/debate.py lenses --feat FEAT-NNN` reads the feature and its idea brief and prints up
    to three lenses, each with the lines that call for it. It reads our analysis, not an
    imported source.
 2. Decide. Keep a suggested lens when its evidence is a real risk of this feature. Add one the
@@ -45,15 +45,15 @@ passwords gets `security`; a billing product's "rename a label" story gets none.
 | operations | How is it turned on, watched, rolled back and repaired? |
 | performance | Is every speed or size claim measurable, with a load and a method? |
 | integration | What is sent and received, and what if the other side is slow or down? |
-| `domain:<field>` | Does the story match how that field really works? |
+| `domain:<field>` | Does the feature match how that field really works? |
 
 No evidence and no stated need means no lens: the three roles are the review.
 
-A finding that needs a technical decision rather than a story edit (a cache, a timeout, a
-migration path, a load the design cannot carry) is not fixed in the story: raise it as a
+A finding that needs a technical decision rather than a feature edit (a cache, a timeout, a
+migration path, a load the design cannot carry) is not fixed in the feature: raise it as a
 concern (`record.py concern new --raised-by review`, `_shared/references/concern.md`).
 
-For a change or fix, all roles also read the target story and the analysis: regression
+For a change or fix, all roles also read the target feature and the analysis: regression
 guards, delta correctness, migration of existing data.
 
 ## Severity

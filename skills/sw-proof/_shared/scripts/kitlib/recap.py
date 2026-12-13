@@ -1,9 +1,9 @@
-"""Recaps: what a story, tasks file, plan or source holds, without reading it whole.
+"""Recaps: what a feature, tasks file, plan or source holds, without reading it whole.
 
 Every authored file carries a `recap` block in its front matter, written by the kit (never by
 hand): the counts and names an agent needs to decide whether to open the file at all.
 
-    story     summary (the Goal line), criteria, rules, non-functional, edge cases, questions,
+    feature     summary (the Goal line), criteria, rules, non-functional, edge cases, questions,
               depends_on
     tasks     tasks, progress counts (done 2 · planned 1), layers
     plan      the tasks it covers, files named, Verify and Contract present, verified
@@ -16,7 +16,7 @@ accept or a tasks confirm.
 
 The read side (`feature`, `task`, `group`) answers from the files in one call: a skill asks
 `recap.py feature FEAT-001` for the state of a feature, or `recap.py task TASK-001-2` for one
-task's block and plan section, instead of loading the story, the tasks and every plan.
+task's block and plan section, instead of loading the feature, the tasks and every plan.
 """
 
 from __future__ import annotations
@@ -68,8 +68,8 @@ def _items(text: str) -> int:
 
 def kind_of(path: Path, fm: dict | None) -> str | None:
     name = path.name
-    if name.endswith(".story.md"):
-        return "story"
+    if name.endswith(".feature.md"):
+        return "feature"
     if name.endswith(".tasks.md"):
         return "tasks"
     if name.endswith(".plan.md"):
@@ -79,7 +79,7 @@ def kind_of(path: Path, fm: dict | None) -> str | None:
     return None
 
 
-def of_story(body: str, fm: dict) -> dict[str, Any]:
+def of_feature(body: str, fm: dict) -> dict[str, Any]:
     secs = markdown.sections(body)
     criteria = markdown.ac_blocks(secs.get("Acceptance criteria"))
     rules = sorted(set(_RULE.findall(_section(secs, "Business rules"))))
@@ -153,8 +153,8 @@ def build(path: Path, text: str | None = None) -> dict[str, Any] | None:
     text = path.read_text(encoding="utf-8") if text is None else text
     parsed = frontmatter.parse(text)
     kind = kind_of(path, parsed.fm)
-    if kind == "story":
-        return of_story(parsed.body, parsed.fm or {})
+    if kind == "feature":
+        return of_feature(parsed.body, parsed.fm or {})
     if kind == "tasks":
         return of_tasks(parsed.body)
     if kind == "plan":
@@ -192,7 +192,11 @@ def stamp(path: Path) -> bool:
 
 
 def feature_files(base: Path, feat: str) -> list[Path]:
-    files = [paths.story(base, feat), paths.tasks_file(base, feat), *paths.plans_of(base, feat)]
+    files = [
+        paths.feature_doc(base, feat),
+        paths.tasks_file(base, feat),
+        *paths.plans_of(base, feat),
+    ]
     return [p for p in dict.fromkeys(files) if p.is_file()]
 
 
@@ -201,7 +205,7 @@ def stamp_feature(base: Path, feat: str) -> list[Path]:
 
 
 def stamp_all(base: Path) -> list[Path]:
-    """Every story, tasks file and plan in a project (sources are stamped when imported)."""
+    """Every feature, tasks file and plan in a project (sources are stamped when imported)."""
     changed = []
     for group in groups.names(base):
         for feat in groups.features(base, group):
@@ -226,21 +230,21 @@ def _question_states(base: Path, refs: list[str]) -> dict[str, str]:
 
 
 def feature(base: Path, feat: str) -> dict[str, Any]:
-    """One feature at a glance: story, tasks (one line each), plans, open questions."""
-    story_path = paths.story(base, feat)
-    if not story_path.is_file():
-        return {"feature": feat, "story": None, "group": paths.group_of(base, feat)}
-    fm = frontmatter.parse(story_path.read_text(encoding="utf-8")).fm or {}
-    story = read(story_path) or {}
+    """One feature at a glance: feature, tasks (one line each), plans, open questions."""
+    feature_path = paths.feature_doc(base, feat)
+    if not feature_path.is_file():
+        return {"feature": feat, "feature_document": None, "group": paths.group_of(base, feat)}
+    fm = frontmatter.parse(feature_path.read_text(encoding="utf-8")).fm or {}
+    feature_doc = read(feature_path) or {}
     out: dict[str, Any] = {
         "feature": feat,
         "title": str(fm.get("title") or ""),
         "status": str(fm.get("status") or ""),
         "group": paths.group_of(base, feat),
-        "story": {k: v for k, v in story.items() if k != "body"},
+        "feature_document": {k: v for k, v in feature_doc.items() if k != "body"},
         "files": [p.relative_to(base).as_posix() for p in feature_files(base, feat)],
     }
-    questions = story.get("questions") or []
+    questions = feature_doc.get("questions") or []
     if questions:
         out["questions"] = _question_states(base, questions)
     tasks_path = paths.tasks_file(base, feat)
@@ -302,8 +306,12 @@ def group(base: Path, name: str) -> list[dict[str, Any]]:
     """One line per feature of a group."""
     rows = []
     for feat in groups.features(base, name):
-        story = paths.story(base, feat)
-        fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm if story.is_file() else {}
+        feature_doc = paths.feature_doc(base, feat)
+        fm = (
+            frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm
+            if feature_doc.is_file()
+            else {}
+        )
         tasks = read(paths.tasks_file(base, feat)) or {}
         rows.append(
             {

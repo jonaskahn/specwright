@@ -23,7 +23,7 @@ SPEC = importlib.util.spec_from_file_location(
 review_cli = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(review_cli)
 
-STORY = (
+FEATURE = (
     "---\nid: FEAT-001\ntype: feature\nstatus: in-review\n---\n\n## Goal\n\nAs a user, I want x.\n"
 )
 
@@ -32,9 +32,9 @@ class Debate(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.base = Path(self.tmp.name)
-        self.story = self.base / "work/general/FEAT-001/FEAT-001.story.md"
-        self.story.parent.mkdir(parents=True)
-        self.story.write_text(STORY)
+        self.feature_doc = self.base / "work/general/FEAT-001/FEAT-001.feature.md"
+        self.feature_doc.parent.mkdir(parents=True)
+        self.feature_doc.write_text(FEATURE)
         debate.start(self.base, "FEAT-001", "subagent")
         self.record = self.base / "work/general/FEAT-001/review" / "FEAT-001.debate.md"
 
@@ -51,7 +51,7 @@ class Debate(unittest.TestCase):
 
     def test_accepted_fix_needs_seal(self):
         self.add("| F-1 | builder | major | x | AC-001-1 | accepted | added AC-001-3 |\n")
-        self.story.write_text(STORY + "\nmore\n")
+        self.feature_doc.write_text(FEATURE + "\nmore\n")
         self.assertIn("seal", " ".join(debate.check(self.base, "FEAT-001")["findings"]))
         debate.seal(self.base, "FEAT-001")
         self.assertTrue(debate.check(self.base, "FEAT-001")["finalizable"])
@@ -73,7 +73,7 @@ class Debate(unittest.TestCase):
 
     def test_changed_draft_opens_new_round(self):
         debate.seal(self.base, "FEAT-001")
-        self.story.write_text(STORY + "\nchanged\n")
+        self.feature_doc.write_text(FEATURE + "\nchanged\n")
         self.assertFalse(debate.check(self.base, "FEAT-001")["finalizable"])
         debate.start(self.base, "FEAT-001", "subagent")
         self.assertIn("Earlier findings", self.record.read_text())
@@ -90,22 +90,22 @@ class Lenses(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
-        self.story = self.base / "work/general/FEAT-001/FEAT-001.story.md"
-        self.story.parent.mkdir(parents=True)
+        self.feature_doc = self.base / "work/general/FEAT-001/FEAT-001.feature.md"
+        self.feature_doc.parent.mkdir(parents=True)
 
     def write(self, body, idea=""):
         head = "---\nid: FEAT-001\ntype: feature\nstatus: in-review\n"
-        self.story.write_text(head + (f"idea: {idea}\n" if idea else "") + "---\n\n" + body)
+        self.feature_doc.write_text(head + (f"idea: {idea}\n" if idea else "") + "---\n\n" + body)
 
     def names(self):
         return [row["lens"] for row in debate.lenses(self.base, "FEAT-001")["suggested"]]
 
-    def test_a_plain_story_gets_no_lens(self):
+    def test_a_plain_feature_gets_no_lens(self):
         self.write("## Goal\n\nAs a reader, I want the list sorted by title.\n")
         found = debate.lenses(self.base, "FEAT-001")
         self.assertEqual((found["suggested"], found["core"]), ([], ["critic", "builder", "tester"]))
 
-    def test_lenses_follow_the_story_with_the_lines_that_call_for_them(self):
+    def test_lenses_follow_the_feature_with_the_lines_that_call_for_them(self):
         self.write(
             "## Goal\n\nAs a customer, I want a refund to my card.\n\n"
             "## Business rules\n\n- A refund over 500 USD needs an admin role.\n"
@@ -115,7 +115,7 @@ class Lenses(unittest.TestCase):
         self.assertEqual([row["lens"] for row in found][0], "money")
         self.assertIn("security", [row["lens"] for row in found])
         self.assertTrue(
-            found[0]["evidence"][0].startswith("work/general/FEAT-001/FEAT-001.story.md:")
+            found[0]["evidence"][0].startswith("work/general/FEAT-001/FEAT-001.feature.md:")
         )
 
     def test_the_idea_brief_counts_and_a_source_does_not(self):
@@ -175,8 +175,8 @@ class Lenses(unittest.TestCase):
 class FormalReviewGate(unittest.TestCase):
     def test_verify_is_read_only_and_promote_requires_debate(self):
         with tempfile.TemporaryDirectory() as tmp:
-            draft = Path(tmp) / "FEAT-001.story.md"
-            draft.write_text(STORY)
+            draft = Path(tmp) / "FEAT-001.feature.md"
+            draft.write_text(FEATURE)
             flags = [
                 "--draft",
                 str(draft),
@@ -204,10 +204,10 @@ class FormalReviewGate(unittest.TestCase):
             ):
                 self.assertEqual(review_cli.main(["verify", *flags]), 0)
                 gate.assert_not_called()
-                self.assertEqual(draft.read_text(), STORY)
+                self.assertEqual(draft.read_text(), FEATURE)
                 gate.side_effect = review.ApprovalError("independent review required")
                 self.assertEqual(review_cli.main(["promote", *flags]), 2)
-                self.assertEqual(draft.read_text(), STORY)
+                self.assertEqual(draft.read_text(), FEATURE)
                 gate.side_effect = None
                 self.assertEqual(review_cli.main(["promote", *flags]), 0)
                 self.assertEqual(draft.read_text(), "promoted\n")
@@ -230,7 +230,7 @@ class PromotionDebateGate(unittest.TestCase):
     """`review.py promote` obeys the same independent-review gate as `accept`."""
 
     key = "REF:FEAT-001"
-    story_text = (
+    feature_text = (
         "---\nid: FEAT-001\ntype: feature\nscope: REF\nstatus: in-review\n---\n\n"
         "## Goal\n\nAs a user, I want x.\n"
     )
@@ -247,9 +247,9 @@ class PromotionDebateGate(unittest.TestCase):
             approvers=[{"role": "PO", "name": "Lan", "account_id": "712020:aa11"}],
             governance={"signoff": "required"},
         )
-        self.draft = self.root / "work/general/FEAT-001/FEAT-001.story.md"
+        self.draft = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
         self.draft.parent.mkdir(parents=True, exist_ok=True)
-        self.draft.write_text(self.story_text)
+        self.draft.write_text(self.feature_text)
         self.manifest = self.root / "project.yaml"
 
     def run_cli(self, *args):

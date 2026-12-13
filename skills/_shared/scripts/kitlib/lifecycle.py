@@ -152,7 +152,7 @@ def _tasks_state(base: Path, feat: str) -> dict:
 
 def feature(base: Path, key: str, status: str = "reserved") -> dict:
     feat = key.split(":")[-1]
-    path = paths.story(base, feat)
+    path = paths.feature_doc(base, feat)
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     parsed = frontmatter.parse(text)
     fm = parsed.fm or {}
@@ -177,7 +177,7 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
         if pending_blocks(base, key):
             raise ValueError("incomplete lifecycle transaction; inspect lifecycle-pending.json")
         if text and (parsed.error or not parsed.fm):
-            raise ValueError("invalid story front matter")
+            raise ValueError("invalid feature front matter")
         result["approval"] = approval_state(base, feat, text) if text else "unknown"
         result["approval_label"] = _approval_label(base, text, result["approval"])
         latest = next((r for r in reversed(history) if r["action"] != "set-destination"), {})
@@ -196,7 +196,7 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
             result.update(station="review", condition="in-progress", available=["sw-craft"])
         elif status == "done":
             # Every task carries evidence: the work is finished. No further station runs, so a
-            # missing plan file cannot hold a completed story back.
+            # missing plan file cannot hold a completed feature back.
             result.update(station="plan", condition="complete", available=[])
             if not result["publication"]["published"]:
                 result["available"].append("request-publish")
@@ -208,7 +208,7 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
             planning = task_validation.planning(base, feat)
             result["planning"] = planning
             partial = bool(planning.get("partial"))
-            # `in-development` comes from sw-forge's task ledger: the story is accepted and
+            # `in-development` comes from sw-forge's task ledger: the feature is accepted and
             # the tasks decide whether planning has finished. A partial plan is a deliberate
             # stop point: some tasks are planned, the rest wait just-in-time.
             result.update(
@@ -223,7 +223,7 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
                 blockers=planning["findings"] if not partial else [],
                 available=["sw-forge"],
             )
-            # Tasks are the BA's: an accepted story whose tasks are missing, stale or not
+            # Tasks are the BA's: an accepted feature whose tasks are missing, stale or not
             # confirmed sits at `tasks`, so a generic continue routes it to sw-craft and never
             # tells the BA to wait for the Dev role.
             tasks = _tasks_state(base, feat)
@@ -241,7 +241,7 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
                     available=["sw-craft"],
                     tasks=tasks["state"],
                 )
-            # Publishing needs an accepted story, not a plan; the level is the user's choice.
+            # Publishing needs an accepted feature, not a plan; the level is the user's choice.
             if not result["publication"]["published"]:
                 result["available"].append("request-publish")
                 if action == "request-publish":
@@ -301,7 +301,7 @@ def transition(
     if current["condition"] == "unknown" or current["station"] == "inactive":
         raise ValueError("cannot transition unknown or inactive feature")
     if action == "request-publish" and "request-publish" not in current["available"]:
-        raise ValueError("publication requires an accepted story with a current approval")
+        raise ValueError("publication requires an accepted feature with a current approval")
     if action == "defer-publish" and current["station"] != "publish":
         raise ValueError("feature is not awaiting publication")
     if action in INVALIDATES:
@@ -346,12 +346,12 @@ def transition(
     if action == "set-destination" and destination is None:
         raise ValueError("set-destination requires a destination")
     feat = key.split(":")[-1]
-    story = paths.story(base, feat)
-    for protected in (base / paths.RECORDS, base / ".metadata", story):
+    feature_doc = paths.feature_doc(base, feat)
+    for protected in (base / paths.RECORDS, base / ".metadata", feature_doc):
         if protected.is_symlink() or not protected.resolve().is_relative_to(base.resolve()):
             raise ValueError("transition paths must remain inside the scope and not be symlinks")
-    if not story.is_file():
-        raise ValueError("create the reserved feature story before transitioning")
+    if not feature_doc.is_file():
+        raise ValueError("create the reserved feature feature before transitioning")
     if action == "submit-review":
         report = base / ".metadata/generated/lint-report.md"
         if not report.is_file() or "0 blocking error(s)" not in report.read_text(encoding="utf-8"):
@@ -374,7 +374,7 @@ def transition(
             pending = base / ".metadata/run/lifecycle-pending.json"
             if pending.exists():
                 raise ValueError("an incomplete lifecycle transaction needs recovery")
-            text = story.read_text(encoding="utf-8")
+            text = feature_doc.read_text(encoding="utf-8")
             fm, body = frontmatter.split(text)
             identity = ids.next_id("DEC", ids.taken_ids(base))
             record = {
@@ -409,7 +409,7 @@ def transition(
                 fm["status"] = statuses[action]
             updated = frontmatter.render(fm, body)
             fsio.atomic_write(pending, json.dumps({**result, "record": identity}) + "\n")
-            fsio.atomic_write(story, updated)
+            fsio.atomic_write(feature_doc, updated)
             target = paths.record_dir(base, identity) / ids.record_filename(
                 identity, record["title"]
             )

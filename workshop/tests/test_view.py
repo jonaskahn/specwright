@@ -220,7 +220,7 @@ class DocTests(unittest.TestCase):
             "records",
         ):
             (project / folder).mkdir(parents=True)
-        (project / "work/general/FEAT-001/FEAT-001.story.md").write_text("# Story\n")
+        (project / "work/general/FEAT-001/FEAT-001.feature.md").write_text("# Feature\n")
         (project / "00-brief.pdf").write_bytes(b"%PDF-1.4 brief")
         (project / "inputs/assets").mkdir(parents=True, exist_ok=True)
         (project / "inputs/assets/ASSET-001.png").write_bytes(b"\x89PNG")
@@ -260,8 +260,8 @@ class DocTests(unittest.TestCase):
         return response.status, headers, body
 
     def test_serves_markdown_pdf_images_and_link_files(self):
-        status, headers, body = self.get("/doc/REF/work/general/FEAT-001/FEAT-001.story.md")
-        self.assertEqual((status, body), (200, b"# Story\n"))
+        status, headers, body = self.get("/doc/REF/work/general/FEAT-001/FEAT-001.feature.md")
+        self.assertEqual((status, body), (200, b"# Feature\n"))
         self.assertEqual(headers["Content-Type"], "text/markdown; charset=utf-8")
         self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
         self.assertEqual(
@@ -308,7 +308,7 @@ class DocTests(unittest.TestCase):
             "/doc/REF/console/src/README.md",
             "/doc/REF/features/",
             "/doc/REF/missing.md",
-            "/doc/ORD/work/general/FEAT-001/FEAT-001.story.md",
+            "/doc/ORD/work/general/FEAT-001/FEAT-001.feature.md",
             "/doc/REF",
             "/doc/%00",
         ):
@@ -320,7 +320,7 @@ class DocTests(unittest.TestCase):
 
     def test_only_get_and_head_and_only_for_the_right_host(self):
         self.assertEqual(
-            self.get("/doc/REF/work/general/FEAT-001/FEAT-001.story.md", "POST")[0], 405
+            self.get("/doc/REF/work/general/FEAT-001/FEAT-001.feature.md", "POST")[0], 405
         )
         self.assertEqual(self.get("/doc/", host="evil.example")[0], 403)
 
@@ -372,7 +372,7 @@ class LiveTests(unittest.TestCase):
         status, first = self.live()
         self.assertEqual(status, 200)
         self.assertEqual(first["projects"][0]["items"], [])
-        live.beat(self.root, "FEAT-001", "working", round="stories")
+        live.beat(self.root, "FEAT-001", "working", round="features")
         _, second = self.live()
         self.assertNotEqual(second["stamp"], first["stamp"])
         self.assertEqual(second["projects"][0]["items"][0]["state"], "working")

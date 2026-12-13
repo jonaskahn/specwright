@@ -40,10 +40,10 @@ class ImpactTests(WorkflowTestCase):
 
     def test_backup_is_exact_idempotent_and_excluded_from_scan(self):
         before = self.draft.read_bytes()
-        path = ingest_impact.backup(self.base, "work/general/FEAT-001/FEAT-001.story.md")
+        path = ingest_impact.backup(self.base, "work/general/FEAT-001/FEAT-001.feature.md")
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(
-            ingest_impact.backup(self.base, "work/general/FEAT-001/FEAT-001.story.md"), path
+            ingest_impact.backup(self.base, "work/general/FEAT-001/FEAT-001.feature.md"), path
         )
         from kitlib import rtm
 

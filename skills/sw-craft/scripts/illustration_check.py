@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print the illustration chip for one feature, and record a dismissal.
 
-Exit 0 when the story can be read. Exit 2 on usage or file errors.
+Exit 0 when the feature can be read. Exit 2 on usage or file errors.
 A dismissal writes illustration and illustration_reason in front matter only.
 --json also writes .metadata/run/work/illustration-FEAT-NNN.json.
 """

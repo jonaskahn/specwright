@@ -14,7 +14,7 @@ from kitlib import analysis  # noqa: E402,I001
 
 import status_sync  # noqa: E402
 
-STORY = (
+FEATURE = (
     "---\nid: FEAT-003\ntype: feature\nstatus: {status}\n{extra}---\n\n"
     "## Acceptance criteria\n\n"
     "### AC-003-1 — Refuse after 10 days\n\n- **Given** a\n- **When** b\n- **Then** c\n\n"
@@ -22,7 +22,7 @@ STORY = (
 )
 REGISTRY = (
     "| Spec ID | Kind | Tracker key | State |\n|---|---|---|---|\n"
-    "| S:FEAT-003 | story | S-14 | x |\n"
+    "| S:FEAT-003 | feature | S-14 | x |\n"
 )
 
 
@@ -43,10 +43,10 @@ class Workspace(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def story(self, status="ready-to-publish", extra=""):
+    def feature_doc(self, status="ready-to-publish", extra=""):
         self.put(
-            self.base / "work/general/FEAT-003/FEAT-003.story.md",
-            STORY.format(status=status, extra=extra),
+            self.base / "work/general/FEAT-003/FEAT-003.feature.md",
+            FEATURE.format(status=status, extra=extra),
         )
 
 
@@ -61,7 +61,7 @@ class Verify(Workspace):
         return analysis.check(path, {"code": self.base / "code"})
 
     def test_every_ac_needs_a_row_and_done(self):
-        self.story()
+        self.feature_doc()
         c = analysis.cite({"code": self.base / "code"}, "code/src/S.java", 1)
         r = self.table(f"| AC-003-1 | x | AC-003-1 | {c} | done | high | |\n")
         self.assertFalse(r["verified"])
@@ -79,15 +79,15 @@ class Sync(Workspace):
         return {"jira": {"site": "https://x.atlassian.net", "project_key": "S", "status_sync": on}}
 
     def test_local_states(self):
-        self.story(status="in-review")
+        self.feature_doc(status="in-review")
         self.assertEqual(status_sync.local_state(self.base, "FEAT-003"), "review")
-        self.story(extra="shipped: [code@abc]\n")
+        self.feature_doc(extra="shipped: [code@abc]\n")
         self.assertEqual(status_sync.local_state(self.base, "FEAT-003"), "shipped")
-        self.story(extra="origin: as-is\n")
+        self.feature_doc(extra="origin: as-is\n")
         self.assertEqual(status_sync.local_state(self.base, "FEAT-003"), "shipped")
 
     def test_plan_needs_opt_in_and_remote(self):
-        self.story(extra="shipped: [code@abc]\n")
+        self.feature_doc(extra="shipped: [code@abc]\n")
         r = status_sync.plan(self.base, "S", self.manifest(False), [], {})
         self.assertEqual(len(r["blocked"]), 2)
         self.assertIsNone(r["token"])
@@ -96,7 +96,7 @@ class Sync(Workspace):
         self.assertTrue(r["token"].startswith("SYNC S "))
 
     def test_jira_ahead_is_drift_not_pulled(self):
-        self.story()
+        self.feature_doc()
         r = status_sync.plan(self.base, "S", self.manifest(), [], {"S-14": "Done"})
         self.assertEqual(r["drift"][0]["key"], "S-14")
         self.assertEqual(r["transitions"], [])

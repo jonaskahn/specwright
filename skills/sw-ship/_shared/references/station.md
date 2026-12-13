@@ -15,7 +15,7 @@ Read once per session by the station skills: sw-start, sw-craft, sw-forge and sw
 - Published tracker text (Jira, GitHub or GitLab) is authoritative. Change it only through a
   change request (`record.py change`) and a new publish.
 - An accepted feature changes by one rule (`chain.md`, Changes): untouched → in place, top
-  down (story, tasks, plans, then a fresh accept); touched → a nested change request under
+  down (feature, tasks, plans, then a fresh accept); touched → a nested change request under
   the same feature (`work/<group>/FEAT-NNN/changes/CR-NNN/`). Never a new feature, never a
   group round.
 

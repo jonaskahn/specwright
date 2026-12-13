@@ -37,7 +37,7 @@ def main(argv=None):
     parser.add_argument(
         "--level",
         choices=publish.LEVELS,
-        help="story or task; without it the story-level plan is shown",
+        help="feature or task; without it the feature-level plan is shown",
     )
     args = parser.parse_args(argv)
     try:
@@ -52,7 +52,7 @@ def main(argv=None):
             print(json.dumps(publish.level_options(ctx.base, ctx.scope_id, manifest), indent=1))
             return 0
         if args.level:
-            # One level at a time; the hash binds this table plus the story it names.
+            # One level at a time; the hash binds this table plus the feature it names.
             levels = publish.confirmed_levels(ctx, args.level)
             if args.command == "confirm":
                 print(

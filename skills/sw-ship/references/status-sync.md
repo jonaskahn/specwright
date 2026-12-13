@@ -5,12 +5,12 @@ project opts in.
 
 ## Opt in
 Ask the owner once. On yes: `scripts/status_sync.py enable` (sets `tracker.status_sync: true`).
-Off again: `status_sync.py enable --off`. Story publication rules are unchanged; status sync
+Off again: `status_sync.py enable --off`. Feature publication rules are unchanged; status sync
 never edits text and never creates issues.
 
 ## Mapping
 
-One mapping from the story's delivery state to what the tracker shows, per kind:
+One mapping from the feature's delivery state to what the tracker shows, per kind:
 `_shared/references/tracker.md` (Status) and `_shared/references/status-map.md`. Jira gets a
 status; GitHub a Project Status option and open/closed (closed as completed or not planned);
 GitLab a `workflow::` label (or native status) and open/closed. Spec and review are not synced.

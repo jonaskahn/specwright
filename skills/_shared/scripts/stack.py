@@ -182,7 +182,7 @@ def main(argv=None):
                     result["foundation"] = (
                         f"the locked stack has a UI layer ({', '.join(design.ui_layers(profile))}) "
                         "and the foundation has no design decision: run foundation.py questions "
-                        "again, ask its last question, save --design foundation|per-story|none, "
+                        "again, ask its last question, save --design foundation|per-feature|none, "
                         "then foundation.py draft again"
                     )
             else:

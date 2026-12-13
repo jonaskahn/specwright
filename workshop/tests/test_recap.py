@@ -29,13 +29,13 @@ sys.path.insert(0, str(ROOT / "skills/sw-craft/scripts"))
 to_md = load("recap_to_md", ROOT / "skills/sw-craft/scripts/to_md.py")
 
 
-class StoryRecap(unittest.TestCase):
+class FeatureRecap(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "ws"
         shutil.copytree(FIXTURE, self.root)
-        self.story = self.root / "work/general/FEAT-001/FEAT-001.story.md"
+        self.feature_doc = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
 
     def run_cli(self, *argv):
         out, err = io.StringIO(), io.StringIO()
@@ -43,8 +43,8 @@ class StoryRecap(unittest.TestCase):
             code = cli.main([*argv, "--cwd", str(self.root)])
         return code, out.getvalue(), err.getvalue()
 
-    def test_a_story_recap_holds_its_counts(self):
-        found = recap.build(self.story)
+    def test_a_feature_recap_holds_its_counts(self):
+        found = recap.build(self.feature_doc)
         self.assertEqual(
             found["summary"], "Let customers request a refund online; supports BO-001."
         )
@@ -52,21 +52,21 @@ class StoryRecap(unittest.TestCase):
         self.assertEqual(found["questions"], ["Q-001"])
 
     def test_stamping_is_idempotent_and_never_touches_the_body(self):
-        before = self.story.read_text()
-        self.assertTrue(recap.stamp(self.story))
-        after = self.story.read_text()
+        before = self.feature_doc.read_text()
+        self.assertTrue(recap.stamp(self.feature_doc))
+        after = self.feature_doc.read_text()
         self.assertEqual(hashing.draft_hash(after), hashing.draft_hash(before), "accepts hold")
         self.assertEqual(frontmatter.parse(after).body, frontmatter.parse(before).body)
-        self.assertFalse(recap.stamp(self.story), "a second stamp writes nothing")
+        self.assertFalse(recap.stamp(self.feature_doc), "a second stamp writes nothing")
 
     def test_a_stale_recap_is_rebuilt_on_read(self):
-        recap.stamp(self.story)
-        self.story.write_text(
-            self.story.read_text().replace(
+        recap.stamp(self.feature_doc)
+        self.feature_doc.write_text(
+            self.feature_doc.read_text().replace(
                 "### AC-001-2", "### AC-001-3 — Third\nx\n\n### AC-001-2"
             )
         )
-        self.assertEqual(recap.read(self.story)["criteria"], 3)
+        self.assertEqual(recap.read(self.feature_doc)["criteria"], 3)
 
     def test_feature_and_group_answer_in_one_call(self):
         code, out, _ = self.run_cli("feature", "FEAT-001", "--format", "json")
@@ -80,7 +80,7 @@ class StoryRecap(unittest.TestCase):
         self.assertIn("- FEAT-001 · Submit a refund request · in-review · tasks: 0 · plans: 0", out)
         code, out, _ = self.run_cli("stamp", "--all", "--format", "json")
         self.assertEqual(len(json.loads(out)["stamped"]), 2)
-        self.assertIn("recap:", self.story.read_text())
+        self.assertIn("recap:", self.feature_doc.read_text())
 
     def test_errors_are_plain(self):
         code, _, err = self.run_cli("group", "nope")
@@ -88,7 +88,7 @@ class StoryRecap(unittest.TestCase):
         self.assertIn("no group 'nope'", err)
 
 
-class FeatureRecap(test_increment.Base):
+class PlannedFeatureRecap(test_increment.Base):
     """A planned feature: tasks, plan, statuses."""
 
     def test_tasks_and_plans_and_one_task(self):

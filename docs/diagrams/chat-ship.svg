@@ -43,12 +43,12 @@
 <rect class="b-skill" x="40" y="177" width="536" height="85" shape-rendering="crispEdges"/>
 <text class="who" x="58" y="201">SW-SHIP</text>
 <text class="say" x="58" y="225">FEAT-004 is accepted and the gate is clean. Which level — epic,</text>
-<text class="say" x="58" y="245">story, tasks, or all three?</text>
+<text class="say" x="58" y="245">feature, tasks, or all three?</text>
 </g>
 <g class="turn right">
 <rect class="b-you" x="760" y="278" width="160" height="65" shape-rendering="crispEdges"/>
 <text class="who" x="778" y="302">YOU</text>
-<text class="say" x="778" y="326">story and tasks</text>
+<text class="say" x="778" y="326">feature and tasks</text>
 </g>
 <g class="turn left">
 <rect class="b-skill accent" x="40" y="359" width="544" height="85" shape-rendering="crispEdges"/>

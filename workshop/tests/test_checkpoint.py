@@ -58,14 +58,14 @@ class CheckpointTests(unittest.TestCase):
         with writelog.operation(self.root / ".metadata/write-log.md", skill, "write", "X") as op:
             op.wrote(*files)
 
-    def draft(self, name="FEAT-001.story.md", text="# story\n", skill="sw-craft"):
+    def draft(self, name="FEAT-001.feature.md", text="# feature\n", skill="sw-craft"):
         """A spec file written through a logged operation of `skill`."""
         path = self.hand(name, text)
         if skill:
             self.log(skill, path)
         return path
 
-    def hand(self, name="FEAT-001.story.md", text="# story\n"):
+    def hand(self, name="FEAT-001.feature.md", text="# feature\n"):
         """A spec file written by hand: nothing logs it."""
         path = self.root / "work" / "general" / name.split(".")[0] / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -73,7 +73,7 @@ class CheckpointTests(unittest.TestCase):
         return path
 
     def run_commit(self, skill="sw-craft", **kwargs):
-        return checkpoint.commit(self.root, "REF", skill, "FEAT-001 story draft", **kwargs)
+        return checkpoint.commit(self.root, "REF", skill, "FEAT-001 feature draft", **kwargs)
 
     def committed(self):
         return git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
@@ -84,11 +84,11 @@ class CheckpointTests(unittest.TestCase):
         result = self.run_commit()
         self.assertEqual((result.status, result.pushed), ("committed", None))
         self.assertEqual(
-            git(self.repo, "log", "-1", "--format=%s"), "docs(sw-craft): FEAT-001 story draft"
+            git(self.repo, "log", "-1", "--format=%s"), "docs(sw-craft): FEAT-001 feature draft"
         )
         self.assertEqual(git(self.repo, "log", "-1", "--format=%b"), "")
         files = git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
-        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", files)
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.feature.md", files)
         self.assertNotIn("src.py", files)
         self.assertIn("src.py", git(self.repo, "status", "--porcelain"))
 
@@ -124,7 +124,7 @@ class CheckpointTests(unittest.TestCase):
         self.assertEqual(self.run_commit().status, "committed")
         files = git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
         self.assertIn(".specwright/.metadata/id-registry.md", files)
-        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", files)
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.feature.md", files)
         for skipped in ("work/INDEX.md", ".metadata/generated/", ".metadata/run/"):
             self.assertFalse([f for f in files if skipped in f], skipped)
 
@@ -141,7 +141,7 @@ class CheckpointTests(unittest.TestCase):
             (result.status, result.pushed, result.where), ("committed", True, "origin/main")
         )
         self.assertEqual(git(self.remote, "rev-parse", "main"), git(self.repo, "rev-parse", "HEAD"))
-        self.draft(text="# story\nmore\n")
+        self.draft(text="# feature\nmore\n")
         self.assertTrue(self.run_commit().pushed)
         self.assertEqual(git(self.remote, "rev-parse", "main"), git(self.repo, "rev-parse", "HEAD"))
 
@@ -170,7 +170,7 @@ class CheckpointTests(unittest.TestCase):
         self.assertEqual(result.exit_code, 4)
         self.assertIn("push failed", result.line())
         self.assertEqual(
-            git(self.repo, "log", "-1", "--format=%s"), "docs(sw-craft): FEAT-001 story draft"
+            git(self.repo, "log", "-1", "--format=%s"), "docs(sw-craft): FEAT-001 feature draft"
         )
 
     def test_never_forces_a_rejected_push(self):
@@ -184,7 +184,7 @@ class CheckpointTests(unittest.TestCase):
         git(other, "add", "-A")
         git(other, "commit", "-q", "-m", "elsewhere")
         git(other, "push", "-q")
-        self.draft(text="# story\nchanged\n")
+        self.draft(text="# feature\nchanged\n")
         result = self.run_commit()
         self.assertEqual((result.status, result.pushed), ("committed", False))
         self.assertNotEqual(
@@ -221,14 +221,14 @@ class CheckpointTests(unittest.TestCase):
 
     def test_a_change_this_command_did_not_write_is_left_and_reported(self):
         self.draft()
-        other = self.hand("FEAT-002.story.md", "someone else\n")
+        other = self.hand("FEAT-002.feature.md", "someone else\n")
         result = self.run_commit()
         self.assertEqual(result.status, "committed")
         files = self.committed()
-        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", files)
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.feature.md", files)
         self.assertIn(".specwright/.metadata/write-log.md", files)
-        self.assertNotIn(".specwright/work/general/FEAT-002/FEAT-002.story.md", files)
-        self.assertEqual(result.left, [".specwright/work/general/FEAT-002/FEAT-002.story.md"])
+        self.assertNotIn(".specwright/work/general/FEAT-002/FEAT-002.feature.md", files)
+        self.assertEqual(result.left, [".specwright/work/general/FEAT-002/FEAT-002.feature.md"])
         self.assertIn("left uncommitted", result.line())
         self.assertIn("FEAT-002", git(self.repo, "status", "--porcelain", "-uall"))
         self.assertTrue(other.is_file())
@@ -254,7 +254,7 @@ class CheckpointTests(unittest.TestCase):
         # The BA wrote the tasks file through a script; the Dev role then changed the same
         # file by hand. A commit by either role would take the other's change along.
         tasks = self.draft("FEAT-001.tasks.md", "Status: planned\n")
-        self.draft("FEAT-002.story.md", "another story\n")
+        self.draft("FEAT-002.feature.md", "another feature\n")
         tasks.write_text("Status: done\n")
         before = git(self.repo, "rev-parse", "HEAD")
         result = self.run_commit()
@@ -316,7 +316,7 @@ class CheckpointTests(unittest.TestCase):
             self.run_commit(claim=["../outside.md"])
         result = self.run_commit(claim=[str(hand)])
         self.assertEqual(result.status, "committed")
-        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", self.committed())
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.feature.md", self.committed())
 
     def test_a_named_file_another_skill_also_wrote_is_not_provable(self):
         tasks = self.draft("FEAT-001.tasks.md", "tasks\n", skill="sw-forge")
@@ -325,12 +325,12 @@ class CheckpointTests(unittest.TestCase):
 
     def test_everything_commits_every_spec_change_whoever_wrote_it(self):
         self.draft()
-        self.hand("FEAT-002.story.md", "hand\n")
+        self.hand("FEAT-002.feature.md", "hand\n")
         result = self.run_commit(everything=True)
         self.assertEqual(result.status, "committed")
         files = self.committed()
-        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", files)
-        self.assertIn(".specwright/work/general/FEAT-002/FEAT-002.story.md", files)
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.feature.md", files)
+        self.assertIn(".specwright/work/general/FEAT-002/FEAT-002.feature.md", files)
 
     def test_shared_state_goes_with_the_command_that_wrote_it_only(self):
         registry = self.root / ".metadata/id-registry.md"
@@ -346,12 +346,12 @@ class CheckpointTests(unittest.TestCase):
 
     def test_a_files_history_goes_with_it_and_a_left_files_history_stays(self):
         self.draft()
-        own = self.hand("FEAT-001.story.history.jsonl", '{"action": "created"}\n')
-        theirs = self.hand("FEAT-002.story.history.jsonl", '{"action": "created"}\n')
-        self.hand("FEAT-002.story.md", "someone else\n")
+        own = self.hand("FEAT-001.feature.history.jsonl", '{"action": "created"}\n')
+        theirs = self.hand("FEAT-002.feature.history.jsonl", '{"action": "created"}\n')
+        self.hand("FEAT-002.feature.md", "someone else\n")
         files = self.run_and_files()
-        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.history.jsonl", files)
-        self.assertNotIn(".specwright/work/general/FEAT-002/FEAT-002.story.history.jsonl", files)
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.feature.history.jsonl", files)
+        self.assertNotIn(".specwright/work/general/FEAT-002/FEAT-002.feature.history.jsonl", files)
         self.assertTrue(own.is_file() and theirs.is_file())
 
     def test_a_file_moved_away_on_purpose_commits_its_removal(self):
@@ -361,12 +361,12 @@ class CheckpointTests(unittest.TestCase):
         with writelog.operation(
             self.root / ".metadata/write-log.md", "sw-craft", "move", "X"
         ) as op:
-            op.moved_away("work/general/FEAT-001/FEAT-001.story.md")
+            op.moved_away("work/general/FEAT-001/FEAT-001.feature.md")
         result = self.run_commit()
         self.assertEqual(result.status, "committed")
-        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", self.committed())
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.feature.md", self.committed())
         self.assertEqual(
-            git(self.repo, "ls-files", ".specwright/work/general/FEAT-001/FEAT-001.story.md"), ""
+            git(self.repo, "ls-files", ".specwright/work/general/FEAT-001/FEAT-001.feature.md"), ""
         )
 
     def test_a_file_the_log_says_it_wrote_but_a_hand_edit_changed_is_not_provable(self):

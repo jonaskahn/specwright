@@ -15,14 +15,14 @@ FIXTURES = ROOT / "workshop/fixtures"
 DRAW = (FIXTURES / "lint/illustration-draw.md").read_text()
 PROSE = (FIXTURES / "lint/illustration-prose.md").read_text()
 UNSURE = (FIXTURES / "lint/illustration-unsure.md").read_text()
-GOOD = (FIXTURES / "lint/good-story.md").read_text()
+GOOD = (FIXTURES / "lint/good-feature.md").read_text()
 SCRIPT = ROOT / "skills/sw-craft/scripts/illustration_check.py"
 CURRENT = FIXTURES / "refund/illustration/current.json"
 STALE = FIXTURES / "refund/illustration/stale.json"
 
 
 class SignalTests(unittest.TestCase):
-    def test_a_multi_actor_branching_story_draws(self):
+    def test_a_multi_actor_branching_feature_draws(self):
         signals = illustration.count_signals(DRAW)
         self.assertEqual(
             (
@@ -42,7 +42,7 @@ class SignalTests(unittest.TestCase):
         self.assertEqual(signals.actors, 1)
         self.assertLess(signals.items, 5)
         self.assertEqual(illustration.verdict(signals), illustration.PROSE)
-        # The canonical lint story is the same shape: one buyer, a short list.
+        # The canonical lint feature is the same shape: one buyer, a short list.
         good = illustration.count_signals(GOOD)
         self.assertEqual(good.actors, 1)
         self.assertLess(good.items, 5)
@@ -71,24 +71,24 @@ class ChipTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
 
-    def write_story(self, text, name="FEAT-009.story.md"):
+    def write_feature(self, text, name="FEAT-009.feature.md"):
         path = self.base / "work" / "general" / name.split(".")[0] / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
         return path
 
     def test_no_picture_uses_the_verdict(self):
-        self.write_story(DRAW)
-        self.write_story(PROSE, "FEAT-004.story.md")
-        self.write_story(UNSURE, "FEAT-005.story.md")
+        self.write_feature(DRAW)
+        self.write_feature(PROSE, "FEAT-004.feature.md")
+        self.write_feature(UNSURE, "FEAT-005.feature.md")
         self.assertEqual(illustration.state(self.base, "FEAT-009")["chip"], illustration.NEEDS)
         self.assertEqual(illustration.state(self.base, "FEAT-004")["chip"], illustration.NONE)
         self.assertEqual(illustration.state(self.base, "FEAT-005")["chip"], illustration.CHECK)
 
     def test_a_current_picture_is_illustrated_and_a_missing_id_is_check(self):
-        self.write_story(
+        self.write_feature(
             DRAW.replace("FEAT-009", "FEAT-001").replace("AC-009-", "AC-001-"),
-            "FEAT-001.story.md",
+            "FEAT-001.feature.md",
         )
         diagrams = self.base / "analysis/diagrams"
         diagrams.mkdir(parents=True)
@@ -139,7 +139,7 @@ class ChipTests(unittest.TestCase):
         self.assertEqual({e.file for e in edges}, {"analysis/diagrams/flow.json"})
 
     def test_dismissal_changes_only_front_matter_and_keeps_the_draft_hash(self):
-        path = self.write_story(DRAW)
+        path = self.write_feature(DRAW)
         before = path.read_text()
         digest = hashing.draft_hash(before)
         body = frontmatter.parse(before).body
@@ -157,7 +157,7 @@ class ChipTests(unittest.TestCase):
         self.assertEqual(fm["illustration_reason"], "single actor, linear flow, five lines")
 
     def test_a_blank_dismissal_is_refused(self):
-        self.write_story(DRAW)
+        self.write_feature(DRAW)
         with self.assertRaises(ValueError):
             illustration.dismiss(self.base, "FEAT-009", "   ")
 
@@ -167,9 +167,9 @@ class CommandTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
-        story = self.base / "work/general/FEAT-009/FEAT-009.story.md"
-        story.parent.mkdir(parents=True)
-        story.write_text(DRAW)
+        feature_doc = self.base / "work/general/FEAT-009/FEAT-009.feature.md"
+        feature_doc.parent.mkdir(parents=True)
+        feature_doc.write_text(DRAW)
 
     def run_cli(self, *args):
         return subprocess.run(
@@ -198,8 +198,8 @@ class CommandTests(unittest.TestCase):
         )
         self.assertEqual(dismissed.returncode, 0, dismissed.stderr)
         self.assertIn("no illustration", dismissed.stdout)
-        story = (self.base / "work/general/FEAT-009/FEAT-009.story.md").read_text()
-        self.assertEqual(hashing.draft_hash(story), hashing.draft_hash(DRAW))
+        feature_doc = (self.base / "work/general/FEAT-009/FEAT-009.feature.md").read_text()
+        self.assertEqual(hashing.draft_hash(feature_doc), hashing.draft_hash(DRAW))
 
     def test_usage_and_missing_files_exit_2(self):
         self.assertEqual(self.run_cli().returncode, 2)

@@ -1,4 +1,4 @@
-# Foundation story (FEAT-000)
+# Foundation feature (FEAT-000)
 
 Every project keeps one fixed ID for its repository foundation: **FEAT-000** "Set up project
 foundation", in the group `foundation`, which is always first in the work order
@@ -9,14 +9,14 @@ environment), optional end-to-end tests (`make e2e`), CI, git hooks, `.gitignore
 user interface and the user brought mockups (`design-docs.md`). Every later task prompt relies on `make check` and
 `AGENTS.md`; the "see it now" step after a built feature relies on `make dev`.
 
-The foundation holds the Dev line, never the BA line: business stories are written, accepted
+The foundation holds the Dev line, never the BA line: business features are written, accepted
 and given tasks whether or not FEAT-000 is accepted or built. Only the **plans** of business
 features wait for it (`chain.md`; the deferred decision below holds plans only).
 
 ## Tests beyond unit tests (asked, optional)
 
 `foundation.py questions` asks one question about end-to-end tests: tests that walk the
-business flows of each story's acceptance criteria against the running app. The recommended
+business flows of each feature's acceptance criteria against the running app. The recommended
 tool follows the app (`kitlib/runapp.py`): a web UI → Playwright (in the UI app's language);
 Flutter → `integration_test`; React Native → Maestro; no UI → API tests against the running
 service with the language's own runner. The owner answers yes, names another tool, or no:
@@ -26,10 +26,10 @@ service with the language's own runner. The owner answers yes, names another too
     foundation.py set --e2e none                unit and integration tests only
 
 Chosen, they become `make e2e` (in CI too, never in `make check`: they need the running app),
-an acceptance criterion of the foundation story (one sample flow), a Definition of done line in
+an acceptance criterion of the foundation feature (one sample flow), a Definition of done line in
 `AGENTS.md`, and an `E2E:` line in every plan's Verify (`sw-forge/references/plan-detail.md`):
 each acceptance criterion that is a user or API flow gets its e2e test, and `forge.py verify`
-needs `--check e2e=0`. Declined, the story's Out of scope says so with the reason. Never set it
+needs `--check e2e=0`. Declined, the feature's Out of scope says so with the reason. Never set it
 without the owner's answer.
 
 ## Run the app in development (`make dev`)
@@ -66,7 +66,7 @@ or `none` (does not apply):
 | --- | --- | --- |
 | stack | build and pin files (`Cargo.toml` + `rust-toolchain.toml`, `package.json`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, …) against `stack.yaml` | record the stack the code uses (`stack.py detect --write`); settle any difference with the owner; lock it |
 | agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | add the Before writing code section and the guidelines source; remove an old lock hash, credit line or a pointer to the spec folder; link the conventions; carry over rules that only another file has |
-| design | `DESIGN.md` and `docs/design/` through the design check; design facts in the code (Tailwind config, token files, Storybook) | bring old component and screen files to the current sections, keeping every token, component and screen; or write the set from the values the code already defines |
+| design | `DESIGN.md` and `docs/design/` through the design check; design facts in the code (Tailwind config, token files, Featurebook) | bring old component and screen files to the current sections, keeping every token, component and screen; or write the set from the values the code already defines |
 | conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files; the team's own rules are carried over first, the official guides fill the gaps |
 | tooling | Makefile, formatter, linter, tests, CI, hooks | add only what is missing; `make check` calls the commands that already exist |
 
@@ -81,14 +81,14 @@ Order on existing code:
    one the code uses; nothing is upgraded by the foundation.
 3. The foundation questions (the design question appears when the stack has a UI layer).
 4. `record.py accept-split --foundation`, then `foundation.py draft --feat FEAT-000`. The
-   story says "This is an existing codebase", lists what was found, and gains acceptance
+   feature says "This is an existing codebase", lists what was found, and gains acceptance
    criteria for it: what already works keeps working, the stack is the one the code uses,
    the existing agent rules are brought up to date (each action named), the existing design
    documents are migrated and not rewritten, existing coding rules are carried over first.
 5. A rule, a token or a version the existing files and the new ones disagree on is never
    settled by the agent: it goes to the owner.
 
-A repository whose scan is `complete` needs no foundation story. `start.py` offers the
+A repository whose scan is `complete` needs no foundation feature. `start.py` offers the
 foundation with `mode: adopt` and the work list whenever an existing repository has anything
 to create, migrate or merge, also when no file is missing.
 
@@ -108,7 +108,7 @@ deferred, and lists the features waiting on it. Ask once, with three options:
 | Decline | `foundation.py set --decline`; plan the features as asked |
 | Not now | `forge.py scope … --foundation-later`; plan as asked. Still deferred: the next forge run asks again |
 
-Documentation-only features (`code: false`) never wait on the decision. Drafting the story
+Documentation-only features (`code: false`) never wait on the decision. Drafting the feature
 (`foundation.py draft`) also clears the deferral.
 
 ## One app or separate apps
@@ -132,12 +132,12 @@ entry exists for each app the user has, not for each part of one app.
 In a program every project has its own FEAT-000, and everything it sets up lands in that
 project's code folder, never in the parent: `mobile/AGENTS.md`, `mobile/DESIGN.md`,
 `mobile/docs/conventions/`, `mobile/docs/design/`, `mobile/Makefile`, its CI and hooks. The
-story says so ("Where: every file lands in `mobile/`"), and the plan's `Files:` paths start with
+feature says so ("Where: every file lands in `mobile/`"), and the plan's `Files:` paths start with
 that folder. Each project's `AGENTS.md` gains a short "Part of a program" section that points to
 the parent map and says its rules stop at its folder.
 
 The parent folder holds one file of its own: the **program map** `AGENTS.md`
-(`foundation/program/AGENTS.md` beside each project's story, `kitlib/program.py`): every
+(`foundation/program/AGENTS.md` beside each project's feature, `kitlib/program.py`): every
 project with its folder, what it is built with and its own `AGENTS.md`, which project builds on
 which, and the rules for working across them (one project at a time, contracts, each project's
 own gate). It holds no language or framework rule. Each project's foundation adds or refreshes
@@ -151,7 +151,7 @@ falls back to the parent folder, which would put one project's rules on all of t
 1. Show the missing pieces in plain words, one line each, with what each one gives (e.g. "CI:
    every push runs `make check`").
 2. Ask which ones the user wants: all, some, or none. **Nothing is reserved, drafted or
-   written before this answer.** A piece the user leaves out goes into the story's Out of
+   written before this answer.** A piece the user leaves out goes into the feature's Out of
    scope with their reason.
 3. Record their choice with the split decision (`--by human|agent|both` as everywhere; `agent`
    only when the user told you to decide).
@@ -163,15 +163,15 @@ design layer. Its output then carries `design` (`ui_layers`, `mockups`, `saved`,
 
 - With at least one mockup or image (an asset, or an image file under `inputs/sources/`):
   AGENTS.md + DESIGN.md with screens written now, AGENTS.md + DESIGN.md with screens written
-  per story, AGENTS.md only, or none.
+  per feature, AGENTS.md only, or none.
 - With no picture: AGENTS.md + DESIGN.md with the design rules now and each screen written by
-  its story, AGENTS.md only, or none.
+  its feature, AGENTS.md only, or none.
 
-Save the answer with `--ai-workflow` and `--design foundation|per-story|none`. **The decision
+Save the answer with `--ai-workflow` and `--design foundation|per-feature|none`. **The decision
 is always saved, `none` included**; a UI stack with no `design` in `stack.yaml` is undecided.
 Pick `foundation` only when the mockups cover the confirmed features. When the spec lists
-behaviours no mockup shows, pick `per-story` and say why in the story's Out of scope.
-`per-story` still writes `DESIGN.md` in the foundation: the design system (colours, type,
+behaviours no mockup shows, pick `per-feature` and say why in the feature's Out of scope.
+`per-feature` still writes `DESIGN.md` in the foundation: the design system (colours, type,
 shapes, states, confirmation levels) from the confirmed experience rules and any mockups; a
 value nothing proves stays `UNKNOWN` until the owner confirms it. `foundation.py analyze`
 lists `design` as missing only for a UI codebase.
@@ -186,11 +186,11 @@ option. Afterwards:
 - `foundation.py draft` refuses (exit 2) and `foundation.py design-check` reports it.
 
 In each case: run `foundation.py questions`, ask only its last question, save `--design`, and
-run `foundation.py draft --feat FEAT-000` again (a changed accepted story goes back to review).
+run `foundation.py draft --feat FEAT-000` again (a changed accepted feature goes back to review).
 
 ## Explore before asking (runtime)
 - Run `foundation.py analyze`: it names which of the gate, formatter, linter, tests, CI and
-  AGENTS.md each code folder already has. The story adds only what is missing and never
+  AGENTS.md each code folder already has. The feature adds only what is missing and never
   replaces a working setup.
 - Read `stack.py show` and `foundation.py questions`; they prefill tool choices per layer.
 - When web search is available, check the official docs of each proposed tool for its current
@@ -210,15 +210,15 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted story goes b
 2. Reserve it with the owner's yes, on its own: `record.py accept-split --foundation`
    (optionally `--bo BO-NNN`). It creates FEAT-000 in group `foundation`; combining it with product
    items or another group is refused, and a second foundation is refused.
-3. `new_story.py --reserved FEAT-000`, set `links:`, then `foundation.py draft --feat FEAT-000`.
-   It fills the story sections and writes reference files: `work/foundation/FEAT-000/foundation/Makefile`,
+3. `new_feature.py --reserved FEAT-000`, set `links:`, then `foundation.py draft --feat FEAT-000`.
+   It fills the feature sections and writes reference files: `work/foundation/FEAT-000/foundation/Makefile`,
    `AGENTS.md` and a skeleton per language and framework under `docs/conventions/`
-   (see "Agent files are written when the story is implemented"). It does not write `CLAUDE.md` or `GEMINI.md`. With a design mode set, it
+   (see "Agent files are written when the feature is implemented"). It does not write `CLAUDE.md` or `GEMINI.md`. With a design mode set, it
    also writes the `DESIGN.md` skeleton and copies the mockups (assets and source images) into
    `docs/design/screens/images/`; with a UI stack and no saved design decision it refuses.
    Fill the set by `_shared/references/design-docs.md` until
    `foundation.py design-check --feat FEAT-000` prints no findings.
-4. Continue as any story: consumer checks, illustration check, hash, card, finish → review.
+4. Continue as any feature: consumer checks, illustration check, hash, card, finish → review.
 
 ## Rust tooling
 
@@ -226,7 +226,7 @@ Rust profiles use Cargo, rustfmt and Clippy. `make test` runs the tests once, th
 `cargo-llvm-cov`, which enforces the chosen line-coverage floor; doctests, which it skips, run
 after it when the workspace has a library. `make setup` adds llvm-tools-preview and installs
 cargo-llvm-cov when missing. The implementing agent provisions rustfmt and Clippy using
-reviewed current tooling versions; generating the foundation story installs nothing.
+reviewed current tooling versions; generating the foundation feature installs nothing.
 The Cargo workspace must have a committed lockfile before the generated `--locked` checks run.
 
 ## Other language presets
@@ -245,7 +245,7 @@ Aliases include C++, cpp, C#, c-sharp, golang, JS and TS (case-insensitive).
 JavaScript does not require TypeScript or a tsc check. Kotlin uses Kotlin-specific tasks.
 
 These are foundation contracts, not tool installations or complete build configurations.
-The implementing agent creates the referenced configuration before declaring the story done:
+The implementing agent creates the referenced configuration before declaring the feature done:
 - C/C++: dev, coverage and release configure/build presets, coverage test preset, format,
   format-check and lint targets, and compiler coverage instrumentation. gcovr excludes tests.
 - PHP: PHPUnit coverage driver and Composer test:coverage script enforcing the chosen floor.
@@ -258,7 +258,7 @@ The implementing agent creates the referenced configuration before declaring the
 
 Do not pin tool versions from memory. Verify supported releases and setup before implementation.
 
-## What the story guarantees
+## What the feature guarantees
 `make setup | fmt | fmt-check | lint | typecheck | test | build | check | dev` (and `e2e` when
 chosen); coverage below the floor fails; CI runs `make check` (and `make e2e`) and blocks merges; `AGENTS.md` holds the working guidelines with
 their source, the fixed stack, commands, structure, coding conventions and definition of done;
@@ -285,12 +285,12 @@ several layers each layer folder gets its own `AGENTS.md` holding only its comma
 and a link to its conventions; nothing from the root is repeated there. The generator does not
 write `CLAUDE.md`.
 
-## Agent files are written when the story is implemented
+## Agent files are written when the feature is implemented
 
-`foundation.py draft` writes **reference** files beside the story
+`foundation.py draft` writes **reference** files beside the feature
 (`work/foundation/FEAT-000/foundation/`). The real files are written by the coding agent, in
 the repository, when it implements the task. Three rules are acceptance criteria of the
-story, so the tasks trace to them and the session prompt carries them:
+feature, so the tasks trace to them and the session prompt carries them:
 
 1. **Working guidelines are read at that moment.** The top of `AGENTS.md` is the current text
    of the guidelines address, by default

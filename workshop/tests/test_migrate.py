@@ -55,6 +55,31 @@ class MigrationTests(unittest.TestCase):
         self.assertIn("FEAT-001.feature.md", text)
         self.assertEqual(source.read_bytes(), before)
 
+    def test_embedded_workspace_migrates_history_and_registry(self):
+        embedded = self.root / "repo/.specwright"
+        put(embedded / "project.yaml", "scope: DEMO\n")
+        folder = embedded / "work/general/FEAT-001"
+        put(folder / "FEAT-001.story.md", self.old.read_text())
+        put(folder / "FEAT-001.story.history.jsonl", '{"step":"story","kind":"story"}\n')
+        registry = put(embedded / ".metadata/id-registry.md", "| DEMO:FEAT-001 | story | - |\n")
+        migrate.run(embedded.parent, write=True)
+        self.assertTrue((folder / "FEAT-001.feature.md").is_file())
+        log = folder / "FEAT-001.feature.history.jsonl"
+        self.assertEqual(json.loads(log.read_text()), {"step": "feature", "kind": "feature"})
+        self.assertEqual(registry.read_text(), "| DEMO:FEAT-001 | feature | - |\n")
+        self.assertEqual(migrate.run(embedded.parent), {})
+
+    def test_program_scope_symlink_is_never_followed(self):
+        outside = self.root / "external"
+        old = put(outside / "work/general/FEAT-001/FEAT-001.story.md", self.old.read_text())
+        put(outside / "project.yaml", "scope: EXT\n")
+        (self.root / "projects").mkdir()
+        (self.root / "projects/EXT").symlink_to(outside, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, "symlink directory"):
+            migrate.run(self.root, write=True)
+        self.assertTrue(old.is_file())
+        self.assertTrue(self.old.is_file())
+
     def test_collision_refuses_before_any_write(self):
         put(self.folder / "FEAT-001.feature.md", "already here\n")
         before = self.old.read_bytes()

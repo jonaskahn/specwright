@@ -25,6 +25,7 @@ from kitlib import (  # noqa: E402
     changes,
     cite,
     design,
+    feature_lint,
     frontmatter,
     fsio,
     graph,
@@ -39,7 +40,6 @@ from kitlib import (  # noqa: E402
     progress,
     review,
     schema,
-    story_lint,
     tables,
     task_validation,
     tracker,
@@ -91,7 +91,7 @@ RULE_HELP = {
     "L-003": "An ID or AC may only be defined once; a card and its draft are one item.",
     "L-004": "Each referenced ID must resolve to a doc, an AC, a reserved row or a tombstone.",
     "L-005": "To publish, a feature (or its card) names a business objective in `bo:`.",
-    "L-006": "A story needs at least one active acceptance criterion.",
+    "L-006": "A feature needs at least one active acceptance criterion.",
     "L-007": "Each AC needs Given, When and Then in that order.",
     "L-008": "Each AC needs an observable detail: a number or a quoted literal.",
     "L-009": "Vague words (fast, robust, some) need an actor, threshold and condition.",
@@ -106,8 +106,8 @@ RULE_HELP = {
     "L-018": "Open questions must read `None` before publish or ready-for-dev.",
     "L-024": "Diagrams use full borders; a lone border on one side is not allowed.",
     "L-037": "A feature maps to exactly one Tracker key and a published feature has a mapping.",
-    "L-038": "A snapshot needs the story sections in order. DoR and Identity may follow.",
-    "L-039": "A snapshot must not carry contract failures in its story sections.",
+    "L-038": "A snapshot needs the feature sections in order. DoR and Identity may follow.",
+    "L-039": "A snapshot must not carry contract failures in its feature sections.",
     "L-040": "A card needs card:true, home, a Summary, ≤150 words / 80 lines; links to publish.",
     "L-041": "A snapshot differs from the published draft hash; record a CR first.",
     "L-042": "A published draft's body changed without a change request.",
@@ -136,21 +136,21 @@ RULE_HELP = {
     "L-065": "A diagram cites an ID that is withdrawn or missing.",
     "L-066": "Each ASSET in `assets:` must be registered and cited in Context or UI/UX.",
     "L-067": "A mockup, link or image registered for this feature is missing from `assets:`.",
-    "L-070": "A picture of this feature is not embedded in its story, or an image is missing.",
-    "L-071": "A compiled story's coverage map must account for every source line it cites.",
+    "L-070": "A picture of this feature is not embedded in its feature, or an image is missing.",
+    "L-071": "A compiled feature's coverage map must account for every source line it cites.",
     "L-072": "A relative Markdown link must resolve to a file inside the project.",
     "L-074": "Template filler (angle brackets, 'is exercised', 'per-AC result') cannot ship.",
     "L-075": "A Then line must not repeat its Given line.",
     "L-077": "Front matter lists must match the body, and derived Jira fields are not stored.",
-    "L-078": "None needs a reason. A compiled story also cites the source span it searched.",
-    "L-080": "Bundle stories that share an actor and a screen. More than 7 criteria warns.",
+    "L-078": "None needs a reason. A compiled feature also cites the source span it searched.",
+    "L-080": "Bundle features that share an actor and a screen. More than 7 criteria warns.",
     "L-082": (
-        "A story ready for development has a complete plan: Context, Feature DoD, and a "
+        "A feature ready for development has a complete plan: Context, Feature DoD, and a "
         "section per planned task with real files."
     ),
     "L-083": "A business question that names this feature is still open; answer it before review.",
     "L-084": "The foundation's design set is incomplete, unconfirmed or names code (design-check).",
-    "L-085": "A built story does not change in place; a change to it is a nested CR inside it.",
+    "L-085": "A built feature does not change in place; a change to it is a nested CR inside it.",
     "L-086": "An accepted nested change request must still hold: its delta, criteria and guard.",
 }
 # Artifacts a reader looks up by name; each needs a title and an alias list (possibly empty).
@@ -360,7 +360,7 @@ class Doc:
         return self.fm.get("card") is True or self.path.endswith(".card.md")
 
     @property
-    def story(self):
+    def feature_doc(self):
         return self.snapshot or (self.fm.get("type") == "feature" and not self.card)
 
     @property
@@ -620,7 +620,7 @@ def lint_document(doc, ctx):
             if not any(m in str(e) for e in sequence(fm.get("signoffs")) for m in marks):
                 emit(
                     "L-085",
-                    "a built story changed in place; put it back and open a change request "
+                    "a built feature changed in place; put it back and open a change request "
                     f"(record.py change --of {doc.spec_id} --title '<the change>')",
                 )
         if asking:
@@ -630,7 +630,7 @@ def lint_document(doc, ctx):
                 "developer can settle with --stage dev",
             )
     if not doc.snapshot and fm["type"] not in {"snapshot", "src"}:
-        require_hash = bool(doc.story and not doc.card and sequence(fm.get("legacy_ids")))
+        require_hash = bool(doc.feature_doc and not doc.card and sequence(fm.get("legacy_ids")))
         for problem in cite.problems(ctx.sources, doc.raw, require_hash=require_hash):
             emit("L-057", problem.message, problem.line, sev=problem.severity)
     if fm["type"] in NAMED_TYPES and not doc.card:
@@ -719,7 +719,7 @@ def lint_document(doc, ctx):
         ]
         if not bo_refs and ctx.gate == "publish":
             emit("L-005", "feature needs at least one BO reference to publish")
-    if doc.story:
+    if doc.feature_doc:
         if len(doc.ac) < 1:
             emit(
                 "L-006",
@@ -793,12 +793,12 @@ def lint_document(doc, ctx):
                     "L-067", f"add {asset} ({kind}) to assets: and UI/UX", doc.line("UI/UX"), asset
                 )
         scope_out = doc.text("Out of scope")
-        if not story_lint.is_reasoned_none(scope_out):
+        if not feature_lint.is_reasoned_none(scope_out):
             items = [line for line in scope_out.splitlines() if re.match(r"\s*[-*] ", line)]
             if not items or any(not re.search(r"reason:\s*\S", line, re.I) for line in items):
                 emit("L-013", "add at least one exclusion with reason:", doc.line("Out of scope"))
         questions = doc.text("Open questions").strip()
-        resolved = questions == "None" or story_lint.is_reasoned_none(questions)
+        resolved = questions == "None" or feature_lint.is_reasoned_none(questions)
         if fm["status"] in {"ready-to-publish", "published", "ready-for-dev"} and not resolved:
             emit("L-018", "resolve Open questions to None", doc.line("Open questions"))
     markers = doc.body.count("[NEEDS CLARIFICATION")
@@ -861,13 +861,15 @@ def lint_document(doc, ctx):
             for word in IMPL:
                 if re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", prose, re.I):
                     emit("L-015", f"move implementation choice '{word}' to design", number)
-    nfr_text = doc.text("Non-functional") if doc.story else doc.body if fm["type"] == "nfr" else ""
-    stated_none = bool(doc.story and story_lint.is_reasoned_none(nfr_text))
+    nfr_text = (
+        doc.text("Non-functional") if doc.feature_doc else doc.body if fm["type"] == "nfr" else ""
+    )
+    stated_none = bool(doc.feature_doc and feature_lint.is_reasoned_none(nfr_text))
     if stated_none:
         nfr_items = []  # "None — reason": no NFR was stated for this feature
     else:
         nfr_items = [s for s in re.split(r"\n(?=\s*[-*] )", nfr_text) if s.strip()]
-    if doc.story and not nfr_items and not stated_none:
+    if doc.feature_doc and not nfr_items and not stated_none:
         emit(
             "L-010",
             "supply metric, threshold and operating condition",
@@ -889,7 +891,9 @@ def lint_document(doc, ctx):
                 "NFR needs a named metric, numeric threshold and condition",
                 doc.line("Non-functional"),
             )
-    br_text = doc.text("Business rules") if doc.story else doc.body if fm["type"] == "br" else ""
+    br_text = (
+        doc.text("Business rules") if doc.feature_doc else doc.body if fm["type"] == "br" else ""
+    )
     for item in re.split(r"\n(?=\s*[-*] BR-)", br_text):
         if item.strip() and not re.search(r"\bExample:\s*\S", item, re.I):
             emit(
@@ -897,8 +901,8 @@ def lint_document(doc, ctx):
             )
     if doc.snapshot:
         names = [section.name for section in markdown.iter_sections(doc.body)]
-        if not schema.story_section_names(names):
-            emit("L-038", "snapshot needs the story sections in order")
+        if not schema.feature_section_names(names):
+            emit("L-038", "snapshot needs the feature sections in order")
         failures = sorted(
             {
                 f.rule
@@ -910,7 +914,7 @@ def lint_document(doc, ctx):
             emit("L-039", "snapshot contract checks failed: " + ", ".join(failures))
     published = ctx.cell(doc, "Last published draft hash")
     has_cr = ctx.changed_with_record(doc)
-    if doc.story and published not in EMPTY and not has_cr:
+    if doc.feature_doc and published not in EMPTY and not has_cr:
         if doc.snapshot:
             latest = ctx.cell(doc, "Last snapshot")
             candidates = sorted(
@@ -929,7 +933,7 @@ def lint_document(doc, ctx):
             expected = status_map.get(progress.delivery_state(str(fm["repo_status"])))
         else:
             feat = str(ctx.feature(doc) or "").split(":")[-1]
-            state = progress.story_delivery_state(ctx.base, feat) if feat else ""
+            state = progress.feature_delivery_state(ctx.base, feat) if feat else ""
             expected = status_map.get(state)
         if fm.get("jira_status") and expected and fm["jira_status"] != expected:
             emit("L-044", f"Jira status differs from mapped repository status ({expected})")
@@ -978,7 +982,7 @@ def lint_document(doc, ctx):
                 f"title is {len(summary)} characters; boards read best at {TITLE_MAX} or fewer",
                 sev="warn",
             )
-    if fm.get("type") == "feature" and doc.story and not doc.card:
+    if fm.get("type") == "feature" and doc.feature_doc and not doc.card:
         try:
             picture = illustration.assess(doc.raw, ctx.base, ctx.scope)
         except ValueError:
@@ -1012,7 +1016,7 @@ def lint_document(doc, ctx):
                 sev="warn",
             )
     if doc.path.endswith(".md"):
-        story_lint.checks(doc, ctx, emit)
+        feature_lint.checks(doc, ctx, emit)
     return findings
 
 
@@ -1077,7 +1081,7 @@ def discover(base, ignore=()):
             continue
         if path.name in {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md"}:
             continue
-        # Product files the foundation story holds for the repository, checked by
+        # Product files the foundation feature holds for the repository, checked by
         # `foundation.py repo-check` and `design-check`, never specification records.
         if _foundation_product_file(parts):
             continue
@@ -1088,7 +1092,7 @@ def discover(base, ignore=()):
         if paths.is_view(path, base):
             continue
         # A tasks file is checked by the task check, never as a record. The layered layout
-        # keeps it under tasks/ (skipped above); the compact layout keeps it beside its story.
+        # keeps it under tasks/ (skipped above); the compact layout keeps it beside its feature.
         if path.name.endswith(".tasks.md"):
             continue
         # A skeleton's screen map is checked by `skeleton.py screens-check`, never as a record.
@@ -1241,7 +1245,7 @@ def apply_waivers(findings, ctx):
 
 
 def graph_findings(ctx):
-    """Links across stories, tasks, exports and the graph; never trusts the graph blindly."""
+    """Links across features, tasks, exports and the graph; never trusts the graph blindly."""
     root = workspace.find_root(ctx.base)
     out = []
 
@@ -1296,15 +1300,15 @@ def graph_findings(ctx):
 
     for problem in waves.order_problems(ctx.base):
         feat = problem.split(":")[0]
-        where = paths.story(ctx.base, feat).relative_to(ctx.base).as_posix()
+        where = paths.feature_doc(ctx.base, feat).relative_to(ctx.base).as_posix()
         add("L-050", "error", where, 1, problem.split(": ", 1)[-1], f"{ctx.scope}:{feat}")
-    # Across projects: an unknown project, a missing story, a cycle through any project.
+    # Across projects: an unknown project, a missing feature, a cycle through any project.
     workspace_root = workspace.find_root(ctx.base)
     if workspace_root is not None:
         from kitlib import deps
 
         for feat, problem in deps.problems(workspace_root, ctx.scope):
-            where = paths.story(ctx.base, feat).relative_to(ctx.base).as_posix()
+            where = paths.feature_doc(ctx.base, feat).relative_to(ctx.base).as_posix()
             add("L-050", "error", where, 1, problem, f"{ctx.scope}:{feat}")
     for feat in sorted(paths.tasks_ids(ctx.base)):
         for problem in chain.coverage_problems(ctx.base, feat):
@@ -1465,7 +1469,7 @@ def report_text(ctx, findings):
 
 
 def _design_findings(ctx, spec_id: str) -> list[str]:
-    """design-check findings for the foundation story when the owner chose design documents."""
+    """design-check findings for the foundation feature when the owner chose design documents."""
     from kitlib import stack
 
     root = workspace.find_root(ctx.base)

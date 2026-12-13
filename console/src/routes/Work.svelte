@@ -119,11 +119,11 @@
   </div>
   <div class="psum">
     {#each s.groups as g (g.key)}
-      {@const at = ['stories', 'tasks', 'done'].indexOf(g.round)}
+      {@const at = ['features', 'tasks', 'done'].indexOf(g.round)}
       {@const fs = g.features.map((id) => m.byId.get(id) as { mood: string })}
       <div class="c">
         <div class="c-top"><PTag scope={g.scope} /><span class="sub">{m.projects.find((p) => p.scope === g.scope)?.name}</span><span class="spacer"></span><span class="ord">#{g.order} in {g.scope}</span>{#if g.current}<span class="cur">NOW</span>{/if}</div>
-        <div class="steps3">{#each ['Stories', 'Feature by feature', 'Done'] as l, i (l)}<span class:past={i < at} class:here={i === at}>{l}</span>{/each}</div>
+        <div class="steps3">{#each ['Features', 'Feature by feature', 'Done'] as l, i (l)}<span class:past={i < at} class:here={i === at}>{l}</span>{/each}</div>
         <div class="meta"><span>{fs.length} features</span><span>{fs.filter((f) => f.mood === 'block').length} blocked</span><span>{fs.filter((f) => f.mood === 'wait').length} need you</span></div>
       </div>
     {/each}
@@ -228,7 +228,7 @@
       </aside>
     </div>
   {:else if !s.tasks.length}
-    <div class="empty">No tasks yet. Tasks are written once every story of this group is accepted.</div>
+    <div class="empty">No tasks yet. Tasks are written once every feature of this group is accepted.</div>
   {:else}
     <div class="board">
       {#each columns as [mood, label] (mood)}

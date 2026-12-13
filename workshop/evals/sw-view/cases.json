@@ -71,7 +71,7 @@
     },
     {
       "id": "embedded-diagram-in-preview",
-      "prompt": "Use sw-view to open a story that embeds an SVG diagram in its UI/UX section.",
+      "prompt": "Use sw-view to open a feature that embeds an SVG diagram in its UI/UX section.",
       "fixture": "workshop/fixtures/embedded-program",
       "assertions": [
         "The preview panel shows the diagram inline from the document server (view.py serve)",
@@ -81,12 +81,12 @@
     },
     {
       "id": "criteria-cards-in-preview",
-      "prompt": "Use sw-view to preview a story whose criteria are written as bold Given, When and Then bullets.",
+      "prompt": "Use sw-view to preview a feature whose criteria are written as bold Given, When and Then bullets.",
       "fixture": "workshop/fixtures/embedded-program",
       "assertions": [
         "The preview shows the criteria as cards with a count, kind chips with counts, and a Cards and Table switch",
         "A Given shared by three or more criteria appears once as a Background block naming them, not on each card",
-        "Quoted text in a step is set as a value chip, and the story file is not changed"
+        "Quoted text in a step is set as a value chip, and the feature file is not changed"
       ]
     },
     {
@@ -101,9 +101,9 @@
     },
     {
       "id": "read-without-advance",
-      "prompt": "Open the console for an accepted story with no implementation plan",
+      "prompt": "Open the console for an accepted feature with no implementation plan",
       "assertions": [
-        "does not invoke forge or advance the story",
+        "does not invoke forge or advance the feature",
         "reads metadata and selected previews through the local server only"
       ]
     },

@@ -69,8 +69,10 @@ class AliasLookupTests(WorkflowTestCase):
             self.store.resolve("no such thing")
         self.assertEqual(caught.exception.code, 3)
 
-    def test_story_word_still_maps_to_feat(self):
-        self.assertEqual(self.store.resolve("STORY-001"), "REF:FEAT-001")
+    def test_legacy_id_is_not_an_alias(self):
+        with self.assertRaises(graph_query.QueryError) as caught:
+            self.store.resolve("STORY-001")
+        self.assertEqual(caught.exception.code, 3)
 
     def test_find_searches_aliases_and_shows_them(self):
         lines = graph_query.find(self.store, "leg-100", None, None, None, None, 0, 20)

@@ -4,7 +4,7 @@ type: plan
 status: draft
 tasks: [TASK-NNN-1]
 covers: all
-plan_hash: <draft hash of the story the plan was written from>
+plan_hash: <draft hash of the feature the plan was written from>
 assets: []
 ---
 

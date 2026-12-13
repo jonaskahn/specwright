@@ -85,7 +85,7 @@ class WorkflowTestCase(unittest.TestCase):
             governance={"signoff": self.signoff},
         )
         self.base = self.root
-        self.draft = self.root / "work" / "general" / "FEAT-001" / "FEAT-001.story.md"
+        self.draft = self.root / "work" / "general" / "FEAT-001" / "FEAT-001.feature.md"
         (self.root / "work" / "general" / "FEAT-001" / "plans").mkdir(parents=True, exist_ok=True)
         self.draft.write_text(DRAFT)
         card = (

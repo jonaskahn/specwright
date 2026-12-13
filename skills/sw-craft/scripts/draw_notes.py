@@ -102,7 +102,7 @@ DESCRIPTIONS = {
         "Rounded boxes are states; the filled dot starts the path and the ringed dot ends "
         "it. Transitions name event, guard and action."
     ),
-    "story-map": (
+    "feature-map": (
         "Columns form the activity backbone; heavy lines cut outcome-based release slices."
     ),
     "swimlane": "Each lane belongs to one actor; an arrow that crosses lanes is a handoff.",

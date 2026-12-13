@@ -19,13 +19,13 @@ rebuilds while workers run (`.metadata/generated/**`, the run's heartbeats).
 An external builder (an agent or a person implementing from a session prompt, outside the kit's
 scripts) records progress by hand. `verify --builder-progress` lets such a change through even
 when no worker owns the file, but only when the snapshot kept a baseline of it (`snapshot` stores
-the text of every story, tasks and plan file) and the change is exactly progress:
+the text of every feature, tasks and plan file) and the change is exactly progress:
 
 - tasks file: only the `Status`, `Status by`, `Evidence`, `Checks` and `Blocked because` lines
   inside a task block (the lines `chain.py` leaves out of its hashes) are added, removed or
   rewritten; front matter and every other line stay as they were;
-- story or plan file: only the front matter `status` value moves, to what the work reached
-  (story: in-development, done; plan: in-progress, done), from a started or accepted state.
+- feature or plan file: only the front matter `status` value moves, to what the work reached
+  (feature: in-development, done; plan: in-progress, done), from a started or accepted state.
 
 Anything else is a stray write: other content, other front matter, a created or deleted file, a
 file with no baseline. A change that is not provably progress is never let through.
@@ -52,10 +52,10 @@ from kitlib import chain, frontmatter, markdown, paths, progress  # noqa: E402
 
 SKIP_PARTS = {".git", "__pycache__", "node_modules", ".DS_Store"}
 SNAPSHOT_VERSION = 2
-# What an external builder may move a story's or a plan's `status` to, and from where: the later
+# What an external builder may move a feature's or a plan's `status` to, and from where: the later
 # states follow the tasks (kitlib/progress.py); the early ones are people's and are never touched.
 BUILDER_STATUS = {
-    "story": (progress.STORY_FOLLOWS, ("in-development", "done")),
+    "feature": (progress.FEATURE_FOLLOWS, ("in-development", "done")),
     "plan": (progress.PLAN_FOLLOWS, ("in-progress", "done")),
 }
 _STATUS_LINE = re.compile(r"^status\s*:\s*(.*?)\s*$")
@@ -81,14 +81,14 @@ def tree(root: Path) -> dict[str, str]:
 
 
 def kind_of(rel: str) -> str | None:
-    """`tasks`, `story` or `plan` for a feature's own file under `work/<group>/FEAT-NNN/`."""
+    """`tasks`, `feature` or `plan` for a feature's own file under `work/<group>/FEAT-NNN/`."""
     parts = rel.split("/")
     name = parts[-1]
     if len(parts) == 4 and parts[0] == paths.WORK and name.startswith("FEAT-"):
         if name.endswith(".tasks.md"):
             return "tasks"
-        if name.endswith(".story.md"):
-            return "story"
+        if name.endswith(".feature.md"):
+            return "feature"
     if (
         len(parts) == 5
         and parts[0] == paths.WORK
@@ -104,7 +104,7 @@ def _digest(text: str) -> str:
 
 
 def baseline(root: Path, digests: dict[str, str] | None = None) -> dict[str, str]:
-    """The text of every story, tasks and plan file: what a builder's progress is judged against.
+    """The text of every feature, tasks and plan file: what a builder's progress is judged against.
 
     A file that is not UTF-8 text has no baseline, so a change to it can never pass as progress.
     """
@@ -217,7 +217,7 @@ def progress_violation(rel: str, before: str, after: str) -> str | None:
     """Why this change is more than an external builder's progress; None when it is exactly that."""
     kind = kind_of(rel)
     if kind is None:
-        return "not a story, tasks or plan file"
+        return "not a feature, tasks or plan file"
     return (
         _tasks_violation(before, after)
         if kind == "tasks"

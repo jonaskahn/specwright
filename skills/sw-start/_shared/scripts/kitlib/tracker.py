@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 KINDS = ("jira", "github", "gitlab")
-LEVELS = ("story", "task")
+LEVELS = ("feature", "task")
 KEY_COLUMN = "Tracker key"
 RTM_COLUMN = "Tracker"
 BASE_LABEL = "specwright"
@@ -168,10 +168,10 @@ def labels(tracker: Tracker, item_id: str, level: str) -> list[str]:
 def item_type(tracker: Tracker, level: str, overrides: dict | None = None) -> str:
     """The tracker's own word for each level."""
     defaults = {
-        "jira": {"story": "Story", "task": "Sub-task"},
+        "jira": {"feature": "Story", "task": "Sub-task"},
         # GitHub issue types exist for organizations; a personal repo keeps plain issues.
-        "github": {"story": "Feature", "task": "Task"},
-        "gitlab": {"story": "Issue", "task": "Task"},
+        "github": {"feature": "Feature", "task": "Task"},
+        "gitlab": {"feature": "Issue", "task": "Task"},
     }[tracker.kind]
     return {**defaults, **(overrides or {})}[level]
 

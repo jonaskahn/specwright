@@ -4,7 +4,7 @@
 The console is a dashboard over the data files in .metadata/generated/data. `prepare` unpacks
 the packed console into <spec root>/console, builds it with Node 24, and prints the command that
 serves it. `serve` runs a loopback-only server. `open` does both. `doctor` reports what is ready.
-The served page can answer questions, accept a story, confirm tasks, set a task's status and
+The served page can answer questions, accept a feature, confirm tasks, set a task's status and
 move a feature through its lifecycle: every such write runs the kit's own script, which checks
 it (kitlib/console_act.py). `--read-only` turns that off. Nothing here writes Jira or
 Confluence, and nothing marks a task done. Exit codes: 0 ok, 1 doctor

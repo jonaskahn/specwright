@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-task status: record what the code elsewhere proved, and let the story follow.
+"""Per-task status: record what the code elsewhere proved, and let the feature follow.
 
     forge.py status TASK-001-1 planned
     forge.py status TASK-001-1 in-progress
@@ -31,8 +31,8 @@ builder runs the commands; this script never does.
 
 Writes only the task's `Status:`, `Evidence:` and `Blocked because:` lines in the feature's
 tasks file (work/<group>/FEAT-NNN/FEAT-NNN.tasks.md), then the `status:` of each plan and the
-story when the tasks move them (kitlib/progress.py, _shared/references/status-map.md): a plan
-is ready once every task it covers is planned, the story is `in-development` once a task
+feature when the tasks move them (kitlib/progress.py, _shared/references/status-map.md): a plan
+is ready once every task it covers is planned, the feature is `in-development` once a task
 starts and `done` only when every task is done AND every acceptance criterion has evidence.
 When the project has data files (the console was opened or data exported), they are rebuilt
 after every change, so sw-view shows the new state at once (kitlib/live.py).
@@ -82,8 +82,8 @@ from kitlib import identity as people  # noqa: E402
 STATES = ("not-started", "planned", "in-progress", "done", "blocked")
 
 
-def sync_story(base: Path, feat: str, root: Path | None = None) -> dict:
-    """Recompute plan and story status from the tasks (kitlib/progress.py)."""
+def sync_feature(base: Path, feat: str, root: Path | None = None) -> dict:
+    """Recompute plan and feature status from the tasks (kitlib/progress.py)."""
     scope = str(workspace.load(base / "project.yaml")["scope"])
     root = root or workspace.find_root(base) or base
     data = progress.sync(root, scope, feat)
@@ -149,7 +149,7 @@ def mark_planned(root: Path, args) -> dict:
             names = ", ".join(q for q, _ in held)
             raise ValueError(
                 f"{tid}: open blocking question(s) {names}; answer them first with "
-                "record.py q answer, which writes the decision back into the story and plan"
+                "record.py q answer, which writes the decision back into the feature and plan"
             )
         state = markdown.task_progress(blocks[tid])
         if state in ("in-progress", "done", "blocked"):
@@ -167,14 +167,14 @@ def mark_planned(root: Path, args) -> dict:
         )
     fsio.atomic_write(path, text)
     _ready_plan(base, feat)
-    data = {"feature": feat, "planned": targets, **sync_story(base, feat, root)}
+    data = {"feature": feat, "planned": targets, **sync_feature(base, feat, root)}
     live.refresh_if_shown(root, scope)
     return data
 
 
 def verify_feature(root: Path, args) -> dict:
     """`verify`: every task done, the whole gate at exit 0, every DoD line met → recorded."""
-    feat = ids.story_alias(args.feat).split(":")[-1]
+    feat = args.feat.split(":")[-1]
     scope = workspace.resolve(root, args.scope, args.feat, Path(args.cwd).resolve(), True)
     base = workspace.scope_dir(root, scope)
     plan = plan_doc.load(base, feat)
@@ -196,7 +196,7 @@ def verify_feature(root: Path, args) -> dict:
             f"{feat}: confirm every Feature DoD line is met (--dod) after checking each one"
         )
     written = verify.record(base, feat, given, args.evidence)
-    data = sync_story(base, feat, root)
+    data = sync_feature(base, feat, root)
     live.refresh_if_shown(root, scope)
     out = {"feature": feat, "verified": written, "checks": verify.render(given), **data}
     if increment.built(base, feat):
@@ -216,7 +216,7 @@ def see_it(root: Path, scope: str, feat: str) -> dict:
         f"{feat} ({title}) is built and verified. Do you want to see it now? I start the app "
         "in the dev environment and give you the address."
         if increment.built(base, feat)
-        else f"{feat} ({title}) is not built yet ({increment.status(base, feat) or 'no story'}). "
+        else f"{feat} ({title}) is not built yet ({increment.status(base, feat) or 'no feature'}). "
         "Start the app in the dev environment anyway, to see the current state?"
     )
     return {
@@ -235,10 +235,12 @@ def see_it(root: Path, scope: str, feat: str) -> dict:
 
 
 def _title(base: Path, feat: str) -> str:
-    story = paths.story(base, feat)
-    if not story.is_file():
+    feature_doc = paths.feature_doc(base, feat)
+    if not feature_doc.is_file():
         return feat
-    return str((frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}).get("title") or feat)
+    return str(
+        (frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}).get("title") or feat
+    )
 
 
 def raise_concern(root: Path, args) -> dict:
@@ -273,7 +275,7 @@ def raise_concern(root: Path, args) -> dict:
         values = {"Status": "blocked", "Status by": people.short(base), "Blocked because": reason}
         fsio.atomic_write(path, progress.rewrite_block(text, tid, values))
         verify.clear(base, feat)
-        out.update(sync_story(base, feat, root))
+        out.update(sync_feature(base, feat, root))
         recap.stamp_feature(base, feat)
     out["blocked"] = bool(args.block)
     out["next"] = (
@@ -293,9 +295,9 @@ def scope_detect(root: Path, args) -> dict:
     root = workspace.find_root(cwd)
     if root is None:
         raise ValueError("no workspace")
-    feat = ids.story_alias(args.feat).split(":")[-1] if args.feat else None
+    feat = args.feat.split(":")[-1] if args.feat else None
     group = args.group or None
-    task = ids.story_alias(args.task).split(":")[-1] if args.task else None
+    task = args.task.split(":")[-1] if args.task else None
     scope = workspace.resolve(root, args.scope, feat or task, cwd, False)
     return forge_scope.detect_scope(
         root,
@@ -339,7 +341,7 @@ def main(argv=None):
     every.add_argument("--cwd", default=".")
     every.add_argument("--scope")
     scop = sub.add_parser("scope", help="detect state and recommend what to plan")
-    scop.add_argument("--feat", help="one feature: FEAT-NNN or STORY-NNN")
+    scop.add_argument("--feat", help="one feature: FEAT-NNN or FEATURE-NNN")
     scop.add_argument("--group", help="every feature of one group")
     scop.add_argument("--task", help="one task: TASK-NNN-n, plans its feature")
     scop.add_argument("--all", action="store_true", help="every feature of the scope")
@@ -376,7 +378,7 @@ def main(argv=None):
     conc.add_argument("--block", action="store_true", help="block this task on the concern")
     conc.add_argument("--cwd", default=".")
     conc.add_argument("--scope")
-    show = sub.add_parser("show", help="print every task's state and the story condition")
+    show = sub.add_parser("show", help="print every task's state and the feature condition")
     show.add_argument("--feat", required=True)
     show.add_argument("--cwd", default=".")
     show.add_argument("--scope")
@@ -391,7 +393,7 @@ def main(argv=None):
             scope = workspace.resolve(root, args.scope, args.feat, cwd, False)
             print(
                 json.dumps(
-                    sync_story(workspace.scope_dir(root, scope), feat, root),
+                    sync_feature(workspace.scope_dir(root, scope), feat, root),
                     indent=2,
                     sort_keys=True,
                 )
@@ -458,7 +460,7 @@ def main(argv=None):
         }
         fsio.atomic_write(path, progress.rewrite_block(text, tid, values))
         verify.clear(base, feat)  # the code moved: a feature verified before must be again
-        data = sync_story(base, feat, root)
+        data = sync_feature(base, feat, root)
         recap.stamp_feature(base, feat)
         live.refresh_if_shown(root, scope)
         print(json.dumps({"task": tid, **data}, indent=2, sort_keys=True))

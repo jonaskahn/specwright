@@ -1,4 +1,4 @@
-"""A freshly drafted foundation or skeleton story passes the review lint and the readiness check.
+"""A freshly drafted foundation or skeleton feature passes the review lint and the readiness check.
 
 The only hand edit allowed is real content: here, the rows of the screen map.
 """
@@ -36,7 +36,7 @@ sw_lint = _load("lint_for_drafts", "skills/_shared/scripts/sw_lint.py")
 SCREENS = "| Home | /home | start | m1 | no | none | none |\n"
 
 
-class GeneratedStoryTests(unittest.TestCase):
+class GeneratedFeatureTests(unittest.TestCase):
     def project(self, layers):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -69,7 +69,7 @@ class GeneratedStoryTests(unittest.TestCase):
         )
         self.run_cli(skeleton_cli, "draft", "--app", layer, "--feat", "FEAT-001")
         if kind in skeleton.UI_KINDS:
-            screen_map = paths.story(self.root, "FEAT-001").parent / skeleton.SCREEN_MAP
+            screen_map = paths.feature_doc(self.root, "FEAT-001").parent / skeleton.SCREEN_MAP
             head = screen_map.read_text(encoding="utf-8").split("| <Home>")[0]
             screen_map.write_text(head + SCREENS, encoding="utf-8")
             self.run_cli(skeleton_cli, "draft", "--app", layer, "--feat", "FEAT-001")
@@ -81,12 +81,12 @@ class GeneratedStoryTests(unittest.TestCase):
     def assert_ready(self, *feats):
         self.assertEqual(self.lint(), [])
         for feat in feats:
-            story = paths.story(self.root, feat)
-            review.accept(story, f"APP:{feat}", self.root / workspace.FLAT_MANIFEST)
+            feature_doc = paths.feature_doc(self.root, feat)
+            review.accept(feature_doc, f"APP:{feat}", self.root / workspace.FLAT_MANIFEST)
 
     def test_desktop_foundation_and_skeleton_are_ready_as_drafted(self):
         self.project({"frontend": {"language": "rust", "framework": "gpui"}})
-        self.draft_foundation("per-story")
+        self.draft_foundation("per-feature")
         # Real content: the design values the owner confirms.
         out = paths.foundation_dir(self.root, "FEAT-000")
         put(out / "DESIGN.md", DESIGN)
@@ -98,12 +98,12 @@ class GeneratedStoryTests(unittest.TestCase):
 
     def test_design_documents_are_not_read_as_specification_records(self):
         self.project({"frontend": {"language": "rust", "framework": "gpui"}})
-        self.draft_foundation("per-story")
+        self.draft_foundation("per-feature")
         for kind, name in (("--component", "button"), ("--screen", "home")):
             self.run_cli(foundation_cli, "design-new", kind, name, "--feat", "FEAT-000")
         found = {(f["rule"], f["path"]) for f in self.lint()}
-        # The unfilled values still block, as findings of the story (L-084), not as records.
-        self.assertEqual(found, {("L-084", "work/foundation/FEAT-000/FEAT-000.story.md")})
+        # The unfilled values still block, as findings of the feature (L-084), not as records.
+        self.assertEqual(found, {("L-084", "work/foundation/FEAT-000/FEAT-000.feature.md")})
 
     def test_a_foundation_without_design_documents_is_ready_as_drafted(self):
         self.project({"backend": {"language": "python", "framework": "fastapi"}})
@@ -122,7 +122,7 @@ class GeneratedStoryTests(unittest.TestCase):
     def test_a_desktop_skeleton_measures_start_up_without_a_health_check(self):
         for kind, health in (("desktop", False), ("api", True)):
             entry = {"kind": kind, "items": skeleton.core_items(kind)}
-            nfr = skeleton.story_sections("backend", entry, "FEAT-001")["Non-functional"]
+            nfr = skeleton.feature_sections("backend", entry, "FEAT-001")["Non-functional"]
             self.assertEqual("/health" in nfr, health, nfr)
             self.assertEqual("30 s" in nfr, health, nfr)
 
@@ -135,7 +135,7 @@ class GeneratedStoryTests(unittest.TestCase):
         # The only plain `cargo test` left is the doctest run, which llvm-cov skips.
         self.assertEqual(cmds["test"].count("cargo test"), 1)
         self.assertIn("cargo test --workspace --locked --doc", cmds["test"])
-        acs = foundation.story_sections(tooling, None, "000")["Acceptance criteria"]
+        acs = foundation.feature_sections(tooling, None, "000")["Acceptance criteria"]
         self.assertIn("`cargo-llvm-cov` when it is missing", acs)
 
     def test_convention_rules_are_not_listed_as_things_to_avoid(self):
@@ -149,14 +149,16 @@ class GeneratedStoryTests(unittest.TestCase):
             self.assertNotIn(rule, avoid)
         self.assertIn("UNKNOWN", avoid)
 
-    def test_a_business_story_still_names_its_business_objective(self):
+    def test_a_business_feature_still_names_its_business_objective(self):
         self.project({"backend": {"language": "python"}})
         self.draft_skeleton("backend", "api", skeleton.core_items("api"))
-        story = paths.story(self.root, "FEAT-001")
-        story.write_text(story.read_text(encoding="utf-8").replace("kind: skeleton\n", ""))
+        feature_doc = paths.feature_doc(self.root, "FEAT-001")
+        feature_doc.write_text(
+            feature_doc.read_text(encoding="utf-8").replace("kind: skeleton\n", "")
+        )
         self.assertEqual(self.lint(), [])
         with self.assertRaisesRegex(review.ApprovalError, "business objective"):
-            review.accept(story, "APP:FEAT-001", self.root / workspace.FLAT_MANIFEST)
+            review.accept(feature_doc, "APP:FEAT-001", self.root / workspace.FLAT_MANIFEST)
 
     def design_with_mockup(self):
         """The foundation's design set plus 1 mockup stored as an asset, as intake does."""
@@ -171,12 +173,12 @@ class GeneratedStoryTests(unittest.TestCase):
 
     def test_a_ui_skeleton_is_built_close_to_the_design_and_its_mockups(self):
         self.project({"frontend": {"language": "typescript", "framework": "next"}})
-        self.draft_foundation("per-story")
+        self.draft_foundation("per-feature")
         self.design_with_mockup()
         # The app's items were saved before the design arrived: the draft adds what it needs.
         self.run_cli(skeleton_cli, "set", "--yes")
         self.draft_skeleton("frontend", "web", None)
-        story = paths.story(self.root, "FEAT-001").read_text(encoding="utf-8")
+        feature_doc = paths.feature_doc(self.root, "FEAT-001").read_text(encoding="utf-8")
         for words in (
             "Shared components built from the design set",
             "the dev-only `catalogue` screen opens",
@@ -186,19 +188,19 @@ class GeneratedStoryTests(unittest.TestCase):
             "component files in `docs/design/components/` (button)",
             "- ASSET-001 — reference",
         ):
-            self.assertIn(words, story)
-        self.assertIn("assets: [ASSET-001]", story)
+            self.assertIn(words, feature_doc)
+        self.assertIn("assets: [ASSET-001]", feature_doc)
         self.assert_ready("FEAT-000", "FEAT-001")
 
     def test_an_owner_who_left_the_components_out_keeps_that_choice(self):
         self.project({"frontend": {"language": "typescript", "framework": "next"}})
-        self.draft_foundation("per-story")
+        self.draft_foundation("per-feature")
         self.design_with_mockup()
         self.draft_skeleton("frontend", "web", ["layout", "navigation"])
-        story = paths.story(self.root, "FEAT-001").read_text(encoding="utf-8")
-        self.assertNotIn("dev-only `catalogue`", story)
+        feature_doc = paths.feature_doc(self.root, "FEAT-001").read_text(encoding="utf-8")
+        self.assertNotIn("dev-only `catalogue`", feature_doc)
         # The layout and the screens still follow the design; the mockup is still compared.
-        self.assertIn("Each screen with a mockup matches it", story)
+        self.assertIn("Each screen with a mockup matches it", feature_doc)
         self.assert_ready("FEAT-000", "FEAT-001")
 
     def test_a_skeleton_reserved_in_an_older_skeleton_group_still_drafts(self):

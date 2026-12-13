@@ -91,7 +91,7 @@ export function liveByKey(snap: LiveSnapshot | null): Map<string, LiveItem> {
 }
 
 const ROUND_WORDS: Record<string, string> = {
-  stories: 'Writing stories',
+  features: 'Writing features',
   tasks: 'Writing tasks',
   plans: 'Planning',
   review: 'Reviewing',
@@ -148,7 +148,7 @@ export function runSummaries(snap: LiveSnapshot | null, scope: string): RunSumma
   return out;
 }
 
-/** The run in words: "Writing stories · general · 2 working · 1 done · 3 to go". */
+/** The run in words: "Writing features · general · 2 working · 1 done · 3 to go". */
 export function runWords(r: RunSummary, several: boolean): string {
   const parts = [roundWords(r.round)];
   if (several) parts.push(r.scope);

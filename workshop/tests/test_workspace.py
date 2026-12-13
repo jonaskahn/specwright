@@ -54,8 +54,8 @@ class FlatTests(WorkspaceTestCase):
         self.assertIn("Tracker [sw-ship]", rtm.table.header)
         index = (self.root / "GUIDE.md").read_text()
         self.assertTrue(index.startswith(workspace.DOC_INDEX_BANNER))
-        self.assertIn("FEAT-001.story.md", index)
-        self.assertIn("never STORY", index)
+        self.assertIn("FEAT-001.feature.md", index)
+        self.assertIn("never FEATURE", index)
         self.assertFalse((self.root.parent / "AGENTS.md").exists())
         taken = ids.taken_ids(self.root)
         self.assertNotIn("FEAT-001", taken)
@@ -100,7 +100,7 @@ class FlatTests(WorkspaceTestCase):
         self.init_flat()
         path = self.root / ".metadata/id-registry.md"
         old = tables.Table(schema.REGISTRY_COLUMNS[:9])
-        old.upsert("REF:FEAT-001", {"Kind": "story"})
+        old.upsert("REF:FEAT-001", {"Kind": "feature"})
         path.write_text("# ID registry\n\n" + old.render())
         plan = workspace.upgrade(self.root, "REF")
         self.assertTrue(any("id-registry.md" in line for line in plan))
@@ -108,7 +108,7 @@ class FlatTests(WorkspaceTestCase):
         workspace.upgrade(self.root, "REF", apply=True)
         table = tables.parse(path.read_text()).table
         self.assertEqual(table.header, schema.REGISTRY_COLUMNS)
-        self.assertEqual(table.get("REF:FEAT-001", "Kind"), "story")
+        self.assertEqual(table.get("REF:FEAT-001", "Kind"), "feature")
 
     def test_new_manifest_has_sources_evidence_and_ignore_folders(self):
         self.init_flat()

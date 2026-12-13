@@ -3,7 +3,7 @@
     # work/refunds                         where am I
     Up: ../INDEX.md                        one link up
     Holds: the features of group refunds   what this folder is for
-    Owner: sw-craft (stories, tasks)       who writes here
+    Owner: sw-craft (features, tasks)       who writes here
     State: tasks round · 1/2 confirmed     one line of status
     Next: update tasks of FEAT-002         the single next action here
 
@@ -147,26 +147,26 @@ def _ready_task(base: Path, scope: str, waiting: list[str]) -> str:
 def _feature_next(
     base: Path, scope: str, feat: str, row: dict[str, Any], states: dict[str, str], round_: str
 ) -> str:
-    story, tasks, plan = row["story"], row["tasks"], row["plan"]
-    if story["state"] == "missing":
-        return f"write the story of {feat}"
-    if story["state"] != "confirmed":
-        word = "accept" if story["state"] == "unconfirmed" else "show and accept again"
-        return f"{word} the story of {feat}"
-    if story["pending"]:
+    feature_doc, tasks, plan = row["feature"], row["tasks"], row["plan"]
+    if feature_doc["state"] == "missing":
+        return f"write the feature of {feat}"
+    if feature_doc["state"] != "confirmed":
+        word = "accept" if feature_doc["state"] == "unconfirmed" else "show and accept again"
+        return f"{word} the feature of {feat}"
+    if feature_doc["pending"]:
         if row.get("built"):
-            dec = story["pending"][0]
+            dec = feature_doc["pending"][0]
             return (
                 f"{dec} reaches built {feat}: record that it already holds (chain.py apply), "
                 f"or open a change request (record.py change --of {feat} --title '<the change>')"
             )
-        return f"take decision {story['pending'][0]} into the story of {feat}"
-    if round_ == "stories":
-        return "wait: the group's other stories are not accepted yet"
+        return f"take decision {feature_doc['pending'][0]} into the feature of {feat}"
+    if round_ == "features":
+        return "wait: the group's other features are not accepted yet"
     if tasks["state"] == "missing":
         return f"write the tasks of {feat}"
-    if tasks["state"] == "stale-story":
-        return f"update the tasks of {feat} (the story changed)"
+    if tasks["state"] == "stale-feature":
+        return f"update the tasks of {feat} (the feature changed)"
     if tasks["state"] != "confirmed":
         return f"confirm the tasks of {feat}"
     if tasks["pending"]:
@@ -187,7 +187,7 @@ def _built(states: dict[str, str]) -> str:
 
 
 def _reserved_title(base: Path, scope: str, feat: str) -> str:
-    """The title a feature was reserved with, for a row whose story is not written yet."""
+    """The title a feature was reserved with, for a row whose feature is not written yet."""
     path = base / paths.ID_REGISTRY
     if not path.is_file():
         return ""
@@ -207,17 +207,17 @@ def _feature_summary(base: Path, scope: str, feat: str, row: dict[str, Any], rou
     blocking = [q for q, _ in blockers.blocking_questions(base, scope, feat)]
     waits = [
         dep
-        for dep in waves.story_deps(base, feat)
-        if chain.feature_state(base, dep)["story"]["state"] != "confirmed"
+        for dep in waves.feature_deps(base, feat)
+        if chain.feature_state(base, dep)["feature"]["state"] != "confirmed"
     ]
-    fm = _fm(paths.story(base, feat))
+    fm = _fm(paths.feature_doc(base, feat))
     plan = row["plan"]
     return {
         "feat": feat,
         "title": fm.get("title") or fm.get("jira_summary") or _reserved_title(base, scope, feat),
         "tags": _ids(fm.get("tags")),
         "milestone": str(fm.get("milestone") or ""),
-        "story": row["story"]["state"],
+        "feature": row["feature"]["state"],
         "tasks": row["tasks"]["state"],
         "plans": f"{plan['covered']}/{plan['tasks']}" if plan["tasks"] else "",
         "built": _built(states),
@@ -233,7 +233,7 @@ def _feature_summary(base: Path, scope: str, feat: str, row: dict[str, Any], rou
         ),
         "blocked": ", ".join([*blocking, *waits]),
         "open": len(asked),
-        "depends": ", ".join(waves.story_deps(base, feat)),
+        "depends": ", ".join(waves.feature_deps(base, feat)),
         "status": str(fm.get("status", "reserved")),
     }
 
@@ -247,7 +247,7 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
     root_state = "no group yet"
     for order, group in enumerate(status["groups"], 1):
         name, round_ = group["group"], group["round"]
-        wave = waves.stories(base, name)
+        wave = waves.feature_docs(base, name)
         feats = [
             _feature_summary(base, scope, feat, row, round_)
             for feat, row in group["features"].items()
@@ -258,9 +258,10 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
             rel = f"{paths.WORK}/{name}/{feat}"
             out[rel] = _board(
                 rel,
-                f"feature {feat}: its story, tasks, plans, review and diagrams",
-                "sw-craft (story, tasks) · sw-forge (plans, task status)",
-                f"story {item['story']} · tasks {item['tasks']} · plans {item['plans'] or '0/0'}"
+                f"feature {feat}: its feature, tasks, plans, review and diagrams",
+                "sw-craft (feature, tasks) · sw-forge (plans, task status)",
+                f"feature {item['feature']} · tasks {item['tasks']} · "
+                f"plans {item['plans'] or '0/0'}"
                 f" tasks covered · built {item['built'] or '0/0'}",
                 item["next"],
                 ["Wave", "Task", "Layer", "Status", "Depends on", "Plan", "Evidence"],
@@ -268,20 +269,20 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
                 digest,
             )
             out.update(_feature_folders(base, feat, rel, item["states"], digest))
-        accepted = sum(1 for f in feats if f["story"] == "confirmed")
+        accepted = sum(1 for f in feats if f["feature"] == "confirmed")
         confirmed = sum(1 for f in feats if f["tasks"] == "confirmed")
         done = sum(1 for f in feats if f["next"] == "done")
         waiting = [f for f in feats if f["next"] != "done" and not f["next"].startswith("wait")]
         group_next = waiting[0]["next"] if waiting else ("done" if feats else "reserve features")
         state = (
-            f"{round_} round · stories {accepted}/{len(feats)} accepted · "
+            f"{round_} round · features {accepted}/{len(feats)} accepted · "
             f"tasks {confirmed}/{len(feats)} confirmed · {done}/{len(feats)} built"
         )
         rel = f"{paths.WORK}/{name}"
         out[rel] = _board(
             rel,
             f"the features of group {name}" + (f": {group['goal']}" if group.get("goal") else ""),
-            "sw-craft (stories, tasks) · sw-forge (plans)",
+            "sw-craft (features, tasks) · sw-forge (plans)",
             state,
             group_next,
             [
@@ -290,7 +291,7 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
                 "Title",
                 "Milestone",
                 "Tags",
-                "Story",
+                "Feature",
                 "Tasks",
                 "Plans",
                 "Built",
@@ -305,7 +306,7 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
                     f["title"],
                     f["milestone"],
                     f["tags"],
-                    f["story"],
+                    f["feature"],
                     f["tasks"],
                     f["plans"],
                     f["built"],
@@ -334,7 +335,7 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
     if status["groups"] and status["current"] is None:
         unfinished = [r for r in group_rows if r[7] not in ("done", "reserve features")]
         root_next = unfinished[0][7] if unfinished else "every group is built; shape the next one"
-        root_state = "every story is accepted and every feature has confirmed tasks"
+        root_state = "every feature is accepted and every feature has confirmed tasks"
     current_milestone = next((m for m in labels.summary(base) if m.get("current")), None)
     if current_milestone:
         root_state += (
@@ -344,10 +345,10 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
     out[paths.WORK] = _board(
         paths.WORK,
         "what is built: one folder per group, in work order",
-        "sw-craft (stories, tasks) · sw-forge (plans)",
+        "sw-craft (features, tasks) · sw-forge (plans)",
         root_state,
         root_next,
-        ["Order", "Group", "Goal", "Round", "Stories", "Tasks", "Built", "Next"],
+        ["Order", "Group", "Goal", "Round", "Features", "Tasks", "Built", "Next"],
         group_rows,
         digest,
     )
@@ -402,7 +403,7 @@ def _feature_folders(
             "nothing here; review runs from sw-craft",
             ["File", "Result", "Hash reviewed"],
             [
-                [p.name, _fm(p).get("result", _fm(p).get("status", "")), _short_story(p)]
+                [p.name, _fm(p).get("result", _fm(p).get("status", "")), _short_feature(p)]
                 for p in review
             ],
             digest,
@@ -422,9 +423,9 @@ def _feature_folders(
     return out
 
 
-def _short_story(path: Path) -> str:
+def _short_feature(path: Path) -> str:
     fm = _fm(path)
-    value = str(fm.get("draft_hash") or fm.get("story_hash") or fm.get("sha256") or "")
+    value = str(fm.get("draft_hash") or fm.get("feature_hash") or fm.get("sha256") or "")
     return value.removeprefix("sha256:")[:12]
 
 

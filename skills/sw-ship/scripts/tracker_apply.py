@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Carry out a confirmed per-level publish plan on GitHub or GitLab, and record any tracker.
 
-    tracker_apply.py ops    --feat FEAT-001 --level story --confirm "PUBLISH REF:FEAT-001 1a2b3c4d"
-    tracker_apply.py apply  --feat FEAT-001 --level story --confirm "..."   (gh or glab)
-    tracker_apply.py record --feat FEAT-001 --level story --confirm "..."
+    tracker_apply.py ops    --feat FEAT-001 --level feature --confirm "..."
+    tracker_apply.py apply  --feat FEAT-001 --level feature --confirm "..."   (gh or glab)
+    tracker_apply.py record --feat FEAT-001 --level feature --confirm "..."
                             --key REF:FEAT-001=acme/shop#45
 
 `ops` prints the exact operations (title, Markdown body, labels, parent) for a session MCP tool

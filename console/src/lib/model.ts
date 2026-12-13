@@ -26,8 +26,8 @@ export const STAGE_NAME: Record<Stage, string> = Object.fromEntries(STAGES) as R
 export type Mood = 'done' | 'prog' | 'todo' | 'block' | 'wait';
 export const MOOD_WORD: Record<Mood, string> = { done: 'Done', prog: 'In progress', todo: 'Not started', block: 'Blocked', wait: 'Needs you' };
 
-export type Round = 'empty' | 'stories' | 'tasks' | 'done';
-export const ROUND_WORD: Record<Round, string> = { empty: 'Empty', stories: 'Stories', tasks: 'Feature by feature', done: 'Done' };
+export type Round = 'empty' | 'features' | 'tasks' | 'done';
+export const ROUND_WORD: Record<Round, string> = { empty: 'Empty', features: 'Features', tasks: 'Feature by feature', done: 'Done' };
 
 export interface Project {
   scope: string;
@@ -142,7 +142,7 @@ export const DECISION_WORD: Record<DecisionKind, string> = {
   shape: 'Accept the split of an idea',
   answer: 'Answer a question',
   apply: 'Take in a decision',
-  accept: 'Accept the story',
+  accept: 'Accept the feature',
   confirm: 'Confirm the tasks',
   ready: 'Mark the plan ready',
   split: 'Accept the slice',
@@ -202,9 +202,9 @@ const PROGRESS_MOOD: Record<TasksRow['progress'], Mood> = { done: 'done', 'in-pr
 export const taskTitle = (title: string): string => title.replace(/^\[[A-Za-z-]+\]\s*/, '');
 
 /**
- * Where a feature stands, from the kit's own words (kitlib/lifecycle.py): its story status says
+ * Where a feature stands, from the kit's own words (kitlib/lifecycle.py): its feature status says
  * done or in-development (sw-forge sets that once a task starts), and its station says shape,
- * review or plan; anything else is still the story being written (spec). Publishing is sw-ship's
+ * review or plan; anything else is still the feature being written (spec). Publishing is sw-ship's
  * side step, not a stage: a feature being published stays where its work is.
  */
 export function stageOf(row: Pick<FeaturesRow, 'state' | 'station'>): Stage {
@@ -224,7 +224,7 @@ export function stageOf(row: Pick<FeaturesRow, 'state' | 'station'>): Stage {
 }
 
 function roundOf(value: string | null | undefined): Round {
-  return value === 'stories' || value === 'tasks' || value === 'done' ? value : 'empty';
+  return value === 'features' || value === 'tasks' || value === 'done' ? value : 'empty';
 }
 
 function hues(scopes: string[]): Map<string, number> {
@@ -430,9 +430,9 @@ export function buildModel(d: Loaded): Model {
   for (const f of features) {
     const common = { id: f.id, scope: f.scope, group: f.group, title: f.title, blocking: false, since: f.updated, frees: f.neededBy.length + 1 };
     const bq = f.blockingQuestion ? { id: f.blockingQuestion, text: 'a blocking question is still open' } : null;
-    if (f.stage === 'review' && f.row.storyState !== 'confirmed') decisions.push({ ...common, kind: 'accept', action: 'story-accept', verb: 'Accept story', first: bq });
+    if (f.stage === 'review' && f.row.featureState !== 'confirmed') decisions.push({ ...common, kind: 'accept', action: 'feature-accept', verb: 'Accept feature', first: bq });
     else if (f.stage === 'shape') decisions.push({ ...common, kind: 'split', action: 'accept-slice', verb: 'Accept slice', first: null });
-    else if (f.row.storyState === 'confirmed' && f.row.tasksState === 'unconfirmed') decisions.push({ ...common, kind: 'confirm', action: 'tasks-confirm', verb: 'Confirm tasks', first: f.gaps.criteria ? { id: null, text: `${f.gaps.criteria} criteria have no task` } : null });
+    else if (f.row.featureState === 'confirmed' && f.row.tasksState === 'unconfirmed') decisions.push({ ...common, kind: 'confirm', action: 'tasks-confirm', verb: 'Confirm tasks', first: f.gaps.criteria ? { id: null, text: `${f.gaps.criteria} criteria have no task` } : null });
     else if (f.stage === 'plan' && f.row.planStatus === 'draft' && f.tasks.length)
       decisions.push({ ...common, kind: 'ready', action: 'plan-ready', verb: 'Mark plan ready', first: f.gaps.plan ? { id: null, text: `${f.gaps.plan} task${f.gaps.plan > 1 ? 's are' : ' is'} in no plan` } : null });
   }
@@ -558,7 +558,7 @@ export function agentHue(who: string): number {
 export const STEPS: [string, string][] = [
   ['purpose', 'Purpose'],
   ['split', 'Split'],
-  ['story', 'Story'],
+  ['feature', 'Feature'],
   ['tasks', 'Tasks'],
   ['plan', 'Plan'],
   ['build', 'Build'],
@@ -566,9 +566,9 @@ export const STEPS: [string, string][] = [
   ['publish', 'Publish'],
 ];
 /** The step a station's "done" note stands for. */
-export const SKILL_STEP: Record<string, string> = { 'sw-craft': 'story', 'sw-forge': 'plan', 'sw-proof': 'tests', 'sw-ship': 'publish' };
+export const SKILL_STEP: Record<string, string> = { 'sw-craft': 'feature', 'sw-forge': 'plan', 'sw-proof': 'tests', 'sw-ship': 'publish' };
 
-/** "wrote the story of" → "wrote": the short word shown beside a name. */
+/** "wrote the feature of" → "wrote": the short word shown beside a name. */
 export function shortVerb(verb: string): string {
   const v = verb.toLowerCase();
   if (v.startsWith('marked the plan ready')) return 'marked ready';
@@ -650,7 +650,7 @@ export type HistoryRow = ActivityHistory;
 export const HISTORY_KIND_WORD: Record<HistoryRow['kind'], string> = {
   idea: 'Idea brief',
   objective: 'Objective',
-  story: 'Story',
+  feature: 'Feature',
   tasks: 'Tasks',
   plan: 'Plan',
   proof: 'Manual tests',
@@ -661,9 +661,9 @@ export const HISTORY_KIND_WORD: Record<HistoryRow['kind'], string> = {
 };
 
 /**
- * The history lines that belong to one item, newest first. A feature gathers its story, tasks,
+ * The history lines that belong to one item, newest first. A feature gathers its feature, tasks,
  * plans and manual tests; a task, the lines of its tasks file that were about it (its status, its
- * plan) and the line that wrote the file; a criterion, its story's lines; a plan or a record, its
+ * plan) and the line that wrote the file; a criterion, its feature's lines; a plan or a record, its
  * own file.
  */
 export function historyOf(m: Model, key: string): HistoryRow[] {
@@ -675,7 +675,7 @@ export function historyOf(m: Model, key: string): HistoryRow[] {
   }
   if (kind === 'ac') {
     const feature = (m.byId.get(key) as Criterion | undefined)?.feature;
-    return m.history.filter((h) => h.kind === 'story' && h.feature === feature);
+    return m.history.filter((h) => h.kind === 'feature' && h.feature === feature);
   }
   return m.history.filter((h) => h.item === key);
 }

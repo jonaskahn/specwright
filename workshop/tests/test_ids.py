@@ -89,7 +89,7 @@ class NamingTests(unittest.TestCase):
     def test_id_is_read_back_from_every_name_form(self):
         for name in ("Q-001.md", "Q-001--why-so.md", "Q-001", "records/questions/Q-001--x.md"):
             self.assertEqual(ids.id_from_name(name), "Q-001", name)
-        self.assertEqual(ids.id_from_name("FEAT-001.story.md"), "FEAT-001")
+        self.assertEqual(ids.id_from_name("FEAT-001.feature.md"), "FEAT-001")
         self.assertEqual(ids.id_from_name("SRC-0007--po-email.md"), "SRC-0007")
         self.assertIsNone(ids.id_from_name("notes.md"))
         self.assertIsNone(ids.id_from_name("Q-0011.md"))
@@ -112,7 +112,7 @@ class NamingTests(unittest.TestCase):
             (base / ".metadata").mkdir()
             (base / ".metadata/id-registry.md").write_text("| REF:FEAT-009 |\n")
             (base / "work/general/FEAT-001").mkdir(parents=True)
-            (base / "work/general/FEAT-001/FEAT-001.story.md").write_text(
+            (base / "work/general/FEAT-001/FEAT-001.feature.md").write_text(
                 "~~AC-001-3~~ and DEC-007\n"
             )
             (base / "inputs/sources/raw").mkdir(parents=True)

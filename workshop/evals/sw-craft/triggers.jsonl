@@ -12,7 +12,7 @@
 {"query": "open the console dashboard", "should_trigger": false}
 {"query": "open the idea template for a new brief", "should_trigger": true}
 {"query": "finalize FEAT-004 after the reviewers answered", "should_trigger": true}
-{"query": "change a published story through a change request", "should_trigger": true}
+{"query": "change a published feature through a change request", "should_trigger": true}
 {"query": "rework the ergonomic spec", "should_trigger": false}
 {"query": "implement the refund service in Java", "should_trigger": false}
 {"query": "what is the weather in Hanoi", "should_trigger": false}

@@ -20,7 +20,7 @@ from kitlib import frontmatter, markdown, paths
 STATUSES = ("done", "partial", "missing", "divergent", "unknown")
 CONFIDENCE = ("high", "medium", "low")
 CODE_CITE = re.compile(r"CODE:([\w.@-]+)/([^\s:;|]+):L(\d+)(?:-L(\d+))?#([0-9a-f]{8})")
-DOC_CITE = re.compile(r"SRC-\d{4}:L\d+|\bAC-\d{3}-\d+\b")  # a source line, or a story AC
+DOC_CITE = re.compile(r"SRC-\d{4}:L\d+|\bAC-\d{3}-\d+\b")  # a source line, or a feature AC
 JIRA_KEY = re.compile(r"\b[A-Z][A-Z0-9]{1,9}-\d+\b")
 # A Q record once the feature exists; ASK-n inside the analysis before it does.
 Q_REF = re.compile(r"\b(?:Q-\d{3}|ASK-\d+)\b")
@@ -147,20 +147,20 @@ def check(path: Path, roots: dict[str, Path]) -> dict[str, Any]:
             }
         )
     total = sum(counts.values())
-    # A verification analysis (`verifies: FEAT-NNN`) has one row per AC of that story.
+    # A verification analysis (`verifies: FEAT-NNN`) has one row per AC of that feature.
     verifies = str(parsed.fm.get("verifies") or "").split(":")[-1]
     verified = None
     if verifies:
-        story = paths.story(path.parents[2], verifies)
-        if story.is_file():
-            sp = frontmatter.parse(story.read_text(encoding="utf-8"))
+        feature_doc = paths.feature_doc(path.parents[2], verifies)
+        if feature_doc.is_file():
+            sp = frontmatter.parse(feature_doc.read_text(encoding="utf-8"))
             want = set(markdown.ac_blocks(markdown.sections(sp.body).get("Acceptance criteria")))
             have = {(r.get("#") or "").strip() for r in rows}
             for missing in sorted(want - have):
                 findings.append(f"{missing}: no verification row for this criterion of {verifies}")
             verified = not (want - have) and counts["done"] == total and total > 0
         else:
-            findings.append(f"verifies {verifies}, which has no story")
+            findings.append(f"verifies {verifies}, which has no feature")
     if total == 0:
         shape = "empty"
     elif counts["missing"] == total:
@@ -174,7 +174,7 @@ def check(path: Path, roots: dict[str, Path]) -> dict[str, Any]:
     else:
         shape = "mixed"
     recommend = {
-        "new": "sw-craft: a new story (nothing is built yet)",
+        "new": "sw-craft: a new feature (nothing is built yet)",
         "as-is": "sw-craft: confirmed behaviour becomes version 1; a change follows if wanted",
         "complete": "sw-craft: version 1 from done rows, then a completion change for the gaps",
         "fix": "answer the divergences: code wrong → a fix; spec wrong → a correction",

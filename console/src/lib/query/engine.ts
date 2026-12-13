@@ -80,7 +80,7 @@ export class GraphIndex {
   }
 
   resolve(text: string, fuzzy = false): string {
-    let t = text.trim().replace(/^STORY-(\d+)/i, 'FEAT-$1');
+    let t = text.trim().replace(/^FEATURE-(\d+)/i, 'FEAT-$1');
     if (t.startsWith('tracker:') || t.startsWith('code:')) return t;
     const qualified = /^[A-Z][A-Z0-9]*:[A-Za-z0-9-]+$/.test(t);
     if (qualified) return t;

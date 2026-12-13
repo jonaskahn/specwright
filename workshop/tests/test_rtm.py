@@ -54,7 +54,7 @@ class RtmTests(unittest.TestCase):
             rtm.set_cell(self.root, "REF", "FEAT-099", "Test ref", "x", "qa")
 
     def test_dangling_duplicate_jira_and_tombstone(self):
-        path = self.root / "work/general/FEAT-001/FEAT-001.story.md"
+        path = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
         path.write_text(path.read_text() + "\nSee BR-099.\n")
         for feat in ("FEAT-001", "FEAT-002"):
             rtm.registry_upsert(
@@ -93,8 +93,8 @@ class RtmTests(unittest.TestCase):
             rtm.impact(self.root, "BO-099", "REF")
 
     def test_duplicate_definitions_block_rebuild_and_bad_yaml_fails(self):
-        source = self.root / "work/general/FEAT-001/FEAT-001.story.md"
-        duplicate = source.with_name("duplicate.story.md")
+        source = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
+        duplicate = source.with_name("duplicate.feature.md")
         duplicate.write_bytes(source.read_bytes())
         before = (self.root / ".metadata/generated/rtm.md").read_bytes()
         self.assertIn("duplicate definition", "\n".join(rtm.check(self.root)))
@@ -115,7 +115,7 @@ class RtmTests(unittest.TestCase):
             frontmatter.render({"id": "BO-001", "type": "bo"}, "# Outcome\n")
         )
         put(
-            ref / "work/general/FEAT-001/FEAT-001.story.md",
+            ref / "work/general/FEAT-001/FEAT-001.feature.md",
             frontmatter.render(
                 {"id": "FEAT-001", "type": "feature", "bo": ["ORD:BO-001"]},
                 "## Acceptance criteria\n### AC-001-1 — Works\nDone.\n",
@@ -131,7 +131,7 @@ class RtmTests(unittest.TestCase):
         self.assertNotIn("REF:FEAT-099", rtm.scan(root)[0])
 
     def test_historical_rows_are_retained_and_bad_tables_fail(self):
-        (self.root / "work/general/FEAT-002/FEAT-002.story.md").unlink()
+        (self.root / "work/general/FEAT-002/FEAT-002.feature.md").unlink()
         rtm.rebuild(self.root, "REF")
         self.assertIn("historical row", "\n".join(rtm.check(self.root)))
         path = self.root / ".metadata/id-registry.md"
@@ -148,7 +148,7 @@ class RegistryColumnTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "id-registry.md"
         old = rtm.tables.Table(list(self.OLD))
-        old.upsert("REF:FEAT-001", {"Kind": "story", "State": "published"})
+        old.upsert("REF:FEAT-001", {"Kind": "feature", "State": "published"})
         self.path.write_text("# ID registry\n\n" + old.render())
 
     def test_an_older_registry_is_read_widened_without_loss(self):
@@ -166,7 +166,7 @@ class RegistryColumnTests(unittest.TestCase):
         rtm.registry_upsert(
             self.path,
             "REF:FEAT-002",
-            {"Kind": "story", "Title": "Reset password", "Aliases": "LEG-12"},
+            {"Kind": "feature", "Title": "Reset password", "Aliases": "LEG-12"},
             "sw-craft",
         )
         with self.assertRaises(rtm.OwnershipError):

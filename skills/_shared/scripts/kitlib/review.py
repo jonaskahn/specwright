@@ -138,7 +138,7 @@ def promote(draft_path: Path, scope_id: str, manifest: Path, evidence: Evidence)
 
 
 def _write_dor(draft_path: Path, text: str) -> None:
-    """Write the readiness checklist beside the story and refuse when a check fails."""
+    """Write the readiness checklist beside the feature and refuse when a check fails."""
     fm, body = frontmatter.split(text)
     sections = markdown.sections(body)
 
@@ -148,10 +148,10 @@ def _write_dor(draft_path: Path, text: str) -> None:
     goal, rules, nfr = section("Goal"), section("Business rules"), section("Non-functional")
     ui, questions = section("UI/UX"), section("Open questions")
     ac = markdown.ac_blocks(sections.get("Acceptance criteria"))
-    # A foundation or skeleton story builds the frame, not an outcome for a user.
+    # A foundation or skeleton feature builds the frame, not an outcome for a user.
     frame = str(fm.get("kind")) in ("foundation", "skeleton")
     objective = (
-        ("No business objective needed: foundation or skeleton story", True)
+        ("No business objective needed: foundation or skeleton feature", True)
         if frame
         else ("Goal names a business objective", "BO-" in goal)
     )
@@ -199,7 +199,7 @@ def accept(draft_path: Path, scope_id: str, manifest: Path, today: date | None =
     fm, _ = frontmatter.split(original)
     if str(fm.get("status")) in TERMINAL:
         raise ApprovalError(
-            f"a {fm.get('status')} story changes only through a change request, not an accept"
+            f"a {fm.get('status')} feature changes only through a change request, not an accept"
         )
     report = manifest.parent / ".metadata/generated/lint-report.md"
     if not report.is_file() or "0 blocking error(s)" not in report.read_text(encoding="utf-8"):

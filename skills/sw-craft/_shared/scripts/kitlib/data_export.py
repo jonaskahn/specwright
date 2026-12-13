@@ -230,7 +230,7 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "groupOrder": lanes.index(lane) + 1 if lane else 0,
                 "groupGoal": norm(dataformat.clean_text(lane.get("goal") or "")) if lane else None,
                 "groupRound": lane["round"] if lane else None,
-                "wave": waves.stories(base, group).get(feat, 0) if group else 0,
+                "wave": waves.feature_docs(base, group).get(feat, 0) if group else 0,
                 "milestone": norm(str(fm.get("milestone") or "").strip() or None),
                 "tags": _list(fm.get("tags")),
                 "dependsOn": [
@@ -244,10 +244,10 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 # Sorted: the console's data contract requires every list to be ordered.
                 "waitsFor": sorted(
                     f"{'done' if d.kind == 'depends_on' else 'contract'}:{d.key}"
-                    for d in deps.of_story(root, scope, feat)
+                    for d in deps.of_feature(root, scope, feat)
                     if deps.unmet(root, d)
                 ),
-                "storyState": chain_row["story"]["state"],
+                "featureState": chain_row["feature"]["state"],
                 "tasksState": chain_row["tasks"]["state"],
                 "planCount": len(chain_row["plans"]),
                 "plannedTasks": chain_row["plan"]["covered"],
@@ -583,7 +583,7 @@ def _pending_decisions(root: Path, scopes: list[str]) -> dict[str, set[str]]:
         base = _base(root, scope)
         for lane in chain.status(base)["groups"]:
             for feat, state in lane["features"].items():
-                for layer in ("story", "tasks", "plan"):
+                for layer in ("feature", "tasks", "plan"):
                     for dec in state[layer].get("pending") or []:
                         out.setdefault(f"{scope}:{dec}", set()).add(f"{scope}:{feat}")
     return out
@@ -675,7 +675,16 @@ def export_registry(root: Path, scopes: list[str]) -> dict[str, Any]:
 
 
 def export_rtm(root: Path, scopes: list[str]) -> dict[str, Any]:
-    names = ("bo", "brNfr", "storyDraft", "tracker", "trackerStatus", "signoff", "drift", "testRef")
+    names = (
+        "bo",
+        "brNfr",
+        "featureDraft",
+        "tracker",
+        "trackerStatus",
+        "signoff",
+        "drift",
+        "testRef",
+    )
     rows = []
     for scope in scopes:
         for row in _table(_base(root, scope), paths.RTM, rtm.rtm_header()):
@@ -754,7 +763,7 @@ VERBS = {
     "cr-accept": "accepted the change request",
     "cr-tasks-confirm": "confirmed the tasks of",
     "status": "set the status of",
-    "story-accept": "accepted",
+    "feature-accept": "accepted",
     "tasks-confirm": "confirmed the tasks of",
     "plan-ready": "marked the plan ready for",
     "task-status": "set the status of",

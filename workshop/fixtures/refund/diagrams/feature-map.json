@@ -1,6 +1,6 @@
 {
-  "type": "story-map",
-  "title": "Refund story-map example",
+  "type": "feature-map",
+  "title": "Refund feature-map example",
   "actors": [
     "Refund service"
   ],

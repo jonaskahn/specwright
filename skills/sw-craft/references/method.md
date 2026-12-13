@@ -42,7 +42,7 @@ High confidence never establishes desired intent, runtime success or owner accep
 ## Shapes (from `check`)
 | Shape | Next in sw-craft |
 | --- | --- |
-| new | new story; nothing is built |
+| new | new feature; nothing is built |
 | as-is | confirmed rows become the feature's version 1; then a change if requested |
 | complete | version 1 from done rows + a completion change for partial/missing rows |
 | fix | after the owner says code is wrong: a fix item; spec wrong: a spec correction |

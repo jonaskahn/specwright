@@ -16,7 +16,7 @@ from typing import Any
 
 from kitlib import coderoots, deps, paths, stack, workspace
 
-MAP_FILE = "program/AGENTS.md"  # the reference copy, beside a project's foundation story
+MAP_FILE = "program/AGENTS.md"  # the reference copy, beside a project's foundation feature
 
 
 class NoCodeFolder(ValueError):
@@ -75,9 +75,9 @@ def projects(root: Path) -> list[dict[str, Any]]:
             if (line := stack.layer_line(profile or {}, layer))
         ]
         needs: set[str] = set()
-        for story in paths.story_files(base):
-            feat = story.name.split(".")[0]
-            needs |= {d.scope for d in deps.of_story(root, scope, feat) if d.scope != scope}
+        for feature_doc in paths.feature_documents(base):
+            feat = feature_doc.name.split(".")[0]
+            needs |= {d.scope for d in deps.of_feature(root, scope, feat) if d.scope != scope}
         rows.append(
             {
                 "scope": scope,

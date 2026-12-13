@@ -172,12 +172,12 @@ def main(argv=None):
             base = paths.base_of(args.draft)
             feat = args.draft.name.split(".")[0]
             identity.require_confirmed(
-                workspace.signoff_mode(base), f"accepting the story of {feat}", base
+                workspace.signoff_mode(base), f"accepting the feature of {feat}", base
             )
             updated = review.accept(args.draft, args.scope_id, args.manifest)
             if skip_note:
                 _record_skip(args, skip_note)
-            stamp = chain.story_stamp(base, feat, frontmatter.parse(updated).fm or {})
+            stamp = chain.feature_stamp(base, feat, frontmatter.parse(updated).fm or {})
             signed = identity.stamp(args.by, base)
             updated = frontmatter.update(updated, {"confirmed_by": signed, **stamp})
             updated = frontmatter.update(updated, {recap.KEY: recap.build(args.draft, updated)})

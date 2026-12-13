@@ -7,9 +7,9 @@ smallest that fits (the concern.md reference):
 - ``absorb``: fixed inside the current task; no criterion, stack item or file outside the plan
   changes. The builder may record this alone (``absorbed``); finish lists it once for the owner.
 - ``task``: technical tasks in the same feature, tracing to the concern (`Traces to: TC-NNN`).
-  A started feature takes them in place: the story stays as it is, the tasks are confirmed
-  again and only the new tasks are planned. A built feature gets a technical story instead.
-- ``story``: a feature in group `technical` whose story names the concern (`concern: TC-NNN`).
+  A started feature takes them in place: the feature stays as it is, the tasks are confirmed
+  again and only the new tasks are planned. A built feature gets a technical feature instead.
+- ``feature``: a feature in group `technical` whose feature names the concern (`concern: TC-NNN`).
 - ``defer``: kept on the deferred list until someone decides again.
 - ``reject``: closed with the reason.
 
@@ -17,7 +17,7 @@ A concern raised in sw-craft may be **postponed**: the analysis cannot judge it 
 open, names the features it touches and stops no business work. It comes back before their
 plan: `chain.plan_gate` and `forge.py plan` refuse while it is open (blockers.plan_concerns).
 
-`task`, `story` and `reject` cite the decision record (`DEC-NNN`) that holds who decided and why.
+`task`, `feature` and `reject` cite the decision record (`DEC-NNN`) that holds who decided and why.
 The concern closes once the work it led to is done (`close` refuses before that).
 """
 
@@ -42,8 +42,8 @@ KINDS = (
     "debt",
     "other",
 )
-OUTCOMES = ("absorb", "task", "story", "defer", "reject")
-NEEDS_DECISION = ("task", "story", "reject")
+OUTCOMES = ("absorb", "task", "feature", "defer", "reject")
+NEEDS_DECISION = ("task", "feature", "reject")
 STATIONS = ("sw-start", "sw-craft", "review", "sw-forge", "owner")
 TECHNICAL_GROUP = "technical"
 _TASK = re.compile(r"^TASK-\d{3}-\d+$")
@@ -152,7 +152,7 @@ def _decisions(ctx: Ctx) -> set[str]:
 
 
 def concern_decide(ctx: Ctx, identity: str, outcome: str, dec: str = "", why: str = "") -> Plan:
-    """Record the person's outcome; `task`, `story` and `reject` cite a DEC, `defer` a reason."""
+    """Record the person's outcome; `task`, `feature` and `reject` cite a DEC, `defer` a reason."""
     path, fm, body = _record(ctx, identity)
     if fm.get("type") != "concern":
         raise RecordError(f"{identity} is not a concern")
@@ -195,9 +195,9 @@ def work_of(base: Path, identity: str) -> dict[str, dict[str, str]]:
             if identity in refs:
                 tasks[tid] = markdown.task_progress(block)
     features: dict[str, str] = {}
-    for feat in paths.story_ids(base):
-        story = paths.story(base, feat)
-        fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
+    for feat in paths.feature_ids(base):
+        feature_doc = paths.feature_doc(base, feat)
+        fm = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}
         if str(fm.get("concern") or "") == identity:
             features[feat] = str(fm.get("status") or "")
     return {"tasks": tasks, "features": features}
@@ -210,9 +210,9 @@ def unfinished(base: Path, identity: str, outcome: str) -> list[str]:
         if not work["tasks"]:
             return ["no task traces to it yet"]
         return [f"{t} is {s}" for t, s in sorted(work["tasks"].items()) if s != "done"]
-    if outcome == "story":
+    if outcome == "feature":
         if not work["features"]:
-            return ["no technical story names it yet (concern: in its front matter)"]
+            return ["no technical feature names it yet (concern: in its front matter)"]
         return [
             f"{f} is {s}"
             for f, s in sorted(work["features"].items())

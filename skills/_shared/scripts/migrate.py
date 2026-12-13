@@ -59,11 +59,14 @@ def rewrite(text: str) -> str:
         text,
     )
     text = re.sub(r"((?:round|layer|kind|stage)\s*:\s*)stories\b", r"\1features", text)
-    text = re.sub(r"((?:round|layer|kind|stage)\s*:\s*)story\b", r"\1feature", text)
+    fields = r"round|layer|kind|stage|step|outcome|level"
+    text = re.sub(rf"(?m)^(\s*(?:{fields}):[ \t]*)story\b", r"\1feature", text)
     text = re.sub(r'("(?:round|layer|kind|stage)"\s*:\s*")stories"', r'\1features"', text)
-    text = re.sub(r'("(?:round|layer|kind|stage)"\s*:\s*")story"', r'\1feature"', text)
+    text = re.sub(rf'("(?:{fields})"\s*:\s*")story"', r'\1feature"', text)
     text = re.sub(r"(--round\s+|gate\s+)stories\b", r"\1features", text)
-    text = re.sub(r"(--layer\s+)story\b", r"\1feature", text)
+    text = re.sub(r"(--(?:layer|level|outcome)\s+)story\b", r"\1feature", text)
+    # The registry stores the internal kind in a Markdown column, not a YAML key.
+    text = re.sub(r"(?m)^(\|\s*(?:[A-Z]{2,5}:)?FEAT-\d+\s*\|\s*)story(\s*\|)", r"\1feature\2", text)
     return text
 
 
@@ -72,8 +75,13 @@ def scopes(root: Path) -> list[Path]:
         raise ValueError("workspace must be an existing non-symlink directory")
     out = [root] if (root / "project.yaml").is_file() else []
     projects = root / "projects"
+    if projects.is_symlink():
+        raise ValueError(f"refuse symlink directory: {projects}")
     if projects.is_dir():
-        out.extend(p.parent for p in sorted(projects.glob("*/project.yaml")))
+        for manifest in sorted(projects.glob("*/project.yaml")):
+            if manifest.parent.is_symlink():
+                raise ValueError(f"refuse symlink directory: {manifest.parent}")
+            out.append(manifest.parent)
     if not out:
         raise ValueError("no project.yaml found here or in projects/*")
     return out
@@ -127,7 +135,14 @@ def plan(root: Path) -> dict[Path, tuple[Path, bytes]]:
 
 
 def run(root: Path, write: bool = False) -> dict[str, str]:
+    if root.is_symlink():
+        raise ValueError(f"refuse symlink workspace: {root}")
     root = root.resolve()
+    embedded = root / ".specwright"
+    if embedded.is_symlink():
+        raise ValueError(f"refuse symlink workspace: {embedded}")
+    if embedded.is_dir() and not (root / "project.yaml").is_file():
+        root = embedded
     changes = plan(root)
     result = {
         str(src.relative_to(root)): str(dst.relative_to(root)) for src, (dst, _) in changes.items()

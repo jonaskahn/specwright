@@ -71,7 +71,7 @@ def _registry(base: Path) -> dict[str, str]:
 
 
 def local_state(base: Path, feat: str) -> str:
-    return progress.story_delivery_state(base, feat)
+    return progress.feature_delivery_state(base, feat)
 
 
 def _block(manifest: dict) -> tuple[str, dict]:

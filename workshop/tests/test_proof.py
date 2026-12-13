@@ -1,4 +1,4 @@
-"""sw-proof: manual test cases held to the accepted story, handed off as CSV or JSON."""
+"""sw-proof: manual test cases held to the accepted feature, handed off as CSV or JSON."""
 
 import csv
 import importlib.util
@@ -84,7 +84,7 @@ class ProofTests(WorkflowTestCase):
         data = {
             "feature": "FEAT-001",
             "scope": "REF",
-            "story_hash": "",
+            "feature_hash": "",
             "cases": cases,
             "not_covered": not_covered,
         }
@@ -98,7 +98,7 @@ class ProofTests(WorkflowTestCase):
         text = out.getvalue()
         return code, (json.loads(text) if text.strip() else None), err.getvalue()
 
-    def test_the_basis_is_the_story(self):
+    def test_the_basis_is_the_feature(self):
         need = proof.basis(self.base, "FEAT-001")
         self.assertEqual(sorted(need["criteria"]), ["AC-001-1", "AC-001-2"])
         self.assertTrue(need["rules"]["BR-001"]["numbers"])
@@ -123,7 +123,9 @@ class ProofTests(WorkflowTestCase):
         self.assertIn(
             "NFR-REF-001: cover it by hand, or list it in not_covered with a reason", found
         )
-        self.assertIn("FEAT-001: the story lists edge cases and errors; add negative cases", found)
+        self.assertIn(
+            "FEAT-001: the feature lists edge cases and errors; add negative cases", found
+        )
 
     def test_wording_is_short_and_observable(self):
         bad = [
@@ -150,18 +152,18 @@ class ProofTests(WorkflowTestCase):
             "title is 90 characters",
             "type must be one of",
             "priority must be one of",
-            "traces AC-999-9, which the story does not hold",
+            "traces AC-999-9, which the feature does not hold",
             "one action per step",
         ):
             self.assertIn(text, found)
 
-    def test_a_changed_story_makes_the_cases_stale(self):
+    def test_a_changed_feature_makes_the_cases_stale(self):
         self.write(GOOD)
         self.assertFalse(proof.stale(self.base, "FEAT-001"))
         self.draft.write_text(self.draft.read_text().replace("5 days ago", "6 days ago"))
         self.assertTrue(proof.stale(self.base, "FEAT-001"))
         self.assertIn(
-            "FEAT-001: the story changed after these cases were written; update them",
+            "FEAT-001: the feature changed after these cases were written; update them",
             proof.findings(self.base, "FEAT-001")["findings"],
         )
 
@@ -189,13 +191,13 @@ class ProofTests(WorkflowTestCase):
         self.assertEqual(code, 1)
         self.assertIn("proof.py check", err)
 
-    def test_scope_covers_only_accepted_stories_unless_asked(self):
+    def test_scope_covers_only_accepted_features_unless_asked(self):
         code, out, _ = self.run_cli("scope", "--feat", "FEAT-001")
         self.assertTrue(out["items"][0]["ready"])
-        # Editing the story after the accept makes the accept stale: not accepted any more.
+        # Editing the feature after the accept makes the accept stale: not accepted any more.
         self.draft.write_text(self.draft.read_text().replace("5 days ago", "6 days ago"))
         code, out, _ = self.run_cli("scope", "--feat", "FEAT-001")
-        self.assertEqual(out["items"][0]["why"], "the story is not accepted")
+        self.assertEqual(out["items"][0]["why"], "the feature is not accepted")
         code, out, _ = self.run_cli("scope", "--feat", "FEAT-001", "--draft")
         self.assertTrue(out["items"][0]["ready"])
 

@@ -79,7 +79,7 @@ preflight (whole corpus, scripts, nothing read) → plan (batches under the budg
 - `trust`: rank 1 is most trusted; by folder, system or author, with the reason.
 - `conflicts`: two cited spots that disagree, as hints. `gaps`: what the material does not say.
 
-The map is a picture, **never requirements**: no fact here goes into a story, no question
+The map is a picture, **never requirements**: no fact here goes into a feature, no question
 is raised from it, and it never sets groups, milestones or the split. Conflict hints become
 questions only in Discover, quoting both sources (`record.py q new --raised-from`).
 
@@ -119,5 +119,5 @@ rule, so the owner sees how far the rules can be trusted.
 New material goes through the same loop: `preflight` and `plan` on the new or the same
 folders. Known files are skipped by hash, a changed file is a new version of its source, and
 only the delta is imported and understood. After a delta is recorded, check the changed and
-new files against the stories that cite their sources: a changed fact in an accepted story is
+new files against the features that cite their sources: a changed fact in an accepted feature is
 a change (`record.py change`, `_shared/references/chain.md`, Changes), never a silent edit.

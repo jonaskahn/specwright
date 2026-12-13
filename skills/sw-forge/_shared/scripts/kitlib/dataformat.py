@@ -49,7 +49,7 @@ CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 HISTORY_KINDS = (
     "idea",
     "objective",
-    "story",
+    "feature",
     "tasks",
     "plan",
     "proof",
@@ -159,7 +159,7 @@ KINDS: dict[str, Kind] = {
                     "openChanges": "[str]",
                     "signoff": "str?",
                     "confirmedBy": "str?",
-                    # Who accepted the story and who confirmed its tasks, as a person reads it:
+                    # Who accepted the feature and who confirmed its tasks, as a person reads it:
                     # "Tuyen Nguyen (tuyen) · via claude-code · human" (kitlib/identity.py).
                     "acceptedBy": "str?",
                     "tasksConfirmedBy": "str?",
@@ -182,7 +182,7 @@ KINDS: dict[str, Kind] = {
                     "dependsOn": "[str]",
                     "needsContract": "[str]",
                     "waitsFor": "[str]",
-                    "storyState": "str?",
+                    "featureState": "str?",
                     "tasksState": "str?",
                     "planCount": "int",
                     "plannedTasks": "int",
@@ -326,7 +326,7 @@ KINDS: dict[str, Kind] = {
                     # are body text: the console server gives them to the answer form.
                     "blocking": "bool",
                     "stage": "str?",
-                    # Accepted decisions only: the features whose story, tasks or plan have not
+                    # Accepted decisions only: the features whose feature, tasks or plan have not
                     # taken it in yet (`chain.py apply` records that they reflect it).
                     "pendingIn": "[str]",
                 }
@@ -396,7 +396,7 @@ KINDS: dict[str, Kind] = {
                     "scope": "str",
                     "bo": "str?",
                     "brNfr": "str?",
-                    "storyDraft": "str?",
+                    "featureDraft": "str?",
                     "tracker": "str?",
                     "trackerStatus": "str?",
                     "signoff": "str?",
@@ -451,7 +451,7 @@ KINDS: dict[str, Kind] = {
                     "at": "str",
                 },
                 # Every change to every tracked spec file (kitlib/history.py), newest first.
-                # `item` is the file's own item (a feature for its story, tasks and manual tests;
+                # `item` is the file's own item (a feature for its feature, tasks and manual tests;
                 # the plan key; the record); `target` is what the script was pointed at, such as
                 # the task whose status was set. `detected`: changed between two kit scripts;
                 # `backfilled`: seeded from git.

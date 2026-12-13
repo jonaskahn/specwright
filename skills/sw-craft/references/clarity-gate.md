@@ -5,7 +5,7 @@ conflict. A coder who meets one has to guess. This gate runs twice:
 
 1. **Before the split is accepted** (end of Discover/Shape): every blocking question on the
    idea is answered. `record.py accept-split --idea IDEA-<slug>` refuses otherwise.
-2. **Before the story is accepted** (end of Story, before tasks are final): every question
+2. **Before the feature is accepted** (end of Feature, before tasks are final): every question
    on the feature is closed. Lint L-083 (open business questions), L-014 (any
    `[NEEDS CLARIFICATION]` marker at review) and L-018 (Open questions section not `None`)
    refuse review otherwise.
@@ -22,11 +22,11 @@ yes, `agent` when the agent decided (for example unattended); an `agent` close i
 for non-blocking items and is always shown as `agent`. A blocking question needs `human` or
 `both`.
 
-## A story passes the gate when
+## A feature passes the gate when
 
 - **One clear purpose**: one sentence naming the actor, the situation, the result and why it
-  matters. If it needs "and" to describe two results, it is two stories or one too big.
-- **It ships alone**: it can be built, tested and shown to the owner without another story.
+  matters. If it needs "and" to describe two results, it is two features or one too big.
+- **It ships alone**: it can be built, tested and shown to the owner without another feature.
   If not, merge it with its partner or reslice.
 - **Zero open questions** on it, and zero unresolved source conflicts (`divergent` rows in an
   as-is analysis have a DEC).
@@ -39,9 +39,9 @@ When two sources, two people or the code and a document disagree, keep both clai
 record, show both to the owner, and record the choice as a DEC. Recency, seniority or
 confidence alone does not settle it.
 
-## Signs a story is not clear yet (send it back to Discover or Shape)
+## Signs a feature is not clear yet (send it back to Discover or Shape)
 
 - It copies a screen title ("Dashboard", "Settings page").
 - Its outcome is a feature ("has filters") instead of a change for a person.
 - Its criteria need numbers nobody gave.
-- Two stories cannot be tested without each other.
+- Two features cannot be tested without each other.

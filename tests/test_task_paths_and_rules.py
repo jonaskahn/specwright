@@ -40,7 +40,7 @@ REGISTRY = (
     + " |\n"
     + "| GL:BR-001 | br | — | — | — | — | — | — | — | Refund window | — | — |\n"
     + "| GL:BR-002 | br | — | — | — | — | — | — | — | Not cited anywhere | — | — |\n"
-    + "| GL:FEAT-001 | story | — | — | — | — | — | — | reserved | Refunds | — | — |\n"
+    + "| GL:FEAT-001 | feature | — | — | — | — | — | — | reserved | Refunds | — | — |\n"
 )
 
 
@@ -118,10 +118,10 @@ class BackupFolders(unittest.TestCase):
     def test_a_folder_named_like_a_document_is_skipped(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            story = base / "work/general/FEAT-001/FEAT-001.story.md"
-            story.parent.mkdir(parents=True)
-            story.write_text("id: FEAT-001\n")
-            backup = base / ".metadata/run/history/work/general/FEAT-001/FEAT-001.story.md"
+            feature_doc = base / "work/general/FEAT-001/FEAT-001.feature.md"
+            feature_doc.parent.mkdir(parents=True)
+            feature_doc.write_text("id: FEAT-001\n")
+            backup = base / ".metadata/run/history/work/general/FEAT-001/FEAT-001.feature.md"
             backup.mkdir(parents=True)
             (backup / "r1-abc.bak").write_text("id: FEAT-009\n")
             found = ids.taken_ids(base)

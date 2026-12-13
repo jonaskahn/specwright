@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Write a derived Gherkin .feature file from a story's acceptance criteria.
+"""Write a derived Gherkin .feature file from a feature's acceptance criteria.
 
-The story stays the source of truth. The file records the story hash it came from and a hash of
+The feature stays the source of truth. The file records the feature hash it came from and a hash of
 its own body, so a hand-edited export is never overwritten. Exit codes: 0 generated,
 1 content invalid or hand-edited file, 2 invocation or file error.
 """
@@ -32,12 +32,12 @@ STEP = re.compile(r"^\s*(?:[-*+]\s+)?(?:\*\*|__)?(Given|When|Then|And|But)\b(?:\
 def render(text, name):
     parsed = frontmatter.parse(text)
     if parsed.error or not parsed.fm:
-        raise ValueError(parsed.error or "story has no front matter")
+        raise ValueError(parsed.error or "feature has no front matter")
     title = parsed.fm.get("title") or parsed.fm.get("jira_summary") or name
     section = markdown.sections(parsed.body).get("Acceptance criteria")
     blocks = markdown.ac_blocks(section)
     if not blocks:
-        raise ValueError("story has no acceptance criteria to export")
+        raise ValueError("feature has no acceptance criteria to export")
     out = [f"Feature: {' '.join(str(title).split())}", ""]
     for ac_id, block in blocks.items():
         steps = [m.groups() for m in map(STEP.match, block.text.splitlines()) if m]
@@ -55,7 +55,7 @@ def render(text, name):
 def with_header(body, source_hash):
     own = hashing.text_hash(body)
     return (
-        "# generated; edit the story, not this file\n"
+        "# generated; edit the feature, not this file\n"
         f"# source-hash: {source_hash}\n"
         f"# content-hash: {own}\n" + body
     )
@@ -73,18 +73,18 @@ def hand_edited(existing):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("story", type=Path, help="path to FEAT-NNN.story.md")
+    parser.add_argument("feature", type=Path, help="path to FEAT-NNN.feature.md")
     parser.add_argument("--stdout", action="store_true", help="preview without writing")
     args = parser.parse_args(argv)
     try:
-        text = args.story.read_text(encoding="utf-8")
-        name = args.story.name.split(".")[0]
+        text = args.feature.read_text(encoding="utf-8")
+        name = args.feature.name.split(".")[0]
         body, source_hash = render(text, name)
         output = with_header(body, source_hash)
         if args.stdout:
             print(output, end="")
             return 0
-        target = args.story.with_name(f"{name}.feature")
+        target = args.feature.with_name(f"{name}.feature")
         existing = target.read_text(encoding="utf-8") if target.exists() else ""
         if existing and existing != output and hand_edited(existing):
             print(f"error: {target.name} was edited by hand; not overwritten", file=sys.stderr)

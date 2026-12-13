@@ -7,12 +7,12 @@ the questions the message and the surface left open, in one message, with option
 default. Defaults are recommendations only.
 
 0. No question about how the work is broken down: there is one model. Features are worked in
-   groups, each group in two rounds (every story, then every tasks file), then plans
+   groups, each group in two rounds (every feature, then every tasks file), then plans
    (`_shared/references/chain.md`). Talk in features and groups. A group is named in sw-craft
    Shape, when the first split is proposed; never ask for one before the idea is understood.
    The structure of a source never decides the groups: a Jira export, a document with chapters
    or a code folder tree is material to cite, not the shape of the spec.
-   "How far" reads: stories written / accepted stories / plan and prompts.
+   "How far" reads: features written / accepted features / plan and prompts.
    (no code, no docs, no README) offers the conversation, documents to import, or a register.
    It does not offer discover-docs or an existing system. A surface with files names them
    (README, `docs/`, a code marker) and may offer a scan. `context_intake` uses the same
@@ -30,12 +30,12 @@ default. Defaults are recommendations only.
    of this run. Skip when the message already says how far. Recommend review for BA delivery.
    Select plan only on the user’s explicit Dev request; it adds implementation plans and
    prompts after acceptance, never automatic permission.
-2a. How heavy (`--depth`): light = discover, clear stories, the owner's accept; full = adds
+2a. How heavy (`--depth`): light = discover, clear features, the owner's accept; full = adds
    independent reviewers before the accept, picked for each feature from what it is about
    (`../sw-craft/references/debate.md`). Recommend from the idea, never from a list of project
-   kinds: full when a wrong story would be costly here, and name the reason in the user's own
+   kinds: full when a wrong feature would be costly here, and name the reason in the user's own
    terms (other people's money, a legal or contract duty, personal data, safety, data that
-   cannot be restored, several teams building from one story); otherwise light. A small tool
+   cannot be restored, several teams building from one feature); otherwise light. A small tool
    can need full and a large product's small change can be light. The foundation is offered
    at any depth.
 2b. Where the spec history lives (`--repo`): with the code (`shared`, the default: committed
@@ -65,13 +65,13 @@ Continue only independent work, including shaping a change the user already desc
 
 ## Read-back
 Before a run that writes more than one file, print one line:
-`I will: shape the refund idea → group `refunds`, ~3 features: stories, then tasks → stop at review for your accept.`
+`I will: shape the refund idea → group `refunds`, ~3 features: features, then tasks → stop at review for your accept.`
 This restates explicit choices, never invents missing ones. The user may correct it at any state.
 
 ## Questions at a stop
 - Lead with the blocking ones. Each: options, consequence per option, default.
 - End with 2–3 ready replies the user can send as-is, e.g.
-`I will: shape the refund idea → group `refunds`, ~3 features: stories, then tasks → stop at review for your accept.`
+`I will: shape the refund idea → group `refunds`, ~3 features: features, then tasks → stop at review for your accept.`
 
 ## "help" / "what can you do"
 Print `start.py --brief`. Then one line: the next step from `handoff.say`.

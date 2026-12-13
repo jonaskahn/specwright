@@ -59,6 +59,19 @@ Installation displays one updating progress bar, followed by a compact completio
 Redirected output prints a start and completion line instead of terminal redraw sequences.
 Per-destination copy/link logs and the repeated path list are omitted; failures still show details.
 
+### Migrating an existing workspace
+
+Feature specifications now use `FEAT-NNN.feature.md`. From a checkout of Specwright, preview
+migration with `./migrate.sh /path/to/project`, then add `--write` after reviewing the list and
+stopping other writers. You can pass the repository or its `.specwright` folder. The installer
+never migrates workspace data for you.
+
+The migration renames feature files and their history and updates structural references without
+rewriting source evidence or reissuing approvals. Check freshness afterward; a changed link in
+an approved document can require renewed approval. If it reports `increment_of`, convert that
+legacy increment to a nested change request before rerunning. If a lifecycle transaction is
+pending, recover it first.
+
 ### Skills CLI
 
 All projects:
@@ -134,7 +147,7 @@ canonical project skills; Claude Code uses its mirror.
 
 The installer does not write `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or Copilot instruction
 files. An existing project `AGENTS.md` is left untouched. The source-code `AGENTS.md` is
-produced later by the foundation story, for the repository being built.
+produced later by the foundation feature, for the repository being built.
 Re-running the offline installer performs the same clean replacement for both project skill
 locations, removes retired Specwright skills and wrappers, and writes current command wrappers.
 Every `sw-*` entry in those skills and commands directories is replaced. New files are staged first; failed skill or

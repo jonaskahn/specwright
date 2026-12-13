@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Foundation story for a new codebase: structure, format, lint, tests with coverage, one
+"""Foundation feature for a new codebase: structure, format, lint, tests with coverage, one
 `make check` gate, CI and an AI workflow file (AGENTS.md) for coding agents.
 
     foundation.py questions                      the questions, prefilled from the stack, in
@@ -11,7 +11,7 @@
                       [--coverage N] [--ci C] [--hooks H] [--ai-workflow W]
                       [--e2e yes|<tool>|none] [--e2e-command CMD]
                       [--dev CMD] [--dev-url URL]
-                      [--design none|foundation|per-story]
+                      [--design none|foundation|per-feature]
                       [--guidelines URL|none] [--conventions docs|none]
     foundation.py analyze                        what each code folder already has (names only)
     foundation.py scan [--write]                 existing code: read each code folder and say, per
@@ -19,9 +19,9 @@
                                                  gate and checks), create / migrate / merge /
                                                  current, with the actions; --write keeps the
                                                  result in project.yaml (`foundation:`) and
-                                                 stack.yaml, so `draft` writes an adoption story
+                                                 stack.yaml, so `draft` writes an adoption feature
     foundation.py draft --feat FEAT-NNN [--bo BO-NNN]
-                                                 fill the reserved story; write reference files
+                                                 fill the reserved feature; write reference files
                                                  beside it: foundation/{Makefile,AGENTS.md},
                                                  foundation/docs/conventions/<language|framework>.md
                                                  and <layer>/AGENTS.md for several layers; with
@@ -42,7 +42,7 @@
                                                  no outside link)
 
 AGENTS.md opens with working guidelines whose text is read from --guidelines (default: the
-andrej-karpathy-skills CLAUDE.md) when the coding agent implements the story, and the
+andrej-karpathy-skills CLAUDE.md) when the coding agent implements the feature, and the
 conventions are written then from the current official guides. An existing AGENTS.md is merged.
 
 Common: --cwd <project> [--scope S]. Tooling lives in stack.yaml `tooling` (outside the stack
@@ -85,7 +85,7 @@ def _splice(text: str, sections: dict[str, str]) -> str:
     for name, body in sections.items():
         pattern = re.compile(rf"(^## {re.escape(name)}\n)(.*?)(?=^## |\Z)", re.M | re.S)
         if not pattern.search(text):
-            raise ValueError(f"story has no '## {name}' section")
+            raise ValueError(f"feature has no '## {name}' section")
         replacement = "\n" + body.strip() + "\n\n"
         text = pattern.sub(lambda m, rep=replacement: m.group(1) + rep, text, count=1)
     return text
@@ -148,11 +148,11 @@ def main(argv=None):
     parser.add_argument(
         "--design",
         choices=list(design.MODES),
-        help="DESIGN.md + docs/design/: screens now from the mockups, later per story, or none",
+        help="DESIGN.md + docs/design/: screens now from the mockups, later per feature, or none",
     )
     parser.add_argument(
         "--guidelines",
-        help="address of the working guidelines AGENTS.md opens with, read when the story is "
+        help="address of the working guidelines AGENTS.md opens with, read when the feature is "
         "implemented; `none` drops them",
     )
     parser.add_argument(
@@ -201,7 +201,7 @@ def main(argv=None):
                     f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md"
                     for t in foundation.convention_targets(profile, shown)
                 ],
-                "note": "written when the story is implemented; not a question, tell the owner",
+                "note": "written when the feature is implemented; not a question, tell the owner",
             }
             print(json.dumps(out, indent=2))
             return 0
@@ -225,7 +225,7 @@ def main(argv=None):
                     "nothing to adopt: the repository is current"
                     if all(s["complete"] for s in scans)
                     else "show the work list to the owner, settle the stack first, then ask the "
-                    "foundation questions and draft: the story adopts what exists"
+                    "foundation questions and draft: the feature adopts what exists"
                 ),
             }
             if a.write:
@@ -354,12 +354,12 @@ def main(argv=None):
         if not a.feat:
             raise ValueError("draft needs --feat FEAT-NNN")
         feat = a.feat.split(":")[-1]
-        story = paths.story(base, feat)
+        feature_doc = paths.feature_doc(base, feat)
         tooling = data.get("tooling")
         if tooling and tooling.get("declined"):
             raise ValueError("the foundation was declined in this scope")
         if tooling and tooling.get("deferred"):
-            # Drafting the story is the decision being made.
+            # Drafting the feature is the decision being made.
             tooling.pop("deferred")
             data["tooling"] = tooling
             stack.save(path, data)
@@ -372,27 +372,27 @@ def main(argv=None):
                 f"the stack has a UI layer ({', '.join(design.ui_layers(profile))}) and the "
                 "foundation has no design decision: ask the design question "
                 "(foundation.py questions) and save it with "
-                "foundation.py set --design foundation|per-story|none, then draft again"
+                "foundation.py set --design foundation|per-feature|none, then draft again"
             )
-        foundation.create_story(base, scope, feat, _here)
-        text = story.read_text(encoding="utf-8")
+        foundation.create_feature(base, scope, feat, _here)
+        text = feature_doc.read_text(encoding="utf-8")
         fm = frontmatter.parse(text).fm or {}
         bo = a.bo or next(iter(fm.get("bo") or []), None)
         targets = foundation.convention_targets(profile, tooling)
-        # Existing code: the story adopts what the repository already has instead of replacing it.
+        # Existing code: the feature adopts what the repository already has instead of replacing it.
         scans = _scans(root, scope, profile, tooling, ui)
         found = adopt.summary(scans) if any(s["mode"] == "adopt" for s in scans) else None
         if found:
             workspace.set_foundation(root, scope, adopt.record(scans, _today()))
         spot = program.place(root, scope)
-        sections = foundation.story_sections(
+        sections = foundation.feature_sections(
             tooling, bo, feat.split("-")[1], targets, existing=found, program=spot
         )
         text = _splice(text, sections)
         text = _set_fm(text, "kind", "foundation")
         if bo and not fm.get("bo"):
             text = _set_fm(text, "bo", f"[{bo}]")
-        fsio.atomic_write(story, text)
+        fsio.atomic_write(feature_doc, text)
         name = str(workspace.load(base / workspace.FLAT_MANIFEST).get("name") or scope)
         lines = {k: stack.layer_line(profile, k) for k in foundation.code_layers(profile)}
         out = paths.foundation_dir(base, feat)
@@ -437,7 +437,7 @@ def main(argv=None):
         print(
             json.dumps(
                 {
-                    "story": paths.story(base, feat).relative_to(base).as_posix(),
+                    "feature": paths.feature_doc(base, feat).relative_to(base).as_posix(),
                     "files": [(out / w).relative_to(base).as_posix() for w in written],
                 },
                 indent=2,
@@ -480,7 +480,7 @@ def _design_check(a, base, data, ui=False) -> int:
     if not a.dir and saved is None and ui:
         finding = (
             "no design decision is saved for a stack with a UI layer: "
-            "foundation.py set --design foundation|per-story|none"
+            "foundation.py set --design foundation|per-feature|none"
         )
         print(json.dumps({"design": None, "findings": [finding]}, indent=2))
         return 1

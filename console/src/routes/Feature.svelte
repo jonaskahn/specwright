@@ -64,7 +64,7 @@
       <div class="row-flex"><PTag scope={f.scope} /><span class="idt">{f.id}</span><span class="sub">· wave {f.wave}</span>{#if f.row.milestone}<span class="pill">Milestone {f.row.milestone}</span>{/if}{#each f.row.tags as t (t)}<span class="pill">{t}</span>{/each}{#if f.row.tracker}<span class="pill">Tracker {f.row.tracker}</span>{/if}</div>
       <h1>{f.title}</h1>
     </div>
-    <div class="row-flex wrap"><LiveMark id={f.id} /><State mood={f.mood} /><button class="btn sm" type="button" onclick={() => preview.openKey(f.id)}><Icon name="file" />Read the story</button></div>
+    <div class="row-flex wrap"><LiveMark id={f.id} /><State mood={f.mood} /><button class="btn sm" type="button" onclick={() => preview.openKey(f.id)}><Icon name="file" />Read the feature</button></div>
   </div>
   <div class="stations" role="list" aria-label="Stations">
     {#each STAGES as [key, label], i (key)}
@@ -139,13 +139,13 @@
       <div class="card pad-md">
         <History rows={changes} kinds filter title="History of this feature" limit={10} />
         {#if f.row.acceptedBy || f.row.tasksConfirmedBy}
-          <p class="sub mt4">{#if f.row.acceptedBy}Story accepted by {f.row.acceptedBy}.{/if} {#if f.row.tasksConfirmedBy}Tasks confirmed by {f.row.tasksConfirmedBy}.{/if}</p>
+          <p class="sub mt4">{#if f.row.acceptedBy}Feature accepted by {f.row.acceptedBy}.{/if} {#if f.row.tasksConfirmedBy}Tasks confirmed by {f.row.tasksConfirmedBy}.{/if}</p>
         {/if}
       </div>
       {#if coverage}
         <div class="card pad-md">
           <b class="kind"><Icon name="flask" />Manual tests</b>
-          <p class="sub">{coverage.cases} cases · {coverage.criteriaCovered}/{coverage.criteriaTotal} criteria covered{coverage.stale ? ' · out of date: the story changed after they were written' : ''}{coverage.uncovered.length ? ` · no case for ${coverage.uncovered.map((u) => u.split(':').pop()).join(', ')}` : ''}</p>
+          <p class="sub">{coverage.cases} cases · {coverage.criteriaCovered}/{coverage.criteriaTotal} criteria covered{coverage.stale ? ' · out of date: the feature changed after they were written' : ''}{coverage.uncovered.length ? ` · no case for ${coverage.uncovered.map((u) => u.split(':').pop()).join(', ')}` : ''}</p>
         </div>
       {/if}
     </div>

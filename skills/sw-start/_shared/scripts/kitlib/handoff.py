@@ -12,7 +12,7 @@ Modes in the answer:
   (only ``submit-review``); the agent previews and confirms each token itself.
 - ``confirm``: under ``flow: guided`` ask one "Continue to <next_skill>? (Y/n)" first.
 - ``stop``: a human decision, a missing input or a blocker; ``reason`` and ``waiting`` say which.
-- ``done``: the local pipeline is finished; the Markdown story, plan and tasks are the delivery.
+- ``done``: the local pipeline is finished; the Markdown feature, plan and tasks are the delivery.
 
 A technical concern is discussed where it was raised. ``concerns_waiting`` lists the open ones the
 Dev role raised that touch a feature waiting for its plan: after sw-craft they are shown and never
@@ -38,7 +38,7 @@ STATION_SKILL = {
     "plan": "sw-forge",
     "publish": "sw-ship",
 }
-# Skills whose run can end at a human decision (split acceptance, story acceptance) go last, so
+# Skills whose run can end at a human decision (split acceptance, feature acceptance) go last, so
 # every piece of work that needs no answer is finished before the run asks anything.
 GATED = {"sw-craft"}
 # sw-forge needs no answer inside itself, so *within an authorized forge run* it runs before the
@@ -90,10 +90,10 @@ def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
                 for tc, title in found_tc
                 if concern_role(by.get(tc)) == "dev"
             ]
-            story = paths.story(base, feat)
-            if story.is_file():
-                fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
-                row["origin"], row["story_kind"] = fm.get("origin"), fm.get("kind")
+            feature_doc = paths.feature_doc(base, feat)
+            if feature_doc.is_file():
+                fm = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}
+                row["origin"], row["feature_kind"] = fm.get("origin"), fm.get("kind")
     return rows
 
 
@@ -109,13 +109,13 @@ def _row_next(row: dict, done: str | None, signoff: str) -> dict:
         return {"item": rid, "skill": STATION_SKILL["shape"]}
     if station == "spec":
         if cond == "not-started":
-            # A draft with no story yet is work, not a failure: only a run that just wrote
-            # stories and left none is a stop.
-            if done == STATION_SKILL["spec"] and row.get("story_written"):
+            # A draft with no feature yet is work, not a failure: only a run that just wrote
+            # features and left none is a stop.
+            if done == STATION_SKILL["spec"] and row.get("feature_written"):
                 return {
                     "item": rid,
                     "wait": "blocked",
-                    "why": "the story step finished without a story",
+                    "why": "the feature step finished without a feature",
                 }
             return {"item": rid, "skill": STATION_SKILL["spec"]}
         if row.get("questions"):
@@ -139,8 +139,8 @@ def _row_next(row: dict, done: str | None, signoff: str) -> dict:
             return {"item": rid, "wait": "decision", "why": why}
         return {"item": rid, "skill": STATION_SKILL["review"]}
     if station == "tasks":
-        # Written by sw-craft from the accepted story; only the BA's own gates hold it (the
-        # group's stories, a dependency's tasks), never a plan or a build.
+        # Written by sw-craft from the accepted feature; only the BA's own gates hold it (the
+        # group's features, a dependency's tasks), never a plan or a build.
         if cond == "blocked":
             return {"item": rid, "wait": "blocked", "why": "; ".join(blockers) or "tasks held"}
         if done == STATION_SKILL["tasks"] and row.get("tasks") == "unconfirmed":
@@ -161,7 +161,7 @@ def _row_next(row: dict, done: str | None, signoff: str) -> dict:
                     "partial": True,
                     "planned": planning.get("planned", []),
                     "pending": planning.get("pending", []),
-                    "story_status": planning.get("story_status", ""),
+                    "feature_status": planning.get("feature_status", ""),
                 }
             why = "; ".join(blockers) or "the task check still fails"
             return {"item": rid, "wait": "blocked", "why": why}
@@ -297,7 +297,7 @@ def decide(
             # The BA role is over. The Dev role is a separate request, never a next station.
             say = (
                 f"Accepted: {', '.join(plan_next)}. Say **forge** to plan "
-                + (", ".join(plan_next) if plan_next else "a story")
+                + (", ".join(plan_next) if plan_next else "a feature")
                 + "."
                 if plan_next
                 else "Accepted. Nothing is left in the BA line."
@@ -310,7 +310,7 @@ def decide(
                 )
             answer.update(
                 mode="done",
-                reason="BA line finished: accepted stories, tasks and prompts are the delivery",
+                reason="BA line finished: accepted features, tasks and prompts are the delivery",
                 say=say,
             )
         elif plan_next:
@@ -363,7 +363,7 @@ def decide(
         else:
             answer.update(
                 mode="done",
-                reason="pipeline finished: story, plan, tasks and agent prompts are the delivery",
+                reason="pipeline finished: feature, plan, tasks and agent prompts are the delivery",
             )
         return answer
 
@@ -374,7 +374,7 @@ def decide(
     chosen = min(runnable, key=lambda p: order.index(p["skill"]) if p["skill"] in order else 99)
     skill = chosen["skill"]
     batch = [p for p in runnable if p["skill"] == skill]
-    # A finished BA run hands its accepted stories over instead of looping: its remaining
+    # A finished BA run hands its accepted features over instead of looping: its remaining
     # items all need the review step again, so the hand-off is the stop, not a failure.
     hand_over = done == skill and done != "sw-craft"
     if hand_over and not any(p.get("transition") for p in batch):
@@ -444,8 +444,8 @@ LATER = {
     "recommended": False,
     "why": "the files keep the state; say continue any time",
 }
-# Words in a blocker that point at the story or its tasks: the BA line fixes those.
-BA_WORDS = ("story", "criteri", "AC-", "question", "tasks file", "task file", "trace", "accept")
+# Words in a blocker that point at the feature or its tasks: the BA line fixes those.
+BA_WORDS = ("feature", "criteri", "AC-", "question", "tasks file", "task file", "trace", "accept")
 
 
 def fixer(row: dict, why: str) -> str:
@@ -474,10 +474,10 @@ def suggest(answer: dict, rows: list[dict], base: Path | None = None) -> dict:
     A chain that continues (`continue`, `confirm`) gets nothing: it is still moving. At its end:
 
     - after sw-forge: implement the planned feature now (its session prompt), plan the next
-      feature, craft the next story, or stop for later;
-    - after sw-craft with accepted features: plan them with sw-forge, craft the next story, or
+      feature, craft the next feature, or stop for later;
+    - after sw-craft with accepted features: plan them with sw-forge, craft the next feature, or
       stop;
-    - a blocker an earlier skill owns (a story or tasks problem found while planning): hand it
+    - a blocker an earlier skill owns (a feature or tasks problem found while planning): hand it
       back to that skill first, carry on with the rest, or stop.
     """
     done = answer.get("done")
@@ -570,7 +570,7 @@ def suggest(answer: dict, rows: list[dict], base: Path | None = None) -> dict:
             if done == "sw-craft":
                 asks.append(
                     f"Accepted with tasks: {', '.join(plan_next)}. Plan now with sw-forge, "
-                    "craft the next story, or later?"
+                    "craft the next feature, or later?"
                 )
         if done == "sw-forge" and plan_next and not to_build:
             asks.append(f"{', '.join(plan_next)} can be planned next. Plan now, or later?")
@@ -604,7 +604,7 @@ def _forge(items: list[str], recommended: bool) -> dict:
         "args": ["--feat", items[0]] if len(items) == 1 else [],
         "items": items,
         "recommended": recommended,
-        "why": "accepted stories with confirmed tasks are ready to plan",
+        "why": "accepted features with confirmed tasks are ready to plan",
     }
 
 
@@ -612,9 +612,9 @@ def _craft(items: list[str], recommended: bool) -> dict:
     return {
         "skill": "sw-craft",
         "kind": "next",
-        "label": f"craft the next story ({', '.join(items[:3])})",
+        "label": f"craft the next feature ({', '.join(items[:3])})",
         "args": ["--item", items[0]],
         "items": items,
         "recommended": recommended,
-        "why": "stories still in the BA line",
+        "why": "features still in the BA line",
     }

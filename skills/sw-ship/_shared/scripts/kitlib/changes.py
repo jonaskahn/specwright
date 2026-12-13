@@ -1,6 +1,6 @@
 """Nested change requests: a change to a feature whose building began.
 
-A feature that is touched (a task started, or the story `in-development`, `done` or `shipped`)
+A feature that is touched (a task started, or the feature `in-development`, `done` or `shipped`)
 does not change in place and does not get a sibling feature. `record.py change --of FEAT-NNN`
 opens a *nested CR* inside it:
 
@@ -9,7 +9,7 @@ opens a *nested CR* inside it:
         CR-001.tasks.md       its tasks (written after the CR is accepted, confirmed after that)
         plans/CR-001.plan.md  its plan (written after the tasks are confirmed)
 
-The feature keeps its ID. Its own story, tasks and plans are immutable: the CR never edits them,
+The feature keeps its ID. Its own feature, tasks and plans are immutable: the CR never edits them,
 and the scripts that could (kitlib/increment.py `guard`) still refuse. The CR runs its own short
 chain with its own hashes, in this order and each step stale as soon as the one above it changes:
 
@@ -103,7 +103,7 @@ def _read(path: Path) -> tuple[dict[str, Any], str, str]:
 
 
 def cr_hash(text: str) -> str:
-    """The hash of a change request: its body, as the story's draft hash does."""
+    """The hash of a change request: its body, as the feature's draft hash does."""
     return hashing.draft_hash(text)
 
 
@@ -183,10 +183,10 @@ def must_not_change(body: str) -> list[str]:
 
 
 def feature_criteria(base: Path, feat: str) -> dict[str, markdown.AcBlock]:
-    story = paths.story(base, feat)
-    if not story.is_file():
+    feature_doc = paths.feature_doc(base, feat)
+    if not feature_doc.is_file():
         return {}
-    body = frontmatter.parse(story.read_text(encoding="utf-8")).body
+    body = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).body
     return markdown.ac_blocks(markdown.sections(body).get("Acceptance criteria"))
 
 
@@ -218,18 +218,20 @@ def check(base: Path, feat: str, cr: str) -> dict[str, Any]:
     affects = [bare(a) for a in fm.get("affects") or []]
     if affects != [feat]:
         findings.append(f"{cr}: a nested change request affects exactly {feat}")
-    story = paths.story(base, feat)
-    if not story.is_file():
+    feature_doc = paths.feature_doc(base, feat)
+    if not feature_doc.is_file():
         return {
             "cr": cr,
             "feature": feat,
-            "findings": [*findings, f"{feat} has no story"],
+            "findings": [*findings, f"{feat} has no feature"],
             "pass": False,
         }
     acs = feature_criteria(base, feat)
-    if str(fm.get("base_hash") or "") != hashing.draft_hash(story.read_text(encoding="utf-8")):
+    if str(fm.get("base_hash") or "") != hashing.draft_hash(
+        feature_doc.read_text(encoding="utf-8")
+    ):
         findings.append(
-            f"{feat}'s story changed since {cr} was opened; a feature whose building began "
+            f"{feat}'s feature changed since {cr} was opened; a feature whose building began "
             "does not change in place: put it back (lint L-085)"
         )
     rows = delta_rows(body)
@@ -1003,7 +1005,7 @@ def record_body(
         quoted = f"## Proposed wording\n\nCurrent:\n\n{current}\n\nProposed:\n\n{proposed}\n\n"
     return (
         f"# {title}\n\n## Why\n\n{why}\n\n## Built feature\n\n"
-        f"{feat} stays as it is ({'; '.join(reasons)}): its story, tasks and plans record what "
+        f"{feat} stays as it is ({'; '.join(reasons)}): its feature, tasks and plans record what "
         f"was built or is being built. This change request carries only the change, as its own "
         f"delta criteria, tasks and plan under {feat}.\n\n"
         f"## Delta\n\n{delta}\n\n## Delta criteria\n\n{blocks}\n\n"

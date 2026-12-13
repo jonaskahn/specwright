@@ -20,11 +20,11 @@ module_spec = importlib.util.spec_from_file_location("specwright_lint", SCRIPT)
 lint = importlib.util.module_from_spec(module_spec)
 sys.modules[module_spec.name] = lint
 module_spec.loader.exec_module(lint)
-GOOD = (ROOT / "workshop/fixtures/lint/good-story.md").read_text()
+GOOD = (ROOT / "workshop/fixtures/lint/good-feature.md").read_text()
 BO = (ROOT / "workshop/fixtures/lint/BO-001.md").read_text()
 
 
-def doc(text=GOOD, path="work/general/FEAT-001/FEAT-001.story.md"):
+def doc(text=GOOD, path="work/general/FEAT-001/FEAT-001.feature.md"):
     return lint.Doc.from_text(path, text)
 
 
@@ -90,7 +90,7 @@ class RuleTests(unittest.TestCase):
         self.check_rule("L-005", doc(update(bo=[])))
 
     def test_l006(self):
-        # One criterion is enough; a story with none is not.
+        # One criterion is enough; a feature with none is not.
         no_ac = GOOD.replace("### AC-001-2", "## Removed AC-001-2")
         no_ac = no_ac.replace("### AC-001-1", "## Removed AC-001-1")
         self.check_rule("L-006", doc(no_ac))
@@ -212,7 +212,7 @@ class RuleTests(unittest.TestCase):
 
     def test_l004_reserved_registry_row_defines_the_feature(self):
         reg = tables.Table(list(schema.REGISTRY_COLUMNS))
-        reg.upsert("REF:FEAT-009", {"Kind": "story", "State": "reserved"})
+        reg.upsert("REF:FEAT-009", {"Kind": "feature", "State": "reserved"})
         defs = lint.definitions_for([doc(), doc(BO, "analysis/BO-001.md")], "REF")
         defs |= lint.registry_definitions(reg, "REF")
         ctx = self.context([doc()], definitions=defs)
@@ -262,7 +262,7 @@ class RuleTests(unittest.TestCase):
         self.check_rule("L-045", doc(GOOD.replace("the original price", "the paid price")))
 
     def test_l085(self):
-        # A built story whose accept no longer matches its text was edited in place.
+        # A built feature whose accept no longer matches its text was edited in place.
         built = update(status="done")
         self.check_rule(
             "L-085", doc(built.replace("the original price", "the paid price")), doc(built)
@@ -298,7 +298,7 @@ class RuleTests(unittest.TestCase):
             (self.base / "project.yaml").write_text("scope: REF\n")
             (self.base / ".metadata").mkdir(parents=True, exist_ok=True)
             (self.base / "work/general/FEAT-001").mkdir(parents=True, exist_ok=True)
-            put(self.base / "work/general/FEAT-001/FEAT-001.story.md", GOOD)
+            put(self.base / "work/general/FEAT-001/FEAT-001.feature.md", GOOD)
         return self.context([doc()], built=built)
 
     def test_l047(self):
@@ -320,7 +320,7 @@ class RuleTests(unittest.TestCase):
             "feat",
             "-",
             "x",
-            "work/general/FEAT-001/FEAT-001.story.md",
+            "work/general/FEAT-001/FEAT-001.feature.md",
             1,
             1,
             hashing.draft_hash(GOOD),
@@ -369,7 +369,7 @@ class RuleTests(unittest.TestCase):
 
     def test_l050(self):
         self._write(
-            "work/general/FEAT-001/FEAT-001.story.md",
+            "work/general/FEAT-001/FEAT-001.feature.md",
             "---\nid: FEAT-001\ntype: feature\ndepends_on: [FEAT-009]\n---\n## Goal\nx\n",
         )
         empty = graph.Graph(nodes={}, edges=[], inputs={})
@@ -473,7 +473,7 @@ class RuleTests(unittest.TestCase):
         self.check_rule("L-055", doc(update(title="TBD")))
         self.check_rule("L-055", doc(update(title="FEAT-001")))
         reg = tables.Table(list(schema.REGISTRY_COLUMNS))
-        reg.upsert("REF:FEAT-005", {"Kind": "story"})
+        reg.upsert("REF:FEAT-005", {"Kind": "feature"})
         bare = lint.registry_findings(self.context([doc()], registry=reg))
         self.assertIn("L-055", {f.rule for f in bare})
         reg.upsert("REF:FEAT-005", {"Title": "Payout"})
@@ -851,7 +851,7 @@ class RuleTests(unittest.TestCase):
     def test_l082(self):
         text = GOOD.replace("status: ready-to-publish", "status: ready-for-dev")
         document = doc(text)
-        put(self.base / "work/general/FEAT-001/FEAT-001.story.md", text)
+        put(self.base / "work/general/FEAT-001/FEAT-001.feature.md", text)
         self.assertIn("L-082", {f.rule for f in self.findings(document)})
         self.assertNotIn("L-082", {f.rule for f in self.findings(doc())})
 
@@ -936,7 +936,7 @@ class CompilerGateTests(unittest.TestCase):
             "---\nid: BO-002\ntype: bo\nscope: GL\nstatus: approved\naliases: []\n"
             "title: Accounts\n---\n## Outcome\n\nKeep identities together.\n",
         )
-        story = """---
+        feature_doc = """---
 id: FEAT-001
 type: feature
 scope: GL
@@ -980,15 +980,15 @@ None
 ## Open questions
 None
 """
-        put(root / "work/general/FEAT-001/FEAT-001.story.md", story)
+        put(root / "work/general/FEAT-001/FEAT-001.feature.md", feature_doc)
         put(
             root / "work/general/FEAT-001/FEAT-001.coverage.json",
             '{"profile":"heading-feature","source":"SRC-0010","legacy_ids":["F04.06"],'
             '"actor":"a user","page":"Accounts page","sizing_dec":null,"items":[]}\n',
         )
-        other = story.replace("FEAT-001", "FEAT-002").replace("F04.06", "F04.07")
+        other = feature_doc.replace("FEAT-001", "FEAT-002").replace("F04.06", "F04.07")
         other = other.replace("AC-001-", "AC-002-")
-        put(root / "work/general/FEAT-002/FEAT-002.story.md", other)
+        put(root / "work/general/FEAT-002/FEAT-002.feature.md", other)
         put(
             root / "work/general/FEAT-002/FEAT-002.coverage.json",
             '{"profile":"heading-feature","source":"SRC-0010","legacy_ids":["F04.07"],'
@@ -1015,7 +1015,7 @@ Status: not-started
         tasks = tasks.replace(
             "spec_hash: placeholder",
             "spec_hash: "
-            + hashing.draft_hash((root / "work/general/FEAT-001/FEAT-001.story.md").read_text()),
+            + hashing.draft_hash((root / "work/general/FEAT-001/FEAT-001.feature.md").read_text()),
         )
         put(root / "work/general/FEAT-001/FEAT-001.tasks.md", tasks)
         code, text, err = self._lint(root)
@@ -1045,7 +1045,7 @@ class CommandTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve() / ".specwright"
         workspace.init(self.root, "flat", "REF", "Returns")
-        put(self.root / "work/general/FEAT-001/FEAT-001.story.md", GOOD)
+        put(self.root / "work/general/FEAT-001/FEAT-001.feature.md", GOOD)
         (self.root / "analysis/BO-001.md").write_text(BO)
 
     def cli(self, *args):
@@ -1068,14 +1068,14 @@ class CommandTests(unittest.TestCase):
             set(p for p in self.root.rglob("*") if p.is_file()) - before.keys(), {report}
         )
 
-    def test_bad_story_and_all_gate_codes(self):
-        bad = (ROOT / "workshop/fixtures/lint/bad-story.md").read_text()
-        put(self.root / "work/general/FEAT-001/FEAT-001.story.md", bad)
+    def test_bad_feature_and_all_gate_codes(self):
+        bad = (ROOT / "workshop/fixtures/lint/bad-feature.md").read_text()
+        put(self.root / "work/general/FEAT-001/FEAT-001.feature.md", bad)
         code, text, _ = self.cli("--format", "json")
         self.assertEqual(code, 20)
         rules = {f["rule"] for f in json.loads(text)["findings"]}
         self.assertTrue({"L-008", "L-009", "L-013"} <= rules)
-        put(self.root / "work/general/FEAT-001/FEAT-001.story.md", "---\nid: [\n---\n")
+        put(self.root / "work/general/FEAT-001/FEAT-001.feature.md", "---\nid: [\n---\n")
         for gate, expected in lint.GATES.items():
             self.assertEqual(self.cli("--gate", gate)[0], expected)
 
@@ -1114,7 +1114,7 @@ class CommandTests(unittest.TestCase):
         workspace.init(self.root, "program", "ORD", "Orders")
         selected = self.root / "projects/REF"
         put(
-            selected / "work/general/FEAT-001/FEAT-001.story.md",
+            selected / "work/general/FEAT-001/FEAT-001.feature.md",
             GOOD.replace("BO-001", "ORD:BO-001"),
         )
         (self.root / "projects/ORD/analysis/BO-001.md").write_text(BO.replace("REF", "ORD"))

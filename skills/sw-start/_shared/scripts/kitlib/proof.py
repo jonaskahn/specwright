@@ -1,11 +1,11 @@
-"""Manual test cases for testers, written from an accepted story (sw-proof).
+"""Manual test cases for testers, written from an accepted feature (sw-proof).
 
 One file per feature, `work/<group>/FEAT-NNN/tests/FEAT-NNN.proof.json`, is the source. The
 project locks the hand-off format in `project.yaml` (`proof: {format: csv | json}`); with csv a
 script renders `FEAT-NNN.proof.csv` beside it, one row per step and the case's own fields on its
 first row, which TestRail, Zephyr Scale, Qase and Xray import.
 
-    {"feature": "FEAT-004", "scope": "REF", "story_hash": "<draft hash of the story>",
+    {"feature": "FEAT-004", "scope": "REF", "feature_hash": "<draft hash of the feature>",
      "cases": [{"id": "TC-004-01", "title": "Refuse a refund request on day 15",
                 "traces": ["AC-004-2", "BR-001"], "priority": "high", "type": "boundary",
                 "preconditions": ["Order ORD-1002 was delivered 15 days ago"],
@@ -16,7 +16,7 @@ first row, which TestRail, Zephyr Scale, Qase and Xray import.
 
 The fields follow ISO/IEC/IEEE 29119-3 (identifier, objective as the title, priority,
 traceability, preconditions, inputs as step data, expected results, postconditions). `check`
-holds the cases to the story: every criterion and rule covered, a boundary case for every rule
+holds the cases to the feature: every criterion and rule covered, a boundary case for every rule
 with numbers, every NFR covered or set aside with a reason, short and observable wording.
 """
 
@@ -98,17 +98,17 @@ def set_format(base: Path, fmt: str) -> str:
     return fmt
 
 
-# ---- the story: what the cases must cover -----------------------------------------------------
+# ---- the feature: what the cases must cover -----------------------------------------------------
 
 
 def basis(base: Path, feat: str) -> dict[str, Any]:
-    """What a tester's cases must cover, read from the story (the test basis)."""
+    """What a tester's cases must cover, read from the feature (the test basis)."""
     from kitlib import frontmatter
 
-    story = paths.story(base, feat)
-    if not story.is_file():
-        raise ProofError(f"{feat} has no story")
-    text = story.read_text(encoding="utf-8")
+    feature_doc = paths.feature_doc(base, feat)
+    if not feature_doc.is_file():
+        raise ProofError(f"{feat} has no feature")
+    text = feature_doc.read_text(encoding="utf-8")
     parsed = frontmatter.parse(text)
     secs = markdown.sections(parsed.body)
     acs = markdown.ac_blocks(secs.get("Acceptance criteria"))
@@ -131,7 +131,7 @@ def basis(base: Path, feat: str) -> dict[str, Any]:
     return {
         "feature": feat,
         "title": str((parsed.fm or {}).get("title") or ""),
-        "story_hash": hashing.draft_hash(text),
+        "feature_hash": hashing.draft_hash(text),
         "criteria": {k: {"title": v.title, "text": v.text.strip()} for k, v in acs.items()},
         "rules": rules,
         "nfrs": nfrs,
@@ -161,13 +161,15 @@ def load(base: Path, feat: str) -> dict[str, Any] | None:
 
 
 def stale(base: Path, feat: str, data: dict[str, Any] | None = None) -> bool:
-    """The story changed after the cases were written."""
+    """The feature changed after the cases were written."""
     data = data if data is not None else load(base, feat)
     if not data:
         return False
-    story = paths.story(base, feat)
-    current = hashing.draft_hash(story.read_text(encoding="utf-8")) if story.is_file() else ""
-    return str(data.get("story_hash") or "") != current
+    feature_doc = paths.feature_doc(base, feat)
+    current = (
+        hashing.draft_hash(feature_doc.read_text(encoding="utf-8")) if feature_doc.is_file() else ""
+    )
+    return str(data.get("feature_hash") or "") != current
 
 
 def findings(base: Path, feat: str) -> dict[str, Any]:
@@ -184,7 +186,7 @@ def findings(base: Path, feat: str) -> dict[str, Any]:
     if data.get("feature") != feat:
         out.append(f"{feat}: the file names feature {data.get('feature')!r}")
     if stale(base, feat, data):
-        out.append(f"{feat}: the story changed after these cases were written; update them")
+        out.append(f"{feat}: the feature changed after these cases were written; update them")
     number = feat.split("-")[1]
     seen: set[str] = set()
     traced: dict[str, list[dict]] = {}
@@ -218,9 +220,9 @@ def findings(base: Path, feat: str) -> dict[str, Any]:
         if nfr not in traced and nfr not in set_aside:
             out.append(f"{nfr}: cover it by hand, or list it in not_covered with a reason")
     if need["edge_cases"] and not any(c.get("type") == "negative" for c in cases):
-        out.append(f"{feat}: the story lists edge cases and errors; add negative cases")
+        out.append(f"{feat}: the feature lists edge cases and errors; add negative cases")
     if need["ui"] and not any(c.get("type") == "ui" for c in cases):
-        out.append(f"{feat}: the story has UI states; add ui cases")
+        out.append(f"{feat}: the feature has UI states; add ui cases")
     covered = [k for k in need["criteria"] if coverage.get(k)]
     return {
         "feature": feat,
@@ -263,7 +265,7 @@ def _case_findings(case: Any, number: str, seen: set[str], need: dict) -> list[s
     known = set(need["criteria"]) | set(need["rules"]) | set(need["nfrs"])
     for ref in traces:
         if ref not in known:
-            out.append(f"{cid}: traces {ref}, which the story does not hold")
+            out.append(f"{cid}: traces {ref}, which the feature does not hold")
     steps = case.get("steps")
     if not isinstance(steps, list) or not steps:
         return [*out, f"{cid}: steps is empty"]
@@ -288,11 +290,13 @@ def _case_findings(case: Any, number: str, seen: set[str], need: dict) -> list[s
 
 
 def stamp(base: Path, feat: str) -> None:
-    """Bind the cases to the story text they were written from."""
+    """Bind the cases to the feature text they were written from."""
     data = load(base, feat)
     if data is None:
         raise ProofError(f"{feat} has no cases to stamp")
-    data["story_hash"] = hashing.draft_hash(paths.story(base, feat).read_text(encoding="utf-8"))
+    data["feature_hash"] = hashing.draft_hash(
+        paths.feature_doc(base, feat).read_text(encoding="utf-8")
+    )
     save(base, feat, data)
 
 

@@ -22,7 +22,7 @@ class ReportNameTests(WorkflowTestCase):
         rtm.registry_upsert(
             self.base / ".metadata/id-registry.md",
             "REF:FEAT-001",
-            {"Kind": "story", "Aliases": "LEG-100|refund-flow"},
+            {"Kind": "feature", "Aliases": "LEG-100|refund-flow"},
             "sw-craft",
         )
 

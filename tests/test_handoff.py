@@ -155,15 +155,15 @@ class AutoFlow(unittest.TestCase):
     def test_until_stops_after_the_named_station(self):
         # A finished draft submits to review, which is the station beyond the limit.
         submitted = row(F1, "spec", "in-progress")
-        submitted["story_written"] = True
+        submitted["feature_written"] = True
         a = handoff.decide([submitted], done="sw-craft", until="spec")
         self.assertEqual(a["mode"], "stop")
         self.assertEqual(a["held_by_until"], [F1])
 
     def test_no_progress_is_a_stop(self):
-        # The run wrote stories and this one still has none: nothing moved, so it stops.
+        # The run wrote features and this one still has none: nothing moved, so it stops.
         written = row(F1, "spec", "not-started")
-        written["story_written"] = True
+        written["feature_written"] = True
         a = handoff.decide([written], done="sw-craft")
         self.assertEqual(a["mode"], "stop")
 

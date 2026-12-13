@@ -13,11 +13,11 @@ in its own screens, endpoints or commands.
 - What it holds depends on the kind of app (`KINDS`): web, mobile, desktop, api, cli, worker,
   library. Core items are proposed; the owner picks. **Thin**: only what the first
   milestone's features need; anything else is added by the feature that needs it.
-- UI apps carry a **screen map** beside the story (`screen-map.md`): every screen the
-  stories need, its route, where it is reached from, its milestone, and whether it needs a
-  signed-in user. The owner accepts it with the story; `check_screen_map` keeps it whole.
+- UI apps carry a **screen map** beside the feature (`screen-map.md`): every screen the
+  features need, its route, where it is reached from, its milestone, and whether it needs a
+  signed-in user. The owner accepts it with the feature; `check_screen_map` keeps it whole.
 - **Close to the design.** When the project has mockups or a design set (`DESIGN.md` and
-  `docs/design/`, written by the foundation story), a UI skeleton builds from it: the shared
+  `docs/design/`, written by the foundation feature), a UI skeleton builds from it: the shared
   components of the component files (every variant and state, styled only through the
   tokens), a dev-only catalogue page that shows them, the layout of `DESIGN.md`, and each
   placeholder screen laid out as its screen file says (regions and components in order) with
@@ -25,7 +25,7 @@ in its own screens, endpoints or commands.
   but no component files yet: the shared components are documented first
   (`foundation.py design-new --component`). The words decide; a mockup is a reference.
 - Sign-in is a boundary only: the skeleton marks which screens or endpoints need a signed-in
-  user, behind a placeholder. Real sign-in is a business story.
+  user, behind a placeholder. Real sign-in is a business feature.
 - Offered and reserved with the foundation (the app kinds are known once the stack is
   locked). A skeleton without a user interface is drafted at once; a UI skeleton is drafted
   after the first product split, when the screens and the first milestone are agreed.
@@ -661,7 +661,7 @@ KINDS: dict[str, dict[str, Any]] = {
 
 
 _SCREEN_RULE = (
-    "a placeholder screen shows only its name and the stories that will fill it",
+    "a placeholder screen shows only its name and the features that will fill it",
     "opening the start screen shows its name, and no business data is saved",
 )
 # Per kind: the rule that keeps the skeleton free of business logic, with its worked example.
@@ -952,7 +952,7 @@ REGISTRY = ".metadata/id-registry.md"
 
 
 def reserved(base: Path) -> dict[str, str]:
-    """`{layer: FEAT-NNN}` for every app whose skeleton feature exists: a story with
+    """`{layer: FEAT-NNN}` for every app whose skeleton feature exists: a feature with
     `kind: skeleton`, or a live registry row with the alias `skeleton-<layer>`."""
     out = {row["app"]: feat for feat, row in features(base).items() if row["app"]}
     registry = base / REGISTRY
@@ -986,17 +986,17 @@ def reserve_items(data: dict[str, Any], base: Path | None = None) -> list[str]:
 # ------------------------------------------------------------------------------- screen map
 
 
-SCREEN_COLUMNS = ("Screen", "Route", "Reached from", "Milestone", "Signed in", "Stories", "Mockup")
+SCREEN_COLUMNS = ("Screen", "Route", "Reached from", "Milestone", "Signed in", "Features", "Mockup")
 
 
 def screen_map_template(kind: str) -> str:
     where = "Route" if kind == "web" else "Route or view ID"
     return (
         "# Screen map\n\n"
-        "Every screen the stories need, and how the user moves between them. The skeleton "
-        "builds each one as a placeholder inside the shared layout; each story fills its own. "
+        "Every screen the features need, and how the user moves between them. The skeleton "
+        "builds each one as a placeholder inside the shared layout; each feature fills its own. "
         "The first row is the start screen. `Reached from` names screens of this table "
-        "(comma-separated) or `start`. `Signed in`: yes or no. `Stories`: the FEAT IDs that "
+        "(comma-separated) or `start`. `Signed in`: yes or no. `Features`: the FEAT IDs that "
         "fill the screen. `Mockup`: an ASSET ID, or none.\n\n"
         f"<!-- {where} goes in the Route column. -->\n\n"
         "| " + " | ".join(SCREEN_COLUMNS) + " |\n"
@@ -1072,10 +1072,10 @@ def _sources(row: dict[str, str]) -> list[str]:
     return [s.strip() for s in row.get("Reached from", "").split(",") if s.strip()]
 
 
-# ------------------------------------------------------------------------------------ story
+# ------------------------------------------------------------------------------------ feature
 
 
-def story_sections(
+def feature_sections(
     layer: str,
     entry: dict[str, Any],
     feat: str,
@@ -1084,7 +1084,7 @@ def story_sections(
     foundation: str | None = None,
     design: dict[str, Any] | None = None,
 ) -> dict[str, str]:
-    """The story's canonical sections for one app's skeleton. With a design set or mockups
+    """The feature's canonical sections for one app's skeleton. With a design set or mockups
     (`design_of`), a UI skeleton is built close to them: its layout, shared components and
     placeholder screens follow the design set, and each screen is compared with its mockup."""
     kind = entry["kind"]
@@ -1119,9 +1119,9 @@ def story_sections(
         look = (
             "with its regions and components in the order its screen file in "
             "`docs/design/screens/` lists (without one, as its mockup arranges them), filled "
-            "with sample content, and the stories that will fill it named"
+            "with sample content, and the features that will fill it named"
             if styled
-            else "shows its name and the stories that will fill it"
+            else "shows its name and the features that will fill it"
         )
         acs.append(
             f"### AC-{num}-{n} — Every screen of the screen map exists as a placeholder\n\n"
@@ -1159,7 +1159,7 @@ def story_sections(
     if "auth-boundary" in items:
         rules += (
             "\n- Sign-in is a boundary only: the screens or routes marked 'signed in' show the "
-            "sign-in placeholder (UI) or answer 401 (API) until the sign-in story is built. "
+            "sign-in placeholder (UI) or answer 401 (API) until the sign-in feature is built. "
             "Example: with no session, one marked 'signed in' "
             + ("shows the sign-in placeholder." if ui else "answers 401.")
         )
@@ -1167,7 +1167,7 @@ def story_sections(
     if kind == "api" and "health" in items:
         startup = f"{_DEV} the first `/health` 200"
     states = (
-        "States of each placeholder: default shows its name and the stories that will fill it; "
+        "States of each placeholder: default shows its name and the features that will fill it; "
         "loading, empty and error "
         + (
             "use the shared states."
@@ -1217,7 +1217,7 @@ def story_sections(
             + "Thin on purpose: only "
             "what the first milestone's features need; the rest is added by the feature that "
             "needs it."
-            + (f" Screens: `{SCREEN_MAP}` beside this story, accepted with it." if ui else "")
+            + (f" Screens: `{SCREEN_MAP}` beside this feature, accepted with it." if ui else "")
         ),
         "Acceptance criteria": "\n".join(acs),
         "Business rules": rules,
@@ -1236,9 +1236,9 @@ def story_sections(
             else "None — this app has no user interface."
         ),
         "Out of scope": (
-            "- Business logic and real data — reason: each business story fills its own "
+            "- Business logic and real data — reason: each business feature fills its own "
             "screens, endpoints or commands.\n"
-            "- Real sign-in — reason: a business story; the skeleton holds the boundary only.\n"
+            "- Real sign-in — reason: a business feature; the skeleton holds the boundary only.\n"
             + "".join(
                 f"- {label[0].upper()}{label[1:]} — reason: added by the first feature that "
                 "needs it.\n"
@@ -1248,7 +1248,7 @@ def story_sections(
         "Dependencies and relations": (
             f"- Built on {foundation} (foundation)."
             if foundation
-            else "None — the first story of this app."
+            else "None — the first feature of this app."
         ),
         "Open questions": "None — the skeleton is generated from the owner's answers.",
     }
@@ -1257,10 +1257,10 @@ def story_sections(
 def features(base: Path) -> dict[str, dict[str, Any]]:
     """Skeleton features of a scope: `{FEAT-NNN: {"app", "kind", "status"}}`."""
     out = {}
-    for story in paths.stories(base):
-        fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
+    for feature_doc in paths.feature_docs(base):
+        fm = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}
         if fm.get("kind") == "skeleton":
-            out[str(fm.get("id") or story.parent.name)] = {
+            out[str(fm.get("id") or feature_doc.parent.name)] = {
                 "app": str(fm.get("app") or ""),
                 "kind": str(fm.get("app_kind") or ""),
                 "status": str(fm.get("status") or ""),

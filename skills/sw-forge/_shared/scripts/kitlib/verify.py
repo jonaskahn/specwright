@@ -21,7 +21,7 @@ and reports each exit code.
                 --evidence "…"`: every task-level check the plan names, each exit 0
     a feature   `forge.py verify --feat FEAT-NNN --check <all five>=0 --dod --evidence "…"`
                 once every task is done: the whole gate with coverage, every Feature DoD line
-                met. Recorded as `verified:` in each plan; the story reaches `done` only then.
+                met. Recorded as `verified:` in each plan; the feature reaches `done` only then.
 
 A task that changes after the feature was verified clears the record (`clear`). A plan written
 before this section existed (no `## Verify`, status past draft) keeps the older rule.

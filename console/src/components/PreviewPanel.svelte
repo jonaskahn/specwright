@@ -27,7 +27,7 @@
     const parent = app.graph.neighbors(t.key, 'in', 'has_ac')[0] ?? app.graph.neighbors(t.key, 'in', 'has_task')[0];
     return parent?.other ?? null;
   });
-  /** Rendered diagrams that cite this feature or one of its criteria, embedded in the story or not. */
+  /** Rendered diagrams that cite this feature or one of its criteria, embedded in the feature or not. */
   const pictures = $derived.by(() => {
     if (!feature) return [];
     const keys = [feature.id, ...app.graph.neighbors(feature.id, 'out', 'has_ac').map((l) => l.other)];
@@ -170,7 +170,7 @@
             </details>
           {/if}
           {#if suffix === '.md'}
-            <Markdown text={body.text} scope={readable.scope} path={readable.path} line={t.line} criteria={readable.path.endsWith('.story.md')} tasks={readable.path.endsWith('.tasks.md')} bind:outline />
+            <Markdown text={body.text} scope={readable.scope} path={readable.path} line={t.line} criteria={readable.path.endsWith('.feature.md')} tasks={readable.path.endsWith('.tasks.md')} bind:outline />
           {:else}
             <pre class="md-code">{body.text}</pre>
           {/if}

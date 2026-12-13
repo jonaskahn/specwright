@@ -31,7 +31,7 @@ calls `batch.py next --max 1`: the same loop, one item at a time.
 ## The loop
 
 1. **Prepare** what workers must not do: reserve IDs, record shared decisions, create
-   skeletons (each skill says which). Then `batch.py start --round stories|tasks|plans|review`
+   skeletons (each skill says which). Then `batch.py start --round features|tasks|plans|review`
    (`--items FEAT-001 ...` to name them; else the round's default for the current group). It
    refreshes the data, then takes the write-guard snapshot.
 2. **Claim** with `batch.py next`. It returns the items that may start now, each with the
@@ -70,7 +70,7 @@ calls `batch.py next --max 1`: the same loop, one item at a time.
    a worker never retypes either.
 5. **Guard the writes** through `batch.py` (it wraps `parallel_guard.py`). The guard is
    **progress-aware**: the Dev role runs beside the BA, so a progress write (a task's
-   `Status:`, `Evidence:` and `Checks:` lines, the status of its plan and story, a heartbeat,
+   `Status:`, `Evidence:` and `Checks:` lines, the status of its plan and feature, a heartbeat,
    all written by `forge.py` or `batch.py`) is not a worker's stray write and never fails a
    settle. Any other change no worker owns is a stray write; it cannot be traced to one worker,
    so it fails every settle until the lead resolves it: name the file, ask the person, never

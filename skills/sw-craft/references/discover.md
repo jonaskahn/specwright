@@ -2,7 +2,7 @@
 
 Discover is a conversation, not a form. The user often brings a mockup and a few sentences.
 Your job is to understand what they really need, offer other ways to see it, and push back
-where it helps, before anything is split into stories or tasks.
+where it helps, before anything is split into features or tasks.
 
 Nothing here writes a FEAT ID. The output is one idea brief (`assets/idea-brief.md`) with a
 purpose the owner agrees with, and Q/DEC records for every choice that was made.
@@ -60,7 +60,7 @@ into features. Everything below applies to spec sections as well as screens.
 3. Look for what the mockup hides: the other side of the flow (the shop that receives the
    order, the warehouse that packs the parcel), money, errors, and what happens on a bad day.
 4. Keep the mockup as an asset (`_shared/references/capabilities/assets.md`), linked to the
-   story whose criteria it shows, after the split.
+   feature whose criteria it shows, after the split.
 
 ## Offer perspectives and push back
 
@@ -123,9 +123,9 @@ fresh agreement, or while a blocking question on the idea is still open.
 
 ## Depth
 
-- `depth: light` (a wrong story is cheap to fix): cover Purpose, People, Today, Pain, Success
+- `depth: light` (a wrong feature is cheap to fix): cover Purpose, People, Today, Pain, Success
   and the riskiest assumption. Usually 4–8 short exchanges.
-- `depth: full` (a wrong story is costly for this idea, for a reason you can name from the
+- `depth: full` (a wrong feature is costly for this idea, for a reason you can name from the
   idea itself): cover every area, and consider an
   interview, observation or a workshop when the conversation cannot settle a conflict
   between roles.

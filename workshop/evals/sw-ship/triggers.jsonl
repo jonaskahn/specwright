@@ -1,5 +1,5 @@
 {"query": "publish FEAT-001 to Jira", "should_trigger": true}
-{"query": "ship the refunds epic and its story", "should_trigger": true}
+{"query": "ship the refunds epic and its feature", "should_trigger": true}
 {"query": "push CR-001 to Jira", "should_trigger": true}
 {"query": "sync the Jira status of FEAT-001", "should_trigger": true}
 {"query": "publish the tasks of FEAT-001", "should_trigger": true}
@@ -12,6 +12,6 @@
 {"query": "what does the Jira export look like", "should_trigger": true}
 {"query": "reopen the shipped Jira issue for FEAT-001", "should_trigger": false}
 {"query": "reorder the backlog by hand", "should_trigger": false}
-{"query": "write the story for FEAT-001", "should_trigger": false}
+{"query": "write the feature for FEAT-001", "should_trigger": false}
 {"query": "plan the detailed tasks for FEAT-001", "should_trigger": false}
 {"query": "delete every issue in the project", "should_trigger": false}

@@ -4,7 +4,7 @@
     inputs/     what was given, never edited     sources/  assets/  snapshots/
     analysis/   what was understood              ideas/  baseline/  candidates/
     work/       what is built                    <group>/FEAT-001/
-                                                   FEAT-001.story.md  .tasks.md  .card.md
+                                                   FEAT-001.feature.md  .tasks.md  .card.md
                                                    plans/      *.plan.md, prompts/ (derived)
                                                    review/     pack, brief, debate
                                                    diagrams/   this feature's pictures
@@ -156,8 +156,8 @@ def base_of(path: Path) -> Path:
     return path.parents[3] if len(path.parents) > 3 else path.parent
 
 
-def story(base: Path, feat: str) -> Path:
-    return feature_dir(base, feat) / f"{feat}.story.md"
+def feature_doc(base: Path, feat: str) -> Path:
+    return feature_dir(base, feat) / f"{feat}.feature.md"
 
 
 def card(base: Path, feat: str) -> Path:
@@ -177,7 +177,7 @@ def diagrams_dir(base: Path, feat: str) -> Path:
 
 
 def foundation_dir(base: Path, feat: str) -> Path:
-    """Supporting documents of the foundation story (README, design system, ...)."""
+    """Supporting documents of the foundation feature (README, design system, ...)."""
     return feature_dir(base, feat) / FOUNDATION
 
 
@@ -205,7 +205,7 @@ def prompts_dir(base: Path, feat: str) -> Path:
 
 # ---- nested change requests: work/<group>/FEAT-NNN/changes/CR-NNN/ ------------------------------
 # A change to a feature whose building began lives inside that feature (kitlib/changes.py): the
-# feature's own story, tasks and plans stay as they were built. Every path below starts from the
+# feature's own feature, tasks and plans stay as they were built. Every path below starts from the
 # feature, so no caller enumerates groups to find a change request of a known feature.
 
 
@@ -263,17 +263,17 @@ def _by_feature(found) -> list[Path]:
     return sorted(found, key=lambda p: (p.name.split(".")[0], p.as_posix()))
 
 
-def stories(base: Path) -> list[Path]:
-    """Every story file, in feature order."""
-    return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.story.md"))
+def feature_docs(base: Path) -> list[Path]:
+    """Every feature file, in feature order."""
+    return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.feature.md"))
 
 
-def story_files(base: Path) -> list[Path]:
-    return stories(base)
+def feature_documents(base: Path) -> list[Path]:
+    return feature_docs(base)
 
 
-def story_ids(base: Path) -> list[str]:
-    return [p.name.split(".")[0] for p in stories(base)]
+def feature_ids(base: Path) -> list[str]:
+    return [p.name.split(".")[0] for p in feature_docs(base)]
 
 
 def cards(base: Path) -> list[Path]:

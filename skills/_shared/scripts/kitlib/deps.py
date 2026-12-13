@@ -1,6 +1,6 @@
 """What a feature waits for, inside its project or across projects.
 
-A story names what it needs in its front matter, with the project prefix when the other feature
+A feature names what it needs in its front matter, with the project prefix when the other feature
 lives in another project of the program:
 
     depends_on: [FEAT-002, API:FEAT-003]   complete first: every task of that feature is done,
@@ -44,8 +44,8 @@ class Dep:
         return self.feat if self.scope == home else self.key
 
 
-def _story_fm(root: Path, scope: str, feat: str) -> dict:
-    path = paths.story(workspace.scope_dir(root, scope), feat)
+def _feature_fm(root: Path, scope: str, feat: str) -> dict:
+    path = paths.feature_doc(workspace.scope_dir(root, scope), feat)
     if not path.is_file():
         return {}
     return frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
@@ -56,9 +56,9 @@ def _refs(value: object) -> list[ids.Ref]:
     return [r for item in items for r in ids.find_refs(str(item)) if r.id.startswith("FEAT-")]
 
 
-def of_story(root: Path, scope: str, feat: str) -> list[Dep]:
-    """Both kinds, qualified, in the order the story lists them; itself never."""
-    fm = _story_fm(root, scope, feat)
+def of_feature(root: Path, scope: str, feat: str) -> list[Dep]:
+    """Both kinds, qualified, in the order the feature lists them; itself never."""
+    fm = _feature_fm(root, scope, feat)
     out: dict[tuple[str, str], Dep] = {}
     for kind in KINDS:
         for ref in _refs(fm.get(kind)):
@@ -70,7 +70,7 @@ def of_story(root: Path, scope: str, feat: str) -> list[Dep]:
 
 def local(root: Path, scope: str, feat: str, kinds: tuple[str, ...] = KINDS) -> list[str]:
     """Bare IDs of the features of the same project this one needs (writing order)."""
-    return [d.feat for d in of_story(root, scope, feat) if d.scope == scope and d.kind in kinds]
+    return [d.feat for d in of_feature(root, scope, feat) if d.scope == scope and d.kind in kinds]
 
 
 def tasks_done(root: Path, scope: str, feat: str) -> bool:
@@ -110,8 +110,8 @@ def unmet(root: Path, dep: Dep) -> str | None:
     """Why the dependency is not met yet, or None when it is."""
     if dep.scope not in workspace.list_scopes(root):
         return f"{dep.key} is in no project of this workspace"
-    if not paths.story(workspace.scope_dir(root, dep.scope), dep.feat).is_file():
-        return f"{dep.key} has no story"
+    if not paths.feature_doc(workspace.scope_dir(root, dep.scope), dep.feat).is_file():
+        return f"{dep.key} has no feature"
     if dep.kind == "depends_on":
         settled_ok = tasks_done(root, dep.scope, dep.feat) or tasks_settled(
             root, dep.scope, dep.feat
@@ -123,7 +123,7 @@ def unmet(root: Path, dep: Dep) -> str | None:
 def waits(root: Path, scope: str, feat: str, kinds: tuple[str, ...] = KINDS) -> list[str]:
     """One line per dependency that still holds the feature back, for gates and reports."""
     out = []
-    for dep in of_story(root, scope, feat):
+    for dep in of_feature(root, scope, feat):
         if dep.kind not in kinds:
             continue
         why = unmet(root, dep)
@@ -148,9 +148,9 @@ def needed_by(root: Path, scope: str, feat: str) -> list[Dep]:
     out = []
     for other_scope in workspace.list_scopes(root):
         base = workspace.scope_dir(root, other_scope)
-        for story in paths.story_files(base):
-            other = story.name.split(".")[0]
-            for dep in of_story(root, other_scope, other):
+        for feature_doc in paths.feature_documents(base):
+            other = feature_doc.name.split(".")[0]
+            for dep in of_feature(root, other_scope, other):
                 if dep.key == key:
                     out.append(Dep(dep.kind, other_scope, other))
     return out
@@ -158,19 +158,19 @@ def needed_by(root: Path, scope: str, feat: str) -> list[Dep]:
 
 def problems(root: Path, scope: str) -> list[tuple[str, str]]:
     """(feature, finding) for dependencies of a project that cannot hold: an unknown project,
-    a feature with no story, or a cycle through any project. Group order is waves.py's."""
+    a feature with no feature, or a cycle through any project. Group order is waves.py's."""
     found: list[tuple[str, str]] = []
     known = set(workspace.list_scopes(root))
     base = workspace.scope_dir(root, scope)
-    for story in paths.story_files(base):
-        feat = story.name.split(".")[0]
-        for dep in of_story(root, scope, feat):
+    for feature_doc in paths.feature_documents(base):
+        feat = feature_doc.name.split(".")[0]
+        for dep in of_feature(root, scope, feat):
             if dep.scope not in known:
                 found.append((feat, f"{dep.kind} {dep.key}: no project {dep.scope} here"))
-            elif not paths.story(workspace.scope_dir(root, dep.scope), dep.feat).is_file():
-                found.append((feat, f"{dep.kind} {dep.label(scope)}, which has no story"))
+            elif not paths.feature_doc(workspace.scope_dir(root, dep.scope), dep.feat).is_file():
+                found.append((feat, f"{dep.kind} {dep.label(scope)}, which has no feature"))
         group = paths.group_of(base, feat)
-        if group and waves.stories(base, group).get(feat) == 0:
+        if group and waves.feature_docs(base, group).get(feat) == 0:
             continue  # a cycle inside one group: waves.order_problems reports it
         if _in_cycle(root, f"{scope}:{feat}", known):
             found.append((feat, "depends_on or needs_contract forms a cycle"))
@@ -191,5 +191,5 @@ def _in_cycle(root: Path, start: str, known: set[str]) -> bool:
         seen.add(key)
         scope, feat = key.split(":", 1)
         if scope in known:
-            stack.extend(d.key for d in of_story(root, scope, feat))
+            stack.extend(d.key for d in of_feature(root, scope, feat))
     return False

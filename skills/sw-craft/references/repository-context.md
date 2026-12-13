@@ -70,7 +70,7 @@ After the choices: initialize `.specwright/` if needed with explicit setup answe
 selected sources through secret scanning and batched import (dry-run first), cite snapshots,
 and link through existing source/trace fields. Reuse matching snapshots rather than import a
 second copy. Published conflicts become Q/CR proposals, not automatic winners. No automatic
-graph relation is written by discovery. New items follow story → tasks → plans.
+graph relation is written by discovery. New items follow feature → tasks → plans.
 
 ## Analyse the requested delta
 

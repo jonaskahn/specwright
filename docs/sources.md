@@ -69,7 +69,7 @@ timestamp rechecks reduce races but do not establish atomic concurrency control.
   optional-feature, unwanted-behaviour and combined sentence patterns.
 - [Gherkin](https://cucumber.io/docs/gherkin/reference/): context, event and observable
   outcome. Specwright uses plain Given/When/Then prose, not a Cucumber runtime.
-- [Bill Wake: INVEST](https://xp123.com/invest-in-good-stories-and-smart-tasks/):
+- [Bill Wake: INVEST](https://xp123.com/invest-in-good-features-and-smart-tasks/):
   independent, negotiable, valuable, estimable, small and testable. These include
   human judgments that a structural linter cannot certify.
 - [MoSCoW](https://www.agilebusiness.org/dsdm-project-framework/moscow-prioritisation.html):

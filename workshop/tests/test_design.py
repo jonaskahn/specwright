@@ -230,14 +230,14 @@ class DesignCheckTests(unittest.TestCase):
         found = design.check(self.root)
         self.assertIn("DESIGN.md: Map lists screens/pictures/, which does not exist", found)
 
-    def test_screens_may_wait_for_their_story(self):
+    def test_screens_may_wait_for_their_feature(self):
         (self.root / "docs/design/screens/checkout.md").unlink()
         put(
             self.root / "DESIGN.md",
             DESIGN.replace("| screens/checkout.md | Pay for the cart |\n", ""),
         )
         self.assertTrue(any("has no screen file" in f for f in design.check(self.root)))
-        self.assertEqual(design.check(self.root, "per-story"), [])
+        self.assertEqual(design.check(self.root, "per-feature"), [])
 
     def test_the_skeleton_copies_mockups_inside_the_set(self):
         out = self.root / "out"
@@ -264,9 +264,9 @@ class FoundationDesignTests(unittest.TestCase):
             self.assertNotIn("design", foundation.setup_report([root])["missing"][str(root)])
             self.assertIn("design", foundation.setup_report([root], ui=True)["missing"][str(root)])
 
-    def test_story_and_agents_file_point_to_the_design(self):
-        tooling = {**foundation.default_tooling(self.profile), "design": "per-story"}
-        sections = foundation.story_sections(tooling, None, "000")
+    def test_feature_and_agents_file_point_to_the_design(self):
+        tooling = {**foundation.default_tooling(self.profile), "design": "per-feature"}
+        sections = foundation.feature_sections(tooling, None, "000")
         self.assertIn("UI work has one design source", sections["Acceptance criteria"])
         self.assertIn("Screen documents", sections["Out of scope"])
         agents = foundation.agents_md(tooling, "Shop", {})
@@ -274,7 +274,7 @@ class FoundationDesignTests(unittest.TestCase):
         plain = {**tooling, "design": "none"}
         self.assertNotIn("DESIGN.md", foundation.agents_md(plain, "Shop", {}))
         self.assertNotIn(
-            "design source", foundation.story_sections(plain, None, "000")["Acceptance criteria"]
+            "design source", foundation.feature_sections(plain, None, "000")["Acceptance criteria"]
         )
 
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { columns, findCriteria, hoist, plainOf, tagOf, valuesOf, type Criterion } from '../src/lib/markdown/criteria';
 import { parseInline, parseMarkdown } from '../src/lib/markdown/parse';
 
-const STORY = `---
+const FEATURE = `---
 id: FEAT-002
 ---
 ## Goal
@@ -47,9 +47,9 @@ As an invited person, I want an account.
 - A rule.
 `;
 
-const section = () => findCriteria(parseMarkdown(STORY))!;
+const section = () => findCriteria(parseMarkdown(FEATURE))!;
 
-describe('criteria are read from the story', () => {
+describe('criteria are read from the feature', () => {
   it('finds the section, its criteria and the text around it', () => {
     const s = section();
     expect(s.items.map((c) => c.id)).toEqual(['AC-002-1', 'AC-002-2', 'AC-002-3', 'AC-002-4', 'AC-002-5']);
@@ -84,7 +84,7 @@ describe('criteria are read from the story', () => {
     expect(items[1].steps).toHaveLength(2);
   });
 
-  it('is null for a story with no criteria', () => {
+  it('is null for a feature with no criteria', () => {
     expect(findCriteria(parseMarkdown('## Goal\n\nText.\n'))).toBeNull();
     expect(findCriteria(parseMarkdown('## Acceptance criteria\n\nNone yet.\n'))).toBeNull();
   });

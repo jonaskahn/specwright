@@ -30,8 +30,8 @@ approves, advances a station or writes to a tracker.
 
 | Gate | `optional` (default) | `required` |
 | --- | --- | --- |
-| Who confirmed | Every Purpose agreement and story accept records `confirmed_by`: `human`, `agent` or `both`. An `agent` confirmation is allowed and shown as such; it is never relabelled as the person's yes. | Same; formal sign-off still needs an approver. |
-| Clarity gate | No blocking question open on the idea before the split; no open question, conflict or clarification marker on the story at review. | Same. |
+| Who confirmed | Every Purpose agreement and feature accept records `confirmed_by`: `human`, `agent` or `both`. An `agent` confirmation is allowed and shown as such; it is never relabelled as the person's yes. | Same; formal sign-off still needs an approver. |
+| Clarity gate | No blocking question open on the idea before the split; no open question, conflict or clarification marker on the feature at review. | Same. |
 | Independent review | `depth: full`: required before acceptance; only an explicit recorded skip reason is an exception (`sw-craft` debate procedure). `depth: light`: not run; the owner's accept of the shown hash is the review (a debate that was started must still pass). | Required at both depths. |
 | Review | Lint and DoR pass, then the owner confirms in plain words. `review.py accept` writes `ready-to-publish` and `self \| accept \| sha256:<12> \| <date>`. | A configured approver's evidence (role, name, https URL, matching hash) through `review.py verify` and `promote`. |
 | Formal sign-off | Allowed and shown as `signed-off`; never needed. | The only thing that counts. A self-accept reads as `needs-signoff`. |
@@ -42,8 +42,8 @@ approves, advances a station or writes to a tracker.
 | Lint L-060 / L-061 | Warning. | Error. |
 | Lint L-045 | Met by a fresh accept line or fresh sign-offs. | Fresh sign-offs for every approver role. |
 | Setup | No approver question. | sw-start asks for approvers. |
-| Plan | Needs an accepted story with a current approval. | Needs a fresh verified sign-off. |
-| Publish | Needs an accepted story and a clean publish lint. A plan is not required; the level published (story, tasks) is the user's explicit choice. | Same, with a fresh verified sign-off. |
+| Plan | Needs an accepted feature with a current approval. | Needs a fresh verified sign-off. |
+| Publish | Needs an accepted feature and a clean publish lint. A plan is not required; the level published (feature, tasks) is the user's explicit choice. | Same, with a fresh verified sign-off. |
 
 `ready-to-publish` is the stored status value, kept so no data migrates. Show it as
 **accepted** everywhere (`status-map.md`).
@@ -58,7 +58,7 @@ is never remote permission unless it answers the exact dry-run just shown.
 
 ## Flow: how the run goes from station to station
 
-The BA line runs in order: discover, shape, stories, review (accept), tasks. Confirmed tasks
+The BA line runs in order: discover, shape, features, review (accept), tasks. Confirmed tasks
 end the BA run; planning starts only on an explicit Dev request. Publish is entered only on an
 explicit request (`lifecycle.md`), never as a next step. `handoff.md` is the procedure; the
 answer comes from `_shared/scripts/handoff.py next`, the same in every skill and every state.
@@ -71,7 +71,7 @@ answer comes from `_shared/scripts/handoff.py next`, the same in every skill and
 
 In every mode:
 
-- Stop only on a human decision or a blocker: split acceptance, story acceptance or sign-off,
+- Stop only on a human decision or a blocker: split acceptance, feature acceptance or sign-off,
   a blocking question, a lint error after the one repair pass, an ambiguous scope, a missing
   input, an unknown state, or a publish step. Ask once, with everything gathered, and let the
   user decide. Completing the BA role (tasks confirmed) also ends the run; auto never grants

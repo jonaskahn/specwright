@@ -8,12 +8,12 @@ confirmation.
 | Field | Meaning |
 | --- | --- |
 | `scope_id` | Resolved qualified feature id (`SCOPE:FEAT-NNN`). |
-| `jira_key` | Target key, or `NEW` for a create (story text plan). |
+| `jira_key` | Target key, or `NEW` for a create (feature text plan). |
 | `project` | Tracker place from the manifest. |
 | `draft_hash` | Full draft content hash. |
 | `plan_hash`, `short_hash` | Bind the whole plan (sections, fields, links, attachments, calls), not just the draft. |
 | `updated` | Remote update timestamp the edit is checked against. |
-| `sections` | One row per story section: `base`, `current`, `new`, `action`. |
+| `sections` | One row per feature section: `base`, `current`, `new`, `action`. |
 
 ## Section actions
 
@@ -33,10 +33,10 @@ blocks the plan; `keep-theirs` needs a fresh baseline from normal ingestion firs
 This classification is separate from the process exit of scripts/publish.py: `0` the
 preconditions pass and the plan is printed; `2` blocked plan or usage error.
 
-## Per-level plan (`--level story|task`)
+## Per-level plan (`--level feature|task`)
 
 One line per item: `ID → create|update [KEY] (Type [of PARENT])`. The header names the tracker
 and its place (`to github acme/shop`). GitHub and GitLab rows add `labels:` and the body hash;
-the token `PUBLISH <SCOPE>:FEAT-NNN <hash>` binds the table, every body and the story's draft
-hash, so any edit after the yes needs a new dry-run. A task level is blocked until its story
+the token `PUBLISH <SCOPE>:FEAT-NNN <hash>` binds the table, every body and the feature's draft
+hash, so any edit after the yes needs a new dry-run. A task level is blocked until its feature
 has a tracker key (`_shared/references/tracker.md`).

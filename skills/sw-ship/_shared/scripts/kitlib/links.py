@@ -57,7 +57,7 @@ def resolve(spec_id: str, base: Path) -> tuple[Path, str] | None:
     ac = ids.parse_ac(spec_id)
     if ac:
         feat = f"FEAT-{ac[0]:03d}"
-        path = paths.story(base, feat)
+        path = paths.feature_doc(base, feat)
         return (path, spec_id.lower()) if path.is_file() else None
     task = ids.parse_task(spec_id)
     if task:
@@ -65,7 +65,7 @@ def resolve(spec_id: str, base: Path) -> tuple[Path, str] | None:
         path = paths.tasks_file(base, feat)
         return (path, spec_id.lower()) if path.is_file() else None
     if ids.matches_type("feature", spec_id):
-        path = paths.story(base, spec_id)
+        path = paths.feature_doc(base, spec_id)
         return (path, "") if path.is_file() else None
     if spec_id.startswith("ASSET-"):
         path = _asset_file(base, spec_id)
