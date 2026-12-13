@@ -159,11 +159,6 @@ def open_cr(base: Path, args) -> dict:
             f"it does not change in place; record.py change --of {target} --title '<the change>' "
             "opens a nested change request inside it"
         )
-    if route == "change-feature":
-        raise ValueError(
-            f"{target} is version 1 of a live feature: write a change or fix feature for it "
-            "(merge.py base --change <new>); see change-fix.md"
-        )
     if route == "edit":
         raise ValueError(f"{target} is {status}, not accepted yet: edit it in place; no CR needed")
     delta = Path(args.delta).read_text(encoding="utf-8").strip() if args.delta else None

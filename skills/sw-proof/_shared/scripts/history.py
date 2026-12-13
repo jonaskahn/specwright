@@ -7,7 +7,7 @@
 
 Every kit script logs its own changes (kitlib/history.py, through `live.fresh_after`); edits
 made between scripts are noticed at the start of the next one. `show` prints one item's lines:
-a feature's feature, tasks, plans and manual tests together (narrow with `--kind`), a task's lines
+a feature with its tasks, plans and manual tests together (narrow with `--kind`), a task's lines
 from its tasks file, or a record's own log.
 
 `backfill` seeds the history that came before tracking began, from git commits (author name,

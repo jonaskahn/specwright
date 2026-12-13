@@ -2,7 +2,7 @@
 """The delivery chain feature → tasks → plans, features first: status, confirm, gates.
 
     chain.py status                                 every group in work order, its round, and
-                                                    each feature's feature, tasks and plans
+                                                    each feature with its tasks and plans
     chain.py confirm FEAT-NNN --tasks --by human|agent|both
                                                     confirm a feature's tasks
     chain.py gate features|tasks|plans [--group G]   exit 1 while that round of the group (the

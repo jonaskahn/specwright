@@ -63,7 +63,16 @@ def touched(base: Path, feat: str) -> list[str]:
     started = started_tasks(base, feat)
     if started:
         reasons.append("started tasks: " + ", ".join(started))
+    if state in ACCEPTED and _origin(base, feat) == "as-is":
+        reasons.append("version 1 of a feature live before the kit")
     return reasons
+
+
+def _origin(base: Path, feat: str) -> str:
+    doc = paths.feature_doc(base, feat)
+    if not doc.is_file():
+        return ""
+    return str((frontmatter.parse(doc.read_text(encoding="utf-8")).fm or {}).get("origin") or "")
 
 
 def refusal(feat: str, what: str = "change") -> str:
@@ -91,19 +100,13 @@ DELTA_STUB = (
 def route(base: Path, feat: str) -> str:
     """How a change to the feature lands: `edit` (not accepted yet: edit the draft, no record),
     `in-place` (accepted and untouched: a CR, then edit feature, tasks and plans), `nested`
-    (building began or ended: a nested CR inside the feature carries the change) or
-    `change-feature` (version 1 of a feature that was live before the kit: a `kind: change|fix`
-    feature, merged back on ship)."""
+    (building began or ended, or version 1 of a feature live before the kit: a nested CR inside
+    the feature carries the change)."""
     state = status(base, feat)
     if not state:
         raise ValueError(f"{feat} has no feature to change")
     if state in ("withdrawn", "superseded"):
         raise ValueError(f"{feat} is {state}; it does not change")
-    fm = frontmatter.parse(paths.feature_doc(base, feat).read_text(encoding="utf-8")).fm or {}
-    if fm.get("origin") == "as-is":
-        # Version 1 of a feature that was live before the kit: a change or fix feature carries
-        # the change and is merged back into it once shipped (merge.py, change-fix.md).
-        return "change-feature"
     if touched(base, feat):
         return "nested"
     if state in ACCEPTED:

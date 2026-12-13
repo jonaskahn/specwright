@@ -1082,12 +1082,6 @@ def change_of(
         raise RecordError(str(exc)) from exc
     if path_kind == "nested":
         return nested_change(ctx, feat, title, why, who, plan, wording, decision), "nested"
-    if path_kind == "change-feature":
-        raise RecordError(
-            f"{feat} is version 1 of a live feature (origin: as-is): write a change or fix "
-            f"feature (`kind: change`, `changes: {feat}`, then merge.py base --change <new>); it "
-            "is merged back into it once shipped (sw-craft/references/change-fix.md)"
-        )
     if path_kind == "edit":
         raise RecordError(
             f"{feat} is {increment.status(ctx.base, feat)}, not accepted yet: edit its feature "

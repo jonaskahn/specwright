@@ -53,7 +53,7 @@ A finding that needs a technical decision rather than a feature edit (a cache, a
 migration path, a load the design cannot carry) is not fixed in the feature: raise it as a
 concern (`record.py concern new --raised-by review`, `_shared/references/concern.md`).
 
-For a change or fix, all roles also read the target feature and the analysis: regression
+For a nested CR, all roles also read the feature and any as-is analysis: regression
 guards, delta correctness, migration of existing data.
 
 ## Severity

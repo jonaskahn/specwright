@@ -1,8 +1,7 @@
 # The delivery chain: feature → tasks → plans, features first
 
-There is one work model. A **feature** has a feature, then tasks, then one or more plans.
-Features are written in **groups**, features are delivered by **milestone**, and nothing is
-lost between layers.
+One model: feature → tasks → plans. Write features by **group**. Deliver by **milestone**.
+Each layer keeps the hash of the layer above.
 
 ## Groups
 
@@ -102,7 +101,7 @@ confirmed tasks). A change to a feature never sets a group's round back: the rou
 first features and tasks of the group, and a change is tracked on the feature (Changes, below). `chain.py gate tasks|plans [--group G]` reports a whole group.
 
 `chain.py status` prints every group in work order with its round (`empty`, `features`,
-`tasks`, `done`), the current group, and each feature's feature, tasks and plans. The root
+`tasks`, `done`), the current group, and each feature with its tasks and plans. The root
 `INDEX.md` and `work/INDEX.md` show the same to a person.
 
 `--by` is `human` (the person said yes), `agent` (the agent decided alone, shown as such) or
@@ -179,8 +178,7 @@ feature keeps its **one FEAT ID** on every path: a change never reserves a new f
 | --- | --- | --- |
 | `draft` or `in-review` | edit | Edit the feature directly. No record. |
 | accepted (also published), **untouched**: no task started | in place | A change request (CR, `subtype: in-place`) records why and the feature's base hash. Then, top down: back up and edit the feature (its approval goes stale), update the tasks and confirm them, **re-plan** every plan whose tasks changed (sw-forge; the prompts are rebuilt), and the owner accepts the feature again. Published: the tracker changes only when the person publishes again (sw-ship). |
-| **touched**: a task started, or `in-development`, `done`, `shipped` | nested CR | The accepted feature, tasks and plans stay as built. A **nested CR** lives with its feature, in `work/<group>/FEAT-NNN/changes/CR-NNN/`: the **delta criteria** (what is added, changed or withdrawn, with a Must not change list), the **delta tasks** and the CR's own **plan**. The delta is reviewed and accepted by the owner like a feature, its tasks are confirmed, planned and built like any tasks. The feature is then the original plus its accepted CR deltas. Same FEAT ID; no new feature, no `increment_of`. |
-| version 1 of a feature live before the kit (`origin: as-is`) | change feature | A `kind: change` or `kind: fix` feature, merged back into version 1 once shipped (`sw-craft/references/change-fix.md`). |
+| **touched**: a task started, or `in-development`, `done`, `shipped`, or version 1 of a feature live before the kit (`origin: as-is`) | nested CR | The accepted feature, tasks and plans stay as built. A **nested CR** lives with its feature, in `work/<group>/FEAT-NNN/changes/CR-NNN/`: the **delta criteria** (what is added, changed or withdrawn, with a Must not change list), the **delta tasks** and the CR's own **plan**. The delta is reviewed and accepted by the owner like a feature, its tasks are confirmed, planned and built like any tasks. The feature is then the original plus its accepted CR deltas. Same FEAT ID; no new feature, no `increment_of`. |
 
 Nested CR commands: `record.py change --of FEAT-NNN --title T` opens it (`CR-NNN.md`,
 `CR-NNN.tasks.md`, `plans/CR-NNN.plan.md`); `chain.py check FEAT-NNN --cr CR-NNN` checks the

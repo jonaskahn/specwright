@@ -187,10 +187,9 @@ none sets a group's round back.
 - Accepted or published, **untouched** (no task started): a CR records it; then edit the
   feature (`record.py backup` first), the tasks (confirm again) and hand the stale plans to
   sw-forge to re-plan; the owner accepts again. Published: re-publish only on request.
-- **Touched** or built: a **nested CR** in `FEAT-NNN/changes/CR-NNN/` (delta criteria, Must
-  not change, delta tasks, its plan; `references/change-fix.md`). The built files stay.
-- Version 1 of a feature live before the kit (`origin: as-is`): a `kind: change|fix` feature,
-  merged back on ship (`scripts/merge.py`).
+- **Touched**, built, or version 1 of a feature live before the kit (`origin: as-is`): a
+  **nested CR** in `FEAT-NNN/changes/CR-NNN/` (delta criteria, Must not change, delta tasks,
+  its plan; `references/change-fix.md`). The built files stay.
 
 Content never changes through `return-spec`/`return-review`.
 
@@ -229,7 +228,7 @@ worked around (`handoff.md`, "Hand back").
 | Clear before tasks: blocking vs non-blocking, assumptions, conflicts | references/clarity-gate.md |
 | Slicing; optional INVEST table check | references/invest.md; scripts/invest.py check |
 | Groups, milestones, tags, rounds, waves, plan coverage, boards | _shared/references/chain.md |
-| Any change to a feature; version 1, change, fix, ship, merge, CR | references/change-fix.md; scripts/merge.py --help; scripts/cr.py --help |
+| Any change to a feature; version 1, CR | references/change-fix.md; scripts/merge.py --help; scripts/cr.py --help |
 | Advisory technology-word scan | scripts/leakage.py; references/leakage-words.md |
 | Legacy register | scripts/baseline.py --help |
 | Batch intake: budget, learning order, understanding JSON, categories, learning and filing | references/intake-batches.md; scripts/intake.py --help |

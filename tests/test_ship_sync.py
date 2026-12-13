@@ -71,7 +71,7 @@ class Verify(Workspace):
             f"| AC-003-2 | y | AC-003-2 | {c} | done | high | |\n"
         )
         self.assertTrue(r["verified"])
-        self.assertIn("merge.py ship", r["recommend"])
+        self.assertIn("sw-forge verify", r["recommend"])
 
 
 class Sync(Workspace):

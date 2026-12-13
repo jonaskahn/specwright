@@ -92,7 +92,7 @@ Example:
     4. [Button](../components/button.md), primary, "Pay now", full width — action bar.
 
 A screen file describes what the user sees. Business rules and validation belong to the
-feature's feature and acceptance criteria, never here. A screen with no mockup has no Reference
+feature's business rules and acceptance criteria, never here. A screen with no mockup has no Reference
 section and is still complete.
 
 ## Isolated: everything needed is inside

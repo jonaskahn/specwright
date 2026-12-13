@@ -885,7 +885,7 @@ def build(seed: int) -> dict[str, dict]:
 
 
 def demo_history(feature: dict, tasks: list[dict]) -> list[dict]:
-    """The example feature's feature, tasks and plan, changed by three people over a week."""
+    """The example feature with its tasks and plan, changed by three people over a week."""
     scope, feat = feature["id"].split(":")
     folder = f"work/{feature['group']}/{feat}"
     files = {

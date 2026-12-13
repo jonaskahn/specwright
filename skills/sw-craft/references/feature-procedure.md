@@ -122,8 +122,8 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
     task carries `Status: not-started`; `Evidence:` is written only by sw-forge when the code
     elsewhere proves a task done. Coverage is checked by sw-forge, never by an edit of the feature's status.
 14. Published feature: never edit it in place. Open a `CR-NNN` (`assets/cr.md`) with the target's
-    `base_hash`, a Delta table, Must not change and the proposed wording; `scripts/merge.py
-    base|check` keep it current. Distinguish a CR from a proposed AMD: an AMD blocks review until applied or rejected
+    `base_hash`, a Delta table, Must not change and the proposed wording; `scripts/cr.py
+    check` keeps it current. Distinguish a CR from a proposed AMD: an AMD blocks review until applied or rejected
     (`_shared/references/capabilities/records.md`). A published edit waits for its current CR.
 
 ## Several features

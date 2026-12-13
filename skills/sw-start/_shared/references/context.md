@@ -2,15 +2,15 @@
 
 Specwright turns a software idea into implementation-ready work through six public skills
 in two roles: sw-craft (BA) and sw-forge (Dev), with sw-start routing, sw-ship publishing,
-sw-view showing the state and sw-proof writing manual test cases on request. A feature (BA/PO word) and a feature (Dev/QA word) are the same item, written
-FEAT-NNN; never create a FEATURE identifier.
+sw-view showing the state and sw-proof writing manual test cases on request.
+Each work item is a feature, written FEAT-NNN; never create a FEATURE identifier.
 
 ## Skills and owners
 
 | Skill | Role | Owns |
 | --- | --- | --- |
 | sw-start | — | Detection, routing, workspace setup, the stack lock, the foundation and skeleton decisions, guarded transitions. |
-| sw-craft | BA | Source snapshots, assets, candidate facts and conflicts; as-is analysis; the idea brief, INVEST split and FEAT reservation; feature drafts, cards, diagrams, RTM draft columns and the task breakdown; the only recorder of approval (the owner's accept, or a formal sign-off). |
+| sw-craft | BA | Source snapshots, assets, candidate facts and conflicts; as-is analysis; the idea brief, split and FEAT reservation; feature drafts, cards, diagrams, RTM draft columns and the task breakdown; the only recorder of approval (the owner's accept, or a formal sign-off). |
 | sw-forge | Dev | The detailed implementation plan, task statuses and evidence, feature verification, and the derived prompts. |
 | sw-ship | — | The only writer to the tracker (Jira, GitHub or GitLab), at the level the user chooses. |
 | sw-view | — | The local web console over the workspace data. The agent never advances an item there; the person can, through the kit's own scripts. |

@@ -176,14 +176,14 @@ def check(path: Path, roots: dict[str, Path]) -> dict[str, Any]:
     recommend = {
         "new": "sw-craft: a new feature (nothing is built yet)",
         "as-is": "sw-craft: confirmed behaviour becomes version 1; a change follows if wanted",
-        "complete": "sw-craft: version 1 from done rows, then a completion change for the gaps",
+        "complete": "sw-craft: version 1 from done rows, then a completion CR for the gaps",
         "fix": "answer the divergences: code wrong → a fix; spec wrong → a correction",
-        "mixed": "answer the questions first; then version 1 plus a completion change",
+        "mixed": "answer the questions first; then version 1 plus a completion CR",
         "empty": "fill the Criteria table",
     }[shape]
     if verifies:
         recommend = (
-            f"sw-craft: ship and merge {verifies} (merge.py ship, then finish)"
+            f"{verifies}: every criterion is in the code; sw-forge verify records it"
             if verified
             else f"{verifies} is not fully in the code: implement the gaps, or ship with "
             "--accept-gaps and the owner's reason"

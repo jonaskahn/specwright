@@ -222,7 +222,7 @@ class MergeCli(unittest.TestCase):
             text=True,
         )
         self.assertEqual(done.returncode, 0)
-        self.assertIn("finish", done.stdout)
+        self.assertIn("v1", done.stdout)
 
 
 @unittest.skipUnless(shutil.which("git"), "git needed")
