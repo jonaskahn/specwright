@@ -52,7 +52,7 @@
   "scripts/kitlib/blockers.py": "30603713cdd3",
   "scripts/kitlib/boards.py": "ece1041d5dcf",
   "scripts/kitlib/borders.py": "61c9a3762adc",
-  "scripts/kitlib/candidates.py": "e84e03cf4333",
+  "scripts/kitlib/candidates.py": "3a5a742e0857",
   "scripts/kitlib/chain.py": "a81a24948bde",
   "scripts/kitlib/changes.py": "ca5c4665a08a",
   "scripts/kitlib/checkpoint.py": "55e8dc5ce5e9",

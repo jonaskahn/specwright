@@ -38,7 +38,8 @@ ticket breakdown become the split (`references/discover.md`, "Sources are materi
    through the to_md.py overrides. This skill never needs tracker-write. GitHub and GitLab issues arrive as Markdown (`gh issue view N --json title,body,labels,updatedAt`, `glab issue view N --output json`) and import as snapshots like Jira issues. If a snapshot has
    the right bytes but wrong provenance, run scripts/provenance.py amend (who and why
    required); never re-import to fix a header.
-5. Many snapshots: split the reading with references/parallel-work.md and
+5. Many snapshots: claims captured during batch intake are already candidates. Split the
+   reading of the rest with references/parallel-work.md and
    scripts/candidates.py (assign, check, conflicts); workers follow
    references/candidate-contract.md. Extract candidates and detect conflicts per
    references/extraction-checklist.md. Cite

@@ -60,6 +60,27 @@ class CandidateTests(WorkflowTestCase):
     def stamp(self, source, line=8):
         return cite.stamp(cite.Sources(self.base), cite.parse_one(f"{source}:L{line}"))
 
+    # ---- claims captured during intake
+
+    def test_claims_from_an_intake_batch_need_no_second_read(self):
+        claim = {
+            "kind": "number",
+            "topic": "refund window",
+            "claim": "Refunds close at 14 days",
+            "citation": self.stamp("SRC-0001"),
+        }
+        rows, files = candidates.from_batch(self.base, "REF", 3, [claim], self.date)
+        for path, text in files.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text)
+        target = candidates.folder(self.base) / candidates.ASSIGNMENT
+        target.write_text(candidates.assignment_text(rows, False))
+        self.assertEqual([r["snapshot"] for r in rows], ["SRC-0001"])
+        self.assertNotIn("SRC-0001", [r["snapshot"] for r in self.assign()])
+        self.assertEqual(candidates.check(self.base), [])
+        with self.assertRaises(ValueError):
+            candidates.from_batch(self.base, "REF", 4, [claim], self.date)
+
     # ---- assignment
 
     def test_snapshots_are_grouped_by_root_page_label_or_general(self):

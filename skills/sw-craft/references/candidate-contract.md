@@ -1,7 +1,8 @@
 # Candidate extraction contract
 
 Each worker writes exactly one file, `analysis/candidates/CAND-NNN--<area>.md`, created for it by
-`scripts/candidates.py assign`. The script also writes `assignment.tsv`, the record of which worker
+`scripts/candidates.py assign`. Claims captured during intake arrive the same way:
+`intake.py record` writes `CAND-NNN--batch-<n>.md` and its assignment rows. The script also writes `assignment.tsv`, the record of which worker
 reads which snapshot. Do not create, rename or edit any other file.
 
 ## File shape

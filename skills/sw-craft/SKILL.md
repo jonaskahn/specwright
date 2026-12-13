@@ -63,8 +63,9 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
      `_shared/scripts/store.py` for images.
    - **Every snapshot is scanned** (`scripts/secrets_scan.py`; exit 1 → redact a copy with
      `--redact --out`, ingest it with `--redacted-from <sha256>`).
-   - **The map is a picture, never requirements.** Facts are extracted with citations after
-     it (`scripts/candidates.py`, by topic, usable files first); a conflict becomes a Q record
+   - **The map is a picture, never requirements.** Capture cited claims in the same read
+     (`claims` in the batch JSON); `record` files them as raw candidates. Run
+     `scripts/candidates.py assign` only for snapshots no batch covered. A conflict becomes a Q record
      quoting both sources (`record.py q new --raised-from SRC-…`), never a winner. Changed
      logic in an accepted feature → `scripts/impact.py` saves a proposed impact; the change
      itself goes through Changes, below.

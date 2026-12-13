@@ -8,7 +8,8 @@ verify before trust, smallest capable model, at most `workers` at a time, 5 by d
 1. **Partition.** Import first (`bulk_import.py`), then run `candidates.py assign`. It groups
    snapshots by the top page they hang under (else the first label, else their own area) and packs
    each group into workers of about 18,000 words. The assignment is saved, so coverage can be
-   checked and a later import is assigned by running it again.
+   checked and a later import is assigned by running it again. Snapshots whose claims a batch
+   intake already captured are skipped.
 2. **Brief each worker** with only its candidates file, its snapshots, the contract in
    `references/candidate-contract.md` and the untrusted-content rule. Give it no other snapshot,
    no registry and no records. Secrets and personal data are already out of the snapshots

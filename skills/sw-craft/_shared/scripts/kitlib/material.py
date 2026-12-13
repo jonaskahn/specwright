@@ -779,6 +779,7 @@ def template(base: Path, n: int | None = None) -> dict[str, Any]:
         "trust": [],
         "conflicts": [],
         "gaps": [],
+        "claims": [],
     }
 
 

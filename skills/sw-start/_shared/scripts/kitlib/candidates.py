@@ -211,6 +211,73 @@ def plan_assignment(
     return rows, files
 
 
+def from_batch(
+    base: Path, scope: str, batch: int, claims: list[dict], today: str = ""
+) -> tuple[list[dict[str, str]], dict[Path, str]]:
+    """One worker file for claims captured while a batch was read for the map.
+
+    The same read gives the map and the candidates, so no second pass reads these snapshots.
+    The file covers every snapshot the claims cite; `check` still verifies each citation."""
+    if not claims:
+        return [], {}
+    done = {r["snapshot"] for r in read_assignment(base)}
+    cited: list[str] = []
+    for claim in claims:
+        for c in cite.find(str(claim.get("citation", ""))):
+            if c.source not in cited:
+                cited.append(c.source)
+    if not cited:
+        raise ValueError("captured claims need citations like SRC-0001:L12#a1b2")
+    taken = [s for s in cited if s in done]
+    if taken:
+        raise ValueError(f"already assigned to a worker: {', '.join(taken)}")
+    known = {ids.id_from_name(x.name): x for x in (base / paths.SOURCES).glob("SRC-*.md")}
+    missing = [s for s in cited if s not in known]
+    if missing:
+        raise ValueError(f"not a snapshot in the inbox: {', '.join(missing)}")
+    worker = ids.next_id("CAND", ids.taken_ids(base))
+    label = f"batch-{batch}"
+    table = tables.Table(list(HEADER))
+    for number, claim in enumerate(claims, 1):
+        table.rows.append(
+            [
+                str(number),
+                str(claim.get("kind") or "other"),
+                str(claim.get("topic") or ""),
+                str(claim.get("claim") or ""),
+                str(claim.get("citation") or ""),
+                "raw",
+                tables.EMPTY,
+            ]
+        )
+    fm = {
+        "id": worker,
+        "type": "candidates",
+        "scope": scope,
+        "title": f"Candidates: {label}",
+        "aliases": [],
+        "status": "raw",
+        "covers": cited,
+        "count": len(claims),
+        "sources": cited,
+        "supersedes": [],
+        "created": today,
+    }
+    body = (
+        "## Covered\n\n"
+        + "\n".join(f"- {s}" for s in cited)
+        + "\n\n## Candidates\n\n"
+        + table.render()
+    )
+    rows = [
+        {"worker": worker, "area": label, "snapshot": s, "words": str(_words(known[s]))}
+        for s in cited
+    ]
+    return rows, {
+        folder(base) / ids.record_filename(worker, fm["title"]): frontmatter.render(fm, body)
+    }
+
+
 def assignment_text(rows: list[dict[str, str]], existing: bool) -> str:
     head = "" if existing else "# worker\tarea\tsnapshot\twords\n"
     return head + "".join(

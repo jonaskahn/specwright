@@ -15,7 +15,7 @@ preflight (whole corpus, scripts, nothing read) → plan (batches under the budg
        → a new category or a merge? stop: the owner decides
        → report: new categories, topics, conflicts, gaps, mode
   ...until every batch is done
-→ show the map → Discover → extraction (candidates) by topic, usable files first
+→ show the map → Discover → review the candidates by topic, usable files first
 ```
 
 1. `intake.py preflight <folder or files>…` — every file, cheap: type, size, duplicates
@@ -35,6 +35,7 @@ preflight (whole corpus, scripts, nothing read) → plan (batches under the budg
 4. `intake.py template [--batch N] > batch.json` — the understanding to fill, prefilled with
    the rules' predictions. Read **every** listed file (`read`: the snapshot or the stored
    asset; look at images). Correct every prediction that is wrong; that is how rules learn.
+   In the same read, add the cited claims to `claims`. No second pass reads these files.
 5. `intake.py record batch.json` — stores it, learns rules, rebuilds the map, reports.
    Exit 1: something waits for the owner. Ask in one message, with the file examples.
 6. Repeat with `intake.py next` until it names no batch. Then show the map's summary.
@@ -63,7 +64,9 @@ preflight (whole corpus, scripts, nothing read) → plan (batches under the budg
   "trust": [{"source": "legal/", "rank": 1, "why": "signed policies"}],
   "conflicts": [{"topic": "refund-window", "claim": "14 or 30 days",
                  "a": "SRC-0012:L4", "b": "SRC-0007:L9"}],
-  "gaps": [{"topic": "refund-window", "missing": "who approves a refund above 500 EUR"}]
+  "gaps": [{"topic": "refund-window", "missing": "who approves a refund above 500 EUR"}],
+  "claims": [{"kind": "number", "topic": "refund window",
+              "claim": "Refunds close 14 days after delivery", "citation": "SRC-0012:L4#a1b2"}]
 }
 ```
 
@@ -78,8 +81,12 @@ preflight (whole corpus, scripts, nothing read) → plan (batches under the budg
 - `summary`: one line, what a reader finds in it. `terms`, `entities`: as written in the file.
 - `trust`: rank 1 is most trusted; by folder, system or author, with the reason.
 - `conflicts`: two cited spots that disagree, as hints. `gaps`: what the material does not say.
+- `claims`: facts for features, written as `references/candidate-contract.md` rows (kind,
+  topic, claim of at most 40 words, citation from `cite.py stamp`). Only `usable` files.
+  `record` writes them as one raw candidates file for the snapshots they cite. Leave it empty
+  in filing mode; `candidates.py assign` then covers the files nobody read.
 
-The map is a picture, **never requirements**: no fact here goes into a feature, no question
+The map is a picture, **never requirements**: no map fact goes into a feature, no question
 is raised from it, and it never sets groups, milestones or the split. Conflict hints become
 questions only in Discover, quoting both sources (`record.py q new --raised-from`).
 

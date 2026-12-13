@@ -13,20 +13,23 @@
     intake.py template [--batch N]         the understanding JSON to fill, with predictions
                                            (filing mode leaves out what rules file)
     intake.py record FILE                  store the understanding of one batch, learn rules,
-                                           rebuild the map; a proposed category is held for you
+                                           rebuild the map; a proposed category is held for you;
+                                           its claims become a candidates file in the same step
     intake.py category list | add NAME --meaning M | confirm NAME [--meaning M]
                      | rename NAME --into NEW | merge NAME --into OTHER | reject NAME
     intake.py map                          rebuild analysis/material/MAP.md
     intake.py status
 
 Common: --cwd <project> [--scope S]. The profile lives in .metadata/material/; the map is
-generated (kitlib/material.py). The map is a picture of the material, never requirements.
+generated (kitlib/material.py). The map is a picture of the material, never requirements;
+claims captured in the same read are raw candidates, checked by `candidates.py check`.
 Exit codes: 0 done, 1 something waits for a decision, 2 usage or data error.
 """
 
 import argparse
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 _here = Path(__file__).resolve().parent
@@ -41,7 +44,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import live, material, workspace  # noqa: E402
+from kitlib import candidates, live, material, workspace, writelog  # noqa: E402
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -79,6 +82,24 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _write_candidates(base: Path, scope: str, rows: list, files: dict) -> list[str]:
+    """Write a batch's captured claims as one worker file and record its assignment."""
+    target = candidates.folder(base) / candidates.ASSIGNMENT
+    existing = target.is_file()
+    with writelog.operation(
+        base / ".metadata/write-log.md", "sw-craft", "candidates-from-batch", scope
+    ) as op:
+        for path, text in files.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("x", encoding="utf-8", newline="") as handle:
+                handle.write(text)
+            op.wrote(path)
+        previous = target.read_text(encoding="utf-8") if existing else ""
+        candidates.write_text(target, previous + candidates.assignment_text(rows, existing))
+        op.wrote(target)
+    return [p.relative_to(base).as_posix() for p in files]
+
+
 @live.fresh_after
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
@@ -109,7 +130,13 @@ def main(argv=None) -> int:
             out = material.template(base, args.batch)
         elif args.command == "record":
             data = json.loads(args.file.read_text(encoding="utf-8"))
+            claims = data.pop("claims", None) or []
+            rows, files = candidates.from_batch(
+                base, scope, int(data.get("batch") or 0), claims, date.today().isoformat()
+            )
             out = material.record(base, data)
+            if files:
+                out["candidates"] = _write_candidates(base, scope, rows, files)
             code = 1 if out["decide"] else 0
         elif args.command == "category":
             if args.action == "list":
