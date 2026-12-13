@@ -159,16 +159,12 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    --hash <hash shown> --by human|agent|both` (at full depth it refuses without a passing
    debate, or `--skip-debate "<reason>"`). `signoff: required`: `verify`, then `promote`. A
    changed draft after the accept opens a fresh round; the old hash never carries over.
-7. **Tasks.** Once every feature of the group is accepted, write tasks for every feature that is
-   ready (`_shared/scripts/chain.py gate tasks --feat FEAT-NNN`: its group's features accepted,
-   and the features it depends on have tasks), the current milestone's first. Nothing of
-   the Dev role holds them; a `depends_on` feature's tasks must exist, never its plan or build.
-   Several in one `batch.py --round tasks` run. `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`
-   (`references/task-format.md`): `TASK-<n>-<k>`, one `[layer]` prefix, one outcome, ordered
-   `Do:` steps, `Depends on`, no file names (those are the plan's), the feature's `draft_hash`
-   as `spec_hash`. Show the tasks; confirm each feature's set with `_shared/scripts/chain.py
-   confirm FEAT-NNN --tasks --by human|agent|both`. The feature is then ready for sw-forge,
-   even while its siblings have no tasks.
+7. **Tasks.** Gate: `_shared/scripts/chain.py gate tasks --feat FEAT-NNN`. Current milestone
+   first. Write all ready features in one `batch.py --round tasks` run. Format:
+   `references/task-format.md` (lean: Traces to, Depends on, one-line Do; no file names; the
+   feature's `draft_hash` as `spec_hash`). Output: `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`.
+   Show the tasks. Confirm: `_shared/scripts/chain.py confirm FEAT-NNN --tasks --by
+   human|agent|both`. A confirmed feature goes to sw-forge; its siblings need not be ready.
 
 **Everything stays connected** (`_shared/references/chain.md`). Run `chain.py status` whenever
 a decision is made or anything is edited. Every layer keeps the hash of the one above: an

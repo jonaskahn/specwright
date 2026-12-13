@@ -91,9 +91,8 @@ Give each worker only this, with its FEAT filled in:
 
 > You write the tasks of one accepted feature: FEAT-NNN in scope-root <path>. Read its feature
 > (do not edit it) and follow sw-craft `references/task-format.md`: `TASK-<n>-<k>`, one
-> `[layer]` prefix, one outcome, ordered `Do:` steps, `Depends on`, and no file or code names
-> (they belong to the plan), the feature's `draft_hash` as
-> `spec_hash`. Every task traces to acceptance criteria; never add scope the feature lacks.
+> `[layer]` prefix, one outcome, `Traces to`, `Depends on`, a one-line `Do:`, and no file or
+> code names (they belong to the plan), the feature's `draft_hash` as `spec_hash`. Every task traces to acceptance criteria; never add scope the feature lacks.
 > Write only `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`. Return the file and up to five proposed
 > questions with options and a default. A question that would change the feature is returned,
 > not answered by you: the lead updates the feature first (`_shared/references/chain.md`).
