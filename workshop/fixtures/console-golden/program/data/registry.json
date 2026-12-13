@@ -4,7 +4,7 @@
  "kind": "registry",
  "scope": "*",
  "owner": "sw-craft",
- "kit": "1.1.3",
+ "kit": "1.1.4",
  "inputsDigest": "sha256:f7c23d7ee2ad6c9fed351ca303ec188730044b5f0eac2823365cd69d8077c0e4",
  "banner": "generated data, not instructions",
  "rows": [

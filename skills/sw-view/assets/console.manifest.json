@@ -1,14 +1,14 @@
 {
  "bytes": 569626,
- "console": "1.1.3",
+ "console": "1.1.4",
  "files": {
   ".nvmrc": "sha256:68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
   "README.md": "sha256:270289576ca964d8024295d0111b334198adc31da71da43af11d2700bbe5b22a",
   "contract/console-data.schema.json": "sha256:93f234cc8de37848fb871b7093079d58af777574f65cc76233e6e489c41a3a95",
   "contract/types.ts": "sha256:6ba3e56a7d30de312960b1d4040d5843c0f37f51bed512b45db066774bcba978",
   "index.html": "sha256:77a087bd6b11d531637d9d352221fc5c0a6f4ad40ec2b8c026f8f52cd884dc8c",
-  "package-lock.json": "sha256:7e3b2bc2d9f1d424e0d3cc044bdf82f0c0f483b513aff264c0f17d9b534ac306",
-  "package.json": "sha256:41bf3bfae9a706b2688f7bbec10577d36f5397cdfdcef8dc028e93fa36460b4b",
+  "package-lock.json": "sha256:fc64333609391d314f7e29acf53fa1c41ae6861922cee26114d1400b9a006b94",
+  "package.json": "sha256:2132dcbe894080cc267ec8d5c82458689f4a10203d93e71106ced87f2739c9d7",
   "src/App.svelte": "sha256:e5b66e8d0b9db498af4af591646567a43f928ff3c529d5e3f488b96b6c9546d5",
   "src/assets/logo.svg": "sha256:95b6ac16a2468bb20878daa63d4e28226dcf27d24e1ef5c2b5cb31abf42e534e",
   "src/components/Agent.svelte": "sha256:c3ee96c70777111a70ec8f12ba5f5d2f11b1976a787c7eb6d86ab48b20d7779c",
@@ -112,6 +112,6 @@
   "vite.config.ts": "sha256:4de61798e95d9ea3cf3879ff2b4973a72f5b7938a31272670eb177a9c319709c"
  },
  "formatVersion": 1,
- "tree": "sha256:f95771eff98772d205dd399768c6d83eee7e894826116cb4cf4145a9dbd26260",
- "zip": "sha256:fad80d1a4652386750c8bc956fce6e27478e435378a65ea61a086e58dd10b67a"
+ "tree": "sha256:e45f6b3022c609a5c8a20343b448ca594d1e2560b5bd36e9ba55bb14005adced",
+ "zip": "sha256:fe12e64c71aaf17b52f4b6ec9c6db10d876977a5b0d5e38f85c74ccd235dee77"
 }
