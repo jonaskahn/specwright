@@ -158,7 +158,7 @@ def _feature_next(
             dec = story["pending"][0]
             return (
                 f"{dec} reaches built {feat}: record that it already holds (chain.py apply), "
-                f"or open an increment (record.py increment --of {feat})"
+                f"or open a change request (record.py change --of {feat} --title '<the change>')"
             )
         return f"take decision {story['pending'][0]} into the story of {feat}"
     if round_ == "stories":

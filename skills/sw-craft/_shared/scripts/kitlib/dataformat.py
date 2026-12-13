@@ -191,6 +191,39 @@ KINDS: dict[str, Kind] = {
                     # and whether a ready plan holds the `## Contract` other projects build on.
                     "planStatus": "str?",
                     "hasContract": "bool",
+                    # Qualified IDs of the feature's nested change requests (`changes` below),
+                    # whose building began. The feature itself stays as it was built.
+                    "changeIds": "[str]",
+                },
+                # Nested change requests (kitlib/changes.py), one row each, tied to their
+                # feature by `feature`. A CR has its own accept, tasks and plan, so `stage`
+                # (accept, tasks, plan, build, done, withdrawn) says where it stands and `next`
+                # what to do. The feature's own state does not move for a CR.
+                "changes": {
+                    "id": "str",
+                    "feature": "str",
+                    "scope": "str",
+                    "title": "str",
+                    "status": "str?",
+                    "stage": _enum(("accept", "tasks", "plan", "build", "done", "withdrawn")),
+                    "acceptState": _enum(("none", "fresh", "stale")),
+                    "acceptedBy": "str?",
+                    "tasksState": _enum(
+                        ("missing", "stale-cr", "unconfirmed", "stale", "confirmed")
+                    ),
+                    "tasksConfirmedBy": "str?",
+                    "planState": _enum(("missing", "stale-tasks", "present")),
+                    "taskCount": "int",
+                    "plannedTasks": "int",
+                    "doneTasks": "int",
+                    "criteria": "[str]",
+                    "mustNotChange": "[str]",
+                    "tasks": "[str]",
+                    "blockers": "[str]",
+                    "next": "str?",
+                    "created": "date?",
+                    "path": "str?",
+                    "line": "int",
                 },
                 # Idea briefs before any feature exists: whether the owner agreed the purpose
                 # (none, fresh, stale), whether the brief passes its check so it can be agreed,
@@ -266,6 +299,9 @@ KINDS: dict[str, Kind] = {
                     # packs it (SESSION-n.md); null when no plan or prompt names it yet.
                     "plan": "str?",
                     "session": "str?",
+                    # The nested change request the task belongs to (`REF:CR-001`), null for a
+                    # task of the feature itself (kitlib/changes.py).
+                    "change": "str?",
                 }
             },
         ),

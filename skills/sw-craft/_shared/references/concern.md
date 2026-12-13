@@ -29,10 +29,16 @@ Kinds: cache, performance, concurrency, data-migration, security, resilience, ob
 dependency, debt, other. A concern is not a business question: "which refund rule applies" is a
 Q; "the refund list takes 2 s" is a concern.
 
+A concern is **discussed where it was raised**, by the role that raised it: one raised by
+sw-start, sw-craft or a review lens is discussed in sw-craft; one the builder raised is
+discussed in sw-forge with the Dev role. The other role sees it as information only: the BA
+sees a builder's concern in the finish report and on the board, but it never stops, holds or
+asks the BA anything. A concern holds only the **Dev plans of the features it touches**.
+
 ## The discussion
 
-sw-craft holds it with the person, one concern at a time, in five steps. Write what is agreed
-into the record's Options section as you go.
+The raising role holds it with the person, one concern at a time, in five steps. Write what
+is agreed into the record's Options section as you go.
 
 1. **Evidence.** What shows it: a measurement, a log line, a failing test, a profile. None →
    the first piece of work is to measure; nothing is built on a guess.
@@ -61,15 +67,17 @@ load is or which store fits. Then the person postpones it instead of guessing:
     _shared/scripts/record.py concern postpone TC-NNN --touches FEAT-NNN --why "<what is unknown>"
 
 It stays open, names the features it waits for, and stops no business work: stories, review
-and tasks go on. It must come back before those features are planned. `chain.py gate plans`,
+and tasks go on, and the BA is never asked about it again. It must come back, in sw-forge,
+before those features are planned. `chain.py gate plans`,
 `tasks.py` and `forge.py plan` refuse a feature while an open concern raised by a station
 touches it, postponed or not, and the hand-off marks its plan row "decide technical concern …
 before planning". The discussion then runs where the work is, in sw-forge, with the person and
 the five steps above; record the DEC and `concern decide`. `task` or `story` hands back to
 sw-craft to write them; `absorb`, `defer` or `reject` lets the plan go on.
 
-Only a station's concern is postponed. One the builder raised on a task is decided while that
-task waits; it never holds the plan.
+Only a station's concern is postponed. One the builder raised on a task is discussed in
+sw-forge while that task waits; it never holds the plan, and the BA sees it as information
+only.
 
 ## Outcomes
 
@@ -88,13 +96,14 @@ concern is decided again later; no feature ID is reserved for it until then.
 
 ## Technical tasks in a started feature
 
-A feature whose building began changes only through an increment, except for this: technical
-tasks for a decided concern join it in place.
+A feature whose building began changes only through a nested CR (`chain.md`, Changes),
+except for this: technical tasks for a decided concern join it in place.
 
 - The task traces to the concern: `Traces to: TC-NNN` (plus any AC it supports). It needs no
   AC of its own. The task check refuses a trace to an open, rejected or story concern.
-- The story is not edited: no criterion, rule or NFR changes. A change to any of them is an
-  increment (`record.py change --of FEAT-NNN`).
+- The story is not edited: no criterion, rule or NFR changes. A change to any of them is a
+  change request (`record.py change --of FEAT-NNN`), nested under the feature once it is
+  touched.
 - The tasks file changes, so it is confirmed again (`chain.py confirm --tasks`); the plans
   that cover the new tasks are written or redone (sw-forge); done tasks keep their evidence.
 - A built feature (`done`, `shipped`) takes no new task: the outcome is a story.
@@ -107,7 +116,9 @@ A feature in group `technical`, reserved with the usual split accept
 - names the concern in front matter: `concern: TC-NNN`;
 - states the measurable acceptance from the discussion as its criteria;
 - lists the business features it serves in Context; a business feature that must wait for it
-  takes `depends_on` only while that feature is untouched.
+  names it in `depends_on` (only while that feature is untouched). The group `technical` is
+  not an earlier group: it never holds the BA line, and only that explicit `depends_on`
+  holds the feature's tasks and plan.
 
 It is planned, built and verified like any feature, by milestone. The concern closes once
 the story is `done` or `shipped`.

@@ -1,4 +1,4 @@
-"""Changing an accepted feature: in place while untouched, as an increment once work began.
+"""Changing an accepted feature: in place while untouched, as a nested CR once work began.
 
 One rule decides how a change lands (`record.py change --of FEAT-NNN`):
 
@@ -8,17 +8,14 @@ One rule decides how a change lands (`record.py change --of FEAT-NNN`):
   its tasks and plans go stale through the chain and are updated top down, and the story is
   accepted again. A planned but unbuilt feature is simply re-planned.
 - **touched**: building has begun (or is finished). The feature stays as it is; the change is
-  an increment, a new feature in the same group that carries only the change.
+  a nested CR (subtype `nested`) inside the same feature, `work/<group>/FEAT-NNN/changes/CR-NNN/`,
+  with its own delta criteria, tasks and plan under the SAME feature ID (kitlib/changes.py). No
+  new feature is reserved.
 
-A built feature does not change in place: a change to it is an increment.
-
-Once a feature is built (its story is `done` after `forge.py verify`, or `shipped`), its story,
-tasks and plan are the record of what was made. A change to it opens an increment: a change
-request that reserves a new feature in the same group (`record.py increment --of FEAT-NNN`).
-The new feature carries only the change, `increment_of` and `depends_on` the built one, and
-goes through the usual line: story, accept, tasks, plan, build. The scripts that could change a
-built feature in place (a backward lifecycle move, a task status, a tasks confirm, an accept)
-refuse with `refusal()`, and lint L-085 flags a built story edited by hand.
+Once a feature is touched, its story, tasks and plan are the record of what is being made or
+was made. The scripts that could change them in place (a backward lifecycle move, a task
+status, a tasks confirm, an accept) refuse a built feature with `refusal()`, which points to
+`record.py change`, and lint L-085 flags a built story edited by hand.
 """
 
 from __future__ import annotations
@@ -71,8 +68,9 @@ def touched(base: Path, feat: str) -> list[str]:
 
 def refusal(feat: str, what: str = "change") -> str:
     return (
-        f"{feat} is built: it does not {what} in place. Open an increment for the change: "
-        f"record.py increment --of {feat} --title '<the change>' (a new feature that carries it)"
+        f"{feat} is built: it does not {what} in place. Open a change request for it: "
+        f"record.py change --of {feat} --title '<the change>' (a nested CR inside {feat}, "
+        "with its own delta criteria, tasks and plan)"
     )
 
 
@@ -92,9 +90,10 @@ DELTA_STUB = (
 
 def route(base: Path, feat: str) -> str:
     """How a change to the feature lands: `edit` (not accepted yet: edit the draft, no record),
-    `in-place` (accepted and untouched: a CR, then edit story, tasks and plans), `increment`
-    (building began or ended: a new feature carries the change) or `change-story` (version 1 of
-    a feature that was live before the kit: a `kind: change|fix` story, merged back on ship)."""
+    `in-place` (accepted and untouched: a CR, then edit story, tasks and plans), `nested`
+    (building began or ended: a nested CR inside the feature carries the change) or
+    `change-story` (version 1 of a feature that was live before the kit: a `kind: change|fix`
+    story, merged back on ship)."""
     state = status(base, feat)
     if not state:
         raise ValueError(f"{feat} has no story to change")
@@ -106,7 +105,7 @@ def route(base: Path, feat: str) -> str:
         # the change and is merged back into it once shipped (merge.py, change-fix.md).
         return "change-story"
     if touched(base, feat):
-        return "increment"
+        return "nested"
     if state in ACCEPTED:
         return "in-place"
     return "edit"

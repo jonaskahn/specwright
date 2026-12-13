@@ -47,7 +47,9 @@ calls `batch.py next --max 1`: the same loop, one item at a time.
    alone (siblings may still be writing), marks it settled or failed, and rebuilds the graph
    and every data file, so the console shows it at once. Then `batch.py next` again.
 5. **A failed item** goes back to its own worker once (`batch.py retry FEAT-NNN`), then to the
-   person; `retry --approved` only after their yes. Passing siblings are kept.
+   person; `retry --approved` only after their yes. Passing siblings are kept. A worker or
+   command that crashes invalidates **its target only**: that item is marked failed and its
+   half-written files are reported; no sibling is undone and no other item stops.
 6. **Finish** with `batch.py finish` when nothing is working. Then do the shared writes once.
 
 ## Rules
@@ -56,7 +58,7 @@ calls `batch.py next --max 1`: the same loop, one item at a time.
    heartbeat. It never writes records, registry rows, RTM, graph, `.metadata/generated/`,
    status, snapshots, or a sibling's files.
 2. **The lead owns shared state** and writes it once, after `finish` (and commits once with
-   `checkpoint.py`; a worker never does): questions (`record.py q new`), ID reservations,
+   `checkpoint.py`, which stages only what the run wrote; a worker never does): questions (`record.py q new`), ID reservations,
    RTM columns through the trace capability, the lint gate, status. During the run the lead
    writes only what `batch.py` writes: heartbeats and `.metadata/generated/`, which nobody
    hand-writes and the guard leaves out. A shared write in the middle of a run would read as
@@ -66,9 +68,13 @@ calls `batch.py next --max 1`: the same loop, one item at a time.
    cross-item rule comes from the lead as a cited decision.
 4. **Exactness by program:** citations from `cite.py stamp`, hashes from `spec_hash.py`;
    a worker never retypes either.
-5. **Guard the writes** through `batch.py` (it wraps `parallel_guard.py`). A stray write cannot
-   be traced to one worker, so it fails every settle until the lead resolves it: name the
-   file, ask the person, never keep or hand-edit it silently. Outside a run (another tool
+5. **Guard the writes** through `batch.py` (it wraps `parallel_guard.py`). The guard is
+   **progress-aware**: the Dev role runs beside the BA, so a progress write (a task's
+   `Status:`, `Evidence:` and `Checks:` lines, the status of its plan and story, a heartbeat,
+   all written by `forge.py` or `batch.py`) is not a worker's stray write and never fails a
+   settle. Any other change no worker owns is a stray write; it cannot be traced to one worker,
+   so it fails every settle until the lead resolves it: name the file, ask the person, never
+   keep or hand-edit it silently. Outside a run (another tool
    that fans out), use `parallel_guard.py snapshot` and `verify` directly; `verify --only NAME`
    checks one finished worker while others still write.
 6. **Verify before trust.** A worker's "done" is not evidence: the guard, the item's check and,

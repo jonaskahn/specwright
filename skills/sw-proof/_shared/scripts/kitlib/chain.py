@@ -23,6 +23,10 @@ A decision (an accepted DEC record) applies to the features it `affects`. Each l
 decisions it has taken in (`decisions:`); one that is missing is *pending* there until that
 layer is updated and confirmed again. Front matter is outside every hash, so stamping never
 makes an item stale by itself.
+
+The BA line never waits for a decision or a developer question. A pending decision, or an open
+`stage: dev` question, holds only the plan of the feature it names (`plan_gate`); the story and
+tasks rounds, `tasks_gate` and `confirm_tasks` look at accepted stories and written tasks alone.
 """
 
 from __future__ import annotations
@@ -46,6 +50,10 @@ from kitlib import (
     workspace,
 )
 
+# Groups that carry no business stories: the foundation, the per-app skeletons and the technical
+# concerns (kitlib/concerns.py TECHNICAL_GROUP). They are worked beside the BA line, never ahead
+# of it: an open story there holds no business group back, and the BA line is offered first.
+NON_BUSINESS = (paths.FOUNDATION_GROUP, paths.SKELETON_GROUP, "technical")
 CONFIRMERS = ("human", "agent", "both")
 LAYERS = ("stories", "tasks", "plans")
 ROUNDS = ("empty", "stories", "tasks", "done")
@@ -388,9 +396,9 @@ def group_state(base: Path, group: str, decs=None) -> dict[str, Any]:
     feats = {f: feature_state(base, f, decs) for f in groups.features(base, group)}
     if not feats:
         round_ = "empty"
-    elif any(r["story"]["state"] != "confirmed" or r["story"]["pending"] for r in feats.values()):
+    elif any(r["story"]["state"] != "confirmed" for r in feats.values()):
         round_ = "stories"
-    elif any(r["tasks"]["state"] != "confirmed" or r["tasks"]["pending"] for r in feats.values()):
+    elif any(r["tasks"]["state"] != "confirmed" for r in feats.values()):
         round_ = "tasks"
     else:
         round_ = "done"
@@ -404,14 +412,23 @@ def status(base: Path) -> dict[str, Any]:
         rows.append({**group_state(base, item["name"], decs), "goal": item["goal"]})
     # Stories come first: the group whose stories are still open is the one to work on. With
     # every story accepted, it is the first group that still has a feature without its tasks.
-    current = next((r["group"] for r in rows if r["round"] == "stories"), None) or next(
-        (r["group"] for r in rows if r["round"] == "tasks"), None
-    )
+    # Business groups are offered before the foundation, skeleton and technical groups, even
+    # when a foundation feature was added late and leads the work order.
+    business = [r for r in rows if r["group"] not in NON_BUSINESS]
+    other = [r for r in rows if r["group"] in NON_BUSINESS]
+    current = None
+    for tier in (business, other):
+        current = next((r["group"] for r in tier if r["round"] == "stories"), None) or next(
+            (r["group"] for r in tier if r["round"] == "tasks"), None
+        )
+        if current:
+            break
     return {"groups": rows, "current": current}
 
 
 def current_group(base: Path) -> str | None:
-    """The first group whose stories are still open; else the first with tasks to write."""
+    """The first business group whose stories are still open; else the first with tasks to write;
+    then the same among the foundation, skeleton and technical groups."""
     return status(base)["current"]
 
 
@@ -441,8 +458,7 @@ def _open_stories(base: Path, group: str | None, decs, skip: str | None = None) 
     for feat, row in group_state(base, group, decs)["features"].items():
         if feat == skip:
             continue
-        story = row["story"]
-        if story["state"] != "confirmed" or story["pending"]:
+        if row["story"]["state"] != "confirmed":
             out.append(
                 f"{feat} (group {group}): story is not accepted yet; every story of the "
                 "group is written first"
@@ -455,7 +471,8 @@ def tasks_gate(base: Path, feat: str) -> list[str]:
 
     Its own story is accepted, every other story of its group is accepted too, and each
     feature it depends on already has its tasks (a task may wait for a task of that feature).
-    Nothing else: the feature does not wait for its siblings' tasks.
+    Nothing else: the feature does not wait for its siblings' tasks, and a pending decision or
+    an open developer question holds the plan (`plan_gate`), never the tasks.
     """
     decs = decisions(base)
     row = feature_state(base, feat, decs)
@@ -463,7 +480,6 @@ def tasks_gate(base: Path, feat: str) -> list[str]:
     problems = []
     if story["state"] != "confirmed":
         problems.append(f"{feat}: story is {story['state']}")
-    problems += [f"{feat}: story has not taken in decision {dec}" for dec in story["pending"]]
     problems += _open_stories(base, groups.of(base, feat), decs, skip=feat)
     for needed in waves.story_deps(base, feat):
         if not paths.tasks_file(base, needed).is_file() and paths.story(base, needed).is_file():
@@ -484,7 +500,22 @@ def plan_gate(base: Path, feat: str) -> list[str]:
     if root is not None:
         scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
         problems += [f"{feat}: {line}" for line in deps.waits(root, scope, feat)]
-    return problems + concern_problems(base, feat)
+    return problems + concern_problems(base, feat) + dev_question_problems(base, feat)
+
+
+def dev_question_problems(base: Path, feat: str) -> list[str]:
+    """An open blocking `stage: dev` question that names the feature holds that feature's plan.
+    It never holds a story or tasks: a business question is answered before review instead."""
+    manifest = base / workspace.FLAT_MANIFEST
+    scope = str(workspace.load(manifest).get("scope") or "") if manifest.is_file() else ""
+    if not scope:
+        return []
+    blocking = {q for q, _ in blockers.blocking_questions(base, scope, feat)}
+    return [
+        f"{feat}: developer question {qid} is open ({title}); answer it before planning"
+        for qid, title in blockers.open_questions(base, scope, feat, stage="dev")
+        if qid in blocking
+    ]
 
 
 def concern_problems(base: Path, feat: str) -> list[str]:
@@ -497,15 +528,16 @@ def concern_problems(base: Path, feat: str) -> list[str]:
 
 
 def _earlier(base: Path, group: str, decs) -> list[str]:
-    """Groups worked before `group` whose stories are not all accepted yet. Their tasks and
-    plans do not hold a later group's stories back."""
+    """Business groups worked before `group` whose stories are not all accepted yet. Their tasks
+    and plans do not hold a later group's stories back."""
     out = []
     for name in groups.names(base):
         if name == group:
             break
-        # The skeletons are drafted after the first split, from its screens: business stories
-        # are written meanwhile. They wait on the skeleton when it is built (forge), not here.
-        if name == paths.SKELETON_GROUP:
+        # Foundation, skeletons and technical concerns are drafted beside the business stories
+        # (the skeletons after the first split, from its screens; a foundation feature may come
+        # late). Business stories wait on them when they are built (forge), not here.
+        if name in NON_BUSINESS:
             continue
         if group_state(base, name, decs)["round"] == "stories":
             out.append(f"group {name} still has stories to accept; finish them first")
@@ -515,11 +547,11 @@ def _earlier(base: Path, group: str, decs) -> list[str]:
 def gate(base: Path, layer: str, group: str | None = None) -> list[str]:
     """What still holds a round back, for one group (the current group by default).
 
-    stories: every story of every earlier group is accepted.
-    tasks:   the same, and every story of the group is accepted with no pending decision
-             (one feature alone: `tasks_gate`).
-    plans:   every feature of the group has an accepted story and confirmed tasks, and no
-             open technical concern a station raised touches it
+    stories: every story of every earlier business group is accepted.
+    tasks:   the same, and every story of the group is accepted (a pending decision or an open
+             developer question holds no tasks; one feature alone: `tasks_gate`).
+    plans:   every feature of the group has an accepted story and confirmed tasks that have taken
+             in its decisions, and no open technical concern or developer question touches it
              (one feature alone: `plan_gate`; a feature never waits for a sibling).
     """
     if layer not in LAYERS:
@@ -535,7 +567,11 @@ def gate(base: Path, layer: str, group: str | None = None) -> list[str]:
     if layer == "plans":
         problems: list[str] = []
         for feat in groups.features(base, group):
-            problems += feature_problems(base, feat, decs) + concern_problems(base, feat)
+            problems += (
+                feature_problems(base, feat, decs)
+                + concern_problems(base, feat)
+                + dev_question_problems(base, feat)
+            )
         return problems
     problems = _earlier(base, group, decs)
     if layer == "stories":
@@ -544,5 +580,4 @@ def gate(base: Path, layer: str, group: str | None = None) -> list[str]:
         story = row["story"]
         if story["state"] != "confirmed":
             problems.append(f"{feat}: story is {story['state']}")
-        problems += [f"{feat}: story has not taken in decision {dec}" for dec in story["pending"]]
     return problems

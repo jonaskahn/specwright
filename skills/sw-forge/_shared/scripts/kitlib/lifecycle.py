@@ -75,6 +75,22 @@ def decisions(base: Path, key: str) -> list[dict]:
     return chain
 
 
+def pending_blocks(base: Path, key: str) -> bool:
+    """Whether an unfinished lifecycle transaction makes this feature's state unknowable.
+
+    The journal names its target: only that feature is invalidated, every other feature keeps
+    its approval. A journal that cannot be read, or names no target, could be about any feature,
+    so it holds all of them until someone recovers it."""
+    path = base / paths.LIFECYCLE_PENDING
+    if not path.exists():
+        return False
+    try:
+        target = json.loads(path.read_text(encoding="utf-8")).get("target")
+    except (OSError, ValueError, AttributeError):
+        return True
+    return not isinstance(target, str) or not target.strip() or target == key
+
+
 def approval_state(base: Path, feat: str, text: str) -> str:
     fm = frontmatter.parse(text).fm or {}
     signoffs = fm.get("signoffs") or []
@@ -93,7 +109,7 @@ def approval_state(base: Path, feat: str, text: str) -> str:
             return "invalidated"
         old = set(invalidation.get("signoffs") or [])
         signoffs = [s for s in signoffs if s not in old]
-    if (base / ".metadata/run/lifecycle-pending.json").exists():
+    if pending_blocks(base, f"{scope}:{feat}"):
         return "invalidated"
     digest = hashing.short(hashing.draft_hash(text))
     return "fresh" if any(review.line_counts(s, digest, mode) for s in signoffs) else "stale"
@@ -158,7 +174,7 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
         return result
     try:
         history = decisions(base, key)
-        if (base / ".metadata/run/lifecycle-pending.json").exists():
+        if pending_blocks(base, key):
             raise ValueError("incomplete lifecycle transaction; inspect lifecycle-pending.json")
         if text and (parsed.error or not parsed.fm):
             raise ValueError("invalid story front matter")
@@ -290,6 +306,14 @@ def transition(
         raise ValueError("feature is not awaiting publication")
     if action in INVALIDATES:
         increment.guard(base, key.split(":")[-1], "go back a station")
+    if action in ("return-spec", "return-review"):
+        touched = increment.touched(base, key.split(":")[-1])
+        if touched:
+            raise ValueError(
+                f"{key.split(':')[-1]} is touched by building ({'; '.join(touched)}): it does not "
+                "go back a station. Open a change request for it: record.py change --of "
+                f"{key.split(':')[-1]} --title '<the change>' (a nested CR inside the feature)"
+            )
     allowed_from = {
         "return-spec": {"review", "tasks", "plan", "publish"},
         "reopen-shape": {"spec"},

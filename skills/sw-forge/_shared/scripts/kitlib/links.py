@@ -71,7 +71,7 @@ def resolve(spec_id: str, base: Path) -> tuple[Path, str] | None:
         path = _asset_file(base, spec_id)
         return (path, "") if path is not None else None
     if spec_id.startswith(("Q-", "DEC-", "CR-", "AMD-", "RISK-")):
-        path = ids.find_record(paths.record_dir(base, spec_id), spec_id)
+        path = paths.record_file(base, spec_id)
         return (path, "") if path is not None else None
     path = _file_named(base, spec_id)
     if path is None or _SKIP & set(path.relative_to(base).parts):

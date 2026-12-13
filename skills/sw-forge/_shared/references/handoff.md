@@ -34,7 +34,7 @@ person can make. Each stop asks one batch of questions, never a bare "continue?"
 | sw-craft Shape | — | The owner accepts the split and its milestones (`accept-split`) |
 | Split accepted | sw-craft stories round: every reserved feature of the group, in parallel | — |
 | A story written | `submit-review` (the agent passes the token itself), then review | `depth: full`: reviewers debate first; then the owner accepts (or signs off under `required`) |
-| Every story of the group accepted | sw-craft tasks for every ready feature (`tasks` station), the current milestone's first | The owner confirms each feature's tasks |
+| Every story of the group accepted | sw-craft tasks for every ready feature (`tasks` station), the current milestone's first; the foundation, a skeleton, a plan or a build never holds it | The owner confirms each feature's tasks |
 | Tasks confirmed | The BA role ends: the menu (`Next step menu`) | The person picks: plan, craft more, or later |
 | sw-forge wrote a plan | The menu: implement now, plan the next, craft the next, later | The person picks |
 | An implementing session verified a feature | Ask "See it now?" (`forge.py preview`) | The person says yes or later |
@@ -131,7 +131,8 @@ to another agent); the prompt ends with `forge.py status … done --check …` p
 the problem there, then runs `handoff.py next` again. `see` starts the command `see_it` names in the background (never against production or
 real data), waits until it listens, and gives the address; with no command known, it asks
 once how the app starts and saves it (`foundation.py set --dev`). When a milestone's last
-feature is built, the question names the milestone: its whole outcome can be seen.
+feature is done or settled, the question names the milestone: its whole outcome can be seen.
+The question is an offer, never a gate; the next milestone goes on whatever the answer.
 `later` stops; the files keep the state.
 
 ## Hand back, do not work around
@@ -155,9 +156,12 @@ A technical issue is recorded as a concern (`record.py concern new`, or `forge.p
 the builder; `concern.md`). `finish.py` reports `concerns`: open ones, fixes the builder
 absorbed (listed once; say them in the reply), and ones whose work is done (close them). An
 open concern never stops work that needs no answer: the run goes on and carries it in
-`concerns_waiting`. A run that would end instead stops with `ask` and a `menu`: discuss the
-concerns in sw-craft now, or later. A postponed concern stops nothing until the plan of a
-feature it touches: that plan row waits ("decide technical concern … before planning").
+`concerns_waiting`. A concern is discussed where it was raised: a run that would end with open
+concerns the BA stations raised (sw-start, sw-craft, a review lens) stops with `ask` and a
+`menu`: discuss them in sw-craft now, or later. A concern the builder raised is information
+for the BA only (reported, never an `ask`, never a stop); it is discussed in sw-forge. A
+postponed concern stops nothing until the plan of a feature it touches: that plan row waits
+("decide technical concern … before planning").
 
 ## Entering at any state
 

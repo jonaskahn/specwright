@@ -13,6 +13,10 @@ Modes in the answer:
 - ``confirm``: under ``flow: guided`` ask one "Continue to <next_skill>? (Y/n)" first.
 - ``stop``: a human decision, a missing input or a blocker; ``reason`` and ``waiting`` say which.
 - ``done``: the local pipeline is finished; the Markdown story, plan and tasks are the delivery.
+
+A technical concern is discussed where it was raised. ``concerns_waiting`` lists the open ones the
+Dev role raised that touch a feature waiting for its plan: after sw-craft they are shown and never
+stop the run, while a concern a BA station raised still waits for a person before the plan.
 """
 
 from __future__ import annotations
@@ -44,6 +48,28 @@ GATED = {"sw-craft"}
 FREE_ORDER = ("sw-forge",)
 GATED_ORDER = ("sw-craft",)
 BATCHABLE = {"spec": "sw-craft", "review": "sw-craft", "tasks": "sw-craft", "plan": "sw-forge"}
+# A concern is discussed where it was raised. One a Dev station raised (sw-forge, outside a task)
+# is the Dev role's: a finished BA run only reports it (`concerns_waiting`) and never stops for
+# it. Every other concern (sw-start, sw-craft, a review lens, the owner) is the BA's to discuss.
+DEV_CONCERN_STATIONS = ("sw-forge",)
+
+
+def concern_role(raised_by: object) -> str:
+    """`dev` for a concern a Dev station raised, `ba` for every other."""
+    return "dev" if str(raised_by or "").strip() in DEV_CONCERN_STATIONS else "ba"
+
+
+def _raised_by(base: Path, wanted: set[str]) -> dict[str, str]:
+    """Who raised each of these concerns (`TC-NNN`), read from their records."""
+    found: dict[str, str] = {}
+    if not wanted:
+        return found
+    for path in paths.record_files(base, "TC"):
+        fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
+        identity = str(fm.get("id") or path.name.split("--")[0])
+        if identity in wanted:
+            found[identity] = str(fm.get("raised_by") or "")
+    return found
 
 
 def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
@@ -55,8 +81,14 @@ def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
             feat = row["id"].split(":")[-1]
             found = blockers.open_questions(base, scope, feat, stage="spec")
             row["questions"] = [f"{qid} {title}".strip() for qid, title in found]
-            row["concerns"] = [
-                f"{tc} {title}".strip() for tc, title in blockers.plan_concerns(base, feat)
+            found_tc = blockers.plan_concerns(base, feat)
+            row["concerns"] = [f"{tc} {title}".strip() for tc, title in found_tc]
+            by = _raised_by(base, {tc for tc, _ in found_tc})
+            # The ones a Dev station raised: informational after a BA run (concern_role).
+            row["dev_concerns"] = [
+                f"{tc} {title}".strip()
+                for tc, title in found_tc
+                if concern_role(by.get(tc)) == "dev"
             ]
             story = paths.story(base, feat)
             if story.is_file():
@@ -134,7 +166,13 @@ def _row_next(row: dict, done: str | None, signoff: str) -> dict:
             why = "; ".join(blockers) or "the task check still fails"
             return {"item": rid, "wait": "blocked", "why": why}
         if row.get("concerns"):
-            # Postponed in sw-craft; it comes back here, before any plan (concern.md).
+            dev = [c for c in row["concerns"] if c in (row.get("dev_concerns") or [])]
+            ba = [c for c in row["concerns"] if c not in dev]
+            if done == "sw-craft" and not ba:
+                # A BA run does not stop for a concern the Dev role raised: it is discussed in
+                # sw-forge, where it came from. It is only reported (`concerns_waiting`).
+                return {"item": rid, "skill": STATION_SKILL["plan"], "concerns": dev}
+            # A BA concern (postponed in sw-craft, say) comes back here, before any plan.
             return {
                 "item": rid,
                 "wait": "input",
@@ -212,6 +250,10 @@ def decide(
         "complete": complete,
         "waiting": waiting,
         "held_by_until": [p["item"] for p in held],
+        # Technical concerns the Dev role raised: shown, never a stop for a finished BA run.
+        "concerns_waiting": sorted(
+            {f"{c} ({p['item'].split(':')[-1]})" for p in plans for c in p.get("concerns", [])}
+        ),
         "plan_next": plan_next,
         "building": building,
         "next_skill": None,
@@ -253,16 +295,23 @@ def decide(
             answer.update(mode="stop", reason=f"stopped after {until}, as asked")
         elif done == "sw-craft":
             # The BA role is over. The Dev role is a separate request, never a next station.
+            say = (
+                f"Accepted: {', '.join(plan_next)}. Say **forge** to plan "
+                + (", ".join(plan_next) if plan_next else "a story")
+                + "."
+                if plan_next
+                else "Accepted. Nothing is left in the BA line."
+            )
+            if answer["concerns_waiting"]:
+                say += (
+                    " Open technical concern(s) for the Dev role, discussed in sw-forge: "
+                    + "; ".join(answer["concerns_waiting"][:3])
+                    + "."
+                )
             answer.update(
                 mode="done",
                 reason="BA line finished: accepted stories, tasks and prompts are the delivery",
-                say=(
-                    f"Accepted: {', '.join(plan_next)}. Say **forge** to plan "
-                    + (", ".join(plan_next) if plan_next else "a story")
-                    + "."
-                    if plan_next
-                    else "Accepted. Nothing is left in the BA line."
-                ),
+                say=say,
             )
         elif plan_next:
             # Plan rows wait for the user's word too: a generic "continue" never enters forge.

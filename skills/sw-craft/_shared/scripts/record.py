@@ -7,9 +7,12 @@ checked against the owner given by --as.
 
 `change --of FEAT-NNN --title T` is the one entry for changing an accepted feature. Untouched
 (no task started), the change lands in place: a change request, then the story, tasks and
-plans are edited top down. Once building began, it becomes an increment: a change request and
-a new feature in the same group that carries the change (kitlib/increment.py).
-`increment --of FEAT-NNN --title T` forces the increment path for a touched feature.
+plans are edited top down. Once building began, it opens a nested change request inside the
+same feature, `work/<group>/FEAT-NNN/changes/CR-NNN/`, with its own delta criteria, tasks and
+plan under the same feature ID (kitlib/changes.py); the built story, tasks and plans stay as
+they are, and no new feature is reserved.
+`accept-change --of FEAT-NNN --cr CR-NNN` records the owner's accept of a nested change request
+once it passes its check; its tasks are then written and confirmed (`chain.py ... --cr`).
 
 `label FEAT-NNN [--milestone M | --no-milestone] [--add TAG]... [--remove TAG]...` sets the
 milestone and free tags in the story's front matter (kitlib/labels.py); it never makes
@@ -190,7 +193,9 @@ def _parser():
     _decider(split)
 
     chg = _add(
-        top, "change", "change an accepted feature: in place while untouched, else an increment"
+        top,
+        "change",
+        "change an accepted feature: in place while untouched, else a nested CR inside it",
     )
     chg.add_argument("--of", required=True, help="the feature: FEAT-NNN")
     chg.add_argument("--title", required=True, help="the change in one line")
@@ -206,11 +211,10 @@ def _parser():
     lab.add_argument("--add", action="append", default=[], metavar="TAG", help="word or key:value")
     lab.add_argument("--remove", action="append", default=[], metavar="TAG")
 
-    inc = _add(top, "increment", "change a feature whose building began: a CR and a new feature")
-    inc.add_argument("--of", required=True, help="the touched or built feature: FEAT-NNN")
-    inc.add_argument("--title", required=True, help="the change, as the new feature's title")
-    inc.add_argument("--why", default="", help="why the built feature needs this change")
-    _decider(inc)
+    acc = _add(top, "accept-change", "accept a nested change request of a feature")
+    acc.add_argument("--of", required=True, help="the feature: FEAT-NNN")
+    acc.add_argument("--cr", required=True, help="its nested change request: CR-NNN")
+    acc.add_argument("--by", choices=["human", "agent", "both"], default="human")
 
     bak = _add(top, "backup", "archive an authored artifact just before an accepted edit")
     bak.add_argument("path", help="project-relative path, e.g. features/FEAT-001/FEAT-001.story.md")
@@ -325,9 +329,9 @@ def _build(ctx, args):
     if args.noun == "change":
         plan, kind = recordops.change_of(ctx, args.of, args.title, args.why, _who(ctx, args))
         return plan, f"change-{kind}", ", ".join(plan.made)
-    if args.noun == "increment":
-        plan = recordops.increment_of(ctx, args.of, args.title, args.why, _who(ctx, args))
-        return plan, "increment", ", ".join(plan.made)
+    if args.noun == "accept-change":
+        plan = recordops.accept_change(ctx, args.of, args.cr, args.by)
+        return plan, "accept-change", args.cr
     if args.noun == "reserve" and args.verb == "feat":
         plan = recordops.reserve_features(ctx, args.item)
         return plan, "reserve-feat", ", ".join(plan.made)

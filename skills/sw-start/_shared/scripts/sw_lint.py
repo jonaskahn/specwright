@@ -22,6 +22,7 @@ from urllib.parse import urlsplit
 from kitlib import (  # noqa: E402
     blockers,
     borders,
+    changes,
     cite,
     design,
     frontmatter,
@@ -65,6 +66,7 @@ REVIEW = {f"L-{n:03}" for n in range(5, 16)} | {
     "L-083",
     "L-084",
     "L-085",
+    "L-086",
 }
 WARN_ONLY = {
     "L-009",
@@ -81,7 +83,7 @@ TITLE_MAX = 100  # L-046 only warns: any wording, any first word
 SYNC = set()
 RULE_IDS = {
     f"L-{n:03}"
-    for n in (*range(1, 19), 24, *range(37, 68), 70, 71, 72, 74, 75, 77, 78, 80, 82, 83, 84, 85)
+    for n in (*range(1, 19), 24, *range(37, 68), 70, 71, 72, 74, 75, 77, 78, 80, 82, 83, 84, 85, 86)
 }
 RULE_HELP = {
     "L-001": "Front matter needs a mapping with non-empty id, type, status (scope in a program).",
@@ -148,7 +150,8 @@ RULE_HELP = {
     ),
     "L-083": "A business question that names this feature is still open; answer it before review.",
     "L-084": "The foundation's design set is incomplete, unconfirmed or names code (design-check).",
-    "L-085": "A built story does not change in place; a change to it is an increment.",
+    "L-085": "A built story does not change in place; a change to it is a nested CR inside it.",
+    "L-086": "An accepted nested change request must still hold: its delta, criteria and guard.",
 }
 # Artifacts a reader looks up by name; each needs a title and an alias list (possibly empty).
 NAMED_TYPES = {
@@ -470,6 +473,30 @@ def strict_or_named(who: dict, strict: bool) -> bool:
     return strict or not (owner and str(who.get("name", "")).casefold() == "self")
 
 
+def _nested_cr_findings(ctx, doc):
+    """An accepted nested change request still holds: while it is open and its accept is not
+    withdrawn, its Delta rows, criteria and Must not change list pass `changes.check`, and its
+    body is the one that was accepted. A proposal being written is not held to it yet."""
+    match = re.fullmatch(
+        rf"{paths.WORK}/[^/]+/(FEAT-\d{{3,}})/{paths.CHANGES_DIR}/(CR-\d{{3}})/(CR-\d{{3}})\.md",
+        doc.path,
+    )
+    if not match or match.group(2) != match.group(3):
+        return ["a nested change request lives at work/<group>/FEAT-NNN/changes/CR-NNN/CR-NNN.md"]
+    if str(doc.fm.get("status")) not in changes.OPEN or not doc.fm.get("accepted_hash"):
+        return []
+    feat, cr = match.group(1), match.group(2)
+    try:
+        found = changes.check(ctx.base, feat, cr)["findings"]
+    except (OSError, ValueError):
+        return []
+    if changes.accept_state(doc.fm, doc.raw) == "stale":
+        found.append(
+            f"{cr} changed after it was accepted: accept it again (record.py accept-change)"
+        )
+    return found
+
+
 def lint_document(doc, ctx):
     """Emit decidable checks; wording quality remains a human responsibility."""
     findings = []
@@ -562,6 +589,9 @@ def lint_document(doc, ctx):
     if fm["type"] == "idea":
         for problem in invest.problems(doc.body):
             emit("L-063", problem)
+    if fm["type"] == "cr" and fm.get("subtype") == changes.SUBTYPE:
+        for problem in _nested_cr_findings(ctx, doc):
+            emit("L-086", problem)
     if fm["type"] == "feature" and not doc.card:
         pending = sorted(
             d.spec_id
@@ -590,8 +620,8 @@ def lint_document(doc, ctx):
             if not any(m in str(e) for e in sequence(fm.get("signoffs")) for m in marks):
                 emit(
                     "L-085",
-                    "a built story changed in place; put it back and open an increment "
-                    f"(record.py increment --of {doc.spec_id} --title '<the change>')",
+                    "a built story changed in place; put it back and open a change request "
+                    f"(record.py change --of {doc.spec_id} --title '<the change>')",
                 )
         if asking:
             emit(

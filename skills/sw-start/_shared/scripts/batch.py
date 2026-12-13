@@ -19,6 +19,12 @@ the round's own gate (kitlib/chain.py, kitlib/deps.py) already held back what wa
 it. `next` re-reads the dependencies each time, so one the lead adds during the run counts from
 the next call.
 
+An external builder may record progress by hand while a run goes on (parallel_guard.py,
+`--builder-progress`): the start snapshot keeps the text of every story, tasks and plan file, and
+settle lets through a change that is exactly the builder's own fields (a task's Status, Status
+by, Evidence, Checks, Blocked because; a story's or plan's front matter status) and rejects the
+rest as a stray write, with the reason.
+
 Writes: `.metadata/run/progress/` (the run, its guard snapshot, one heartbeat per item) and,
 on settle and finish, `.metadata/generated/` (graph and data, kitlib/live.py). Never a spec
 file, a record or the registry: those stay the lead's, once, after `finish`.
@@ -217,7 +223,7 @@ def cmd_start(root: Path, scope: str, base: Path, args) -> dict:
     # Refresh first: a first refresh may create ignore files the guard would call stray.
     warnings = live.refresh(root, scope)
     folder.mkdir(parents=True)
-    live.write_json(folder / SNAPSHOT, parallel_guard.tree(base))
+    live.write_json(folder / SNAPSHOT, parallel_guard.snapshot(base))
     run = {
         "round": args.round,
         "group": group,
@@ -263,13 +269,25 @@ def cmd_settle(root: Path, scope: str, base: Path, args) -> dict:
     item = args.item.split(":")[-1]
     if _beat_of(base, run, item).get("state") != "working":
         raise Refused(f"{item} is not working; claim it with batch.py next first")
-    before = live.read_json(live.progress_dir(base) / SNAPSHOT)
-    if before is None:
+    saved = live.read_json(live.progress_dir(base) / SNAPSHOT)
+    if saved is None:
         raise ValueError("the run's guard snapshot is missing; finish and start the run again")
+    before, texts = parallel_guard.load_snapshot(saved)
+    # An external builder records progress by hand while the run goes on: only its own fields
+    # in a tasks, story or plan file pass, judged against the baseline kept at start.
+    builder = parallel_guard.Builder(before, texts, parallel_guard.reader(base))
     guard = parallel_guard.compare(
-        before, parallel_guard.tree(base), run["allow"], only=item, ignore=list(IGNORE)
+        before,
+        parallel_guard.tree(base),
+        run["allow"],
+        only=item,
+        ignore=list(IGNORE),
+        builder=builder,
     )
-    problems = [f"stray write: {p}" for p in guard["stray"]]
+    problems = [
+        f"stray write: {p}" + (f" ({guard['reasons'][p]})" if p in guard["reasons"] else "")
+        for p in guard["stray"]
+    ]
     problems += [f"collision: {c['path']} ({', '.join(c['workers'])})" for c in guard["collisions"]]
     if args.failed:
         problems.insert(0, args.failed.strip())
@@ -287,6 +305,7 @@ def cmd_settle(root: Path, scope: str, base: Path, args) -> dict:
         "item": item,
         "settled": True,
         "files": files,
+        "builder_progress": guard["progress"],
         "warnings": warnings,
         "next": overview(base, root, scope, run),
     }

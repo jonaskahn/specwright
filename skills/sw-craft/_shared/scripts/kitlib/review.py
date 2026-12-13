@@ -110,7 +110,7 @@ def _guard(manifest: Path, scope_id: str) -> dict | None:
     latest = next((r for r in reversed(history) if r["action"] != "set-destination"), {})
     if latest.get("action") == "reopen-shape":
         raise ApprovalError("accept the reopened feature slice before review")
-    if (manifest.parent / ".metadata/run/lifecycle-pending.json").exists():
+    if lifecycle.pending_blocks(manifest.parent, scope_id):
         raise ApprovalError("incomplete lifecycle transaction requires recovery")
     invalidation = next(
         (r for r in reversed(history) if r["action"] in lifecycle.INVALIDATES), None

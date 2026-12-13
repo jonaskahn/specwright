@@ -105,19 +105,21 @@ story's UI/UX lists the screens.
    split, when its screens are agreed: the draft writes the screen map template; fill it,
    `screens-check`, `draft` again, then review and accept as usual. `skeleton.py status` names
    what is waiting and when.
-4. **Business stories wait**: the foundation group comes first, so the business groups'
-   stories are written once FEAT-000 and every skeleton story are accepted.
-5. **Built first**: sw-forge recommends the foundation group (FEAT-000, then the skeletons)
-   before any business feature, whatever its milestone. A business feature waits for the skeleton of
-   each app layer its tasks touch (`[frontend]`, `[backend]`, …), and for every unbuilt
-   skeleton while it has no tasks yet. When a skeleton is built, "see it now" lets the owner
+4. **Business stories never wait.** The foundation group comes first in the Dev line only:
+   the business groups' stories, accepts and tasks are written whether or not FEAT-000 and the
+   skeleton stories are accepted, built or even drafted. A skeleton story is accepted and
+   given tasks like any other, but no BA gate reads it (`kernel.md`, Gates).
+5. **Built first**: only business **plans** wait. sw-forge recommends the foundation group
+   (FEAT-000, then the skeletons) before any business feature, whatever its milestone. A
+   business feature's plan waits for the skeleton of each app layer its tasks touch
+   (`[frontend]`, `[backend]`, …), and for every unbuilt skeleton while it has no tasks yet. When a skeleton is built, "see it now" lets the owner
    click through every screen of the screen map.
 
 ## Workspaces from before
 
 A workspace that already reserved its skeletons in a group `skeleton` keeps them there: no
 migration. That group stays right after `foundation`, its features are still skeletons
-(`kind: skeleton`), and it does not hold the business groups' stories back.
+(`kind: skeleton`), and it holds back business plans only, never stories or tasks.
 
 ## Existing code
 

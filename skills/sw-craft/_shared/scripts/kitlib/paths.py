@@ -8,6 +8,8 @@
                                                    plans/      *.plan.md, prompts/ (derived)
                                                    review/     pack, brief, debate
                                                    diagrams/   this feature's pictures
+                                                   changes/    CR-001/: a change to this feature
+                                                               once building began (changes.py)
                                                    foundation/ (FEAT-000 only)
     records/    what was decided, and why        questions/  decisions/  changes/
     .metadata/  machine truth, generated/, run/
@@ -40,6 +42,7 @@ CONCERNS = f"{RECORDS}/concerns"
 STAGES = (INPUTS, ANALYSIS, WORK, RECORDS)
 
 PLANS = "plans"
+CHANGES_DIR = "changes"
 PROMPTS = "prompts"
 REVIEW = "review"
 DIAGRAMS = "diagrams"
@@ -51,6 +54,7 @@ FOUNDATION_GROUP = "foundation"
 SKELETON_GROUP = "skeleton"
 GROUP_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 _FEAT = "FEAT-[0-9][0-9][0-9]*"
+_CR_DIR = re.compile(r"CR-\d{3}")
 
 # `.metadata/` holds three kinds of file, and git tracks only the first:
 #   truth      flat in `.metadata/`; nothing can rebuild it, so it is committed.
@@ -199,6 +203,62 @@ def prompts_dir(base: Path, feat: str) -> Path:
     return plan_dir(base, feat) / PROMPTS
 
 
+# ---- nested change requests: work/<group>/FEAT-NNN/changes/CR-NNN/ ------------------------------
+# A change to a feature whose building began lives inside that feature (kitlib/changes.py): the
+# feature's own story, tasks and plans stay as they were built. Every path below starts from the
+# feature, so no caller enumerates groups to find a change request of a known feature.
+
+
+def changes_dir(base: Path, feat: str) -> Path:
+    return feature_dir(base, feat) / CHANGES_DIR
+
+
+def cr_dir(base: Path, feat: str, cr: str) -> Path:
+    return changes_dir(base, feat) / cr
+
+
+def cr_file(base: Path, feat: str, cr: str) -> Path:
+    """The change request itself: front matter, delta criteria, Must not change."""
+    return cr_dir(base, feat, cr) / f"{cr}.md"
+
+
+def cr_tasks_file(base: Path, feat: str, cr: str) -> Path:
+    return cr_dir(base, feat, cr) / f"{cr}.tasks.md"
+
+
+def cr_plan_dir(base: Path, feat: str, cr: str) -> Path:
+    return cr_dir(base, feat, cr) / PLANS
+
+
+def cr_plans_of(base: Path, feat: str, cr: str) -> list[Path]:
+    return sorted(cr_plan_dir(base, feat, cr).glob("*.plan.md"))
+
+
+def crs_of(base: Path, feat: str) -> list[str]:
+    """The IDs of the nested change requests of one feature, in order."""
+    folder = changes_dir(base, feat)
+    if not folder.is_dir():
+        return []
+    return sorted(p.name for p in folder.iterdir() if p.is_dir() and _CR_DIR.fullmatch(p.name))
+
+
+def nested_cr_files(base: Path) -> list[Path]:
+    """Every nested change request file of the project, in ID order."""
+    return sorted(
+        base.glob(f"{WORK}/*/{_FEAT}/{CHANGES_DIR}/CR-[0-9][0-9][0-9]/CR-[0-9][0-9][0-9].md"),
+        key=lambda p: p.name,
+    )
+
+
+def find_cr(base: Path, cr: str) -> tuple[str, Path] | None:
+    """(feature, change request file) of a nested CR by its ID alone; None when it is not nested."""
+    cr = str(cr).split(":")[-1]
+    for path in nested_cr_files(base):
+        if path.name == f"{cr}.md":
+            return path.parents[2].name, path
+    return None
+
+
 def _by_feature(found) -> list[Path]:
     return sorted(found, key=lambda p: (p.name.split(".")[0], p.as_posix()))
 
@@ -282,13 +342,35 @@ def record_dir(base: Path, ident: str) -> Path:
 
 
 def record_files(base: Path, prefix: str) -> list[Path]:
-    """Every record of one kind (`Q`, `DEC`, `CR`, `AMD`, `TC`), in ID order."""
-    return sorted(record_dir(base, prefix).glob(f"{prefix}-*.md"))
+    """Every record of one kind (`Q`, `DEC`, `CR`, `AMD`, `TC`), in ID order.
+
+    `CR` also lists the nested change requests of features (`changes/CR-NNN/` inside a feature).
+    """
+    found = sorted(record_dir(base, prefix).glob(f"{prefix}-*.md"))
+    if prefix.upper() == "CR":
+        found = sorted([*found, *nested_cr_files(base)], key=lambda p: p.name)
+    return found
+
+
+def record_file(base: Path, ident: str) -> Path | None:
+    """The file of one record by its ID (`<ID>.md` or `<ID>--<slug>.md`); a nested change
+    request of a feature is found too. None when there is none."""
+    ident = str(ident).split(":")[-1]
+    folder = record_dir(base, ident)
+    exact = folder / f"{ident}.md"
+    if exact.is_file():
+        return exact
+    named = sorted(folder.glob(f"{ident}--*.md")) if folder.is_dir() else []
+    if named:
+        return named[0]
+    nested = find_cr(base, ident) if ident.startswith("CR-") else None
+    return nested[1] if nested else None
 
 
 def all_records(base: Path) -> list[Path]:
     root = base / RECORDS
-    return sorted(p for p in root.glob("*/*.md") if p.name != VIEW_NAME) if root.is_dir() else []
+    found = sorted(p for p in root.glob("*/*.md") if p.name != VIEW_NAME) if root.is_dir() else []
+    return sorted([*found, *nested_cr_files(base)], key=lambda p: p.name)
 
 
 SHARED_DIAGRAMS = f"{ANALYSIS}/diagrams"
