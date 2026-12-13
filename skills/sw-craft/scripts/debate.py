@@ -10,10 +10,11 @@ reviewers, and a check of the debate record.
     debate.py start --feat FEAT-NNN [--lens NAME ...]
                                        empty debate record bound to the current draft hash
 
-Three roles review every feature: critic, builder, tester. A lens is one more reviewer with a
-viewpoint this feature needs (security, privacy, money, compliance, data, experience,
-operations, performance, integration, or `domain:<field>`). Lenses come from what the idea and
-the feature are about, never from a fixed list per project kind.
+Two roles review every feature: builder, tester. One round: reviewers raise findings, the
+author answers, then seal. A lens is one more reviewer this feature needs (critic, security,
+privacy, money, compliance, data, experience, operations, performance, integration, or
+`domain:<field>`). The agent picks lenses from the idea and the feature, never from a fixed
+list per project kind.
     debate.py seal  --feat FEAT-NNN    after fixes: bind the record to the current hash
     debate.py check --feat FEAT-NNN    validate the record; finalizable or not, open disputes
 
@@ -41,12 +42,19 @@ if str(_shared) not in sys.path:
 
 from kitlib import frontmatter, fsio, hashing, live, markdown, paths, workspace  # noqa: E402
 
-ROLES = ("critic", "builder", "tester")
+ROLES = ("builder", "tester")
+# Records written before the two-role default may still carry critic rows.
+LEGACY_ROLES = ("critic",)
 MAX_LENSES = 3
 DOMAIN_LENS = re.compile(r"^domain:[a-z][a-z0-9-]{1,30}$")
 # A lens: what its reviewer asks, and the words that show a feature touches it. The words only
 # find evidence in English text; the agent adds a lens they miss and says why.
 LENSES: dict[str, tuple[str, tuple[str, ...]]] = {
+    "critic": (
+        "Find ambiguity, contradictions (in the feature, its sources or the target feature for a "
+        "change), hidden assumptions, missing rules or edge cases, scope creep.",
+        (),
+    ),
     "security": (
         "Act as an attacker and as the person who answers for a breach. Who may do each action, "
         "and what stops everyone else? List missing permission rules, secrets in the wrong "
@@ -223,8 +231,6 @@ EVIDENCE = re.compile(
 )
 
 ROLE_BRIEF = {
-    "critic": "Find ambiguity, contradictions (in the feature, its sources or the target "
-    "feature for a change), hidden assumptions, missing rules or edge cases, scope creep.",
     "builder": "Act as the developer who must build this alone. List every point where you would "
     "have to guess: undefined data, states, errors, limits, integrations, existing code impact.",
     "tester": "Act as QA. For each AC: can you write one pass and one fail test from text alone? "
@@ -444,10 +450,6 @@ def brief(base: Path, feat: str, chosen: list[str] | None = None) -> Path:
         "## Output: rows for the Findings table",
         "| # | Role | Severity | Finding | Evidence | Response | Resolution |",
         "Leave Response and Resolution empty; the author fills them.",
-        "",
-        "## Second round",
-        "You will see the author's Response and Resolution. For each rebuttal answer",
-        "`holds` (keep it open) or `withdrawn` (resolved). Do not add new findings in round 2.",
     ]
     fsio.atomic_write(p["brief"], "\n".join(lines) + "\n")
     return p["brief"]
@@ -517,7 +519,7 @@ def check(base: Path, feat: str) -> dict:
     problems, disputes = [], []
     # A finding may come from a core role or from a lens this record was started with.
     extra = [str(x).lower() for x in (fm.get("lenses") or [])]
-    allowed = (*ROLES, *extra)
+    allowed = (*ROLES, *LEGACY_ROLES, *extra)
     counts = {"total": len(rows), "accepted": 0, "rebutted": 0, "open": 0, "blocker_open": 0}
     for r in rows:
         rid = r.get("#", "?")
@@ -525,7 +527,7 @@ def check(base: Path, feat: str) -> dict:
         resp, res = r.get("response", "").lower(), r.get("resolution", "")
         if role not in allowed or sev not in SEVERITY:
             problems.append(
-                f"{rid}: role must be {'/'.join(allowed)}, severity {'/'.join(SEVERITY)}"
+                f"{rid}: role must be {'/'.join((*ROLES, *extra))}, severity {'/'.join(SEVERITY)}"
             )
         if not EVIDENCE.search(r.get("evidence", "")):
             problems.append(
@@ -540,9 +542,10 @@ def check(base: Path, feat: str) -> dict:
         if resp == "rebutted":
             if not EVIDENCE.search(res):
                 problems.append(f"{rid}: a rebuttal needs evidence in Resolution")
-            elif "holds" in res.lower() and sev != "minor":
+            elif sev != "minor" and "withdrawn" not in res.lower():
+                # One round: the owner, not a second reviewer pass, judges each rebuttal.
                 disputes.append(
-                    f"{rid} ({sev}, {role}): {r.get('finding', '')[:100]} — reviewer holds"
+                    f"{rid} ({sev}, {role}): {r.get('finding', '')[:100]} — owner decides"
                 )
         if resp == "open":
             if not re.search(r"Q-\d{3}|owner", res, re.I):

@@ -15,7 +15,7 @@ on a feature that is not accepted. The role ends when the tasks of the features 
 confirmed; sw-forge starts only when the person asks.
 
 Depth (`../sw-start/scripts/workspace.py governance get`): `light` = discover, clear features,
-the owner's accept; `full` = adds the independent review (three roles plus the lenses each
+the owner's accept; `full` = adds the independent review (builder and tester, plus the lenses each
 feature calls for; skipped only with a recorded reason).
 
 Work model (`_shared/references/chain.md`): feature → tasks → plans. Features are written one
@@ -148,12 +148,11 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
 6. **Review.** No feature named → every row of `graph.py board --station review --format
    json`. Machine gates first: `_shared/scripts/sw_lint.py --gate review` and DoR; a failing
    gate sends the item back to step 5. `depth: light`: show purpose, criteria and hash, then
-   ask for the yes below. `depth: full` (`references/debate.md`): `scripts/debate.py lenses`
-   suggests reviewers from what the feature is about (security, money, privacy,
-   `domain:<field>`; choose up to three and say why); `debate.py brief` and `start --lens
-   <name>`…; run critic, builder, tester and each lens as separate subagents given only the
-   brief; record their rows and answer each as the author (`accepted` → fix, `rebutted` →
-   evidence, `open` → Q); round 2 seals and checks. Show `scripts/debate.py pack`, then ask
+   ask for the yes below. `depth: full` (`references/debate.md`): pick up to three lenses from
+   the idea and the feature, and say why (`scripts/debate.py lenses` is a hint);
+   `debate.py brief` and `start --lens <name>`…; run builder, tester and each lens as separate
+   subagents given only the brief; answer each row as the author (`accepted` → fix,
+   `rebutted` → evidence, `open` → Q); one round, then `seal` and `check`. Show `scripts/debate.py pack`, then ask
    once for the batch: "Finalize FEAT-001 (hash …)? — yes / send back with notes / answer
    Q-…". On the yes: `scripts/review.py accept --draft <file> --scope-id <S> --manifest <m>
    --hash <hash shown> --by human|agent|both` (at full depth it refuses without a passing

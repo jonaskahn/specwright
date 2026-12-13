@@ -67,7 +67,7 @@
 <rect class="b-skill" x="40" y="581" width="536" height="105" shape-rendering="crispEdges"/>
 <text class="who" x="58" y="605">SW-CRAFT</text>
 <text class="say" x="58" y="629">FEAT-001 · 3 criteria · BR-001 · NFR-REF-001 · 4 tasks. review</text>
-<text class="say" x="58" y="649">lint ✓ DoR ✓ critic 1 · builder 2 · tester 1. Accept the feature?</text>
+<text class="say" x="58" y="649">lint ✓ DoR ✓ builder 2 · tester 1. Accept the feature?</text>
 <text class="say" x="58" y="669">hash 7c1a9f3d2e41</text>
 </g>
 <g class="turn right">

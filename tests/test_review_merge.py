@@ -65,6 +65,15 @@ class Debate(unittest.TestCase):
         self.assertFalse(r["finalizable"])
         self.assertEqual(len(r["disputes"]), 2)
 
+    def test_one_round_sends_each_rebutted_major_to_the_owner(self):
+        self.add(
+            "| F-1 | builder | major | z | AC-001-2 | rebutted | BR-001 says so |\n"
+            "| F-2 | tester | major | w | AC-001-1 | rebutted | BR-001 · withdrawn |\n"
+        )
+        r = debate.check(self.base, "FEAT-001")
+        self.assertEqual([d.split(" ")[0] for d in r["disputes"]], ["F-1"])
+        self.assertNotIn("Second round", debate.brief(self.base, "FEAT-001").read_text())
+
     def test_evidence_and_response_required(self):
         self.add("| F-1 | critic | minor | vague | none | rebutted | no |\n")
         text = " ".join(debate.check(self.base, "FEAT-001")["findings"])
@@ -103,7 +112,7 @@ class Lenses(unittest.TestCase):
     def test_a_plain_feature_gets_no_lens(self):
         self.write("## Goal\n\nAs a reader, I want the list sorted by title.\n")
         found = debate.lenses(self.base, "FEAT-001")
-        self.assertEqual((found["suggested"], found["core"]), ([], ["critic", "builder", "tester"]))
+        self.assertEqual((found["suggested"], found["core"]), ([], ["builder", "tester"]))
 
     def test_lenses_follow_the_feature_with_the_lines_that_call_for_them(self):
         self.write(
