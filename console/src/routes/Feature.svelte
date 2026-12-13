@@ -10,7 +10,7 @@
   import State from '../components/State.svelte';
   import { act } from '../lib/act.svelte';
   import { app } from '../lib/data/store.svelte';
-  import { age, agentActive, historyOf, MOOD_WORD, STAGE_INDEX, STAGES, whoWorked, type Criterion, type Feature, type Task } from '../lib/model';
+  import { age, agentActive, CR_STAGE_WORD, historyOf, MOOD_WORD, STAGE_INDEX, STAGES, whoWorked, type Criterion, type Feature, type Task } from '../lib/model';
   import { arrive, move } from '../lib/motion';
   import { preview } from '../lib/preview.svelte';
   import { href } from '../lib/router';
@@ -29,9 +29,10 @@
   const coverage = $derived(f ? (app.loaded.data.proofs?.coverage ?? []).find((c) => c.feature === f.id) : undefined);
   const worked = $derived(f ? whoWorked(m, f.id) : []);
   const changes = $derived(f ? historyOf(m, f.id) : []);
+  const requests = $derived(f ? (m.changes.get(f.id) ?? []) : []);
   // Agents whose current item is this feature or one of its parts (they report it themselves).
   const onIt = $derived(f ? m.agents.filter((a) => a.item && (a.item === f.id || f.tasks.includes(a.item) || f.criteria.includes(a.item))) : []);
-  const fallback = $derived(f?.stage === 'build' ? 'Agents are building. Nothing to do.' : f?.stage === 'done' ? 'Built. A change comes as a new feature (Request a change).' : 'The agent works on this. Nothing to do.');
+  const fallback = $derived(f?.stage === 'build' ? 'Agents are building. Nothing to do.' : f?.stage === 'done' ? 'Built. Request a change within this feature; its original build stays intact.' : 'The agent works on this. Nothing to do.');
 
   $effect(() => {
     if (f) app.visit(`features/${encodeURIComponent(f.id)}`, `${f.id.split(':').pop()} ${f.title}`);
@@ -120,6 +121,20 @@
           {/each}
         </ol>
         </div>
+      {/if}
+      {#if requests.length}
+        <section class="card pad-md" aria-label="Change requests">
+          <h2>Change requests</h2>
+          <p class="sub">Each request has its own acceptance, tasks and plan. It never reopens this group’s round.</p>
+          {#each requests as request (request.id)}
+            <div class="lnk">
+              <div><Ident id={request.id} /> <span class="pill">{CR_STAGE_WORD[request.stage]}</span>{#if request.taskCount}<span class="sub"> · {request.doneTasks}/{request.taskCount} tasks done</span>{/if}</div>
+              <span>{request.title}</span>
+              {#if request.next}<span class="sub">Next: {request.next}</span>{/if}
+              {#each request.blockers as b (b)}<span class="sub"><Icon name="warn" size="sm" /> {b}</span>{/each}
+            </div>
+          {/each}
+        </section>
       {/if}
       <div class="card pad-md">
         <History rows={changes} kinds filter title="History of this feature" limit={10} />

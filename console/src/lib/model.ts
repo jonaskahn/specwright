@@ -2,7 +2,11 @@
 // their stage, state, waits and missing links, criteria, tasks, plans, records, and what waits on
 // a person. Built from the data files only; it decides nothing the kit has not written down.
 
-import type { ActivityAgents, ActivityCredits, ActivityHistory, ActivityRow, FeaturesRow, GraphEdge, RecordsRow, ScopesGroups, TasksRow } from '../../contract/types';
+import type { ActivityAgents, ActivityCredits, ActivityHistory, ActivityRow, FeaturesChanges, FeaturesRow, GraphEdge, RecordsRow, ScopesGroups, TasksRow } from '../../contract/types';
+
+/** A change request nested inside a touched feature: its own accept, tasks and plan. */
+export type ChangeRequest = FeaturesChanges;
+export const CR_STAGE_WORD: Record<FeaturesChanges['stage'], string> = { accept: 'Accept the delta', tasks: 'Tasks', plan: 'Plan', build: 'Build', done: 'Done', withdrawn: 'Withdrawn' };
 import type { Loaded } from './data/loader';
 
 /** Where a feature is on its way, as a person reads it. Derived from the kit's state and station. */
@@ -174,6 +178,8 @@ export interface Model {
   tasks: Task[];
   plans: Plan[];
   records: Rec[];
+  /** Nested change requests, by the feature they live in. */
+  changes: Map<string, ChangeRequest[]>;
   decisions: Decision[];
   activity: ActivityRow[];
   /** Agents seen lately and not finished, newest first; working or quiet is `agentActive`. */
@@ -390,7 +396,7 @@ export function buildModel(d: Loaded): Model {
       waits,
       neededBy: [],
       openQuestions: qs.map((q) => q.id),
-      blockingQuestion: qs.find((q) => q.blocking)?.id ?? null,
+      blockingQuestion: qs.find((q) => q.blocking && (q.stage !== 'dev' || stage === 'plan' || stage === 'build'))?.id ?? null,
       gaps: {
         criteria: crit.filter((c) => critBy.get(c)?.gap).length,
         plan: stage === 'plan' || stage === 'build' ? mine.filter((t) => !taskBy.get(t)?.plan).length : 0,
@@ -465,7 +471,9 @@ export function buildModel(d: Loaded): Model {
     if (owner) credits.set(owner, [...(credits.get(owner) ?? []), c]);
   }
 
-  return { projects, groups, features, criteria, tasks, plans, records, decisions, activity: d.data.activity?.rows ?? [], agents: d.data.activity?.agents ?? [], credits, history: d.data.activity?.history ?? [], byId, kindOf, groupNames };
+  const changes = new Map<string, ChangeRequest[]>();
+  for (const c of d.data.features?.changes ?? []) changes.set(c.feature, [...(changes.get(c.feature) ?? []), c]);
+  return { projects, groups, features, criteria, tasks, plans, records, changes, decisions, activity: d.data.activity?.rows ?? [], agents: d.data.activity?.agents ?? [], credits, history: d.data.activity?.history ?? [], byId, kindOf, groupNames };
 }
 
 /** What one group name holds across the projects in view. */

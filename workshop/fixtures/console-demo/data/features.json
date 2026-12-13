@@ -53,7 +53,10 @@
    "plannedTasks": 6,
    "doneTasks": 6,
    "planStatus": "done",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": [
+    "API:CR-900"
+   ]
   },
   {
    "id": "API:FEAT-001",
@@ -100,7 +103,8 @@
    "plannedTasks": 6,
    "doneTasks": 6,
    "planStatus": "done",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-002",
@@ -149,7 +153,8 @@
    "plannedTasks": 5,
    "doneTasks": 5,
    "planStatus": "done",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-003",
@@ -198,7 +203,8 @@
    "plannedTasks": 2,
    "doneTasks": 2,
    "planStatus": "done",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-004",
@@ -247,7 +253,8 @@
    "plannedTasks": 4,
    "doneTasks": 4,
    "planStatus": "done",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-005",
@@ -294,7 +301,8 @@
    "plannedTasks": 4,
    "doneTasks": 4,
    "planStatus": "done",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-006",
@@ -343,7 +351,8 @@
    "plannedTasks": 3,
    "doneTasks": 3,
    "planStatus": "done",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-007",
@@ -392,7 +401,8 @@
    "plannedTasks": 3,
    "doneTasks": 3,
    "planStatus": "done",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-008",
@@ -441,7 +451,8 @@
    "plannedTasks": 3,
    "doneTasks": 3,
    "planStatus": "done",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-009",
@@ -492,7 +503,8 @@
    "plannedTasks": 2,
    "doneTasks": 1,
    "planStatus": "in-progress",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-010",
@@ -547,7 +559,8 @@
    "plannedTasks": 3,
    "doneTasks": 0,
    "planStatus": "draft",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-011",
@@ -601,7 +614,8 @@
    "plannedTasks": 7,
    "doneTasks": 4,
    "planStatus": "in-progress",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-012",
@@ -648,7 +662,8 @@
    "plannedTasks": 5,
    "doneTasks": 3,
    "planStatus": "in-progress",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-013",
@@ -695,7 +710,8 @@
    "plannedTasks": 7,
    "doneTasks": 2,
    "planStatus": "in-progress",
-   "hasContract": true
+   "hasContract": true,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-014",
@@ -744,7 +760,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-015",
@@ -793,7 +810,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-016",
@@ -848,7 +866,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-017",
@@ -897,7 +916,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-018",
@@ -951,7 +971,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "API:FEAT-019",
@@ -1000,7 +1021,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-000",
@@ -1047,7 +1069,8 @@
    "plannedTasks": 4,
    "doneTasks": 4,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-001",
@@ -1096,7 +1119,8 @@
    "plannedTasks": 5,
    "doneTasks": 5,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-002",
@@ -1147,7 +1171,8 @@
    "plannedTasks": 4,
    "doneTasks": 4,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-003",
@@ -1196,7 +1221,8 @@
    "plannedTasks": 2,
    "doneTasks": 2,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-004",
@@ -1245,7 +1271,8 @@
    "plannedTasks": 5,
    "doneTasks": 5,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-005",
@@ -1294,7 +1321,8 @@
    "plannedTasks": 8,
    "doneTasks": 8,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-006",
@@ -1343,7 +1371,8 @@
    "plannedTasks": 4,
    "doneTasks": 4,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-007",
@@ -1392,7 +1421,8 @@
    "plannedTasks": 5,
    "doneTasks": 5,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-008",
@@ -1439,7 +1469,8 @@
    "plannedTasks": 3,
    "doneTasks": 3,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-009",
@@ -1486,7 +1517,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-010",
@@ -1540,7 +1572,8 @@
    "plannedTasks": 5,
    "doneTasks": 5,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-011",
@@ -1592,7 +1625,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-012",
@@ -1648,7 +1682,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-013",
@@ -1697,7 +1732,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-014",
@@ -1746,7 +1782,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-015",
@@ -1797,7 +1834,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-016",
@@ -1851,7 +1889,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "MOB:FEAT-017",
@@ -1902,7 +1941,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-000",
@@ -1949,7 +1989,8 @@
    "plannedTasks": 5,
    "doneTasks": 5,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-001",
@@ -1998,7 +2039,8 @@
    "plannedTasks": 6,
    "doneTasks": 6,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-002",
@@ -2047,7 +2089,8 @@
    "plannedTasks": 5,
    "doneTasks": 5,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-003",
@@ -2096,7 +2139,8 @@
    "plannedTasks": 4,
    "doneTasks": 4,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-004",
@@ -2145,7 +2189,8 @@
    "plannedTasks": 4,
    "doneTasks": 4,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-005",
@@ -2195,7 +2240,8 @@
    "plannedTasks": 3,
    "doneTasks": 3,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-006",
@@ -2244,7 +2290,8 @@
    "plannedTasks": 5,
    "doneTasks": 5,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-007",
@@ -2294,7 +2341,8 @@
    "plannedTasks": 5,
    "doneTasks": 5,
    "planStatus": "done",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-008",
@@ -2343,7 +2391,8 @@
    "plannedTasks": 3,
    "doneTasks": 0,
    "planStatus": "ready",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-009",
@@ -2396,7 +2445,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-010",
@@ -2445,7 +2495,8 @@
    "plannedTasks": 5,
    "doneTasks": 1,
    "planStatus": "in-progress",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-011",
@@ -2496,7 +2547,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-012",
@@ -2549,7 +2601,8 @@
    "plannedTasks": 5,
    "doneTasks": 0,
    "planStatus": "ready",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-013",
@@ -2598,7 +2651,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-014",
@@ -2652,7 +2706,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-015",
@@ -2699,7 +2754,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-016",
@@ -2750,7 +2806,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "WEB:FEAT-017",
@@ -2801,7 +2858,38 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
+  }
+ ],
+ "changes": [
+  {
+   "id": "API:CR-900",
+   "feature": "API:FEAT-000",
+   "scope": "API",
+   "title": "Also refund the shipping fee",
+   "status": "approved",
+   "stage": "tasks",
+   "acceptState": "fresh",
+   "acceptedBy": "Tuyen (tuyen) · via claude-code · human",
+   "tasksState": "unconfirmed",
+   "tasksConfirmedBy": null,
+   "planState": "missing",
+   "taskCount": 2,
+   "plannedTasks": 0,
+   "doneTasks": 0,
+   "criteria": [
+    "API:CR-900-AC-1"
+   ],
+   "mustNotChange": [
+    "API:AC-000-1"
+   ],
+   "tasks": [],
+   "blockers": [],
+   "next": "confirm the CR tasks",
+   "created": "2026-12-05",
+   "path": "work/foundation/FEAT-000/changes/CR-900/CR-900.md",
+   "line": 1
   }
  ],
  "ideas": [

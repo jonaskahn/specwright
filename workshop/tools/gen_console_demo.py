@@ -373,6 +373,7 @@ def build(seed: int) -> dict[str, dict]:
                             "line": 8 * k,
                             "blockedBecause": None,
                             "statusBy": None,
+                            "change": None,
                             "plan": None,
                             "session": None,
                         }
@@ -824,13 +825,46 @@ def build(seed: int) -> dict[str, dict]:
         )
     history = demo_history(example, shown)
     sort = lambda rows, *k: sorted(rows, key=lambda r: tuple(r[x] for x in k))  # noqa: E731
+    # One nested change request on the first built feature, so the console shows the CR lane.
+    built = next(f for f in sort(features, "id") if f["state"] == "done")
+    scope, feat = built["id"].split(":")
+    cr = f"{scope}:CR-900"
+    built["changeIds"] = [cr]
+    for f in features:
+        f.setdefault("changeIds", [])
+    changes = [
+        {
+            "id": cr,
+            "feature": built["id"],
+            "scope": scope,
+            "title": "Also refund the shipping fee",
+            "status": "approved",
+            "stage": "tasks",
+            "acceptState": "fresh",
+            "acceptedBy": "Tuyen (tuyen) · via claude-code · human",
+            "tasksState": "unconfirmed",
+            "tasksConfirmedBy": None,
+            "planState": "missing",
+            "taskCount": 2,
+            "plannedTasks": 0,
+            "doneTasks": 0,
+            "criteria": [f"{scope}:CR-900-AC-1"],
+            "mustNotChange": [f"{scope}:AC-{feat.split('-')[1]}-1"],
+            "tasks": [],
+            "blockers": [],
+            "next": "confirm the CR tasks",
+            "created": "2026-12-05",
+            "path": f"work/{built['group']}/{feat}/changes/CR-900/CR-900.md",
+            "line": 1,
+        }
+    ]
     return {
         "scopes": {
             "rows": sort(scopes, "scope"),
             "groups": sort(groups, "scope", "order"),
             "milestones": [],
         },
-        "features": {"rows": sort(features, "id"), "ideas": ideas},
+        "features": {"rows": sort(features, "id"), "changes": changes, "ideas": ideas},
         "tasks": {"rows": sort(tasks, "id")},
         "records": {"rows": sort(records, "id")},
         "graph": {"nodes": sort(nodes, "key"), "edges": sort(edges, "from", "rel", "to")},

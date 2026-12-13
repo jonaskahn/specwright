@@ -55,7 +55,8 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "REF:FEAT-002",
@@ -102,8 +103,10 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   }
  ],
+ "changes": [],
  "ideas": []
 }

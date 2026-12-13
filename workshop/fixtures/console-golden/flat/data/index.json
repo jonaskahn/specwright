@@ -17,8 +17,8 @@
   },
   "features.json": {
    "owner": "sw-start",
-   "sha256": "sha256:c0a6ac6caf9d8b4e5d7faa0b90736bf58fbe22faac86fa649d368ba90b1439d0",
-   "bytes": 2399,
+   "sha256": "sha256:c908c87b169be5b131c9586f19f32bbf9709400cb82f673cf71413b3fa95c098",
+   "bytes": 2455,
    "rows": 2,
    "inputsDigest": "sha256:7c8df1ea3f43ffe99b1b64ee3bcabdadc254850fe7157dde10122a6d5a4f4caa"
   },
@@ -92,5 +92,5 @@
  "scopes": [
   "REF"
  ],
- "digest": "sha256:d8dddadbd5c9ee13fdd12c489932b2675fa939f31d8a107549e4e942f2fafe77"
+ "digest": "sha256:60f5e001a7ab3072c31a7e960c24bec971a92391951e5187253dc2f97cf5f449"
 }

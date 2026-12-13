@@ -55,7 +55,8 @@
    "plannedTasks": 3,
    "doneTasks": 0,
    "planStatus": "draft",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "REF:FEAT-002",
@@ -102,7 +103,8 @@
    "plannedTasks": 1,
    "doneTasks": 1,
    "planStatus": "draft",
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   },
   {
    "id": "REF:FEAT-003",
@@ -151,8 +153,10 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "planStatus": null,
-   "hasContract": false
+   "hasContract": false,
+   "changeIds": []
   }
  ],
+ "changes": [],
  "ideas": []
 }

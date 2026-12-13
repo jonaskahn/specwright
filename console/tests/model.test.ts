@@ -56,8 +56,39 @@ describe('the model of the trace project', async () => {
   });
 });
 
+describe('BA-local question presentation', () => {
+  it('keeps a Dev question informational while the feature is in review', async () => {
+    const data = await loadAll('./data/', serve('trace'));
+    const row = data.data.features!.rows.find((r) => r.id === 'REF:FEAT-001')!;
+    row.condition = 'in-progress';
+    row.station = 'review';
+    row.state = 'draft';
+    const question = data.data.records!.rows.find((r) => r.kind === 'q')!;
+    question.affects = [row.id];
+    question.stage = 'dev';
+    question.blocking = true;
+    question.status = 'open';
+    const model = buildModel(data);
+    const feature = model.features.find((f) => f.id === row.id)!;
+    expect(feature.openQuestions).toContain(question.id);
+    expect(feature.blockingQuestion).toBeNull();
+    expect(model.decisions.find((d) => d.kind === 'accept' && d.id === row.id)?.first).toBeNull();
+    question.stage = 'spec';
+    expect(buildModel(data).features.find((f) => f.id === row.id)!.blockingQuestion).toBe(question.id);
+  });
+});
+
 describe('the model of the demo program', async () => {
   const m = buildModel(await loadAll('./data/', serveDemo()));
+
+  it('keeps a change request inside its feature, never as its own feature or group round', () => {
+    const [[feature, crs]] = [...m.changes.entries()];
+    expect(crs.map((c) => c.id)).toEqual([`${feature.split(':')[0]}:CR-900`]);
+    expect(m.features.some((x) => x.id === crs[0].id)).toBe(false);
+    const f = m.byId.get(feature) as Feature;
+    expect(f.stage).toBe('done');
+    expect(m.groups.find((g) => g.key === f.groupKey)!.round).not.toBe('stories');
+  });
 
   it('loads three projects with their groups', () => {
     expect(m.projects.map((p) => [p.scope, p.hue])).toEqual([['API', 0], ['MOB', 1], ['WEB', 2]]);

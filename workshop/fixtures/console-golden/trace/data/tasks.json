@@ -27,7 +27,8 @@
    "blockedBecause": null,
    "statusBy": null,
    "plan": "FEAT-001.plan.md",
-   "session": null
+   "session": null,
+   "change": null
   },
   {
    "id": "REF:TASK-001-2",
@@ -49,7 +50,8 @@
    "blockedBecause": null,
    "statusBy": null,
    "plan": "FEAT-001.plan.md",
-   "session": null
+   "session": null,
+   "change": null
   },
   {
    "id": "REF:TASK-001-3",
@@ -68,7 +70,8 @@
    "blockedBecause": "the refund window is not defined in BR-001.",
    "statusBy": null,
    "plan": null,
-   "session": null
+   "session": null,
+   "change": null
   },
   {
    "id": "REF:TASK-002-1",
@@ -89,7 +92,8 @@
    "blockedBecause": null,
    "statusBy": null,
    "plan": "FEAT-002.plan.md",
-   "session": null
+   "session": null,
+   "change": null
   },
   {
    "id": "REF:TASK-003-1",
@@ -110,7 +114,8 @@
    "blockedBecause": null,
    "statusBy": null,
    "plan": null,
-   "session": null
+   "session": null,
+   "change": null
   }
  ]
 }

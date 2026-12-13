@@ -17,9 +17,9 @@
   },
   "features.json": {
    "owner": "sw-start",
-   "sha256": "sha256:01f4487563f4d8b9b1eaaa7c1ed4d3e6659dfbd4358f402e199a1a1836abc920",
-   "bytes": 61814,
-   "rows": 59,
+   "sha256": "sha256:9a6494374daecc5e2bf3a29095162ee42d4cd6b93a2f3c47763d4b359d5daf71",
+   "bytes": 63647,
+   "rows": 60,
    "inputsDigest": "sha256:demo"
   },
   "graph.json": {
@@ -80,8 +80,8 @@
   },
   "tasks.json": {
    "owner": "sw-forge",
-   "sha256": "sha256:37658c26e9d7606cbe3a893151c40b3bd59b3bdb0a416a3c5bb3717c12e80549",
-   "bytes": 85866,
+   "sha256": "sha256:393c56045bfce365508343a42bdf403ab2c88c8d6fdfff70dc528870b5fc38da",
+   "bytes": 89077,
    "rows": 169,
    "inputsDigest": "sha256:demo"
   }
@@ -94,5 +94,5 @@
   "WEB",
   "MOB"
  ],
- "digest": "sha256:bcedb8ee4e6d57129f9f98be5be991f206306d03091e6ed4a70f212e4e697c37"
+ "digest": "sha256:260c7b15edef6d43c07b914e8331f09bad8de98159e5442a524c453fcba096d4"
 }
