@@ -7,7 +7,8 @@
     cr.py list --affects FEAT-004   every CR on the target with its status and base state
 
 `record.py change --of FEAT-NNN` is the usual entry: it picks this in-place path while no task
-has started, and an increment once building began. `open` here writes the same in-place record
+has started, and a nested CR inside the feature once building began (kitlib/changes.py). `open`
+here writes the same in-place record
 with a Delta table you supply. The record carries `base_hash` (the target story's draft hash
 when it was opened), an `affects` list and a Delta table: one row per target criterion with an
 action (add, change, remove, keep) and a Source. sw-craft then edits the story, tasks and plans
@@ -152,11 +153,11 @@ def open_cr(base: Path, args) -> dict:
     text = story.read_text(encoding="utf-8")
     status = str((frontmatter.parse(text).fm or {}).get("status"))
     route = increment.route(base, target)
-    if route == "increment":
+    if route == "nested":
         raise ValueError(
             f"{target} is being built or is built ({'; '.join(increment.touched(base, target))}): "
             f"it does not change in place; record.py change --of {target} --title '<the change>' "
-            "opens an increment"
+            "opens a nested change request inside it"
         )
     if route == "change-story":
         raise ValueError(

@@ -268,6 +268,21 @@ class RuleTests(unittest.TestCase):
             "L-085", doc(built.replace("the original price", "the paid price")), doc(built)
         )
 
+    def test_l086(self):
+        # An accepted nested change request must still hold; a proposal is not checked yet.
+        path = "work/general/FEAT-001/changes/CR-001/CR-001.md"
+        base = update(
+            id="CR-001", type="cr", subtype="nested", status="approved", affects=["REF:FEAT-001"]
+        )
+        proposal = update(base, status="proposed")
+        misplaced = update(base, status="proposed")
+        self.check_rule(
+            "L-086",
+            doc(misplaced, "records/changes/CR-001.md"),
+            doc(proposal, path),
+        )
+        self.assertNotIn("L-086", {f.rule for f in self.findings(doc(proposal, path))})
+
     def test_l046(self):
         self.check_rule("L-046", doc(update(title="Return " + "x" * 100)))
         found = self.findings(doc(update(title="Beautiful return form")))
