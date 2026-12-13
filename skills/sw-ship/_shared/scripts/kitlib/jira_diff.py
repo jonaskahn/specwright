@@ -64,8 +64,8 @@ def plan(
     """Hash all visible decisions and execution preconditions, not just the new draft."""
     b, t, o = map(by_section, (base, theirs, ours))
     rows = []
-    names = list(schema.STORY_SECTIONS) + sorted(
-        (b.keys() | t.keys() | o.keys()) - set(schema.STORY_SECTIONS)
+    names = list(schema.FEATURE_SECTIONS) + sorted(
+        (b.keys() | t.keys() | o.keys()) - set(schema.FEATURE_SECTIONS)
     )
     for name in names:
         bv, tv, ov = b.get(name, ""), t.get(name, ""), o.get(name, "")

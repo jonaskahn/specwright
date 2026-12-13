@@ -173,7 +173,7 @@
                     </span>
                   </div>
                   {#if e.change === 'amend'}
-                    <textarea rows="2" aria-label="Current text, exactly as in the story" placeholder="Current text, exactly as in the story" bind:value={(fields.effects as Effect[])[i].current}></textarea>
+                    <textarea rows="2" aria-label="Current text, exactly as in the feature" placeholder="Current text, exactly as in the feature" bind:value={(fields.effects as Effect[])[i].current}></textarea>
                     <textarea rows="2" aria-label="New text" placeholder="New text" bind:value={(fields.effects as Effect[])[i].proposed}></textarea>
                   {/if}
                 </div>

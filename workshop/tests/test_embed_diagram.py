@@ -1,4 +1,4 @@
-"""A drawn picture is shown in its story, once, and an approved story is never edited."""
+"""A drawn picture is shown in its feature, once, and an approved feature is never edited."""
 
 import importlib.util
 import json
@@ -30,8 +30,8 @@ class EmbedTests(unittest.TestCase):
         self.base = Path(tmp.name)
         (self.base / "work/general/FEAT-009").mkdir(parents=True)
         (self.base / "work/general/FEAT-009/diagrams").mkdir()
-        self.story = self.base / "work/general/FEAT-009/FEAT-009.story.md"
-        self.story.write_text(DRAW)
+        self.feature_doc = self.base / "work/general/FEAT-009/FEAT-009.feature.md"
+        self.feature_doc.write_text(DRAW)
         (self.base / PICTURE).write_text(SVG)
         (self.base / "work/general/FEAT-009/diagrams/FEAT-009.flow.json").write_text(
             json.dumps({"title": "Pay", "spec_ids": ["AC-009-1", "AC-009-2"]})
@@ -42,7 +42,7 @@ class EmbedTests(unittest.TestCase):
 
     def test_the_picture_is_listed_embedded_and_the_hash_restamped(self):
         self.run_embed()
-        text = self.story.read_text()
+        text = self.feature_doc.read_text()
         self.assertIn(f"- diagram — {ALT} — {PICTURE}", text)
         self.assertIn(f"![{ALT}](diagrams/FEAT-009.flow.svg)", text)
         self.assertIn("Visuals:", text)
@@ -57,15 +57,15 @@ class EmbedTests(unittest.TestCase):
 
     def test_a_second_run_changes_nothing(self):
         self.run_embed()
-        once = self.story.read_text()
+        once = self.feature_doc.read_text()
         self.run_embed()
-        self.assertEqual(self.story.read_text(), once)
+        self.assertEqual(self.feature_doc.read_text(), once)
         self.assertEqual(once.count("FEAT-009.flow.svg"), 2)
 
     def test_a_new_alt_replaces_the_old_lines(self):
         self.run_embed()
         self.run_embed(alt="Payment flow, second reading (AC-009-1)")
-        text = self.story.read_text()
+        text = self.feature_doc.read_text()
         self.assertNotIn(ALT, text)
         self.assertEqual(text.count("FEAT-009.flow.svg"), 2)
 
@@ -82,11 +82,11 @@ class EmbedTests(unittest.TestCase):
         self.assertEqual(len(result["pictures"]), 2)
         self.assertTrue(all(p["embedded"] for p in result["pictures"]))
 
-    def test_an_approved_story_is_refused_and_left_alone(self):
-        self.story.write_text(APPROVED)
+    def test_an_approved_feature_is_refused_and_left_alone(self):
+        self.feature_doc.write_text(APPROVED)
         with self.assertRaises(embed.Refused):
             self.run_embed()
-        self.assertEqual(self.story.read_text(), APPROVED)
+        self.assertEqual(self.feature_doc.read_text(), APPROVED)
         result = illustration.state(self.base, "FEAT-009")
         self.assertEqual([p["embedded"] for p in result["pictures"]], [False])
 
@@ -102,13 +102,13 @@ class EmbedTests(unittest.TestCase):
         (self.base / "work/general/FEAT-009/diagrams/FEAT-009.flow.json").unlink()
         with self.assertRaisesRegex(ValueError, "JSON spec"):
             self.run_embed()
-        self.assertEqual(self.story.read_text(), DRAW)
+        self.assertEqual(self.feature_doc.read_text(), DRAW)
 
     def test_a_picture_with_a_script_or_a_link_is_refused(self):
         (self.base / PICTURE).write_text(SVG.replace("<title>", "<script>x()</script><title>"))
         with self.assertRaisesRegex(ValueError, "offline"):
             self.run_embed()
-        self.assertEqual(self.story.read_text(), DRAW)
+        self.assertEqual(self.feature_doc.read_text(), DRAW)
 
     def test_an_empty_alt_is_refused(self):
         with self.assertRaisesRegex(ValueError, "--alt"):
@@ -120,7 +120,7 @@ class EmbedTests(unittest.TestCase):
         self.assertEqual(
             embed.main(["FEAT-009", "work/general/FEAT-009/diagrams/nope.svg", *args[2:]]), 1
         )
-        self.story.write_text(APPROVED)
+        self.feature_doc.write_text(APPROVED)
         self.assertEqual(embed.main(args), 3)
 
 

@@ -2,7 +2,7 @@
 """Finish a station in one command: graph, lint gate, stack and style checks, task prompts,
 data export, git checkpoint, then the hand-off decision.
 
-    finish.py --skill sw-craft --subject "FEAT-004 story" [--cwd <project>] [--scope S]
+    finish.py --skill sw-craft --subject "FEAT-004 feature" [--cwd <project>] [--scope S]
               [--item FEAT-004]... [--until review] [--repaired] [--no-checkpoint]
 
 Prints one JSON object. Read `handoff.mode` and act on it (handoff.md). When `lint.blocked` is
@@ -221,7 +221,7 @@ def main(argv=None):
         )
         return ok
 
-    # Each story, tasks file and plan carries a current `recap` block (kitlib/recap.py).
+    # Each feature, tasks file and plan carries a current `recap` block (kitlib/recap.py).
     try:
         stamped = recap.stamp_all(base)
         if stamped:

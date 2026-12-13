@@ -21,7 +21,7 @@ def tree(root: Path) -> dict:
 
 
 class ConsoleFlow(unittest.TestCase):
-    """One project, light depth, two drafted stories: the person works from the console."""
+    """One project, light depth, two drafted features: the person works from the console."""
 
     @classmethod
     def setUpClass(cls):
@@ -66,8 +66,8 @@ class ConsoleFlow(unittest.TestCase):
             root,
         )
         e2e.objective(root, "REF")
-        e2e.write_story(root, "refunds", "REF", "FEAT-001", "Request a refund")
-        e2e.write_story(root, "refunds", "REF", "FEAT-002", "Decide a refund")
+        e2e.write_feature(root, "refunds", "REF", "FEAT-001", "Request a refund")
+        e2e.write_feature(root, "refunds", "REF", "FEAT-002", "Decide a refund")
         e2e.run(
             "sw-start/_shared/scripts/sw_lint.py", "--root", root, "--gate", "review", ok=(0, 10)
         )
@@ -143,20 +143,22 @@ class ConsoleFlow(unittest.TestCase):
         made = act.changes_since(self.root)
         self.assertEqual(act.words(made[-1]), "Answer REF:Q-001: Include shipping")
 
-    def test_2_a_story_is_accepted_and_the_board_follows(self):
-        self.assertEqual(self.enabled("REF:FEAT-001")["story-accept"], (True, ""))
+    def test_2_a_feature_is_accepted_and_the_board_follows(self):
+        self.assertEqual(self.enabled("REF:FEAT-001")["feature-accept"], (True, ""))
         # depth: light with optional sign-off: the owner's accept of the shown hash is the review.
-        checked, done = self.act("story-accept", "REF:FEAT-001")
+        checked, done = self.act("feature-accept", "REF:FEAT-001")
         self.assertTrue(checked["ok"] and done["ok"], (checked, done))
-        self.assertEqual(self.feature("REF:FEAT-001")["storyState"], "confirmed")
-        self.assertEqual(self.enabled("REF:FEAT-001")["story-accept"], (False, "already accepted"))
+        self.assertEqual(self.feature("REF:FEAT-001")["featureState"], "confirmed")
+        self.assertEqual(
+            self.enabled("REF:FEAT-001")["feature-accept"], (False, "already accepted")
+        )
         self.assertIn("no tasks yet", self.enabled("REF:FEAT-001")["tasks-confirm"][1])
 
     def test_3_tasks_are_confirmed_once_the_group_is_accepted(self):
-        self.act("story-accept", "REF:FEAT-002", SKIP)
+        self.act("feature-accept", "REF:FEAT-002", SKIP)
         from kitlib import frontmatter, hashing
 
-        draft = next(self.root.rglob("FEAT-001.story.md"))
+        draft = next(self.root.rglob("FEAT-001.feature.md"))
         blocks = "".join(
             f"\n### TASK-001-{k} — [backend] Criterion {k}\nTraces to: AC-001-{k}\n"
             "Do:\n  1. Meet the criterion.\nDone when: observable criterion verified\n"
@@ -233,7 +235,7 @@ class ConsoleFlow(unittest.TestCase):
             self.root, {"action": "return-spec", "key": "REF:FEAT-002", "seen": checked["seen"]}
         )
         self.assertTrue(done["ok"], done)
-        self.assertIn("status: draft", next(self.root.rglob("FEAT-002.story.md")).read_text())
+        self.assertIn("status: draft", next(self.root.rglob("FEAT-002.feature.md")).read_text())
         self.assertIn("submit-review", self.enabled("REF:FEAT-002"))
 
     def test_8_the_next_session_hears_what_was_done(self):
@@ -258,20 +260,20 @@ class ConsoleFlow(unittest.TestCase):
             act.do(self.root, body)
         with self.assertRaisesRegex(act.Refused, "read-only"):
             act.check(self.root, body, edit=False)
-        story = next(self.root.rglob("FEAT-002.story.md"))
+        feature_doc = next(self.root.rglob("FEAT-002.feature.md"))
         seen = act.options(self.root, "REF:FEAT-002")["seen"]
-        story.write_text(story.read_text() + "\nEdited meanwhile.\n")
+        feature_doc.write_text(feature_doc.read_text() + "\nEdited meanwhile.\n")
         with self.assertRaisesRegex(act.Refused, "changed since you opened it"):
             act.do(
                 self.root,
-                {"action": "story-accept", "key": "REF:FEAT-002", "fields": {}, "seen": seen},
+                {"action": "feature-accept", "key": "REF:FEAT-002", "fields": {}, "seen": seen},
             )
         run = live.progress_dir(self.root) / live.RUN_FILE
-        live.write_json(run, {"round": "stories"})
+        live.write_json(run, {"round": "features"})
         try:
             with self.assertRaisesRegex(act.Refused, "parallel run is open"):
                 act.check(self.root, body)
-            self.assertIn("parallel run", self.enabled("REF:FEAT-002")["story-accept"][1])
+            self.assertIn("parallel run", self.enabled("REF:FEAT-002")["feature-accept"][1])
         finally:
             run.unlink()
 
@@ -355,7 +357,7 @@ class ServerApi(unittest.TestCase):
         status, offered = self.call(port, "GET", "/api/options?key=REF:FEAT-001")
         self.assertEqual(status, 200)
         names = {a["action"]: a for a in offered["actions"]}
-        self.assertTrue(names["story-accept"]["enabled"])
+        self.assertTrue(names["feature-accept"]["enabled"])
         self.assertIn("no tasks yet", names["tasks-confirm"]["why"])
 
     def test_a_read_only_console_cannot_write(self):

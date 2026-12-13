@@ -215,8 +215,8 @@ class BaselineAcceptance(unittest.TestCase):
         graph.build(cls.root, "REF")
         cls.board_open = {r["id"]: r for r in graph_query.board(graph_query.Store(cls.root, "REF"))}
         # 5. specify FEAT-002, answer in a meeting, track the wording change
-        story = run(
-            SKILLS / "sw-craft/scripts/new_story.py",
+        feature_doc = run(
+            SKILLS / "sw-craft/scripts/new_feature.py",
             "--reserved",
             "FEAT-002",
             "--scope-root",
@@ -226,8 +226,8 @@ class BaselineAcceptance(unittest.TestCase):
             cwd=cls.root,
             flag=False,
         )
-        assert story.returncode == 0, story.stderr
-        path = cls.base / "work/general/FEAT-002/FEAT-002.story.md"
+        assert feature_doc.returncode == 0, feature_doc.stderr
+        path = cls.base / "work/general/FEAT-002/FEAT-002.feature.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(
             path.read_text().replace("## Goal\n", "## Goal\nRefunds close after 14 days.\n", 1)

@@ -146,6 +146,55 @@ class OperationTests(unittest.TestCase):
         note.write_bytes(b"a\r\nb\r\n")
         self.assertEqual(writelog.drift(self.log), [])
 
+    def test_writes_lists_each_file_with_who_wrote_it_in_order(self):
+        note = self.base / "records/questions/Q-001.md"
+        with writelog.operation(self.log, "sw-craft", "q-new", "X", now=NOW) as op:
+            note.write_text("v1\n")
+            op.wrote(note)
+        first = writelog.file_hash(note)
+        with writelog.operation(self.log, "sw-forge", "status", "Y", now=NOW) as op:
+            note.write_text("v2\n")
+            op.wrote(note)
+        found = writelog.writes(self.log)
+        self.assertEqual(list(found), ["records/questions/Q-001.md"])
+        history = found["records/questions/Q-001.md"]
+        self.assertEqual([w.skill for w in history], ["sw-craft", "sw-forge"])
+        self.assertEqual(history[0].digest, first)
+        self.assertEqual(history[1].digest, writelog.file_hash(note))
+        self.assertEqual(history[0].stamp, "2026-11-10T03:11:58Z")
+
+    def test_a_failed_or_unfinished_operation_wrote_nothing(self):
+        note = self.base / "records/questions/Q-001.md"
+        with (
+            self.assertRaises(RuntimeError),
+            writelog.operation(self.log, "sw-craft", "q-new", "X") as op,
+        ):
+            note.write_text("half\n")
+            op.wrote(note)
+            raise RuntimeError("disk full")
+        writelog.intent(self.log, "ab12", 1, "sw-craft", "q-new", "Y")
+        self.assertEqual(writelog.writes(self.log), {})
+
+    def test_a_file_moved_away_on_purpose_ends_with_an_empty_write(self):
+        note = self.base / "records/questions/Q-001.md"
+        with writelog.operation(self.log, "sw-craft", "q-new", "X") as op:
+            note.write_text("v1\n")
+            op.wrote(note)
+        with writelog.operation(self.log, "sw-start", "layout", "Y") as op:
+            note.unlink()
+            op.moved_away("records/questions/Q-001.md")
+        history = writelog.writes(self.log)["records/questions/Q-001.md"]
+        self.assertEqual([(w.skill, w.digest) for w in history][1], ("sw-start", ""))
+
+    def test_a_run_id_that_repeats_closes_the_latest_open_intent(self):
+        writelog.intent(self.log, "ab12", 1, "sw-craft", "x", "A")
+        writelog.result(self.log, "ab12", 1, "ok", "file=a.md@111111111111")
+        writelog.intent(self.log, "ab12", 1, "sw-forge", "x", "B")
+        writelog.result(self.log, "ab12", 1, "ok", "file=b.md@222222222222")
+        found = writelog.writes(self.log)
+        self.assertEqual(found["a.md"][0].skill, "sw-craft")
+        self.assertEqual(found["b.md"][0].skill, "sw-forge")
+
 
 if __name__ == "__main__":
     unittest.main()

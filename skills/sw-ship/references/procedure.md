@@ -9,12 +9,12 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
 1. Resolve scope before any write: explicit argument, qualified ID, project path or flat
    manifest. Never choose a program default for an external write. Read evidence first,
    then ask only what stays ambiguous.
-2. Require an explicit publication request and an accepted story with a current approval
-   (_shared/references/governance.md). A plan is not required. Ask which levels the user wants: story, tasks or
+2. Require an explicit publication request and an accepted feature with a current approval
+   (_shared/references/governance.md). A plan is not required. Ask which levels the user wants: feature, tasks or
    both. Tasks publish only when selected, with their parent identity resolved. Revalidate active approval and all plan inputs immediately before execution;
    graph labels and stored preferences are not write permission.
 3. Read references/publish-protocol.md and the accepted draft. Run
-   scripts/publish.py plan --feat <ID> --root <project> --scope <SCOPE> --level <story|task>. It checks preconditions and prints
+   scripts/publish.py plan --feat <ID> --root <project> --scope <SCOPE> --level <feature|task>. It checks preconditions and prints
    the per-section dry-run for the draft (references/dry-run-format.md). It does not read
    Tracker: do the remote read and baseline comparison in references/publish-protocol.md first. Exit 0 preconditions pass and the plan is printed;
    exit 2 blocked plan or usage error. The plan's own `exit_code` (1 apply, 3 fresh baseline

@@ -4,7 +4,7 @@ A new repository gets the foundation from nothing. An existing one already has r
 conventions and a stack of its own, and none of them may be replaced. `scan` reads each code
 folder and answers, per concern, one of:
 
-    create    nothing is there; the foundation story writes it
+    create    nothing is there; the foundation feature writes it
     migrate   it is there in an older or different shape; bring it up to date, keep its content
     merge     rules live in another file (CLAUDE.md, CONTRIBUTING.md); carry them over
     current   nothing to do
@@ -58,7 +58,7 @@ DESIGN_SOURCES = (
     "tailwind.config.ts",
     "src/styles/tokens.css",
     "src/theme.ts",
-    ".storybook",
+    ".featurebook",
 )
 # Files that pin a tool version: the stack lock must agree with them.
 PINS = (
@@ -302,7 +302,7 @@ def record(scans: list[dict[str, Any]], today: str) -> dict[str, Any]:
 
 
 def summary(scans: list[dict[str, Any]]) -> dict[str, Any]:
-    """What the foundation story needs to know, merged over the code folders."""
+    """What the foundation feature needs to know, merged over the code folders."""
 
     def merged(concern: str, key: str) -> list[str]:
         seen: list[str] = []

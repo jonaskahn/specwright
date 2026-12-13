@@ -28,7 +28,7 @@ As a <role>, I want <capability>, so that <outcome>. Business objective: <BO-ID>
 
 ## Context
 
-<Required content or None — reason, with a source citation when the story was compiled.>
+<Required content or None — reason, with a source citation when the feature was compiled.>
 
 ## Acceptance criteria
 

@@ -129,7 +129,7 @@ class AdoptTests(unittest.TestCase):
         self.assertEqual((kept["mode"], kept["scanned"]), ("adopt", "2026-12-04"))
         self.assertEqual(kept["agents"], "migrate")
 
-    def test_the_story_adopts_instead_of_replacing(self):
+    def test_the_feature_adopts_instead_of_replacing(self):
         self.rust_app()
         self.put("AGENTS.md", OLD_AGENTS)
         self.put("Makefile", "check:\n\tcargo test\n")
@@ -137,14 +137,14 @@ class AdoptTests(unittest.TestCase):
         self.put("DESIGN.md", OLD_DESIGN)
         self.put("docs/design/components/button.md", OLD_BUTTON)
         profile = {"layers": stack.detect(self.code)}
-        tooling = {**foundation.default_tooling(profile), "design": "per-story"}
+        tooling = {**foundation.default_tooling(profile), "design": "per-feature"}
         found = adopt.summary([adopt.scan(self.code, profile, tooling, ui=True)])
         targets = foundation.convention_targets(profile, tooling)
-        story = foundation.story_sections(tooling, None, "000", targets, existing=found)
+        feature_doc = foundation.feature_sections(tooling, None, "000", targets, existing=found)
         self.assertIn(
-            "This is an existing codebase: nothing that works is replaced", story["Context"]
+            "This is an existing codebase: nothing that works is replaced", feature_doc["Context"]
         )
-        self.assertIn("the ones the code already pins", story["Context"])
+        self.assertIn("the ones the code already pins", feature_doc["Context"])
         for title in (
             "What already works keeps working",
             "The stack is the one the code already uses",
@@ -152,8 +152,8 @@ class AdoptTests(unittest.TestCase):
             "The existing design documents are migrated, not rewritten",
             "Existing coding rules are carried over first",
         ):
-            self.assertIn(title, story["Acceptance criteria"])
-        plain = foundation.story_sections(tooling, None, "000", targets)
+            self.assertIn(title, feature_doc["Acceptance criteria"])
+        plain = foundation.feature_sections(tooling, None, "000", targets)
         self.assertNotIn("keeps working", plain["Acceptance criteria"])
         self.assertNotIn("rust.md", plain["Context"].split("Coverage")[0])
 

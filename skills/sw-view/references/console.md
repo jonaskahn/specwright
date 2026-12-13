@@ -26,7 +26,7 @@ Purpose card and binds the agreement to the brief's hash as shown (`discover.py 
 that changed since is refused. Marking a decision taken in starts on a feature that has not yet.
 A step only the agent can record (accepting the split of an agreed idea) offers a ready request
 to copy to the agent instead of a button. A built feature offers only
-**Request a change** (an increment). Started with `--read-only`, from a static copy or in dev
+**Request a change** (a nested CR under the same feature). Started with `--read-only`, from a static copy or in dev
 mode, the page shows no action buttons.
 
 ## Layout
@@ -48,12 +48,12 @@ else it carries the prefix in the project's colour. Every ID opens the details d
 | Screen | Shows |
 | --- | --- |
 | Home | The decision to take first (blocking items first, then what frees the most features), with its button. Four counts that open the list behind them: decisions, blocked features, waits on another project, missing links. Per project, its current group and round. Agents working now: each agent that names itself, its item, what it is doing and its last step, marked working or quiet (no note for an hour: maybe out of tokens; another agent carries it on once you say so in its chat). The next decisions, what was finished lately and who did it, and the recent activity: who did what to which item, from every writing script, the agents' own notes and your console actions (`activity.json`). The console only reports agents; it never locks, starts or hands over work. |
-| Decisions | Everything that waits on a person, blocking first, the earliest stops of the rail leading: purposes to agree, agreed ideas whose split waits, questions to answer, stories to accept, tasks to confirm, plans to mark ready, slices to accept, decisions a feature has not taken in. Each says how many features it holds back, since when, and what must happen first. |
+| Decisions | Everything that waits on a person, blocking first, the earliest stops of the rail leading: purposes to agree, agreed ideas whose split waits, questions to answer, features to accept, tasks to confirm, plans to mark ready, slices to accept, decisions a feature has not taken in. Each says how many features it holds back, since when, and what must happen first. |
 | Work | All groups as cards (a group name across projects, each project's position, round and progress, blocked, cross-project waits, needs you), or one group: per project its round, then the features of each project as lanes by wave, or the group's tasks by status (planned, in progress, blocked, done) with a layer filter. Arrows and a picker step between groups. |
 | Features | Every feature as a card: station track, tasks done, waits across projects, missing links, open questions. |
 | Records | Idea briefs (agreed or not, their slices and the features shaped from them), questions, decisions (and the features that have not taken one in) and change requests, with the features each affects. |
 | Trace | **Browse**: columns from a group to its features, criteria, tasks and the plan that covers each task; each column filters and can show only missing links. **Missing links**: every criterion no task covers and every task in no plan, each with the prompt that fixes it (sw-craft or sw-forge), ready to copy. |
-| Feature page | Its stations and tracker key, then each criterion with the tasks that build it and the plan of each task, the tasks with their status and why one is blocked, manual tests (sw-proof). Beside it: the next step, who worked on it (one line per step: story, tasks, plan, build..., with the agents and you, and any agent on it now), what it waits for (questions, decisions not taken in, built first, contract only, met or not), what needs it, the same slice in other projects, and its records. Its **history**: every change to its story, tasks, plans and manual tests, newest first, filterable by file: who (the person), via which agent, what (created, the script's verb, edited outside the kit, moved, from git), when, and the content hash before and after (`activity.json` `history`). |
+| Feature page | Its stations and tracker key, then each criterion with the tasks that build it and the plan of each task, the tasks with their status and why one is blocked, manual tests (sw-proof). Beside it: the next step, who worked on it (one line per step: feature, tasks, plan, build..., with the agents and you, and any agent on it now), what it waits for (questions, decisions not taken in, built first, contract only, met or not), what needs it, the same slice in other projects, and its records. Its **history**: every change to its feature, tasks, plans and manual tests, newest first, filterable by file: who (the person), via which agent, what (created, the script's verb, edited outside the kit, moved, from git), when, and the content hash before and after (`activity.json` `history`). |
 
 Every item's details drawer and its preview carry the same **History** (a feature, task, plan,
 criterion, question, decision, change or idea brief): a task shows the lines about it (its status,
@@ -72,8 +72,8 @@ density are kept in the browser (`specwright-*` keys).
 
 ## Document preview
 
-**Read** in the details drawer, or **Read the story** on a feature page, opens the item's
-Markdown file beside the page, with its own line marked: a story's acceptance criteria as cards
+**Read** in the details drawer, or **Read the feature** on a feature page, opens the item's
+Markdown file beside the page, with its own line marked: a feature's acceptance criteria as cards
 or a table, a plan's tasks the same way, an outline, its connections and details. Documents come
 from the server's read-only `/doc/` route, so file contents need `view.py serve`. Markdown is
 drawn by a small reader that never produces HTML; only `http`, `https` and `mailto` links are

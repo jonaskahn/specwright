@@ -7,10 +7,11 @@
     cr.py list --affects FEAT-004   every CR on the target with its status and base state
 
 `record.py change --of FEAT-NNN` is the usual entry: it picks this in-place path while no task
-has started, and an increment once building began. `open` here writes the same in-place record
-with a Delta table you supply. The record carries `base_hash` (the target story's draft hash
+has started, and a nested CR inside the feature once building began (kitlib/changes.py). `open`
+here writes the same in-place record
+with a Delta table you supply. The record carries `base_hash` (the target feature's draft hash
 when it was opened), an `affects` list and a Delta table: one row per target criterion with an
-action (add, change, remove, keep) and a Source. sw-craft then edits the story, tasks and plans
+action (add, change, remove, keep) and a Source. sw-craft then edits the feature, tasks and plans
 top down (sw-craft/references/change-fix.md); this script writes and checks the record, never
 the target.
 Exit codes: 0 ok, 1 check findings, 2 usage or file error.
@@ -93,10 +94,10 @@ def check(base: Path, cr: str) -> dict:
     if str(fm.get("status")) not in ("proposed", "in-review", "approved"):
         findings.append(f"status is {fm.get('status')}; only an open CR is applied")
     target = _target(base, fm)
-    story = paths.story(base, target)
-    if not story.is_file():
-        return {"cr": cr, "target": target, "findings": [f"{target} has no story"], "pass": False}
-    text = story.read_text(encoding="utf-8")
+    feature_doc = paths.feature_doc(base, target)
+    if not feature_doc.is_file():
+        return {"cr": cr, "target": target, "findings": [f"{target} has no feature"], "pass": False}
+    text = feature_doc.read_text(encoding="utf-8")
     current = hashing.draft_hash(text)
     if fm.get("base_hash") != current:
         findings.append(f"{target} changed since {cr} was opened; cr.py base --cr {cr} rebases it")
@@ -146,21 +147,21 @@ def check(base: Path, cr: str) -> dict:
 def open_cr(base: Path, args) -> dict:
     scope = str(workspace.load(base / "project.yaml")["scope"])
     target = args.affects.split(":")[-1]
-    story = paths.story(base, target)
-    if not story.is_file():
-        raise ValueError(f"{target} has no story to change")
-    text = story.read_text(encoding="utf-8")
+    feature_doc = paths.feature_doc(base, target)
+    if not feature_doc.is_file():
+        raise ValueError(f"{target} has no feature to change")
+    text = feature_doc.read_text(encoding="utf-8")
     status = str((frontmatter.parse(text).fm or {}).get("status"))
     route = increment.route(base, target)
-    if route == "increment":
+    if route == "nested":
         raise ValueError(
             f"{target} is being built or is built ({'; '.join(increment.touched(base, target))}): "
             f"it does not change in place; record.py change --of {target} --title '<the change>' "
-            "opens an increment"
+            "opens a nested change request inside it"
         )
-    if route == "change-story":
+    if route == "change-feature":
         raise ValueError(
-            f"{target} is version 1 of a live feature: write a change or fix story for it "
+            f"{target} is version 1 of a live feature: write a change or fix feature for it "
             "(merge.py base --change <new>); see change-fix.md"
         )
     if route == "edit":
@@ -230,8 +231,8 @@ def main(argv=None):
             text = path.read_text(encoding="utf-8")
             fm = frontmatter.parse(text).fm or {}
             target = _target(base, fm)
-            story = (paths.story(base, target)).read_text(encoding="utf-8")
-            digest = hashing.draft_hash(story)
+            feature_doc = (paths.feature_doc(base, target)).read_text(encoding="utf-8")
+            digest = hashing.draft_hash(feature_doc)
             head, sep, body = text.partition("\n---\n")
             head = re.sub(r"^base_hash:.*$", f"base_hash: {digest}", head, count=1, flags=re.M)
             path.write_text(head + sep + body, encoding="utf-8")

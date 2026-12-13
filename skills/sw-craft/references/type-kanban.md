@@ -6,7 +6,7 @@ A snapshot of work and WIP limits.
 
 ## Not this type
 
-Use story-map for release outcomes.
+Use feature-map for release outcomes.
 
 ## Layout and meaning
 

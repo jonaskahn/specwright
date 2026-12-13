@@ -9,10 +9,10 @@ from kitlib import blockers, frontmatter, lifecycle, rtm, schema
 from tests.support import put
 from tests.test_workflow import WorkflowTestCase
 
-SCRIPT = Path(__file__).resolve().parents[2] / "skills/sw-craft/scripts/new_story.py"
-spec = importlib.util.spec_from_file_location("new_story_blockers", SCRIPT)
-new_story = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(new_story)
+SCRIPT = Path(__file__).resolve().parents[2] / "skills/sw-craft/scripts/new_feature.py"
+spec = importlib.util.spec_from_file_location("new_feature_blockers", SCRIPT)
+new_feature = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(new_feature)
 
 
 class BlockerTests(WorkflowTestCase):
@@ -34,7 +34,7 @@ class BlockerTests(WorkflowTestCase):
         put(self.base / f"records/questions/{ident}.md", frontmatter.render(fm, "# Q\n"))
 
     def reserve(self, ident="FEAT-002", **cells):
-        values = {"Kind": "story", "Title": "Decide a refund", "State": "reserved"}
+        values = {"Kind": "feature", "Title": "Decide a refund", "State": "reserved"}
         values.update(cells)
         rtm.registry_upsert(
             self.base / ".metadata/id-registry.md", f"REF:{ident}", values, "sw-craft"
@@ -90,18 +90,18 @@ class BlockerTests(WorkflowTestCase):
 
     def test_a_reserved_feature_is_specified_under_its_own_id_title_and_aliases(self):
         self.reserve(Aliases="LEG-200|payout-flow")
-        path = new_story.create(self.base, "REF", "", reserved="FEAT-002")
-        self.assertEqual(path.name, "FEAT-002.story.md")
+        path = new_feature.create(self.base, "REF", "", reserved="FEAT-002")
+        self.assertEqual(path.name, "FEAT-002.feature.md")
         fm = frontmatter.parse(path.read_text()).fm
         self.assertEqual(fm["title"], "Decide a refund")
         self.assertEqual(fm["aliases"], ["LEG-200", "payout-flow"])
         self.assertEqual(fm["id"], "FEAT-002")
 
-    def test_only_a_live_reserved_feature_without_a_story_can_be_specified(self):
+    def test_only_a_live_reserved_feature_without_a_feature_can_be_specified(self):
         self.reserve("FEAT-003", State="withdrawn")
-        for bad in ("FEAT-009", "FEAT-001", "FEAT-003", "STORY-2"):
+        for bad in ("FEAT-009", "FEAT-001", "FEAT-003", "FEATURE-2"):
             with self.assertRaises(ValueError, msg=bad):
-                new_story.create(self.base, "REF", "x", reserved=bad)
+                new_feature.create(self.base, "REF", "x", reserved=bad)
 
     def test_the_command_line_warns_about_blocking_questions_but_still_creates_the_draft(self):
         self.reserve()
@@ -122,7 +122,7 @@ class BlockerTests(WorkflowTestCase):
             timeout=30,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue((self.base / "work/general/FEAT-002/FEAT-002.story.md").is_file())
+        self.assertTrue((self.base / "work/general/FEAT-002/FEAT-002.feature.md").is_file())
         self.assertIn("blocking question Q-001 is open", result.stderr)
         none = subprocess.run(
             [sys.executable, str(SCRIPT), "--scope-root", str(self.base), "--scope", "REF"],

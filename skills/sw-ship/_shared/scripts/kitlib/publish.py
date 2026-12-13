@@ -1,4 +1,4 @@
-"""Prepare and execute one explicitly confirmed Jira story change."""
+"""Prepare and execute one explicitly confirmed Jira feature change."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def context(root: Path, feat: str, scope: str | None = None) -> Context:
     base = workspace.scope_dir(base_root, selected)
     manifest = miniyaml.loads((base / "project.yaml").read_text(encoding="utf-8"))
     scope_id = f"{selected}:{feat}"
-    draft = paths.story(base, feat)
+    draft = paths.feature_doc(base, feat)
     return Context(
         base_root,
         base,
@@ -227,7 +227,7 @@ def record(ctx: Context, key: str, draft: str) -> None:
     doc.table.upsert(
         ctx.scope_id,
         {
-            "Kind": "story",
+            "Kind": "feature",
             "Tracker key": key,
             "Label": f"feat:{ctx.draft.stem}",
             "Entity property": PROPERTY,
@@ -253,16 +253,16 @@ def record(ctx: Context, key: str, draft: str) -> None:
     )
 
 
-LEVELS = ("story", "task")
+LEVELS = ("feature", "task")
 DEFAULT_PRIORITY = {"must": "High", "should": "Medium", "could": "Low"}
 
 
 def _priority(base: Path, key: str, manifest: dict) -> str | None:
-    """Jira priority derived from the story. It is not stored on the story."""
-    story = paths.story(base, key.split(":")[-1])
-    if not story.is_file():
+    """Jira priority derived from the feature. It is not stored on the feature."""
+    feature_doc = paths.feature_doc(base, key.split(":")[-1])
+    if not feature_doc.is_file():
         return None
-    fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
+    fm = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}
     raw = str(fm.get("priority") or "").lower()
     table = (manifest.get("publish") or {}).get("priority_map") or DEFAULT_PRIORITY
     value = table.get(raw)
@@ -270,7 +270,7 @@ def _priority(base: Path, key: str, manifest: dict) -> str | None:
 
 
 # Default Jira issue types per level; a manifest `publish.issue_types` may override them.
-ISSUE_TYPES = {"story": "Story", "task": "Sub-task"}
+ISSUE_TYPES = {"feature": "Story", "task": "Sub-task"}
 
 
 def issue_types(manifest: dict) -> dict[str, str]:
@@ -290,7 +290,7 @@ def _registry_cell(base: Path, key: str, column: str) -> str | None:
 
 
 def dependencies(base: Path, row: dict) -> list[str]:
-    """Qualified IDs this item must wait for: front matter `depends_on` of a story,
+    """Qualified IDs this item must wait for: front matter `depends_on` of a feature,
     the `Depends on:` line of a task."""
     from kitlib import progress
 
@@ -300,7 +300,7 @@ def dependencies(base: Path, row: dict) -> list[str]:
         block = progress.task_blocks(base, feat).get(ident)
         refs = ids.find_refs(block.field_line("Depends on")) if block else []
         return sorted({f"{r.scope or scope}:{r.id}" for r in refs if r.id.startswith("TASK-")})
-    path = paths.story(base, ident)
+    path = paths.feature_doc(base, ident)
     if not path.is_file():
         return []
     fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
@@ -331,7 +331,7 @@ def content(base: Path, row: dict) -> tuple[str, str]:
         )
         title = f"{ident} {block.title}".strip()
     else:
-        path = paths.story(base, ident)
+        path = paths.feature_doc(base, ident)
         if not path.is_file():
             raise PublishError(f"{row['id']}: no file to publish")
         parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
@@ -359,27 +359,29 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
     types = {lv: tracker_lib.item_type(found, lv, overrides) for lv in LEVELS}
     column = tracker_lib.KEY_COLUMN
     rows: list[dict] = []
-    # The group, the milestone and the story's tags travel as labels; no item is created for a
+    # The group, the milestone and the feature's tags travel as labels; no item is created for a
     # group or a milestone.
     feat = key.split(":")[-1]
-    story_fm = {}
-    if paths.story(base, feat).is_file():
-        story_fm = frontmatter.parse(paths.story(base, feat).read_text(encoding="utf-8")).fm or {}
-    tags = story_fm.get("tags") or []
+    feature_fm = {}
+    if paths.feature_doc(base, feat).is_file():
+        feature_fm = (
+            frontmatter.parse(paths.feature_doc(base, feat).read_text(encoding="utf-8")).fm or {}
+        )
+    tags = feature_fm.get("tags") or []
     extra = [f"group:{paths.group_of(base, feat)}"] if paths.group_of(base, feat) else []
-    if str(story_fm.get("milestone") or "").strip():
-        extra.append(f"milestone:{str(story_fm['milestone']).strip()}")
+    if str(feature_fm.get("milestone") or "").strip():
+        extra.append(f"milestone:{str(feature_fm['milestone']).strip()}")
     # A plain tag travels as `tag:<word>`; a `key:value` tag travels as itself.
     extra += [
         str(t) if ":" in str(t) else f"tag:{t}"
         for t in (tags if isinstance(tags, list) else [tags])
         if str(t).strip()
     ]
-    if level == "story":
+    if level == "feature":
         row = {
-            "level": "story",
+            "level": "feature",
             "id": key,
-            "type": types["story"],
+            "type": types["feature"],
             "action": "update" if _registry_cell(base, key, column) else "create",
             "key": _registry_cell(base, key, column),
             "parent": None,
@@ -397,7 +399,7 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
         blocks = markdown.task_blocks(
             frontmatter.parse(tasks_file.read_text(encoding="utf-8")).body
         )
-        story_key = _registry_cell(base, key, column)
+        feature_key = _registry_cell(base, key, column)
         for tid in sorted(blocks):
             task_key = f"{key.split(':')[0]}:{tid}"
             rows.append(
@@ -407,7 +409,7 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
                     "type": types["task"],
                     "action": "update" if _registry_cell(base, task_key, column) else "create",
                     "key": _registry_cell(base, task_key, column),
-                    "parent": story_key,
+                    "parent": feature_key,
                     "status": markdown.task_progress(blocks[tid]),
                 }
             )
@@ -422,7 +424,9 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
     if found.kind != "jira":
         for row in rows:
             if row["level"] == "task" and not row["parent"]:
-                raise PublishError(f"{row['id']}: publish the story first (its key is the parent)")
+                raise PublishError(
+                    f"{row['id']}: publish the feature first (its key is the parent)"
+                )
             title, body = content(base, row)
             row.update(
                 title=title,
@@ -448,7 +452,7 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
 def level_options(base: Path, key: str, manifest: dict) -> dict:
     """What can be published for one feature now, per level.
 
-    The scope question is built from this, so it never offers tasks before their story has a
+    The scope question is built from this, so it never offers tasks before their feature has a
     tracker key. Published items are listed with their keys; an update never moves one.
     """
     from kitlib import markdown
@@ -464,15 +468,15 @@ def level_options(base: Path, key: str, manifest: dict) -> dict:
         else []
     )
     scope = key.split(":")[0]
-    story_key = _registry_cell(base, key, column)
+    feature_key = _registry_cell(base, key, column)
     task_keys = {t: _registry_cell(base, f"{scope}:{t}", column) for t in tasks}
     levels = []
     levels.append(
         {
-            "level": "story",
+            "level": "feature",
             "item": key,
-            "action": "update" if story_key else "create",
-            "key": story_key,
+            "action": "update" if feature_key else "create",
+            "key": feature_key,
             "available": True,
         }
     )
@@ -483,13 +487,13 @@ def level_options(base: Path, key: str, manifest: dict) -> dict:
                 "level": "task",
                 "items": len(tasks),
                 "published": published,
-                "available": bool(story_key),
-                "why_not": None if story_key else "publish the story first: its key is the parent",
+                "available": bool(feature_key),
+                "why_not": None
+                if feature_key
+                else "publish the feature first: its key is the parent",
             }
         )
-    notes = [
-        "the group, the milestone and the story's tags become labels; a story has no parent item"
-    ]
+    notes = ["group, milestone and feature tags become labels; a feature has no parent item"]
     return {
         "scope_id": key,
         "group": paths.group_of(base, feat),
@@ -497,14 +501,14 @@ def level_options(base: Path, key: str, manifest: dict) -> dict:
         "place": found.place,
         "configured": found.configured,
         "levels": levels,
-        "default": "story",
+        "default": "feature",
         "notes": notes,
     }
 
 
 def confirmed_levels(ctx: Context, level: str) -> dict:
     """The per-level plan with the hash a confirmation binds: the table, the bodies' hashes
-    and the story's draft hash. Recomputed from the files at every step, never stored."""
+    and the feature's draft hash. Recomputed from the files at every step, never stored."""
     manifest = miniyaml.loads((ctx.base / "project.yaml").read_text(encoding="utf-8"))
     levels = levels_plan(ctx.base, ctx.scope_id, level, manifest)
     levels["draft_hash"] = hashing.draft_hash(ctx.draft.read_text(encoding="utf-8"))

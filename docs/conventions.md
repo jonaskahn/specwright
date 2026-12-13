@@ -83,12 +83,12 @@ These rules apply to every file in the kit.
 - Records, ideas and snapshots are named `<ID>--<slug>.md` (`Q-001--which-window.md`).
   The ID before `--` is the stable part: the slug may change without breaking a link, and
   every reader resolves by the front matter `id`, never by file name. Existing files are
-  never renamed. Feature artifacts keep their multi-part names (`FEAT-001.story.md`).
+  never renamed. Feature artifacts keep their multi-part names (`FEAT-001.feature.md`).
 - Every indexed artifact carries `title` and `aliases` (a list, possibly empty) in front
   matter; the legacy IDs and remote IDs the business knows it by go in `aliases`. Other
   fields are `status`, `sources`, `affects` and `supersedes`. A reserved feature that has no
   file yet takes `Title` and `Aliases` from the ID registry. The master index shows the
-  content hash of every artifact. Story `draft_hash`, task `spec_hash` and plan `plan_hash`
+  content hash of every artifact. Feature `draft_hash`, task `spec_hash` and plan `plan_hash`
   remain explicit freshness contracts; their meaning is not replaced by the index.
 - Citations have the form `SRC-0001:L12-L14#a1b2` (lines of the saved snapshot, plus a
   four-hex hash of the cited text). Copy quotes and hashes with `cite.py`; never retype them.
@@ -124,10 +124,10 @@ paths may run host tests. Run package-specific build/verify commands after the D
 
 Every feature shows an illustration chip: needs illustration, no illustration, illustrated,
 or check illustration. `scripts/illustration_check.py` prints it, and the status board and
-the console show the same value. The chip is computed from the story and from diagram
+the console show the same value. The chip is computed from the feature and from diagram
 citations. It does not block submission. A dismissal is the front-matter pair
 `illustration: none` and `illustration_reason`. Those keys sit outside the draft hash, so
-recording one leaves approval as it is. A picture explains the story; changing the picture
+recording one leaves approval as it is. A picture explains the feature; changing the picture
 does not by itself require a fresh approval.
 
 the visuals capability names 45 primary types in a closed roster, in three tiers: 10 core types

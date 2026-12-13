@@ -1,7 +1,7 @@
 # EARS sentence patterns
 
 EARS expresses system behaviour in a stable form. It supplements the actor's goal in the
-story; it does not replace it. Name the system, state an observable response, one
+feature; it does not replace it. Name the system, state an observable response, one
 obligation per sentence.
 
 | Pattern | Structure | Example |

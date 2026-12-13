@@ -15,7 +15,7 @@ As the customer who bought a delivered order, I want to lodge a refund request w
 
 ## Links
 - Home: Not published
-- Draft: features/FEAT-001/FEAT-001.story.md
+- Draft: features/FEAT-001/FEAT-001.feature.md
 
 ## Trace
 BO-001 · BR-001 · Q-002 · NFR-REF-001

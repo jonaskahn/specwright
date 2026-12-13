@@ -1,4 +1,4 @@
-"""Foundation story catalog: questions, Makefile, AGENTS.md and story sections."""
+"""Foundation feature catalog: questions, Makefile, AGENTS.md and feature sections."""
 
 import re
 import sys
@@ -123,10 +123,10 @@ class Foundation(unittest.TestCase):
         self.assertIsNone(foundation.TOOL_WORDS.search(locked))
         self.assertNotIn("Don't assume. Don't hide confusion.", locked)
 
-    def test_story_sections(self):
+    def test_feature_sections(self):
         t = foundation.default_tooling(PROFILE)
         t["coverage"] = 85
-        s = foundation.story_sections(t, "BO-001", "007")
+        s = foundation.feature_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
         # 10 base criteria, plus `make dev` and the chosen end-to-end tests.
@@ -134,7 +134,7 @@ class Foundation(unittest.TestCase):
         self.assertIn("Example: 84.9% fails, 85.0% passes", s["Business rules"])
         t["ci"], t["ai_workflow"], t["e2e"] = "none", "none", "none"
         acs = re.findall(
-            r"### AC-", foundation.story_sections(t, "BO-001", "007")["Acceptance criteria"]
+            r"### AC-", foundation.feature_sections(t, "BO-001", "007")["Acceptance criteria"]
         )
         self.assertEqual(len(acs), 7, "make dev stays; no e2e criterion")
 

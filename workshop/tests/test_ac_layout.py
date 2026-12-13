@@ -31,7 +31,7 @@ lint_spec.loader.exec_module(lint)
 
 FIXTURES = ROOT / "workshop/fixtures/lint"
 DRAW = (FIXTURES / "illustration-draw.md").read_text()
-GOOD = (FIXTURES / "good-story.md").read_text()
+GOOD = (FIXTURES / "good-feature.md").read_text()
 
 
 def bulleted(text: str) -> str:
@@ -56,12 +56,14 @@ class LayoutTests(unittest.TestCase):
         self.assertNotIn("**", fancy)
 
     def test_an_and_step_is_exported_as_a_step(self):
-        story = bulleted(GOOD).replace("- **Then**", "- **And** the owner is told\n- **Then**", 1)
-        self.assertIn("    And the owner is told", export.render(story, "FEAT-001")[0])
+        feature_doc = bulleted(GOOD).replace(
+            "- **Then**", "- **And** the owner is told\n- **Then**", 1
+        )
+        self.assertIn("    And the owner is told", export.render(feature_doc, "FEAT-001")[0])
 
     def findings(self, text):
         return lint.lint_document(
-            lint.Doc.from_text("work/general/FEAT-001/FEAT-001.story.md", text),
+            lint.Doc.from_text("work/general/FEAT-001/FEAT-001.feature.md", text),
             lint.Context(
                 Path("."), docs=[], gate="review", definitions=lint.definitions_for([], "REF")
             ),

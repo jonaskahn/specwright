@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Compile catalogue features into stories, or propose how to bundle them.
+"""Compile catalogue features into features, or propose how to bundle them.
 
-`split` writes `.metadata/run/work/split-<SRC>.json` and does not create stories.
+`split` writes `.metadata/run/work/split-<SRC>.json` and does not create features.
 `compile` writes one already reserved feature from `--legacy` ids in `--from`.
 
 Exit codes: 0 done, 1 the source or the reservation is unusable, 2 usage or workspace error.
@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--from", dest="source", required=True, help="SRC-0010")
     parser.add_argument("--legacy", help="comma-separated source ids, e.g. F04.06,F04.07")
     parser.add_argument("--feat", help="reserved FEAT-NNN to write")
-    parser.add_argument("--bo", help="BO-NNN the story realizes")
+    parser.add_argument("--bo", help="BO-NNN the feature realizes")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     try:

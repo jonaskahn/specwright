@@ -1,6 +1,6 @@
 ---
 name: sw-view
-description: Opens the local console: a home with the decision to take first, a decisions inbox, work by group, milestone and wave across projects, features, records, a trace from group to plan with every missing link, and a page per feature, where the person can also answer questions (with the options and suggested answer sw-craft wrote), accept stories, confirm tasks, set task status and move a feature, each checked by the kit's own scripts. Use when opening the console, showing the dashboard or board, browsing work, or checking progress. The agent never advances an item through sw-view. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or publishing (use sw-ship).
+description: Opens the local console: a home with the decision to take first, a decisions inbox, work by group, milestone and wave across projects, features, records, a trace from group to plan with every missing link, and a page per feature, where the person can also answer questions (with the options and suggested answer sw-craft wrote), accept features, confirm tasks, set task status and move a feature, each checked by the kit's own scripts. Use when opening the console, showing the dashboard or board, browsing work, or checking progress. The agent never advances an item through sw-view. Do NOT use for requirements or approval (use sw-craft), implementation plans (use sw-forge), or publishing (use sw-ship).
 ---
 
 # sw-view
@@ -28,9 +28,9 @@ script, the same call the agent would make, so every gate holds (`kitlib/console
 |---|---|---|
 | Idea brief | agree the purpose: the Purpose card shown, bound to the brief's hash | `discover.py agree` |
 | Question | answer (with the effect on each feature), move between spec and dev, withdraw | `record.py q …` |
-| Feature | accept the story, confirm tasks, mark the plan ready | `review.py accept`, `chain.py confirm`, `tasks.py --mark-ready` |
-| Accepted or built feature | request a change: in place while no task has started, else an increment (a new feature that carries it) | `record.py change` |
-| Feature | submit for review, return to spec or review, reopen or accept the slice | `transition.py` |
+| Feature | accept the feature, confirm tasks, mark the plan ready | `review.py accept`, `chain.py confirm`, `tasks.py --mark-ready` |
+| Accepted or built feature | request a change: in place while no task has started, else a nested CR under the same feature | `record.py change` |
+| Untouched feature | submit for review, return to spec or review, reopen or accept the slice (never a content change: that is `record.py change`) | `transition.py` |
 | Task | planned, in progress, blocked with a reason (never done: that needs the plan's checks) | `forge.py status` |
 | Decision | record that a feature layer reflects it (the console lists the features that have not yet) | `chain.py apply` |
 

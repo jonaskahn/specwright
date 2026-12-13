@@ -141,10 +141,10 @@ class HistoryTests(WorkflowTestCase):
         return history.read(history.sidecar(path))
 
     def test_a_script_logs_what_it_changed_and_who_did_it(self):
-        story = self.root / "work/general/FEAT-002/FEAT-002.story.md"
+        feature_doc = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
         with mock.patch.dict(os.environ, {"SPECWRIGHT_AGENT": "claude-code"}):
-            self.run_script(f"{story}=---\nid: FEAT-002\n---\nv1\n", "FEAT-002")
-        (line,) = self.lines(story)
+            self.run_script(f"{feature_doc}=---\nid: FEAT-002\n---\nv1\n", "FEAT-002")
+        (line,) = self.lines(feature_doc)
         self.assertEqual(
             {k: line[k] for k in ("action", "user", "name", "via", "script", "target")},
             {
@@ -156,20 +156,20 @@ class HistoryTests(WorkflowTestCase):
                 "target": "REF:FEAT-002",
             },
         )
-        self.assertEqual(line["after"], history.digest(story))
+        self.assertEqual(line["after"], history.digest(feature_doc))
         self.assertIn(history.RULE, (self.root / ".gitattributes").read_text())
 
     def test_an_edit_between_scripts_is_noticed_by_the_next_writing_script_only(self):
-        story = self.root / "work/general/FEAT-002/FEAT-002.story.md"
+        feature_doc = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
         other = self.root / "records/questions/Q-001.md"
-        self.run_script(f"{story}=---\nid: FEAT-002\n---\nv1\n")
-        story.write_text("---\nid: FEAT-002\n---\nv2 by hand\n")
+        self.run_script(f"{feature_doc}=---\nid: FEAT-002\n---\nv1\n")
+        feature_doc.write_text("---\nid: FEAT-002\n---\nv2 by hand\n")
         self.run_script()  # changes nothing: reads only, so it writes no line at all
-        self.assertEqual([e["action"] for e in self.lines(story)], ["created"])
+        self.assertEqual([e["action"] for e in self.lines(feature_doc)], ["created"])
         self.run_script(f"{other}=---\nid: Q-001\ntype: q\n---\nWhy?\n")
-        edited = self.lines(story)[-1]
+        edited = self.lines(feature_doc)[-1]
         self.assertEqual((edited["action"], edited["detected"]), ("edited", True))
-        self.assertEqual(edited["after"], history.digest(story))
+        self.assertEqual(edited["after"], history.digest(feature_doc))
         self.assertEqual(self.lines(other)[0]["action"], "created")
 
     def test_a_file_made_by_hand_before_any_log_is_noticed_as_created(self):
@@ -190,19 +190,19 @@ class HistoryTests(WorkflowTestCase):
         self.assertEqual(self.lines(old), [])
 
     def test_a_moved_feature_keeps_its_log_and_says_where_it_came_from(self):
-        story = self.root / "work/general/FEAT-002/FEAT-002.story.md"
-        self.run_script(f"{story}=---\nid: FEAT-002\n---\nv1\n")
+        feature_doc = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
+        self.run_script(f"{feature_doc}=---\nid: FEAT-002\n---\nv1\n")
         before = history.snapshot(self.root)
         target = self.root / "work/refunds/FEAT-002"
         target.parent.mkdir(parents=True)
-        shutil.move(str(story.parent), str(target))
-        moved = target / story.name
+        shutil.move(str(feature_doc.parent), str(target))
+        moved = target / feature_doc.name
         history.settle(self.root, before, "record regroup", "moved to another group", [])
         actions = [(e["action"], e.get("from")) for e in self.lines(moved)]
         self.assertEqual(
-            actions, [("created", None), ("moved", "work/general/FEAT-002/FEAT-002.story.md")]
+            actions, [("created", None), ("moved", "work/general/FEAT-002/FEAT-002.feature.md")]
         )
-        self.assertFalse(story.parent.exists())
+        self.assertFalse(feature_doc.parent.exists())
 
     def test_record_ids_drop_their_slug_and_rows_validate_as_data(self):
         dec = self.root / "records/decisions/DEC-004--refund-window.md"
@@ -232,9 +232,9 @@ class HistoryTests(WorkflowTestCase):
         git(top, "add", "-A")
         git(top, "commit", "-qm", "spec")
         plan = history.plan_backfill(self.root)
-        story = next(r for r in plan if r["path"] == self.draft)
-        self.assertEqual(story["lines"][0]["name"], "Anh Bui")
-        self.assertTrue(story["lines"][0]["backfilled"])
+        feature_doc = next(r for r in plan if r["path"] == self.draft)
+        self.assertEqual(feature_doc["lines"][0]["name"], "Anh Bui")
+        self.assertTrue(feature_doc["lines"][0]["backfilled"])
         self.assertGreater(history.backfill(self.root, plan), 0)
         self.assertEqual(self.lines(self.draft)[0]["via"], "git")
         self.assertFalse(any(r["path"] == self.draft for r in history.plan_backfill(self.root)))
@@ -262,7 +262,7 @@ class SignoffTests(WorkflowTestCase):
         self.accepted()
         self.draft.write_text(
             __import__("kitlib.frontmatter", fromlist=["x"]).update(
-                self.draft.read_text(), chain.story_stamp(self.base, "FEAT-001")
+                self.draft.read_text(), chain.feature_stamp(self.base, "FEAT-001")
             )
         )
         self.tasks()

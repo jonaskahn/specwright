@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Show a rendered diagram inside its story: a Visuals line and an image line under UI/UX.
+"""Show a rendered diagram inside its feature: a Visuals line and an image line under UI/UX.
 
 The picture is `diagrams/FEAT-NNN.<type>.svg`, drawn from the JSON beside it, and that JSON must
-cite this feature or one of its criteria. The image line is written relative to the story file,
+cite this feature or one of its criteria. The image line is written relative to the feature file,
 so a Markdown viewer, an editor and the console all draw it. The draft hash is restamped.
 
-Exit codes: 0 written, 1 invalid input, 2 usage or file error, 3 refused because the story is
+Exit codes: 0 written, 1 invalid input, 2 usage or file error, 3 refused because the feature is
 approved (embedding changes its hash; raise a change request instead).
 """
 
@@ -42,7 +42,7 @@ _BULLET = re.compile(r"^\s*[-*]\s")
 
 
 class Refused(ValueError):
-    """The story is approved, so the picture is drawn but not embedded."""
+    """The feature is approved, so the picture is drawn but not embedded."""
 
 
 def _svg(base: Path, name: str) -> Path:
@@ -70,13 +70,13 @@ def _alt(text: str) -> str:
 def _section(lines: list[str]) -> tuple[int, int]:
     start = next((i for i, line in enumerate(lines) if line.strip() == "## UI/UX"), None)
     if start is None:
-        raise ValueError("the story has no ## UI/UX section")
+        raise ValueError("the feature has no ## UI/UX section")
     end = next((i for i in range(start + 1, len(lines)) if _HEADING.match(lines[i])), len(lines))
     return start, end
 
 
 def embed(text: str, name: str, alt: str, link: str | None = None) -> str:
-    """The story with the picture listed and embedded once, wherever it was before."""
+    """The feature with the picture listed and embedded once, wherever it was before."""
     lines = text.split("\n")
     start, end = _section(lines)
     file = Path(name).name
@@ -115,13 +115,13 @@ def embed(text: str, name: str, alt: str, link: str | None = None) -> str:
 def run(base: Path, feature: str, name: str, alt: str, scope: str | None = None) -> str:
     if not ids.matches_type("feature", feature):
         raise ValueError(f"{feature} is not a feature ID such as FEAT-002")
-    story = paths.story(base, feature)
-    if not story.is_file():
-        raise ValueError(f"{story} does not exist")
-    text = story.read_text(encoding="utf-8")
+    feature_doc = paths.feature_doc(base, feature)
+    if not feature_doc.is_file():
+        raise ValueError(f"{feature_doc} does not exist")
+    text = feature_doc.read_text(encoding="utf-8")
     parsed = frontmatter.parse(text)
     if parsed.error or not parsed.fm:
-        raise ValueError(parsed.error or "story requires front matter")
+        raise ValueError(parsed.error or "feature requires front matter")
     status = str(parsed.fm.get("status") or "")
     if status not in EDITABLE:
         raise Refused(
@@ -140,11 +140,11 @@ def run(base: Path, feature: str, name: str, alt: str, scope: str | None = None)
     flaws += [f"line {n}: {message}" for n, message in find_one_sided(path.read_text())]
     if flaws:
         raise ValueError(f"{name} fails its checks: " + "; ".join(flaws))
-    link = Path(os.path.relpath(path, story.parent)).as_posix()
+    link = Path(os.path.relpath(path, feature_doc.parent)).as_posix()
     updated = hashing.stamp(embed(text, name, _alt(alt), link))
     if updated != text:
-        fsio.atomic_write(story, updated)
-    return str(story)
+        fsio.atomic_write(feature_doc, updated)
+    return str(feature_doc)
 
 
 @live.fresh_after
@@ -154,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("picture", help="project-relative path, such as diagrams/FEAT-002.flow.svg")
     parser.add_argument("--alt", required=True, help="one sentence, with the criteria it shows")
     parser.add_argument("--scope-root", required=True, type=Path, help="resolved project folder")
-    parser.add_argument("--scope", help="project scope when the story front matter has none")
+    parser.add_argument("--scope", help="project scope when the feature front matter has none")
     args = parser.parse_args(argv)
     try:
         target = run(args.scope_root, args.feature, args.picture, args.alt, args.scope)

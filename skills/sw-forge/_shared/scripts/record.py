@@ -6,13 +6,16 @@ logs the write, rebuilds the trace and graph, and undoes itself on failure. Regi
 checked against the owner given by --as.
 
 `change --of FEAT-NNN --title T` is the one entry for changing an accepted feature. Untouched
-(no task started), the change lands in place: a change request, then the story, tasks and
-plans are edited top down. Once building began, it becomes an increment: a change request and
-a new feature in the same group that carries the change (kitlib/increment.py).
-`increment --of FEAT-NNN --title T` forces the increment path for a touched feature.
+(no task started), the change lands in place: a change request, then the feature, tasks and
+plans are edited top down. Once building began, it opens a nested change request inside the
+same feature, `work/<group>/FEAT-NNN/changes/CR-NNN/`, with its own delta criteria, tasks and
+plan under the same feature ID (kitlib/changes.py); the built feature, tasks and plans stay as
+they are, and no new feature is reserved.
+`accept-change --of FEAT-NNN --cr CR-NNN` records the owner's accept of a nested change request
+once it passes its check; its tasks are then written and confirmed (`chain.py ... --cr`).
 
 `label FEAT-NNN [--milestone M | --no-milestone] [--add TAG]... [--remove TAG]...` sets the
-milestone and free tags in the story's front matter (kitlib/labels.py); it never makes
+milestone and free tags in the feature's front matter (kitlib/labels.py); it never makes
 anything stale.
 
 `concern new|decide|postpone|close|list` records a technical concern and the person's outcome for it
@@ -172,7 +175,7 @@ def _parser():
     split.add_argument("--item", action="append", default=[], help="'Title|alias1,alias2'")
     split.add_argument("--existing", action="append", default=[], help="an already reserved FEAT")
     split.add_argument("--from-register", metavar="GROUP", help="every legacy item of this group")
-    split.add_argument("--proposal", type=Path, help="split JSON from compile_story.py split")
+    split.add_argument("--proposal", type=Path, help="split JSON from compile_feature.py split")
     split.add_argument("--group", default="", help="the group these features are worked under")
     split.add_argument("--goal", default="", help="one line on what the group is for")
     split.add_argument("--bo", action="append", default=[], help="business objectives served")
@@ -185,12 +188,14 @@ def _parser():
     split.add_argument(
         "--foundation",
         action="store_true",
-        help="also reserve the project foundation story as FEAT-000",
+        help="also reserve the project foundation feature as FEAT-000",
     )
     _decider(split)
 
     chg = _add(
-        top, "change", "change an accepted feature: in place while untouched, else an increment"
+        top,
+        "change",
+        "change an accepted feature: in place while untouched, else a nested CR inside it",
     )
     chg.add_argument("--of", required=True, help="the feature: FEAT-NNN")
     chg.add_argument("--title", required=True, help="the change in one line")
@@ -206,14 +211,15 @@ def _parser():
     lab.add_argument("--add", action="append", default=[], metavar="TAG", help="word or key:value")
     lab.add_argument("--remove", action="append", default=[], metavar="TAG")
 
-    inc = _add(top, "increment", "change a feature whose building began: a CR and a new feature")
-    inc.add_argument("--of", required=True, help="the touched or built feature: FEAT-NNN")
-    inc.add_argument("--title", required=True, help="the change, as the new feature's title")
-    inc.add_argument("--why", default="", help="why the built feature needs this change")
-    _decider(inc)
+    acc = _add(top, "accept-change", "accept a nested change request of a feature")
+    acc.add_argument("--of", required=True, help="the feature: FEAT-NNN")
+    acc.add_argument("--cr", required=True, help="its nested change request: CR-NNN")
+    acc.add_argument("--by", choices=["human", "agent", "both"], default="human")
 
     bak = _add(top, "backup", "archive an authored artifact just before an accepted edit")
-    bak.add_argument("path", help="project-relative path, e.g. features/FEAT-001/FEAT-001.story.md")
+    bak.add_argument(
+        "path", help="project-relative path, e.g. features/FEAT-001/FEAT-001.feature.md"
+    )
 
     reg = _add(top, "register", "set registry cells (ownership checked)")
     reg.add_argument("key")
@@ -231,7 +237,7 @@ def _parser():
     tdec = _add(tc, "decide", "record the person's outcome for a concern")
     tdec.add_argument("id")
     tdec.add_argument("--outcome", required=True, choices=concerns.OUTCOMES)
-    tdec.add_argument("--dec", default="", help="DEC-NNN; needed for task, story and reject")
+    tdec.add_argument("--dec", default="", help="DEC-NNN; needed for task, feature and reject")
     tdec.add_argument("--why", default="", help="needed for defer")
     tpost = _add(tc, "postpone", "keep an open concern for the plan of the features it touches")
     tpost.add_argument("id")
@@ -325,9 +331,9 @@ def _build(ctx, args):
     if args.noun == "change":
         plan, kind = recordops.change_of(ctx, args.of, args.title, args.why, _who(ctx, args))
         return plan, f"change-{kind}", ", ".join(plan.made)
-    if args.noun == "increment":
-        plan = recordops.increment_of(ctx, args.of, args.title, args.why, _who(ctx, args))
-        return plan, "increment", ", ".join(plan.made)
+    if args.noun == "accept-change":
+        plan = recordops.accept_change(ctx, args.of, args.cr, args.by)
+        return plan, "accept-change", args.cr
     if args.noun == "reserve" and args.verb == "feat":
         plan = recordops.reserve_features(ctx, args.item)
         return plan, "reserve-feat", ", ".join(plan.made)
@@ -395,7 +401,7 @@ def main(argv=None):
             if args.milestone and args.no_milestone:
                 raise recordops.RecordError("give --milestone or --no-milestone, not both")
             base = workspace.scope_dir(root, scope)
-            feat = ids.story_alias(args.feat).split(":")[-1]
+            feat = args.feat.split(":")[-1]
             result = labels.set_labels(
                 base, feat, args.milestone, args.no_milestone, args.add, args.remove, args.dry_run
             )
@@ -415,9 +421,9 @@ def main(argv=None):
         plan, action, target = _build(ctx, args)
         warnings = [] if args.dry_run else recordops.execute(ctx, plan, action, target)
         if not args.dry_run and action == "accept-split" and ids.FOUNDATION_FEAT in plan.made:
-            # The foundation story exists as soon as its split is accepted.
-            foundation.create_story(ctx.base, scope, ids.FOUNDATION_FEAT, _here)
-            plan.summary.append(f"create the {ids.FOUNDATION_FEAT} story in group foundation")
+            # The foundation feature exists as soon as its split is accepted.
+            foundation.create_feature(ctx.base, scope, ids.FOUNDATION_FEAT, _here)
+            plan.summary.append(f"create the {ids.FOUNDATION_FEAT} feature in group foundation")
         if not args.dry_run:
             for kind in ("records", "registry"):
                 dataformat.refresh(root, kind, scope)

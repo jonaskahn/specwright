@@ -31,7 +31,7 @@
 
 <Ctx page="Decisions" />
 <div class="page-h"><h1><Icon name="inbox" />Decisions</h1></div>
-<p class="sub lede">What waits on a person, blocking first and then what frees the most: purposes to agree, splits to accept, questions to answer, stories to accept, tasks to confirm, plans to mark ready, decisions to take in.</p>
+<p class="sub lede">What waits on a person, blocking first and then what frees the most: purposes to agree, splits to accept, questions to answer, features to accept, tasks to confirm, plans to mark ready, decisions to take in.</p>
 <ListKit id="decisions" {rows} {config} keyOf={(d) => d.kind + d.id}>
   {#snippet card(d: Decision)}<DecisionCard {d} />{/snippet}
 </ListKit>

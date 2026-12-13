@@ -1,6 +1,6 @@
 """Waves: the order parallel work may run in without losing a dependency.
 
-`depends_on` in a story and `Depends on:` in a task mean "must be complete first". An item with
+`depends_on` in a feature and `Depends on:` in a task mean "must be complete first". An item with
 no dependency inside its set is wave 1; every other item is one wave after its latest
 dependency. Items of one wave may be written or built in parallel; a wave starts when the one
 before it is complete. A dependency cycle puts its members in wave 0, which lint reports.
@@ -44,10 +44,10 @@ def levels(deps: dict[str, list[str]]) -> dict[str, int]:
     return out
 
 
-def story_deps(base: Path, feat: str, kinds: tuple[str, ...] = ("depends_on",)) -> list[str]:
-    """Features of the same project this story names. `API:FEAT-003` is another project's
+def feature_deps(base: Path, feat: str, kinds: tuple[str, ...] = ("depends_on",)) -> list[str]:
+    """Features of the same project this feature names. `API:FEAT-003` is another project's
     feature, never this project's FEAT-003; kitlib/deps.py answers for those."""
-    path = paths.story(base, feat)
+    path = paths.feature_doc(base, feat)
     if not path.is_file():
         return []
     fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
@@ -63,10 +63,10 @@ def story_deps(base: Path, feat: str, kinds: tuple[str, ...] = ("depends_on",)) 
     return out
 
 
-def stories(base: Path, group: str) -> dict[str, int]:
-    """Wave of each feature of one group, from the stories' `depends_on`."""
+def feature_docs(base: Path, group: str) -> dict[str, int]:
+    """Wave of each feature of one group, from the features' `depends_on`."""
     feats = groups.features(base, group)
-    return levels({feat: story_deps(base, feat) for feat in feats})
+    return levels({feat: feature_deps(base, feat) for feat in feats})
 
 
 def tasks(body: str) -> dict[str, int]:
@@ -87,11 +87,11 @@ def order_problems(base: Path) -> list[str]:
     """Dependencies that break the work order: a later group, a missing feature, a cycle."""
     found: list[str] = []
     for group in groups.names(base):
-        waves = stories(base, group)
+        waves = feature_docs(base, group)
         for feat in groups.features(base, group):
             if waves.get(feat) == 0:
                 found.append(f"{feat}: depends_on forms a cycle inside group {group}")
-            for dep in story_deps(base, feat):
+            for dep in feature_deps(base, feat):
                 other = paths.group_of(base, dep)
                 if other is None:
                     found.append(f"{feat}: depends_on {dep}, which has no folder")

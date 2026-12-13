@@ -234,7 +234,7 @@ def build(seed: int) -> dict[str, dict]:
                     "bo": [f"{scope}:BO-001"],
                     "acCount": 0,
                     "taskCount": 0,
-                    "path": f"work/{gname}/{fid}/{fid}.story.md",
+                    "path": f"work/{gname}/{fid}/{fid}.feature.md",
                     "line": 1,
                     "group": gname,
                     "groupOrder": gi + 1,
@@ -246,7 +246,7 @@ def build(seed: int) -> dict[str, dict]:
                     "dependsOn": [],
                     "needsContract": [],
                     "waitsFor": [],
-                    "storyState": "confirmed"
+                    "featureState": "confirmed"
                     if stage in ("plan", "build", "done")
                     else "unconfirmed",
                     "tasksState": "confirmed"
@@ -274,7 +274,7 @@ def build(seed: int) -> dict[str, dict]:
             round_ = (
                 "empty"
                 if not feats_here
-                else "stories"
+                else "features"
                 if rounds & {"shape", "spec", "review"}
                 else "tasks"
                 if "plan" in rounds
@@ -351,7 +351,7 @@ def build(seed: int) -> dict[str, dict]:
                         "task",
                         f"{verb}: {nodes_title(nodes, akey).lower()}",
                         "active",
-                        feat["path"].replace("story", "tasks"),
+                        feat["path"].replace("feature", "tasks"),
                     )
                     edge(feat["id"], "has_task", tkey)
                     edge(tkey, "implements", akey)
@@ -369,10 +369,11 @@ def build(seed: int) -> dict[str, dict]:
                             "layer": layer,
                             "touches": None,
                             "visuals": None,
-                            "path": feat["path"].replace("story", "tasks"),
+                            "path": feat["path"].replace("feature", "tasks"),
                             "line": 8 * k,
                             "blockedBecause": None,
                             "statusBy": None,
+                            "change": None,
                             "plan": None,
                             "session": None,
                         }
@@ -528,7 +529,7 @@ def build(seed: int) -> dict[str, dict]:
             rnd.choice(["proposed", "accepted"]),
             [rnd.choice(pool)],
         )
-    # a decision some features have not taken in yet: their stories came before it
+    # a decision some features have not taken in yet: their features came before it
     for r in records:
         if r["kind"] == "dec" and rnd.random() < 0.4:
             r["pendingIn"] = sorted(a for a in r["affects"] if index[a]["state"] != "done")
@@ -600,9 +601,9 @@ def build(seed: int) -> dict[str, dict]:
             "11:30",
             "codex",
             "sw-craft",
-            "wrote the story of",
+            "wrote the feature of",
             other["id"],
-            "story",
+            "feature",
             "change",
             None,
             "ok",
@@ -626,7 +627,7 @@ def build(seed: int) -> dict[str, dict]:
             other["id"],
             None,
             "working",
-            "writing the stories",
+            "writing the features",
             "ok",
         ),
         ("10:58", "claude-code", "sw-craft", "asked", "API:Q-002", None, "change", None, "ok"),
@@ -645,9 +646,9 @@ def build(seed: int) -> dict[str, dict]:
             "10:40",
             "you",
             "sw-craft",
-            "accepted the story of",
+            "accepted the feature of",
             example["id"],
-            "story",
+            "feature",
             "change",
             None,
             "ok",
@@ -702,9 +703,9 @@ def build(seed: int) -> dict[str, dict]:
             "09:15",
             "claude-code",
             "sw-craft",
-            "wrote the story of",
+            "wrote the feature of",
             example["id"],
-            "story",
+            "feature",
             "change",
             None,
             "ok",
@@ -785,10 +786,10 @@ def build(seed: int) -> dict[str, dict]:
             "scope": "MOB",
             "item": other["id"],
             "skill": "sw-craft",
-            "doing": "writing the stories",
+            "doing": "writing the features",
             "since": "2026-12-06T11:05:00Z",
             "last": "2026-12-06T11:30:00Z",
-            "lastVerb": "wrote the story of",
+            "lastVerb": "wrote the feature of",
             "lastItem": other["id"],
         },
         {
@@ -824,13 +825,46 @@ def build(seed: int) -> dict[str, dict]:
         )
     history = demo_history(example, shown)
     sort = lambda rows, *k: sorted(rows, key=lambda r: tuple(r[x] for x in k))  # noqa: E731
+    # One nested change request on the first built feature, so the console shows the CR lane.
+    built = next(f for f in sort(features, "id") if f["state"] == "done")
+    scope, feat = built["id"].split(":")
+    cr = f"{scope}:CR-900"
+    built["changeIds"] = [cr]
+    for f in features:
+        f.setdefault("changeIds", [])
+    changes = [
+        {
+            "id": cr,
+            "feature": built["id"],
+            "scope": scope,
+            "title": "Also refund the shipping fee",
+            "status": "approved",
+            "stage": "tasks",
+            "acceptState": "fresh",
+            "acceptedBy": "Tuyen (tuyen) · via claude-code · human",
+            "tasksState": "unconfirmed",
+            "tasksConfirmedBy": None,
+            "planState": "missing",
+            "taskCount": 2,
+            "plannedTasks": 0,
+            "doneTasks": 0,
+            "criteria": [f"{scope}:CR-900-AC-1"],
+            "mustNotChange": [f"{scope}:AC-{feat.split('-')[1]}-1"],
+            "tasks": [],
+            "blockers": [],
+            "next": "confirm the CR tasks",
+            "created": "2026-12-05",
+            "path": f"work/{built['group']}/{feat}/changes/CR-900/CR-900.md",
+            "line": 1,
+        }
+    ]
     return {
         "scopes": {
             "rows": sort(scopes, "scope"),
             "groups": sort(groups, "scope", "order"),
             "milestones": [],
         },
-        "features": {"rows": sort(features, "id"), "ideas": ideas},
+        "features": {"rows": sort(features, "id"), "changes": changes, "ideas": ideas},
         "tasks": {"rows": sort(tasks, "id")},
         "records": {"rows": sort(records, "id")},
         "graph": {"nodes": sort(nodes, "key"), "edges": sort(edges, "from", "rel", "to")},
@@ -851,34 +885,34 @@ def build(seed: int) -> dict[str, dict]:
 
 
 def demo_history(feature: dict, tasks: list[dict]) -> list[dict]:
-    """The example feature's story, tasks and plan, changed by three people over a week."""
+    """The example feature's feature, tasks and plan, changed by three people over a week."""
     scope, feat = feature["id"].split(":")
     folder = f"work/{feature['group']}/{feat}"
     files = {
-        "story": (f"{folder}/{feat}.story.md", feature["id"]),
+        "feature": (f"{folder}/{feat}.feature.md", feature["id"]),
         "tasks": (f"{folder}/{feat}.tasks.md", feature["id"]),
         "plan": (f"{folder}/plans/{feat}.plan.md", f"{feature['id']}/{feat}.plan.md"),
     }
     lines = [
-        ("2026-11-28T09:12:00Z", "story", "created", "tuyen", "git", None, None, True),
+        ("2026-11-28T09:12:00Z", "feature", "created", "tuyen", "git", None, None, True),
         (
             "2026-12-02T14:05:00Z",
-            "story",
+            "feature",
             "changed",
             "tuyen",
             "claude-code",
-            "wrote the story of",
+            "wrote the feature of",
             feature["id"],
             False,
         ),
-        ("2026-12-02T16:40:00Z", "story", "edited", "anh", "claude-code", None, None, False),
+        ("2026-12-02T16:40:00Z", "feature", "edited", "anh", "claude-code", None, None, False),
         (
             "2026-12-03T10:02:00Z",
-            "story",
+            "feature",
             "changed",
             "anh",
             "console",
-            "accepted the story of",
+            "accepted the feature of",
             feature["id"],
             False,
         ),

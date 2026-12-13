@@ -25,7 +25,7 @@ actors to bypass the gate. No diagram creates policy or approval.
 
 Select a type with sw-craft's references/type-picker.md and the matching
 references/type-*.md entry. Run sw-craft's scripts/render_diagram.py with absolute JSON
-and approved output paths. Draw .svg by default and embed it in the story with
+and approved output paths. Draw .svg by default and embed it in the feature with
 sw-craft's scripts/embed_diagram.py; .html is an optional companion for the exact data
 table and local navigation, never the only file. Run sw-craft's scripts/check_borders.py and
 scripts/check_offline.py on every artifact. Escape external text before putting it in

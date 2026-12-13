@@ -1,6 +1,6 @@
 """The Purpose card of an idea brief: what Discover must settle, and the owner's agreement to it.
 
-An agreement is bound to the brief's body hash (front matter excluded), like a story accept:
+An agreement is bound to the brief's body hash (front matter excluded), like a feature accept:
 editing the brief afterwards makes it stale, and the split waits for a fresh one.
 """
 

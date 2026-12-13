@@ -14,10 +14,10 @@
     },
     {
       "id": "not-accepted",
-      "prompt": "/sw-proof FEAT-002 (a draft story)",
+      "prompt": "/sw-proof FEAT-002 (a draft feature)",
       "fixture": "workshop/fixtures/refund/after-spec",
       "assertions": [
-        "Says the story is not accepted and writes no case",
+        "Says the feature is not accepted and writes no case",
         "Offers --draft only as the person's choice"
       ]
     },

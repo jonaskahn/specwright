@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { imageUrl, resolveLink, resolvePath } from '../src/lib/markdown/links';
 import { hitRange, parseInline, parseMarkdown, type Block } from '../src/lib/markdown/parse';
 
-const STORY = `---
+const FEATURE = `---
 id: FEAT-001
 title: Refund
 bo: [BO-001]
 aliases:
-  - STORY-9
+  - FEATURE-9
 ---
 # Refund request
 
@@ -39,7 +39,7 @@ print("<b>no</b>")
 <script>alert(1)</script>
 `;
 
-const doc = parseMarkdown(STORY);
+const doc = parseMarkdown(FEATURE);
 const kinds = (blocks: Block[]) => blocks.map((b) => b.t);
 
 describe('the markdown reader', () => {
@@ -48,7 +48,7 @@ describe('the markdown reader', () => {
       ['id', 'FEAT-001'],
       ['title', 'Refund'],
       ['bo', 'BO-001'],
-      ['aliases', 'STORY-9'],
+      ['aliases', 'FEATURE-9'],
     ]);
     expect(doc.metaEnd).toBe(7);
   });
@@ -142,7 +142,7 @@ describe('where a link may lead', () => {
     for (const bad of ['javascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', 'vbscript:x']) expect(resolveLink(bad, ''), bad).toEqual({ kind: 'none' });
   });
 
-  it('draws a diagram embedded in a story and opens it as a file', () => {
+  it('draws a diagram embedded in a feature and opens it as a file', () => {
     expect(imageUrl('REF', '02-drafts', '../diagrams/FEAT-001.flow.svg')).toBe('./doc/REF/diagrams/FEAT-001.flow.svg');
     expect(resolveLink('../diagrams/FEAT-001.flow.svg', '02-drafts')).toEqual({ kind: 'doc', path: 'diagrams/FEAT-001.flow.svg', fragment: '' });
     expect(imageUrl('REF', '02-drafts', '../../outside.svg')).toBeNull();

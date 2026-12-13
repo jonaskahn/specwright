@@ -2,15 +2,15 @@
 
 A group says *what* a feature belongs to (its folder, `work/<group>/`). A milestone says *when*
 it is delivered: `milestones:` in project.yaml is an ordered list, and each feature names at
-most one in its story front matter (`milestone: m1`). Work inside a milestone follows the
+most one in its feature front matter (`milestone: m1`). Work inside a milestone follows the
 groups and `depends_on` as before; the earliest open milestone is recommended first, so a run
 gives a small usable outcome before the next one starts. Milestones are a recommendation
 order, never a gate: the person may plan or build a later milestone first.
 
 Tags are free and project-defined: a plain word (`beta`) or `key:value` (`area:billing`).
-Nothing is declared first. They sit in the story's `tags:` list, travel to the tracker as
+Nothing is declared first. They sit in the feature's `tags:` list, travel to the tracker as
 labels, and never change the order of work. Front matter is outside every hash, so labelling
-never makes a story, its tasks or its plans stale, and never needs a fresh accept, also not
+never makes a feature, its tasks or its plans stale, and never needs a fresh accept, also not
 for a built feature.
 """
 
@@ -96,7 +96,7 @@ def _save(base: Path, milestones: list[dict[str, str]]) -> None:
 
 
 def milestones(base: Path) -> list[dict[str, str]]:
-    """Every milestone in delivery order; one named only on a story comes last, by name."""
+    """Every milestone in delivery order; one named only on a feature comes last, by name."""
     out = _stored(base)
     known = {m["name"] for m in out}
     named = {v.get("milestone") for v in feature_labels(base).values()}
@@ -137,10 +137,10 @@ def position(base: Path, milestone: str | None) -> int:
     return names.index(milestone) if milestone in names else len(names)
 
 
-# Feature labels (story front matter)
+# Feature labels (feature front matter)
 
 
-def _story_labels(fm: dict[str, Any]) -> dict[str, Any]:
+def _feature_labels(fm: dict[str, Any]) -> dict[str, Any]:
     raw = fm.get("tags") or []
     tags = [str(t) for t in (raw if isinstance(raw, list) else [raw]) if str(t).strip()]
     milestone = str(fm.get("milestone") or "").strip() or None
@@ -148,21 +148,21 @@ def _story_labels(fm: dict[str, Any]) -> dict[str, Any]:
 
 
 def of(base: Path, feat: str) -> dict[str, Any]:
-    """`{"milestone": str | None, "tags": [...]}` for one feature; empty when it has no story."""
-    story = paths.story(base, feat)
-    if not story.is_file():
+    """`{"milestone": str | None, "tags": [...]}` for one feature; empty when it has no feature."""
+    feature_doc = paths.feature_doc(base, feat)
+    if not feature_doc.is_file():
         return {"milestone": None, "tags": []}
-    fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
-    return _story_labels(fm)
+    fm = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}
+    return _feature_labels(fm)
 
 
 def feature_labels(base: Path) -> dict[str, dict[str, Any]]:
-    """Labels and status of every feature that has a story, keyed by feature ID."""
+    """Labels and status of every feature that has a feature, keyed by feature ID."""
     out: dict[str, dict[str, Any]] = {}
-    for story in paths.stories(base):
-        fm = frontmatter.parse(story.read_text(encoding="utf-8")).fm or {}
-        feat = str(fm.get("id") or story.parent.name)
-        out[feat] = {**_story_labels(fm), "status": str(fm.get("status") or "")}
+    for feature_doc in paths.feature_docs(base):
+        fm = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}
+        feat = str(fm.get("id") or feature_doc.parent.name)
+        out[feat] = {**_feature_labels(fm), "status": str(fm.get("status") or "")}
     return out
 
 
@@ -175,20 +175,20 @@ def set_labels(
     remove: list[str] | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Change a feature's milestone and tags in its story front matter only.
+    """Change a feature's milestone and tags in its feature front matter only.
 
     A milestone not yet in project.yaml is added at the end of the delivery order. Returns
     the labels before and after; nothing is written on a dry run or when nothing changes.
     """
-    story = paths.story(base, feat)
-    if not story.is_file():
+    feature_doc = paths.feature_doc(base, feat)
+    if not feature_doc.is_file():
         raise LabelError(
-            f"{feat} has no story yet: give the labels when it is written "
-            f"(new_story.py --reserved {feat} --milestone <m> --tag <t>), or label it after"
+            f"{feat} has no feature yet: give the labels when it is written "
+            f"(new_feature.py --reserved {feat} --milestone <m> --tag <t>), or label it after"
         )
-    text = story.read_text(encoding="utf-8")
+    text = feature_doc.read_text(encoding="utf-8")
     fm = frontmatter.parse(text).fm or {}
-    before = _story_labels(fm)
+    before = _feature_labels(fm)
     tags = list(before["tags"])
     for value in add or []:
         value = tag(value)
@@ -215,7 +215,7 @@ def set_labels(
             fm2, body = frontmatter.split(updated)
             fm2 = {k: v for k, v in (fm2 or {}).items() if k != "milestone"}
             updated = frontmatter.render(fm2, body)
-        fsio.atomic_write(story, updated)
+        fsio.atomic_write(feature_doc, updated)
         if created:
             add_milestone(base, new_milestone)
     return {

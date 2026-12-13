@@ -1,5 +1,5 @@
-// Reads a story's acceptance criteria out of its parsed Markdown, so the preview can show them as
-// cards or a table. Everything here is derived: the story file stays as written, and a criterion
+// Reads a feature's acceptance criteria out of its parsed Markdown, so the preview can show them as
+// cards or a table. Everything here is derived: the feature file stays as written, and a criterion
 // that does not read as Given/When/Then keeps its original blocks, so nothing is ever lost.
 
 import type { Block, Doc, Inline } from './parse';
@@ -167,7 +167,7 @@ export function hoist(items: Criterion[]): { items: Criterion[]; background: Sec
 
 const headingText = (b: Block) => (b.t === 'heading' ? plainOf(b.c).trim() : '');
 
-/** The "Acceptance criteria" section of a story as criteria, or null when it has none. */
+/** The "Acceptance criteria" section of a feature as criteria, or null when it has none. */
 export function findCriteria(doc: Doc): Section | null {
   const at = doc.blocks.findIndex((b) => b.t === 'heading' && b.level === 2 && /^acceptance criteria$/i.test(headingText(b)));
   if (at < 0) return null;

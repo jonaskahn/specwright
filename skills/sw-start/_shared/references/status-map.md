@@ -1,15 +1,15 @@
 # Status map
 
-Every story, task and plan has one closed set of states (`kitlib/schema.py`
+Every feature, task and plan has one closed set of states (`kitlib/schema.py`
 `STATUSES`). People and skills set the early states; the late states follow the tasks
 (`kitlib/progress.py`), so nobody types them and they never disagree with the tasks file.
 Each board (`<folder>/INDEX.md`) shows every item's state and how far its work has got
-(`in-progress · 2/5 done`). A group has no status of its own: its **round** (stories, tasks,
+(`in-progress · 2/5 done`). A group has no status of its own: its **round** (features, tasks,
 done) is computed from its features (`chain.md`).
 
 | Kind | States | Stored in |
 | --- | --- | --- |
-| story | see below | story front matter |
+| feature | see below | feature front matter |
 | task | `not-started` · `planned` · `in-progress` · `done` · `blocked` · `withdrawn` | the task's `Status:` line |
 | plan | `draft` · `ready` · `in-progress` · `done` · `superseded` | plan front matter |
 
@@ -25,7 +25,7 @@ accept exists while sign-off is required).
 ## Tracker mapping
 
 One mapping per tracker, used by sw-ship's status sync (and, for Jira snapshots, the lint drift
-check L-044). It is keyed by the story's delivery state, which `progress.delivery_state`
+check L-044). It is keyed by the feature's delivery state, which `progress.delivery_state`
 derives from the files; manifest `status_map` overrides single entries. The table shows Jira;
 GitHub and GitLab are in `tracker.md` (Status).
 
@@ -33,8 +33,8 @@ GitHub and GitLab are in `tracker.md` (Status).
 | --- | --- | --- |
 | accepted | `ready-to-publish`, `published` or `ready-for-dev`; tasks not ready yet | To Do |
 | planned | accepted, and the tasks file is `ready` | Ready for Dev |
-| in-development | story `in-development` | In Progress |
-| done | story `done` | Done |
+| in-development | feature `in-development` | In Progress |
+| done | feature `done` | Done |
 | shipped | a merged change, or version 1 of a live feature (`origin: as-is`) | Done |
 | withdrawn | `withdrawn` or `superseded` | Won't Do |
 | spec, review | `draft`, `in-review` | not synced |
@@ -57,15 +57,15 @@ scripts folder).
 
 ## What follows the tasks
 
-After each `forge.py status` or `forge.py plan`, the plans and the story are recomputed. Only the front matter `status:` line changes.
+After each `forge.py status` or `forge.py plan`, the plans and the feature are recomputed. Only the front matter `status:` line changes.
 
 - Plan (each plan file, over the tasks it covers; `covers:`): `draft` → `ready` once every
   covered task is `planned` (or further) and the plan passes its check. From `ready`: any task started (`in-progress`, `done`, `blocked`) →
   `in-progress`; every task `done` → `done`; nothing started → `ready`.
-- Story (from an accepted state): any task started → `in-development`; every task `done`
+- Feature (from an accepted state): any task started → `in-development`; every task `done`
   (and, for a plan with a `## Verify` section, the gate recorded by `forge.py verify`)
   with `Evidence:` and every criterion covered → `done`. A reopened task moves `done` back to
-  `in-development`. A story does not fall back from `in-development` by itself, because the
+  `in-development`. A feature does not fall back from `in-development` by itself, because the
   accepted state it came from is not stored.
 
 A `draft`, `in-review`, `superseded` or `withdrawn` item never moves by itself.
@@ -74,11 +74,11 @@ A `draft`, `in-review`, `superseded` or `withdrawn` item never moves by itself.
 
 | Status | Set by |
 | --- | --- |
-| `draft` | sw-craft when it creates the story; sw-start's `return-spec` transition |
+| `draft` | sw-craft when it creates the feature; sw-start's `return-spec` transition |
 | `in-review` | sw-start's `submit-review` transition, after a passing review lint gate |
 | `ready-to-publish` (accepted) | sw-craft only |
 | `published` | sw-ship, after every remote operation succeeded |
-| `ready-for-dev` | No skill writes it. It is recognised when a story already carries it (for example mirrored from Jira) and is treated like accepted for planning |
+| `ready-for-dev` | No skill writes it. It is recognised when a feature already carries it (for example mirrored from Jira) and is treated like accepted for planning |
 | `in-development`, `done` | sw-forge (`forge.py status`), from the tasks |
 | plan `ready`, `in-progress`, `done` | follow the tasks (`forge.py plan`, `forge.py status`) |
 | `superseded`, `withdrawn` | An authorized withdrawal or replacement; the ID stays as a tombstone |

@@ -2,7 +2,7 @@
 
 The **shape** of a workspace is one project or a program of several. Inside each project the
 folders are the same, and they follow the work: what came in, what was understood, what is
-being built, what was decided. There is one work model, story → tasks → plans, worked one
+being built, what was decided. There is one work model, feature → tasks → plans, worked one
 group at a time (`_shared/references/chain.md`).
 
 The spec root is always the `.specwright/` folder of the repository. It holds `project.yaml`
@@ -32,12 +32,13 @@ The spec root is always the `.specwright/` folder of the repository. It holds `p
     ├─ work/             stage 3 · what we build
     │  └─ <group>/
     │     └─ FEAT-001/
-    │        ├─ FEAT-001.story.md
+    │        ├─ FEAT-001.feature.md
     │        ├─ FEAT-001.tasks.md
     │        ├─ FEAT-001.card.md
     │        ├─ plans/      FEAT-001.plan.md or one file per task or task group; prompts/ (derived)
     │        ├─ review/     debate, pack, brief
-    │        └─ diagrams/   this feature's pictures; the story embeds `diagrams/<file>`
+    │        ├─ changes/    CR-NNN/: a nested change to this touched feature (delta criteria, delta tasks, its plan)
+    │        └─ diagrams/   this feature's pictures; the feature embeds `diagrams/<file>`
     ├─ records/          stage 4 · what was decided
     │  ├─ questions/     Q-NNN.md
     │  ├─ decisions/     DEC-NNN.md
@@ -51,13 +52,14 @@ any other top-level folder (list extras in the manifest `ignore_folders`).
 | --- | --- |
 | `inputs/` | sw-craft intake; the assets capability writes `assets/` |
 | `analysis/` | sw-craft |
-| `work/<group>/FEAT-NNN/` story, card, tasks, `review/`, `diagrams/` | sw-craft |
+| `work/<group>/FEAT-NNN/` feature, card, tasks, `review/`, `diagrams/` | sw-craft |
 | `work/<group>/FEAT-NNN/plans/` | sw-forge |
 | `records/` | `record.py`, sw-craft |
 | `.metadata/` | shared scripts. Tracked: registry, asset registry, write log, scan decisions, provenance, `READ-FIRST.md`. `generated/` and `run/` are git-ignored (`_shared/references/graph-model.md`) |
 
 A group is a folder under `work/` and a line under `groups:` in `project.yaml`; the list is the
-work order. The foundation is `work/foundation/FEAT-000/`, always first. A feature folder is
+work order. The foundation is `work/foundation/FEAT-000/`, always first for the Dev line (it
+never holds the BA line). A feature folder is
 found by its ID in any group, so ask `graph.py show <item>` for a path instead of building it
 by hand. `record.py regroup` moves a folder; nothing inside it changes.
 
@@ -69,7 +71,7 @@ edited, git-ignored, and always the same shape: six header lines, then one table
     # work/refunds
     Up: ../INDEX.md
     Holds: the features of group refunds
-    Owner: sw-craft (stories, tasks), sw-forge (plans)
+    Owner: sw-craft (features, tasks), sw-forge (plans)
     State: tasks round · 1/2 confirmed
     Next: update tasks of FEAT-002
 
@@ -78,15 +80,15 @@ edited, git-ignored, and always the same shape: six header lines, then one table
 | root | the four stages, then each group: round, features done |
 | `inputs/*` | kind, hash, used by |
 | `analysis/*` | status, became |
-| `work/` | round, stories, tasks, built |
-| `work/<group>/` | wave, story, tasks, plans, built |
+| `work/` | round, features, tasks, built |
+| `work/<group>/` | wave, feature, tasks, plans, built |
 | `work/<group>/FEAT-NNN/` | wave, layer, status, depends on, plan, evidence |
 | `…/plans/` | covers, fresh or stale, prompts written |
 | `…/review/` | result, hash reviewed |
 | `records/*` | status, affects, blocks |
 
 Tracing. Down: follow the links and `Next:` from the root board. Up: `Up:` on every board.
-Across: `used by` (source → idea, story), `became` (idea → features), `affects` and `blocks`
+Across: `used by` (source → idea, feature), `became` (idea → features), `affects` and `blocks`
 (record → features). A wrong board is fixed by fixing the files it reads and running
 `graph.py build`, never by editing the board.
 
@@ -106,6 +108,6 @@ code repository (`shared`) or its own local repository that the code repository 
 - A program manifest wins over nested project files when resolving the root.
 - Link projects with qualified IDs such as `REF:FEAT-001`.
 - Never write outside `.specwright/` unless asked. `workspace.py init` and `upgrade --apply`
-  never create or change a repository `AGENTS.md`. That file comes from the foundation story,
+  never create or change a repository `AGENTS.md`. That file comes from the foundation feature,
   stands alone and does not name the kit. The document map is `.specwright/GUIDE.md`.
 - `inputs/assets/` holds user-provided references; only the assets capability writes there.

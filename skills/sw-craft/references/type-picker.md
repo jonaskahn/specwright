@@ -8,7 +8,7 @@ Run `scripts/illustration_check.py FEAT-NNN` first.
 - **check illustration** → the count is on the line, or a picture cites a withdrawn or missing ID. Decide, then draw or dismiss.
 
 Prose or a picture follows the chip (`references/illustration-need.md`). A picture is drawn as
-SVG and embedded in the story with `scripts/embed_diagram.py`.
+SVG and embedded in the feature with `scripts/embed_diagram.py`.
 Use only types whose reference file exists in this skill folder; `scripts/render_diagram.py
 --list-types` prints the set this build supports. An absent type is not an error: pick the
 nearest present type or write a paragraph. Never invent a notation; never ask the user to
@@ -20,7 +20,7 @@ install more types. Paths below are relative to the loaded skill directory.
 | Which decision sends two cases down two paths?   | references/type-flowchart.md            | assets/flowchart.html · JSON                         |
 | How does one persona feel and act, stage by stage? | references/type-journey.md              | assets/journey.html · JSON                           |
 | What does the actor see versus the work behind it? | references/type-service-blueprint.md    | assets/service-blueprint.html · JSON                 |
-| How do activities break down into ordered stories? | references/type-story-map.md            | assets/story-map.html · JSON                         |
+| How do activities break down into ordered features? | references/type-feature-map.md            | assets/feature-map.html · JSON                         |
 | Which states can one object be in, and what moves it? | references/type-state.md                | assets/state.html · JSON                             |
 | In what order do messages pass between parties?  | references/type-sequence.md             | assets/sequence.html · JSON                          |
 | Which entities exist and how are they related?   | references/type-er.md                   | assets/er.html · JSON                                |

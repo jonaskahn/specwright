@@ -44,12 +44,12 @@ class AmendmentTests(WorkflowTestCase):
         )
         self.assertTrue(any(line.startswith("amendment: REF:AMD-001") for line in lines), lines)
 
-    def test_wording_not_in_the_story_or_unchanged_is_refused(self):
-        with self.assertRaisesRegex(recordops.RecordError, "not in the saved story"):
+    def test_wording_not_in_the_feature_or_unchanged_is_refused(self):
+        with self.assertRaisesRegex(recordops.RecordError, "not in the saved feature"):
             recordops.amendment_new(self.ctx, "FEAT-001", "no such text", NEW)
         with self.assertRaisesRegex(recordops.RecordError, "equals the current"):
             recordops.amendment_new(self.ctx, "FEAT-001", OLD, OLD)
-        with self.assertRaisesRegex(recordops.RecordError, "no saved story"):
+        with self.assertRaisesRegex(recordops.RecordError, "no saved feature"):
             recordops.amendment_new(self.ctx, "FEAT-009", OLD, NEW)
 
     def test_an_answer_can_carry_its_amendments(self):

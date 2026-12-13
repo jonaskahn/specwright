@@ -22,10 +22,10 @@ class LinkTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
-        story = self.base / "work/general/FEAT-001/FEAT-001.story.md"
-        story.parent.mkdir(parents=True)
-        story.write_text("---\nid: FEAT-001\ntype: feature\n---\n", encoding="utf-8")
-        other = self.base / "work/general/FEAT-002/FEAT-002.story.md"
+        feature_doc = self.base / "work/general/FEAT-001/FEAT-001.feature.md"
+        feature_doc.parent.mkdir(parents=True)
+        feature_doc.write_text("---\nid: FEAT-001\ntype: feature\n---\n", encoding="utf-8")
+        other = self.base / "work/general/FEAT-002/FEAT-002.feature.md"
         other.parent.mkdir(parents=True)
         other.write_text(
             "---\nid: FEAT-002\ntype: feature\n---\n\n## Dependencies and relations\n\nFEAT-001\n",
@@ -35,7 +35,7 @@ class LinkTests(unittest.TestCase):
 
     def test_every_resolved_id_is_a_relative_link(self):
         rendered = links.link_for("FEAT-001", self.other, self.base)
-        self.assertEqual(rendered, "[FEAT-001](../FEAT-001/FEAT-001.story.md)")
+        self.assertEqual(rendered, "[FEAT-001](../FEAT-001/FEAT-001.feature.md)")
         self.assertIsNone(links.link_for("FEAT-999", self.other, self.base))
 
     def test_fix_is_idempotent_and_skips_citations(self):
@@ -46,5 +46,5 @@ class LinkTests(unittest.TestCase):
         once = sw_links.fix_text(original, self.other, self.base)
         twice = sw_links.fix_text(once, self.other, self.base)
         self.assertEqual(once, twice)
-        self.assertIn("[FEAT-001](../FEAT-001/FEAT-001.story.md)", once)
+        self.assertIn("[FEAT-001](../FEAT-001/FEAT-001.feature.md)", once)
         self.assertIn("SRC-0001:L2#abcd", once)

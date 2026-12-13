@@ -43,7 +43,7 @@ describe('the model of the trace project', async () => {
     expect(kinds).toContain('answer');
     expect(kinds).toContain('accept');
     const accept = m.decisions.find((d) => d.kind === 'accept')!;
-    expect(accept.action).toBe('story-accept');
+    expect(accept.action).toBe('feature-accept');
     expect(m.decisions.findIndex((d) => d.blocking)).toBeLessThanOrEqual(0);
   });
 
@@ -56,8 +56,39 @@ describe('the model of the trace project', async () => {
   });
 });
 
+describe('BA-local question presentation', () => {
+  it('keeps a Dev question informational while the feature is in review', async () => {
+    const data = await loadAll('./data/', serve('trace'));
+    const row = data.data.features!.rows.find((r) => r.id === 'REF:FEAT-001')!;
+    row.condition = 'in-progress';
+    row.station = 'review';
+    row.state = 'draft';
+    const question = data.data.records!.rows.find((r) => r.kind === 'q')!;
+    question.affects = [row.id];
+    question.stage = 'dev';
+    question.blocking = true;
+    question.status = 'open';
+    const model = buildModel(data);
+    const feature = model.features.find((f) => f.id === row.id)!;
+    expect(feature.openQuestions).toContain(question.id);
+    expect(feature.blockingQuestion).toBeNull();
+    expect(model.decisions.find((d) => d.kind === 'accept' && d.id === row.id)?.first).toBeNull();
+    question.stage = 'spec';
+    expect(buildModel(data).features.find((f) => f.id === row.id)!.blockingQuestion).toBe(question.id);
+  });
+});
+
 describe('the model of the demo program', async () => {
   const m = buildModel(await loadAll('./data/', serveDemo()));
+
+  it('keeps a change request inside its feature, never as its own feature or group round', () => {
+    const [[feature, crs]] = [...m.changes.entries()];
+    expect(crs.map((c) => c.id)).toEqual([`${feature.split(':')[0]}:CR-900`]);
+    expect(m.features.some((x) => x.id === crs[0].id)).toBe(false);
+    const f = m.byId.get(feature) as Feature;
+    expect(f.stage).toBe('done');
+    expect(m.groups.find((g) => g.key === f.groupKey)!.round).not.toBe('features');
+  });
 
   it('loads three projects with their groups', () => {
     expect(m.projects.map((p) => [p.scope, p.hue])).toEqual([['API', 0], ['MOB', 1], ['WEB', 2]]);
@@ -125,18 +156,18 @@ describe('agents and who did what in the demo program', async () => {
 
   it('says who worked on each step of a feature, tasks folded into their feature', () => {
     const lines = whoWorked(m, 'API:FEAT-009');
-    expect(lines.map((l) => l.step)).toEqual(['story', 'tasks', 'plan', 'build']);
+    expect(lines.map((l) => l.step)).toEqual(['feature', 'tasks', 'plan', 'build']);
     const plan = lines.find((l) => l.step === 'plan')!;
     expect(plan.people).toEqual([
       { who: 'claude-code', what: 'marked ready · TASK-009-1' },
       { who: 'codex', what: 'TASK-009-2' },
     ]);
-    expect(lines.find((l) => l.step === 'story')!.people.map((p) => [p.who, p.what])).toEqual([['claude-code', 'wrote'], ['you', 'accepted']]);
+    expect(lines.find((l) => l.step === 'feature')!.people.map((p) => [p.who, p.what])).toEqual([['claude-code', 'wrote'], ['you', 'accepted']]);
   });
 
   it('lists what was finished lately with everyone who did that step', () => {
     const done = recentlyFinished(m, () => true);
-    expect(done[0].what).toBe('Accepted the story');
+    expect(done[0].what).toBe('Accepted the feature');
     const plan = done.find((d) => d.row.mark === 'done')!;
     expect(plan.what).toBe('plan complete');
     expect(plan.people.map((p) => p.who)).toEqual(['claude-code', 'codex']);
@@ -148,7 +179,7 @@ describe('agents and who did what in the demo program', async () => {
     expect(agentHue('codex')).toBe(agentHue('codex'));
     expect(agentHue('codex')).toBeLessThan(4);
     expect(shortVerb('marked the plan ready for')).toBe('marked ready');
-    expect(shortVerb('wrote the story of')).toBe('wrote');
+    expect(shortVerb('wrote the feature of')).toBe('wrote');
   });
 });
 

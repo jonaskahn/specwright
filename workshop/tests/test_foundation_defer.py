@@ -149,10 +149,10 @@ class DesignDecisionTests(test_workflow.WorkflowTestCase):
         self.assertEqual(out["design"]["undecided"], True)
         self.assertEqual(out["design"]["mockups"], 0)
         last = out["questions"][-1]["options"]
-        self.assertIn("each screen written by its story", last[0])
+        self.assertIn("each screen written by its feature", last[0])
         self.assertEqual(self.cli("set", "--design", "foundation")[0], 2)
-        self.assertEqual(self.cli("set", "--design", "per-story")[0], 0)
-        self.assertEqual(self.tooling()["design"], "per-story")
+        self.assertEqual(self.cli("set", "--design", "per-feature")[0], 0)
+        self.assertEqual(self.tooling()["design"], "per-feature")
 
     def test_an_image_that_came_as_a_source_counts_as_a_mockup(self):
         self.ui_stack()
@@ -172,7 +172,7 @@ class DesignDecisionTests(test_workflow.WorkflowTestCase):
         code, out = self.cli("design-check", "--feat", "FEAT-000")
         self.assertEqual(code, 1)
         self.assertIn("no design decision", out["findings"][0])
-        self.assertEqual(self.cli("set", "--design", "per-story")[0], 0)
+        self.assertEqual(self.cli("set", "--design", "per-feature")[0], 0)
         code, out = self.cli("draft", "--feat", "FEAT-000")
         self.assertEqual(code, 0)
         self.assertTrue(any(f.endswith("DESIGN.md") for f in out["files"]), out)

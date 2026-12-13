@@ -2,9 +2,9 @@
 
 Two uses:
 
-- The foundation story (kitlib/foundation.py) gains `make dev` (start the app locally and say
+- The foundation feature (kitlib/foundation.py) gains `make dev` (start the app locally and say
   where to open it) and, when the owner chose them, `make e2e` (end-to-end tests that walk the
-  business flows of each story's acceptance criteria). The commands below are defaults by
+  business flows of each feature's acceptance criteria). The commands below are defaults by
   framework and build tool; the owner confirms them with the foundation questions.
 - After a feature is built (`forge.py verify`), the person is asked whether to see it now.
   `detect` finds the run command: the one the owner saved, else a `dev`/`run`/`start`/`serve`
@@ -93,7 +93,7 @@ def dev_default(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) 
     """`{"command": str | None, "url": str | None, "per_layer": {...}}` for `make dev`.
 
     Each app folder gets its own command; with several, `make dev` starts them together. A
-    layer with no known command gets None: the implementing agent writes it, and the story
+    layer with no known command gets None: the implementing agent writes it, and the feature
     keeps the criterion that `make dev` starts the app.
     """
     per_layer: dict[str, dict[str, Any]] = {}
@@ -149,7 +149,7 @@ E2E_API: dict[str, str] = {
 def e2e_default(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) -> dict[str, Any]:
     """The recommended end-to-end test tool for this app: `{"tool", "command", "what"}`.
 
-    Web UI → Playwright, driving a real browser through each story's flows. Flutter →
+    Web UI → Playwright, driving a real browser through each feature's flows. Flutter →
     integration_test; React Native → Maestro. No UI → API tests against the running service,
     in the language's own test runner. The tests live in their own folder, run with
     `make e2e`, and stay out of `make check` (they need the running app).

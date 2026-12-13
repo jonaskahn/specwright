@@ -5,7 +5,7 @@ The same loop serves every host. A host without sub-agents takes one item at a t
 with them takes up to `workers` items and gives each to a worker. Either way each item is
 settled the moment it is done, so its status reaches the console (sw-view) at once.
 
-    batch.py start --round stories|tasks|plans|review [--group G] [--items FEAT-001 ...]
+    batch.py start --round features|tasks|plans|review [--group G] [--items FEAT-001 ...]
     batch.py next   [--max N]            claim the items that may start now
     batch.py beat   ITEM --note TEXT     a worker says what it is doing (its own file only)
     batch.py settle ITEM [--failed WHY]  write guard for this item, then refresh the data
@@ -13,11 +13,17 @@ settled the moment it is done, so its status reaches the console (sw-view) at on
     batch.py show                        the run, its items and what each waits for
     batch.py finish [--abandon]          close the run once nothing is working
 
-An item may start when every item of the run it names (story `depends_on` or `needs_contract`,
+An item may start when every item of the run it names (feature `depends_on` or `needs_contract`,
 same project) is settled; items outside the run count as complete, as in kitlib/waves.py, and
 the round's own gate (kitlib/chain.py, kitlib/deps.py) already held back what waits outside
 it. `next` re-reads the dependencies each time, so one the lead adds during the run counts from
 the next call.
+
+An external builder may record progress by hand while a run goes on (parallel_guard.py,
+`--builder-progress`): the start snapshot keeps the text of every feature, tasks and plan file, and
+settle lets through a change that is exactly the builder's own fields (a task's Status, Status
+by, Evidence, Checks, Blocked because; a feature's or plan's front matter status) and rejects the
+rest as a stray write, with the reason.
 
 Writes: `.metadata/run/progress/` (the run, its guard snapshot, one heartbeat per item) and,
 on settle and finish, `.metadata/generated/` (graph and data, kitlib/live.py). Never a spec
@@ -43,7 +49,7 @@ import parallel_guard
 
 from kitlib import activity, chain, deps, groups, history, live, paths, recap, workspace
 
-ROUNDS = ("stories", "tasks", "plans", "review")
+ROUNDS = ("features", "tasks", "plans", "review")
 SNAPSHOT = "_snapshot.json"
 # Rebuilt while workers run, never hand-written: the guard leaves them out.
 # Generated data, the run's heartbeats, the activity notes every writing script appends, and
@@ -71,7 +77,7 @@ class Refused(ValueError):
 def allow_patterns(base: Path, feat: str, round_: str) -> list[str]:
     """The files one worker of this round may write, relative to the project folder."""
     rel = paths.feature_dir(base, feat).relative_to(base).as_posix()
-    if round_ == "stories":
+    if round_ == "features":
         return [
             f"{rel}/{feat}.*",
             f"{rel}/{paths.DIAGRAMS}/{feat}.*",
@@ -87,13 +93,14 @@ def allow_patterns(base: Path, feat: str, round_: str) -> list[str]:
 def default_items(base: Path, round_: str, group: str) -> list[str]:
     """What the round would work on when the lead names nothing."""
     state = chain.group_state(base, group)["features"]
-    if round_ == "stories":
-        return [f for f, row in state.items() if row["story"]["state"] != "confirmed"]
+    if round_ == "features":
+        return [f for f, row in state.items() if row["feature"]["state"] != "confirmed"]
     if round_ == "tasks":
         return [
             f
             for f, row in state.items()
-            if row["tasks"]["state"] in ("missing", "stale-story") and not chain.tasks_gate(base, f)
+            if row["tasks"]["state"] in ("missing", "stale-feature")
+            and not chain.tasks_gate(base, f)
         ]
     if round_ == "plans":
         missing = [f for f, row in state.items() if row["plan"]["state"] == "missing"]
@@ -217,7 +224,7 @@ def cmd_start(root: Path, scope: str, base: Path, args) -> dict:
     # Refresh first: a first refresh may create ignore files the guard would call stray.
     warnings = live.refresh(root, scope)
     folder.mkdir(parents=True)
-    live.write_json(folder / SNAPSHOT, parallel_guard.tree(base))
+    live.write_json(folder / SNAPSHOT, parallel_guard.snapshot(base))
     run = {
         "round": args.round,
         "group": group,
@@ -263,13 +270,25 @@ def cmd_settle(root: Path, scope: str, base: Path, args) -> dict:
     item = args.item.split(":")[-1]
     if _beat_of(base, run, item).get("state") != "working":
         raise Refused(f"{item} is not working; claim it with batch.py next first")
-    before = live.read_json(live.progress_dir(base) / SNAPSHOT)
-    if before is None:
+    saved = live.read_json(live.progress_dir(base) / SNAPSHOT)
+    if saved is None:
         raise ValueError("the run's guard snapshot is missing; finish and start the run again")
+    before, texts = parallel_guard.load_snapshot(saved)
+    # An external builder records progress by hand while the run goes on: only its own fields
+    # in a tasks, feature or plan file pass, judged against the baseline kept at start.
+    builder = parallel_guard.Builder(before, texts, parallel_guard.reader(base))
     guard = parallel_guard.compare(
-        before, parallel_guard.tree(base), run["allow"], only=item, ignore=list(IGNORE)
+        before,
+        parallel_guard.tree(base),
+        run["allow"],
+        only=item,
+        ignore=list(IGNORE),
+        builder=builder,
     )
-    problems = [f"stray write: {p}" for p in guard["stray"]]
+    problems = [
+        f"stray write: {p}" + (f" ({guard['reasons'][p]})" if p in guard["reasons"] else "")
+        for p in guard["stray"]
+    ]
     problems += [f"collision: {c['path']} ({', '.join(c['workers'])})" for c in guard["collisions"]]
     if args.failed:
         problems.insert(0, args.failed.strip())
@@ -287,6 +306,7 @@ def cmd_settle(root: Path, scope: str, base: Path, args) -> dict:
         "item": item,
         "settled": True,
         "files": files,
+        "builder_progress": guard["progress"],
         "warnings": warnings,
         "next": overview(base, root, scope, run),
     }

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Commit a skill command's changes to the spec folder and push when a remote is set up.
 
-  commit   stage only this project's spec files, commit them, then push (never forced)
+  commit   stage only the spec files this command wrote (the write log says which), commit
+           them, then push (never forced); --path names a hand-written file as this command's,
+           --all commits every spec change like before
   mode     show or set how far it goes: push (default), commit, off
 
 Exit codes: 0 committed, nothing to commit, or skipped (off, no git); 2 usage or unreadable
-workspace; 3 not committed (a merge or rebase is open, a hook or the identity refused);
+workspace; 3 not committed (a merge or rebase is open, a hook or the identity refused, or a file
+this command wrote also holds another role's change, so its share cannot be committed alone);
 4 committed but the push failed (the commit stands; fix the remote, then run `commit` again).
 """
 
@@ -36,6 +39,19 @@ def _parser():
     run = add("commit", "commit the project's spec changes, then push")
     run.add_argument("--skill", required=True, help="the skill that ran, for the message")
     run.add_argument("--subject", required=True, help="what changed, in a few words")
+    run.add_argument(
+        "--path",
+        action="append",
+        default=[],
+        metavar="FILE",
+        help="a spec file this command wrote by hand, not through a script (repeatable)",
+    )
+    run.add_argument(
+        "--all",
+        dest="everything",
+        action="store_true",
+        help="commit every changed spec file, whoever wrote it",
+    )
     mode = add("mode", "show or set the checkpoint mode")
     mode.add_argument("--set", dest="value", choices=list(checkpoint.MODES))
     return parser
@@ -56,7 +72,9 @@ def main(argv=None):
             value = checkpoint.set_mode(root, scope, args.value) if args.value else None
             print(value or checkpoint.mode_for(root, scope))
             return 0
-        result = checkpoint.commit(root, scope, args.skill, args.subject)
+        result = checkpoint.commit(
+            root, scope, args.skill, args.subject, claim=args.path, everything=args.everything
+        )
         print(result.line())
         return result.exit_code
     except (ValueError, OSError, workspace.WorkspaceError) as exc:

@@ -1,4 +1,4 @@
-"""Project foundation: the first story of a new codebase (structure, format, lint, tests with
+"""Project foundation: the first feature of a new codebase (structure, format, lint, tests with
 coverage, one `make check` gate, CI, and an AI workflow file for coding agents).
 
 Tooling choices are asked at runtime, prefilled from the stack, and saved in `stack.yaml` under
@@ -528,13 +528,13 @@ def primary_layer(profile: dict[str, Any] | None) -> str | None:
 
 
 AGENT_FILES_DESIGN_RULES_ONLY = [
-    "AGENTS.md + DESIGN.md: the design rules now, each screen written by its story",
+    "AGENTS.md + DESIGN.md: the design rules now, each screen written by its feature",
     "AGENTS.md only",
     "none",
 ]
 AGENT_FILES_WITH_DESIGN = [
     "AGENTS.md + DESIGN.md, screens written now from the mockups",
-    "AGENTS.md + DESIGN.md, screens written later by each story",
+    "AGENTS.md + DESIGN.md, screens written later by each feature",
     "AGENTS.md only",
     "none",
 ]
@@ -546,7 +546,7 @@ def decision(tooling: dict[str, Any] | None) -> str:
     `declined`  never offer it again in this scope.
     `deferred`  the owner chose not to decide at sw-start or sw-craft; sw-forge asks before it
                 plans the first feature that writes code.
-    `chosen`    tooling answers are saved; the story is reserved and drafted in sw-craft.
+    `chosen`    tooling answers are saved; the feature is reserved and drafted in sw-craft.
     `open`      nothing decided yet.
     """
     tooling = tooling or {}
@@ -566,7 +566,7 @@ def questions(
 
     `design` (the stack has a UI layer) widens the last question so DESIGN.md is offered with
     AGENTS.md instead of costing a sixth question. Without `mockups` the screens cannot be
-    written now, so only the design rules are offered, with each screen left to its story.
+    written now, so only the design rules are offered, with each screen left to its feature.
     """
     out = []
     layers = code_layers(profile)
@@ -638,7 +638,7 @@ def questions(
     out.append(
         {
             "key": "e2e",
-            "q": "End-to-end tests that walk the business flows of each story (its acceptance "
+            "q": "End-to-end tests that walk the business flows of each feature (its acceptance "
             "criteria) against the running app? Optional: slower than unit tests, so they run "
             "as `make e2e` and in CI, not in `make check`.",
             "options": runapp.e2e_options(profile, shown),
@@ -653,7 +653,7 @@ def questions(
                 "mockups, with one file per component and per screen under docs/design/."
                 if design and mockups
                 else "Files for coding agents in the repo? DESIGN.md holds the visual rules "
-                "(colours, type, shapes, states); no mockup is captured, so each story adds "
+                "(colours, type, shapes, states); no mockup is captured, so each feature adds "
                 "its own screens under docs/design/."
                 if design
                 else "AI workflow file for coding agents in the repo?"
@@ -1181,7 +1181,7 @@ EXISTING = {
 
 
 def existing_setup(code_root: Path) -> dict[str, list[str]]:
-    """Which foundation pieces a code folder already has, so the story only adds what is missing.
+    """Which foundation pieces a code folder already has, so the feature only adds what is missing.
 
     Reads names only, never file contents. A pyproject or package manifest that configures a tool
     is not inspected; the implementing agent reads it before changing anything.
@@ -1194,7 +1194,7 @@ def existing_setup(code_root: Path) -> dict[str, list[str]]:
 
 def setup_report(roots: list[Path], ui: bool = False) -> dict[str, Any]:
     """What each code folder has and lacks. `complete` means no folder lacks any concern, so the
-    foundation story would add nothing and is not offered. `ui` (a UI layer with mockups) adds
+    foundation feature would add nothing and is not offered. `ui` (a UI layer with mockups) adds
     DESIGN.md as a concern; a codebase without a user interface never lacks it."""
     existing = {str(r): existing_setup(r) for r in roots}
     if not ui:
@@ -1257,7 +1257,7 @@ def layer_agents_md(
 
 
 def _adoption_context(existing: dict[str, Any] | None) -> str:
-    """One paragraph for the story: this is an existing codebase and what was found in it."""
+    """One paragraph for the feature: this is an existing codebase and what was found in it."""
     if not existing:
         return ""
     found = []
@@ -1315,7 +1315,7 @@ def _adoption_acs(existing: dict[str, Any] | None, ac) -> list[str]:
             ac(
                 "The existing agent rules are brought up to date",
                 "the rules already written in " + ", ".join(existing.get("agent_files") or []),
-                "`AGENTS.md` is merged while this story is implemented",
+                "`AGENTS.md` is merged while this feature is implemented",
                 "each of these is done: " + "; ".join(existing["agent_actions"]) + ". No "
                 "existing rule is lost, and a rule that disagrees with a new one is shown to "
                 "the owner",
@@ -1359,7 +1359,7 @@ def _adoption_acs(existing: dict[str, Any] | None, ac) -> list[str]:
     return out
 
 
-def story_sections(
+def feature_sections(
     tooling: dict[str, Any],
     bo: str | None,
     feat_num: str,
@@ -1367,13 +1367,13 @@ def story_sections(
     existing: dict[str, Any] | None = None,
     program: dict[str, Any] | None = None,
 ) -> dict[str, str]:
-    """Body sections of the foundation story, AC IDs numbered for the reserved FEAT.
+    """Body sections of the foundation feature, AC IDs numbered for the reserved FEAT.
 
     `program` (kitlib/program.py `place`): the project is one of several, so every file lands
     in its own folder, and the parent folder's map names it.
 
     `existing` (kitlib/adopt.py `summary`) is what an existing codebase already has. With it
-    the story adopts: it keeps what works, migrates what is there in another shape, and adds
+    the feature adopts: it keeps what works, migrates what is there in another shape, and adds
     only what is missing."""
     cov = int(tooling.get("coverage", 80))
     ci = tooling.get("ci", "github-actions")
@@ -1467,7 +1467,7 @@ def story_sections(
                 ac(
                     "Working guidelines are current when the file is written",
                     f"the guidelines published at {source}",
-                    "`AGENTS.md` is written or merged while this story is implemented",
+                    "`AGENTS.md` is written or merged while this feature is implemented",
                     "its opening sections are that text as read at that moment (not a copy of "
                     "the reference file), adapted to this project's commands, and a `Source:` "
                     "line gives the address and the date read; when the address cannot be "
@@ -1490,7 +1490,7 @@ def story_sections(
             ac(
                 "Conventions per language and framework",
                 "the current official style guide and best-practice pages of each language "
-                "and framework in the stack, searched and read while this story is implemented",
+                "and framework in the stack, searched and read while this feature is implemented",
                 f"a developer opens `{CONVENTIONS_DIR}/`",
                 f"it holds {files}; each file has naming or usage, structure, errors or "
                 f"idioms, tests, {', '.join(PRINCIPLES)} with one short example each, and a "
@@ -1522,7 +1522,7 @@ def story_sections(
             "a fresh clone after `make setup`",
             "a developer runs `make dev`",
             "the app starts in development mode and prints where to open it"
-            # A local http address is written without its scheme: stories hold https links.
+            # A local http address is written without its scheme: features hold https links.
             + (f" ({run['url'].removeprefix('http://')})" if run.get("url") else "")
             + "; it stops cleanly on Ctrl+C",
         )
@@ -1535,7 +1535,7 @@ def story_sections(
                 f"the running app and one sample flow written with {e2e['tool']}",
                 "`make e2e` runs, locally and in CI" if ci != "none" else "`make e2e` runs",
                 "the sample flow passes, a failing step exits non-zero and names the step, and "
-                "the tests live in their own folder outside the unit tests; later stories add "
+                "the tests live in their own folder outside the unit tests; later features add "
                 "one e2e test per acceptance criterion flow",
             )
         )
@@ -1569,7 +1569,7 @@ def story_sections(
             f"Structure: {names}. Coverage floor {cov}%. CI: {ci}. Hooks: "
             f"{tooling.get('hooks', 'none')}. End-to-end tests: "
             f"{(e2e_of(tooling) or {}).get('tool') or 'none'}. Dev run: `make dev`. "
-            "Reference files, beside this story: "
+            "Reference files, beside this feature: "
             "`foundation/Makefile`"
             + (", `foundation/AGENTS.md`" if agent_file else "")
             + (f", `foundation/{CONVENTIONS_DIR}/`" if conventions else "")
@@ -1607,13 +1607,13 @@ def story_sections(
             + (
                 "; every mockup screen gets its file now."
                 if design == "foundation"
-                else "; screen files are added by each story's UI tasks."
+                else "; screen files are added by each feature's UI tasks."
             )
             if design != "none"
             else "None — no user interface in the foundation."
         ),
         "Out of scope": (
-            "- Deployment and environments beyond local development — reason: a later story "
+            "- Deployment and environments beyond local development — reason: a later feature "
             "per target.\n"
             + (
                 ""
@@ -1621,42 +1621,42 @@ def story_sections(
                 else "- End-to-end tests — reason: the owner chose unit and integration tests "
                 "only.\n"
             )
-            + "- Feature code — reason: each feature has its own story."
+            + "- Feature code — reason: each feature has its own feature."
             + (
-                "\n- Screen documents — reason: each story writes its own when its UI "
+                "\n- Screen documents — reason: each feature writes its own when its UI "
                 "tasks are planned in sw-forge."
-                if design == "per-story"
+                if design == "per-feature"
                 else ""
             )
         ),
-        "Dependencies and relations": "None — the first story of the codebase.",
-        "Open questions": "None — the foundation story has no catalogue source.",
+        "Dependencies and relations": "None — the first feature of the codebase.",
+        "Open questions": "None — the foundation feature has no catalogue source.",
     }
 
 
-def _new_story_script(shared_scripts: Path) -> Path:
-    """sw-craft's new_story.py, from the source tree or from an installed skills folder."""
+def _new_feature_script(shared_scripts: Path) -> Path:
+    """sw-craft's new_feature.py, from the source tree or from an installed skills folder."""
     skill = shared_scripts.parent.parent  # skills/_shared (source) or skills/<skill>/_shared
     for folder in (skill.parent / "sw-craft", skill / "sw-craft", skill.parent.parent / "sw-craft"):
-        script = folder / "scripts" / "new_story.py"
+        script = folder / "scripts" / "new_feature.py"
         if script.is_file():
             return script
     raise ValueError("sw-craft is not installed next to this skill; create FEAT-000 with it")
 
 
-def create_story(base: Path, scope: str, feat: str, shared_scripts: Path) -> bool:
-    """Create the reserved foundation story when it is missing, in group `foundation`.
+def create_feature(base: Path, scope: str, feat: str, shared_scripts: Path) -> bool:
+    """Create the reserved foundation feature when it is missing, in group `foundation`.
 
-    Returns True when a story was created.
+    Returns True when a feature was created.
     """
     import importlib.util
 
     from kitlib import ids, paths
 
     created = False
-    if not paths.story(base, feat).is_file():
-        script = _new_story_script(shared_scripts)
-        spec = importlib.util.spec_from_file_location("sw_new_story", script)
+    if not paths.feature_doc(base, feat).is_file():
+        script = _new_feature_script(shared_scripts)
+        spec = importlib.util.spec_from_file_location("sw_new_feature", script)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         module.create(

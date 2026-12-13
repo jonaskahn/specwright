@@ -19,7 +19,7 @@ class CompileTests(unittest.TestCase):
         self.assertEqual(bundles[("F04.06", "F04.07")]["page"], "Accounts page")
         self.assertEqual(bundles[("F04.06", "F04.07")]["ac_count"], 4)
 
-    def test_compiled_story_copies_clauses_and_records_gaps(self):
+    def test_compiled_feature_copies_clauses_and_records_gaps(self):
         catalogue = compiler.parse_snapshot(SOURCE, "SRC-0010")
         features = [item for item in catalogue.features if item.legacy_id in ("F04.06", "F04.07")]
         compiled = compiler.render(catalogue, features, "FEAT-218", "GL", "BO-002", [])

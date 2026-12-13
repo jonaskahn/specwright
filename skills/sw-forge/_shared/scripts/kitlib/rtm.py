@@ -66,7 +66,7 @@ def scan(root: Path) -> tuple[dict[str, Entity], list[str]]:
             entity = Entity(key, kind, path, fm, body, refs, fm.get("status") == "withdrawn")
             previous = entities.get(key)
             if previous:
-                # A summary and its story share identity; two stories do not.
+                # A summary and its feature share identity; two features do not.
                 if kind == previous.kind == "feature" and bool(fm.get("card")) != bool(
                     previous.fm.get("card")
                 ):
@@ -188,7 +188,7 @@ def rebuild(root: Path, scope: str) -> list[str]:
         # Only identity shape belongs to row maintenance; remote evidence stays intact.
         if registry.table.find(key) is None:
             registry.table.upsert(
-                key, {"Kind": "story" if entity.kind == "feature" else entity.kind}
+                key, {"Kind": "feature" if entity.kind == "feature" else entity.kind}
             )
     fsio.atomic_write(base / ".metadata/generated/rtm.md", matrix.render())
     fsio.atomic_write(base / ".metadata/id-registry.md", registry.render())

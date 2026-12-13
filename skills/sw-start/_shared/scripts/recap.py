@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Quick recaps, so a skill reads one short answer instead of whole files.
 
-    recap.py feature FEAT-NNN      the story's summary and counts, each task with its status,
+    recap.py feature FEAT-NNN      the feature's summary and counts, each task with its status,
                                    each plan with what it covers, open questions and their state
     recap.py task TASK-NNN-N       one task: its block in the tasks file and its plan section
     recap.py group <name>          one line per feature of a group
-    recap.py file <path>           the recap of one story, tasks file, plan or source snapshot
+    recap.py file <path>           the recap of one feature, tasks file, plan or source snapshot
     recap.py stamp [--feat F | --all]
                                    write each file's `recap` block into its front matter
 
@@ -25,7 +25,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import groups, ids, live, recap, workspace  # noqa: E402
+from kitlib import groups, live, recap, workspace  # noqa: E402
 
 
 def _bare(value: str) -> str:
@@ -39,7 +39,7 @@ def _run(root: Path, args) -> object:
     scope = workspace.resolve(root, args.scope, item, Path(args.cwd).resolve(), False)
     base = workspace.scope_dir(root, scope)
     if args.command == "feature":
-        feat = ids.story_alias(args.id).split(":")[-1]
+        feat = args.id.split(":")[-1]
         return {"scope": scope, **recap.feature(base, feat)}
     if args.command == "task":
         return {"scope": scope, **recap.task(base, _bare(args.id))}
@@ -52,7 +52,7 @@ def _run(root: Path, args) -> object:
         path = path if path.is_absolute() else (Path(args.cwd) / path)
         found = recap.read(path.resolve())
         if found is None:
-            raise ValueError(f"{args.path}: not a story, tasks file, plan or source snapshot")
+            raise ValueError(f"{args.path}: not a feature, tasks file, plan or source snapshot")
         return {k: v for k, v in found.items() if k != "body"}
     if args.feat:
         changed = recap.stamp_feature(base, _bare(args.feat))

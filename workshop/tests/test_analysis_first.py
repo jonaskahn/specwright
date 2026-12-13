@@ -325,9 +325,9 @@ class AcceptWithOpenQuestionTests(WorkflowTestCase):
     signoff = "optional"
     approvers = ()
 
-    def test_a_story_with_an_open_blocking_question_cannot_be_accepted(self):
+    def test_a_feature_with_an_open_blocking_question_cannot_be_accepted(self):
         review = _load(SKILLS / "sw-craft/scripts/review.py", "sw_review_open_q")
-        draft = self.base / "work/general/FEAT-001/FEAT-001.story.md"
+        draft = self.base / "work/general/FEAT-001/FEAT-001.feature.md"
         found = [("Q-009", "Who confirms?")]
         args = SimpleNamespace(draft=draft, scope_id="REF")
         original = review.blockers.blocking_questions
@@ -349,7 +349,7 @@ class FoundationSplitTests(WorkflowTestCase):
         record = _load(SKILLS / "_shared/scripts/record.py", "sw_record_foundation")
         code = record.main(["accept-split", "--foundation", "--cwd", str(self.base)])
         self.assertEqual(code, 0)
-        self.assertTrue((self.base / "work/foundation/FEAT-000/FEAT-000.story.md").is_file())
+        self.assertTrue((self.base / "work/foundation/FEAT-000/FEAT-000.feature.md").is_file())
         manifest = (self.base / "project.yaml").read_text()
         self.assertIn("name: foundation", manifest)
 
@@ -376,9 +376,9 @@ class FoundationShapeTests(WorkflowTestCase):
         self.assertEqual(list(tooling["layers"]), ["frontend"])
         make = foundation.makefile(tooling, "Shop")
         self.assertNotIn("cd ", make)
-        story = foundation.story_sections(tooling, None, "000")["Context"]
-        self.assertIn("one app at the repo root", story)
-        self.assertNotIn("backend", story)
+        feature_doc = foundation.feature_sections(tooling, None, "000")["Context"]
+        self.assertIn("one app at the repo root", feature_doc)
+        self.assertNotIn("backend", feature_doc)
 
     def test_different_languages_suggest_separate_apps_and_ask_first(self):
         from kitlib import foundation

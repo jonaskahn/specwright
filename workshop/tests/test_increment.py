@@ -1,4 +1,4 @@
-"""A built feature does not change in place; a change to it is an increment. Hand-off menus."""
+"""A built feature does not change in place; a change to it is a nested CR. Hand-off menus."""
 
 import io
 import json
@@ -64,7 +64,7 @@ class BuiltTests(Base):
         self.assertEqual((code, again["ask"]), (0, see["ask"]))
 
     def test_nothing_changes_a_built_feature_in_place(self):
-        with self.assertRaisesRegex(ValueError, "record.py increment --of FEAT-001"):
+        with self.assertRaisesRegex(ValueError, "record.py change --of FEAT-001"):
             lifecycle.transition(self.base, "REF:FEAT-001", "return-spec")
         with self.assertRaisesRegex(ValueError, "is built"):
             chain.confirm_tasks(self.base, "FEAT-001")
@@ -75,29 +75,37 @@ class BuiltTests(Base):
         self.assertIn("is built", err.getvalue())
         self.assertEqual(progress.status_of(self.draft), "done")
 
-    def test_an_increment_reserves_a_new_feature_beside_the_built_one(self):
+    def test_a_change_to_a_built_feature_nests_inside_it(self):
         ctx = recordops.Ctx(self.root, "REF", "sw-craft")
-        plan = recordops.increment_of(
+        plan, kind = recordops.change_of(
             ctx, "FEAT-001", "Refund shipping too", "customers asked", {"decided_by": "self"}
         )
-        warnings = recordops.execute(ctx, plan, "increment", ", ".join(plan.made))
+        self.assertEqual(kind, "nested")
+        warnings = recordops.execute(ctx, plan, "change-nested", ", ".join(plan.made))
         self.assertEqual(warnings, [])
-        new, cr = plan.made[0], plan.made[1]
-        self.assertTrue(new.startswith("FEAT-") and new != "FEAT-001", plan.made)
-        self.assertTrue((self.base / "work/general" / new).is_dir(), "same group as the built one")
-        text = next((self.base / "records/changes").glob(f"{cr}--*.md")).read_text()
-        for line in ("subtype: increment", "base: REF:FEAT-001", f"increment: REF:{new}"):
-            self.assertIn(line, text)
-        self.assertEqual(progress.status_of(self.draft), "done", "the built story stays")
+        self.assertEqual(len(plan.made), 1, "one CR and no new feature")
+        cr = plan.made[0]
+        nested = self.base / "work/general/FEAT-001/changes" / cr / f"{cr}.md"
+        self.assertTrue(nested.is_file(), "inside the feature it changes")
+        fm = frontmatter.parse(nested.read_text()).fm
+        self.assertEqual(
+            (fm["subtype"], fm["affects"], fm["status"]), ("nested", ["REF:FEAT-001"], "proposed")
+        )
+        self.assertNotIn("increment", fm)
+        self.assertEqual(progress.status_of(self.draft), "done", "the built feature stays")
+        self.assertEqual(
+            [p.name for p in (self.base / "work/general").iterdir() if p.is_dir()], ["FEAT-001"]
+        )
 
-    def test_the_console_offers_only_an_increment_for_a_built_feature(self):
+    def test_the_console_offers_a_change_for_a_built_feature(self):
         offered = console_act.options(self.root, "REF:FEAT-001")
-        self.assertEqual([a["action"] for a in offered["actions"]], ["increment"])
+        self.assertEqual([a["action"] for a in offered["actions"]], ["change"])
         self.assertEqual(offered["actions"][0]["step"], "next")
+        self.assertEqual(offered["changes"], [])
         checked = console_act.check(
             self.root,
             {
-                "action": "increment",
+                "action": "change",
                 "key": "REF:FEAT-001",
                 "fields": {
                     "title": "Refund shipping too",
@@ -109,9 +117,12 @@ class BuiltTests(Base):
             },
         )
         self.assertTrue(checked["ok"], checked)
-        self.assertTrue(any(c.startswith("new records/changes/CR-") for c in checked["changed"]))
+        self.assertTrue(
+            any(c.startswith("new work/general/FEAT-001/changes/CR-") for c in checked["changed"]),
+            checked["changed"],
+        )
 
-    def test_lint_flags_a_built_story_edited_by_hand(self):
+    def test_lint_flags_a_built_feature_edited_by_hand(self):
         from tests.test_lint_rules import lint  # the linter module the rule tests load
 
         self.draft.write_text(self.draft.read_text().replace("5 days ago", "6 days ago"))
@@ -180,7 +191,7 @@ class MenuTests(Base):
                 "plan",
                 "blocked",
                 "ready-to-publish",
-                ["TASK-002-1 traces AC-002-9, which the story lacks"],
+                ["TASK-002-1 traces AC-002-9, which the feature lacks"],
             )
         ]
         answer = handoff.decide(rows, done="sw-forge")
@@ -209,14 +220,14 @@ class LayoutTests(Base):
                 ("plan-ready", False),
                 ("tasks-confirm", True),
                 ("q-withdraw", True),
-                ("story-accept", True),
+                ("feature-accept", True),
             )
         ]
         laid = console_act._arrange(entries)
         self.assertEqual(
             [(e["action"], e["step"]) for e in laid],
             [
-                ("story-accept", "next"),
+                ("feature-accept", "next"),
                 ("tasks-confirm", "next"),
                 ("return-spec", "back"),
                 ("q-withdraw", "back"),
@@ -226,7 +237,7 @@ class LayoutTests(Base):
 
 
 class NoInPlaceChange(Base):
-    """Every other path that could edit a built feature points to an increment."""
+    """Every other path that could edit a built feature points to a nested change request."""
 
     def setUp(self):
         super().setUp()
@@ -236,12 +247,12 @@ class NoInPlaceChange(Base):
         self.forge("verify", "--feat", "FEAT-001", *FEATURE_CHECKS, "--dod", "--evidence", "ok")
         self.assertTrue(increment.built(self.base, "FEAT-001"))
 
-    def test_an_answer_cannot_amend_a_built_story(self):
+    def test_an_answer_cannot_amend_a_built_feature(self):
         ctx = recordops.Ctx(self.root, "REF", "sw-craft")
-        with self.assertRaisesRegex(recordops.RecordError, "answer with --no-change FEAT-001"):
+        with self.assertRaisesRegex(recordops.RecordError, "record.py change --of FEAT-001"):
             recordops.amendment_new(ctx, "FEAT-001", "5 days ago", "6 days ago")
 
-    def test_a_change_request_points_to_an_increment(self):
+    def test_an_in_place_change_request_points_to_the_nested_one(self):
         import importlib.util
 
         spec = importlib.util.spec_from_file_location(
@@ -258,18 +269,18 @@ class NoInPlaceChange(Base):
         self.assertNotEqual(code, 0)
         self.assertIn("record.py change --of FEAT-001", err.getvalue())
 
-    def test_the_board_sends_a_decision_on_a_built_feature_to_an_increment(self):
+    def test_the_board_sends_a_decision_on_a_built_feature_to_a_change_request(self):
         from kitlib import boards
 
         row = {
-            "story": {"state": "confirmed", "pending": ["DEC-004"]},
+            "feature": {"state": "confirmed", "pending": ["DEC-004"]},
             "tasks": {"state": "confirmed", "pending": []},
             "plan": {"tasks": 2, "covered": 2},
             "plans": [],
             "built": True,
         }
         said = boards._feature_next(self.base, "REF", "FEAT-001", row, {}, "done")
-        self.assertIn("record.py increment --of FEAT-001", said)
+        self.assertIn("record.py change --of FEAT-001", said)
         self.assertIn(
             "take decision DEC-004",
             boards._feature_next(self.base, "REF", "FEAT-001", {**row, "built": False}, {}, "done"),
@@ -277,7 +288,7 @@ class NoInPlaceChange(Base):
 
 
 class ChangeTests(Base):
-    """`record.py change`: in place while nothing is built, an increment once building began."""
+    """`record.py change`: in place while nothing is built, a nested CR once building began."""
 
     def ctx(self):
         return recordops.Ctx(self.root, "REF", "sw-craft")
@@ -294,42 +305,43 @@ class ChangeTests(Base):
         text = next((self.base / "records/changes").glob(f"{plan.made[0]}--*.md")).read_text()
         for line in ("subtype: in-place", "base: REF:FEAT-001", "## Apply in place"):
             self.assertIn(line, text)
-        self.assertEqual(self.draft.read_text(), before, "the agent edits the story next")
+        self.assertEqual(self.draft.read_text(), before, "the agent edits the feature next")
 
-    def test_a_started_task_turns_the_change_into_an_increment(self):
+    def test_a_started_task_turns_the_change_into_a_nested_cr(self):
         self.forge("plan", "--feat", "FEAT-001")
         self.forge("status", "TASK-001-1", "in-progress")
         self.assertIn("started tasks: TASK-001-1", increment.touched(self.base, "FEAT-001"))
+        self.assertEqual(increment.route(self.base, "FEAT-001"), "nested")
         plan, kind = recordops.change_of(self.ctx(), "FEAT-001", "Allow 7 days", "", {})
-        self.assertEqual(kind, "increment")
-        self.assertEqual(len(plan.made), 2, "a new feature and its change request")
+        self.assertEqual(kind, "nested")
+        self.assertEqual(len(plan.made), 1, "only the change request: same feature ID")
 
-    def test_an_increment_needs_building_to_have_begun(self):
+    def test_a_nested_change_needs_building_to_have_begun(self):
         with self.assertRaisesRegex(recordops.RecordError, "change it in place"):
-            recordops.increment_of(self.ctx(), "FEAT-001", "x change", "", {})
+            recordops.nested_change(self.ctx(), "FEAT-001", "x change", "", {})
 
     def test_a_draft_is_edited_directly(self):
         self.draft.write_text(
             self.draft.read_text().replace("status: ready-to-publish", "status: draft")
         )
-        with self.assertRaisesRegex(recordops.RecordError, "edit its story directly"):
+        with self.assertRaisesRegex(recordops.RecordError, "edit its feature directly"):
             recordops.change_of(self.ctx(), "FEAT-001", "x change", "", {})
 
 
 class LabelTests(Base):
-    """A milestone and free tags live in the story's front matter and never make it stale."""
+    """A milestone and free tags live in the feature's front matter and never make it stale."""
 
     def test_labels_change_front_matter_only(self):
         from kitlib import chain as chain_lib
         from kitlib import labels
 
         before = hashing.draft_hash(self.draft.read_text())
-        state = chain_lib.feature_state(self.base, "FEAT-001")["story"]["state"]
+        state = chain_lib.feature_state(self.base, "FEAT-001")["feature"]["state"]
         out = labels.set_labels(self.base, "FEAT-001", milestone="M1", add=["area:billing", "beta"])
         self.assertTrue(out["changed"] and out["milestone_added"])
         self.assertEqual(out["after"], {"milestone": "m1", "tags": ["area:billing", "beta"]})
         self.assertEqual(hashing.draft_hash(self.draft.read_text()), before)
-        self.assertEqual(chain_lib.feature_state(self.base, "FEAT-001")["story"]["state"], state)
+        self.assertEqual(chain_lib.feature_state(self.base, "FEAT-001")["feature"]["state"], state)
         self.assertEqual([m["name"] for m in labels.milestones(self.base)], ["m1"])
         self.assertEqual(labels.current(self.base), "m1")
         self.assertEqual(labels.tags_in_use(self.base), {"": ["beta"], "area": ["billing"]})
@@ -421,7 +433,7 @@ class NextTaskTests(Base):
         body = frontmatter.parse(path.read_text()).body
         states = {t: markdown.task_progress(b) for t, b in markdown.task_blocks(body).items()}
         row = {
-            "story": {"state": "confirmed", "pending": []},
+            "feature": {"state": "confirmed", "pending": []},
             "tasks": {"state": "confirmed", "pending": []},
             "plan": {"tasks": 3, "covered": 3},
             "plans": [],

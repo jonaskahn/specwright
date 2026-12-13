@@ -1,6 +1,6 @@
 <script lang="ts">
   import { app } from '../lib/data/store.svelte';
-  import { STAGE_NAME, type Feature, type Task } from '../lib/model';
+  import { CR_STAGE_WORD, STAGE_NAME, type Feature, type Task } from '../lib/model';
   import { href } from '../lib/router';
   import Icon from './Icon.svelte';
   import Ident from './Ident.svelte';
@@ -16,6 +16,7 @@
   const done = $derived(tasks.filter((t) => t.mood === 'done').length);
   const crossWaits = $derived(f.waits.filter((w) => w.cross && !w.met));
   const gaps = $derived(f.gaps.criteria + f.gaps.plan);
+  const requests = $derived(app.model.changes.get(f.id) ?? []);
 </script>
 
 <a class="c click" class:blocked={f.mood === 'block'} class:need={f.mood === 'wait'} href={href('features', f.id)}>
@@ -28,6 +29,13 @@
     <TaskBar {tasks} />
   {:else if f.criteria.length}
     <span class="meta"><span><Icon name="check" size="sm" />{f.criteria.length} criteria</span><span><Icon name="tasks" size="sm" />no tasks yet</span></span>
+  {/if}
+  {#if requests.length}
+    <span class="kind">Change requests · {requests.length}</span>
+    {#each requests as request (request.id)}
+      <span class="row-flex wrap"><span class="idt">{request.id.split(':').pop()}</span><span>{request.title}</span><span class="pill">{CR_STAGE_WORD[request.stage]}</span></span>
+    {/each}
+    <span class="sub">Tracked within this feature; group rounds continue.</span>
   {/if}
   {#if crossWaits.length || gaps || f.openQuestions.length}
     <span class="row-flex wrap">

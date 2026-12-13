@@ -36,6 +36,7 @@ from typing import Any
 from kitlib import (
     activity,
     chain,
+    changes,
     frontmatter,
     graph,
     hashing,
@@ -167,8 +168,8 @@ def _choice(req: Req, name: str, choices: tuple[str, ...]) -> str:
     return value
 
 
-def _story(req: Req) -> Path:
-    return paths.story(req.base, req.item)
+def _feature(req: Req) -> Path:
+    return paths.feature_doc(req.base, req.item)
 
 
 def _feature_of(task: str) -> str:
@@ -234,7 +235,7 @@ def _accept(req: Req) -> list[str]:
     argv = [
         "accept",
         "--draft",
-        str(_story(req)),
+        str(_feature(req)),
         "--scope-id",
         req.key,
         "--manifest",
@@ -267,7 +268,7 @@ def _dec_apply(req: Req) -> list[str]:
     feat = _text(req, "to").split(":")[-1]
     if not ids.matches_type("feature", feat):
         raise Refused(f"not a feature: {feat!r}")
-    layer = _choice(req, "layer", ("story", "tasks", "plan"))
+    layer = _choice(req, "layer", ("feature", "tasks", "plan"))
     return ["apply", req.item, "--to", feat, "--layer", layer, "--cwd", str(req.base)]
 
 
@@ -279,13 +280,37 @@ def _purpose_agree(req: Req) -> list[str]:
     return ["agree", req.item, f"--hash={shown}", "--by", "human", "--cwd", str(req.base)]
 
 
-def _increment(req: Req) -> list[str]:
+def _change(req: Req) -> list[str]:
     title = _text(req, "title")
     why = _text(req, "why", required=False)
-    # `change` picks the path itself: in place while no task has started, else an increment.
+    # `change` picks the path itself: in place while no task has started, else a nested CR
+    # inside the feature (kitlib/changes.py).
     argv = ["change", f"--of={req.item}", f"--title={title}", "--cwd", str(req.base)]
     argv += _who(req)
     return [*argv, f"--why={why}"] if why else argv
+
+
+def _feat_of_cr(req: Req) -> str:
+    found = paths.find_cr(req.base, req.item)
+    if found is None:
+        raise Refused(f"{req.item} is not a nested change request of a feature")
+    return found[0]
+
+
+def _cr_accept(req: Req) -> list[str]:
+    return [
+        "accept-change",
+        f"--of={_feat_of_cr(req)}",
+        f"--cr={req.item}",
+        "--by=human",
+        "--cwd",
+        str(req.base),
+    ]
+
+
+def _cr_tasks_confirm(req: Req) -> list[str]:
+    feat = _feat_of_cr(req)
+    return ["confirm", feat, "--tasks", f"--cr={req.item}", "--by", "human", "--cwd", str(req.base)]
 
 
 def _move(name: str) -> Callable[[Req], list[str]]:
@@ -354,8 +379,8 @@ ACTIONS: dict[str, Action] = {
             note="The question closes; its ID stays.",
         ),
         Action(
-            "story-accept",
-            "Accept story",
+            "feature-accept",
+            "Accept feature",
             "feature",
             "sw-craft",
             "review.py",
@@ -369,7 +394,7 @@ ACTIONS: dict[str, Action] = {
                     hint="Leave empty unless you mean it; the reason is recorded.",
                 ),
             ),
-            note="Your plain-words accept, bound to the story text as it is now.",
+            note="Your plain-words accept, bound to the feature text as it is now.",
             lint_first=True,
         ),
         Action(
@@ -391,22 +416,40 @@ ACTIONS: dict[str, Action] = {
             note="Records that the plans cover every task; it is not an approval.",
         ),
         Action(
-            "increment",
+            "change",
             "Request a change",
             "feature",
             "_shared",
             "record.py",
-            _increment,
+            _change,
             (
                 Field("title", "The change, in one line"),
                 Field("why", "Why the feature needs it", "long", required=False),
                 *WHO,
             ),
             note=(
-                "Nothing built yet: the change lands in this feature (story, tasks, plans) and "
-                "it is accepted again. Building began: it stays as it is, and a new feature in "
-                "the same group carries the change."
+                "Nothing built yet: the change lands in this feature (feature, tasks, plans) and "
+                "it is accepted again. Building began: the feature stays as it is, and a change "
+                "request inside it carries the change with its own criteria, tasks and plan."
             ),
+        ),
+        Action(
+            "cr-accept",
+            "Accept change request",
+            "change",
+            "_shared",
+            "record.py",
+            _cr_accept,
+            note="Your plain-words accept, bound to the change request as it is now.",
+        ),
+        Action(
+            "cr-tasks-confirm",
+            "Confirm change tasks",
+            "change",
+            "_shared",
+            "chain.py",
+            _cr_tasks_confirm,
+            note="The change can be planned once its tasks are confirmed.",
         ),
         Action(
             "purpose-agree",
@@ -440,7 +483,7 @@ ACTIONS: dict[str, Action] = {
             _dec_apply,
             (
                 Field("to", "Feature", "choice"),
-                Field("layer", "Layer", "choice", choices=("story", "tasks", "plan")),
+                Field("layer", "Layer", "choice", choices=("feature", "tasks", "plan")),
             ),
             note="Records that the layer already reflects the decision.",
         ),
@@ -515,13 +558,15 @@ def kind_of(item: str) -> str:
         return "task"
     if item.startswith("DEC-"):
         return "decision"
+    if ids.matches_type("cr", item):
+        return "change"
     if item.startswith("IDEA-"):
         return "idea"
     raise Refused(f"the console has no actions for {item}")
 
 
 def _record(base: Path, item: str) -> tuple[Path, dict, str]:
-    path = ids.find_record(paths.record_dir(base, item), item)
+    path = paths.record_file(base, item)
     if path is None:
         raise Refused(f"no record {item}")
     fm, body = frontmatter.split(path.read_text(encoding="utf-8"))
@@ -541,12 +586,23 @@ def item_files(root: Path, scope: str, item: str) -> list[Path]:
         if not folder.is_dir():
             return []
         return sorted(p for p in folder.rglob("*") if p.is_file() and p.name != BOARD)
+    nested = paths.find_cr(base, item) if kind == "change" else None
+    if nested is not None:
+        feat, path = nested
+        feature_doc = paths.feature_doc(base, feat)
+        folder = paths.cr_dir(base, feat, item)
+        return sorted(
+            [
+                *(p for p in folder.rglob("*") if p.is_file()),
+                *([feature_doc] if feature_doc.is_file() else []),
+            ]
+        )
     path, fm, _ = _record(base, item)
     files = [path]
     for target in fm.get("affects") or []:
-        story = paths.story(base, str(target).split(":")[-1])
-        if story.is_file():
-            files.append(story)
+        feature_doc = paths.feature_doc(base, str(target).split(":")[-1])
+        if feature_doc.is_file():
+            files.append(feature_doc)
     return files
 
 
@@ -597,23 +653,24 @@ def _idea(root: Path, scope: str, base: Path, item: str) -> dict:
 ORDER = (
     "purpose-agree",
     "q-answer",
-    "story-accept",
+    "feature-accept",
     "tasks-confirm",
     "plan-ready",
     "submit-review",
     "accept-slice",
-    "increment",
+    "change",
+    "cr-accept",
+    "cr-tasks-confirm",
     "task-status",
     "dec-apply",
-    "cr-open",
     "q-stage",
     "return-review",
     "return-spec",
     "reopen-shape",
     "q-withdraw",
 )
-FORWARD = {"q-answer", "story-accept", "tasks-confirm", "plan-ready", "submit-review"}
-FORWARD |= {"accept-slice", "increment", "purpose-agree"}
+FORWARD = {"q-answer", "feature-accept", "tasks-confirm", "plan-ready", "submit-review"}
+FORWARD |= {"accept-slice", "change", "purpose-agree", "cr-accept", "cr-tasks-confirm"}
 BACK = {"return-review", "return-spec", "reopen-shape", "q-withdraw"}
 
 
@@ -646,6 +703,9 @@ def options(root: Path, key: str, edit: bool = True) -> dict:
         described = action.describe(bool(feats), "" if feats else "it affects no feature")
         described["fields"][0]["choices"] = list(feats)
         out.append(described)
+    elif kind == "change":
+        extra = _change_extra(base, item)
+        out += _change_options(extra)
     elif kind == "task":
         out.append(ACTIONS["task-status"].describe())
     elif kind == "idea":
@@ -661,6 +721,7 @@ def options(root: Path, key: str, edit: bool = True) -> dict:
         out.append(ACTIONS["purpose-agree"].describe(not why, why))
     else:
         out += _feature_options(base, scope, item)
+        extra = {"changes": changes.states(base, item)}
     if workspace.governance(root, scope)["signoff"] == "optional":
         # The owner decides alone: no decider or evidence to ask for.
         who = {f.name for f in WHO}
@@ -688,17 +749,17 @@ def options(root: Path, key: str, edit: bool = True) -> dict:
 def _feature_options(base: Path, scope: str, feat: str) -> list[dict]:
     out = []
     state = chain.feature_state(base, feat)
-    story, tasks = state["story"]["state"], state["tasks"]["state"]
-    if story == "missing":
-        why = "no story yet: sw-craft writes it"
-        return [ACTIONS["story-accept"].describe(False, why)]
+    feature_doc, tasks = state["feature"]["state"], state["tasks"]["state"]
+    if feature_doc == "missing":
+        why = "no feature yet: sw-craft writes it"
+        return [ACTIONS["feature-accept"].describe(False, why)]
     if increment.built(base, feat):
-        return [ACTIONS["increment"].describe()]
-    story_why = {"confirmed": "already accepted"}.get(story, "")
-    out.append(ACTIONS["story-accept"].describe(not story_why, story_why))
+        return [ACTIONS["change"].describe()]
+    feature_why = {"confirmed": "already accepted"}.get(feature_doc, "")
+    out.append(ACTIONS["feature-accept"].describe(not feature_why, feature_why))
     tasks_why = {
-        "missing": "no tasks yet: sw-craft writes them after the group's stories are accepted",
-        "stale-story": "the story changed after the tasks: sw-craft updates them first",
+        "missing": "no tasks yet: sw-craft writes them after the group's features are accepted",
+        "stale-feature": "the feature changed after the tasks: sw-craft updates them first",
         "confirmed": "already confirmed",
     }.get(tasks, "")
     out.append(ACTIONS["tasks-confirm"].describe(not tasks_why, tasks_why))
@@ -711,11 +772,47 @@ def _feature_options(base: Path, scope: str, feat: str) -> list[dict]:
         current = {"available": [], "publication": {}}
     for name in _moves(current):
         out.append(ACTIONS[name].describe())
-    if story == "confirmed":
-        # One way to change an accepted feature (record.py change); it decides in place or
-        # increment from whether building began.
-        out.append(ACTIONS["increment"].describe())
+    if feature_doc == "confirmed":
+        # One way to change an accepted feature (record.py change); it decides in place or a
+        # nested change request from whether building began.
+        out.append(ACTIONS["change"].describe())
     return out
+
+
+def _change_extra(base: Path, item: str) -> dict[str, Any]:
+    """What the page shows of a nested change request: its stage, hashes' states and next step."""
+    found = paths.find_cr(base, item)
+    if found is None:
+        return {"change": None}
+    return {"change": changes.state_of(base, found[0], item)}
+
+
+def _change_options(extra: dict[str, Any]) -> list[dict]:
+    state = extra.get("change")
+    if state is None:
+        return []
+    accept_why = {"fresh": "already accepted"}.get(state["accept"]["state"], "")
+    if state["status"] in changes.CLOSED:
+        accept_why = f"the change request is {state['status']}"
+    elif not accept_why and state["blockers"] and state["stage"] == "accept":
+        accept_why = "not complete yet: " + "; ".join(state["blockers"][:3])
+    tasks_why = ""
+    if state["status"] in changes.CLOSED:
+        tasks_why = f"the change request is {state['status']}"
+    elif state["accept"]["state"] != "fresh":
+        tasks_why = "accept the change request first"
+    elif state["tasks"]["state"] in ("missing", "stale-cr"):
+        tasks_why = (
+            "no tasks yet: the agent writes them (chain.py draft)"
+            if state["tasks"]["state"] == "missing"
+            else "the change request changed after its tasks: update them first"
+        )
+    elif state["tasks"]["state"] == "confirmed":
+        tasks_why = "already confirmed"
+    return [
+        ACTIONS["cr-accept"].describe(not accept_why, accept_why),
+        ACTIONS["cr-tasks-confirm"].describe(not tasks_why, tasks_why),
+    ]
 
 
 def _moves(current: dict) -> list[str]:

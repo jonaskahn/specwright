@@ -17,7 +17,7 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
    `references/debate.md`: brief independent reviewers, record findings and author responses,
    seal fixes against the current hash and check the debate; only an explicit
    `--skip-debate "<reason>"` records an exception. At `depth: light` with optional sign-off
-   there is no debate: show the story's purpose, criteria and hash and ask for the yes. Under
+   there is no debate: show the feature's purpose, criteria and hash and ask for the yes. Under
    full depth, show `scripts/debate.py pack` with the feature and current hash. Under optional sign-off,
    ask "Finalize FEAT-001 (hash …)?" and run `scripts/review.py accept --draft <file>
    --scope-id <S> --manifest <m> --hash <hash shown> --by human` only on the owner's yes

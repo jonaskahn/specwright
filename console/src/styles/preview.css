@@ -70,7 +70,7 @@ ol.md-list { list-style: decimal; }
 .md-ref:focus-visible, .md-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .md-hit { border-radius: var(--radius-sm); background: color-mix(in oklab, var(--accent) 10%, transparent); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 10%, transparent); }
 
-/* acceptance criteria in a story: filter chips, cards or a table, and a shared background */
+/* acceptance criteria in a feature: filter chips, cards or a table, and a shared background */
 .ac { display: flex; flex-direction: column; gap: var(--space-sm); }
 .md > .ac { margin-block-start: var(--space-lg); }
 .ac-title { display: flex; align-items: center; gap: var(--space-xs); }

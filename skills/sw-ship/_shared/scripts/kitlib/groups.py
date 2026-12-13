@@ -4,7 +4,7 @@ A feature's group is the folder it lies in (`work/<group>/FEAT-NNN/`). `groups:`
 project.yaml keeps the work order and one goal line per group; it grows as features come.
 A group found on disk but not in the manifest is worked last, in name order.
 
-Work goes group by group: every story of a group is written and accepted, then the tasks of
+Work goes group by group: every feature of a group is written and accepted, then the tasks of
 all its features are written and confirmed, then the next group starts (kitlib/chain.py).
 """
 
@@ -122,13 +122,13 @@ def features(base: Path, group: str) -> list[str]:
     root = paths.group_dir(base, group)
     if not root.is_dir():
         return []
-    # A feature folder holds a story, or the `.gitkeep` a split leaves for a reserved feature.
+    # A feature folder holds a feature, or the `.gitkeep` a split leaves for a reserved feature.
     return sorted(
         p.name
         for p in root.iterdir()
         if p.is_dir()
         and p.name.startswith("FEAT-")
-        and ((p / f"{p.name}.story.md").is_file() or (p / ".gitkeep").is_file())
+        and ((p / f"{p.name}.feature.md").is_file() or (p / ".gitkeep").is_file())
     )
 
 

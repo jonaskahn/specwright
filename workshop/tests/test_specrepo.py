@@ -51,8 +51,8 @@ class SpecRepoTestCase(unittest.TestCase):
         workspace.init(self.repo, "flat", "REF", "Refunds", repo_mode=self.repo_mode)
         self.root = self.repo / ".specwright"
 
-    def story(self, text="# story\n"):
-        path = self.root / "work/general/FEAT-001/FEAT-001.story.md"
+    def feature_doc(self, text="# feature\n"):
+        path = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
         return path
@@ -70,18 +70,20 @@ class LocalRepoTests(SpecRepoTestCase):
         self.assertEqual(found["tracked_by_code_repository"], 0)
 
     def test_a_checkpoint_commits_in_the_local_repository_and_pushes_nothing(self):
-        self.story()
+        self.feature_doc()
         before = git(self.repo, "rev-parse", "HEAD")
-        result = checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story")
+        result = checkpoint.commit(
+            self.root, "REF", "sw-craft", "FEAT-001 feature", everything=True
+        )
         self.assertEqual((result.status, result.pushed), ("committed", None))
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), before)
-        self.assertIn("docs(sw-craft): FEAT-001 story", git(self.root, "log", "--format=%s"))
-        self.assertIn("work/general/FEAT-001/FEAT-001.story.md", git(self.root, "ls-files"))
+        self.assertIn("docs(sw-craft): FEAT-001 feature", git(self.root, "log", "--format=%s"))
+        self.assertIn("work/general/FEAT-001/FEAT-001.feature.md", git(self.root, "ls-files"))
         self.assertEqual(git(self.repo, "status", "--porcelain"), "")
 
     def test_going_shared_and_back_keeps_the_local_history(self):
-        self.story()
-        checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story")
+        self.feature_doc()
+        checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 feature", everything=True)
         report = specrepo.switch(self.root, "shared", apply=True)
         self.assertEqual((report["applied"], specrepo.mode_of(self.root)), (True, "shared"))
         self.assertTrue((self.root / specrepo.PARKED).is_dir())
@@ -108,14 +110,18 @@ class LocalRepoTests(SpecRepoTestCase):
 class SharedRepoTests(SpecRepoTestCase):
     def test_shared_is_the_default_and_commits_with_the_code(self):
         self.assertEqual(specrepo.mode_of(self.root), "shared")
-        self.story()
-        result = checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story")
+        self.feature_doc()
+        result = checkpoint.commit(
+            self.root, "REF", "sw-craft", "FEAT-001 feature", everything=True
+        )
         self.assertEqual(result.status, "committed")
-        self.assertIn("docs(sw-craft): FEAT-001 story", git(self.repo, "log", "-1", "--format=%s"))
+        self.assertIn(
+            "docs(sw-craft): FEAT-001 feature", git(self.repo, "log", "-1", "--format=%s")
+        )
 
     def test_spec_files_the_code_repository_tracks_are_reported_never_removed(self):
-        self.story()
-        checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story")
+        self.feature_doc()
+        checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 feature", everything=True)
         tracked = len(git(self.repo, "ls-files", ".specwright").splitlines())
         report = specrepo.switch(self.root, "local", apply=True)
         self.assertIn("rm -r --cached .specwright", report["warnings"][0])
@@ -123,7 +129,7 @@ class SharedRepoTests(SpecRepoTestCase):
         self.assertEqual(specrepo.mode_of(self.root), "local")
 
     def test_hand_off_files_are_ignored_and_stay_out_of_the_checkpoint(self):
-        self.story()
+        self.feature_doc()
         made = {
             "work/general/FEAT-001/plans/prompts/SESSION-1.md": False,
             "work/general/FEAT-001/plans/prompts/_order.md": False,
@@ -136,18 +142,18 @@ class SharedRepoTests(SpecRepoTestCase):
             path = self.root / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("x\n")
-        checkpoint.commit(self.root, "REF", "sw-forge", "FEAT-001 plan")
+        checkpoint.commit(self.root, "REF", "sw-forge", "FEAT-001 plan", everything=True)
         committed = git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
         for rel, kept in made.items():
             self.assertEqual(f".specwright/{rel}" in committed, kept, rel)
         # ... and with the ignore lines removed, the checkpoint still leaves them out
         (self.root / ".gitignore").write_text("")
         (self.root / "work/general/FEAT-001/plans/prompts/_order.md").write_text("changed\n")
-        (self.root / "work/general/FEAT-001/FEAT-001.story.md").write_text("# story 2\n")
-        checkpoint.commit(self.root, "REF", "sw-forge", "FEAT-001 again")
+        (self.root / "work/general/FEAT-001/FEAT-001.feature.md").write_text("# feature 2\n")
+        checkpoint.commit(self.root, "REF", "sw-forge", "FEAT-001 again", everything=True)
         committed = git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
         self.assertNotIn(".specwright/work/general/FEAT-001/plans/prompts/_order.md", committed)
-        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", committed)
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.feature.md", committed)
 
     def test_the_command_line_shows_and_switches_the_mode(self):
         out = io.StringIO()

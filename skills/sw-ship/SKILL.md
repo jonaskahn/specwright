@@ -1,6 +1,6 @@
 ---
 name: sw-ship
-description: Publishes accepted stories and tasks to the project's tracker (Jira, GitHub or GitLab issues); groups, milestones and tags become labels. Use only when explicitly asked to ship, publish, push to Jira, GitHub or GitLab, or sync tracker status. Requires a scope choice, a dry-run and fresh confirmation of the exact plan; records remote calls locally. Never starts automatically. Do NOT use for drafting, analysis or approval (use sw-craft), implementation plans (use sw-forge), or bulk tracker edits.
+description: Publishes accepted features and tasks to the project's tracker (Jira, GitHub or GitLab issues); groups, milestones and tags become labels. Use only when explicitly asked to ship, publish, push to Jira, GitHub or GitLab, or sync tracker status. Requires a scope choice, a dry-run and fresh confirmation of the exact plan; records remote calls locally. Never starts automatically. Do NOT use for drafting, analysis or approval (use sw-craft), implementation plans (use sw-forge), or bulk tracker edits.
 ---
 
 # sw-ship
@@ -31,15 +31,15 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    set → Markdown is the delivery; offer setup (`workspace.py tracker set --kind ...`). A
    stored preference is never permission.
 2. **Scope.** Require an explicit publish request and accepted items with a current approval;
-   then ask one question: story only · tasks only · story + tasks · nothing. Default: story only. Never assume every level.
-   Tasks need the story published first. There is no parent item above a story: its group,
+   then ask one question: feature only · tasks only · feature + tasks · nothing. Default: feature only. Never assume every level.
+   Tasks need the feature published first. There is no parent item above a feature: its group,
    milestone and tags travel as labels (`group:<name>`, `milestone:<name>`, `area:billing` for
    a `key:value` tag, `tag:<word>` for a plain one).
    **Published items stay.** An update changes title, body, labels and blocking links only;
    it never moves, re-parents, renames or closes an item. Moving a feature to another group or
-   milestone changes only its label on the next update. A story changed in place after it was
+   milestone changes only its label on the next update. A feature changed in place after it was
    published (`record.py change`, sw-craft) is updated here only on a new publish request.
-3. **Plan.** `scripts/publish.py plan --root <project> --feat FEAT-NNN --scope <S> --level story|task` → a
+3. **Plan.** `scripts/publish.py plan --root <project> --feat FEAT-NNN --scope <S> --level feature|task` → a
    dry-run table per level: `FEAT-004 → update acme/shop#45 (Feature)`,
    `TASK-004-1 → create (Sub-task of PROJ-123)`; GitHub and GitLab rows add
    labels and a body hash. Exit 2 = blocked.
@@ -57,12 +57,12 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    <token> --key ITEM=KEY ...` (registry `Tracker key`, `Last published draft hash`, `State`,
    RTM Tracker column). Drift is reported, never pulled.
 
-Status sync (optional, opt-in): `references/status-sync.md`, at the story level.
+Status sync (optional, opt-in): `references/status-sync.md`, at the feature level.
 
 ## Stop when
 
 Failed precondition, CONFLICT, identity ambiguity (a marker or label names another item),
-ambiguous create, no write tool or CLI, no fresh yes, a task level before its story is published.
+ambiguous create, no write tool or CLI, no fresh yes, a task level before its feature is published.
 
 ## Finish
 

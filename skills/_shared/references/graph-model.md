@@ -6,11 +6,11 @@ Hierarchy: program, scope, group, feat, ac, task. Analysis: idea, bo, stk, risk,
 dec, cr, amendment (AMD), candidates (CAND). Artifacts: plan, tasks-file, feature-file, diagram, asset. External: jira:KEY. Code: code paths named by
 a plan task section's `Files:` line.
 
-STORY is the BA/PO word for FEAT; there is no STORY node.
+FEATURE is the BA/PO word for FEAT; there is no FEATURE node.
 
 Feature shards carry a lifecycle projection: station, condition, available actions,
 blockers, planning and publication summaries. Registry-reserved features are nodes
-before story creation. A feature's group is its folder under `work/`; a group node carries its name, goal and place in the work order.
+before feature creation. A feature's group is its folder under `work/`; a group node carries its name, goal and place in the work order.
 Lifecycle DEC predecessor chains survive cache rebuilds; no station field is edited.
 The graph verifies input inventory and content digest (schema version 4), including
 same-size changes. A missing, incompatible or stale board cannot drive routing. Use the

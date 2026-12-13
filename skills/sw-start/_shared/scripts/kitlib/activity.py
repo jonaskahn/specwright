@@ -4,7 +4,7 @@
 the input digest of each project whose data is shown; after, a project whose digest moved gets
 one "change" note: who did it (the agent's own name, or "you" when the person acted from the
 console), the skill that owns the script, a verb in plain words, the item the script was pointed
-at and the step it belongs to (story, tasks, plan...). A script that changed nothing leaves no
+at and the step it belongs to (feature, tasks, plan...). A script that changed nothing leaves no
 note, and a project that never showed data pays nothing for change notes.
 
 Agents also leave two explicit notes, whether or not the console is used: "working" when they
@@ -42,7 +42,7 @@ PERSON = "you"
 # Best effort when the agent did not name itself: an environment variable its host sets.
 HOSTS = identity.HOSTS
 MARKS = ("change", "working", "done")
-STEPS = ("purpose", "split", "story", "tasks", "plan", "build", "tests", "publish")
+STEPS = ("purpose", "split", "feature", "tasks", "plan", "build", "tests", "publish")
 ACTIVE_MINUTES = 60  # an agent with a note this recent is working; older, it went quiet
 QUIET_HOURS = 48  # a quiet agent is still listed this long, then dropped
 PATH_FLAGS = ("--cwd", "--root", "--scope-root", "--manifest")
@@ -56,10 +56,13 @@ VERBS: dict[tuple[str, str], str] = {
     ("record", "accept-split"): "accepted the split of",
     ("record", "reserve"): "reserved",
     ("record", "regroup"): "moved to another group",
-    ("record", "increment"): "opened a change for",
-    ("new_story", ""): "wrote the story of",
-    ("compile_story", ""): "wrote the story of",
-    ("review", "accept"): "accepted the story of",
+    ("record", "change"): "opened a change for",
+    ("record", "accept-change"): "accepted the change request of",
+    ("chain", "task"): "set the status of a change task of",
+    ("chain", "draft"): "wrote the change tasks or plan of",
+    ("new_feature", ""): "wrote the feature of",
+    ("compile_feature", ""): "wrote the feature of",
+    ("review", "accept"): "accepted the feature of",
     ("review", ""): "reviewed",
     ("debate", ""): "reviewed",
     ("chain", "confirm"): "confirmed the tasks of",
@@ -89,10 +92,10 @@ STEP_OF: dict[tuple[str, str], str] = {
     ("record", "accept-split"): "split",
     ("record", "reserve"): "split",
     ("transition", "accept-slice"): "split",
-    ("new_story", ""): "story",
-    ("compile_story", ""): "story",
-    ("review", ""): "story",
-    ("debate", ""): "story",
+    ("new_feature", ""): "feature",
+    ("compile_feature", ""): "feature",
+    ("review", ""): "feature",
+    ("debate", ""): "feature",
     ("tasks", ""): "tasks",
     ("chain", "confirm"): "tasks",
     ("forge", "plan"): "plan",

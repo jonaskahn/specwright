@@ -37,7 +37,7 @@ from kitlib import (  # noqa: E402
 
 
 def default_template() -> Path | None:
-    bundled = _here.parent / "assets" / "jira-story.md"
+    bundled = _here.parent / "assets" / "jira-feature.md"
     return bundled if bundled.is_file() else None
 
 
@@ -70,8 +70,8 @@ def create(
         key = f"{scope}:{reserved}"
         if row.find(key) is None or row.value(key, "State") in ("withdrawn", "superseded"):
             raise ValueError(f"{reserved} is not a reserved feature of {scope}")
-        if (paths.story(root, reserved)).exists():
-            raise ValueError(f"{reserved} already has a story")
+        if (paths.feature_doc(root, reserved)).exists():
+            raise ValueError(f"{reserved} already has a feature")
         summary = summary or row.value(key, "Title")
         aliases = [a for a in row.value(key, "Aliases").split("|") if a]
         if source:
@@ -100,12 +100,12 @@ def create(
     template = template or default_template()
     if template is None:
         raise ValueError(
-            "template unavailable; provide --template pointing to assets/jira-story.md"
+            "template unavailable; provide --template pointing to assets/jira-feature.md"
         )
     original = template.read_text(encoding="utf-8")
     fm, body = frontmatter.split(original)
-    if fm is None or [s.name for s in markdown.iter_sections(body)] != schema.STORY_SECTIONS:
-        raise ValueError("template requires front matter and the canonical story sections")
+    if fm is None or [s.name for s in markdown.iter_sections(body)] != schema.FEATURE_SECTIONS:
+        raise ValueError("template requires front matter and the canonical feature sections")
     original = original.replace("FEAT-NNN", candidate).replace("AC-NNN-", f"AC-{candidate[5:]}-")
     original = original.replace("<SCOPE>", scope)
     fm, body = frontmatter.split(original)
@@ -139,7 +139,7 @@ def create(
         from kitlib import groups
 
         groups.ensure(root, home.parent.name)
-    target = home / f"{candidate}.story.md"
+    target = home / f"{candidate}.feature.md"
     target.parent.mkdir(parents=True, exist_ok=True)
     # Exclusive creation protects a reservation made by another writer during allocation.
     with target.open("x", encoding="utf-8", newline="") as handle:

@@ -25,9 +25,11 @@ class BatchTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name) / ".specwright"
         shutil.copytree(FIXTURE, self.root)
-        story = self.root / "work/general/FEAT-002/FEAT-002.story.md"
-        story.write_text(
-            story.read_text().replace("aliases: []\n", "aliases: []\ndepends_on: [FEAT-001]\n", 1)
+        feature_doc = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
+        feature_doc.write_text(
+            feature_doc.read_text().replace(
+                "aliases: []\n", "aliases: []\ndepends_on: [FEAT-001]\n", 1
+            )
         )
 
     def run_batch(self, *argv):
@@ -44,22 +46,22 @@ class BatchTests(unittest.TestCase):
             handle.write(text)
 
     def test_a_dependent_item_waits_until_its_dependency_is_settled(self):
-        code, data, _ = self.run_batch("start", "--round", "stories")
+        code, data, _ = self.run_batch("start", "--round", "features")
         self.assertEqual(code, 0)
         self.assertEqual(data["ready"], ["FEAT-001"])
         self.assertEqual(data["waiting"], [{"item": "FEAT-002", "waits_for": ["FEAT-001"]}])
         _, data, _ = self.run_batch("next")
         self.assertEqual([c["item"] for c in data["claimed"]], ["FEAT-001"])
-        self.write("work/general/FEAT-001/FEAT-001.story.md")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
         code, data, _ = self.run_batch("settle", "FEAT-001")
         self.assertEqual(code, 0)
-        self.assertEqual(data["files"], ["work/general/FEAT-001/FEAT-001.story.md"])
+        self.assertEqual(data["files"], ["work/general/FEAT-001/FEAT-001.feature.md"])
         self.assertEqual(data["next"]["ready"], ["FEAT-002"])
 
     def test_settling_refreshes_every_data_kind_from_the_same_inputs(self):
-        self.run_batch("start", "--round", "stories", "--items", "FEAT-001")
+        self.run_batch("start", "--round", "features", "--items", "FEAT-001")
         self.run_batch("next")
-        self.write("work/general/FEAT-001/FEAT-001.story.md")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
         self.run_batch("settle", "FEAT-001")
         folder = self.root / ".metadata/generated/data"
         digests = {
@@ -71,7 +73,7 @@ class BatchTests(unittest.TestCase):
         self.assertTrue((folder / "features.json").is_file())
 
     def test_a_stray_write_fails_the_item_and_one_retry_is_free(self):
-        self.run_batch("start", "--round", "stories")
+        self.run_batch("start", "--round", "features")
         self.run_batch("next")
         self.write("records/questions/Q-099.md")
         code, data, _ = self.run_batch("settle", "FEAT-001")
@@ -87,22 +89,71 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(self.run_batch("retry", "FEAT-001", "--approved")[0], 0)
 
     def test_a_siblings_files_do_not_fail_the_item_being_settled(self):
-        self.run_batch("start", "--round", "stories", "--items", "FEAT-001", "FEAT-002")
-        story = self.root / "work/general/FEAT-002/FEAT-002.story.md"
-        story.write_text(story.read_text().replace("depends_on: [FEAT-001]\n", ""))
+        self.run_batch("start", "--round", "features", "--items", "FEAT-001", "FEAT-002")
+        feature_doc = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
+        feature_doc.write_text(feature_doc.read_text().replace("depends_on: [FEAT-001]\n", ""))
         _, data, _ = self.run_batch("next")
         self.assertEqual(sorted(c["item"] for c in data["claimed"]), ["FEAT-001", "FEAT-002"])
-        self.write("work/general/FEAT-001/FEAT-001.story.md")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
         self.write("work/general/FEAT-002/FEAT-002.card.md")
         self.assertEqual(self.run_batch("settle", "FEAT-001")[0], 0)
         code, data, _ = self.run_batch("settle", "FEAT-002")
         self.assertEqual(code, 0, data)
 
+    def builder_tasks(self):
+        path = self.root / "work/general/FEAT-002/FEAT-002.tasks.md"
+        path.write_text(
+            "---\nid: FEAT-002\n---\n\n# Tasks\n\n### TASK-002-1 - Build it\n\n"
+            "Do:\n- Write it.\n\nDone when: it works.\nStatus: planned\n",
+            encoding="utf-8",
+        )
+        return path
+
+    def test_an_external_builders_progress_passes_the_guard_and_is_named(self):
+        tasks = self.builder_tasks()
+        self.run_batch("start", "--round", "features", "--items", "FEAT-001")
+        saved = json.loads((self.root / live.PROGRESS / "_snapshot.json").read_text())
+        self.assertIn("work/general/FEAT-002/FEAT-002.tasks.md", saved["baseline"])
+        self.run_batch("next")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
+        tasks.write_text(
+            tasks.read_text().replace(
+                "Status: planned", "Status: done\nEvidence: it works\nChecks: make test"
+            )
+        )
+        code, data, _ = self.run_batch("settle", "FEAT-001")
+        self.assertEqual(code, 0, data)
+        self.assertEqual(data["builder_progress"], ["work/general/FEAT-002/FEAT-002.tasks.md"])
+        self.assertEqual(data["files"], ["work/general/FEAT-001/FEAT-001.feature.md"])
+
+    def test_a_builder_edit_beyond_progress_fails_the_settle_with_its_reason(self):
+        tasks = self.builder_tasks()
+        self.run_batch("start", "--round", "features", "--items", "FEAT-001")
+        self.run_batch("next")
+        tasks.write_text(tasks.read_text().replace("Write it.", "Write it differently."))
+        code, data, _ = self.run_batch("settle", "FEAT-001")
+        self.assertEqual(code, 1)
+        self.assertEqual(len(data["problems"]), 1)
+        self.assertTrue(
+            data["problems"][0].startswith(
+                "stray write: work/general/FEAT-002/FEAT-002.tasks.md (content other than"
+            ),
+            data["problems"],
+        )
+
+    def test_a_run_started_before_the_baseline_existed_still_settles(self):
+        self.run_batch("start", "--round", "features", "--items", "FEAT-001")
+        path = self.root / live.PROGRESS / "_snapshot.json"
+        path.write_text(json.dumps(json.loads(path.read_text())["files"]))
+        self.run_batch("next")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
+        self.assertEqual(self.run_batch("settle", "FEAT-001")[0], 0)
+
     def test_the_settings_limit_how_many_items_work_at_once(self):
-        story = self.root / "work/general/FEAT-002/FEAT-002.story.md"
-        story.write_text(story.read_text().replace("depends_on: [FEAT-001]\n", ""))
+        feature_doc = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
+        feature_doc.write_text(feature_doc.read_text().replace("depends_on: [FEAT-001]\n", ""))
         workspace.set_governance(self.root, "REF", "parallel", "off")
-        self.run_batch("start", "--round", "stories")
+        self.run_batch("start", "--round", "features")
         _, data, _ = self.run_batch("next")
         self.assertEqual(len(data["claimed"]), 1)
         self.assertEqual(data["workers"], 1)
@@ -117,7 +168,7 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(data["workers"], 3)
 
     def test_heartbeats_are_the_workers_and_finish_clears_them(self):
-        self.run_batch("start", "--round", "stories")
+        self.run_batch("start", "--round", "features")
         code, _, err = self.run_batch("beat", "FEAT-001", "--note", "writing")
         self.assertEqual(code, 1, "an unclaimed item has no heartbeat to update")
         self.run_batch("next")
@@ -135,19 +186,19 @@ class BatchTests(unittest.TestCase):
 
     def test_one_run_at_a_time_and_review_names_its_items(self):
         self.assertEqual(self.run_batch("start", "--round", "review")[0], 1)
-        self.assertEqual(self.run_batch("start", "--round", "stories")[0], 0)
-        code, _, err = self.run_batch("start", "--round", "stories")
+        self.assertEqual(self.run_batch("start", "--round", "features")[0], 0)
+        code, _, err = self.run_batch("start", "--round", "features")
         self.assertEqual(code, 1)
         self.assertIn("already open", err)
         self.assertEqual(self.run_batch("show")[0], 0)
 
     def test_the_live_snapshot_lists_each_project_and_its_items(self):
-        self.run_batch("start", "--round", "stories")
+        self.run_batch("start", "--round", "features")
         self.run_batch("next")
         snap = live.snapshot(self.root)
         project = snap["projects"][0]
         self.assertEqual(project["scope"], "REF")
-        self.assertEqual(project["run"]["round"], "stories")
+        self.assertEqual(project["run"]["round"], "features")
         self.assertEqual([b["item"] for b in project["items"]], ["FEAT-001"])
         self.assertEqual(project["items"][0]["state"], "working")
 

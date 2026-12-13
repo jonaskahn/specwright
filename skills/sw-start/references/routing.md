@@ -6,7 +6,7 @@ own prerequisites. Two roles, plus publishing and viewing:
 
 | Station | Skill | What runs |
 | --- | --- | --- |
-| shape, spec, review | sw-craft | BA: sources, as-is, split, story, tasks, then review |
+| shape, spec, review | sw-craft | BA: sources, as-is, split, feature, tasks, then review |
 | plan | sw-forge | Dev: detailed plan per task, prompts, task status |
 | publish | sw-ship | optional: the project's tracker (Jira, GitHub, GitLab), only when asked |
 
@@ -28,18 +28,18 @@ own prerequisites. Two roles, plus publishing and viewing:
 | Partial plan after forge | `plan/in-progress` is a deliberate stop point; forge's hand-off is `done` with planned/pending tasks and "say forge to continue". |
 | Several active candidates at different stations | Under `flow: auto` the whole-scope run takes them station by station (`handoff`). Otherwise, or when `handoff` stops, show the board and the ranked top three with reasons (advice only), then ask which item. |
 | Every active item in one station | Same skill for all: `start.py` answers `batch sw-<station>`; offer the batch in parallel (default) or one pick; sw-craft runs them as one `batch.py` run, one worker per FEAT when the host can (`_shared/references/parallel-writers.md`); sw-forge plans one feature at a time (`sw-forge/references/scope-gate.md`, Order). |
-| Reserved features with no story (a new split, or a reopened slice) | sw-craft stories round for the current group. |
-| One reserved accepted feature | sw-craft story, not started. |
-| Named draft, including open questions | sw-craft story. |
+| Reserved features with no feature (a new split, or a reopened slice) | sw-craft features round for the current group. |
+| One reserved accepted feature | sw-craft feature, not started. |
+| Named draft, including open questions | sw-craft feature. |
 | Submitted feature, stale or invalidated approval | sw-craft review; accept in plain words, or formal sign-off when `signoff: required`. |
 | Accepted, tasks confirmed, no current passing plan | Eligible for sw-forge; invite an explicit planning request, the current milestone's features first. Generic resume stays within BA. |
-| Accepted, tasks missing, stale or unconfirmed (`tasks` station) | sw-craft, also from a generic continue and while other features are planned or built: it writes this feature's tasks once every story of its group is accepted (`chain.py gate tasks --feat FEAT-NNN`) and confirms them (`chain.py confirm FEAT-NNN --tasks`); the feature can then be planned without waiting for its siblings; sw-forge refuses until then. |
+| Accepted, tasks missing, stale or unconfirmed (`tasks` station) | sw-craft, also from a generic continue and while other features are planned or built: it writes this feature's tasks once every feature of its group is accepted (`chain.py gate tasks --feat FEAT-NNN`; never held by the foundation, a skeleton or a plan) and confirms them (`chain.py confirm FEAT-NNN --tasks`); the feature can then be planned without waiting for its siblings; sw-forge refuses until then. |
 | Passing plan, no publication request | Markdown delivery complete; stay in plan. The user may say "forge" for another feature. |
-| Explicit publication request, accepted story | Tracker configured: sw-ship (asks the level, then a dry-run, then a fresh yes). Otherwise Markdown is delivered; offer `scripts/workspace.py tracker set --kind jira|github|gitlab ...`. |
-| Accepted or published feature, wording change | sw-craft: `record.py change` (in place while untouched, else an increment). |
+| Explicit publication request, accepted feature | Tracker configured: sw-ship (asks the level, then a dry-run, then a fresh yes). Otherwise Markdown is delivered; offer `scripts/workspace.py tracker set --kind jira|github|gitlab ...`. |
+| Accepted or published feature, wording change | sw-craft: `record.py change` (in place while untouched, else a nested CR under the same feature). |
 | Task status or evidence requested | sw-forge (`forge.py status` in its own folder). |
 | Dashboard, overview, console, a decisions inbox, the trace or missing links in a browser, metrics | sw-view. The agent never advances an item through it; the person may, from the page, through the kit's own scripts. |
-| Published-text amendment | `record.py change`; stop when the CR's base hash no longer matches the story. |
+| Published-text amendment | `record.py change`; stop when the CR's base hash no longer matches the feature. |
 | Withdrawn or superseded item | Excluded from the active board; its trace tombstone stays. |
 | Conflicting decisions or an incomplete transaction | Unknown or blocked; inspect the evidence, never guess a route. |
 

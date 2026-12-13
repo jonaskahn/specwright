@@ -9,7 +9,7 @@ from kitlib import frontmatter, hashing, markdown, schema, tables, task_validati
 from tests.support import put
 
 ROOT = Path(__file__).resolve().parents[2]
-GOOD = (ROOT / "workshop/fixtures/lint/good-story.md").read_text()
+GOOD = (ROOT / "workshop/fixtures/lint/good-feature.md").read_text()
 
 
 def task(n, title, traces, extra=""):
@@ -58,9 +58,9 @@ class CheckTests(unittest.TestCase):
         (self.base / ".metadata/asset-registry.md").write_text("# registry\n\n" + table.render())
 
     def write(self, tasks, assets=()):
-        story = frontmatter.update(GOOD, {"assets": list(assets)})
-        put(self.base / "work/general/FEAT-001/FEAT-001.story.md", story)
-        fm = {"feat": "FEAT-001", "status": "draft", "spec_hash": hashing.draft_hash(story)}
+        feature_doc = frontmatter.update(GOOD, {"assets": list(assets)})
+        put(self.base / "work/general/FEAT-001/FEAT-001.feature.md", feature_doc)
+        fm = {"feat": "FEAT-001", "status": "draft", "spec_hash": hashing.draft_hash(feature_doc)}
         put(self.base / "work/general/FEAT-001/FEAT-001.tasks.md", frontmatter.render(fm, tasks))
 
     def findings(self):
@@ -81,7 +81,7 @@ class CheckTests(unittest.TestCase):
         self.assertIn("TASK-001-1: title needs a layer prefix", found)
         self.assertIn("TASK-001-2: unknown layer [cloud]", found)
 
-    def test_ui_task_must_cite_a_visual_when_the_story_has_one(self):
+    def test_ui_task_must_cite_a_visual_when_the_feature_has_one(self):
         self.registry()
         tasks = task(1, "[frontend] Show it", "AC-001-1") + task(
             2, "[backend] Store it", "AC-001-2"
@@ -90,7 +90,7 @@ class CheckTests(unittest.TestCase):
         found = self.findings()
         self.assertEqual(len(found), 1)
         self.assertIn("TASK-001-1: a frontend task needs Visuals", found[0])
-        self.write(tasks)  # the story lists no visual: nothing to cite
+        self.write(tasks)  # the feature lists no visual: nothing to cite
         self.assertEqual(self.findings(), [])
 
     def test_a_document_asset_is_not_a_visual(self):

@@ -1,4 +1,4 @@
-"""Story Markdown conversion. CLI exits 0 on success and 2 on invalid input.
+"""Feature Markdown conversion. CLI exits 0 on success and 2 on invalid input.
 
 Read conversion returns (Markdown, warnings), so unsupported remote content stays visible.
 Output uses LF, a blank line between blocks, and one final newline.

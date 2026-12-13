@@ -18,7 +18,7 @@ from kitlib import dataformat, live, paths, view_server
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / "skills"
-STORY = "work/general/FEAT-001/FEAT-001.story.md"
+FEATURE = "work/general/FEAT-001/FEAT-001.feature.md"
 
 
 def stale(root):
@@ -33,8 +33,8 @@ class FreshTests(unittest.TestCase):
         self.root = self.tmp / ".specwright"
         shutil.copytree(ROOT / "workshop/fixtures/refund/after-spec", self.root)
 
-    def edit_story(self):
-        path = self.root / STORY
+    def edit_feature(self):
+        path = self.root / FEATURE
         path.write_text(path.read_text() + "\nEdited by hand.\n")
 
     def script(self, path, *args):
@@ -68,7 +68,7 @@ class FreshTests(unittest.TestCase):
 
     def test_a_hand_edit_is_caught_by_the_next_script_or_sync(self):
         live.sync(self.root, create=True)
-        self.edit_story()
+        self.edit_feature()
         self.assertTrue(stale(self.root))
         self.assertEqual(live.stale(self.root), ["REF"])
         proc = subprocess.run(
@@ -81,7 +81,7 @@ class FreshTests(unittest.TestCase):
         self.assertEqual(live.stale(self.root), [])
 
     def test_a_project_never_shown_costs_nothing(self):
-        self.edit_story()
+        self.edit_feature()
         live.after_script(["--cwd", str(self.root)])
         self.assertFalse((dataformat.data_dir(self.root, None) / "index.json").exists())
 
@@ -97,8 +97,8 @@ class FreshTests(unittest.TestCase):
     def test_an_open_run_waits_for_batch(self):
         live.sync(self.root, create=True)
         run = live.progress_dir(self.root) / live.RUN_FILE
-        live.write_json(run, {"round": "stories"})
-        self.edit_story()
+        live.write_json(run, {"round": "features"})
+        self.edit_feature()
         keeper = live.Keeper(self.root, gap=0)
         keeper.tick()
         live.after_script(["--cwd", str(self.root)])
@@ -111,7 +111,7 @@ class FreshTests(unittest.TestCase):
         keeper = live.Keeper(self.root, gap=60)
         self.assertTrue(keeper.tick())
         self.assertEqual(stale(self.root), [], "the first tick builds data never exported")
-        self.edit_story()
+        self.edit_feature()
         self.assertFalse(keeper.tick())
         keeper.last = 0.0
         self.assertTrue(keeper.tick())
@@ -131,8 +131,8 @@ class FreshTests(unittest.TestCase):
         self.assertEqual(live._start(["x", "--cwd", "/a"]), Path("/a"))
         self.assertEqual(live._start(["--scope-root=/b"]), Path("/b"))
         self.assertEqual(live._start(["--root", "/c", "y"]), Path("/c"))
-        story = self.root / STORY
-        self.assertEqual(live._start(["accept", "--draft", str(story)]), story.parent)
+        feature_doc = self.root / FEATURE
+        self.assertEqual(live._start(["accept", "--draft", str(feature_doc)]), feature_doc.parent)
         self.assertEqual(live._start(["--manifest=" + str(self.root / "project.yaml")]), self.root)
         self.assertEqual(live._start(["no/such/path"]), Path.cwd())
         self.assertEqual(live._start([]), Path.cwd())
@@ -169,7 +169,7 @@ class ServedTests(unittest.TestCase):
     def test_a_poll_builds_then_follows_hand_edits(self):
         first = self.live()
         self.assertEqual(stale(self.root), [], "no export needed before the first look")
-        path = self.root / STORY
+        path = self.root / FEATURE
         path.write_text(path.read_text() + "\nEdited by hand.\n")
         second = self.live()
         self.assertNotEqual(second["stamp"], first["stamp"], "the page reloads")

@@ -9,6 +9,6 @@ External keys live here and nowhere else.
 | REF:AC-002-1 | ac | — | — | — | — | — | — | — | — | — | — |
 | REF:BO-001 | bo | — | — | — | — | — | — | — | — | — | — |
 | REF:CR-001 | cr | — | — | — | — | — | — | — | — | — | — |
-| REF:FEAT-001 | story | — | — | — | — | — | — | — | — | — | — |
-| REF:FEAT-002 | story | — | — | — | — | — | — | — | — | — | — |
+| REF:FEAT-001 | feature | — | — | — | — | — | — | — | — | — | — |
+| REF:FEAT-002 | feature | — | — | — | — | — | — | — | — | — | — |
 | REF:Q-001 | q | — | — | — | — | — | — | — | — | — | — |

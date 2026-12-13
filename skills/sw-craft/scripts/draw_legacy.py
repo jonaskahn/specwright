@@ -21,7 +21,7 @@ TYPES = (
     "flowchart",
     "journey",
     "service-blueprint",
-    "story-map",
+    "feature-map",
     "state",
     "sequence",
     "er",
@@ -35,7 +35,7 @@ def validate(spec):
     kind = spec["type"]
     label(spec.get("title"), 96)
     nodes = spec.get("nodes")
-    limit = 12 if kind == "story-map" else 6 if kind == "journey" else 9
+    limit = 12 if kind == "feature-map" else 6 if kind == "journey" else 9
     if not isinstance(nodes, list) or not 1 <= len(nodes) <= limit:
         raise ValueError(f"split the diagram: expected 1..{limit} nodes")
     actors = spec.get("actors", ["Reader"])
@@ -93,7 +93,7 @@ def validate(spec):
                 raise ValueError("unknown blueprint layer")
             for value in cells.values():
                 label(value, 28)
-        if kind == "story-map" and (
+        if kind == "feature-map" and (
             node.get("activity") not in spec.get("activities", [])
             or node.get("slice") not in spec.get("slices", [])
         ):
@@ -112,7 +112,7 @@ def validate(spec):
         raise ValueError("journey allows at most two pain markers")
     if kind == "journey" and any(n.get("pain") and n["feeling"] != "low" for n in nodes):
         raise ValueError("pain markers belong at low feeling")
-    if kind == "story-map":
+    if kind == "feature-map":
         for key, cap in (("activities", 5), ("slices", 3)):
             values = spec.get(key)
             if (
@@ -126,7 +126,7 @@ def validate(spec):
     edges = spec.get("edges", [])
     if not isinstance(edges, list) or len(edges) > 2 * len(nodes):
         raise ValueError("split the diagram: too many transitions")
-    if kind in {"journey", "service-blueprint", "story-map"} and edges:
+    if kind in {"journey", "service-blueprint", "feature-map"} and edges:
         raise ValueError("this type uses ordered columns, not arrows")
     for edge in edges:
         if (
@@ -455,7 +455,7 @@ def service_blueprint(spec):
     return cv
 
 
-def story_map(spec):
+def feature_map(spec):
     cv = Canvas()
     nodes, acts, slices = spec["nodes"], spec["activities"], spec["slices"]
     dims = {n["id"]: card_dims(n, min_w=188) for n in nodes}
@@ -490,7 +490,7 @@ BUILDERS = {
     "flowchart": flowchart,
     "journey": journey,
     "service-blueprint": service_blueprint,
-    "story-map": story_map,
+    "feature-map": feature_map,
     "state": state,
     "sequence": sequence,
     "er": er,

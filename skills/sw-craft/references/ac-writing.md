@@ -4,7 +4,7 @@ Given = an existing state. When = one event. Then = an observable result. Every 
 is derived from the agreed Purpose and your analysis, and every fact in it cites a source, an
 answered Q or a DEC the owner made. Do not copy a source's wording or its proposed solution as
 a criterion until the owner confirms it. A fact none of them gives stays `unanswered (Q-NNN)`
-until the question is answered; the story cannot pass review with
+until the question is answered; the feature cannot pass review with
 it. Do not invent an event or a number. `And` extends a
 state or result without hiding a second scenario. Use plain G/W/T text; no executable
 Gherkin dependency.
@@ -21,7 +21,7 @@ continuation step is its own bullet with a bold `And` or `But`:
     - **Then** one request is recorded as "Pending approval" for 400,000 VND
     - **And** the owner sees the request number
 
-Never run the three steps together in one paragraph. Older stories that write bare
+Never run the three steps together in one paragraph. Older features that write bare
 `Given`, `When`, `Then` lines still pass lint, the card, the Gherkin export and the illustration
 count; when you amend one, put its criteria in this layout.
 
@@ -63,6 +63,6 @@ shared `Background`. In Jira, make expanded outcomes readable without Cucumber.
   prior requests, refusal messages. A missing decision becomes a Q record, not a guess.
 - Dev: dependencies, observable state transitions, the approval boundary. Accepting a
   request never implies money has been paid. Record these checks in `review/dor.md`, not in
-  the story.
+  the feature.
 
 Reference: https://cucumber.io/docs/gherkin/reference/

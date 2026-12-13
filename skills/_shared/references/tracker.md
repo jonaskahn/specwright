@@ -20,17 +20,17 @@ A program can mix trackers: each project uses its own. Setting a tracker configu
 
 | Ours | Jira | GitHub | GitLab |
 | --- | --- | --- | --- |
-| Story | Story | Issue of type Feature | Issue |
-| Task | Sub-task | Issue of type Task, sub-issue of the story | Task work item, child of the issue |
+| Feature | Story | Issue of type Feature | Issue |
+| Task | Sub-task | Issue of type Task, sub-issue of the feature | Task work item, child of the issue |
 | Body | Markdown converted by the Jira tool | Markdown as written | Markdown as written |
 | Key | `SHOP-123` | `acme/shop#45` | `acme/shop#12` |
 
 Labels on every item: `specwright`, `proj:<SCOPE>`, `feat:FEAT-NNN`, `group:<name>` and one
-`tag:<tag>` per story tag. There is no item above a story: the group is a label. Labels
+`tag:<tag>` per feature tag. There is no item above a feature: the group is a label. Labels
 are only added, never removed. GitHub and GitLab have no entity property, so the body ends with
 a hidden marker, `<!-- specwright:REF:FEAT-001 -->`, which finds the item again when the
 registry has no key. A plan creates nothing whose marker already exists: it stops and asks to
-record the existing key. Tasks need their story's key first: publish the story level before
+record the existing key. Tasks need their feature's key first: publish the feature level before
 the task level.
 
 Image files are not uploaded to GitHub (it has no upload API): diagrams stay as Mermaid, which
@@ -38,8 +38,8 @@ GitHub and GitLab draw, and images stay as links.
 
 ## Levels
 
-`publish.py levels` (sw-ship) lists the levels one feature can publish now: the story, then
-its tasks (under the story, once the story has a key).
+`publish.py levels` (sw-ship) lists the levels one feature can publish now: the feature, then
+its tasks (under the feature, once the feature has a key).
 
 An update of a published item writes its title, body, labels and blocking links and leaves its
 parent alone. No issue is moved, re-parented, closed or deleted. A feature moved to another
@@ -63,7 +63,7 @@ and the link is added on a later update. Existing links are never removed.
 
 ## Status
 
-The story's delivery state (`progress.delivery_state`, `status-map.md`) decides what the
+The feature's delivery state (`progress.delivery_state`, `status-map.md`) decides what the
 tracker shows; manifest `status_map` overrides single entries.
 
 | Delivery state | Jira | GitHub (Project linked) | GitLab labels (default) | GitLab native |

@@ -25,7 +25,7 @@ describe('metrics', async () => {
     expect(m.progress.every((p) => p.count === 0)).toBe(true);
   });
 
-  it('lists one reason per story, then blocked tasks', () => {
+  it('lists one reason per feature, then blocked tasks', () => {
     const m = computeMetrics(flat, '*');
     expect(m.attention).toEqual([
       { id: 'REF:FEAT-001', kind: 'feature', reason: '1 open question' },
@@ -47,7 +47,7 @@ describe('metrics', async () => {
     expect(m.progress.map((p) => [p.progress, p.count])).toEqual([['done', 1], ['in-progress', 1], ['blocked', 1], ['planned', 1], ['not-started', 1]]);
   });
 
-  it('leaves a withdrawn task and a retired story out', () => {
+  it('leaves a withdrawn task and a retired feature out', () => {
     const tasks = trace.data.tasks!.rows.map((r, i) => (i === 0 ? { ...r, status: 'withdrawn' as const } : r));
     const feats = trace.data.features!.rows.map((r, i) => (i === 2 ? { ...r, state: 'withdrawn' } : r));
     const m = computeMetrics({ ...trace, data: { ...trace.data, tasks: { ...trace.data.tasks!, rows: tasks }, features: { ...trace.data.features!, rows: feats } } }, '*');

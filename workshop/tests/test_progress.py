@@ -1,4 +1,4 @@
-"""Every story, task and plan has one status set; the late states follow the tasks."""
+"""Every feature, task and plan has one status set; the late states follow the tasks."""
 
 import importlib.util
 import io
@@ -54,7 +54,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(self.forge("plan", "TASK-001-2")[0], 0)
         self.assertEqual(progress.status_of(self.plan_path), "ready")
 
-    def test_tasks_move_plan_and_story(self):
+    def test_tasks_move_plan_and_feature(self):
         self.forge("plan", "--feat", "FEAT-001")
         code, data = self.forge("status", "TASK-001-1", "in-progress")
         self.assertEqual(code, 0)
@@ -76,12 +76,12 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         )
         self.assertEqual(code, 0)
         self.assertEqual(progress.status_of(self.draft), "done")
-        # Built: a task does not move again in place; a change is an increment.
+        # Built: a task does not move again in place; a change is a nested CR.
         err = io.StringIO()
         with redirect_stdout(io.StringIO()), __import__("contextlib").redirect_stderr(err):
             code = forge.main(["status", "TASK-001-2", "in-progress", "--cwd", str(self.root)])
         self.assertEqual(code, 2)
-        self.assertIn("record.py increment --of FEAT-001", err.getvalue())
+        self.assertIn("record.py change --of FEAT-001", err.getvalue())
         self.assertEqual(progress.status_of(self.plan_path), "done")
         self.assertEqual(progress.status_of(self.draft), "done")
 
@@ -101,7 +101,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         self.assertEqual(self.forge("status", "TASK-001-2", "in-progress")[0], 0)
 
-    def test_an_in_development_story_still_plans(self):
+    def test_an_in_development_feature_still_plans(self):
         self.forge("plan", "--feat", "FEAT-001")
         self.forge("status", "TASK-001-1", "in-progress")
         self.assertEqual(task_validation.planning(self.base, "FEAT-001")["findings"], [])
@@ -183,7 +183,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(verify(*FEATURE_CHECKS, "--dod")[0], 0)
         self.assertEqual(progress.status_of(self.draft), "done")
         self.assertIn("verified:", self.plan_path.read_text())
-        # The record holds: a built feature's tasks do not move again (an increment does).
+        # The record holds: a built feature's tasks do not move again (a nested CR does).
         self.assertEqual(self.forge("status", "TASK-001-2", "in-progress")[0], 2)
         self.assertIn("verified:", self.plan_path.read_text())
 
@@ -206,9 +206,9 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
 
 
 class JiraStateTests(unittest.TestCase):
-    """One story-to-Jira mapping, keyed by the delivery state derived from the files."""
+    """One feature-to-Jira mapping, keyed by the delivery state derived from the files."""
 
-    def test_each_story_status_has_one_delivery_state(self):
+    def test_each_feature_status_has_one_delivery_state(self):
         cases = {
             ("draft", False): "spec",
             ("in-review", False): "review",

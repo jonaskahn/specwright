@@ -8,10 +8,10 @@ from kitlib import chain, deps, waves, workspace
 from tests.support import put
 
 
-def story(scope: str, feat: str, **fm) -> str:
-    lines = [f"id: {feat}", "type: feature", f"scope: {scope}", f"title: {feat} story"]
+def feature_doc(scope: str, feat: str, **fm) -> str:
+    lines = [f"id: {feat}", "type: feature", f"scope: {scope}", f"title: {feat} feature"]
     lines += [f"{k}: [{', '.join(v)}]" for k, v in fm.items()]
-    return "---\n" + "\n".join(lines) + "\n---\n# Story\n"
+    return "---\n" + "\n".join(lines) + "\n---\n# Feature\n"
 
 
 def tasks(feat: str, *states: str) -> str:
@@ -42,21 +42,21 @@ class CrossProjectTests(unittest.TestCase):
         workspace.init(self.root, "program", "MOB", "Mobile")
         self.api = workspace.scope_dir(self.root, "API")
         self.mob = workspace.scope_dir(self.root, "MOB")
-        put(self.api / "work/login/FEAT-001/FEAT-001.story.md", story("API", "FEAT-001"))
+        put(self.api / "work/login/FEAT-001/FEAT-001.feature.md", feature_doc("API", "FEAT-001"))
         put(
-            self.mob / "work/login/FEAT-001/FEAT-001.story.md",
-            story("MOB", "FEAT-001", needs_contract=["API:FEAT-001"]),
+            self.mob / "work/login/FEAT-001/FEAT-001.feature.md",
+            feature_doc("MOB", "FEAT-001", needs_contract=["API:FEAT-001"]),
         )
         put(
-            self.mob / "work/login/FEAT-002/FEAT-002.story.md",
-            story("MOB", "FEAT-002", depends_on=["API:FEAT-001", "FEAT-001"]),
+            self.mob / "work/login/FEAT-002/FEAT-002.feature.md",
+            feature_doc("MOB", "FEAT-002", depends_on=["API:FEAT-001", "FEAT-001"]),
         )
 
     def test_a_prefixed_id_is_never_read_as_this_projects_feature(self):
         # Before: `API:FEAT-001` read as MOB's own FEAT-001.
-        self.assertEqual(waves.story_deps(self.mob, "FEAT-002"), ["FEAT-001"])
-        self.assertEqual(waves.story_deps(self.mob, "FEAT-001"), [])
-        found = deps.of_story(self.root, "MOB", "FEAT-002")
+        self.assertEqual(waves.feature_deps(self.mob, "FEAT-002"), ["FEAT-001"])
+        self.assertEqual(waves.feature_deps(self.mob, "FEAT-001"), [])
+        found = deps.of_feature(self.root, "MOB", "FEAT-002")
         self.assertEqual(
             [(d.kind, d.key) for d in found],
             [
@@ -101,18 +101,18 @@ class CrossProjectTests(unittest.TestCase):
         self.assertEqual(len(held), 1)
         self.assertTrue(held[0].startswith("FEAT-001: waits for the contract of API:FEAT-001"))
 
-    def test_lint_finds_an_unknown_project_a_missing_story_and_a_cycle(self):
+    def test_lint_finds_an_unknown_project_a_missing_feature_and_a_cycle(self):
         put(
-            self.api / "work/login/FEAT-002/FEAT-002.story.md",
-            story("API", "FEAT-002", depends_on=["WEB:FEAT-001", "MOB:FEAT-009"]),
+            self.api / "work/login/FEAT-002/FEAT-002.feature.md",
+            feature_doc("API", "FEAT-002", depends_on=["WEB:FEAT-001", "MOB:FEAT-009"]),
         )
         put(
-            self.api / "work/login/FEAT-001/FEAT-001.story.md",
-            story("API", "FEAT-001", needs_contract=["MOB:FEAT-001"]),
+            self.api / "work/login/FEAT-001/FEAT-001.feature.md",
+            feature_doc("API", "FEAT-001", needs_contract=["MOB:FEAT-001"]),
         )
         found = deps.problems(self.root, "API")
         self.assertIn(("FEAT-002", "depends_on WEB:FEAT-001: no project WEB here"), found)
-        self.assertIn(("FEAT-002", "depends_on MOB:FEAT-009, which has no story"), found)
+        self.assertIn(("FEAT-002", "depends_on MOB:FEAT-009, which has no feature"), found)
         self.assertIn(("FEAT-001", "depends_on or needs_contract forms a cycle"), found)
 
     def test_a_plan_others_build_against_must_state_its_contract(self):
@@ -186,14 +186,14 @@ class ProgramSetupTests(unittest.TestCase):
     def test_a_one_project_workspace_becomes_a_program_without_new_ids(self):
         root = self.repo / ".specwright"
         workspace.init(root, "flat", "REF", "Refunds")
-        put(root / "work/general/FEAT-001/FEAT-001.story.md", story("REF", "FEAT-001"))
+        put(root / "work/general/FEAT-001/FEAT-001.feature.md", feature_doc("REF", "FEAT-001"))
         plan = workspace.to_program(root)
         self.assertIn("move work -> projects/REF/work", plan)
         self.assertEqual(workspace.mode_of(root), "flat", "a dry run moves nothing")
         workspace.to_program(root, apply=True)
         self.assertEqual(workspace.mode_of(root), "program")
         base = workspace.scope_dir(root, "REF")
-        self.assertTrue((base / "work/general/FEAT-001/FEAT-001.story.md").is_file())
+        self.assertTrue((base / "work/general/FEAT-001/FEAT-001.feature.md").is_file())
         workspace.init(root, "program", "MOB", "Mobile", code="mobile")
         self.assertEqual(workspace.list_scopes(root), ["REF", "MOB"])
         with self.assertRaises(workspace.WorkspaceError):
@@ -293,18 +293,18 @@ class ProgramFoundationTests(unittest.TestCase):
         self.assertIn("| Mobile | `mobile/` |", mapped)
         self.assertIn("`mobile/AGENTS.md`", mapped)
         self.assertNotRegex(mapped.lower(), r"specwright|feat-\d|\.specwright")
-        story = (ref.parent / "FEAT-000.story.md").read_text()
-        self.assertIn("one app at `mobile/`", story)
-        self.assertIn("Where: every file lands in `mobile/`", story)
-        self.assertIn("The program map names this project", story)
-        self.assertNotIn("at the repo root", story)
+        feature_doc = (ref.parent / "FEAT-000.feature.md").read_text()
+        self.assertIn("one app at `mobile/`", feature_doc)
+        self.assertIn("Where: every file lands in `mobile/`", feature_doc)
+        self.assertIn("The program map names this project", feature_doc)
+        self.assertNotIn("at the repo root", feature_doc)
 
     def test_the_map_says_which_project_builds_on_which(self):
         from kitlib import program
 
         put(
-            workspace.scope_dir(self.root, "MOB") / "work/login/FEAT-001/FEAT-001.story.md",
-            story("MOB", "FEAT-001", needs_contract=["API:FEAT-001"]),
+            workspace.scope_dir(self.root, "MOB") / "work/login/FEAT-001/FEAT-001.feature.md",
+            feature_doc("MOB", "FEAT-001", needs_contract=["API:FEAT-001"]),
         )
         self.assertIn(
             "- Mobile (`mobile/`) builds on Backend (`backend/`)", program.map_md(self.root)

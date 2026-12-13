@@ -1,4 +1,4 @@
-# story-map
+# feature-map
 
 ## Best for
 
@@ -6,7 +6,7 @@ Activity backbone, walking skeleton and releases by outcome.
 
 ## Not this type
 
-Use state for statuses; story maps are not kanban.
+Use state for statuses; feature maps are not kanban.
 
 ## Layout conventions
 
@@ -36,6 +36,6 @@ absent evidence. Confirm each spec-linked box against the draft.
 
 ## Output
 
-Use assets/story-map.html as the shipped shell; run the loaded skill's absolute
+Use assets/feature-map.html as the shipped shell; run the loaded skill's absolute
 scripts/render_diagram.py path with absolute JSON and approved .html or .svg paths.
 No Mermaid grammar is claimed for this type; output is HTML or SVG only.

@@ -101,7 +101,7 @@ export type RungStep = 'done' | 'current' | 'blocked' | 'todo' | 'off';
 export function rungSteps(state: string, condition: string | null): RungStep[] {
   if (state === 'superseded' || state === 'withdrawn') return RUNGS.map(() => 'off' as const);
   if (state === 'in-development' || state === 'done') {
-    // Past the rungs: the story follows its tasks, and its checklist is the criteria.
+    // Past the rungs: the feature follows its tasks, and its checklist is the criteria.
     return RUNGS.map((_, i) => (state === 'done' ? 'done' : i < 2 ? 'done' : 'current'));
   }
   const at = RUNGS.indexOf(state as (typeof RUNGS)[number]);

@@ -1,6 +1,6 @@
 # Writing for people and agents
 
-Stories, briefs, plans, tasks, cards and prompts are read by the owner, the team and coding
+Features, briefs, plans, tasks, cards and prompts are read by the owner, the team and coding
 agents. Write so a person can review it in one pass and an agent can act on it without
 guessing or spending tokens on filler. Both want the same thing: one meaning per line.
 
@@ -16,7 +16,7 @@ guessing or spending tokens on filler. Both want the same thing: one meaning per
 7. Unknowns are explicit: `UNKNOWN` or a Q-NNN link. Never a vague placeholder or "TBD".
 8. Lists over paragraphs when items are parallel. Tables for decision logic.
 9. Keep required template sections. Write `None — reason` for an intentionally empty one.
-10. Do not repeat across sections. The card summarises; the story holds the contract once.
+10. Do not repeat across sections. The card summarises; the feature holds the contract once.
 11. Shorten by cutting words, never conditions. Keep every not, never, no, only, except,
     unit and limit; a dropped negation costs more than every word saved.
 12. Payload is copied, not retyped: IDs, hashes, commands, paths, field names, numbers and

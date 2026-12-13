@@ -5,7 +5,7 @@ scope: REF
 title: Request a refund for a delivered order
 status: draft
 jira_summary: Request a refund for a delivered order
-jira_issuetype: Story
+jira_issuetype: Feature
 jira_parent: None
 jira_labels: [specwright, feat:FEAT-001, proj:REF]
 jira_priority: Medium

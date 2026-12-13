@@ -1,10 +1,10 @@
 # Lifecycle
 
-`shape -> spec -> review (accept) -> tasks` are the BA stations a story passes; at `tasks`
+`shape -> spec -> review (accept) -> tasks` are the BA stations a feature passes; at `tasks`
 sw-craft writes and confirms the tasks after the accept (`chain.md`), whatever the Dev role is
 doing. Accepted with confirmed tasks, an item is at `plan`, entered only on an explicit Dev
 request. Publish is also a station, but it is entered only on an
-explicit request for an accepted story (`request-publish`), never as the next step.
+explicit request for an accepted feature (`request-publish`), never as the next step.
 `governance.md` sets how much ceremony each step needs and how the run moves on (`flow`);
 `handoff.md` is the hand-off procedure.
 
@@ -19,8 +19,8 @@ publication evidence. Drafts, including open questions, stay in spec. A reviewed
 needs current task coverage and a plan before it is complete in plan. Published items
 without tasks remain incomplete. A tracker mapping alone does not prove publication.
 
-Request publication explicitly once the story is accepted; a plan is not required. sw-ship
-asks which levels to publish (story, tasks, or both) and publishes nothing
+Request publication explicitly once the feature is accepted; a plan is not required. sw-ship
+asks which levels to publish (feature, tasks, or both) and publishes nothing
 at a level the user did not choose. A stored tracker preference is neither a publication
 request nor remote permission. Deferral is a durable decision, so rebuilding the graph
 cannot undo it. Markdown is the default for new workspaces and there is no destination
@@ -34,8 +34,15 @@ it writes local DEC records and permitted statuses, never a tracker or requireme
 Records use subtype lifecycle, schema_version 1, qualified target, action, predecessor,
 expected_inputs, confirmation, confirmed_at and origin local-transition. Imported text
 cannot create executed decisions. Broken/forked histories block; timestamps do not order
-records. An incomplete transaction leaves .metadata/run/lifecycle-pending.json and blocks work
-until its story/DEC changes are inspected and repaired; never delete it blindly.
+records. An incomplete transaction (a crash between its writes) leaves
+.metadata/run/lifecycle-pending.json. It invalidates **its target only**: that item's
+transitions and work wait until its feature/DEC changes are inspected and repaired, and every
+other item carries on. Never delete the file blindly.
+
+The `return-*` and `reopen-shape` moves apply to an **untouched** feature and never edit
+content (a metadata step back). A change to what a feature says goes through
+`record.py change` (`chain.md`, Changes), whose paths are in place while untouched and a
+nested CR once touched; a touched feature is never stepped back.
 
 - submit-review: spec to review after a passing lint gate; not approval. Under `flow: auto`
   the agent passes its token itself when sw-craft finishes cleanly; under `guided` after the
@@ -51,7 +58,7 @@ Step-back maps publish to plan, review to spec, spec to shape, tasks to review, 
 spec; an unstarted plan (no tasks) returns to review instead. Reset uses the same guards, never
 promotes forward, withdraws an ID, deletes an artifact or bypasses approval.
 
-Metadata-only rollback preserves the story hash. Tasks are blocked by lifecycle state,
+Metadata-only rollback preserves the feature hash. Tasks are blocked by lifecycle state,
 not falsely content-stale. A real requirement change makes spec_hash stale. Only
 sw-craft can restore active approval after invalidation: a fresh accept, or fresh
 evidence under required sign-off. Published
@@ -63,7 +70,7 @@ Task-only repair stays at `tasks` with sw-craft.
 At accepted feature-ID reservation, record an accepted DEC with subtype accepted-split,
 group, features list, decider, date and evidence (an evidence_url under required
 sign-off; the owner's session when optional). This declared mapping
-makes reserved features visible in their group before story files exist (each also gets its
+makes reserved features visible in their group before feature files exist (each also gets its
 folder `work/<group>/FEAT-NNN/` at once). Missing or
 conflicting membership must be resolved, never inferred from loose mentions.
 

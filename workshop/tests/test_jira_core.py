@@ -5,7 +5,7 @@ from pathlib import Path
 
 from kitlib import adf, jira_diff, jira_port, writelog
 
-STORY = """# Title
+FEATURE = """# Title
 
 ## Goal
 As a customer, I want a refund.
@@ -25,8 +25,8 @@ Then the amount is 1,200,000 VND
 
 
 class AdfTests(unittest.TestCase):
-    def test_story_subset_round_trips(self):
-        doc = adf.md_to_adf(STORY)
+    def test_feature_subset_round_trips(self):
+        doc = adf.md_to_adf(FEATURE)
         adf.validate_adf(doc)
         restored, found = adf.adf_to_md(doc)
         self.assertEqual(found, [])

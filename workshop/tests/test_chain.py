@@ -1,4 +1,4 @@
-"""The delivery chain: story, tasks, plans; one group at a time; hashes link the layers."""
+"""The delivery chain: feature, tasks, plans; one group at a time; hashes link the layers."""
 
 import importlib.util
 import sys
@@ -10,7 +10,7 @@ from tests.support import put
 from tests.test_workflow import WorkflowTestCase
 
 SKILLS = Path(__file__).resolve().parents[2] / "skills"
-STORY = (
+FEATURE = (
     "---\nid: {feat}\ntype: feature\nscope: REF\nstatus: draft\n{extra}---\n"
     "## Goal\nNot written yet.\n"
 )
@@ -22,9 +22,9 @@ class ChainTests(WorkflowTestCase):
     accepted = _forge.ForgeScopeTests.accepted
     plan = _forge.ForgeScopeTests.plan
 
-    def accept_story(self):
+    def accept_feature(self):
         self.accepted()
-        stamp = chain.story_stamp(self.base, "FEAT-001")
+        stamp = chain.feature_stamp(self.base, "FEAT-001")
         self.draft.write_text(frontmatter.update(self.draft.read_text(), stamp))
 
     def dec(self, ident="DEC-009", affects="REF:FEAT-001"):
@@ -34,22 +34,22 @@ class ChainTests(WorkflowTestCase):
             "Use cards only.\n",
         )
 
-    def story(self, feat, group="general", extra=""):
+    def feature_doc(self, feat, group="general", extra=""):
         return put(
-            self.base / f"work/{group}/{feat}/{feat}.story.md",
-            STORY.format(feat=feat, extra=extra),
+            self.base / f"work/{group}/{feat}/{feat}.feature.md",
+            FEATURE.format(feat=feat, extra=extra),
         )
 
     def whole(self):
-        self.accept_story()
+        self.accept_feature()
         self.tasks()
         chain.confirm_tasks(self.base, "FEAT-001")
 
-    def test_a_group_runs_its_stories_round_then_its_tasks_round(self):
-        self.assertEqual(chain.group_state(self.base, "general")["round"], "stories")
-        self.assertEqual(chain.gate(self.base, "stories"), [])
-        self.assertIn("FEAT-001: story is unconfirmed", chain.gate(self.base, "tasks"))
-        self.accept_story()
+    def test_a_group_runs_its_features_round_then_its_tasks_round(self):
+        self.assertEqual(chain.group_state(self.base, "general")["round"], "features")
+        self.assertEqual(chain.gate(self.base, "features"), [])
+        self.assertIn("FEAT-001: feature is unconfirmed", chain.gate(self.base, "tasks"))
+        self.accept_feature()
         self.assertEqual(chain.gate(self.base, "tasks"), [])
         self.assertEqual(chain.group_state(self.base, "general")["round"], "tasks")
         self.assertEqual(chain.plan_gate(self.base, "FEAT-001"), ["FEAT-001: tasks are missing"])
@@ -65,30 +65,30 @@ class ChainTests(WorkflowTestCase):
         self.assertEqual((by["user"], by["name"]), ("tester", "Test Person"))
 
     def accept(self, feat, group="general"):
-        path = self.base / f"work/{group}/{feat}/{feat}.story.md"
+        path = self.base / f"work/{group}/{feat}/{feat}.feature.md"
         text = path.read_text().replace("status: draft", "status: ready-to-publish", 1)
         head, sep, body = text.partition("\n---\n")
         digest = hashing.short(hashing.draft_hash(text))
         head += f"\nsignoffs:\n  - self | accept | sha256:{digest} | 2026-01-01"
         path.write_text(head + sep + body)
 
-    def test_every_story_of_the_group_is_accepted_before_any_feature_goes_deeper(self):
-        self.accept_story()
-        self.story("FEAT-002")
-        self.assertEqual(chain.gate(self.base, "tasks"), ["FEAT-002: story is unconfirmed"])
+    def test_every_feature_of_the_group_is_accepted_before_any_feature_goes_deeper(self):
+        self.accept_feature()
+        self.feature_doc("FEAT-002")
+        self.assertEqual(chain.gate(self.base, "tasks"), ["FEAT-002: feature is unconfirmed"])
         held = chain.tasks_gate(self.base, "FEAT-001")
         self.assertEqual(len(held), 1)
-        self.assertIn("FEAT-002 (group general): story is not accepted yet", held[0])
+        self.assertIn("FEAT-002 (group general): feature is not accepted yet", held[0])
         self.tasks()
-        with self.assertRaisesRegex(ValueError, "every story of its group is accepted"):
+        with self.assertRaisesRegex(ValueError, "every feature of its group is accepted"):
             chain.confirm_tasks(self.base, "FEAT-001")
         self.accept("FEAT-002")
         self.assertEqual(chain.tasks_gate(self.base, "FEAT-001"), [])
         chain.confirm_tasks(self.base, "FEAT-001")
 
     def test_a_feature_is_planned_as_soon_as_its_own_tasks_are_confirmed(self):
-        self.accept_story()
-        self.story("FEAT-002")
+        self.accept_feature()
+        self.feature_doc("FEAT-002")
         self.accept("FEAT-002")
         self.tasks()
         chain.confirm_tasks(self.base, "FEAT-001")
@@ -98,16 +98,16 @@ class ChainTests(WorkflowTestCase):
         self.assertEqual(chain.group_state(self.base, "general")["round"], "tasks")
         self.assertIn("FEAT-002: tasks are missing", chain.gate(self.base, "plans"))
 
-    def test_an_open_sibling_story_never_holds_a_plan(self):
+    def test_an_open_sibling_feature_never_holds_a_plan(self):
         """A new increment drafted in the group holds sibling tasks, not sibling plans."""
         self.whole()
-        self.story("FEAT-002")
+        self.feature_doc("FEAT-002")
         self.assertEqual(chain.plan_gate(self.base, "FEAT-001"), [])
         self.assertTrue(chain.tasks_gate(self.base, "FEAT-001"))
 
     def test_tasks_follow_the_order_of_depends_on(self):
-        self.accept_story()
-        self.story("FEAT-002", extra="depends_on: [FEAT-001]\n")
+        self.accept_feature()
+        self.feature_doc("FEAT-002", extra="depends_on: [FEAT-001]\n")
         self.accept("FEAT-002")
         self.assertEqual(
             chain.tasks_gate(self.base, "FEAT-002"),
@@ -116,23 +116,29 @@ class ChainTests(WorkflowTestCase):
         self.tasks()
         self.assertEqual(chain.tasks_gate(self.base, "FEAT-002"), [])
 
-    def test_the_next_group_waits_only_for_the_stories_of_the_group_before_it(self):
+    def test_the_next_group_waits_only_for_the_features_of_the_group_before_it(self):
         groups.order(self.base, ["general"])
-        self.story("FEAT-003", "reports")
+        self.feature_doc("FEAT-003", "reports")
         groups.ensure(self.base, "reports")
         self.assertEqual(groups.names(self.base), ["general", "reports"])
         self.assertEqual(chain.current_group(self.base), "general")
-        held = chain.gate(self.base, "stories", "reports")
-        self.assertEqual(held, ["group general still has stories to accept; finish them first"])
-        self.accept_story()
-        # general has no tasks yet, and reports may already write its stories.
+        held = chain.gate(self.base, "features", "reports")
+        self.assertEqual(held, ["group general still has features to accept; finish them first"])
+        self.accept_feature()
+        # general has no tasks yet, and reports may already write its features.
         self.assertEqual(chain.group_state(self.base, "general")["round"], "tasks")
-        self.assertEqual(chain.gate(self.base, "stories", "reports"), [])
+        self.assertEqual(chain.gate(self.base, "features", "reports"), [])
         self.assertEqual(chain.current_group(self.base), "reports")
         self.accept("FEAT-003", "reports")
         self.assertEqual(chain.current_group(self.base), "general")
         with self.assertRaisesRegex(ValueError, "unknown group"):
             chain.gate(self.base, "tasks", "nowhere")
+
+    def test_foundation_skeleton_and_technical_features_do_not_hold_business_features(self):
+        for number, name in enumerate(("foundation", "skeleton", "technical"), start=7):
+            self.feature_doc(f"FEAT-00{number}", name)
+            groups.ensure(self.base, name)
+        self.assertEqual(chain.gate(self.base, "features", "general"), [])
 
     def test_the_foundation_group_always_leads(self):
         groups.ensure(self.base, "general")
@@ -140,10 +146,10 @@ class ChainTests(WorkflowTestCase):
         self.assertEqual(groups.names(self.base), ["foundation", "general"])
 
     def test_waves_keep_the_order_parallel_writers_must_respect(self):
-        self.story("FEAT-002", extra="depends_on: [FEAT-001]\n")
-        self.story("FEAT-003", extra="depends_on: [REF:FEAT-002]\n")
+        self.feature_doc("FEAT-002", extra="depends_on: [FEAT-001]\n")
+        self.feature_doc("FEAT-003", extra="depends_on: [REF:FEAT-002]\n")
         self.assertEqual(
-            waves.stories(self.base, "general"), {"FEAT-001": 1, "FEAT-002": 2, "FEAT-003": 3}
+            waves.feature_docs(self.base, "general"), {"FEAT-001": 1, "FEAT-002": 2, "FEAT-003": 3}
         )
         self.assertEqual(waves.order_problems(self.base), [])
         body = (
@@ -155,21 +161,21 @@ class ChainTests(WorkflowTestCase):
 
     def test_a_dependency_on_a_later_group_or_a_cycle_is_reported(self):
         groups.order(self.base, ["general"])
-        self.story("FEAT-004", "reports")
+        self.feature_doc("FEAT-004", "reports")
         groups.ensure(self.base, "reports")
-        self.story("FEAT-002", extra="depends_on: [FEAT-004, FEAT-009]\n")
+        self.feature_doc("FEAT-002", extra="depends_on: [FEAT-004, FEAT-009]\n")
         found = waves.order_problems(self.base)
         self.assertTrue(any("FEAT-004 in group reports, which is worked after" in f for f in found))
         self.assertTrue(any("FEAT-009, which has no folder" in f for f in found))
-        self.story("FEAT-005", extra="depends_on: [FEAT-006]\n")
-        self.story("FEAT-006", extra="depends_on: [FEAT-005]\n")
+        self.feature_doc("FEAT-005", extra="depends_on: [FEAT-006]\n")
+        self.feature_doc("FEAT-006", extra="depends_on: [FEAT-005]\n")
         self.assertTrue(any("cycle" in f for f in waves.order_problems(self.base)))
 
     def test_stale_tasks_cannot_be_confirmed(self):
-        self.accept_story()
+        self.accept_feature()
         self.tasks()
         self.draft.write_text(self.draft.read_text().replace("I want a refund", "I want money"))
-        with self.assertRaisesRegex(ValueError, "stale against the story"):
+        with self.assertRaisesRegex(ValueError, "stale against the feature"):
             chain.confirm_tasks(self.base, "FEAT-001")
 
     def test_a_decision_flows_down_to_every_layer_until_taken_in(self):
@@ -178,16 +184,18 @@ class ChainTests(WorkflowTestCase):
         chain.stamp_plan(self.base, "FEAT-001")
         self.dec()
         row = chain.feature_state(self.base, "FEAT-001")
-        self.assertEqual(row["story"]["pending"], ["DEC-009"])
+        self.assertEqual(row["feature"]["pending"], ["DEC-009"])
         self.assertEqual(row["tasks"]["pending"], ["DEC-009"])
         self.assertEqual(row["plan"]["pending"], ["DEC-009"])
         self.assertTrue(chain.plan_gate(self.base, "FEAT-001"))
-        self.assertEqual(chain.group_state(self.base, "general")["round"], "stories")
-        chain.apply(self.base, "DEC-009", "FEAT-001", "story")
+        # a pending decision holds this feature's plan, never the BA round
+        self.assertEqual(chain.group_state(self.base, "general")["round"], "done")
+        self.assertEqual(chain.tasks_gate(self.base, "FEAT-001"), [])
+        chain.apply(self.base, "DEC-009", "FEAT-001", "feature")
         chain.confirm_tasks(self.base, "FEAT-001")
         chain.apply(self.base, "DEC-009", "FEAT-001", "plan")
         row = chain.feature_state(self.base, "FEAT-001")
-        self.assertEqual([row[k]["pending"] for k in ("story", "tasks", "plan")], [[], [], []])
+        self.assertEqual([row[k]["pending"] for k in ("feature", "tasks", "plan")], [[], [], []])
 
     def test_a_feature_can_have_several_plans_each_covering_its_own_tasks(self):
         self.whole()
@@ -242,11 +250,13 @@ class ChainTests(WorkflowTestCase):
         )
         tasks_cli = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(tasks_cli)
-        self.accept_story()
+        self.accept_feature()
         self.tasks()
         self.assertEqual(tasks_cli.main(["--cwd", str(self.base), "--feat", "FEAT-001"]), 1)
         chain.confirm_tasks(self.base, "FEAT-001")
-        self.assertNotEqual(hashing.draft_hash(self.draft.read_text()), "", "story hash available")
+        self.assertNotEqual(
+            hashing.draft_hash(self.draft.read_text()), "", "feature hash available"
+        )
 
     def test_unknown_confirmer_is_refused(self):
         with self.assertRaisesRegex(ValueError, "human, agent or both"):
@@ -326,11 +336,11 @@ class PlanSizeTests(WorkflowTestCase):
 
         return forge_scope.plan_size(self.base, "FEAT-001", budget)
 
-    def test_a_small_story_is_planned_whole(self):
+    def test_a_small_feature_is_planned_whole(self):
         self.write(("TASK-001-1", "a.py, b.py"), ("TASK-001-2", "c.py"))
         self.assertEqual(self.size()["mode"], "whole")
 
-    def test_a_big_story_is_planned_task_by_task(self):
+    def test_a_big_feature_is_planned_task_by_task(self):
         self.write(
             ("TASK-001-1", ", ".join(f"a{n}.py" for n in range(5))),
             ("TASK-001-2", ", ".join(f"b{n}.py" for n in range(5))),

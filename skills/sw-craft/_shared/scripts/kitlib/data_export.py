@@ -16,6 +16,7 @@ from typing import Any
 from kitlib import (
     activity,
     chain,
+    changes,
     coderoots,
     dataformat,
     deps,
@@ -229,7 +230,7 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "groupOrder": lanes.index(lane) + 1 if lane else 0,
                 "groupGoal": norm(dataformat.clean_text(lane.get("goal") or "")) if lane else None,
                 "groupRound": lane["round"] if lane else None,
-                "wave": waves.stories(base, group).get(feat, 0) if group else 0,
+                "wave": waves.feature_docs(base, group).get(feat, 0) if group else 0,
                 "milestone": norm(str(fm.get("milestone") or "").strip() or None),
                 "tags": _list(fm.get("tags")),
                 "dependsOn": [
@@ -243,16 +244,17 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 # Sorted: the console's data contract requires every list to be ordered.
                 "waitsFor": sorted(
                     f"{'done' if d.kind == 'depends_on' else 'contract'}:{d.key}"
-                    for d in deps.of_story(root, scope, feat)
+                    for d in deps.of_feature(root, scope, feat)
                     if deps.unmet(root, d)
                 ),
-                "storyState": chain_row["story"]["state"],
+                "featureState": chain_row["feature"]["state"],
                 "tasksState": chain_row["tasks"]["state"],
                 "planCount": len(chain_row["plans"]),
                 "plannedTasks": chain_row["plan"]["covered"],
                 "doneTasks": sum(1 for s in states if s == "done"),
                 "planStatus": plan_status,
                 "hasContract": has_contract,
+                "changeIds": sorted(f"{scope}:{c}" for c in paths.crs_of(base, feat)),
                 "id": key,
                 "scope": scope,
                 "title": dataformat.clean_text(fm.get("title") or key),
@@ -282,7 +284,50 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
             }
         )
     rows.sort(key=lambda r: r["id"])
-    return {"rows": rows, "ideas": _ideas(root, scopes, entities)}
+    return {
+        "rows": rows,
+        "ideas": _ideas(root, scopes, entities),
+        "changes": _changes(root, scopes),
+    }
+
+
+def _changes(root: Path, scopes: list[str]) -> list[dict]:
+    """Every nested change request with its own stage, accept, tasks and plan state."""
+    out = []
+    for scope in scopes:
+        base = _base(root, scope)
+        for feat, found in changes.all_states(base).items():
+            for item in found:
+                out.append(
+                    {
+                        "id": f"{scope}:{item['id']}",
+                        "feature": f"{scope}:{feat}",
+                        "scope": scope,
+                        "title": dataformat.clean_text(item["title"]),
+                        "status": norm(item["status"]),
+                        "stage": item["stage"],
+                        "acceptState": item["accept"]["state"],
+                        "acceptedBy": norm(identity.words(item["accept"]["by"]) or None),
+                        "tasksState": item["tasks"]["state"],
+                        "tasksConfirmedBy": norm(identity.words(item["tasks"]["by"]) or None),
+                        "planState": item["plan"]["state"],
+                        "taskCount": item["tasks"]["tasks"],
+                        "plannedTasks": item["plan"]["covered"],
+                        "doneTasks": item["done_tasks"],
+                        "criteria": sorted(item["criteria"]),
+                        "mustNotChange": sorted(item["must_not_change"]),
+                        "tasks": sorted(
+                            f"{scope}:{t}" for t in changes.task_blocks(base, feat, item["id"])
+                        ),
+                        "blockers": sorted(dataformat.clean_text(b) for b in item["blockers"]),
+                        "next": norm(dataformat.clean_text(item["next"])),
+                        "created": norm_date(item["created"]),
+                        "path": item["path"],
+                        "line": 1,
+                    }
+                )
+    out.sort(key=lambda r: r["id"])
+    return out
 
 
 def _ideas(root: Path, scopes: list[str], entities: dict[str, rtm.Entity]) -> list[dict]:
@@ -482,10 +527,53 @@ def export_tasks(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "statusBy": place.get("statusBy"),
                 "plan": place.get("plan"),
                 "session": place.get("session"),
+                "change": None,
             }
         )
+    for scope in scopes:
+        rows += _change_task_rows(root, scope)
     rows.sort(key=lambda r: r["id"])
     return {"rows": rows}
+
+
+def _change_task_rows(root: Path, scope: str) -> list[dict]:
+    """The tasks of nested change requests, as rows of the feature they belong to."""
+    base = _base(root, scope)
+    out = []
+    for path in paths.nested_cr_files(base):
+        feat, cr = path.parents[2].name, path.parent.name
+        text = paths.cr_tasks_file(base, feat, cr)
+        if not text.is_file():
+            continue
+        parsed = frontmatter.parse(text.read_text(encoding="utf-8"))
+        plans = changes.plans(base, feat, cr)
+        for tid, block in changes.task_blocks(base, feat, cr).items():
+            plan = next((p for p in plans if p["covers"] == chain.ALL or tid in p["covers"]), None)
+            out.append(
+                {
+                    "id": f"{scope}:{tid}",
+                    "feature": f"{scope}:{feat}",
+                    "scope": scope,
+                    "title": dataformat.clean_text(block.title or tid),
+                    "status": "active",
+                    "progress": markdown.task_progress(block),
+                    "evidence": norm(block.field_line("Evidence")),
+                    "traces": sorted(
+                        f"{scope}:{r}" for r in changes.CR_AC.findall(block.field_line("Traces to"))
+                    ),
+                    "layer": norm(markdown.task_layer(block.title)),
+                    "touches": None,
+                    "visuals": norm(block.field_line("Visuals")),
+                    "path": _rel(text, base),
+                    "line": block.line + parsed.body_line - 1,
+                    "blockedBecause": norm(block.field_line("Blocked because")),
+                    "statusBy": norm(block.field_line("Status by")),
+                    "plan": plan["file"] if plan else None,
+                    "session": None,
+                    "change": f"{scope}:{cr}",
+                }
+            )
+    return out
 
 
 def _pending_decisions(root: Path, scopes: list[str]) -> dict[str, set[str]]:
@@ -495,7 +583,7 @@ def _pending_decisions(root: Path, scopes: list[str]) -> dict[str, set[str]]:
         base = _base(root, scope)
         for lane in chain.status(base)["groups"]:
             for feat, state in lane["features"].items():
-                for layer in ("story", "tasks", "plan"):
+                for layer in ("feature", "tasks", "plan"):
                     for dec in state[layer].get("pending") or []:
                         out.setdefault(f"{scope}:{dec}", set()).add(f"{scope}:{feat}")
     return out
@@ -587,7 +675,16 @@ def export_registry(root: Path, scopes: list[str]) -> dict[str, Any]:
 
 
 def export_rtm(root: Path, scopes: list[str]) -> dict[str, Any]:
-    names = ("bo", "brNfr", "storyDraft", "tracker", "trackerStatus", "signoff", "drift", "testRef")
+    names = (
+        "bo",
+        "brNfr",
+        "featureDraft",
+        "tracker",
+        "trackerStatus",
+        "signoff",
+        "drift",
+        "testRef",
+    )
     rows = []
     for scope in scopes:
         for row in _table(_base(root, scope), paths.RTM, rtm.rtm_header()):
@@ -659,14 +756,18 @@ VERBS = {
     "dec-new": "decided",
     "cr-new": "opened",
     "amendment-new": "amended",
-    "increment": "opened a change for",
+    "change-nested": "opened a change request on",
+    "change-in-place": "opened a change request on",
+    "accept-change": "accepted the change request",
+    "change": "requested a change to",
+    "cr-accept": "accepted the change request",
+    "cr-tasks-confirm": "confirmed the tasks of",
     "status": "set the status of",
-    "story-accept": "accepted",
+    "feature-accept": "accepted",
     "tasks-confirm": "confirmed the tasks of",
     "plan-ready": "marked the plan ready for",
     "task-status": "set the status of",
     "dec-apply": "applied",
-    "cr-open": "opened a change request on",
     "create": "published",
     "update": "updated in the tracker",
     "link": "linked in the tracker",

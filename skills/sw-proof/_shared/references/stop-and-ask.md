@@ -38,11 +38,16 @@ scope for an external write just to keep moving.
   before review: `submit-review` refuses while one is open and lint rule L-083 reports it.
 - `--stage dev` is a question only a developer can settle (a queue name, a file, a library). It
   needs `--why` and may wait for sw-forge, where it is listed under the plan's "Open Dev
-  questions". `forge.py plan` refuses a task while a blocking question names it or its feature,
-  so it is answered while planning. Move a question between stages with
+  questions". It holds only the Dev plan of the feature it names: `forge.py plan` refuses a
+  task while a blocking question names it or its feature, so it is answered while planning.
+  It never holds a feature, an accept, tasks, a sibling feature or another group. Move a question between stages with
   `record.py q stage Q-001 --to dev --reason "<why>"`.
-- A question raised after review is a Dev question unless it changes the story's meaning; if it
-  does, return the feature to spec (`return-spec`) instead.
+- A DEC still pending (`chain.py status` lists it as *to take in*) holds the same way: the
+  Dev plans of the features it affects wait for it, nothing else. Business questions still
+  hold the feature they name, as above.
+- A question raised after review is a Dev question unless it changes the feature's meaning; if it
+  does, change the feature through `record.py change` (`chain.md`, Changes) instead; a
+  lifecycle step back never edits content.
 
 ## Writing the answer back
 
@@ -51,17 +56,17 @@ question names. Give one of these per feature:
 
 ```sh
 record.py q answer Q-001 --answer "<choice>" <decider and evidence flags> \
-  --amend "FEAT-001||current wording||proposed wording"   # the story's wording changes
+  --amend "FEAT-001||current wording||proposed wording"   # the feature's wording changes
 record.py q answer Q-001 --answer "<choice>" <decider and evidence flags> \
-  --no-change FEAT-001                                    # nothing in the story changes
+  --no-change FEAT-001                                    # nothing in the feature changes
 ```
 
 The decision records the outcome per feature (`reflected: {FEAT-001: AMD-003}` or `none`). In the
-same step the question leaves the `Open questions` section of a draft story; a plan records it under
-"Open Dev questions". A story in review or later keeps its text: the wording change is an
-amendment, applied by the change rule (`chain.md`, Changes: in place while untouched, an
-increment once touched), and needs a fresh accept.
-A dev-stage answer never edits the story. Withdrawing a question removes it from the same places.
+same step the question leaves the `Open questions` section of a draft feature; a plan records it under
+"Open Dev questions". A feature in review or later keeps its text: the wording change is an
+amendment, applied by the change rule (`chain.md`, Changes: in place while untouched, a nested
+CR under the same feature once touched), and needs a fresh accept.
+A dev-stage answer never edits the feature. Withdrawing a question removes it from the same places.
 
 Offer "show evidence", "correct this", "change scope" and "leave unresolved" throughout the
 workflow. Reuse an explicit answer only while its scope and evidence remain current; changed

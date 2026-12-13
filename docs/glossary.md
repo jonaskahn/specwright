@@ -3,24 +3,22 @@
 | Term | Meaning |
 |---|---|
 | Business objective | `BO-NNN`. The outcome a feature exists for. A BO has many features; a feature serves one or more BOs, named in its own `bo:`. |
-| Group | What a feature belongs to: a free-text label for features that are worked together. It is the folder `work/<group>/` and a line under `groups:` in `project.yaml`; the list is the order in which stories are written. Each group runs two rounds: every story, then the tasks. |
-| Milestone | When a feature is delivered: `milestone: m1` in its story front matter, the order in `milestones:` in `project.yaml` (goal, optional due date). The earliest milestone with a feature not yet built is recommended first; it never blocks a later one. |
-| Tag | A free label on a feature, a word (`beta`) or `key:value` (`area:billing`), in its story's `tags:`. Never changes the order of work; travels to the tracker as a label. |
+| Group | What a feature belongs to: a free-text label for features that are worked together. It is the folder `work/<group>/` and a line under `groups:` in `project.yaml`; the list is the order in which features are written. Each group runs two rounds: every feature, then the tasks. The foundation (and skeleton) group and the group `technical` never hold another group's features, accepts or tasks; they hold business plans only. |
+| Milestone | When a feature is delivered: `milestone: m1` in its feature front matter, the order in `milestones:` in `project.yaml` (goal, optional due date). The earliest milestone with a feature not yet done or settled is recommended first; it never blocks a later one, and the preview offered when a milestone is done is not a gate. |
+| Tag | A free label on a feature, a word (`beta`) or `key:value` (`area:billing`), in its feature's `tags:`. Never changes the order of work; travels to the tracker as a label. |
 | Identity | Who a person is to the kit: `~/.specwright/identity.json` on their own machine (username and display name, never an email), set with `identity.py set`. Named on every history line and sign-off beside the agent that typed it (`via`). A repository whose own git identity differs is named that way. |
-| History log | `<file>.history.jsonl` beside every idea brief, story, tasks file, plan, manual-test file and record: one line per change (who, via which agent, what, when, hashes before and after). Written by the kit, merged by git with `merge=union`, shown in the console on the item. |
-| Touched | A feature with a started task (`in-progress`, `done`, `blocked`), or whose story is `in-development`, `done` or `shipped`. |
-| Change request | `CR-NNN`, opened by `record.py change`. Untouched feature: `subtype: in-place`, then the story, tasks and plans are updated top down and accepted again. Touched feature: `subtype: increment`, plus a new feature that carries the change. |
-| Increment | A new feature that carries a change to a touched or built one (`increment_of`, `depends_on`); the original stays as built. |
+| History log | `<file>.history.jsonl` beside every idea brief, feature, tasks file, plan, manual-test file and record: one line per change (who, via which agent, what, when, hashes before and after). Written by the kit, merged by git with `merge=union`, shown in the console on the item. |
+| Touched | A feature with a started task (`in-progress`, `done`, `blocked`), or whose feature is `in-development`, `done` or `shipped`. Changes to it go through a nested CR. |
+| Change request | `CR-NNN`, opened by `record.py change`; the feature keeps its FEAT ID. Untouched feature: `subtype: in-place`, then the feature, tasks and plans are updated top down and accepted again. Touched feature: a nested CR in `work/<group>/FEAT-NNN/changes/CR-NNN/` (delta criteria, delta tasks and its own plan); the built feature stays as built. A change never sets a group's round back. |
 | Skeleton | The thinnest running version of one app, with no business logic: layout, navigation between the screens of its screen map, shared states, API client and error format, health endpoint or command structure. One feature per app (`kind: skeleton`, `app: <layer>`) in the group `foundation` beside FEAT-000, reserved with it at setup (FEAT-001, FEAT-002 …); built before the business features. Older workspaces may keep them in a group `skeleton`. |
-| Screen map | `work/foundation/FEAT-NNN/screen-map.md`: every screen a UI app's stories need, its route, where it is reached from, its milestone and whether it needs a signed-in user. Accepted with the skeleton story. |
+| Screen map | `work/foundation/FEAT-NNN/screen-map.md`: every screen a UI app's features need, its route, where it is reached from, its milestone and whether it needs a signed-in user. Accepted with the skeleton feature. |
 | Material profile | `.metadata/material/profile.json`: what batch intake learned about a project's material, so every later import starts from it: categories (the project's own), rules (folder, extension and name words → category, topic, tags, each with how often it was right), topics, glossary, named things, source trust, conflict hints, gaps, and each batch's novelty and rule accuracy. |
 | Material map | `analysis/material/MAP.md`, rebuilt from the profile: the picture of the material Discover starts from. Never requirements. |
 | Learning, filing | The two modes of batch intake: learning reads every file; filing lets confident rules file what they know and reads only the rest. |
-| Feature | `FEAT-NNN`. Also called Story by product and QA. One document, one Jira Story. |
-| Story | The BA/PO word for a Feature. STORY-001 is an input alias only; files use FEAT-001. |
+| Feature | `FEAT-NNN`. Its specification is `FEAT-NNN.feature.md`. The Jira issue type is `Story`. |
 | Acceptance criterion | `AC-<feature number>-<n>`. A Given/When/Then observable criterion inside a FEAT. |
 | Task | `TASK-<feature number>-<n>`. An agent-executable unit in `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`. |
-| Round, wave | A group's round is `stories`, `tasks` or `done`. Inside a round, waves order parallel work: the first wave depends on nothing in the group, the second on the first (`depends_on` on a story, `Depends on:` on a task). |
+| Round, wave | A group's round is `features`, `tasks` or `done`. Inside a round, waves order parallel work: the first wave depends on nothing in the group, the second on the first (`depends_on` on a feature, `Depends on:` on a task). |
 | Board | The generated `INDEX.md` of a folder: six header lines (path, Up, Holds, Owner, State, Next) and one row per child. Never edited. |
 | Plan | `work/<group>/FEAT-NNN/plans/*.plan.md`. Covers a whole feature, one task or a set of tasks (`covers:`). |
 | Spec root | The `.specwright/` folder of a repository; every spec path is relative to it. |
@@ -39,11 +37,11 @@
 | Station | Where an item sits: `shape`, `spec`, `review`, `plan`, `publish`, or `inactive` (withdrawn or superseded). Publish is entered only on an explicit request. |
 | Condition | The state inside a station: `not-started`, `in-progress`, `blocked`, `complete` or `unknown`. |
 | Chip | A feature's illustration status: `needs illustration`, `no illustration`, `illustrated` or `check illustration`. |
-| Visual reference | A mockup, Figma link, screenshot or diagram (asset kinds figma, mockup, image, diagram, or a drawing in `diagrams/`) that shows what to build. The story lists it in `assets:` and UI/UX; UI tasks cite it in `Visuals:`. |
+| Visual reference | A mockup, Figma link, screenshot or diagram (asset kinds figma, mockup, image, diagram, or a drawing in `diagrams/`) that shows what to build. The feature lists it in `assets:` and UI/UX; UI tasks cite it in `Visuals:`. |
 | Layer | The delivery area of a task, written as a title prefix: backend, frontend, mobile, devops, data, qa, design or docs. One layer per task. |
 | Scope root | One project's folder: the spec root when flat, `projects/<SCOPE>/` in a program. |
 | Checkpoint | The git commit, and push when a remote is set up, that ends every skill command that changed the spec. Mode `checkpoint: push` (default), `commit` or `off`. |
-| Active approval | An accept line or formal sign-off whose hash still matches the current story. A content change makes it stale. |
+| Active approval | An accept line or formal sign-off whose hash still matches the current feature. A content change makes it stale. |
 | Lead, worker | In a parallel batch the lead guards the writes and saves shared state; a worker is a sub-agent that writes one item's files. |
 | TRANSITION token | `TRANSITION <SCOPE>:FEAT-NNN <action> <digest>`. sw-start previews it; the agent passes permitted local transitions under the selected flow. It is never approval. |
 | PUBLISH token | `PUBLISH <SCOPE>:FEAT-NNN <short-hash>`, bound to one displayed publish plan. |

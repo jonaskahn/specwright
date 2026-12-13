@@ -1,6 +1,6 @@
 """Read-only scope detection for sw-forge: current state, planning scope and dependency waves.
 
-Every value comes from saved files (story, tasks, graph, stack), never from chat. The module
+Every value comes from saved files (feature, tasks, graph, stack), never from chat. The module
 writes nothing; `forge.py scope` prints its JSON answer for the agent to act on.
 """
 
@@ -173,8 +173,8 @@ class ScopeGate:
             if row["status"] not in ("done", "shipped") and (not layers or row["app"] in layers)
         }
 
-    def story(self, feat: str) -> str:
-        path = paths.story(self.base, feat)
+    def feature_doc(self, feat: str) -> str:
+        path = paths.feature_doc(self.base, feat)
         return path.read_text(encoding="utf-8") if path.is_file() else ""
 
     def tasks(self, feat: str) -> dict:
@@ -187,12 +187,12 @@ class ScopeGate:
     def eligible(self, feat: str) -> tuple[bool, list[str]]:
         """Whether forge may plan this feature now, and the reasons when it may not."""
         why: list[str] = []
-        text = self.story(feat)
+        text = self.feature_doc(feat)
         if not text:
-            return False, ["no story file"]
+            return False, ["no feature file"]
         parsed = frontmatter.parse(text)
         if parsed.error or not parsed.fm:
-            return False, ["invalid story front matter"]
+            return False, ["invalid feature front matter"]
         status = str(parsed.fm.get("status", "draft"))
         if status not in task_validation.APPROVED:
             why.append(f"status is {status}; the review step in sw-craft finalizes it")
@@ -208,19 +208,21 @@ class ScopeGate:
         if tp.error or not tp.fm:
             return False, ["invalid tasks front matter"]
         if str(tp.fm.get("spec_hash")) != hashing.draft_hash(text):
-            why.append("tasks are stale against the story; regenerate tasks first")
+            why.append("tasks are stale against the feature; regenerate tasks first")
         if not self.tasks(feat):
             why.append("tasks file has no active tasks")
         return not why, why
 
     def in_flight(self, feat: str) -> dict[str, Any]:
-        """Task states, story status and whether a plan already exists."""
+        """Task states, feature status and whether a plan already exists."""
         states = {tid: markdown.task_progress(b) for tid, b in self.tasks(feat).items()}
-        text = self.story(feat)
-        story_status = str((frontmatter.parse(text).fm or {}).get("status")) if text else "missing"
+        text = self.feature_doc(feat)
+        feature_status = (
+            str((frontmatter.parse(text).fm or {}).get("status")) if text else "missing"
+        )
         return {
             "tasks": states,
-            "story_status": story_status,
+            "feature_status": feature_status,
             "plan_exists": _plan_exists(self.base, feat),
             "in_progress_or_done": [t for t, s in states.items() if s in FROZEN[:2]],
             "planned_only": [t for t, s in states.items() if s == "planned"],
@@ -273,7 +275,7 @@ class ScopeGate:
             if d.startswith(f"{self.scope}:FEAT-")
         }
         is_docs = str(
-            (frontmatter.parse(self.story(feat)).fm or {}).get("code", "true")
+            (frontmatter.parse(self.feature_doc(feat)).fm or {}).get("code", "true")
         ).lower() in (
             "false",
             "no",
@@ -336,8 +338,8 @@ def _plan_exists(base: Path, feat: str) -> bool:
     return path.is_file() and bool(path.read_text(encoding="utf-8").strip())
 
 
-def _story_title(base: Path, feat: str) -> str:
-    path = paths.story(base, feat)
+def _feature_title(base: Path, feat: str) -> str:
+    path = paths.feature_doc(base, feat)
     if not path.is_file():
         return ""
     fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
@@ -366,7 +368,7 @@ def _select_keys(
         if number:
             keys.add(f"{scope}:FEAT-{number[0]:03d}")
     elif feat:
-        keys.add(f"{scope}:{ids.story_alias(feat)}")
+        keys.add(f"{scope}:{feat}")
     elif group:
         group_node = graph_lib.group_key(scope, paths.group_slug(group))
         keys.update(e.src for e in graph.edges if e.rel == "member_of" and e.dst == group_node)
@@ -477,7 +479,7 @@ def _menu(items: list[dict], suggestion: list[str], groups_of: dict[str, str]) -
         },
         {
             "id": "one-feature",
-            "label": "one feature (story)",
+            "label": "one feature",
             "args": [],
             "choices": eligible,
         },
@@ -615,7 +617,7 @@ def detect_scope(
         items.append(
             {
                 "feature": feat_id,
-                "title": _story_title(base, feat_id),
+                "title": _feature_title(base, feat_id),
                 "group": groups_of.get(feat_id),
                 "milestone": labels.of(base, feat_id)["milestone"],
                 "eligible": ok,
@@ -626,7 +628,7 @@ def detect_scope(
                 "wave": gate.wave(feat_id, allowed, foundation_done=foundation_done),
                 "needs": [
                     {"kind": d.kind, "feature": d.label(scope)}
-                    for d in deps.of_story(root, scope, feat_id)
+                    for d in deps.of_feature(root, scope, feat_id)
                 ],
                 "blocked_by": [
                     d.split(":")[-1]
@@ -645,13 +647,13 @@ def detect_scope(
     for item in items:
         if not item["eligible"]:
             continue
-        # The story's own needs come from the files, so another project's feature counts; the
-        # graph adds what the story does not name (the unfinished foundation).
-        in_story = set(deps.local(root, scope, item["feature"], ("depends_on",)))
+        # The feature's own needs come from the files, so another project's feature counts; the
+        # graph adds what the feature does not name (the unfinished foundation).
+        in_feature = set(deps.local(root, scope, item["feature"], ("depends_on",)))
         extra = [
             d.split(":")[-1]
             for d in gate.delivery.get(f"{scope}:{item['feature']}", {}).get("blocked_by", [])
-            if d.startswith(f"{scope}:FEAT-") and d.split(":")[-1] not in in_story
+            if d.startswith(f"{scope}:FEAT-") and d.split(":")[-1] not in in_feature
         ]
         waits = deps.waits(root, scope, item["feature"])
         if extra:
@@ -662,7 +664,7 @@ def detect_scope(
             continue
         # Built on a settled feature (done except blocked tasks): say which tasks are still
         # blocked there, so the plan checks it does not need them.
-        under = [d.feat for d in deps.of_story(root, scope, item["feature"]) if d.scope == scope]
+        under = [d.feat for d in deps.of_feature(root, scope, item["feature"]) if d.scope == scope]
         if gate.foundation and item["feature"] != gate.foundation.split(":")[-1]:
             under.append(gate.foundation.split(":")[-1])
         notes = [
@@ -681,7 +683,7 @@ def detect_scope(
             ]
 
     decision = (
-        "story"
+        "feature"
         if foundation
         else foundation_lib.decision((stack.load(stack.path_for(root, scope)) or {}).get("tooling"))
     )

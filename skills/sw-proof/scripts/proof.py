@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Manual test cases for testers, from accepted stories. Runs only when the person asks.
+"""Manual test cases for testers, from accepted features. Runs only when the person asks.
 
     proof.py format [set csv|json]            the locked hand-off format (project.yaml)
     proof.py scope  --feat FEAT-NNN | --group G
                                               what to cover: criteria, rules, NFRs, edge cases,
                                               UI states; existing cases and whether they are stale
-    proof.py check  --feat FEAT-NNN           hold the cases to the story; coverage per item
-    proof.py stamp  --feat FEAT-NNN           bind the cases to the story text they come from
+    proof.py check  --feat FEAT-NNN           hold the cases to the feature; coverage per item
+    proof.py stamp  --feat FEAT-NNN           bind the cases to the feature text they come from
     proof.py render --feat FEAT-NNN | --group G | --all
                                               write the hand-off files in the locked format
     proof.py status                           every feature with cases: count, coverage, stale
 
 The cases are written by the agent in `work/<group>/FEAT-NNN/tests/FEAT-NNN.proof.json`
-(kitlib/proof.py has the shape). This script never runs a test and never edits a story.
+(kitlib/proof.py has the shape). This script never runs a test and never edits a feature.
 Exit codes: 0 ok, 1 findings or refused, 2 usage or unreadable workspace.
 """
 
@@ -47,7 +47,7 @@ def _features(base: Path, args) -> list[str]:
             f
             for g in groups.names(base)
             for f in groups.features(base, g)
-            if chain.feature_state(base, f)["story"]["state"] == "confirmed"
+            if chain.feature_state(base, f)["feature"]["state"] == "confirmed"
         )
     if getattr(args, "group", None):
         if args.group not in groups.names(base):
@@ -59,13 +59,12 @@ def _features(base: Path, args) -> list[str]:
 
 
 def ids_bare(value: str) -> str:
-    from kitlib import ids
 
-    return ids.story_alias(value).split(":")[-1]
+    return value.split(":")[-1]
 
 
 def _accepted(base: Path, feat: str) -> bool:
-    return chain.feature_state(base, feat)["story"]["state"] == "confirmed"
+    return chain.feature_state(base, feat)["feature"]["state"] == "confirmed"
 
 
 def cmd_format(root, scope, base, args) -> dict:
@@ -79,11 +78,11 @@ def cmd_format(root, scope, base, args) -> dict:
 def cmd_scope(root, scope, base, args) -> dict:
     items = []
     for feat in _features(base, args):
-        if not paths.story(base, feat).is_file():
-            items.append({"feature": feat, "ready": False, "why": "no story yet"})
+        if not paths.feature_doc(base, feat).is_file():
+            items.append({"feature": feat, "ready": False, "why": "no feature yet"})
             continue
         if not _accepted(base, feat) and not args.draft:
-            items.append({"feature": feat, "ready": False, "why": "the story is not accepted"})
+            items.append({"feature": feat, "ready": False, "why": "the feature is not accepted"})
             continue
         need = proof.basis(base, feat)
         existing = proof.load(base, feat)
@@ -178,9 +177,9 @@ def _parser() -> argparse.ArgumentParser:
     fmt.add_argument("action", nargs="?", choices=["show", "set"], default="show")
     fmt.add_argument("value", nargs="?", choices=list(proof.FORMATS))
     scope = add("scope", "what the cases must cover")
-    scope.add_argument("--draft", action="store_true", help="also a story not accepted yet")
-    add("check", "hold the cases to the story")
-    stamp = add("stamp", "bind the cases to the current story text", pick=False)
+    scope.add_argument("--draft", action="store_true", help="also a feature not accepted yet")
+    add("check", "hold the cases to the feature")
+    stamp = add("stamp", "bind the cases to the current feature text", pick=False)
     stamp.add_argument("--feat", required=True)
     render = add("render", "write the hand-off files")
     render.add_argument("--all", action="store_true", help="every accepted feature")

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 536" role="img" aria-labelledby="chat-forge-title chat-forge-desc" id="chat-forge-root">
-<title id="chat-forge-title">sw-forge planning an accepted story</title>
+<title id="chat-forge-title">sw-forge planning an accepted feature</title>
 <desc id="chat-forge-desc">sw-forge asks for a stack lock, then writes a four-section plan and one prompt per task.</desc>
 <defs><style>
   #chat-forge-root { --paper:#ffffff; --paper-2:#f7f5f6; --ink:#242129; --muted:#625c68; --accent:#ae0631; --tint:#fff0f3; --rule:#aca4ae; color-scheme:light; }

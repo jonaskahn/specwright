@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.test_workflow import DRAFT  # the story text the unit tests use
+from tests.test_workflow import DRAFT  # the feature text the unit tests use
 
 SKILLS = Path(__file__).resolve().parents[2] / "skills"
 HERE = Path(".")  # replaced per test by a temporary folder
@@ -78,7 +78,7 @@ def agree(root, slug, scope=None):
     )
 
 
-def story_text(scope, feat, title, extra=""):
+def feature_text(scope, feat, title, extra=""):
     n = feat.split("-")[1]
     text = (
         DRAFT.replace("FEAT-001", feat)
@@ -89,7 +89,7 @@ def story_text(scope, feat, title, extra=""):
         "status: in-review", "status: draft"
     )
     text = text.replace("jira_summary: Request a refund for a delivered order", f"title: {title}")
-    # Tidy the unit-test text into a story that passes the review lint, as a BA would.
+    # Tidy the unit-test text into a feature that passes the review lint, as a BA would.
     text = text.replace(f"jira_labels: [specwright, feat:{feat}, proj:{scope}]\n", "aliases: []\n")
     text = text.replace(
         "- BR-001: days 0-7 yield 100%; days 8-14 yield 50%; later days yield none.\n"
@@ -118,17 +118,17 @@ def objective(base, scope):
     )
 
 
-def write_story(base, group, scope, feat, title, extra=""):
-    path = base / "work" / group / feat / f"{feat}.story.md"
+def write_feature(base, group, scope, feat, title, extra=""):
+    path = base / "work" / group / feat / f"{feat}.feature.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(story_text(scope, feat, title, extra))
+    path.write_text(feature_text(scope, feat, title, extra))
     run("sw-craft/scripts/spec_hash.py", "--scope-root", base, "--stamp", feat)
     return path
 
 
 def accept(base, scope, feat):
     run("sw-start/_shared/scripts/sw_lint.py", "--root", base, "--scope", scope, "--gate", "review")
-    draft = next((base / "work").rglob(f"{feat}.story.md"))
+    draft = next((base / "work").rglob(f"{feat}.feature.md"))
     run(
         "sw-craft/scripts/review.py",
         "accept",
@@ -148,7 +148,7 @@ def accept(base, scope, feat):
 def tasks(base, scope, feat, root, extra_scope=()):
     from kitlib import frontmatter, hashing
 
-    draft = next((base / "work").rglob(f"{feat}.story.md"))
+    draft = next((base / "work").rglob(f"{feat}.feature.md"))
     n = feat.split("-")[1]
     blocks = "".join(
         f"\n### TASK-{n}-{k} — [backend] Criterion {k}\nTraces to: AC-{n}-{k}\n"
@@ -186,7 +186,7 @@ ALL_CHECKS = CHECKS + ["--check", "coverage=0", "--check", "gate=0"]
 
 def plan(base, feat, code_prefix, contract=""):
     n = feat.split("-")[1]
-    draft = next((base / "work").rglob(f"{feat}.story.md"))
+    draft = next((base / "work").rglob(f"{feat}.feature.md"))
     sections = "".join(
         f"\n### TASK-{n}-{k} — [backend] Criterion {k}\n\n"
         f"Files: {code_prefix}criterion_{n}_{k}.py (changed)\nChange: meet criterion {k}.\n"
@@ -298,13 +298,13 @@ def single():
     step("Purpose agreed, split accepted: FEAT-001, FEAT-002 in group refunds")
 
     objective(root, "REF")
-    run("sw-start/_shared/scripts/batch.py", "start", "--round", "stories", "--cwd", root)
+    run("sw-start/_shared/scripts/batch.py", "start", "--round", "features", "--cwd", root)
     nxt = js(run("sw-start/_shared/scripts/batch.py", "next", "--max", "1", "--cwd", root))
     first = nxt["claimed"][0]["item"]
-    write_story(root, "refunds", "REF", "FEAT-001", "Request a refund")
+    write_feature(root, "refunds", "REF", "FEAT-001", "Request a refund")
     run("sw-start/_shared/scripts/batch.py", "settle", first, "--cwd", root)
     nxt = js(run("sw-start/_shared/scripts/batch.py", "next", "--cwd", root))
-    write_story(
+    write_feature(
         root,
         "refunds",
         "REF",
@@ -316,12 +316,12 @@ def single():
     done = js(run("sw-start/_shared/scripts/batch.py", "finish", "--cwd", root))
     assert sorted(done["settled"]) == ["FEAT-001", "FEAT-002"], done
     shown(root, id="REF:FEAT-002", dependsOn=["REF:FEAT-001"])
-    step("stories written in a batch run, one at a time, both settled")
+    step("features written in a batch run, one at a time, both settled")
 
     for feat in ("FEAT-001", "FEAT-002"):
         accept(root, "REF", feat)
-    shown(root, id="REF:FEAT-001", storyState="confirmed")
-    step("both stories accepted")
+    shown(root, id="REF:FEAT-001", featureState="confirmed")
+    step("both features accepted")
     for feat in ("FEAT-001", "FEAT-002"):
         tasks(root, "REF", feat, root)
     shown(root, id="REF:FEAT-001", tasksState="confirmed")
@@ -365,10 +365,10 @@ def single():
             "--cwd",
             root,
         )
-    story1 = next(root.rglob("FEAT-001.story.md"))
-    assert status_of(story1) == "in-development", status_of(story1)
+    feature1 = next(root.rglob("FEAT-001.feature.md"))
+    assert status_of(feature1) == "in-development", status_of(feature1)
     shown(root, id="REF:FEAT-001", doneTasks=2)
-    step("done without checks refused; tasks done with checks; story waits for verify")
+    step("done without checks refused; tasks done with checks; feature waits for verify")
     run(
         "sw-forge/scripts/forge.py",
         "verify",
@@ -381,7 +381,7 @@ def single():
         "--cwd",
         root,
     )
-    assert status_of(story1) == "done", status_of(story1)
+    assert status_of(feature1) == "done", status_of(feature1)
     shown(root, id="REF:FEAT-001", state="done")
     step("forge.py verify: FEAT-001 done")
 
@@ -421,7 +421,7 @@ def single():
     cases = {
         "feature": "FEAT-001",
         "scope": "REF",
-        "story_hash": "",
+        "feature_hash": "",
         "cases": [
             {
                 "id": f"TC-001-0{n}",
@@ -576,19 +576,21 @@ def program():
 
     objective(api, "API")
     objective(mob, "MOB")
-    write_story(api, "signin", "API", "FEAT-001", "Sign in API")
-    write_story(api, "signin", "API", "FEAT-002", "Profile store")
-    write_story(
+    write_feature(api, "signin", "API", "FEAT-001", "Sign in API")
+    write_feature(api, "signin", "API", "FEAT-002", "Profile store")
+    write_feature(
         mob, "signin", "MOB", "FEAT-001", "Sign in screen", "needs_contract: [API:FEAT-001]\n"
     )
-    write_story(mob, "signin", "MOB", "FEAT-002", "Profile screen", "depends_on: [API:FEAT-002]\n")
+    write_feature(
+        mob, "signin", "MOB", "FEAT-002", "Profile screen", "depends_on: [API:FEAT-002]\n"
+    )
     for base, scope in ((api, "API"), (mob, "MOB")):
         for feat in ("FEAT-001", "FEAT-002"):
             accept(base, scope, feat)
         for feat in ("FEAT-001", "FEAT-002"):
             tasks(base, scope, feat, root, ("--scope", scope))
     shown(root, id="MOB:FEAT-001", tasksState="confirmed")
-    step("stories accepted and tasks confirmed in both projects")
+    step("features accepted and tasks confirmed in both projects")
 
     for scope in ("API", "MOB"):
         lint = run(
@@ -748,7 +750,7 @@ def convert(root):
             "REF",
         )
     )
-    assert show["story"] == "done", show
+    assert show["feature"] == "done", show
     el = eligible(root, ["--scope", "REF"])
     assert el["FEAT-002"][0] is True, el
     run("sw-start/_shared/scripts/graph.py", "build", "--cwd", root)

@@ -28,7 +28,7 @@
     },
     {
       "id": "review-lenses",
-      "prompt": "review FEAT-003, the refund approval story, at full depth",
+      "prompt": "review FEAT-003, the refund approval feature, at full depth",
       "assertions": [
         "runs debate.py lenses and names the lenses it keeps with the reason for each",
         "does not pick reviewers from the kind of project",
@@ -39,8 +39,8 @@
       "id": "group-rounds-and-waves",
       "prompt": "the refunds split is accepted with four features; write them",
       "assertions": [
-        "runs chain.py gate stories, then writes every story of the group in parallel, in depends_on waves, no tasks yet",
-        "writes tasks only after every story of the group is accepted, per feature (chain.py gate tasks --feat), in dependency order",
+        "runs chain.py gate features, then writes every feature of the group in parallel, in depends_on waves, no tasks yet",
+        "writes tasks only after every feature of the group is accepted, per feature (chain.py gate tasks --feat), in dependency order",
         "says a feature is ready for sw-forge as soon as its own tasks are confirmed, without waiting for the other features"
       ]
     }

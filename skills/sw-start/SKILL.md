@@ -25,7 +25,7 @@ where the spec history lives (`workspace.py repo set`), the stack profile
 (`_shared/scripts/stack.py detect --write`, `lock`), the foundation decision
 (`_shared/scripts/foundation.py set`) and, on the owner's yes, the foundation reservation
 (FEAT-000), which sw-craft drafts, the skeleton decision per app
-(`_shared/scripts/skeleton.py set`) and their reservations (FEAT-001 …, group `foundation`). Never a product story, task, plan or tracker issue.
+(`_shared/scripts/skeleton.py set`) and their reservations (FEAT-001 …, group `foundation`). Never a product feature, task, plan or tracker issue.
 
 ## Steps
 
@@ -99,7 +99,7 @@ where the spec history lives (`workspace.py repo set`), the stack profile
    list|add '<name>' --goal '<one line>'|order <first> <next> …`; moving a feature is
    `record.py regroup`, the owner's decision. Milestones: `workspace.py milestone
    list|add <name> --goal '<outcome>' [--due YYYY-MM-DD]|order <first> …`; "what is next" is
-   the current group's round for stories and tasks, and the current milestone for plans and
+   the current group's round for features and tasks, and the current milestone for plans and
    builds (tasks may be written for any milestone; the current one is suggested first).
    Labels: `record.py label FEAT-NNN --milestone <m> --add <tag> --remove <tag>`;
    `workspace.py label list`. The root `INDEX.md` shows the same; never edit a board.
@@ -130,7 +130,7 @@ resulting state.
 | Register or legacy baseline present | references/brownfield.md |
 | Adopt an existing repository or add a feature; discovery and reconciliation | ../sw-craft/references/repository-context.md |
 | Existing code or feature; gap shapes | ../sw-craft/references/method.md |
-| Foundation story: tooling, e2e tests, `make dev`, AGENTS.md | _shared/references/foundation.md |
+| Foundation feature: tooling, e2e tests, `make dev`, AGENTS.md | _shared/references/foundation.md |
 | Skeleton per app: kinds, items, screen map, sign-in boundary | _shared/references/skeleton.md; _shared/scripts/skeleton.py --help |
 | Project or program; folders; boards; manifest fields | references/layouts.md; references/manifest-schema.md |
 | Groups, milestones, tags, rounds, waves, changes | _shared/references/chain.md |

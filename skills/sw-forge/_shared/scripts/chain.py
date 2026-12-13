@@ -1,20 +1,39 @@
 #!/usr/bin/env python3
-"""The delivery chain story → tasks → plans, stories first: status, confirm, gates.
+"""The delivery chain feature → tasks → plans, features first: status, confirm, gates.
 
     chain.py status                                 every group in work order, its round, and
-                                                    each feature's story, tasks and plans
+                                                    each feature's feature, tasks and plans
     chain.py confirm FEAT-NNN --tasks --by human|agent|both
                                                     confirm a feature's tasks
-    chain.py gate stories|tasks|plans [--group G]   exit 1 while that round of the group (the
+    chain.py gate features|tasks|plans [--group G]   exit 1 while that round of the group (the
                                                     current group by default) must still wait
     chain.py gate tasks --feat FEAT-NNN             may this feature's tasks be written: every
-                                                    story of its group is accepted
+                                                    feature of its group is accepted
     chain.py gate plans --feat FEAT-NNN             may this feature be planned: its own tasks
                                                     are confirmed (it never waits for a sibling)
-    chain.py apply DEC-NNN --to FEAT-NNN --layer story|tasks|plan [--plan FILE]
+    chain.py apply DEC-NNN --to FEAT-NNN --layer feature|tasks|plan [--plan FILE]
                                                     record that a layer has taken a decision in
 
-Stories are confirmed by `sw-craft/scripts/review.py accept`. Common: --cwd <project>
+A nested change request (work/<group>/FEAT-NNN/changes/CR-NNN/, opened by `record.py change`
+once the feature's building began) runs its own short chain under the same feature, with
+`--cr CR-NNN` (kitlib/changes.py); the feature's own feature, tasks and plans never move:
+
+    chain.py changes [FEAT-NNN] [--cr CR-NNN]       state of the nested CRs (stage, accept,
+                                                    tasks, plan, next step); --json
+    chain.py check FEAT-NNN --cr CR-NNN             what keeps the CR from being accepted
+    chain.py draft FEAT-NNN --cr CR-NNN [--layer tasks|plan]
+                                                    write the CR's tasks (one per delta
+                                                    criterion) or its plan (needs confirmed tasks)
+    chain.py confirm FEAT-NNN --tasks --cr CR-NNN --by human|agent|both
+    chain.py gate tasks|plans --feat FEAT-NNN --cr CR-NNN
+    chain.py stamp FEAT-NNN --cr CR-NNN [--plan FILE]
+                                                    link the CR's plan to its tasks (marks it ready)
+    chain.py task FEAT-NNN --cr CR-NNN TASK-NNN-N planned|in-progress|blocked|done|not-started
+                  [--evidence TEXT] [--reason TEXT]  move one CR task; the CR and its plan follow
+
+The owner accepts a nested CR with `record.py accept-change --of FEAT-NNN --cr CR-NNN`.
+
+Features are confirmed by `sw-craft/scripts/review.py accept`. Common: --cwd <project>
 [--scope S]. Exit codes: 0 ok, 1 gate held or refused, 2 usage or file error.
 """
 
@@ -28,7 +47,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import chain, identity, live, recap, workspace  # noqa: E402
+from kitlib import chain, changes, identity, live, paths, recap, workspace  # noqa: E402
 
 MARK = {
     "confirmed": "ok",
@@ -53,19 +72,103 @@ def _feature_line(feat: str, row: dict, indent: str) -> str:
     if row.get("plans"):
         plans += f" ({len(row['plans'])} plan(s), {plan['covered']}/{plan['tasks']} tasks covered)"
     return (
-        f"{indent}{feat}: story {_word(row['story'])} · tasks {_word(row['tasks'])} · plans {plans}"
+        f"{indent}{feat}: feature {_word(row['feature'])} · "
+        f"tasks {_word(row['tasks'])} · plans {plans}"
+    )
+
+
+def _change_line(item: dict, indent: str) -> str:
+    return (
+        f"{indent}{item['id']} ({item['stage']}): {item['title']} · accept "
+        f"{item['accept']['state']} · tasks {item['tasks']['state']} "
+        f"({item['done_tasks']}/{item['tasks']['tasks']} done) · plan {item['plan']['state']} "
+        f"· next: {item['next']}"
     )
 
 
 def _print(report: dict) -> None:
     if not report["groups"]:
         print("no groups yet")
+    nested = report.get("changes") or {}
     for group in report["groups"]:
         mark = "  <- current" if group["group"] == report["current"] else ""
         goal = f" ({group['goal']})" if group.get("goal") else ""
         print(f"{group['group']}{goal}: {group['round']} round{mark}")
         for feat, row in group["features"].items():
             print(_feature_line(feat, row, "  "))
+            for item in nested.get(feat, []):
+                print(_change_line(item, "    change "))
+
+
+def _with_changes(report: dict, base) -> dict:
+    """The chain report plus each feature's nested change requests, by feature ID."""
+    return {**report, "changes": changes.all_states(base)}
+
+
+READ_ONLY = ("status", "changes", "check")
+NESTED = ("changes", "check", "draft", "stamp", "task")
+
+
+def _nested(args, base) -> int:
+    """The nested change request commands: every path starts from the feature."""
+    if args.action == "changes":
+        if args.cr:
+            feat = args.feat or None
+            feat, _ = changes.locate(base, args.cr, feat)
+            found = [changes.state_of(base, feat, args.cr)]
+        elif args.feat:
+            found = changes.states(base, args.feat.split(":")[-1])
+        else:
+            found = [s for rows in changes.all_states(base).values() for s in rows]
+        if args.json:
+            print(json.dumps(found, indent=1))
+        elif not found:
+            print("no nested change requests")
+        for item in [] if args.json else found:
+            print(_change_line(item, f"{item['feature']} "))
+        return 0
+    feat = args.feat.split(":")[-1]
+    if args.action == "check":
+        result = changes.check(base, feat, args.cr)
+        print(json.dumps(result, indent=1))
+        return 0 if result["pass"] else 1
+    if args.action == "draft":
+        made = changes.draft_tasks if args.layer == "tasks" else changes.draft_plan
+        path = made(base, feat, args.cr)
+        print(
+            json.dumps(
+                {"cr": args.cr, "layer": args.layer, "wrote": path.relative_to(base).as_posix()}
+            )
+        )
+        return 0
+    if args.action == "stamp":
+        plan = None
+        if args.plan:
+            plan = paths.cr_plan_dir(base, feat, args.cr) / args.plan
+            if not plan.is_file():
+                raise ValueError(f"{args.cr} has no plan {args.plan}")
+        stamped = changes.stamp_plan(base, feat, args.cr, plan)
+        state = changes.state_of(base, feat, args.cr)
+        print(
+            json.dumps(
+                {
+                    "cr": args.cr,
+                    "stamped": stamped,
+                    "plan": state["plan"]["state"],
+                    "next": state["next"],
+                }
+            )
+        )
+        return 0
+    result = changes.set_task_status(
+        base, feat, args.cr, args.task, args.state, args.evidence, args.reason
+    )
+    print(
+        json.dumps(
+            {"cr": args.cr, "task": args.task, "state": args.state, "cr_status": result["status"]}
+        )
+    )
+    return 0
 
 
 @live.fresh_after
@@ -78,16 +181,40 @@ def main(argv=None):
     cf.add_argument("item")
     cf.add_argument("--tasks", action="store_true", help="confirm the feature's tasks")
     cf.add_argument("--by", choices=list(chain.CONFIRMERS), default="human")
+    cf.add_argument("--cr", help="confirm the tasks of this nested change request instead")
     gt = sub.add_parser("gate")
     gt.add_argument("layer", choices=list(chain.LAYERS))
     gt.add_argument("--group", help="the group to check (default: the current group)")
-    gt.add_argument("--feat", help="plans only: the gate of this one feature")
+    gt.add_argument("--feat", help="the gate of this one feature")
+    gt.add_argument("--cr", help="with --feat: the gate of this nested change request")
     ap = sub.add_parser("apply")
     ap.add_argument("dec")
     ap.add_argument("--to", required=True)
-    ap.add_argument("--layer", required=True, choices=["story", "tasks", "plan"])
+    ap.add_argument("--layer", required=True, choices=["feature", "tasks", "plan"])
     ap.add_argument("--plan", help="layer plan: one plan file name (default: every plan)")
-    for p in (st, cf, gt, ap):
+    ch = sub.add_parser("changes")
+    ch.add_argument("feat", nargs="?")
+    ch.add_argument("--cr")
+    ch.add_argument("--json", action="store_true")
+    ck = sub.add_parser("check")
+    ck.add_argument("feat")
+    ck.add_argument("--cr", required=True)
+    dr = sub.add_parser("draft")
+    dr.add_argument("feat")
+    dr.add_argument("--cr", required=True)
+    dr.add_argument("--layer", choices=["tasks", "plan"], default="tasks")
+    sp = sub.add_parser("stamp")
+    sp.add_argument("feat")
+    sp.add_argument("--cr", required=True)
+    sp.add_argument("--plan", help="one plan file name (default: every plan of the CR)")
+    tk = sub.add_parser("task")
+    tk.add_argument("feat")
+    tk.add_argument("task")
+    tk.add_argument("state", choices=list(changes.TASK_STATES))
+    tk.add_argument("--cr", required=True)
+    tk.add_argument("--evidence", default="")
+    tk.add_argument("--reason", default="")
+    for p in (st, cf, gt, ap, ch, ck, dr, sp, tk):
         p.add_argument("--cwd", default=".")
         p.add_argument("--scope")
     args = parser.parse_args(argv)
@@ -96,17 +223,30 @@ def main(argv=None):
         root = workspace.find_root(cwd)
         if root is None:
             raise ValueError("no workspace; run the sw-start workspace setup first")
-        scope = workspace.resolve(root, args.scope, None, cwd, args.action != "status")
+        scope = workspace.resolve(root, args.scope, None, cwd, args.action not in READ_ONLY)
         base = workspace.scope_dir(root, scope)
         if args.action == "status":
-            report = chain.status(base)
+            report = _with_changes(chain.status(base), base)
             print(json.dumps(report, indent=1)) if args.json else _print(report)
+            return 0
+        if args.action in NESTED:
+            return _nested(args, base)
+        if args.action == "confirm" and args.cr:
+            item = args.item.split(":")[-1]
+            if not (item.startswith("FEAT-") and args.tasks):
+                raise ValueError(
+                    "confirm the tasks of a change request: FEAT-NNN --tasks --cr CR-NNN"
+                )
+            digest = changes.confirm_tasks(base, item, args.cr, args.by)
+            print(
+                json.dumps({"confirmed": item, "cr": args.cr, "by": args.by, "hash": digest[:19]})
+            )
             return 0
         if args.action == "confirm":
             item = args.item.split(":")[-1]
             if not (item.startswith("FEAT-") and args.tasks):
                 raise ValueError(
-                    "confirm a feature's tasks (FEAT-NNN --tasks); stories are confirmed by "
+                    "confirm a feature's tasks (FEAT-NNN --tasks); features are confirmed by "
                     "sw-craft review.py accept"
                 )
             digest = chain.confirm_tasks(base, item, args.by)
@@ -118,9 +258,16 @@ def main(argv=None):
             )
             return 0
         if args.action == "gate":
-            if args.feat:
+            if args.cr and not args.feat:
+                raise ValueError("--cr needs --feat FEAT-NNN")
+            if args.feat and args.cr:
+                gate = changes.tasks_gate if args.layer == "tasks" else changes.plan_gate
+                if args.layer == "features":
+                    raise ValueError("--cr applies to the tasks and plans gates")
+                problems = gate(base, args.feat.split(":")[-1], args.cr)
+            elif args.feat:
                 feat = args.feat.split(":")[-1]
-                if args.layer == "stories":
+                if args.layer == "features":
                     raise ValueError("--feat applies to the tasks and plans gates")
                 gate = chain.tasks_gate if args.layer == "tasks" else chain.plan_gate
                 problems = gate(base, feat)

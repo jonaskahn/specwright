@@ -57,7 +57,7 @@ def _line(answer: dict) -> str:
         return answer["ask"]
     if mode == "done":
         return answer.get("say") or (
-            "Done: story, plan, tasks and agent prompts are delivered as Markdown."
+            "Done: feature, plan, tasks and agent prompts are delivered as Markdown."
         )
     if mode == "stop" and answer.get("menu"):
         first = answer["menu"][0]

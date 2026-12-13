@@ -34,7 +34,7 @@ class IndexTests(WorkflowTestCase):
         rtm.registry_upsert(
             self.base / ".metadata/id-registry.md",
             "REF:FEAT-003",
-            {"Kind": "story", "Title": "Payout", "Aliases": "LEG-300"},
+            {"Kind": "feature", "Title": "Payout", "Aliases": "LEG-300"},
             "sw-craft",
         )
         graph.build(self.root, "REF")
@@ -89,7 +89,7 @@ class IndexTests(WorkflowTestCase):
 
     def test_an_untitled_reservation_is_flagged_never_given_a_placeholder(self):
         rtm.registry_upsert(
-            self.base / ".metadata/id-registry.md", "REF:FEAT-004", {"Kind": "story"}, "sw-craft"
+            self.base / ".metadata/id-registry.md", "REF:FEAT-004", {"Kind": "feature"}, "sw-craft"
         )
         graph.build(self.root, "REF")
         row = {r["key"]: r for r in self.table("index.tsv")}["REF:FEAT-004"]

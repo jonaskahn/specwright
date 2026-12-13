@@ -66,12 +66,12 @@ describe('console actions', () => {
     });
     await act.init();
     expect(act.edit).toBe(true);
-    const result = await act.check('REF:FEAT-001', 'story-accept', {});
+    const result = await act.check('REF:FEAT-001', 'feature-accept', {});
     expect(result).toEqual({ ok: false, said: ['a blocking question is open'], changed: [], seen: undefined });
     const sent = calls[1].init!;
     expect(sent.method).toBe('POST');
     expect((sent.headers as Record<string, string>)['X-Specwright-Token']).toBe('t0k');
-    expect(JSON.parse(String(sent.body))).toEqual({ step: 'check', key: 'REF:FEAT-001', action: 'story-accept', fields: {} });
+    expect(JSON.parse(String(sent.body))).toEqual({ step: 'check', key: 'REF:FEAT-001', action: 'feature-accept', fields: {} });
   });
 
   it('stays read-only when the server says so or is not there', async () => {

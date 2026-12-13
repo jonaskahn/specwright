@@ -615,9 +615,9 @@ _RULE_TYPES = ("br", "nfr", "fr")
 
 
 def _rule_nodes(graph: Graph, root: Path, scope: str, registry, registry_path: Path) -> None:
-    """Rules cited by stories and tasks: BR, NFR and FR ids that live only as registry rows.
+    """Rules cited by features and tasks: BR, NFR and FR ids that live only as registry rows.
 
-    A story's `br:` and a task's `Traces to:` name rules that have no document of their own, so
+    A feature's `br:` and a task's `Traces to:` name rules that have no document of their own, so
     without this pass every `governed_by` and `implements` edge to a rule stays unresolved.
     """
     rel = _rel(registry_path, root)

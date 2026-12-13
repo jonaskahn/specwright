@@ -46,9 +46,11 @@ def make_program(base: Path) -> Path:
                     path.write_text(path.read_text().replace("REF", "ORD"), encoding="utf-8")
     # One ORD feature also serves an objective of REF, so the program has a link that crosses
     # projects.
-    story = root / "projects" / "ORD" / "work" / "general" / "FEAT-001" / "FEAT-001.story.md"
-    story.write_text(
-        story.read_text().replace("bo: [BO-001]\n", "bo: [BO-001, REF:BO-001]\n", 1),
+    feature_doc = (
+        root / "projects" / "ORD" / "work" / "general" / "FEAT-001" / "FEAT-001.feature.md"
+    )
+    feature_doc.write_text(
+        feature_doc.read_text().replace("bo: [BO-001]\n", "bo: [BO-001, REF:BO-001]\n", 1),
         encoding="utf-8",
     )
     (root / "workspace.yaml").write_text(
@@ -169,7 +171,7 @@ def make_trace(base: Path) -> Path:
     drafts = root / "work" / "general"
     groups.ensure(root, "general", "Customers get money back")
     groups.ensure(root, "notify")
-    second = drafts / "FEAT-002" / "FEAT-002.story.md"
+    second = drafts / "FEAT-002" / "FEAT-002.feature.md"
     second.write_text(
         second.read_text().replace(
             "## Open questions",
@@ -179,7 +181,7 @@ def make_trace(base: Path) -> Path:
     )
     third = root / "work" / "notify" / "FEAT-003"
     third.mkdir(parents=True)
-    (third / "FEAT-003.story.md").write_text(TRACE_NOTIFY, encoding="utf-8")
+    (third / "FEAT-003.feature.md").write_text(TRACE_NOTIFY, encoding="utf-8")
     plan = drafts
     (plan / "FEAT-001" / "FEAT-001.tasks.md").write_text(
         tasks_file(
@@ -240,14 +242,14 @@ def make_trace(base: Path) -> Path:
     out = []
     for line in rows:
         if line.startswith("| REF:FEAT-001 "):
-            line = line.replace("| story | — |", "| story | PROJ-101 |", 1)
+            line = line.replace("| feature | — |", "| feature | PROJ-101 |", 1)
         out.append(line)
     blank = " — |" * 10
     extra = [
         f"| REF:AC-003-1 | ac |{blank}",
         f"| REF:AC-003-2 | ac |{blank}",
         f"| REF:BO-002 | bo |{blank}",
-        f"| REF:FEAT-003 | story |{blank}",
+        f"| REF:FEAT-003 | feature |{blank}",
     ]
     registry.write_text("\n".join(out + extra) + "\n", encoding="utf-8")
     return root

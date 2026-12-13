@@ -1,9 +1,9 @@
 """Every change to every spec file, and who made it: one append-only log beside each file.
 
-    work/general/FEAT-001/FEAT-001.story.md            the story
-    work/general/FEAT-001/FEAT-001.story.history.jsonl its history, one JSON line per change
+    work/general/FEAT-001/FEAT-001.feature.md            the feature
+    work/general/FEAT-001/FEAT-001.feature.history.jsonl its history, one JSON line per change
 
-Tracked files: idea briefs and objectives (`analysis/`), stories, tasks files, plans and manual
+Tracked files: idea briefs and objectives (`analysis/`), features, tasks files, plans and manual
 tests (`work/`), questions, decisions, changes and concerns (`records/`). A line says when, what
 happened, the person (kitlib/identity.py) and the agent or tool that typed it (`via`), the
 script and its verb, the item the script was pointed at (`target`, e.g. the task whose status
@@ -48,7 +48,7 @@ ACTIONS = ("created", "changed", "moved", "removed", "edited", "commit")
 KINDS = (
     "idea",
     "objective",
-    "story",
+    "feature",
     "tasks",
     "plan",
     "proof",
@@ -62,7 +62,7 @@ _RECORD = re.compile(
     r"^(?:(?P<idea>IDEA-[A-Za-z0-9][A-Za-z0-9-]*)"
     r"|(?P<id>(?P<p>BO|Q|DEC|CR|AMD|TC)-\d+)(?:--[^/]*)?)\.md$"
 )
-_FEATURE = re.compile(r"^(?P<id>FEAT-\d{3,})\.(?P<kind>story|tasks)\.md$")
+_FEATURE = re.compile(r"^(?P<id>FEAT-\d{3,})\.(?P<kind>feature|tasks)\.md$")
 _PROOF = re.compile(r"^(?P<id>FEAT-\d{3,})\.proof\.json$")
 _PLAN = re.compile(r"^.+\.plan\.md$")
 _FEAT_DIR = re.compile(r"^FEAT-\d{3,}$")
@@ -84,7 +84,7 @@ HASH_LEN = 12
 def describe(path: Path, base: Path) -> tuple[str, str, str | None] | None:
     """(kind, item, feature) of a tracked file, or None when the file is not tracked.
 
-    The item is unqualified: `FEAT-001` for its story, tasks and manual tests, the plan as
+    The item is unqualified: `FEAT-001` for its feature, tasks and manual tests, the plan as
     `FEAT-001/FEAT-001.plan.md` (the console's plan key), the record's own ID otherwise.
     """
     try:
@@ -119,7 +119,7 @@ def describe(path: Path, base: Path) -> tuple[str, str, str | None] | None:
 
 
 def sidecar(path: Path) -> Path:
-    """`FEAT-001.story.md` → `FEAT-001.story.history.jsonl`; `X.proof.json` → `X.proof…`."""
+    """`FEAT-001.feature.md` → `FEAT-001.feature.history.jsonl`; `X.proof.json` → `X.proof…`."""
     return path.with_name(path.name.rsplit(".", 1)[0] + SUFFIX)
 
 
@@ -587,7 +587,7 @@ def plan_backfill(root: Path) -> list[dict[str, Any]]:
 def _step_fits(kind: str, step: Any) -> bool:
     """Whether an activity note's step belongs to this kind of file."""
     wanted = {
-        "story": ("story", "split"),
+        "feature": ("feature", "split"),
         "tasks": ("tasks", "build"),
         "plan": ("plan",),
         "proof": ("tests",),

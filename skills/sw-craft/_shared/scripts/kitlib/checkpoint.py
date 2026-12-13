@@ -1,9 +1,16 @@
 """Commit what a command changed in the spec folder, and push when the repository has a remote.
 
 Run once at the end of a skill command, after its own maintenance (graph, lint, data export). It
-stages only the project's spec files, so a person's other work in the same repository is neither
-committed nor reordered, and it never forces, never skips a hook and never rewrites history. A
-failure is reported in words; the files stay as they are.
+stages only the project's spec files that this command wrote, so a person's other work in the same
+repository is neither committed nor reordered, and it never forces, never skips a hook and never
+rewrites history. A failure is reported in words; the files stay as they are.
+
+Which files are this command's comes from the write log (kitlib/writelog.py): the files its own
+operations wrote since they were last committed, plus the files it names (`claim`). A changed
+file it did not write is left alone (another role's work, a person's edit) and reported as left.
+A file it did write that also holds something else (another role wrote it too, or it was edited
+after the logged write) cannot be split in a commit: nothing is committed and the files are named.
+`everything` stages every spec change, as before.
 
 The manifest key ``checkpoint`` sets how far it goes: ``push`` (the default), ``commit`` or
 ``off``. A folder outside git is left alone.
@@ -14,10 +21,10 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
-from kitlib import fsio, miniyaml, paths, workspace
+from kitlib import activity, chain, fsio, history, markdown, miniyaml, paths, workspace, writelog
 
 MODES = ("off", "commit", "push")
 DEFAULT_MODE = "push"
@@ -46,6 +53,18 @@ DERIVED = (
     *paths.REGENERATED_FILES,
 )
 
+# Files every writing script appends to, whoever wrote: they go with the files they describe.
+BOOKKEEPING = frozenset(
+    {
+        paths.WRITE_LOG,
+        activity.LOG,
+        activity.LEGACY_LOG,
+        activity.ATTRIBUTES,
+        history.ATTRIBUTES,
+        history.MARKER,
+    }
+)
+
 BUSY = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")
 SUBJECT_MAX = 72
 PUSH_SECONDS = 60
@@ -60,6 +79,8 @@ class Result:
     #: True pushed, False push failed, None not attempted
     pushed: bool | None = None
     where: str = ""
+    #: changed spec files this command did not write; left as they are
+    left: list[str] = field(default_factory=list)
 
     @property
     def exit_code(self) -> int:
@@ -74,8 +95,18 @@ class Result:
             tail = {True: f"pushed to {self.where}", False: f"push failed: {self.detail}"}.get(
                 self.pushed, self.detail or "no remote"
             )
-            return f"checkpoint: committed {self.commit} · {tail}"
-        return f"checkpoint: {self.status}" + (f" · {self.detail}" if self.detail else "")
+            return f"checkpoint: committed {self.commit} · {tail}{self._left()}"
+        return (
+            f"checkpoint: {self.status}"
+            + (f" · {self.detail}" if self.detail else "")
+            + (self._left())
+        )
+
+    def _left(self) -> str:
+        if not self.left:
+            return ""
+        shown = ", ".join(self.left[:3]) + (" …" if len(self.left) > 3 else "")
+        return f" · left uncommitted (not written by this command): {shown}"
 
 
 def mode_of(manifest: dict) -> str | None:
@@ -194,14 +225,179 @@ def _push(top: Path) -> tuple[bool | None, str, str]:
     return True, "", target
 
 
+def _changed(top: Path, specs: list[str]) -> subprocess.CompletedProcess[str]:
+    """Every changed file (one line each, untracked files listed one by one, no rename pairing)."""
+    return _git(top, "status", "--porcelain", "-z", "--no-renames", "-uall", "--", *specs)
+
+
+def _changed_paths(done: subprocess.CompletedProcess[str]) -> list[str]:
+    return sorted({entry[3:] for entry in done.stdout.split("\0") if len(entry) > 3})
+
+
+def _head_bytes(top: Path, rel: str) -> bytes | None:
+    """The file as the last commit holds it; None when it holds none."""
+    exe = shutil.which("git")
+    if exe is None:
+        return None
+    try:
+        done = subprocess.run(
+            [exe, "-C", str(top), "cat-file", "blob", f"HEAD:{rel}"],
+            capture_output=True,
+            timeout=30,
+            check=False,
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    return done.stdout if done.returncode == 0 else None
+
+
+def _head_digest(top: Path, rel: str) -> str | None:
+    """The hash of the file as the last commit holds it; None when it holds none."""
+    data = _head_bytes(top, rel)
+    return None if data is None else writelog.bytes_hash(data)
+
+
+def _progress_marks(text: str) -> dict[str, list[str]]:
+    """Each task's progress lines (Status, Evidence, ...), as chain.py reads them."""
+    body = text.replace("\r\n", "\n")
+    lines = body.splitlines()
+    marks: dict[str, list[str]] = {}
+    for block in markdown.task_blocks(body).values():
+        marks[block.id] = [
+            line.rstrip() for line in lines[block.line : block.end] if chain._PROGRESS.match(line)
+        ]
+    return marks
+
+
+def _dev_progress_inside(top: Path, name: str, absolute: Path) -> bool:
+    """True when a tasks file's progress lines differ from the last commit's, task by task.
+
+    The write log hashes the file after the BA's write, so Dev progress recorded by hand before
+    that write is inside the hash. The BA never writes a task's progress lines (chain.py leaves
+    them out of its hashes), so a difference from the committed text on a task both hold is
+    another role's work in the same file.
+    """
+    if not name.endswith(".tasks.md"):
+        return False
+    old = _head_bytes(top, name)
+    if old is None:
+        return False
+    try:
+        before = _progress_marks(old.decode("utf-8"))
+        after = _progress_marks(absolute.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError):
+        return True
+    return any(after.get(task) != marks for task, marks in before.items() if task in after)
+
+
+def _pending(history_: list[writelog.Write], head: str | None) -> list[writelog.Write]:
+    """The logged writes a commit does not hold yet: those after the one the last commit has."""
+    for index in range(len(history_) - 1, -1, -1):
+        if head is not None and history_[index].digest == head:
+            return history_[index + 1 :]
+    return history_
+
+
+def _claimed(base: Path, items: list[str] | None) -> set[str]:
+    found = set()
+    for item in items or []:
+        path = Path(item)
+        path = path if path.is_absolute() else base / path
+        try:
+            found.add(path.resolve().relative_to(base).as_posix())
+        except ValueError:
+            raise ValueError(f"{item} is not inside the project's spec folder") from None
+    return found
+
+
+def _rel(top: Path, base: Path, name: str) -> str | None:
+    """The project-relative path of a repository-relative one; None outside the project."""
+    try:
+        return (top / name).resolve().relative_to(base).as_posix()
+    except ValueError:
+        return None
+
+
+def _verdict(
+    top: Path,
+    base: Path,
+    name: str,
+    rel: str,
+    writes: dict[str, list[writelog.Write]],
+    skill: str,
+    claimed: set[str],
+) -> str:
+    """`owned`, `left` or `unproven` for one changed file (see `select`)."""
+    pending = _pending(writes.get(rel, []), _head_digest(top, name))
+    mine = [w for w in pending if w.skill == skill]
+    others = [w for w in pending if w.skill != skill]
+    if rel in writelog.SHARED_STATE or rel.startswith(writelog.WORKER_OWNED):
+        # Several parties rewrite these by design; the command that wrote one takes it.
+        return "owned" if mine else "left"
+    if mine:
+        absolute = (top / name).resolve()
+        current = writelog.file_hash(absolute) if absolute.is_file() else ""
+        if others or pending[-1].digest != current:
+            return "unproven"
+        return "unproven" if _dev_progress_inside(top, name, absolute) else "owned"
+    if rel in claimed:
+        return "unproven" if others else "owned"
+    return "left"
+
+
+def select(
+    top: Path, base: Path, changed: list[str], skill: str, claim: list[str] | None = None
+) -> tuple[list[str], list[str], list[str]]:
+    """Split the changed files into (this command's, left alone, not provably this command's).
+
+    A file is this command's when the write log shows an operation of `skill` wrote it and the
+    file still holds exactly its last logged write, or when the command named it (`claim`) and
+    no other skill logged a write of it since the last commit. A file the log shows only another
+    skill writing, or nobody, is left. A file this command wrote that another skill also wrote,
+    or that was edited after its last logged write, is not provable: a commit would take the
+    other party's change along, so the caller stops.
+
+    The files every script appends to (the write log, the activity notes, a file's history) go
+    with the files they describe: with this command's when it has any, else they stay unstaged
+    and are not reported.
+    Names are relative to the repository.
+    """
+    writes = writelog.writes(base / paths.WRITE_LOG)
+    claimed = _claimed(base, claim)
+    owned: list[str] = []
+    left: list[str] = []
+    unproven: list[str] = []
+    notes: dict[str, str] = {}
+    for name in changed:
+        rel = _rel(top, base, name)
+        if rel is None:
+            left.append(name)  # outside the project: the program manifest, say
+        elif rel in BOOKKEEPING or rel.endswith(history.SUFFIX):
+            notes[rel] = name
+        else:
+            verdict = _verdict(top, base, name, rel, writes, skill, claimed)
+            {"owned": owned, "left": left, "unproven": unproven}[verdict].append(name)
+    taken = {_rel(top, base, name) for name in owned}
+    for rel, name in notes.items():
+        if rel.endswith(history.SUFFIX):
+            ours = history.source_of(base / rel).relative_to(base).as_posix() in taken
+        else:
+            ours = bool(taken)
+        if ours:
+            owned.append(name)
+    return sorted(owned), sorted(left), sorted(unproven)
+
+
 def commit(
     root: Path,
     scope: str | None,
     skill: str,
     subject: str,
     mode: str | None = None,
+    claim: list[str] | None = None,
+    everything: bool = False,
 ) -> Result:
-    """Commit the project's spec changes; push when the mode and the repository allow it."""
+    """Commit the spec files this command wrote; push when the mode and the repository allow it."""
     chosen = mode or mode_for(root, scope)
     if chosen == "off":
         return Result("off", "set with: checkpoint.py mode --set commit")
@@ -212,19 +408,45 @@ def commit(
     if action:
         return Result("busy", f"{action} is in progress; finish it, then run checkpoint again")
     specs = _paths(top, root, scope)
-    changed = _git(top, "status", "--porcelain", "--", *specs)
+    changed = _changed(top, specs)
     if changed.returncode != 0:
         return Result("blocked", _reason(changed))
-    if not changed.stdout.strip():
+    names = _changed_paths(changed)
+    if not names:
         return Result("nothing", "no spec file changed")
-    added = _git(top, "add", "-A", "--", *specs)
+    left: list[str] = []
+    if everything:
+        pathspec = specs
+    else:
+        base = (workspace.scope_dir(root, scope) if scope else root).resolve()
+        owned, left, unproven = select(top, base, names, skill, claim)
+        if unproven:
+            return Result(
+                "blocked",
+                "cannot tell which part of "
+                + ", ".join(unproven[:3])
+                + (" …" if len(unproven) > 3 else "")
+                + f" {skill} wrote: another role or a hand edit changed it too. Nothing was "
+                "committed; split or review the change, then commit with --all or name the "
+                "file with --path once it holds only this command's work",
+                left=left,
+            )
+        if not owned:
+            return Result(
+                "nothing",
+                "no changed spec file was written by this command"
+                + (" (name hand-written files with --path, or use --all)" if left else ""),
+                left=left,
+            )
+        pathspec = [f":(literal){name}" for name in owned]
+    added = _git(top, "add", "-A", "--", *pathspec)
     if added.returncode != 0:
-        return Result("blocked", _reason(added))
-    done = _git(top, "commit", "-q", "-m", _subject(skill, subject), "--", *specs)
+        return Result("blocked", _reason(added), left=left)
+    done = _git(top, "commit", "-q", "-m", _subject(skill, subject), "--", *pathspec)
     if done.returncode != 0:
-        return Result("blocked", _reason(done))
+        return Result("blocked", _reason(done), left=left)
     sha = _git(top, "rev-parse", "--short", "HEAD").stdout.strip()
     if chosen != "push":
-        return Result("committed", "push is off", sha)
+        return Result("committed", "push is off", sha, left=left)
     pushed, detail, where = _push(top)
-    return Result("committed", detail, sha, pushed, where)
+    return Result("committed", detail, sha, pushed, where, left)

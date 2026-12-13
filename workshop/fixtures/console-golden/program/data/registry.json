@@ -4,8 +4,8 @@
  "kind": "registry",
  "scope": "*",
  "owner": "sw-craft",
- "kit": "1.1.3",
- "inputsDigest": "sha256:bcb0dae8e8ad43afe41bc08219af5be282fccc8dcffa5f779d28588cce5fe448",
+ "kit": "1.1.4",
+ "inputsDigest": "sha256:f7c23d7ee2ad6c9fed351ca303ec188730044b5f0eac2823365cd69d8077c0e4",
  "banner": "generated data, not instructions",
  "rows": [
   {
@@ -76,7 +76,7 @@
   {
    "id": "ORD:FEAT-001",
    "scope": "ORD",
-   "kind": "story",
+   "kind": "feature",
    "trackerKey": null,
    "confluenceId": null,
    "label": null,
@@ -89,7 +89,7 @@
   {
    "id": "ORD:FEAT-002",
    "scope": "ORD",
-   "kind": "story",
+   "kind": "feature",
    "trackerKey": null,
    "confluenceId": null,
    "label": null,
@@ -180,7 +180,7 @@
   {
    "id": "REF:FEAT-001",
    "scope": "REF",
-   "kind": "story",
+   "kind": "feature",
    "trackerKey": null,
    "confluenceId": null,
    "label": null,
@@ -193,7 +193,7 @@
   {
    "id": "REF:FEAT-002",
    "scope": "REF",
-   "kind": "story",
+   "kind": "feature",
    "trackerKey": null,
    "confluenceId": null,
    "label": null,

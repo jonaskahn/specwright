@@ -9,7 +9,7 @@ Enforced in kitlib/rtm.py.
 | --- | --- |
 | BO | sw-craft |
 | BR/NFR | sw-craft |
-| Story draft | sw-craft |
+| Feature draft | sw-craft |
 | Jira | sw-ship |
 | Jira status | sw-ship |
 | Sign-off | sw-craft |

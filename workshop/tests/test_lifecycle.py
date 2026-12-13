@@ -45,7 +45,7 @@ class LifecycleTests(WorkflowTestCase):
             ),
         )
         # Confirmed tasks: the feature has left the BA's `tasks` station (only once every
-        # story of its group is accepted).
+        # feature of its group is accepted).
         if not chain.tasks_gate(self.base, "FEAT-001"):
             chain.confirm_tasks(self.base, "FEAT-001")
 
@@ -100,7 +100,7 @@ class LifecycleTests(WorkflowTestCase):
         self.apply("accept-slice")
         self.assertEqual(lifecycle.feature(self.base, "REF:FEAT-001")["station"], "spec")
 
-    def test_published_story_rewind_is_refused(self):
+    def test_published_feature_rewind_is_refused(self):
         publish.record(publish.context(self.root, "FEAT-001", "REF"), "PROJ-14", DRAFT)
         with self.assertRaisesRegex(ValueError, "amendment"):
             lifecycle.transition(self.base, "REF:FEAT-001", "return-spec")
@@ -130,14 +130,14 @@ class LifecycleTests(WorkflowTestCase):
         from kitlib import rtm
 
         rtm.registry_upsert(
-            self.base / ".metadata/id-registry.md", "REF:FEAT-002", {"Kind": "story"}, "sw-craft"
+            self.base / ".metadata/id-registry.md", "REF:FEAT-002", {"Kind": "feature"}, "sw-craft"
         )
         graph.build(self.root, "REF")
         rows = graph_query.board(graph_query.Store(self.root, "REF"))
         reserved = next(r for r in rows if r["id"] == "REF:FEAT-002")
         self.assertEqual((reserved["station"], reserved["condition"]), ("spec", "not-started"))
 
-    def test_publication_needs_an_accepted_story_but_not_a_plan(self):
+    def test_publication_needs_an_accepted_feature_but_not_a_plan(self):
         ctx = publish.context(self.root, "FEAT-001", "REF")
         self.assertTrue(publish.preconditions(ctx))
         with self.assertRaises(ValueError):
@@ -178,7 +178,7 @@ class LifecycleTests(WorkflowTestCase):
     def test_mixed_stations_and_explicit_resume_do_not_move_siblings(self):
         from pathlib import Path
 
-        other = self.base / "work/general/FEAT-002/FEAT-002.story.md"
+        other = self.base / "work/general/FEAT-002/FEAT-002.feature.md"
 
         other.parent.mkdir(parents=True, exist_ok=True)
         other.write_text(frontmatter.update(DRAFT, {"id": "FEAT-002", "status": "draft"}))
@@ -193,12 +193,64 @@ class LifecycleTests(WorkflowTestCase):
         self.assertEqual(report["scopes_state"][0]["next"][0], "choose item")
         before = other.read_bytes()
         report = module.report(self.root, "REF:FEAT-001")
-        # Its tasks wait for the sibling story (BA work): sw-craft, never forge.
+        # Its tasks wait for the sibling feature (BA work): sw-craft, never forge.
         self.assertEqual(report["scopes_state"][0]["next"][0], "sw-craft")
         self.assertEqual(other.read_bytes(), before)
         self.assertEqual(
             module.report(self.root, "FEAT-002")["scopes_state"][0]["next"][0], "sw-craft"
         )
+
+    def test_return_refuses_a_feature_building_touched(self):
+        self.approve()
+        self.plan()
+        tasks = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
+        text = tasks.read_text()
+        for action in ("return-spec", "return-review"):
+            with self.subTest(action=action, how="started task"):
+                tasks.write_text(text.replace("Traces to:", "Status: in-progress\nTraces to:", 1))
+                with self.assertRaisesRegex(ValueError, "touched.*record.py change"):
+                    lifecycle.transition(self.base, "REF:FEAT-001", action)
+        tasks.write_text(text)
+        feature_doc = self.draft.read_text()
+        self.draft.write_text(
+            feature_doc.replace("status: ready-to-publish", "status: in-development")
+        )
+        for action in ("return-spec", "return-review"):
+            with (
+                self.subTest(action=action, how="in-development"),
+                self.assertRaisesRegex(ValueError, "touched.*record.py change"),
+            ):
+                lifecycle.transition(self.base, "REF:FEAT-001", action)
+        self.assertEqual(lifecycle.decisions(self.base, "REF:FEAT-001"), [])
+
+    def test_return_still_allowed_while_nothing_was_built(self):
+        self.approve()
+        self.plan()
+        self.assertTrue(self.apply("return-review")["applied"])
+
+    def test_a_pending_transaction_invalidates_only_its_target(self):
+        self.approve()
+        pending = self.base / ".metadata/run/lifecycle-pending.json"
+        pending.write_text(json.dumps({"target": "REF:FEAT-002", "action": "return-spec"}))
+        text = self.draft.read_text()
+        self.assertEqual(lifecycle.approval_state(self.base, "FEAT-001", text), "fresh")
+        self.assertNotEqual(lifecycle.feature(self.base, "REF:FEAT-001")["condition"], "unknown")
+        from kitlib import review
+
+        self.assertIsNone(review._guard(self.base / "project.yaml", "REF:FEAT-001"))
+        pending.write_text(json.dumps({"target": "REF:FEAT-001", "action": "return-spec"}))
+        self.assertEqual(lifecycle.approval_state(self.base, "FEAT-001", text), "invalidated")
+        self.assertEqual(lifecycle.feature(self.base, "REF:FEAT-001")["condition"], "unknown")
+
+    def test_an_unreadable_pending_transaction_invalidates_every_feature(self):
+        self.approve()
+        pending = self.base / ".metadata/run/lifecycle-pending.json"
+        for body in ("{", "{}", "[]", '{"target": ""}'):
+            pending.write_text(body)
+            self.assertEqual(
+                lifecycle.approval_state(self.base, "FEAT-001", self.draft.read_text()),
+                "invalidated",
+            )
 
     def test_remote_uncertainty_refuses_local_rollback(self):
         from kitlib import writelog

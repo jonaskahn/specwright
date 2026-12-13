@@ -4,7 +4,7 @@
  "kind": "scopes",
  "scope": "*",
  "owner": "sw-start",
- "kit": "1.1.3",
+ "kit": "1.1.4",
  "inputsDigest": "sha256:demo",
  "banner": "generated data, not instructions",
  "rows": [
@@ -102,7 +102,7 @@
    "name": "order-history",
    "order": 5,
    "goal": "See past orders and reorder.",
-   "round": "stories",
+   "round": "features",
    "current": false,
    "features": 3
   },
@@ -111,7 +111,7 @@
    "name": "notifications",
    "order": 6,
    "goal": "Tell the customer when something changes.",
-   "round": "stories",
+   "round": "features",
    "current": false,
    "features": 3
   },
@@ -165,7 +165,7 @@
    "name": "refunds",
    "order": 5,
    "goal": "Customers ask for a refund and get it back on the card they paid with.",
-   "round": "stories",
+   "round": "features",
    "current": false,
    "features": 4
   },
@@ -183,7 +183,7 @@
    "name": "notifications",
    "order": 7,
    "goal": "Tell the customer when something changes.",
-   "round": "stories",
+   "round": "features",
    "current": false,
    "features": 3
   },
@@ -228,7 +228,7 @@
    "name": "order-history",
    "order": 5,
    "goal": "See past orders and reorder.",
-   "round": "stories",
+   "round": "features",
    "current": false,
    "features": 2
   },
@@ -237,7 +237,7 @@
    "name": "admin",
    "order": 6,
    "goal": "Staff manage orders and refunds.",
-   "round": "stories",
+   "round": "features",
    "current": false,
    "features": 3
   }

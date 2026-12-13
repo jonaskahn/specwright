@@ -13,7 +13,7 @@ The set is isolated: it names no JavaScript, framework or utility class, no CSS 
 fenced block, every colour is a token, every image is copied into docs/design/screens/images/,
 and no link leaves the set. A reader needs nothing but these files. `check` enforces that.
 
-The foundation story drafts the set from confirmed mockups. A value the mockups do not prove
+The foundation feature drafts the set from confirmed mockups. A value the mockups do not prove
 stays `UNKNOWN` and fails `check` until a person confirms it, so nothing unclear reaches code.
 """
 
@@ -34,9 +34,9 @@ SCREENS = f"{DOCS}/screens"
 IMAGES = f"{SCREENS}/images"
 UNKNOWN = "UNKNOWN"
 
-# When the screen documents are written: from the mockups inside the foundation story, or by
-# each later story's UI tasks once that story is planned in sw-forge.
-SCREEN_MODES = ("foundation", "per-story")
+# When the screen documents are written: from the mockups inside the foundation feature, or by
+# each later feature's UI tasks once that feature is planned in sw-forge.
+SCREEN_MODES = ("foundation", "per-feature")
 MODES = ("none", *SCREEN_MODES)
 
 # Canonical section order of the DESIGN.md format; Specwright's Map comes last.
@@ -190,7 +190,7 @@ def mode_problem(mode: str, profile: dict[str, Any] | None, base: Path) -> str |
     if mode == "foundation" and not has_mockups(base):
         return (
             "--design foundation writes every screen now and needs at least one mockup or "
-            "image (an asset, or an image under inputs/sources/); use --design per-story"
+            "image (an asset, or an image under inputs/sources/); use --design per-feature"
         )
     return None
 
@@ -211,7 +211,7 @@ def design_md(name: str, assets: list[tuple[str, str, Path]], screens: str) -> s
     screen_rule = (
         "Every screen in the mockups has a file in docs/design/screens/."
         if screens == "foundation"
-        else "A story with UI tasks adds or updates its screen files when it is built."
+        else "A feature with UI tasks adds or updates its screen files when it is built."
     )
     lines = [
         "---",

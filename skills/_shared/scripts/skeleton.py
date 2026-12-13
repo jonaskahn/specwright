@@ -9,7 +9,7 @@
     skeleton.py reserve                         the accept-split command that reserves one
                                                 feature per app in the group `skeleton`
     skeleton.py draft --app LAYER --feat FEAT-NNN
-                                                write the story; a UI app gets its screen map
+                                                write the feature; a UI app gets its screen map
     skeleton.py screens-check FEAT-NNN          the screen map is whole and reachable
 
 Common: --cwd <project> [--scope S]. Answers are saved in stack.yaml under `skeleton:`.
@@ -46,16 +46,16 @@ def _splice(text: str, sections: dict[str, str]) -> str:
     for name, body in sections.items():
         pattern = re.compile(rf"(^## {re.escape(name)}\n)(.*?)(?=^## |\Z)", re.M | re.S)
         if not pattern.search(text):
-            raise ValueError(f"story has no '## {name}' section")
+            raise ValueError(f"feature has no '## {name}' section")
         text = pattern.sub(lambda m, b=body: m.group(1) + "\n" + b.strip() + "\n\n", text, 1)
     return text
 
 
-def _create_story(base: Path, scope: str, feat: str, title: str) -> None:
-    if paths.story(base, feat).is_file():
+def _create_feature(base: Path, scope: str, feat: str, title: str) -> None:
+    if paths.feature_doc(base, feat).is_file():
         return
     spec = importlib.util.spec_from_file_location(
-        "sw_new_story", foundation._new_story_script(_here)
+        "sw_new_feature", foundation._new_feature_script(_here)
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -92,10 +92,10 @@ def _status(base: Path, data: dict, design: dict | None = None) -> dict:
             "kind": entry.get("kind") or kind,
             "items": entry.get("items") or [],
             "feature": feat,
-            "story": (built.get(feat) or {}).get("status") if feat else None,
+            "feature_status": (built.get(feat) or {}).get("status") if feat else None,
         }
-        if feat and row["kind"] in skeleton.UI_KINDS and paths.story(base, feat).is_file():
-            screen_map = paths.story(base, feat).parent / skeleton.SCREEN_MAP
+        if feat and row["kind"] in skeleton.UI_KINDS and paths.feature_doc(base, feat).is_file():
+            screen_map = paths.feature_doc(base, feat).parent / skeleton.SCREEN_MAP
             row["screen_map"] = (
                 skeleton.check_screen_map(
                     screen_map, [m["name"] for m in labels.milestones(base)] or None
@@ -114,7 +114,7 @@ def _status(base: Path, data: dict, design: dict | None = None) -> dict:
             "reserve, then run the command it prints"
         )
     elif decision == "yes":
-        waiting = [k for k, r in apps.items() if not r["story"]]
+        waiting = [k for k, r in apps.items() if not r["feature_status"]]
         ui = [k for k in waiting if apps[k]["kind"] in skeleton.UI_KINDS]
         other = [k for k in waiting if k not in ui]
         step = (
@@ -218,8 +218,8 @@ def main(argv=None) -> int:
             kind = entry["kind"]
             added = skeleton.design_additions(entry, design)
             title = f"{skeleton.KINDS[kind]['title']} ({a.app})"
-            _create_story(base, scope, feat, title)
-            story = paths.story(base, feat)
+            _create_feature(base, scope, feat, title)
+            feature_doc = paths.feature_doc(base, feat)
             if paths.group_of(base, feat) not in skeleton.GROUPS:
                 raise ValueError(
                     f"{feat} is not in group {skeleton.GROUP}: reserve it with skeleton.py "
@@ -228,7 +228,7 @@ def main(argv=None) -> int:
             written = []
             screens = None
             if kind in skeleton.UI_KINDS:
-                screen_map = story.parent / skeleton.SCREEN_MAP
+                screen_map = feature_doc.parent / skeleton.SCREEN_MAP
                 if not screen_map.is_file():
                     fsio.atomic_write(screen_map, skeleton.screen_map_template(kind))
                     written.append(skeleton.SCREEN_MAP)
@@ -236,15 +236,15 @@ def main(argv=None) -> int:
                 screens = [r for r in rows if "<" not in r.get("Screen", "<")]
             e2e = foundation.e2e_of(data.get("tooling"))
             text = _splice(
-                story.read_text(encoding="utf-8"),
-                skeleton.story_sections(
+                feature_doc.read_text(encoding="utf-8"),
+                skeleton.feature_sections(
                     a.app,
                     entry,
                     feat,
                     screens,
                     e2e,
                     ids.FOUNDATION_FEAT
-                    if paths.story(base, ids.FOUNDATION_FEAT).is_file()
+                    if paths.feature_doc(base, ids.FOUNDATION_FEAT).is_file()
                     else None,
                     design,
                 ),
@@ -253,17 +253,19 @@ def main(argv=None) -> int:
             if kind in skeleton.UI_KINDS and design["mockups"]:
                 meta["assets"] = design["mockups"]
             text = frontmatter.update(text, meta)
-            fsio.atomic_write(story, text)
+            fsio.atomic_write(feature_doc, text)
             stack.save(path, data)
             print(
                 json.dumps(
                     {
-                        "story": story.relative_to(base).as_posix(),
-                        "files": [(story.parent / w).relative_to(base).as_posix() for w in written],
+                        "feature": feature_doc.relative_to(base).as_posix(),
+                        "files": [
+                            (feature_doc.parent / w).relative_to(base).as_posix() for w in written
+                        ],
                         "added": added,
                         "next": (
                             f"fill {skeleton.SCREEN_MAP} from the brief and the mockups, run "
-                            f"skeleton.py screens-check {feat}, then draft again so the story "
+                            f"skeleton.py screens-check {feat}, then draft again so the feature "
                             "lists the screens"
                             if screens is not None and not screens
                             else (kind in skeleton.UI_KINDS and _design_step(design))
@@ -279,7 +281,7 @@ def main(argv=None) -> int:
         if not feat:
             raise ValueError("screens-check needs FEAT-NNN")
         problems = skeleton.check_screen_map(
-            paths.story(base, feat).parent / skeleton.SCREEN_MAP,
+            paths.feature_doc(base, feat).parent / skeleton.SCREEN_MAP,
             [m["name"] for m in labels.milestones(base)] or None,
         )
         print(json.dumps({"feature": feat, "problems": problems}, indent=2))
