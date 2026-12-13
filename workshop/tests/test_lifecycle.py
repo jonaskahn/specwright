@@ -200,6 +200,56 @@ class LifecycleTests(WorkflowTestCase):
             module.report(self.root, "FEAT-002")["scopes_state"][0]["next"][0], "sw-craft"
         )
 
+    def test_return_refuses_a_feature_building_touched(self):
+        self.approve()
+        self.plan()
+        tasks = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
+        text = tasks.read_text()
+        for action in ("return-spec", "return-review"):
+            with self.subTest(action=action, how="started task"):
+                tasks.write_text(text.replace("Traces to:", "Status: in-progress\nTraces to:", 1))
+                with self.assertRaisesRegex(ValueError, "touched.*record.py change"):
+                    lifecycle.transition(self.base, "REF:FEAT-001", action)
+        tasks.write_text(text)
+        story = self.draft.read_text()
+        self.draft.write_text(story.replace("status: ready-to-publish", "status: in-development"))
+        for action in ("return-spec", "return-review"):
+            with (
+                self.subTest(action=action, how="in-development"),
+                self.assertRaisesRegex(ValueError, "touched.*record.py change"),
+            ):
+                lifecycle.transition(self.base, "REF:FEAT-001", action)
+        self.assertEqual(lifecycle.decisions(self.base, "REF:FEAT-001"), [])
+
+    def test_return_still_allowed_while_nothing_was_built(self):
+        self.approve()
+        self.plan()
+        self.assertTrue(self.apply("return-review")["applied"])
+
+    def test_a_pending_transaction_invalidates_only_its_target(self):
+        self.approve()
+        pending = self.base / ".metadata/run/lifecycle-pending.json"
+        pending.write_text(json.dumps({"target": "REF:FEAT-002", "action": "return-spec"}))
+        text = self.draft.read_text()
+        self.assertEqual(lifecycle.approval_state(self.base, "FEAT-001", text), "fresh")
+        self.assertNotEqual(lifecycle.feature(self.base, "REF:FEAT-001")["condition"], "unknown")
+        from kitlib import review
+
+        self.assertIsNone(review._guard(self.base / "project.yaml", "REF:FEAT-001"))
+        pending.write_text(json.dumps({"target": "REF:FEAT-001", "action": "return-spec"}))
+        self.assertEqual(lifecycle.approval_state(self.base, "FEAT-001", text), "invalidated")
+        self.assertEqual(lifecycle.feature(self.base, "REF:FEAT-001")["condition"], "unknown")
+
+    def test_an_unreadable_pending_transaction_invalidates_every_feature(self):
+        self.approve()
+        pending = self.base / ".metadata/run/lifecycle-pending.json"
+        for body in ("{", "{}", "[]", '{"target": ""}'):
+            pending.write_text(body)
+            self.assertEqual(
+                lifecycle.approval_state(self.base, "FEAT-001", self.draft.read_text()),
+                "invalidated",
+            )
+
     def test_remote_uncertainty_refuses_local_rollback(self):
         from kitlib import writelog
 

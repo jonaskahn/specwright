@@ -134,6 +134,12 @@ class ChainTests(WorkflowTestCase):
         with self.assertRaisesRegex(ValueError, "unknown group"):
             chain.gate(self.base, "tasks", "nowhere")
 
+    def test_foundation_skeleton_and_technical_stories_do_not_hold_business_stories(self):
+        for number, name in enumerate(("foundation", "skeleton", "technical"), start=7):
+            self.story(f"FEAT-00{number}", name)
+            groups.ensure(self.base, name)
+        self.assertEqual(chain.gate(self.base, "stories", "general"), [])
+
     def test_the_foundation_group_always_leads(self):
         groups.ensure(self.base, "general")
         groups.ensure(self.base, "Foundation")
@@ -182,7 +188,9 @@ class ChainTests(WorkflowTestCase):
         self.assertEqual(row["tasks"]["pending"], ["DEC-009"])
         self.assertEqual(row["plan"]["pending"], ["DEC-009"])
         self.assertTrue(chain.plan_gate(self.base, "FEAT-001"))
-        self.assertEqual(chain.group_state(self.base, "general")["round"], "stories")
+        # a pending decision holds this feature's plan, never the BA round
+        self.assertEqual(chain.group_state(self.base, "general")["round"], "done")
+        self.assertEqual(chain.tasks_gate(self.base, "FEAT-001"), [])
         chain.apply(self.base, "DEC-009", "FEAT-001", "story")
         chain.confirm_tasks(self.base, "FEAT-001")
         chain.apply(self.base, "DEC-009", "FEAT-001", "plan")
