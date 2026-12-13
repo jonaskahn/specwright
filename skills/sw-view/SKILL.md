@@ -29,8 +29,8 @@ script, the same call the agent would make, so every gate holds (`kitlib/console
 | Idea brief | agree the purpose: the Purpose card shown, bound to the brief's hash | `discover.py agree` |
 | Question | answer (with the effect on each feature), move between spec and dev, withdraw | `record.py q …` |
 | Feature | accept the story, confirm tasks, mark the plan ready | `review.py accept`, `chain.py confirm`, `tasks.py --mark-ready` |
-| Accepted or built feature | request a change: in place while no task has started, else an increment (a new feature that carries it) | `record.py change` |
-| Feature | submit for review, return to spec or review, reopen or accept the slice | `transition.py` |
+| Accepted or built feature | request a change: in place while no task has started, else a nested CR under the same feature | `record.py change` |
+| Untouched feature | submit for review, return to spec or review, reopen or accept the slice (never a content change: that is `record.py change`) | `transition.py` |
 | Task | planned, in progress, blocked with a reason (never done: that needs the plan's checks) | `forge.py status` |
 | Decision | record that a feature layer reflects it (the console lists the features that have not yet) | `chain.py apply` |
 

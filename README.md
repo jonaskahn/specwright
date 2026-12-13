@@ -80,7 +80,7 @@ right skill. Slash commands (`/sw-start`, `/sw-craft`, …) are shortcuts.
 | *(hand `SESSION-1.md` to your coding agent)* | It builds, runs the checks, writes the status back | tasks `done`, with evidence |
 | `verify FEAT-001` | The whole gate and the Definition of Done are reported | the feature `done`, and "see it now?" |
 | `yes, show me` | The app starts in the dev environment (`make dev`) | the address to open, and how to stop it |
-| `change FEAT-001: refunds up to 30 days` | In place while nothing is built; a new feature once building began | a change request, then the updated story, tasks and plan |
+| `change FEAT-001: refunds up to 30 days` | In place while nothing is built; once building began, a change request nested under the same feature | a change request, then the updated story, tasks and plan (or the change's own delta, tasks and plan) |
 | `move FEAT-004 to m2`, `tag it area:billing` | Labels in the story's front matter; nothing goes stale | milestone and tags, also on the tracker |
 | `publish FEAT-001 to Jira` | A dry run, then your fresh yes | tracker issues |
 | `open the console` | A local web view: see the work, answer, accept, move it | `http://127.0.0.1:4173` |
@@ -187,8 +187,9 @@ Finds out what is really needed, then writes it so a builder needs no guesswork.
   format, health checks and structured logs; desktop, CLI, worker and library apps get their
   own. Thin on purpose: only what the first milestone needs. The skeletons are part of the
   foundation: reserved with it as FEAT-001, FEAT-002 …, one per app, so every business
-  feature comes after them. You can click through every screen before any business logic
-  exists.
+  feature is built after them. They hold only the building: business stories and tasks are
+  written and accepted without waiting for them. You can click through every screen before
+  any business logic exists.
 - **Shape** everything you want now into the fewest slices that each ship alone, then cut it
   into milestones: `m1` is the smallest outcome you can use. You accept the split and the
   milestones together.
@@ -300,7 +301,7 @@ You can also **decide in the page**, with the same rules the agent follows:
 | An idea | Read its Purpose card and agree it (bound to the brief exactly as shown) |
 | A question | Answer it: pick one of the options sw-craft wrote (the suggested one is marked, with why) or write your own, and say what it changes in each feature; move it to dev, withdraw it |
 | A feature | Accept the story, confirm its tasks, mark its plan ready, submit it for review, send it back |
-| A built feature | Request a change: a new feature (an increment) carries it; the built one stays as built |
+| A built feature | Request a change: a change request nested under the same feature carries it; the built one stays as built |
 | A task | Set it planned, in progress or blocked (with a reason). Done stays with the agent and its checks |
 | A decision | Record that a feature already reflects it; the console lists those that do not yet |
 
@@ -349,8 +350,9 @@ Work breaks down one way: **story → tasks → plans**. A **group** (`refunds`,
 a feature belongs to; a **milestone** (`m1`, `m2`) is when it is delivered; **tags**
 (`area:billing`, `priority:high`) are free labels. Plan everything you want now, accept every
 story of the group, then build milestone by milestone: the earliest open milestone is
-recommended first, so you see a small working outcome early. `FEAT-000`, the foundation, is
-always first.
+recommended first, so you see a small working outcome early; when a milestone is done you are
+offered a look at it running, never made to wait for one. `FEAT-000`, the foundation, is always
+built first, and holds only plans: it never holds stories or tasks.
 
 ```text
 ┌─ ONE MODEL ──────────────────────────────────────────── GROUP BY GROUP ┐
@@ -358,7 +360,8 @@ always first.
 │  STORIES      every story of the group, in parallel   you accept each  │
 │  THEN         each feature alone: tasks → plan → code                  │
 │  NEXT GROUP   its stories may start once these stories are accepted    │
-│  PLANS        per feature, as soon as its own tasks are confirmed      │
+│  PLANS        per feature: its tasks confirmed, the foundation built,  │
+│               and no decision or Dev question of its own pending       │
 │  MILESTONES   build order: m1 first, then m2 (advice, never a gate)    │
 │  ORDER        depends_on (stories) · Depends on (tasks)                │
 └────────────────────────────────────────────────────────────────────────┘
@@ -369,7 +372,8 @@ always first.
 Several features at the same station run as one **run**: a host with sub-agents works up to five
 at once, a host without works the same loop one by one. A feature starts as soon as what it
 `depends_on` is done, not when a whole wave is. Each one is checked the moment it returns (a
-write guard makes sure a worker touched only its own files) and shows up in the console at once.
+write guard makes sure a worker touched only its own files, and ignores a builder's progress
+writes) and shows up in the console at once.
 Tune it with `parallel: auto|on|off` and `workers: 1-8`.
 
 ### Several agents, one workspace
@@ -455,7 +459,8 @@ story), it offers to **hand it back** to that skill first, carry on with the res
 - **No guessed answers.** Questions come with evidence, options and a default; an unanswered one
   stays open and only the work that depends on it waits.
 - **Approval is bound to the text.** Edit after the accept and the approval goes stale by itself.
-- **Every command ends with a git checkpoint**, never forced, never past a failing hook. Say
+- **Every command ends with a git checkpoint** of what that command wrote, never forced, never
+  past a failing hook, and refused (nothing committed) when a shared file's owner is unclear. Say
   `keep the spec local` to give the spec its own repository.
 - **Nothing leaks out of `.specwright/`.** The kit never writes at your repository root or
   reshapes your code.

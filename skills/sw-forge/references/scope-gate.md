@@ -76,13 +76,16 @@ Never re-number, re-scope or re-layer a BA task.
   other plan of the project still has a task that is planned or in progress. A blocked task
   holds neither: nobody can work on it, so it never freezes the project; the scope output
   lists it (`blocked_tasks`) and tells each dependant which blocked tasks it builds over
-  (`notes`). The foundation feature counts like any other: coding features wait for it until
-  it is done or settled; documentation-only features (`code: false`) do not.
+  (`notes`). The foundation feature counts like any other: the **plans** of coding features
+  wait for it until it is done or settled (it never held their stories or tasks);
+  documentation-only features (`code: false`) do not.
+- A pending DEC or an open Dev question holds only the plan of each feature it names; a
+  technical concern only the plans of the features it touches. None holds a sibling.
 - Inside one feature, all tasks are planned together in dependency order. A task starts
   (`forge.py status … in-progress`) only when every task it depends on is done; the command
   refuses otherwise.
 - The recommendation orders eligible features by milestone (the earliest one with a feature
-  not yet built, `milestone` in the scope output), then by `wave` (the first wave has no
+  not yet done or settled, `milestone` in the scope output), then by `wave` (the first wave has no
   unmet dependency), then by ID. A feature with no milestone comes after every milestone.
   It is advice: the person may plan any eligible feature, a later milestone's included.
 

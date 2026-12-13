@@ -37,6 +37,7 @@ The spec root is always the `.specwright/` folder of the repository. It holds `p
     │        ├─ FEAT-001.card.md
     │        ├─ plans/      FEAT-001.plan.md or one file per task or task group; prompts/ (derived)
     │        ├─ review/     debate, pack, brief
+    │        ├─ changes/    CR-NNN/: a nested change to this touched feature (delta criteria, delta tasks, its plan)
     │        └─ diagrams/   this feature's pictures; the story embeds `diagrams/<file>`
     ├─ records/          stage 4 · what was decided
     │  ├─ questions/     Q-NNN.md
@@ -57,7 +58,8 @@ any other top-level folder (list extras in the manifest `ignore_folders`).
 | `.metadata/` | shared scripts. Tracked: registry, asset registry, write log, scan decisions, provenance, `READ-FIRST.md`. `generated/` and `run/` are git-ignored (`_shared/references/graph-model.md`) |
 
 A group is a folder under `work/` and a line under `groups:` in `project.yaml`; the list is the
-work order. The foundation is `work/foundation/FEAT-000/`, always first. A feature folder is
+work order. The foundation is `work/foundation/FEAT-000/`, always first for the Dev line (it
+never holds the BA line). A feature folder is
 found by its ID in any group, so ask `graph.py show <item>` for a path instead of building it
 by hand. `record.py regroup` moves a folder; nothing inside it changes.
 

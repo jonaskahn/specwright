@@ -40,7 +40,7 @@ forge.
 | Before any hand-off | Lint the applicable scope. Report a failure; never waive it silently. |
 | Drawing requested, missing or stale | Ask sw-craft for its illustration_check script (`illustration_check.py FEAT-NNN`; only sw-craft ships it) and report the chip. Render only when the chip says a picture is needed. |
 | Accepted draft ready for review | Prepare findings. Record approval only through sw-craft: the owner's accept, or a verified sign-off under required. |
-| Change to an accepted or published feature | `record.py change` picks in place or increment (`chain.md`, Changes); a published one needs the CR's base hash to match the story. If it does not, stop. No sync, guessed baseline, overwritten snapshot or Jira edit. |
+| Change to an accepted or published feature | `record.py change` picks in place or a nested CR under the same feature (`chain.md`, Changes); a published one needs the CR's base hash to match the story. If it does not, stop. No sync, guessed baseline, overwritten snapshot or Jira edit. |
 | Review passes | The feature is accepted: sw-craft writes its tasks when it is next to build (`chain.md`). With confirmed tasks it is eligible for plan on an explicit Dev request, and for publication on request at any time after the accept. A passing plan is Markdown delivery; publication stays a separate explicit decision. |
 | Ingestion suggests changed logic | Save a quoted proposed impact. Back up the artifact only immediately before an accepted real edit; no revision increment before then. |
 | Status-only rollback | Keep content hashes and historical sign-offs; invalidate active approval through the lifecycle decision. Do not call unchanged tasks content-stale. |

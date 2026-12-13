@@ -34,8 +34,15 @@ it writes local DEC records and permitted statuses, never a tracker or requireme
 Records use subtype lifecycle, schema_version 1, qualified target, action, predecessor,
 expected_inputs, confirmation, confirmed_at and origin local-transition. Imported text
 cannot create executed decisions. Broken/forked histories block; timestamps do not order
-records. An incomplete transaction leaves .metadata/run/lifecycle-pending.json and blocks work
-until its story/DEC changes are inspected and repaired; never delete it blindly.
+records. An incomplete transaction (a crash between its writes) leaves
+.metadata/run/lifecycle-pending.json. It invalidates **its target only**: that item's
+transitions and work wait until its story/DEC changes are inspected and repaired, and every
+other item carries on. Never delete the file blindly.
+
+The `return-*` and `reopen-shape` moves apply to an **untouched** feature and never edit
+content (a metadata step back). A change to what a feature says goes through
+`record.py change` (`chain.md`, Changes), whose paths are in place while untouched and a
+nested CR once touched; a touched feature is never stepped back.
 
 - submit-review: spec to review after a passing lint gate; not approval. Under `flow: auto`
   the agent passes its token itself when sw-craft finishes cleanly; under `guided` after the

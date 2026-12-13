@@ -23,6 +23,7 @@ Work model (`_shared/references/chain.md`): story → tasks → plans. Stories a
 it ships: `m1` the smallest usable outcome first); free **tags** label anything else. Order
 inside a round comes from `depends_on` (stories) and `Depends on:` (tasks), never from who
 finished first. `_shared/scripts/chain.py status` shows every group, round and feature.
+**The BA line never waits for the Dev role** (`_shared/references/kernel.md`, Gates).
 
 Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`, `_shared/references/analysis.md`. Artifacts follow `_shared/references/agent-style.md`.
 Every other file only when a step or a table below names it.
@@ -107,11 +108,12 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    split (sw-start, foundation), nor are the skeletons (FEAT-001 …, reserved with it). **Right
    after the first product split**, draft each UI skeleton still waiting
    (`_shared/scripts/skeleton.py status` names them): its screen map comes from this split
-   (`_shared/references/skeleton.md`). The business groups' stories wait until the foundation
-   group's stories are accepted. A feature in the wrong group: `record.py regroup FEAT-NNN
+   (`_shared/references/skeleton.md`). They never hold business stories; only
+   business **plans** wait for them (sw-forge). A feature in the wrong group: `record.py regroup FEAT-NNN
    --group '<name>'`; in the wrong milestone: `record.py label FEAT-NNN --milestone <m>`.
 5. **Stories round (parallel).** `_shared/scripts/chain.py gate stories` (exit 1 while an
-   earlier group is unfinished). Write every feature of the group in one
+   earlier business group's stories are not all accepted; the foundation, skeleton and
+   `technical` groups never count). Write every feature of the group in one
    `_shared/scripts/batch.py` run, one worker per feature, `workers` at a time, each starting
    once what it `depends_on` is settled (`references/parallel-spec.md`); one feature alone is
    written directly.
@@ -159,8 +161,8 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    changed draft after the accept opens a fresh round; the old hash never carries over.
 7. **Tasks.** Once every story of the group is accepted, write tasks for every feature that is
    ready (`_shared/scripts/chain.py gate tasks --feat FEAT-NNN`: its group's stories accepted,
-   and the features it depends on have tasks), the current milestone's first. Planning or
-   building elsewhere never holds them: the BA line does not wait for the Dev role.
+   and the features it depends on have tasks), the current milestone's first. Nothing of
+   the Dev role holds them; a `depends_on` feature's tasks must exist, never its plan or build.
    Several in one `batch.py --round tasks` run. `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`
    (`references/task-format.md`): `TASK-<n>-<k>`, one `[layer]` prefix, one outcome, ordered
    `Do:` steps, `Depends on`, no file names (those are the plan's), the story's `draft_hash`
@@ -176,19 +178,21 @@ again until `chain.py status` shows nothing stale or pending.
 
 ## Changes
 
-One command for every change to a feature; it reads the state and takes the path
+One command for every change to a feature's content; it reads the state and takes the path
 (`references/change-fix.md`): `record.py change --of FEAT-NNN --title "<the change>" --why
-"<why>"`.
+"<why>"`. The feature keeps its FEAT ID on every path; no change reserves a new feature, and
+none sets a group's round back.
 
 - `draft`, `in-review`: refused with "edit it directly"; edit the story.
 - Accepted or published, **untouched** (no task started): a CR records it; then edit the
   story (`record.py backup` first), the tasks (confirm again) and hand the stale plans to
   sw-forge to re-plan; the owner accepts again. Published: re-publish only on request.
-- **Touched** (a task started) or built: an increment, a new feature in the same group with
-  `increment_of: FEAT-NNN`, `depends_on: [FEAT-NNN]` and a Must not change list; write its
-  story like any other.
+- **Touched** or built: a **nested CR** in `FEAT-NNN/changes/CR-NNN/` (delta criteria, Must
+  not change, delta tasks, its plan; `references/change-fix.md`). The built files stay.
 - Version 1 of a feature live before the kit (`origin: as-is`): a `kind: change|fix` story,
   merged back on ship (`scripts/merge.py`).
+
+Content never changes through `return-spec`/`return-review`.
 
 Labels are not changes: `record.py label FEAT-NNN --milestone <m> --add <tag>` in any state.
 
@@ -197,17 +201,15 @@ Labels are not changes: `record.py label FEAT-NNN --milestone <m> --add <tag>` i
 A technical issue (cache, slow query, race, migration, timeout, dependency) is a concern, not a
 Q (`_shared/references/concern.md`). Raise it when Discover, Shape, the as-is or a review lens
 finds it: `_shared/scripts/record.py concern new --raised-by sw-craft|review --kind <k>
---title "<it>"`. Discuss each open one with the person in that file's five steps, record the
-choice as a DEC, then `record.py concern decide TC-NNN --outcome <o>`. Cannot judge it yet →
-`concern postpone TC-NNN --touches FEAT-NNN --why "<unknown>"`: business work goes on, and it
-returns before those features are planned. `task`: technical tasks
-`Traces to: TC-NNN` join the feature, even a started one, until it is built; the story stays
-as it is; confirm the tasks again. `story`: a feature in group `technical`, `concern: TC-NNN`.
+--title "<it>"`. Discuss each concern you raised in that file's five steps, record a DEC,
+then `record.py concern decide TC-NNN --outcome <o>`; a builder's concern is information here
+(sw-forge discusses it). Cannot judge yet → `concern postpone TC-NNN --touches FEAT-NNN --why
+"<unknown>"`; it returns before planning. Outcomes `task` and `story`: `concern.md`.
 
 ## Stop when
 
 The Purpose card, the split and its milestones, the finalize, the tasks confirm, a blocking
-question, an open technical concern's outcome, a scope-changing choice, ambiguous scope, registration of code roots, sensitive
+question, an open technical concern's outcome (one this station raised), a scope-changing choice, ambiguous scope, registration of code roots, sensitive
 retention, leakage that needs the owner's wording, a change request whose base hash is stale.
 
 ## Finish

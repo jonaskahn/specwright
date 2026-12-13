@@ -1,4 +1,4 @@
-# Changing a feature: in place, increment, or change story
+# Changing a feature: in place, nested CR, or change story
 
 Every change starts with one command; it reads the feature's state and takes the path
 (`_shared/references/chain.md`, Changes):
@@ -9,7 +9,7 @@ Every change starts with one command; it reads the feature's state and takes the
 | --- | --- | --- |
 | `draft`, `in-review` | edit | Edit the story; no record. |
 | accepted or published, untouched (no task started) | **in place** | Below: Apply in place. |
-| touched (a task started) or built (`done`, `shipped`) | **increment** | A new feature in the same group carries only the change; write its story with `increment_of`, `depends_on` and a Must not change list, then accept, tasks, plan, build. |
+| touched (a task started) or built (`done`, `shipped`) | **nested CR** | Below: Nested CR. Same FEAT ID; the change lives in `work/<group>/FEAT-NNN/changes/CR-NNN/`. |
 | version 1 of a feature live before the kit (`origin: as-is`) | **change story** | Below: Change or fix. |
 
 ## Apply in place (accepted, untouched)
@@ -28,7 +28,25 @@ keeps the Delta valid and the base hash current. Then, top down, in one run:
    tracker only when the person publishes again (sw-ship).
 
 A change that would reach a task someone started is not in place any more: run
-`record.py change` again; it answers increment.
+`record.py change` again; it answers nested CR. A change never reserves a new feature, never
+sets its group's round back, and never holds a sibling feature or a later group.
+
+## Nested CR (touched or built)
+
+The feature stays as built: its accepted story, tasks, plans and evidence are not edited. The
+change is a CR nested under it, `work/<group>/FEAT-NNN/changes/CR-NNN/`, holding:
+
+- the **delta criteria**: what is added (`new`), changed, withdrawn (Source = reason) or kept,
+  as a Delta table, plus a Must not change list for the criteria whose tests stay green;
+- the **delta tasks**: only the work the change needs; IDs continue the feature's numbering and
+  are never reused;
+- the CR's own **plan**, written by sw-forge.
+
+The owner accepts the delta like a story (review, hash, fresh accept); its tasks are confirmed
+(`chain.py confirm`); sw-forge plans and builds them; the feature is then the original plus
+its accepted deltas. While the CR is in flight the rest of the feature is untouched, and a
+sibling feature, another group and every BA gate carry on. A Dev question or pending DEC
+of the CR holds only the CR's plan.
 
 ## Version 1, change and fix (features live before the kit)
 

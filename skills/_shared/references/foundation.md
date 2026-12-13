@@ -9,6 +9,10 @@ environment), optional end-to-end tests (`make e2e`), CI, git hooks, `.gitignore
 user interface and the user brought mockups (`design-docs.md`). Every later task prompt relies on `make check` and
 `AGENTS.md`; the "see it now" step after a built feature relies on `make dev`.
 
+The foundation holds the Dev line, never the BA line: business stories are written, accepted
+and given tasks whether or not FEAT-000 is accepted or built. Only the **plans** of business
+features wait for it (`chain.md`; the deferred decision below holds plans only).
+
 ## Tests beyond unit tests (asked, optional)
 
 `foundation.py questions` asks one question about end-to-end tests: tests that walk the

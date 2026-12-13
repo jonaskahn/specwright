@@ -26,7 +26,7 @@ Purpose card and binds the agreement to the brief's hash as shown (`discover.py 
 that changed since is refused. Marking a decision taken in starts on a feature that has not yet.
 A step only the agent can record (accepting the split of an agreed idea) offers a ready request
 to copy to the agent instead of a button. A built feature offers only
-**Request a change** (an increment). Started with `--read-only`, from a static copy or in dev
+**Request a change** (a nested CR under the same feature). Started with `--read-only`, from a static copy or in dev
 mode, the page shows no action buttons.
 
 ## Layout

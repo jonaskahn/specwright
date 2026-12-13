@@ -35,8 +35,9 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    plans --feat FEAT-NNN`). Not passing → hand back to sw-craft (`_shared/references/chain.md`).
 3. **Choose what to plan** (`references/scope-gate.md`), from `forge.py scope`:
    - **One plan at a time.** No other feature is planned while a plan has a task being
-     implemented, planned or in progress (`open_plans`); finish it first. A not-started task
-     no plan covers yet (after a partial plan) does not hold the slot. A **blocked** task does
+     implemented, planned or in progress (`open_plans`); finish it first. The guard is
+     progress-aware, and a pending DEC or open Dev question holds only the features it names.
+     A not-started task no plan covers yet (after a partial plan) does not hold the slot. A **blocked** task does
      not hold the slot: nobody can work on it, it carries its reason, and it stays listed
      (`blocked_tasks`). **Depends on means complete first**: a feature waits until every
      feature it depends on is done or **settled** (every task done or blocked, at least one
@@ -45,7 +46,9 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    - **Order.** The foundation group leads: FEAT-000, then the skeletons (one per app,
      `_shared/references/skeleton.md`); then the current milestone (`milestone`), the wave and
      the ID. A business feature waits for the skeleton of each app layer its tasks touch. The
-     person may pick any eligible feature; a later milestone is never refused.
+     person may pick any eligible feature; a later milestone is never refused. The foundation
+     and the skeletons hold **plans** only: they never held the stories or tasks sw-craft
+     writes, so a feature may reach you with tasks confirmed before they are built.
    - One named, eligible feature with a clean state proceeds. Its own in-flight work or an
      existing plan → confirm first. Nothing named → the scope menu, the next feature recommended.
    - `gate: stack` (a feature writes code and the stack is not locked) → lock it with
@@ -91,10 +94,13 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
 
 **Re-plan.** A plan whose tasks changed is stale (`chain.py status`): write it again from the
 tasks, as a new plan. That is how an in-place change reaches the plan
-(`_shared/references/chain.md`, Changes); it is allowed only while no task it covers started. Decisions made
-while planning: record a DEC on the feature and send the change up the chain (story, tasks,
-then this plan; `chain.py apply DEC-NNN --to FEAT-NNN --layer plan`). `chain.py status` shows
-nothing stale or pending before prompts are handed over.
+(`_shared/references/chain.md`, Changes); it is allowed only while no task it covers started.
+A nested CR (a change to a touched or built feature) is planned as its own plan, from its delta
+tasks (`work/<group>/FEAT-NNN/changes/CR-NNN/`); the feature's own plans and evidence stay.
+Decisions made while planning: record a DEC on the feature and send the change up the chain
+(story, tasks, then this plan; `chain.py apply DEC-NNN --to FEAT-NNN --layer plan`). A DEC
+still to take in, or an open Dev question, holds only the plans of the features it names.
+`chain.py status` shows nothing stale or pending before prompts are handed over.
 
 ## Status loop
 
@@ -118,13 +124,16 @@ strict: a task never starts on a blocked one.
 (format, lint, test). Once every task is done, `verify` takes the whole gate (coverage, and
 e2e when the plan names it) and `--dod` after each Feature DoD line was checked; only then is
 the story `done`. A task that changes before that clears the record. After it, the feature is
-built and does not change in place: a change is an increment (sw-craft, `record.py change`).
+built and does not change in place: a change is a nested CR under the same feature (sw-craft,
+`record.py change`).
 The builder runs the commands; sw-forge never does.
 
-**Technical concerns** (`_shared/references/concern.md`). A concern sw-craft postponed or left
-open holds the plan of every feature it touches (`chain.py gate plans`): discuss it with the
-person here, record the DEC and `record.py concern decide`; `task` or `story` hands back to
-sw-craft. The builder records what it finds
+**Technical concerns** (`_shared/references/concern.md`). A concern is discussed where it was
+raised. One sw-craft postponed or left open holds the plan of every feature it touches
+(`chain.py gate plans`), and nothing else: discuss it with the person here, record the DEC and
+`record.py concern decide`; `task` or `story` hands back to sw-craft. A concern the builder
+raised is discussed here, never sent to the BA as a question (the BA sees it as information
+only). The builder records what it finds
 with `forge.py concern`. It may fix alone only inside the task in progress, when no
 criterion, stack item or file outside the plan changes (`--absorbed`); the next finish lists
 the fix for the owner. Anything bigger stays open for a person: carry on with the task when
@@ -147,8 +156,9 @@ tests (and the gate) run again; anything larger is a change request or a Q recor
 
 ## Stop when
 
-Feature not accepted; tasks stale or unconfirmed; a planned task with no plan section; a
-plan/story conflict; tasks that break the locked stack; a change request to apply first;
+Feature not accepted; tasks stale or unconfirmed; the foundation or a skeleton its layers need
+not built; a pending DEC or Dev question that names the feature; a planned task with no plan
+section; a plan/story conflict; tasks that break the locked stack; a change request to apply first;
 in-flight work or an existing plan until the person confirms what to plan; "see it now"
 or the review offer until the person answers.
 
@@ -156,7 +166,9 @@ or the review offer until the person answers.
 
 Run `_shared/scripts/finish.py --skill sw-forge --subject "<FEAT-NNN> plan" --cwd <project>`
 and act on its `handoff.mode` (`_shared/references/handoff.md`).
-`finish.py` reports `newly_ready`: name them in the reply. On `done`: report the targeted code
+`finish.py` reports `newly_ready`: name them in the reply. When the last feature of a milestone
+is done or settled, offer to show the milestone running; an offer only, never a gate for the
+next milestone. On `done`: report the targeted code
 roots, plan and prompts. Implementation runs one `SESSION-n.md` at a time (each ends by writing
 the status back), in the order of `work/<group>/FEAT-NNN/plans/prompts/_order.md`. Then ask
 `handoff.ask` with its `menu`: implement now (follow the session prompt here, or hand it to

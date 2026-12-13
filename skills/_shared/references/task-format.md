@@ -7,7 +7,9 @@ A task never says what the code looks like. Files, signatures and commands belon
 
 File: `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`, beside the story, written in the group's
 turn, once every story of its group is accepted (`chain.md`). Front matter holds `feat`, `spec_hash`,
-`status` (`draft` or `ready`) and `assets`.
+`status` (`draft` or `ready`) and `assets`. The tasks of a nested CR (`chain.md`, Changes)
+sit in their own file in `work/<group>/FEAT-NNN/changes/CR-NNN/`; their IDs continue the feature's
+numbering.
 
 sw-craft owns the breakdown: stable IDs, titles, layers, traces, steps, dependencies,
 visuals, completion criteria and stop conditions. sw-forge owns progress and evidence;
@@ -41,7 +43,9 @@ it never re-numbers, re-scopes or re-layers the BA's tasks.
   It may name a task of this feature or of a feature the story depends on. It also sets the
   task's wave, so parallel writers and coders keep the order (`chain.md`, waves).
   Feature dependencies use story front matter `depends_on: [FEAT-001]`: the feature is
-  planned only when those features are done. Use it only for a real "cannot start before".
+  planned only when those features are done or settled, and its tasks are written once those
+  features have tasks (never for their plans or builds). Use it only for a real "cannot start
+  before".
 - `Visuals:` ASSET IDs or diagram paths; required for frontend, mobile and design tasks when
   the story supplies a visual.
 - `Do:` the ordered steps that complete the piece, one `1.` line each, in the product's
