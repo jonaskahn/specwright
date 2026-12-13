@@ -83,10 +83,10 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    that touches more files than the `session` budget (small 4, medium 8, large 15) is not
    planned as is: ask the BA to split it in sw-craft. `scripts/tasks.py --mark-ready` refuses
    until the plan exists.
-7. `_shared/scripts/finish.py` writes the prompts (`scripts/task_prompts.py`): one `TASK-*.md`
-   per task and `SESSION-n.md` files packed by the `session` budget. Every session ends with a
-   generated "write the status back" step, and the last one with the whole Verify and the "see
-   it now" question (`references/task-prompts.md`): never remove or reword them.
+7. `_shared/scripts/finish.py` writes the prompts (`scripts/task_prompts.py`): `SESSION-n.md`
+   files packed by the `session` budget, each criterion and rule once per session. Every
+   session ends with a generated "write the status back" step, the last one with the whole
+   Verify and "see it now" (`references/task-prompts.md`). Never remove or reword them.
 8. Status follows the tasks (`_shared/references/status-map.md`): a plan is `ready` once every
    task it covers is planned; the feature is `in-development` once a task starts, and `done` only
    when every task is `done`, every criterion has evidence and `forge.py verify` recorded the

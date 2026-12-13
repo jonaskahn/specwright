@@ -1,21 +1,18 @@
 #!/usr/bin/env python3
-"""Write one self-contained prompt per task for an implementing agent (Claude Code or similar).
+"""Write the session prompts a coding agent (Claude Code or similar) implements from.
 
     task_prompts.py --feat FEAT-NNN [--scope SCOPE] [--cwd <project>] [--draft]
 
-Output: work/<group>/FEAT-NNN/plans/prompts/TASK-NNN-n.md plus _order.md (dependency order).
-Each prompt
-joins, without rewriting any of them: the task (Do, Done when, Stop and ask if), its acceptance
-criteria verbatim, the rule lines it traces to, the plan's Context and the task's plan section
-(Files, Change, Tests), the locked stack for its layer and the inputs. An agent needs no other
-file. A SESSION file carries the plan's Context and Feature DoD once, then its tasks.
-
-Sessions: tasks are also packed into SESSION-n.md files sized by the project's `session`
-setting (small / medium / large = a budget of files touched). A small feature becomes one
-session; related tasks share one; a task bigger than the budget gets its own session and is
-flagged in _order.md so sw-forge splits it. A SESSION file is what you hand to a coding agent.
-The folder is regenerated each run (prompts of withdrawn tasks are removed). Prompts are
-derived: never edit them; change the feature or tasks and regenerate.
+Output: work/<group>/FEAT-NNN/plans/prompts/SESSION-n.md plus _order.md (dependency order).
+A session packs planned tasks under the project's `session` budget (small / medium / large =
+files touched). Each SESSION file states once what its tasks share: the plan's Context, the
+acceptance criteria and rule lines they trace to (each once), the stack, existing code and the
+rules of engagement. Then each task: Meets (its traces), Do, Done when (only when the task adds
+a value no criterion has), its plan section (Files, Change, Tests), inputs and its stop
+condition. It ends with the generated Last step. An agent needs no other file. A task bigger
+than the budget gets its own session and is flagged in _order.md so sw-forge splits it.
+The folder is regenerated each run. Prompts are derived: never edit them; change the feature,
+tasks or plan and regenerate.
 
 Exit codes: 0 written, 1 tasks not ready (without --draft) or invalid, 2 usage or file error.
 """
@@ -111,9 +108,6 @@ def _existing(base: Path, feat: str, fm: dict, body: str) -> dict:
     return {"read_first": code[:8], "tests": tests[:8], "keep": keep, "target": target}
 
 
-CONTEXT_MARK = "<!-- plan-context -->"
-
-
 def _answered(base: Path, feat: str) -> list[str]:
     """Answers already recorded for this feature, so a coder does not reopen them."""
     folder = base / paths.QUESTIONS
@@ -192,122 +186,103 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     folder.mkdir(parents=True, exist_ok=True)
     order = _order(blocks)
     existing = _existing(base, feat, sp.fm, sp.body)
-    written = []
+    prompted: dict[str, str] = {}
+    traced: dict[str, list[str]] = {}
     for tid in order:
         b = blocks[tid]
         if markdown.task_progress(b) == "not-started":
             continue
-        layer = markdown.task_layer(b.title)
         refs = [r.id for r in ids.find_refs(b.field_line("Traces to"))]
+        traced[tid] = refs
+        draft_mark = " · DRAFT: do not start" if status != "ready" else ""
         lines = [
-            f"# {tid} — {b.title}",
-            "",
-            f"Feature: {scope}:{feat} — {summary}",
-            f"Source: spec_hash {spec_hash} · tasks {status}"
-            + (" · DRAFT: do not start" if status != "ready" else ""),
-            "",
-            "## Goal",
-            b.title.split("]", 1)[-1].strip(),
-            "",
-            "## Do",
-            b.field_line("Do") or "UNKNOWN",
-            "",
-            "## Done when",
-            b.field_line("Done when") or "UNKNOWN",
-            "",
-            "## Acceptance criteria",
+            f"## Task {tid} — {b.title}{draft_mark}",
+            f"Meets: {b.field_line('Traces to') or 'UNKNOWN'}",
         ]
-        for ref in [r for r in refs if r.startswith("AC-")]:
-            ac = acs.get(ref)
-            lines += (
-                [f"### {ref} — {ac.title}", ac.text.strip(), ""]
-                if ac
-                else [f"- {ref}: UNKNOWN", ""]
-            )
-        rules = _rule_lines(sp.body, refs)
-        lines += ["## Rules", *(rules or ["None"]), ""]
-        answered = _answered(base, feat)
-        if answered:
-            lines += ["## Answered questions", *answered, ""]
-        lines += [
-            CONTEXT_MARK,
-            "## Context (whole feature)",
-            context or "UNKNOWN",
-            CONTEXT_MARK,
-            "",
-        ]
+        lines += ["Do:", b.field_line("Do") or "UNKNOWN"]
+        if b.field_line("Done when"):
+            lines.append(f"Done when: {b.field_line('Done when')}")
         section = plan.tasks.get(tid) if plan else None
-        lines += ["## Plan for this task"]
         if section:
             lines += [
-                *(
-                    f"{name}: {section.fields.get(name, 'UNKNOWN')}"
-                    for name in plan_doc.TASK_FIELDS
-                ),
-                "",
+                f"{name}: {section.fields.get(name, 'UNKNOWN')}" for name in plan_doc.TASK_FIELDS
             ]
         else:
-            lines += ["UNKNOWN — the plan has no section for this task; stop and ask.", ""]
-        if layer in schema.UI_TASK_LAYERS and design_docs:
-            lines += [
-                "## Design",
-                "Read DESIGN.md first and use its tokens. Design files for this feature:",
-                design_docs,
-                "",
-            ]
-        stack_line = stack.layer_line(profile, layer)
+            lines.append("Plan: UNKNOWN — the plan has no section for this task; stop and ask.")
         lines += [
-            "## Stack" + (f" (locked {lock.get('hash')})" if lock.get("hash") else " (NOT LOCKED)"),
-            stack_line or "None — non-code layer",
-        ]
-        if libs.get("forbidden"):
-            lines.append("Forbidden: " + ", ".join(libs["forbidden"]))
-        if libs.get("needs_approval"):
-            lines.append("Needs approval: " + ", ".join(libs["needs_approval"]))
-        for c in (profile or {}).get("conventions") or []:
-            lines.append(f"Convention: {c}")
-        if existing["read_first"] or existing["tests"] or existing["keep"]:
-            lines += ["", "## Existing code"]
-            if existing["target"]:
-                lines.append(
-                    f"Changes {existing['target']}; behaviour not in the Delta stays as is."
-                )
-            if existing["read_first"]:
-                lines.append("Read first: " + "; ".join(existing["read_first"]))
-                lines.append("Follow the patterns in these files; do not restructure them.")
-            if existing["keep"]:
-                lines += ["Must not change:", *(f"- {k}" for k in existing["keep"])]
-            if existing["tests"]:
-                lines.append("Regression tests (must stay green): " + "; ".join(existing["tests"]))
-        inputs = [
             f"{name}: {b.field_line(name)}"
             for name in ("Depends on", "Visuals")
             if b.field_line(name) and b.field_line(name).lower() != "none"
         ]
-        if inputs:
-            lines += ["", "## Inputs", *inputs]
-        test = ((profile or {}).get("layers") or {}).get(layer or "", {}).get("test")
         stop_if = (b.field_line("Stop and ask if") or "an AC or rule is unclear").rstrip(".")
-        lines += [
+        lines.append(f"Stop and ask if: {stop_if}.")
+        prompted[tid] = "\n".join(lines)
+
+    def shared(tids: list[str]) -> list[str]:
+        """What the session's tasks share, written once: criteria, rules, stack, existing code."""
+        refs = list(dict.fromkeys(r for tid in tids for r in traced.get(tid, [])))
+        layers = list(dict.fromkeys(markdown.task_layer(blocks[tid].title) for tid in tids))
+        out = ["## Acceptance criteria"]
+        for ref in [r for r in refs if r.startswith("AC-")]:
+            ac = acs.get(ref)
+            out += [f"### {ref} — {ac.title}", ac.text.strip(), ""] if ac else [f"- {ref}: UNKNOWN"]
+        out += ["", "## Rules", *(_rule_lines(sp.body, refs) or ["None"])]
+        answered = _answered(base, feat)
+        if answered:
+            out += ["", "## Answered questions", *answered]
+        out += [
+            "",
+            "## Stack" + (f" (locked {lock.get('hash')})" if lock.get("hash") else " (NOT LOCKED)"),
+        ]
+        out += [
+            f"{layer}: {stack.layer_line(profile, layer) or 'None — non-code layer'}"
+            for layer in layers
+        ]
+        if libs.get("forbidden"):
+            out.append("Forbidden: " + ", ".join(libs["forbidden"]))
+        if libs.get("needs_approval"):
+            out.append("Needs approval: " + ", ".join(libs["needs_approval"]))
+        out += [f"Convention: {c}" for c in (profile or {}).get("conventions") or []]
+        if design_docs and any(layer in schema.UI_TASK_LAYERS for layer in layers):
+            out += [
+                "",
+                "## Design",
+                "Read DESIGN.md first and use its tokens. Design files:",
+                design_docs,
+            ]
+        if existing["read_first"] or existing["tests"] or existing["keep"]:
+            out += ["", "## Existing code"]
+            if existing["target"]:
+                out.append(f"Changes {existing['target']}; behaviour not in the Delta stays as is.")
+            if existing["read_first"]:
+                out.append("Read first: " + "; ".join(existing["read_first"]))
+                out.append("Follow the patterns in these files; do not restructure them.")
+            if existing["keep"]:
+                out += ["Must not change:", *(f"- {k}" for k in existing["keep"])]
+            if existing["tests"]:
+                out.append("Regression tests (must stay green): " + "; ".join(existing["tests"]))
+        layers_cfg = (profile or {}).get("layers") or {}
+        tests = [
+            f"`{layers_cfg[layer]['test']}`"
+            for layer in layers
+            if (layers_cfg.get(layer or "") or {}).get("test")
+        ]
+        out += [
             "",
             "## Rules of engagement",
-            "- Implement this task only, in the files the plan names. Do not edit feature, plan, "
-            "tasks or prompt files.",
-            "- Use only the stack above. New libraries outside it: stop and ask.",
-            f"- Before done: `{test}` passes."
-            if test
-            else "- Before done: tests for the Done when pass.",
-            f"- Stop and ask if: {stop_if}.",
-            "- Stop on any conflict between code, criteria and stack. Do not guess.",
-            "- Report: files changed, test result, AC IDs satisfied.",
-            "- Last step, always: write the status back (the session's Last step). The task "
-            "is not done until its status is written.",
+            "- Implement only these tasks, in the files their plan names. Never edit feature, "
+            "plan, tasks or prompt files.",
+            "- Use only the stack above. A library outside it: stop and ask.",
+            "- A task is done when its tests pass: "
+            + (", ".join(tests) if tests else "tests for the criteria it meets")
+            + ".",
+            "- Stop on any conflict between code, criteria and stack. Never guess.",
+            "- Report per task: files changed, test result, AC IDs met.",
         ]
-        target = folder / f"{tid}.md"
-        fsio.atomic_write(target, "\n".join(lines).rstrip() + "\n")
-        written.append(target)
+        return out
+
     weights = {t: max(1, len(plan.tasks[t].files)) for t in plan.tasks} if plan else {}
-    sessions = _sessions(order, blocks, written, _budget(base), weights)
+    sessions = _sessions(order, blocks, list(prompted), _budget(base), weights)
     session_files = _write_sessions(
         folder,
         feat,
@@ -318,9 +293,11 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             "context": context,
             "dod": dod,
             "close": lambda tids, last: _last_step(base, scope, feat, tids, plan, last),
+            "shared": shared,
+            "bodies": prompted,
         },
     )
-    keep = {p.name for p in written} | {p.name for p in session_files} | {"_order.md"}
+    keep = {p.name for p in session_files} | {"_order.md"}
     for old in folder.glob("*.md"):
         if old.name not in keep:
             old.unlink()
@@ -337,7 +314,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             flag = " — OVERSIZED: split this task in sw-forge" if group["oversized"] else ""
             index.append(f"{n}. SESSION-{n}.md — {', '.join(tids)} ({group['weight']} files){flag}")
     fsio.atomic_write(folder / "_order.md", "\n".join(index) + "\n")
-    return written + session_files, []
+    return session_files, []
 
 
 def _budget(base: Path) -> int:
@@ -358,7 +335,7 @@ def _sessions(
     A new session starts when the budget would be passed or a third layer would join. A task
     over the budget alone is its own, oversized session.
     """
-    have = {p.stem: p for p in written}
+    have = {getattr(p, "stem", p): p for p in written}
     groups: list[dict] = []
     current: dict | None = None
     for tid in order:
@@ -379,13 +356,6 @@ def _sessions(
         current["layers"].add(layer)
         current["oversized"] = current["oversized"] or weight > budget
     return groups
-
-
-def _without_context(body: str) -> str:
-    """A task prompt minus the plan Context, which the session states once at the top."""
-    return re.sub(
-        rf"{re.escape(CONTEXT_MARK)}.*?{re.escape(CONTEXT_MARK)}\n*", "", body, flags=re.S
-    )
 
 
 def _command(script: Path, project: Path) -> str:
@@ -541,15 +511,21 @@ def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> l
                 "checkpoint (a passing test) and report; sw-forge should split it."
             )
         lines += ["", "## Context (whole feature)", plan_parts["context"] or "UNKNOWN"]
+        if plan_parts.get("shared"):
+            lines += ["", *plan_parts["shared"](tids)]
         if n == len(sessions) and plan_parts["dod"]:
             lines += [
                 "",
                 "## Feature DoD (this is the last session: finish with it)",
                 plan_parts["dod"],
             ]
-        for tid, path in group["tasks"]:
-            body = _without_context(path.read_text(encoding="utf-8")).strip()
-            lines += ["", "---", "", body.replace(f"# {tid}", f"## Task {tid}", 1)]
+        bodies = plan_parts.get("bodies") or {}
+        for tid, item in group["tasks"]:
+            body = bodies.get(tid)
+            if body is None:
+                body = Path(item).read_text(encoding="utf-8").strip()
+                body = body.replace(f"# {tid}", f"## Task {tid}", 1)
+            lines += ["", "---", "", body]
         if plan_parts.get("close"):
             lines += ["", "---", "", *plan_parts["close"](tids, n == len(sessions))]
         target = folder / f"SESSION-{n}.md"

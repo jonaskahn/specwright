@@ -409,7 +409,7 @@ def doc_index_text() -> str:
         "- `work/refunds/FEAT-001/FEAT-001.tasks.md`\n"
         "- `work/refunds/FEAT-001/plans/FEAT-001.plan.md` (whole feature), "
         "`TASK-001-2.plan.md` (one task), `FEAT-001--api.plan.md` (a group of tasks)\n"
-        "- `work/refunds/FEAT-001/plans/prompts/TASK-001-1.md`\n"
+        "- `work/refunds/FEAT-001/plans/prompts/SESSION-1.md`\n"
         "- Ask `graph.py show <item>` for a path. Do not build one by hand.\n"
         "\n"
         "## Find and track\n"

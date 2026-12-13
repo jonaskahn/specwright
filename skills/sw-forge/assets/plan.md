@@ -39,12 +39,6 @@ E2E: `make e2e`
 
 <Every line from the locked stack and the foundation; `None — <reason>` for a check the project does not have (never the Gate). E2E only when the foundation chose end-to-end tests: then each acceptance criterion that is a user or API flow gets an e2e test in a task's Tests line; delete the E2E line when the project has none. A task is done with its Format, Lint and Test at exit 0; the feature is done after `forge.py verify` reports every check at exit 0 and every Feature DoD line met.>
 
-## Last step
-
-Every session ends by writing the status back: `forge.py status <task> done --check format=0 --check lint=0 --check test=0 --evidence "…"` per task (this moves the plan and the feature), then `graph.py build` so every INDEX.md shows it. The session prompt carries the exact commands; keep this section as it is.
-
-Last check, optional: when the coding agent has a code-review or security-review skill, agent or command installed, it asks the person whether to run it on the changes; with none installed it skips this in silence.
-
 ## Open Dev questions
 
 <None, or Q records (`--stage dev`) that must be answered before the tasks they block.>
@@ -52,5 +46,5 @@ Last check, optional: when the coding agent has a code-review or security-review
 ### TASK-NNN-1 — [<layer>] <the task's title, copied>
 
 Files: <code-root>/<path> (new|changed) · …
-Change: <what changes and its shape: signature, type, field; how it meets the task's Do steps>
-Tests: <input → expected> · <the task's Done when values> · <one edge> · <one negative>
+Change: <what changes and its shape: signature, type, field>
+Tests: <AC IDs the task meets> · <Done when values, if any> · <one edge> · <one negative>

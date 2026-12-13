@@ -203,9 +203,24 @@ def prompts_dir(base: Path, feat: str) -> Path:
     return plan_dir(base, feat) / PROMPTS
 
 
+def session_tasks(base: Path, feat: str) -> dict[str, str]:
+    """Task ID → the SESSION prompt that carries it, read from each session's `covers` line."""
+    import re
+
+    folder = prompts_dir(base, feat)
+    found: dict[str, str] = {}
+    for path in sorted(folder.glob("SESSION-*.md")) if folder.is_dir() else []:
+        for line in path.read_text(encoding="utf-8").splitlines()[:6]:
+            if "covers " in line:
+                for tid in re.findall(r"TASK-\d{3}-\d+", line.split("covers ", 1)[1]):
+                    found.setdefault(tid, path.stem)
+                break
+    return found
+
+
 # ---- nested change requests: work/<group>/FEAT-NNN/changes/CR-NNN/ ------------------------------
 # A change to a feature whose building began lives inside that feature (kitlib/changes.py): the
-# feature's own feature, tasks and plans stay as they were built. Every path below starts from the
+# feature, its tasks and plans stay as they were built. Every path below starts from the
 # feature, so no caller enumerates groups to find a change request of a known feature.
 
 

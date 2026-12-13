@@ -636,7 +636,7 @@ def program():
     mp = plan(mob, "FEAT-001", "mobile/src/")
     run("sw-forge/scripts/forge.py", "plan", "--feat", "FEAT-001", "--cwd", root, "--scope", "MOB")
     run("sw-forge/scripts/task_prompts.py", "--feat", "FEAT-001", "--cwd", root, "--scope", "MOB")
-    prompt = (mp.parent / "prompts/TASK-001-1.md").read_text()
+    prompt = next(mp.parent.glob("prompts/SESSION-*.md")).read_text()
     assert "Builds against the contract of API:FEAT-001" in prompt and "POST /signin" in prompt
     step("MOB prompt carries API's contract word for word; both projects planned in parallel")
 

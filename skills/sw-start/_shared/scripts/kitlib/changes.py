@@ -358,8 +358,7 @@ def _tasks_body(base: Path, feat: str, cr: str, items: list[Criterion]) -> str:
         blocks.append(
             f"### TASK-{prefix}-{number + offset} — Meet {item.id}: {item.title}\n"
             f"Traces to: {item.id}\n"
-            f"Do:\n  1. Change the behaviour so that, given {item.given}, when {item.when}.\n"
-            f"Done when: {item.then}\n"
+            f"Do: as {item.id}\n"
         )
     return "\n".join(blocks)
 
@@ -418,8 +417,6 @@ def check_tasks(base: Path, feat: str, cr: str) -> list[str]:
         traced |= set(refs)
         if not block.field_line("Do"):
             out.append(f"{tid}: needs a Do step")
-        if not block.field_line("Done when"):
-            out.append(f"{tid}: needs Done when")
         if any(_PLACEHOLDER.search(block.field_line(k)) for k in ("Do", "Done when", "Traces to")):
             out.append(f"{tid}: still holds a placeholder")
         for ref in _TASK.findall(block.field_line("Depends on")):
@@ -592,7 +589,7 @@ def draft_plan(base: Path, feat: str, cr: str) -> Path:
         sections.append(
             f"### {tid} — {block.title}\n\nFiles: <files this task changes>\n"
             f"Change: {_first_step(block) or block.title}\n"
-            f"Tests: {block.field_line('Done when')}\n"
+            f"Tests: {block.field_line('Traces to')}, one edge, one negative\n"
         )
     sections.append("## Open Dev questions\n\nNone\n")
     fm = {

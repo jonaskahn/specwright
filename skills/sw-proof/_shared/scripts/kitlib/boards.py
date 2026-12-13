@@ -360,7 +360,7 @@ def _feature_folders(
 ) -> dict[str, str]:
     out: dict[str, str] = {}
     row = chain.feature_state(base, feat)
-    prompts = {p.stem for p in _files(paths.prompts_dir(base, feat), "TASK-*.md")}
+    prompts = set(paths.session_tasks(base, feat))
     tasks = sorted(states)
     plan_rows = []
     for plan in row["plans"]:

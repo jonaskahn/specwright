@@ -45,8 +45,8 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
     Files: shop-api/src/refunds/service.py (new) · shop-api/src/refunds/test_service.py (new)
     Change: RefundService.request(order, now) -> RefundRequest; raises RefundWindowClosed.
       Window length read from settings (BR-001), never written in the code.
-    Tests: R100 500 USD day 3 → pending 500 · day 15 → RefundWindowClosed, nothing stored ·
-      day 14 23:59 shop time → accepted (edge) · unpaid order → refused (negative)
+    Tests: AC-001-1, AC-001-2 · day 14 23:59 shop time → accepted (edge) · unpaid order →
+      refused (negative)
 
 ## Sections
 
@@ -81,25 +81,21 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
   placeholder as its screen file says. The task that completes the screens carries the
   mockup comparison in its `Evidence:` (one capture per screen with a mockup, differences with
   their reasons).
-- `## Last step` — fixed text, kept as the template has it: every session ends by writing
-  the status back. `task_prompts.py` generates the exact commands at the end of each
-  `SESSION-n.md` (status per task, which moves the plan and the feature; then `graph.py build`
-  for the `INDEX.md` boards), so no plan can leave it out. After it comes the optional
-  review: when the coding agent has a code-review or security-review skill or agent
-  installed, it asks the person whether to run it on the changes.
 - `## Open Dev questions` — `None`, or Q records (`--stage dev`); a blocking one stops forge
   from marking its tasks planned. An answered one becomes `- Q-001 → DEC-004: <answer>`.
 - One `### TASK-…` section per task that is `planned` or beyond, in dependency order, with:
   - `Files:` every file created, changed or deleted, `path (new|changed|deleted)`, joined with
     ` · `. A `(new)` file needs a registered code root whose parent folder exists; otherwise
     stop and ask. Two tasks that change one file must depend on each other.
-  - `Change:` what changes and its shape (signature, type, field), and how it meets the task's
-    Do steps. Not a diff, not code bodies. Indented sub-steps only when the order matters.
-  - `Tests:` `input → expected` cases: the task's Done when values, one edge, one negative.
+  - `Change:` what changes and its shape (signature, type, field). Not a diff, not code bodies,
+    not a retelling of the task's Do. Indented sub-steps only when the order matters.
+  - `Tests:` the AC IDs the task meets (the session prompt carries their text), the Done when
+    values if the task has any, one edge, one negative. Never copy a criterion's values.
 
 ## What a plan leaves out
 
-Copies of acceptance criteria, Done when or Stop and ask if; a test command per task (it is
+Copies of acceptance criteria, Done when or Stop and ask if; a Last step section
+(`task_prompts.py` writes it into every session); a test command per task (it is
 in Context); a coverage target per task (Verify names the project floor once); line-number
 instructions; full code. When a task section grows past about fifteen lines, the task is too
 big: split it with the BA.

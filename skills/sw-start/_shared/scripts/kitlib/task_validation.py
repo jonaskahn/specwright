@@ -270,8 +270,6 @@ def check(base: Path, feat: str):
                 findings += _concern_findings(base, tid, ref.id)
         if not block.field_line("Do"):
             findings.append(f"{tid}: Do is empty; list the steps that complete this piece")
-        if not block.field_line("Done when"):
-            findings.append(f"{tid}: Done when is empty")
         for line in _block_lines(tp.body, block):
             retired = markdown.RETIRED_TASK_FIELDS.match(line)
             if retired:
