@@ -5,7 +5,7 @@ description: Discovers what the user really needs through conversation, then cre
 
 # sw-craft
 
-Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md (the host's skill base directory). `_shared/…` is this skill's bundled copy, `<skill folder>/_shared/…`; there is no `skills/_shared/` beside the skills. Never look for these files from the project's working directory.
+Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md. `_shared/…` means `<skill folder>/_shared/…`; there is no `skills/_shared/`. Never resolve these paths from the project's working directory.
 
 The BA role. Phases: intake → as-is → **discover** → shape → features → review → tasks.
 Most of the effort belongs in Discover: understand the problem, offer perspectives, push back,
@@ -178,18 +178,12 @@ again until `chain.py status` shows nothing stale or pending.
 
 ## Changes
 
-One command for every change to a feature's content; it reads the state and takes the path
-(`references/change-fix.md`): `record.py change --of FEAT-NNN --title "<the change>" --why
-"<why>"`. The feature keeps its FEAT ID on every path; no change reserves a new feature, and
-none sets a group's round back.
+`record.py change --of FEAT-NNN --title "<the change>" --why "<why>"` reads the state and
+picks the path. Rule: `_shared/references/chain.md`, Changes. How: `references/change-fix.md`.
 
 - `draft`, `in-review`: refused with "edit it directly"; edit the feature.
-- Accepted or published, **untouched** (no task started): a CR records it; then edit the
-  feature (`record.py backup` first), the tasks (confirm again) and hand the stale plans to
-  sw-forge to re-plan; the owner accepts again. Published: re-publish only on request.
-- **Touched**, built, or version 1 of a feature live before the kit (`origin: as-is`): a
-  **nested CR** in `FEAT-NNN/changes/CR-NNN/` (delta criteria, Must not change, delta tasks,
-  its plan; `references/change-fix.md`). The built files stay.
+- Accepted, **untouched**: in place, top down; the owner accepts again.
+- **Touched**, built, or an as-is version 1: a **nested CR** in `FEAT-NNN/changes/CR-NNN/`.
 
 Content never changes through `return-spec`/`return-review`.
 

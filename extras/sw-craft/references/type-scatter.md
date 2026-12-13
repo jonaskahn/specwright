@@ -82,17 +82,8 @@ silently replaced with policy. Unknown fields are rejected.
 
 ## Output
 
-Use assets/scatter.html as the shipped shell; run the loaded skill's absolute
-scripts/render_diagram.py path with absolute JSON and approved .html or .svg paths.
-No Mermaid grammar is claimed for this type; output is HTML or SVG only.
+Shell: `assets/scatter.html`. Run and checks: `style.md`.
 
 ## Anti-patterns
 
-Do not infer dates, amounts, ownership, cardinalities or approval from layout.
-Retain branches, units and literal source IDs; never silently aggregate or omit
-an observation. Review both themes, check the source-data table and run both
-scripts/check_offline.py and scripts/check_borders.py before sharing.
-
-Variants: scatter; bubble (positive size, circle area proportional to size); beeswarm (quantized x with collision-aware
-packing); box-plot (samples is a sorted five-value array: min, q1, median, q3, max). All coordinates/statistics are
-normalized to named 0–1 axes.
+Variants: scatter; bubble (positive size, circle area proportional to size); beeswarm (quantized x with collision-aware packing); box-plot (samples is a sorted five-value array: min, q1, median, q3, max). All coordinates/statistics are normalized to named 0–1 axes.

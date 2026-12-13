@@ -5,7 +5,7 @@ description: Opens the local console: a home with the decision to take first, a 
 
 # sw-view
 
-Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md (the host's skill base directory). `_shared/…` is this skill's bundled copy, `<skill folder>/_shared/…`; there is no `skills/_shared/` beside the skills. Never look for these files from the project's working directory.
+Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md. `_shared/…` means `<skill folder>/_shared/…`; there is no `skills/_shared/`. Never resolve these paths from the project's working directory.
 
 Open a local web console over `.metadata/generated/data/`. Not a station: the agent never
 advances an item here. The person can, from the page, through the same scripts the agent uses.

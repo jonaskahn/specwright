@@ -25,13 +25,7 @@ off to each other by `handoff.md`.
 
 ## Read order
 
-1. The explicitly requested skill’s SKILL.md, or sw-start/SKILL.md for routing; then the files
-   its "Read first" line names (kernel.md always; station.md and analysis.md where it says).
-2. Route: the output of sw-start's start script and its routing reference.
-3. Work: the routed skill's SKILL.md and the references it names.
-4. Finish with finish.py and follow handoff.md; completion.md explains repair details.
-   (sw-proof finishes with a checkpoint only; sw-view does not finish a station.)
-   BA completion never automatically enters the Dev role.
+Each SKILL.md names its own "Read first" files. Finish with `finish.py` and `handoff.md`.
 
 ## Terms
 

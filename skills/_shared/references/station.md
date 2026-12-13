@@ -14,10 +14,7 @@ Read once per session by the station skills: sw-start, sw-craft, sw-forge and sw
   in this session.
 - Published tracker text (Jira, GitHub or GitLab) is authoritative. Change it only through a
   change request (`record.py change`) and a new publish.
-- An accepted feature changes by one rule (`chain.md`, Changes): untouched → in place, top
-  down (feature, tasks, plans, then a fresh accept); touched → a nested change request under
-  the same feature (`work/<group>/FEAT-NNN/changes/CR-NNN/`). Never a new feature, never a
-  group round.
+- An accepted feature changes only through `record.py change` (rule: `chain.md`, Changes).
 
 ## Flow
 - Finish a station with `_shared/scripts/finish.py` (maintenance, checkpoint, hand-off).

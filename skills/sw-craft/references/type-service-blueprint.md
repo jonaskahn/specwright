@@ -28,14 +28,6 @@ Node cells map layer names to text. Omitted cells display n/a; ask before treati
 standalone SVG.
 Common contract and CLI codes: references/style.md. Examples are illustrative, not approved policy.
 
-## Anti-patterns
-
-Do not compress labels until they lose meaning, hide unsupported branches, or
-present missing knowledge as confirmed. Split unreadable pictures and ask for
-absent evidence. Confirm each spec-linked box against the draft.
-
 ## Output
 
-Use assets/service-blueprint.html as the shipped shell; run the loaded skill's absolute
-scripts/render_diagram.py path with absolute JSON and approved .html or .svg paths.
-No Mermaid grammar is claimed for this type; output is HTML or SVG only.
+Shell: `assets/service-blueprint.html`. Run and checks: `style.md`.

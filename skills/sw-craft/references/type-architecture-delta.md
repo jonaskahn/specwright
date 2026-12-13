@@ -101,17 +101,8 @@ Resolve omitted observations; never replace them with policy. Unknown fields are
 
 ## Output
 
-Use assets/architecture-delta.html as the shipped shell; run the loaded skill's absolute
-scripts/render_diagram.py path with absolute JSON and approved .html or .svg paths.
-No Mermaid grammar is claimed for this type; output is HTML or SVG only.
+Shell: `assets/architecture-delta.html`. Run and checks: `style.md`.
 
 ## Anti-patterns
 
-Do not infer dates, amounts, ownership, cardinalities or approval from layout.
-Retain branches, units and literal source IDs; never silently aggregate or omit
-an observation. Review both themes, check the source-data table and run both
-scripts/check_offline.py and scripts/check_borders.py before sharing.
-
-Changed nodes require before_label and after_label. Edges accept snapshot before, after or both (default); panels
-include only endpoints present in that snapshot. The union keeps stable node IDs. Added/removed components do not appear
-in the other snapshot.
+Changed nodes require before_label and after_label. Edges accept snapshot before, after or both (default); panels include only endpoints present in that snapshot. The union keeps stable node IDs. Added/removed components do not appear in the other snapshot.

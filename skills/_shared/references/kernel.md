@@ -29,9 +29,7 @@ repeats these rules.
   `project.yaml`). The earliest open milestone is built first; it never blocks a later one.
 - **Tag**: a free label on a feature, `word` or `key:value` (`area:billing`). Never an order.
 - **Touched**: a task of the feature has started (`in-progress`, `done`, `blocked`), or the
-  feature is `in-development`, `done` or `shipped`. Untouched accepted work changes in place;
-  touched work changes through a nested change request under the same feature
-  (`record.py change`; `chain.md`, Changes).
+  feature is `in-development`, `done` or `shipped`. How each state changes: `chain.md`, Changes.
 - **Concern** (TC-NNN): a technical issue (cache, performance, race, migration, security,
   timeouts, a dependency) raised at any station or by the builder; a person decides it where
   it was raised (`concern.md`). Its technical tasks join a started feature in place; a built

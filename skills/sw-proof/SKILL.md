@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # sw-proof
 
-Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md (the host's skill base directory). `_shared/…` is this skill's bundled copy, `<skill folder>/_shared/…`; there is no `skills/_shared/` beside the skills. Never look for these files from the project's working directory.
+Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md. `_shared/…` means `<skill folder>/_shared/…`; there is no `skills/_shared/`. Never resolve these paths from the project's working directory.
 
 Manual test cases a tester runs by hand, written from an accepted feature. Optional: it runs only
 when the person calls it by name. It never runs a test, never edits a feature, task or plan, and

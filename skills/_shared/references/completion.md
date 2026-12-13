@@ -4,11 +4,7 @@
 repair one of them.
 
 Bounded means the steps below once per station, plus at most one repair pass (see Repair).
-Maintenance itself never does the next station's work; the hand-off in step 9 does, by
-`handoff.md`: under `flow: auto` the next skill starts at once with no question, under
-`flow: guided` after one plain yes, under `flow: step` when the user names it. A blocker or a
-human decision always stops the chain. Confirmed tasks end the BA role; auto never starts
-forge.
+Maintenance never does the next station's work. The hand-off in step 9 does, by `handoff.md`.
 
 ## Order
 

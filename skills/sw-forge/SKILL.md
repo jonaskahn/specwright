@@ -5,7 +5,7 @@ description: Detects the state of accepted work, recommends the next feature (ea
 
 # sw-forge
 
-Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md (the host's skill base directory). `_shared/…` is this skill's bundled copy, `<skill folder>/_shared/…`; there is no `skills/_shared/` beside the skills. Never look for these files from the project's working directory.
+Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md. `_shared/…` means `<skill folder>/_shared/…`; there is no `skills/_shared/`. Never resolve these paths from the project's working directory.
 
 The Dev role. Read an accepted feature with confirmed tasks, write the detailed plan, stop.
 sw-forge writes no code, runs no test and writes nothing in a code root. The code is written

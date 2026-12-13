@@ -5,7 +5,7 @@ description: Routes Specwright work from saved workspace state. Use when startin
 
 # sw-start
 
-Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md (the host's skill base directory). `_shared/…` is this skill's bundled copy, `<skill folder>/_shared/…`; there is no `skills/_shared/` beside the skills. Never look for these files from the project's working directory.
+Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md. `_shared/…` means `<skill folder>/_shared/…`; there is no `skills/_shared/`. Never resolve these paths from the project's working directory.
 
 The door: read the state from files, brief the user, set up what is missing, route to the
 skill that owns the next step, and keep the run going until a person must decide.

@@ -67,3 +67,8 @@ reject active content and remote resources. The SVG namespace is metadata, not a
 network request. The checker is a conservative lint, not a general sanitizer.
 Inspect light/dark, narrow viewports, print and reduced motion; compare every
 branch, quantity, date, cardinality and source ID with saved evidence.
+
+## Every type
+- Focal rule, unless the type says otherwise: Use shape and visible source IDs before accent. Keep at most two spec-linked nodes accented; never invent a source reference for emphasis.
+- Do not infer dates, amounts, ownership, cardinalities or approval from layout. Retain branches, units and literal source IDs; never silently aggregate or omit an observation.
+- Do not compress labels until they lose meaning, hide unsupported branches, or present missing knowledge as confirmed. Split unreadable pictures and ask for absent evidence. Confirm each spec-linked box against the draft.

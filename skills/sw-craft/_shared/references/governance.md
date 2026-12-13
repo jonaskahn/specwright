@@ -69,24 +69,13 @@ answer comes from `_shared/scripts/handoff.py next`, the same in every skill and
 | `guided` | Show a short summary and ask **"Continue to <next station>? (Y/n)"**; a plain yes advances. |
 | `step` | Stop and wait for the user to name the next station. |
 
-In every mode:
+In every mode the run stops only where `handoff.md` says (When the run stops). Two rules
+live here:
 
-- Stop only on a human decision or a blocker: split acceptance, feature acceptance or sign-off,
-  a blocking question, a lint error after the one repair pass, an ambiguous scope, a missing
-  input, an unknown state, or a publish step. Ask once, with everything gathered, and let the
-  user decide. Completing the BA role (tasks confirmed) also ends the run; auto never grants
-  Dev or publish permission.
-- Local transitions such as `submit-review` after passing review lint are taken by the agent:
-  preview the TRANSITION token and pass it under auto, or after the plain yes under guided.
-  An accepted feature is eligible for plan, but eligibility never authorizes entry into sw-forge.
-  The user never types a token. A transition is never approval.
-- A batch accept (sw-craft) is valid only as the answer to the table just shown: each named
-  feature is bound to the hash shown, and a draft that changed since is excluded. Moving a batch
-  on to the next station covers the batch, never an approval.
-- Save unanswered decisions as open questions (`stop-and-ask.md`); never apply defaults or
-  manufacture consent. Work depending on the answer waits; independent work continues.
-- The user can stop the chain at any time ("pause", "only spec FEAT-004", "stop after review")
-  or change the mode for one run (`handoff.py next --flow step`).
+- A transition the agent passes, such as `submit-review` after review lint, is never approval.
+  An accepted feature may be planned; that never starts sw-forge. The user never types a token.
+- A batch accept (sw-craft) is valid only as the answer to the table just shown. Each feature is
+  bound to the hash shown; a draft that changed since is excluded.
 
 Change the stored mode with `workspace.py governance set flow auto|guided|step`. A workspace set
 up before kit 0.7.0 stored `flow: guided`; set `auto` to get the hand-off without questions.

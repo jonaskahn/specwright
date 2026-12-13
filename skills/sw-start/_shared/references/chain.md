@@ -80,14 +80,11 @@ waits for a sibling's tasks.
 
 So a feature can be planned and built the moment its own tasks are confirmed, while other
 features of the group have no tasks yet. Every ready feature may get its tasks in one parallel
-run, the current milestone's first; the BA never waits for a plan or a build. The features of
+run, the current milestone's first. The features of
 the next group may be written as soon as the features of this one are accepted; tasks and plans
 of this group do not hold them back.
 
-**The BA line never waits for the Dev role**, and that is the gate contract (`kernel.md`): a
-BA gate (features, accept, tasks) reads only BA state, never a plan, a build, the foundation,
-a skeleton, a technical concern, a Dev question or a pending DEC of another feature. Everything
-Dev-side holds only the **plans of the features it affects**. A plan waits for its own feature
+**The BA line never waits for the Dev role** (rule: `kernel.md`, Gates). A plan waits for its own feature
 (feature accepted, tasks confirmed and fresh, `depends_on` done or settled, contracts ready,
 concerns decided, no pending DEC or Dev question that names it, the foundation and its
 skeletons built) and for sw-forge's rule: one plan at a time, no new plan while a task is

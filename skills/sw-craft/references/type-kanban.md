@@ -92,13 +92,4 @@ Resolve omitted observations; never replace them with policy. Unknown fields are
 
 ## Output
 
-Use assets/kanban.html as the shipped shell; run the loaded skill's absolute
-scripts/render_diagram.py path with absolute JSON and approved .html or .svg paths.
-No Mermaid grammar is claimed for this type; output is HTML or SVG only.
-
-## Anti-patterns
-
-Do not infer dates, amounts, ownership, cardinalities or approval from layout.
-Retain branches, units and literal source IDs; never silently aggregate or omit
-an observation. Review both themes, check the source-data table and run both
-scripts/check_offline.py and scripts/check_borders.py before sharing.
+Shell: `assets/kanban.html`. Run and checks: `style.md`.

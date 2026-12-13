@@ -119,9 +119,8 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
     `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`; format in `references/task-format.md`. Every new
     task carries `Status: not-started`; `Evidence:` is written only by sw-forge when the code
     elsewhere proves a task done. Coverage is checked by sw-forge, never by an edit of the feature's status.
-14. Published feature: never edit it in place. Open a `CR-NNN` (`assets/cr.md`) with the target's
-    `base_hash`, a Delta table, Must not change and the proposed wording; `scripts/cr.py
-    check` keeps it current. Distinguish a CR from a proposed AMD: an AMD blocks review until applied or rejected
+14. Accepted or published feature: change it only through `record.py change` (rule:
+    `_shared/references/chain.md`, Changes). `scripts/cr.py check` keeps a CR current. Distinguish a CR from a proposed AMD: an AMD blocks review until applied or rejected
     (`_shared/references/capabilities/records.md`). A published edit waits for its current CR.
 
 ## Several features
@@ -137,10 +136,8 @@ run; a host without sub-agents runs the same loop one item at a time.
 
 ## Consumer check
 
-Dev: per AC, are actor, prerequisites, decision rules, dependencies and failure behaviour
-clear enough to begin? QA: can each AC become a test with a concrete input and expected
-result, including boundary and error rows? Record yes/no per AC with a reason; any "no"
-means revise or open a Q. Prose assertion is not test evidence.
+Dev and QA read the feature as `debate.md` builder and tester do; at light depth the DoR
+(`_shared/references/dor.md`) is the check. Any "no" means revise or open a Q.
 
 ## Stop and ask
 

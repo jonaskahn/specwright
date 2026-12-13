@@ -107,16 +107,8 @@ silently replaced with policy. Unknown fields are rejected.
 
 ## Output
 
-Use assets/line.html as the shipped shell; run the loaded skill's absolute
-scripts/render_diagram.py path with absolute JSON and approved .html or .svg paths.
-No Mermaid grammar is claimed for this type; output is HTML or SVG only.
+Shell: `assets/line.html`. Run and checks: `style.md`.
 
 ## Anti-patterns
 
-Do not infer dates, amounts, ownership, cardinalities or approval from layout.
-Retain branches, units and literal source IDs; never silently aggregate or omit
-an observation. Review both themes, check the source-data table and run both
-scripts/check_offline.py and scripts/check_borders.py before sharing.
-
-Variants: line, slopegraph (exactly two categories), ridgeline (per-series distribution baselines), streamgraph
-(centered stacked amounts), bump (ranks). Values share units; zero values are not missing data.
+Variants: line, slopegraph (exactly two categories), ridgeline (per-series distribution baselines), streamgraph (centered stacked amounts), bump (ranks). Values share units; zero values are not missing data.

@@ -56,7 +56,7 @@ Show three categories: documented intent, observed implementation, unresolved co
 For each relevant document/finding ask for one action, with evidence and consequences:
 - Link as evidence to a confirmed existing item.
 - Extend an unpublished feature, following its current review/approval rules.
-- Propose a CR for a published feature; never edit its requirements in place.
+- Propose a change for an accepted or published feature (`record.py change`).
 - Create a new feature in an existing or new group, through accepted splitting.
 - Exclude from this request.
 - Leave unresolved (hold dependent work, continue independent work).

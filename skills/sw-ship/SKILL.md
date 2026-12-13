@@ -5,7 +5,7 @@ description: Publishes accepted features and tasks to the project's tracker (Jir
 
 # sw-ship
 
-Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md (the host's skill base directory). `_shared/…` is this skill's bundled copy, `<skill folder>/_shared/…`; there is no `skills/_shared/` beside the skills. Never look for these files from the project's working directory.
+Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md. `_shared/…` means `<skill folder>/_shared/…`; there is no `skills/_shared/`. Never resolve these paths from the project's working directory.
 
 Publish to the project's tracker (Jira, GitHub or GitLab) behind a scope question, a dry-run
 and a fresh yes to that exact plan. Optional: no other skill runs it, and nothing is published
