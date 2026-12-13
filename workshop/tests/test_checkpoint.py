@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kitlib import checkpoint, miniyaml, workspace
+from kitlib import checkpoint, miniyaml, workspace, writelog
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "skills/_shared/scripts/checkpoint.py"
@@ -53,14 +53,30 @@ class CheckpointTests(unittest.TestCase):
         self.remote = Path(tmp.name).resolve() / "remote.git"
         subprocess.run([GIT, "init", "-q", "--bare", "-b", "main", str(self.remote)], check=True)
 
-    def draft(self, name="FEAT-001.story.md", text="# story\n"):
+    def log(self, skill, *files):
+        """Log one operation of `skill` that wrote these files, as a script of the kit does."""
+        with writelog.operation(self.root / ".metadata/write-log.md", skill, "write", "X") as op:
+            op.wrote(*files)
+
+    def draft(self, name="FEAT-001.story.md", text="# story\n", skill="sw-craft"):
+        """A spec file written through a logged operation of `skill`."""
+        path = self.hand(name, text)
+        if skill:
+            self.log(skill, path)
+        return path
+
+    def hand(self, name="FEAT-001.story.md", text="# story\n"):
+        """A spec file written by hand: nothing logs it."""
         path = self.root / "work" / "general" / name.split(".")[0] / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
         return path
 
-    def run_commit(self, **kwargs):
-        return checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story draft", **kwargs)
+    def run_commit(self, skill="sw-craft", **kwargs):
+        return checkpoint.commit(self.root, "REF", skill, "FEAT-001 story draft", **kwargs)
+
+    def committed(self):
+        return git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
 
     def test_commits_the_spec_files_and_nothing_else(self):
         self.draft()
@@ -102,7 +118,9 @@ class CheckpointTests(unittest.TestCase):
         (self.root / "work/INDEX.md").write_text("# view\n")
         (self.root / ".metadata/generated/INDEX.md").write_text("# index\n")
         (self.root / ".metadata/run/lifecycle.lock").write_text("")
-        (self.root / ".metadata/id-registry.md").write_text("# ID registry\n\nchanged\n")
+        registry = self.root / ".metadata/id-registry.md"
+        registry.write_text("# ID registry\n\nchanged\n")
+        self.log("sw-craft", registry)
         self.assertEqual(self.run_commit().status, "committed")
         files = git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
         self.assertIn(".specwright/.metadata/id-registry.md", files)
@@ -200,6 +218,169 @@ class CheckpointTests(unittest.TestCase):
         self.assertLessEqual(
             len(git(self.repo, "log", "-1", "--format=%s")), checkpoint.SUBJECT_MAX
         )
+
+    def test_a_change_this_command_did_not_write_is_left_and_reported(self):
+        self.draft()
+        other = self.hand("FEAT-002.story.md", "someone else\n")
+        result = self.run_commit()
+        self.assertEqual(result.status, "committed")
+        files = self.committed()
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", files)
+        self.assertIn(".specwright/.metadata/write-log.md", files)
+        self.assertNotIn(".specwright/work/general/FEAT-002/FEAT-002.story.md", files)
+        self.assertEqual(result.left, [".specwright/work/general/FEAT-002/FEAT-002.story.md"])
+        self.assertIn("left uncommitted", result.line())
+        self.assertIn("FEAT-002", git(self.repo, "status", "--porcelain", "-uall"))
+        self.assertTrue(other.is_file())
+
+    def test_nothing_it_wrote_means_nothing_committed_and_says_how_to_name_files(self):
+        self.hand()
+        before = git(self.repo, "rev-parse", "HEAD")
+        result = self.run_commit()
+        self.assertEqual((result.status, result.exit_code), ("nothing", 0))
+        self.assertIn("--path", result.detail)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), before)
+
+    def test_a_file_only_another_skill_wrote_is_left_to_that_skill(self):
+        self.draft("FEAT-001.tasks.md", "tasks\n", skill="sw-forge")
+        result = self.run_commit()
+        self.assertEqual(result.status, "nothing")
+        self.assertEqual(result.left, [".specwright/work/general/FEAT-001/FEAT-001.tasks.md"])
+        built = self.run_commit(skill="sw-forge")
+        self.assertEqual(built.status, "committed")
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.tasks.md", self.committed())
+
+    def test_mixed_ba_and_dev_edits_of_one_file_commit_nothing(self):
+        # The BA wrote the tasks file through a script; the Dev role then changed the same
+        # file by hand. A commit by either role would take the other's change along.
+        tasks = self.draft("FEAT-001.tasks.md", "Status: planned\n")
+        self.draft("FEAT-002.story.md", "another story\n")
+        tasks.write_text("Status: done\n")
+        before = git(self.repo, "rev-parse", "HEAD")
+        result = self.run_commit()
+        self.assertEqual((result.status, result.exit_code), ("blocked", 3))
+        self.assertIn("FEAT-001.tasks.md", result.detail)
+        self.assertIn("Nothing was committed", result.detail)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), before)
+        self.assertEqual(git(self.repo, "diff", "--cached", "--name-only"), "")
+        self.assertIn("FEAT-002", git(self.repo, "status", "--porcelain", "-uall"))
+        self.assertEqual(tasks.read_text(), "Status: done\n")
+
+    def test_dev_progress_hand_written_before_the_ba_write_is_not_the_bas_to_commit(self):
+        # The Dev role marked a task done by hand; the BA then rewrote the file through a script,
+        # so the logged hash matches the file. The progress lines still are not the BA's.
+        first = "### TASK-001-1 - one\n\n- Status: planned\n- Do the thing.\n"
+        tasks = self.draft("FEAT-001.tasks.md", first)
+        self.assertEqual(self.run_commit().status, "committed")
+        tasks.write_text(first.replace("planned", "done") + "\n### TASK-001-2 - two\n")
+        self.log("sw-craft", tasks)
+        before = git(self.repo, "rev-parse", "HEAD")
+        result = self.run_commit()
+        self.assertEqual((result.status, result.exit_code), ("blocked", 3))
+        self.assertIn("Nothing was committed", result.detail)
+        self.assertEqual(git(self.repo, "rev-parse", "HEAD"), before)
+        self.assertEqual(git(self.repo, "diff", "--cached", "--name-only"), "")
+
+    def test_ba_edits_that_leave_the_progress_lines_alone_still_commit(self):
+        first = "### TASK-001-1 - one\n\n- Status: planned\n- Do the thing.\n"
+        tasks = self.draft("FEAT-001.tasks.md", first)
+        self.assertEqual(self.run_commit().status, "committed")
+        tasks.write_text(first.replace("Do the thing", "Do it") + "\n### TASK-001-2 - two\n")
+        self.log("sw-craft", tasks)
+        self.assertEqual(self.run_commit().status, "committed")
+
+    def test_mixed_edits_logged_by_both_roles_commit_nothing_for_either(self):
+        tasks = self.draft("FEAT-001.tasks.md", "Status: planned\n", skill="sw-craft")
+        tasks.write_text("Status: done\n")
+        self.log("sw-forge", tasks)
+        for skill in ("sw-craft", "sw-forge"):
+            with self.subTest(skill=skill):
+                result = self.run_commit(skill=skill)
+                self.assertEqual((result.status, result.exit_code), ("blocked", 3))
+        self.assertEqual(git(self.repo, "diff", "--cached", "--name-only"), "")
+
+    def test_a_dev_edit_after_the_ba_commit_is_not_the_bas(self):
+        tasks = self.draft("FEAT-001.tasks.md", "Status: planned\n")
+        self.assertEqual(self.run_commit().status, "committed")
+        tasks.write_text("Status: done\n")
+        result = self.run_commit()
+        self.assertEqual((result.status, result.exit_code), ("nothing", 0))
+        self.assertEqual(result.left, [".specwright/work/general/FEAT-001/FEAT-001.tasks.md"])
+        built = self.run_commit(skill="sw-forge", claim=["work/general/FEAT-001/FEAT-001.tasks.md"])
+        self.assertEqual(built.status, "committed")
+        self.assertEqual(git(self.repo, "status", "--porcelain", "--", ".specwright"), "")
+
+    def test_a_hand_written_file_is_the_commands_when_it_names_it(self):
+        hand = self.hand()
+        with self.assertRaises(ValueError):
+            self.run_commit(claim=["../outside.md"])
+        result = self.run_commit(claim=[str(hand)])
+        self.assertEqual(result.status, "committed")
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", self.committed())
+
+    def test_a_named_file_another_skill_also_wrote_is_not_provable(self):
+        tasks = self.draft("FEAT-001.tasks.md", "tasks\n", skill="sw-forge")
+        result = self.run_commit(claim=[str(tasks)])
+        self.assertEqual(result.status, "blocked")
+
+    def test_everything_commits_every_spec_change_whoever_wrote_it(self):
+        self.draft()
+        self.hand("FEAT-002.story.md", "hand\n")
+        result = self.run_commit(everything=True)
+        self.assertEqual(result.status, "committed")
+        files = self.committed()
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", files)
+        self.assertIn(".specwright/work/general/FEAT-002/FEAT-002.story.md", files)
+
+    def test_shared_state_goes_with_the_command_that_wrote_it_only(self):
+        registry = self.root / ".metadata/id-registry.md"
+        registry.write_text("# ID registry\n\none\n")
+        self.log("sw-forge", registry)
+        self.draft()
+        self.assertNotIn(".specwright/.metadata/id-registry.md", self.run_and_files())
+        self.assertIn(".specwright/.metadata/id-registry.md", self.run_and_files("sw-forge"))
+
+    def run_and_files(self, skill="sw-craft"):
+        self.run_commit(skill=skill)
+        return self.committed()
+
+    def test_a_files_history_goes_with_it_and_a_left_files_history_stays(self):
+        self.draft()
+        own = self.hand("FEAT-001.story.history.jsonl", '{"action": "created"}\n')
+        theirs = self.hand("FEAT-002.story.history.jsonl", '{"action": "created"}\n')
+        self.hand("FEAT-002.story.md", "someone else\n")
+        files = self.run_and_files()
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.history.jsonl", files)
+        self.assertNotIn(".specwright/work/general/FEAT-002/FEAT-002.story.history.jsonl", files)
+        self.assertTrue(own.is_file() and theirs.is_file())
+
+    def test_a_file_moved_away_on_purpose_commits_its_removal(self):
+        note = self.draft()
+        self.assertEqual(self.run_commit().status, "committed")
+        note.unlink()
+        with writelog.operation(
+            self.root / ".metadata/write-log.md", "sw-craft", "move", "X"
+        ) as op:
+            op.moved_away("work/general/FEAT-001/FEAT-001.story.md")
+        result = self.run_commit()
+        self.assertEqual(result.status, "committed")
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", self.committed())
+        self.assertEqual(
+            git(self.repo, "ls-files", ".specwright/work/general/FEAT-001/FEAT-001.story.md"), ""
+        )
+
+    def test_a_file_the_log_says_it_wrote_but_a_hand_edit_changed_is_not_provable(self):
+        note = self.draft()
+        note.write_text("edited by hand after the logged write\n")
+        self.assertEqual(self.run_commit().status, "blocked")
+
+    def test_a_manifest_edit_nobody_logged_is_left(self):
+        self.draft()
+        manifest = self.root / "project.yaml"
+        manifest.write_text(manifest.read_text() + "note: x\n")
+        result = self.run_commit()
+        self.assertEqual(result.status, "committed")
+        self.assertNotIn("project.yaml", " ".join(self.committed()))
 
 
 @unittest.skipUnless(GIT, "git is not installed")

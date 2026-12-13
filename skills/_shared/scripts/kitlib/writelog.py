@@ -149,9 +149,14 @@ def uncertain(path: str | Path, skills: frozenset[str] = REMOTE_SKILLS) -> list[
     return [e for e in entries if e.kind == "INTENT" and (e.run, e.op) in remote - done] + failed
 
 
+def bytes_hash(data: bytes) -> str:
+    """Short content hash of file bytes; line-ending changes do not count."""
+    return hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest()[:12]
+
+
 def file_hash(path: Path) -> str:
     """Short content hash for logged files; line-ending changes do not count."""
-    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:12]
+    return bytes_hash(path.read_bytes())
 
 
 class Operation:
@@ -249,4 +254,46 @@ def drift(path: str | Path) -> list[str]:
             found.append(f"{name} is gone since its last logged write")
         elif file_hash(target) != digest:
             found.append(f"{name} changed outside a logged write")
+    return found
+
+
+@dataclass
+class Write:
+    """One logged write of one file: who wrote it, in which operation, and what it held."""
+
+    skill: str
+    run: str
+    op: int
+    digest: str
+    stamp: str
+
+
+def writes(path: str | Path) -> dict[str, list[Write]]:
+    """Every file a logged operation wrote, each with its writes in log order.
+
+    Only an operation that ended `ok` counts, under the skill its intent names. A result closes
+    the latest open intent with its run and op (run ids are short and can repeat). A file an
+    operation moved away on purpose (`gone=`) gets a write with an empty digest: it holds nothing.
+    """
+    open_by: dict[tuple[str, int], str] = {}
+    found: dict[str, list[Write]] = {}
+    for entry in read(Path(path)):
+        key = (entry.run, entry.op)
+        if entry.kind == "INTENT":
+            open_by[key] = entry.fields[0] if entry.fields else ""
+            continue
+        skill = open_by.pop(key, None)
+        if skill is None or entry.fields[:1] != ["ok"]:
+            continue
+        for item in entry.fields[1:]:
+            if item.startswith("gone="):
+                found.setdefault(item[5:], []).append(
+                    Write(skill, entry.run, entry.op, "", entry.stamp)
+                )
+        for item in entry.fields[1:]:
+            if item.startswith("file=") and "@" in item:
+                name, digest = item[5:].rsplit("@", 1)
+                found.setdefault(name, []).append(
+                    Write(skill, entry.run, entry.op, digest, entry.stamp)
+                )
     return found

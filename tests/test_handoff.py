@@ -1,21 +1,29 @@
 """Hand-off decisions between stations (kitlib.handoff). Pure logic; no workspace needed."""
 
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "_shared" / "scripts"))
 
-from kitlib import handoff  # noqa: E402
+from kitlib import handoff, workspace  # noqa: E402
 
 
-def row(rid, station, condition, kind="feat", questions=None, blockers=None, split=False):
+def row(
+    rid, station, condition, kind="feat", questions=None, blockers=None, split=False, concerns=None
+):
     r = {"id": rid, "station": station, "condition": condition, "kind": kind}
     r["blockers"] = blockers or []
     if questions:
         r["questions"] = questions
     if split:
         r["split_accepted"] = True
+    for text, role in concerns or []:
+        r.setdefault("concerns", []).append(text)
+        if role == "dev":
+            r.setdefault("dev_concerns", []).append(text)
     return r
 
 
@@ -177,6 +185,85 @@ class OtherFlows(unittest.TestCase):
     def test_required_signoff_waits_for_evidence(self):
         a = handoff.decide([row(F1, "review", "in-progress")], signoff="required", done="sw-craft")
         self.assertIn("evidence", a["waiting"][0]["why"])
+
+
+DEV = ("TC-001 Rates read per row", "dev")
+BA = ("TC-002 Which store fits", "ba")
+
+
+class Concerns(unittest.TestCase):
+    """A concern is discussed where it was raised: after sw-craft a Dev concern is only shown."""
+
+    def test_a_dev_concern_never_stops_a_finished_ba_run(self):
+        a = handoff.decide([row(F1, "plan", "blocked", concerns=[DEV])], done="sw-craft")
+        self.assertEqual(a["mode"], "done")
+        self.assertEqual(a["waiting"], [])
+        self.assertEqual(a["concerns_waiting"], ["TC-001 Rates read per row (FEAT-001)"])
+        self.assertEqual(a["plan_next"], [F1])
+        self.assertIn("TC-001", a["say"])
+        self.assertIn("sw-forge", a["say"])
+
+    def test_a_ba_concern_can_stop_a_finished_ba_run(self):
+        a = handoff.decide([row(F1, "plan", "blocked", concerns=[BA])], done="sw-craft")
+        self.assertEqual(a["mode"], "stop")
+        self.assertEqual([w["kind"] for w in a["waiting"]], ["input"])
+        self.assertIn("TC-002", a["waiting"][0]["why"])
+        self.assertEqual(a["concerns_waiting"], [])
+
+    def test_one_ba_concern_among_dev_concerns_still_waits(self):
+        a = handoff.decide([row(F1, "plan", "blocked", concerns=[DEV, BA])], done="sw-craft")
+        self.assertEqual(a["mode"], "stop")
+        self.assertEqual(a["waiting"][0]["kind"], "input")
+
+    def test_ba_work_goes_on_and_the_dev_concern_rides_along(self):
+        rows = [row(F1, "plan", "blocked", concerns=[DEV]), row(F2, "spec", "in-progress")]
+        a = handoff.decide(rows, done="sw-craft")
+        self.assertEqual((a["mode"], a["next_skill"], a["items"]), ("continue", "sw-craft", [F2]))
+        self.assertEqual(a["concerns_waiting"], ["TC-001 Rates read per row (FEAT-001)"])
+        self.assertEqual(a["plan_next"], [F1])
+
+    def test_the_dev_concern_waits_where_it_was_raised(self):
+        # Outside a finished BA run the plan row still waits for the decision, as before.
+        for done in (None, "sw-forge"):
+            with self.subTest(done=done):
+                a = handoff.decide([row(F1, "plan", "blocked", concerns=[DEV])], done=done)
+                self.assertEqual(a["mode"], "stop")
+                self.assertEqual(a["concerns_waiting"], [])
+                self.assertEqual(a["waiting"][0]["item"], F1)
+
+    def test_no_concern_leaves_the_answer_as_it_was(self):
+        a = handoff.decide([row(F1, "plan", "blocked")], done="sw-craft")
+        self.assertEqual((a["mode"], a["concerns_waiting"]), ("done", []))
+        self.assertNotIn("technical", a["say"])
+
+    def test_who_raised_a_concern_decides_whose_it_is(self):
+        self.assertEqual(handoff.concern_role("sw-forge"), "dev")
+        for raised_by in ("sw-craft", "sw-start", "review", "owner", "", None):
+            self.assertEqual(handoff.concern_role(raised_by), "ba", raised_by)
+
+
+@unittest.skipUnless(shutil.which("git"), "a workspace needs git")
+class AnnotateConcerns(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        repo = Path(temp.name) / "app"
+        repo.mkdir()
+        workspace.init(repo, "flat", "REF", "Refunds")
+        self.root = repo / ".specwright"
+        folder = self.root / "records/concerns"
+        folder.mkdir(parents=True, exist_ok=True)
+        for number, raised_by in ((1, "sw-forge"), (2, "sw-craft"), (3, "TASK-001-1")):
+            (folder / f"TC-00{number}--x.md").write_text(
+                f"---\nid: TC-00{number}\ntype: concern\nstatus: open\ntitle: Concern {number}\n"
+                f"raised_by: {raised_by}\ntouches: [REF:FEAT-001]\n---\n\n## Concern\n"
+            )
+
+    def test_annotate_marks_the_concerns_a_dev_station_raised(self):
+        rows = handoff.annotate(self.root, "REF", [{"id": "REF:FEAT-001"}])
+        # A concern the builder raised on a task never holds the plan.
+        self.assertEqual(rows[0]["concerns"], ["TC-001 Concern 1", "TC-002 Concern 2"])
+        self.assertEqual(rows[0]["dev_concerns"], ["TC-001 Concern 1"])
 
 
 if __name__ == "__main__":

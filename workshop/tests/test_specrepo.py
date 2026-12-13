@@ -72,7 +72,7 @@ class LocalRepoTests(SpecRepoTestCase):
     def test_a_checkpoint_commits_in_the_local_repository_and_pushes_nothing(self):
         self.story()
         before = git(self.repo, "rev-parse", "HEAD")
-        result = checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story")
+        result = checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story", everything=True)
         self.assertEqual((result.status, result.pushed), ("committed", None))
         self.assertEqual(git(self.repo, "rev-parse", "HEAD"), before)
         self.assertIn("docs(sw-craft): FEAT-001 story", git(self.root, "log", "--format=%s"))
@@ -81,7 +81,7 @@ class LocalRepoTests(SpecRepoTestCase):
 
     def test_going_shared_and_back_keeps_the_local_history(self):
         self.story()
-        checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story")
+        checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story", everything=True)
         report = specrepo.switch(self.root, "shared", apply=True)
         self.assertEqual((report["applied"], specrepo.mode_of(self.root)), (True, "shared"))
         self.assertTrue((self.root / specrepo.PARKED).is_dir())
@@ -109,13 +109,13 @@ class SharedRepoTests(SpecRepoTestCase):
     def test_shared_is_the_default_and_commits_with_the_code(self):
         self.assertEqual(specrepo.mode_of(self.root), "shared")
         self.story()
-        result = checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story")
+        result = checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story", everything=True)
         self.assertEqual(result.status, "committed")
         self.assertIn("docs(sw-craft): FEAT-001 story", git(self.repo, "log", "-1", "--format=%s"))
 
     def test_spec_files_the_code_repository_tracks_are_reported_never_removed(self):
         self.story()
-        checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story")
+        checkpoint.commit(self.root, "REF", "sw-craft", "FEAT-001 story", everything=True)
         tracked = len(git(self.repo, "ls-files", ".specwright").splitlines())
         report = specrepo.switch(self.root, "local", apply=True)
         self.assertIn("rm -r --cached .specwright", report["warnings"][0])
@@ -136,7 +136,7 @@ class SharedRepoTests(SpecRepoTestCase):
             path = self.root / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("x\n")
-        checkpoint.commit(self.root, "REF", "sw-forge", "FEAT-001 plan")
+        checkpoint.commit(self.root, "REF", "sw-forge", "FEAT-001 plan", everything=True)
         committed = git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
         for rel, kept in made.items():
             self.assertEqual(f".specwright/{rel}" in committed, kept, rel)
@@ -144,7 +144,7 @@ class SharedRepoTests(SpecRepoTestCase):
         (self.root / ".gitignore").write_text("")
         (self.root / "work/general/FEAT-001/plans/prompts/_order.md").write_text("changed\n")
         (self.root / "work/general/FEAT-001/FEAT-001.story.md").write_text("# story 2\n")
-        checkpoint.commit(self.root, "REF", "sw-forge", "FEAT-001 again")
+        checkpoint.commit(self.root, "REF", "sw-forge", "FEAT-001 again", everything=True)
         committed = git(self.repo, "show", "--name-only", "--format=", "HEAD").splitlines()
         self.assertNotIn(".specwright/work/general/FEAT-001/plans/prompts/_order.md", committed)
         self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.story.md", committed)

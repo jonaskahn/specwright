@@ -98,6 +98,55 @@ class BatchTests(unittest.TestCase):
         code, data, _ = self.run_batch("settle", "FEAT-002")
         self.assertEqual(code, 0, data)
 
+    def builder_tasks(self):
+        path = self.root / "work/general/FEAT-002/FEAT-002.tasks.md"
+        path.write_text(
+            "---\nid: FEAT-002\n---\n\n# Tasks\n\n### TASK-002-1 - Build it\n\n"
+            "Do:\n- Write it.\n\nDone when: it works.\nStatus: planned\n",
+            encoding="utf-8",
+        )
+        return path
+
+    def test_an_external_builders_progress_passes_the_guard_and_is_named(self):
+        tasks = self.builder_tasks()
+        self.run_batch("start", "--round", "stories", "--items", "FEAT-001")
+        saved = json.loads((self.root / live.PROGRESS / "_snapshot.json").read_text())
+        self.assertIn("work/general/FEAT-002/FEAT-002.tasks.md", saved["baseline"])
+        self.run_batch("next")
+        self.write("work/general/FEAT-001/FEAT-001.story.md")
+        tasks.write_text(
+            tasks.read_text().replace(
+                "Status: planned", "Status: done\nEvidence: it works\nChecks: make test"
+            )
+        )
+        code, data, _ = self.run_batch("settle", "FEAT-001")
+        self.assertEqual(code, 0, data)
+        self.assertEqual(data["builder_progress"], ["work/general/FEAT-002/FEAT-002.tasks.md"])
+        self.assertEqual(data["files"], ["work/general/FEAT-001/FEAT-001.story.md"])
+
+    def test_a_builder_edit_beyond_progress_fails_the_settle_with_its_reason(self):
+        tasks = self.builder_tasks()
+        self.run_batch("start", "--round", "stories", "--items", "FEAT-001")
+        self.run_batch("next")
+        tasks.write_text(tasks.read_text().replace("Write it.", "Write it differently."))
+        code, data, _ = self.run_batch("settle", "FEAT-001")
+        self.assertEqual(code, 1)
+        self.assertEqual(len(data["problems"]), 1)
+        self.assertTrue(
+            data["problems"][0].startswith(
+                "stray write: work/general/FEAT-002/FEAT-002.tasks.md (content other than"
+            ),
+            data["problems"],
+        )
+
+    def test_a_run_started_before_the_baseline_existed_still_settles(self):
+        self.run_batch("start", "--round", "stories", "--items", "FEAT-001")
+        path = self.root / live.PROGRESS / "_snapshot.json"
+        path.write_text(json.dumps(json.loads(path.read_text())["files"]))
+        self.run_batch("next")
+        self.write("work/general/FEAT-001/FEAT-001.story.md")
+        self.assertEqual(self.run_batch("settle", "FEAT-001")[0], 0)
+
     def test_the_settings_limit_how_many_items_work_at_once(self):
         story = self.root / "work/general/FEAT-002/FEAT-002.story.md"
         story.write_text(story.read_text().replace("depends_on: [FEAT-001]\n", ""))
