@@ -31,7 +31,7 @@ A group selection with only one eligible feature is `proceed`. A task selection 
 
 ## Scope menu
 
-Offer at most four choices in one question:
+Offer these choices in one question:
 
 1. **Next feature (recommended)** — `FEAT-001 (4 tasks)`. Later: FEAT-002 waits on FEAT-001.
 2. **Another feature** — list eligible `FEAT-NNN (feature) — title` choices.

@@ -15,7 +15,8 @@ For each proposed slice ask: **can it be built, tested and shown to the owner al
 does someone get value from it?**
 
 - Yes → keep it.
-- Needs another slice to be useful → merge them.
+- Needs another slice to be useful → merge them. A slice that only needs another to be built
+  first is fine: record it as `depends_on`.
 - Too big to finish in one release of the chosen appetite → split by path (happy path first,
   exceptions next), by rule, or by data, never by layer (UI / API / database).
 

@@ -1,9 +1,8 @@
-# sw-craft — detailed procedure
+# sw-craft procedure — as-is analysis
 
 Screens, routes and doc headings found here are evidence of how things work today, never the
 structure of the new analysis (`references/discover.md`, "Sources are material").
 
-Load only when a step in SKILL.md is unclear or a script errors.
 
 ## Code roots
 - `roots` lists registered roots and detected candidates (the repo the workspace sits in;

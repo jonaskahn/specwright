@@ -149,7 +149,7 @@ class GeneratedFeatureTests(unittest.TestCase):
             self.assertNotIn(rule, avoid)
         self.assertIn("UNKNOWN", avoid)
 
-    def test_a_business_feature_still_names_its_business_objective(self):
+    def test_review_does_not_ask_for_a_business_objective(self):
         self.project({"backend": {"language": "python"}})
         self.draft_skeleton("backend", "api", skeleton.core_items("api"))
         feature_doc = paths.feature_doc(self.root, "FEAT-001")
@@ -157,8 +157,10 @@ class GeneratedFeatureTests(unittest.TestCase):
             feature_doc.read_text(encoding="utf-8").replace("kind: skeleton\n", "")
         )
         self.assertEqual(self.lint(), [])
-        with self.assertRaisesRegex(review.ApprovalError, "business objective"):
+        try:
             review.accept(feature_doc, "APP:FEAT-001", self.root / workspace.FLAT_MANIFEST)
+        except review.ApprovalError as exc:
+            self.assertNotIn("business objective", str(exc))
 
     def design_with_mockup(self):
         """The foundation's design set plus 1 mockup stored as an asset, as intake does."""

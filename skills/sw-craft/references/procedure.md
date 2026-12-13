@@ -1,8 +1,6 @@
-# sw-craft — Discover and Shape procedure
+# sw-craft procedure — Discover and Shape
 
-Load this file when a Discover or Shape step in SKILL.md is unclear, a script exits with an
-error, or the case is an edge case named below. Kernel rules
-(`_shared/references/kernel.md`) are not repeated here.
+Load only when a SKILL.md step is unclear or a script errors. Kernel rules are not repeated.
 
 ## Discover
 

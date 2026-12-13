@@ -6,9 +6,9 @@ conflict. A coder who meets one has to guess. This gate runs twice:
 1. **Before the split is accepted** (end of Discover/Shape): every blocking question on the
    idea is answered. `record.py accept-split --idea IDEA-<slug>` refuses otherwise.
 2. **Before the feature is accepted** (end of Feature, before tasks are final): every question
-   on the feature is closed. Lint L-083 (open business questions), L-014 (any
-   `[NEEDS CLARIFICATION]` marker at review) and L-018 (Open questions section not `None`)
-   refuse review otherwise.
+   on the feature is closed. Lint L-083 (open business questions) and L-014 (any
+   `[NEEDS CLARIFICATION]` marker) refuse review otherwise. The accept refuses while the Open
+   questions section is not `None`; lint L-018 checks it again at publish.
 
 ## Two kinds of questions
 
@@ -26,8 +26,8 @@ for non-blocking items and is always shown as `agent`. A blocking question needs
 
 - **One clear purpose**: one sentence naming the actor, the situation, the result and why it
   matters. If it needs "and" to describe two results, it is two features or one too big.
-- **It ships alone**: it can be built, tested and shown to the owner without another feature.
-  If not, merge it with its partner or reslice.
+- **It ships alone** once its `depends_on` features are done: it can be built, tested and shown
+  without anything else. If not, merge it with its partner or reslice.
 - **Zero open questions** on it, and zero unresolved source conflicts (`divergent` rows in an
   as-is analysis have a DEC).
 - **Every assumption is labelled** with its Q record and the owner's acceptance.

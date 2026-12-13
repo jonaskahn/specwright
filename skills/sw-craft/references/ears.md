@@ -1,8 +1,7 @@
 # EARS sentence patterns
 
-EARS expresses system behaviour in a stable form. It supplements the actor's goal in the
-feature; it does not replace it. Name the system, state an observable response, one
-obligation per sentence.
+Optional form for a business rule or NFR sentence. ACs stay Given/When/Then
+(`ac-writing.md`). Name the system, state an observable response, one obligation per sentence.
 
 | Pattern | Structure | Example |
 | --- | --- | --- |

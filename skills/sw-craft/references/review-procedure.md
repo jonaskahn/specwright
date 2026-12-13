@@ -1,8 +1,6 @@
-# sw-craft — detailed procedure
+# sw-craft procedure — review
 
-Load this file only when a step in SKILL.md is unclear, a script exits with an error,
-or the case is an edge case named below. SKILL.md is the default path; the rules it reads first
-(`_shared/references/kernel.md` and the others its Read line names) are not repeated here.
+Load only when a SKILL.md step is unclear or a script errors. Kernel rules are not repeated.
 
 ## Procedure
 

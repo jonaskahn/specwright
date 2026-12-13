@@ -252,4 +252,4 @@ worked around (`handoff.md`, "Hand back").
 | Debate roles, lenses picked per feature, rounds, severity, independence | references/debate.md |
 | Formal sign-off evidence | references/approval-evidence.md |
 | Gate table by sign-off mode | _shared/references/governance.md |
-| A step above is unclear or a script errors | references/procedure.md; references/feature-procedure.md; references/review-procedure.md; references/ingest-procedure.md; references/analyze-procedure.md |
+| A step above is unclear or a script errors | the phase's file: discover/shape references/procedure.md; intake references/ingest-procedure.md; as-is references/analyze-procedure.md; features and tasks references/feature-procedure.md; review references/review-procedure.md |

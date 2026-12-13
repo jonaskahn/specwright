@@ -7,8 +7,9 @@ text is not allowed: give options grounded in that context. If the user already
 described the change, do not ask them to type it again. Record answers in
 question and decision records so the next session does not ask again.
 
-Ask at most five questions at once, everywhere; routing may ask fewer (sw-start asks at
-most two at routing time). Rank them by blocking impact, then uncertainty, then rework cost.
+Question limits (the one rule; other files point here): at most five at once; in Discover one
+or two per turn; at routing at most two. Rank by blocking impact, then uncertainty, then rework
+cost.
 Keep at most three clarification markers per document; move the rest into question records.
 In a parallel batch the lead merges the workers' questions and asks five at a time. Use this shape:
 
@@ -19,8 +20,10 @@ In a parallel batch the lead merges the workers' questions and asks five at a ti
 
 Never apply a suggested answer without the user's choice. Save an unanswered question as
 open. If any work depends on its answer, keep it blocking for those items and continue only
-independent work. A truly non-blocking question uses `--non-blocking`, stays open and changes
-no requirement. Never create `status: assumed` to keep moving. Finishing a station alone is
+independent work. A non-blocking question (`--non-blocking`) changes no requirement while open.
+Before review it closes too: answered, or closed as a labelled assumption
+(`record.py q answer Q-NNN --answer "Assumed <value>"`), decided by the owner, or by the agent
+and shown as `agent`. A blocking question needs the owner. Never create `status: assumed`. Finishing a station alone is
 not a reason to ask (`handoff.md`), but a decision is due at any state. The command:
 
 ```sh

@@ -1,8 +1,6 @@
-# sw-craft — detailed procedure
+# sw-craft procedure — features and tasks
 
-Load this file only when a step in SKILL.md is unclear, a script exits with an error,
-or the case is an edge case named below. SKILL.md is the default path; the rules it reads first
-(`_shared/references/kernel.md` and the others its Read line names) are not repeated here.
+Load only when a SKILL.md step is unclear or a script errors. Kernel rules are not repeated.
 
 ## Procedure
 
@@ -51,7 +49,7 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
    goes back to the owner before review. AC IDs stay stable; new
    numbers exceed every number used for this FEAT; withdrawn IDs stay as tombstones, for
    example "~~AC-001-4~~ withdrawn — CR-001".
-6. Rules and quality: sentence syntax per references/ears.md; policy per
+6. Rules and quality: a rule sentence may use an EARS pattern (references/ears.md); policy per
    references/business-rules.md (key numbers inline, worked example per rule, complete
    decision table for multiple conditions). A catalogue feature takes an NFR only when the
    source states it for that feature. A feature with no catalogue id follows
