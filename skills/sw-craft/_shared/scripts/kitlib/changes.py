@@ -749,6 +749,12 @@ def set_task_status(
             raise ValueError(f"{tid} waits for {', '.join(unmet)}")
     if state == "done" and not evidence.strip():
         raise ValueError(f"{tid}: done needs --evidence (what was run and what it showed)")
+    now = markdown.task_progress(blocks[tid])
+    if state == "done" and now != "in-progress":
+        raise ValueError(
+            f"{tid} is {now}; mark it in-progress as the first step of the work, "
+            "then done as the last"
+        )
     if state == "blocked" and not reason.strip():
         raise ValueError(f"{tid}: blocked needs --reason (what is missing)")
     path = paths.cr_tasks_file(base, feat, cr)

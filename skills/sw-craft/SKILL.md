@@ -42,6 +42,8 @@ rows and RTM columns via scripts. Never an `INDEX.md`: every board is generated 
 
 Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`. After you write or change a feature, tasks file, plan or record, write its brief in your own words: `_shared/scripts/recap.py brief <file> --text "…"`.
 
+Status first and last (kernel.md): the first command on each item is `_shared/scripts/agents.py working <ITEM>... --skill sw-craft --doing "<a few words>"`; the last is Finish, with `--item` for each item.
+
 0. **Existing project.** Before a new feature, changed scope or new source, follow
    `references/repository-context.md`: offer scan / selected material / describe; ask before
    the first scan; reconcile with current items before reserving IDs. When a phase needs
@@ -206,7 +208,7 @@ retention, leakage that needs the owner's wording, a change request whose base h
 
 ## Finish
 
-Run `_shared/scripts/finish.py --skill sw-craft --subject "<what changed>" --cwd <project>`
+Run `_shared/scripts/finish.py --skill sw-craft --subject "<what changed>" --item FEAT-NNN... --cwd <project>`
 and act on its `handoff.mode` (`_shared/references/handoff.md`).
 On `done`: report accepted features and confirmed tasks, by milestone. Ask `handoff.ask` with its
 `menu` (plan with sw-forge, craft the next feature, or later); load sw-forge only when the person

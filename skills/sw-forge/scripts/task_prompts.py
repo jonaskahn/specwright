@@ -216,6 +216,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         ]
         stop_if = (b.field_line("Stop and ask if") or "an AC or rule is unclear").rstrip(".")
         lines.append(f"Stop and ask if: {stop_if}.")
+        lines.append(f"Status first: mark {tid} in-progress before you start it (First step).")
         prompted[tid] = "\n".join(lines)
 
     def shared(tids: list[str]) -> list[str]:
@@ -292,6 +293,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         {
             "context": context,
             "dod": dod,
+            "open": lambda tids: _first_step(base, scope, tids),
             "close": lambda tids, last: _last_step(base, scope, feat, tids, plan, last),
             "shared": shared,
             "bodies": prompted,
@@ -392,6 +394,42 @@ def _contracts(base: Path, scope: str, feat: str, plan) -> str:
     return "\n".join(parts)
 
 
+def _commands(base: Path) -> tuple[str, str, str]:
+    """forge.py, graph.py and agents.py as the agent runs them from the project folder."""
+    root = workspace.find_root(base)
+    project = root.parent if root is not None else base
+    here = Path(__file__).resolve()
+    shared = here.parents[1] / "_shared" / "scripts"
+    return (
+        _command(here.parent / "forge.py", project),
+        _command(shared / "graph.py", project),
+        _command(shared / "agents.py", project),
+    )
+
+
+def _first_step(base: Path, scope: str, tids: list[str]) -> list[str]:
+    """The opening task of every session: note the start and mark each task in-progress.
+
+    It is generated, like the last step, so every session writes its state first and last:
+    the boards and every other agent see the work as started before any code changes, and
+    `forge.py status … done` is refused on a task that was never marked in-progress.
+    """
+    forge, _, agents = _commands(base)
+    return [
+        "## First step: write the status (always, before any code)",
+        "",
+        "1. Note that this session started, so the person and other agents see it:",
+        "",
+        f"       {agents} working {' '.join(tids)} --scope {scope} --skill sw-forge "
+        '--doing "building these tasks"',
+        "",
+        "2. Right before you start each task, mark it in-progress (a task starts only once "
+        "the tasks it depends on are done):",
+        "",
+        *(f"       {forge} status {tid} in-progress --scope {scope}" for tid in tids),
+    ]
+
+
 def _last_step(
     base: Path, scope: str, feat: str, tids: list[str], plan=None, last: bool = False
 ) -> list[str]:
@@ -403,9 +441,7 @@ def _last_step(
     """
     root = workspace.find_root(base)
     project = root.parent if root is not None else base
-    here = Path(__file__).resolve()
-    forge = _command(here.parent / "forge.py", project)
-    graph = _command(here.parents[1] / "_shared" / "scripts" / "graph.py", project)
+    forge, graph, agents = _commands(base)
     board = paths.feature_dir(base, feat) / paths.VIEW_NAME
     board = (board.relative_to(project) if project in board.parents else board).as_posix()
     lines = [
@@ -439,9 +475,12 @@ def _last_step(
         'is missing>"`.',
         "   This writes the task's `Status:` and `Evidence:` lines and moves the status of "
         "the plan and of the feature (feature) with them.",
-        "2. Rebuild the boards, so every `INDEX.md` shows the new state:",
+        "2. Rebuild the boards, so every `INDEX.md` shows the new state, and note that this "
+        "session finished:",
         "",
         f"       {graph} build --scope {scope}",
+        f"       {agents} done {' '.join(tids)} --scope {scope} --skill sw-forge "
+        '--doing "session finished"',
         "",
         f"3. Open `{board}` and end your report with its `State:` and `Next:` lines, after "
         "the files changed, the test results and the criteria met.",
@@ -502,8 +541,8 @@ def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> l
             "- Do the tasks below in order. Finish, test and report one before starting the next.",
             "- Each task ends testable; never stop between tasks in a half-done state.",
             "- Stay inside these tasks; anything else waits for its own session.",
-            '- The last step of this session is always "write the status back", at the end '
-            "of this file.",
+            '- Status first and last: the first step is always "write the status", just below; '
+            'the last is always "write the status back", at the end of this file.',
         ]
         if group["oversized"]:
             lines.append(
@@ -511,6 +550,8 @@ def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> l
                 "have refused. Stop at each natural checkpoint (a passing test) and report; "
                 "split it with the BA in sw-craft."
             )
+        if plan_parts.get("open"):
+            lines += ["", *plan_parts["open"](tids)]
         lines += ["", "## Context (whole feature)", plan_parts["context"] or "UNKNOWN"]
         if plan_parts.get("shared"):
             lines += ["", *plan_parts["shared"](tids)]

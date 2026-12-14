@@ -354,6 +354,7 @@ def single():
     )
     assert "not proven done" in bad.stderr
     for t in ("TASK-001-1", "TASK-001-2"):
+        run("sw-forge/scripts/forge.py", "status", t, "in-progress", "--cwd", root)
         run(
             "sw-forge/scripts/forge.py",
             "status",
@@ -643,6 +644,9 @@ def program():
     # API builds its sign-in first (one open plan per project), then its profile store.
     for t in ("TASK-001-1", "TASK-001-2"):
         run(
+            "sw-forge/scripts/forge.py", "status", t, "in-progress", "--cwd", root, "--scope", "API"
+        )
+        run(
             "sw-forge/scripts/forge.py",
             "status",
             t,
@@ -676,6 +680,9 @@ def program():
     el = eligible(root, ["--scope", "MOB"])
     assert any("API:FEAT-002 to be done" in w for w in el["FEAT-002"][1]), el
     for t in ("TASK-002-1", "TASK-002-2"):
+        run(
+            "sw-forge/scripts/forge.py", "status", t, "in-progress", "--cwd", root, "--scope", "API"
+        )
         run(
             "sw-forge/scripts/forge.py",
             "status",

@@ -4,7 +4,7 @@ import importlib.util
 import io
 import json
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from kitlib import graph, markdown, progress, schema, task_validation
@@ -54,6 +54,23 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(self.forge("plan", "TASK-001-2")[0], 0)
         self.assertEqual(progress.status_of(self.plan_path), "ready")
 
+    def test_a_task_is_done_only_after_it_went_in_progress(self):
+        self.forge("plan", "--feat", "FEAT-001")
+        err = io.StringIO()
+        with redirect_stderr(err):
+            code, _ = self.forge(
+                "status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "make test -> ok"
+            )
+        self.assertEqual(code, 2)
+        self.assertIn(
+            "TASK-001-1 is planned; mark it in-progress as the first step", err.getvalue()
+        )
+        self.assertEqual(self.forge("status", "TASK-001-1", "in-progress")[0], 0)
+        done, _ = self.forge(
+            "status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "make test -> ok"
+        )
+        self.assertEqual(done, 0)
+
     def test_tasks_move_plan_and_feature(self):
         self.forge("plan", "--feat", "FEAT-001")
         code, data = self.forge("status", "TASK-001-1", "in-progress")
@@ -62,6 +79,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(progress.status_of(self.draft), "in-development")
         self.assertEqual(data["plans"][0]["status"], "in-progress")
         for tid in ("TASK-001-1", "TASK-001-2"):
+            self.forge("status", tid, "in-progress")
             self.forge("status", tid, "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         self.assertEqual(progress.status_of(self.plan_path), "done")
         self.assertEqual(progress.status_of(self.draft), "in-development", "the gate is not proven")
@@ -98,6 +116,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
             code = forge.main(["status", "TASK-001-2", "in-progress", "--cwd", str(self.root)])
         self.assertEqual(code, 2)
         self.assertIn("waits for TASK-001-1 (planned) to be done", err.getvalue())
+        self.forge("status", "TASK-001-1", "in-progress")
         self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         self.assertEqual(self.forge("status", "TASK-001-2", "in-progress")[0], 0)
 
@@ -113,6 +132,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         from kitlib import live
 
         self.assertEqual(live.refresh(self.root, "REF"), [])
+        self.forge("status", "TASK-001-1", "in-progress")
         self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         rows = {t["id"]: t for t in json.loads(data.read_text())["rows"]}
         self.assertEqual(rows["REF:TASK-001-1"]["progress"], "done")
@@ -145,6 +165,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(code, 2)
         self.assertIn("lint: exit 1", err.getvalue())
         self.assertIn("test: not reported (`make test`, --check test=0)", err.getvalue())
+        self.forge("status", "TASK-001-1", "in-progress")
         self.assertEqual(
             self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "ok")[0], 0
         )
@@ -153,6 +174,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
 
     def test_verify_needs_every_task_done_the_whole_gate_and_the_dod(self):
         self.forge("plan", "--feat", "FEAT-001")
+        self.forge("status", "TASK-001-1", "in-progress")
         self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "ok")
 
         def verify(*extra):
@@ -175,6 +197,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         code, err = verify(*FEATURE_CHECKS, "--dod")
         self.assertEqual(code, 2)
         self.assertIn("tasks not done yet: TASK-001-2", err)
+        self.forge("status", "TASK-001-2", "in-progress")
         self.forge("status", "TASK-001-2", "done", *TASK_CHECKS, "--evidence", "ok")
         code, err = verify(*TASK_CHECKS, "--check", "gate=0", "--dod")
         self.assertIn("coverage: not reported", err)
@@ -189,6 +212,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
 
     def test_views_show_each_status_and_its_progress(self):
         self.forge("plan", "--feat", "FEAT-001")
+        self.forge("status", "TASK-001-1", "in-progress")
         self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         graph.build(self.root, "REF")
         board = (self.root / "work/general/FEAT-001/INDEX.md").read_text()

@@ -46,6 +46,7 @@ class BuiltTests(Base):
         super().setUp()
         self.forge("plan", "--feat", "FEAT-001")
         for tid in ("TASK-001-1", "TASK-001-2"):
+            self.forge("status", tid, "in-progress")
             self.forge("status", tid, "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         code, self.verified = self.forge(
             "verify", "--feat", "FEAT-001", *FEATURE_CHECKS, "--dod", "--evidence", "ok"
@@ -243,6 +244,7 @@ class NoInPlaceChange(Base):
         super().setUp()
         self.forge("plan", "--feat", "FEAT-001")
         for tid in ("TASK-001-1", "TASK-001-2"):
+            self.forge("status", tid, "in-progress")
             self.forge("status", tid, "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         self.forge("verify", "--feat", "FEAT-001", *FEATURE_CHECKS, "--dod", "--evidence", "ok")
         self.assertTrue(increment.built(self.base, "FEAT-001"))
@@ -454,6 +456,7 @@ class NextTaskTests(Base):
     def test_a_task_waiting_for_its_dependency_is_not_named(self):
         self.forge("plan", "--feat", "FEAT-001")
         for tid in ("TASK-001-1", "TASK-001-2"):
+            self.forge("status", tid, "in-progress")
             code, _ = self.forge(
                 "status", tid, "done", *TASK_CHECKS, "--evidence", "make test -> ok"
             )
@@ -466,6 +469,7 @@ class NextTaskTests(Base):
 
     def test_when_every_open_task_waits_the_lowest_is_named(self):
         self.forge("plan", "--feat", "FEAT-001")
+        self.forge("status", "TASK-001-2", "in-progress")
         code, _ = self.forge(
             "status", "TASK-001-2", "done", *TASK_CHECKS, "--evidence", "make test -> ok"
         )

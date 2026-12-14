@@ -227,6 +227,17 @@ def cr_tasks(root: Path, args) -> dict:
     return {"cr": args.cr, "planned": targets, "cr_status": result.get("status")}
 
 
+def _started_first(tid: str, block) -> None:
+    """Status first and last: a task is marked in-progress as the first step of its work, so
+    `done` (the last step) is refused on a task that never started."""
+    state = markdown.task_progress(block)
+    if state != "in-progress":
+        raise ValueError(
+            f"{tid} is {state}; mark it in-progress as the first step of the work "
+            f"(forge.py status {tid} in-progress), then done as the last"
+        )
+
+
 def _session_budget(root: Path, scope: str | None) -> int:
     """Files one coding session may touch (`workspace.py governance set session`)."""
     size = workspace.governance(root, scope).get("session", "medium")
@@ -545,6 +556,8 @@ def main(argv=None):
                 raise ValueError(
                     f"{tid} is not proven done: " + "; ".join(missing) + " (the plan's Verify)"
                 )
+        if args.state == "done":
+            _started_first(tid, markdown.task_blocks(frontmatter.parse(text).body)[tid])
         if args.state == "blocked" and not (args.reason or "").strip():
             raise ValueError("blocked needs --reason")
         values = {

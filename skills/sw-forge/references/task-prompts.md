@@ -6,6 +6,11 @@
 
 ## What a session holds
 
+First: the generated **First step** (status first and last, `_shared/references/kernel.md`).
+`agents.py working <its tasks>` notes the start, and one `forge.py status <task> in-progress`
+line per task is run right before that task starts. `forge.py status … done` refuses a task
+that never went in-progress. Each task also ends with a "Status first" reminder line.
+
 Once per session: Context (the plan's, with contracts) · Acceptance criteria the session's tasks
 trace to (verbatim, each once) · Rules (traced BR/NFR lines, each once) · Answered questions ·
 Stack (one line per layer, lock hash, forbidden, needs-approval, conventions) · Design (UI
@@ -15,8 +20,8 @@ Per task: Meets (its traces) · Do · Done when (only when present) · its plan 
 Change, Tests) · Depends on, Visuals · Stop and ask if.
 
 Last: the generated **Last step**. One `forge.py status <task> done --evidence "…"` line per
-task (or `blocked --reason`), then `graph.py build`, then the report ends with the feature
-board's `State:` and `Next:` lines. The agent runs the commands; it never edits those files by
+task (or `blocked --reason`), then `graph.py build` and `agents.py done <its tasks>`, then the
+report ends with the feature board's `State:` and `Next:` lines. The agent runs the commands; it never edits those files by
 hand. A session is not finished until the status is written back.
 
 - With a `## Verify` section in the plan, each status line carries `--check <name>=<exit>`. The

@@ -28,6 +28,8 @@ through `_shared/scripts/foundation.py set` (nothing else).
 
 Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`. After you write or change a feature, tasks file, plan or record, write its brief in your own words: `_shared/scripts/recap.py brief <file> --text "…"`.
 
+Status first and last (kernel.md): the first command on each item is `_shared/scripts/agents.py working <ITEM>... --skill sw-forge --doing "<a few words>"`; the last is Finish, with `--item` for each item. A build session writes its own first and last status (the generated First step and Last step of each `SESSION-n.md`).
+
 1. `scripts/forge.py scope` — detect the state without writing: per accepted feature its
    tasks, plan, in-flight work, blockers, milestone and wave, plus the recommendation.
 2. `scripts/tasks.py --feat FEAT-NNN` — refuses a feature that is not accepted with a current
@@ -167,7 +169,7 @@ or the review offer until the person answers.
 
 ## Finish
 
-Run `_shared/scripts/finish.py --skill sw-forge --subject "<FEAT-NNN> plan" --cwd <project>`
+Run `_shared/scripts/finish.py --skill sw-forge --subject "<FEAT-NNN> plan" --item FEAT-NNN --cwd <project>`
 and act on its `handoff.mode` (`_shared/references/handoff.md`).
 `finish.py` reports `newly_ready`: name them in the reply. When the last feature of a milestone
 is done or settled, offer to show the milestone running; an offer only, never a gate for the

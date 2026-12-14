@@ -180,6 +180,26 @@ def _handback(skill: str, label: str, why: list[str]) -> dict:
     }
 
 
+def _not_started(base: Path, scope: str, items: list[str]) -> list[str]:
+    """Items whose newest working/done note is not a "working" one: the work never noted its
+    start, so the boards and other agents did not see it as started."""
+    notes = activity.read(base, 2 * activity.KEEP)
+    out = []
+    for key in items:
+        wanted = activity.item([key], scope)
+        last = next(
+            (
+                n.get("mark")
+                for n in notes
+                if n.get("item") == wanted and n.get("mark") in ("working", "done")
+            ),
+            None,
+        )
+        if last != "working":
+            out.append(key.split(":")[-1])
+    return out
+
+
 @live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -314,8 +334,16 @@ def main(argv=None):
         )
 
     # Who finished what, for the console and the next agent's first look (kitlib/activity.py).
-    # Written before the checkpoint, so a team that commits the spec shares it.
+    # Written before the checkpoint, so a team that commits the spec shares it. Status first and
+    # last (kernel.md): an item finished here with no "working" note before it is named.
     try:
+        unstarted = _not_started(base, scope, a.item)
+        if unstarted:
+            report["status_first"] = {
+                "items": unstarted,
+                "how": "note the start as the first step next time: _shared/scripts/agents.py "
+                f'working {" ".join(unstarted)} --skill {a.skill} --doing "<a few words>"',
+            }
         activity.mark(base, scope, "done", a.item, a.skill, a.subject)
     except (OSError, ValueError) as exc:
         report["activity"] = f"not noted: {exc}"

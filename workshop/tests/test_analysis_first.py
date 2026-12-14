@@ -201,6 +201,31 @@ class SessionPackingTests(WorkflowTestCase):
         self.assertLess(text.index("the criteria met."), text.index("4. Last check (optional"))
         self.assertTrue(text.rstrip().endswith("not a silent change."))
 
+    def test_every_session_writes_its_status_first_and_last(self):
+        tids = ["TASK-001-1", "TASK-001-2"]
+        first = "\n".join(self.tp._first_step(self.base, "REF", tids))
+        self.assertIn("## First step: write the status", first)
+        self.assertRegex(first, r"agents\.py working TASK-001-1 TASK-001-2 --scope REF")
+        for tid in tids:
+            self.assertRegex(first, rf"forge\.py status {tid} in-progress --scope REF")
+        last = "\n".join(self.tp._last_step(self.base, "REF", "FEAT-001", tids))
+        self.assertRegex(last, r"agents\.py done TASK-001-1 TASK-001-2 --scope REF")
+        folder = self.base / "work/general/FEAT-001/plans/prompts"
+        folder.mkdir(parents=True, exist_ok=True)
+        task = folder / "TASK-001-1.md"
+        task.write_text("# TASK-001-1 — x\n\n## Goal\nx\n")
+        sessions = [{"tasks": [("TASK-001-1", task)], "oversized": False, "weight": 1}]
+        parts = {
+            "context": "c",
+            "dod": "d",
+            "open": lambda ids: self.tp._first_step(self.base, "REF", ids),
+            "close": lambda ids, last: self.tp._last_step(self.base, "REF", "FEAT-001", ids),
+        }
+        (written,) = self.tp._write_sessions(folder, "FEAT-001", "s", "h", sessions, parts)
+        text = written.read_text()
+        self.assertLess(text.index("## First step"), text.index("## Context"))
+        self.assertLess(text.index("## Task TASK-001-1"), text.index("## Last step"))
+
     def test_every_session_offers_a_review_last_and_only_when_a_reviewer_exists(self):
         tids = ["TASK-001-1"]
         middle = "\n".join(self.tp._last_step(self.base, "REF", "FEAT-001", tids))

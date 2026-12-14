@@ -77,10 +77,27 @@ No skill repeats these rules.
 - Many agents may share one workspace. Name yourself per command with
   `SPECWRIGHT_AGENT=<short name>`; otherwise you show as "agent". Console actions show as "you".
 - Before you start, read who else is on the items: sw-start's brief, or
-  `_shared/scripts/agents.py now --cwd <project>`. Then note your start:
-  `agents.py working <ITEM>... --skill <this skill> --doing "<a few words>"`.
+  `_shared/scripts/agents.py now --cwd <project>`. Then note your start (Status first and
+  last, below).
 - An item another agent is **working** on (note under an hour old): leave it and pick other
   work, unless the person says take it over. A **quiet** agent (older note, never finished)
   may be out of tokens. Say so and ask the person before you carry its item on. Nothing locks.
 - `finish.py` notes "done" for the station's items. Call `agents.py done <ITEM>...` only for
   work that ends without it. Notes live in `.metadata/activity.log`.
+
+## Status first and last
+Every piece of work writes its state as its **first** step and again as its **last** step, so
+the boards, the console and every other agent always show what is being worked on and where it
+ended. Never edit a status by hand; the commands write it.
+
+| Work | First step | Last step |
+| --- | --- | --- |
+| Feature (sw-craft) | `agents.py working FEAT-NNN --skill sw-craft --doing "writing the feature"`; a new one is created `draft` (`new_feature.py`) | the hand-off applies `submit-review` when it is ready; `finish.py --item FEAT-NNN` |
+| Tasks (sw-craft) | `agents.py working FEAT-NNN --skill sw-craft --doing "writing the tasks"` | `chain.py confirm FEAT-NNN --tasks --by …`; `finish.py --item FEAT-NNN` |
+| Plan (sw-forge) | `agents.py working FEAT-NNN --skill sw-forge --doing "planning"`; each task turns `planned` as its section is written (`forge.py plan`) | `tasks.py --feat FEAT-NNN --mark-ready`; `finish.py --item FEAT-NNN` |
+| Build session | the session's generated First step: `agents.py working TASK…`, and `forge.py status TASK in-progress` right before each task | the session's generated Last step: `forge.py status TASK done` (or `blocked`), `graph.py build`, `agents.py done TASK…` |
+| Publish (sw-ship) | `agents.py working FEAT-NNN --skill sw-ship --doing "publishing"` | `tracker_apply.py record`; `finish.py --item FEAT-NNN` |
+| Any other work | `agents.py working <ITEM>...` | `finish.py --item <ITEM>`, or `agents.py done <ITEM>...` where no finish runs |
+
+`forge.py status … done` is refused on a task that was never marked in-progress, and
+`finish.py` names, under `status_first`, each `--item` whose start was never noted.

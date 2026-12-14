@@ -87,6 +87,7 @@ class Nested(test_increment.Base):
         super().setUp()
         self.forge("plan", "--feat", "FEAT-001")
         for tid in ("TASK-001-1", "TASK-001-2"):
+            self.forge("status", tid, "in-progress")
             self.forge("status", tid, "done", *TASK_CHECKS, "--evidence", "make test -> ok")
         code, _ = self.forge(
             "verify", "--feat", "FEAT-001", *FEATURE_CHECKS, "--dod", "--evidence", "ok"
@@ -280,6 +281,7 @@ class FlowTests(Nested):
         ids = sorted(changes.task_blocks(self.base, "FEAT-001", cr))
         self.assertEqual(ids, ["TASK-001-3", "TASK-001-4"])
         for tid in ids:
+            changes.set_task_status(self.base, "FEAT-001", cr, tid, "in-progress")
             result = changes.set_task_status(
                 self.base, "FEAT-001", cr, tid, "done", evidence="make test -> ok"
             )
@@ -311,6 +313,7 @@ class FlowTests(Nested):
         self.assertEqual(json.loads(out.getvalue())["planned"], ids)
         for tid in ids:
             with contextlib.redirect_stdout(io.StringIO()):
+                forge.main(["status", tid, "in-progress", "--cr", cr, "--cwd", str(self.root)])
                 code = forge.main(
                     ["status", tid, "done", "--cr", cr, "--evidence", "make test -> ok"]
                     + ["--cwd", str(self.root)]
@@ -405,6 +408,7 @@ class ImmutabilityTests(Nested):
         cr = self.open()
         self.run_to_plan(cr)
         for tid in sorted(changes.task_blocks(self.base, "FEAT-001", cr)):
+            changes.set_task_status(self.base, "FEAT-001", cr, tid, "in-progress")
             changes.set_task_status(
                 self.base, "FEAT-001", cr, tid, "done", evidence="make test -> ok"
             )
@@ -445,6 +449,7 @@ class GroupRoundTests(Nested):
         cr = self.open()
         self.run_to_plan(cr)
         for tid in sorted(changes.task_blocks(self.base, "FEAT-001", cr)):
+            changes.set_task_status(self.base, "FEAT-001", cr, tid, "in-progress")
             changes.set_task_status(self.base, "FEAT-001", cr, tid, "done", evidence="ok")
         after = json.dumps(chain.status(self.base), sort_keys=True)
         self.assertEqual(before, after)

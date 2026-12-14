@@ -532,6 +532,21 @@ class AgentNoteTests(unittest.TestCase):
         self.assertIn("gemini-cli went quiet on R:FEAT-002 3 h ago", text[0])
         self.assertIn("Ask the person before you carry it on", text[0])
 
+    def test_finish_names_work_that_never_noted_its_start(self):
+        import importlib.util
+
+        script = ROOT / "skills/_shared/scripts/finish.py"
+        spec = importlib.util.spec_from_file_location("finish_status_first", script)
+        finish = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(finish)
+        self.assertEqual(finish._not_started(self.base, "R", ["FEAT-001"]), ["FEAT-001"])
+        self.activity.mark(self.base, "R", "working", ["FEAT-001"], "sw-craft", "writing")
+        self.assertEqual(
+            finish._not_started(self.base, "R", ["FEAT-001", "FEAT-002"]), ["FEAT-002"]
+        )
+        self.activity.mark(self.base, "R", "done", ["FEAT-001"], "sw-craft", "written")
+        self.assertEqual(finish._not_started(self.base, "R", ["FEAT-001"]), ["FEAT-001"])
+
     def test_marks_are_shared_and_the_old_local_log_is_still_read(self):
         old = self.base / self.activity.LEGACY_LOG
         old.parent.mkdir(parents=True)
