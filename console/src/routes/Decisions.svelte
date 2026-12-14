@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { naturalById } from '../lib/order';
   import Ctx from '../components/Ctx.svelte';
   import Icon from '../components/Icon.svelte';
   import DecisionCard from '../components/DecisionCard.svelte';
@@ -24,7 +25,7 @@
     sorts: [
       { key: 'impact', label: 'Most impact', compare: () => 0 },
       { key: 'old', label: 'Oldest first', compare: (a, b) => (a.since ?? '9').localeCompare(b.since ?? '9') },
-      { key: 'id', label: 'ID', compare: (a, b) => a.id.localeCompare(b.id) },
+      { key: 'id', label: 'ID', compare: naturalById },
     ],
   });
 </script>

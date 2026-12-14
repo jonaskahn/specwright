@@ -1,5 +1,6 @@
 <script lang="ts">
   import { app } from '../lib/data/store.svelte';
+  import { natural } from '../lib/order';
   import { classWords, relationWords, resolutionWords } from '../lib/vocabulary';
 
   let { nodeKey, onpick }: { nodeKey: string; onpick: (key: string) => void } = $props();
@@ -12,6 +13,7 @@
       if (!out.has(id)) out.set(id, { rel: l.rel, side: l.side, items: [] });
       out.get(id)!.items.push(l);
     }
+    for (const g of out.values()) g.items.sort((a, b) => natural(a.other, b.other));
     return [...out.values()].sort((a, b) => (a.rel === 'mentions' ? 1 : 0) - (b.rel === 'mentions' ? 1 : 0) || a.rel.localeCompare(b.rel));
   });
 </script>

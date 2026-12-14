@@ -63,6 +63,9 @@ cross-project waits, missing links and open questions. Use it to work on the scr
 - No inline script, no inline `style` attribute, no remote font, no network call beyond `./data/`.
   `tests/safety.test.ts` checks this.
 - Status is shown by a shape and a word, never by colour alone.
+- Screens sort ids in natural order (`src/lib/order.ts`): TASK-001-2 before TASK-001-10, and 01, 02,
+  03 before 010. Use `natural`, not `localeCompare` or a bare `.sort()`, for ids. The query engine
+  keeps the Python order so its answers match `graph_query.py`.
 
 ## Pack
 

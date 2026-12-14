@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { natural, naturalById } from '../lib/order';
   import Ctx from '../components/Ctx.svelte';
   import Icon from '../components/Icon.svelte';
   import FeatureCard from '../components/FeatureCard.svelte';
@@ -25,10 +26,10 @@
       { key: 'gaps', label: 'Missing links', test: (f) => f.gaps.criteria + f.gaps.plan > 0 },
     ],
     sorts: [
-      { key: 'work', label: 'Work order', compare: (a, b) => a.scope.localeCompare(b.scope) || order(a) - order(b) || a.wave - b.wave || a.id.localeCompare(b.id) },
-      { key: 'group', label: 'Group across projects', compare: (a, b) => a.group.localeCompare(b.group) || a.scope.localeCompare(b.scope) },
+      { key: 'work', label: 'Work order', compare: (a, b) => a.scope.localeCompare(b.scope) || order(a) - order(b) || a.wave - b.wave || natural(a.id, b.id) },
+      { key: 'group', label: 'Group across projects', compare: (a, b) => natural(a.group, b.group) || a.scope.localeCompare(b.scope) },
       { key: 'stage', label: 'Furthest station', compare: (a, b) => STAGE_INDEX[b.stage] - STAGE_INDEX[a.stage] },
-      { key: 'id', label: 'ID', compare: (a, b) => a.id.localeCompare(b.id) },
+      { key: 'id', label: 'ID', compare: naturalById },
     ],
   });
 </script>

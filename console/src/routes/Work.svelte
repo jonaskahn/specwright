@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { natural } from '../lib/order';
   // All groups, or one group: a group name is shared by the projects, each keeps its own order.
   import Ctx from '../components/Ctx.svelte';
   import GroupCard from '../components/GroupCard.svelte';
@@ -92,7 +93,7 @@
     sorts: [
       { key: 'order', label: 'Work order', compare: (a, b) => a.order - b.order },
       { key: 'blk', label: 'Most blocked', compare: (a, b) => b.blocked - a.blocked },
-      { key: 'name', label: 'Name', compare: (a, b) => a.name.localeCompare(b.name) },
+      { key: 'name', label: 'Name', compare: (a, b) => natural(a.name, b.name) },
     ],
   };
 </script>

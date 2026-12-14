@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { natural, naturalById } from '../lib/order';
   import Ctx from '../components/Ctx.svelte';
   import Icon from '../components/Icon.svelte';
   import ListKit from '../components/ListKit.svelte';
@@ -29,8 +30,8 @@
       { key: 'blocking', label: 'Blocking only', test: (r) => r.blocking && r.open },
     ],
     sorts: [
-      { key: 'open', label: 'Open first', compare: (a, b) => Number(b.open) - Number(a.open) || Number(b.blocking) - Number(a.blocking) || a.id.localeCompare(b.id) },
-      { key: 'id', label: 'ID', compare: (a, b) => a.id.localeCompare(b.id) },
+      { key: 'open', label: 'Open first', compare: (a, b) => Number(b.open) - Number(a.open) || Number(b.blocking) - Number(a.blocking) || natural(a.id, b.id) },
+      { key: 'id', label: 'ID', compare: naturalById },
       { key: 'aff', label: 'Most features', compare: (a, b) => b.affects.length - a.affects.length },
     ],
   });

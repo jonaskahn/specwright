@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { natural } from '../lib/order';
   // From a group down to the plan that builds it, one column per level, and the missing links.
   import Ctx from '../components/Ctx.svelte';
   import Icon from '../components/Icon.svelte';
@@ -90,7 +91,7 @@
       ...(app.group ? [] : [groupFilter<Gap>((g) => g.group)]),
     ],
     toggles: [],
-    sorts: [{ key: 'feat', label: 'Feature', compare: (a, b) => a.feature.localeCompare(b.feature) || a.id.localeCompare(b.id) }],
+    sorts: [{ key: 'feat', label: 'Feature', compare: (a, b) => natural(a.feature, b.feature) || natural(a.id, b.id) }],
   });
 </script>
 

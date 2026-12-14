@@ -8,6 +8,7 @@ import type { ActivityAgents, ActivityCredits, ActivityHistory, ActivityRow, Fea
 export type ChangeRequest = FeaturesChanges;
 export const CR_STAGE_WORD: Record<FeaturesChanges['stage'], string> = { accept: 'Accept the delta', tasks: 'Tasks', plan: 'Plan', build: 'Build', done: 'Done', withdrawn: 'Withdrawn' };
 import type { Loaded } from './data/loader';
+import { natural, naturalById } from './order';
 
 /** Where a feature is on its way, as a person reads it. Derived from the kit's state and station. */
 export const STAGES = [
@@ -300,6 +301,9 @@ export function buildModel(d: Loaded): Model {
     statusBy: t.statusBy ?? null,
     path: t.path,
   }));
+  tasks.sort(naturalById);
+  criteria.sort(naturalById);
+  for (const list of featCriteria.values()) list.sort(natural);
   const taskBy = new Map(tasks.map((t) => [t.id, t]));
   for (const t of tasks) for (const c of t.criteria) critBy.get(c)?.tasks.push(t.id);
   for (const e of edges) {
@@ -307,7 +311,7 @@ export function buildModel(d: Loaded): Model {
     const c = critBy.get(e.to);
     if (c && !c.tasks.includes(e.from) && taskBy.has(e.from)) c.tasks.push(e.from);
   }
-  for (const c of criteria) c.tasks.sort();
+  for (const c of criteria) c.tasks.sort(natural);
   const tasksOf = new Map<string, string[]>();
   for (const t of tasks) tasksOf.set(t.feature, [...(tasksOf.get(t.feature) ?? []), t.id]);
 
@@ -324,6 +328,7 @@ export function buildModel(d: Loaded): Model {
     }
     p.tasks.push(t.id);
   }
+  plans.sort(naturalById);
 
   const records: Rec[] = recordRows.map((r) => ({
     id: r.id,
@@ -358,7 +363,7 @@ export function buildModel(d: Loaded): Model {
       slices: i.slices,
     });
   }
-  records.sort((a, b) => a.id.localeCompare(b.id));
+  records.sort(naturalById);
   const openQs = new Map<string, Rec[]>();
   for (const r of records) if (r.kind === 'q' && r.open) for (const a of r.affects) openQs.set(a, [...(openQs.get(a) ?? []), r]);
 
@@ -392,7 +397,7 @@ export function buildModel(d: Loaded): Model {
       row,
       criteria: crit,
       tasks: mine,
-      plans: [...planned].sort(),
+      plans: [...planned].sort(natural),
       waits,
       neededBy: [],
       openQuestions: qs.map((q) => q.id),
@@ -409,7 +414,7 @@ export function buildModel(d: Loaded): Model {
     for (const w of f.waits) featBy.get(w.id)?.neededBy.push({ id: f.id, kind: w.kind });
     groupBy.get(f.groupKey)?.features.push(f.id);
   }
-  for (const g of groups) g.features.sort((a, b) => (featBy.get(a)!.wave - featBy.get(b)!.wave) || a.localeCompare(b));
+  for (const g of groups) g.features.sort((a, b) => (featBy.get(a)!.wave - featBy.get(b)!.wave) || natural(a, b));
   groups.sort((a, b) => a.scope.localeCompare(b.scope) || a.order - b.order);
 
   // What waits on a person, in the order a person should take it.
@@ -438,7 +443,7 @@ export function buildModel(d: Loaded): Model {
   }
   // Blocking first; among those, the earliest stops on the rail (a purpose, then an idea's split).
   const rail = (d: Decision) => (d.kind === 'purpose' ? 0 : d.kind === 'shape' ? 1 : 2);
-  decisions.sort((a, b) => Number(b.blocking) - Number(a.blocking) || rail(a) - rail(b) || Number(!!a.first) - Number(!!b.first) || b.frees - a.frees || a.id.localeCompare(b.id));
+  decisions.sort((a, b) => Number(b.blocking) - Number(a.blocking) || rail(a) - rail(b) || Number(!!a.first) - Number(!!b.first) || b.frees - a.frees || natural(a.id, b.id));
 
   const waiting = new Set(decisions.filter((x) => x.kind !== 'answer').map((x) => x.id));
   for (const f of features) {
@@ -462,7 +467,7 @@ export function buildModel(d: Loaded): Model {
   // Group names in the order work meets them: by the lowest position any project gives it.
   const first = new Map<string, number>();
   for (const g of groups) first.set(g.name, Math.min(first.get(g.name) ?? Infinity, g.order));
-  const groupNames = [...first.keys()].sort((a, b) => first.get(a)! - first.get(b)! || a.localeCompare(b));
+  const groupNames = [...first.keys()].sort((a, b) => first.get(a)! - first.get(b)! || natural(a, b));
 
   const credits = new Map<string, ActivityCredits[]>();
   for (const c of d.data.activity?.credits ?? []) {
@@ -473,6 +478,7 @@ export function buildModel(d: Loaded): Model {
 
   const changes = new Map<string, ChangeRequest[]>();
   for (const c of d.data.features?.changes ?? []) changes.set(c.feature, [...(changes.get(c.feature) ?? []), c]);
+  for (const list of changes.values()) list.sort(naturalById);
   return { projects, groups, features, criteria, tasks, plans, records, changes, decisions, activity: d.data.activity?.rows ?? [], agents: d.data.activity?.agents ?? [], credits, history: d.data.activity?.history ?? [], byId, kindOf, groupNames };
 }
 
@@ -594,7 +600,7 @@ export function whoWorked(m: Model, feature: string): { step: string; label: str
     const people: Person[] = [];
     for (const who of [...new Set(here.map((c) => c.who))]) {
       const mine = here.filter((c) => c.who === who);
-      const tasks = [...new Set(mine.filter((c) => m.kindOf.get(c.item) === 'task').map((c) => c.item.split(':').pop()!))].sort();
+      const tasks = [...new Set(mine.filter((c) => m.kindOf.get(c.item) === 'task').map((c) => c.item.split(':').pop()!))].sort(natural);
       const verbs = [...new Set(mine.filter((c) => m.kindOf.get(c.item) !== 'task').map((c) => shortVerb(c.verb)))];
       people.push({ who, what: [...verbs, ...(tasks.length ? [tasks.join(', ')] : [])].join(' · ') });
     }
