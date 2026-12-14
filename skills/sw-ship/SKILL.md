@@ -19,7 +19,7 @@ Every other file only when a step or a table below names it.
 
 The tracker, through a session tool (`tracker-write`) or, for GitHub and GitLab, the `gh` or
 `glab` CLI run by `scripts/tracker_apply.py` and `scripts/status_sync.py`; then the registry
-`Tracker key` and `State`, the RTM Tracker and drift columns, card status and the write log
+`Tracker key` and `State`, the RTM Tracker column and the write log
 (`references/field-ownership.md`).
 
 ## Steps
@@ -31,18 +31,22 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    set → Markdown is the delivery; offer setup (`workspace.py tracker set --kind ...`). A
    stored preference is never permission.
 2. **Scope.** Require an explicit publish request and accepted items with a current approval;
-   then ask one question: feature only · tasks only · feature + tasks · nothing. Default: feature only. Never assume every level.
+   then ask one question: feature only · tasks only · feature + tasks · nothing. There is no
+   default level: wait for the answer, and never assume every level.
    Tasks need the feature published first. There is no parent item above a feature: its group,
    milestone and tags travel as labels (`group:<name>`, `milestone:<name>`, `area:billing` for
    a `key:value` tag, `tag:<word>` for a plain one).
    **Published items stay.** An update changes title, body, labels and blocking links only;
    it never moves, re-parents, renames or closes an item. Moving a feature to another group or
-   milestone changes only its label on the next update. A feature changed in place after it was
-   published (`record.py change`, sw-craft) is updated here only on a new publish request.
+   milestone adds the new label on the next update; the old label stays. A feature changed in
+   place after it was published (`record.py change`, sw-craft) is updated here only on a new
+   publish request.
 3. **Plan.** `scripts/publish.py plan --root <project> --feat FEAT-NNN --scope <S> --level feature|task` → a
    dry-run table per level: `FEAT-004 → update acme/shop#45 (Feature)`,
    `TASK-004-1 → create (Sub-task of PROJ-123)`; GitHub and GitLab rows add
-   labels and a body hash. Exit 2 = blocked.
+   labels and a body hash. Exit 2 = blocked. Before showing it, read each listed item that
+   already has a key with the tracker's read tool; if it changed since the last publish, show
+   the change and stop (`references/publish-protocol.md`).
 4. **Confirm.** Show the full plan and `PUBLISH <S>:FEAT-NNN <hash>`. On the user's fresh yes to
    that exact plan: `scripts/publish.py confirm --root <project> --feat FEAT-NNN --scope <S>
    --level <same level> --confirm <token>`; false → stop. A remembered yes is never approval.
@@ -61,7 +65,7 @@ Status sync (optional, opt-in): `references/status-sync.md`, at the feature leve
 
 ## Stop when
 
-Failed precondition, CONFLICT, identity ambiguity (a marker or label names another item),
+Failed precondition, remote drift since the last publish (read before the write), identity ambiguity (a marker or label names another item),
 ambiguous create, no write tool or CLI, no fresh yes, a task level before its feature is published.
 
 ## Finish
@@ -76,7 +80,7 @@ On `done`: report what was created or updated per level and what stayed local.
 | --- | --- |
 | Dry-run sections, levels, exit codes | references/dry-run-format.md |
 | Owned fields, local updates, issue types | references/field-ownership.md |
-| Publish protocol, remote read and baseline | references/publish-protocol.md |
+| Publish protocol, the remote read before a write | references/publish-protocol.md |
 | Tool capabilities | references/capabilities.md |
 | Trackers: how items land, keys, labels, status, ways to write | _shared/references/tracker.md |
 | Status-only sync of shipped and planned items | references/status-sync.md; scripts/status_sync.py --help |

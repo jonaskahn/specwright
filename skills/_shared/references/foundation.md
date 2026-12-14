@@ -2,11 +2,12 @@
 
 Every project keeps one fixed ID for its repository foundation: **FEAT-000** "Set up project
 foundation", in the group `foundation`, which is always first in the work order
-(`work/foundation/FEAT-000/`). Product features start at FEAT-001, whatever was reserved first. The foundation covers structure, format,
+(`work/foundation/FEAT-000/`). The app skeletons, reserved with it, take FEAT-001, FEAT-002 …
+(`skeleton.md`); product features follow them. The foundation covers structure, format,
 lint, tests with a coverage floor, one `make check` gate, `make dev` (the app in the dev
 environment), optional end-to-end tests (`make e2e`), CI, git hooks, `.gitignore`, a README,
 `AGENTS.md` and `docs/conventions/` for coding agents, plus `DESIGN.md` with `docs/design/` when the codebase has a
-user interface and the user brought mockups (`design-docs.md`). Every later task prompt relies on `make check` and
+user interface: the UI design rules always, the screens only when the user brought mockups (`design-docs.md`). Every later task prompt relies on `make check` and
 `AGENTS.md`; the "see it now" step after a built feature relies on `make dev`.
 
 The foundation holds the Dev line, never the BA line: business features are written, accepted
@@ -46,7 +47,8 @@ can name it: `foundation.py set --dev "docker compose up" --dev-url http://local
   lacks among gate, format, lint, tests, ci, agents, hooks, ignore, readme. Offer only the
   missing pieces, as an update; never replace a working setup.
 - `complete: true` → no FEAT-000 is created and nothing waits on it.
-- After the stack step (locked, proposed or skipped). Offer it once. The owner has three
+- New repository: after the stack step (locked, proposed or skipped). Existing code: scan it
+  first, then the stack step (Existing code, below). Offer it once. The owner has three
   answers: set it up (below), decline (`foundation.py set --decline`; never offered again in
   this scope), or **decide later** (`foundation.py set --defer`).
 

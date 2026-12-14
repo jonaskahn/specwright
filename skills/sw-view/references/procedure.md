@@ -55,7 +55,11 @@ packed console fails its checksum (reinstall the skill). Questions follow
 - The page does not work when opened from disk (`file://`); the server is required.
 - The server listens on 127.0.0.1 only and answers GET and HEAD for the console, the data files
   and, under `/doc/<project>/`, a project's Markdown, PDF, image and link files for the preview
-  panel; it refuses dot-files, machine files and anything outside the project. A static
+  panel; it refuses dot-files, machine files and anything outside the project.
+- It also takes POST `/api/act` for the actions a person runs on the page: answer a question,
+  accept, confirm tasks, set a task's status, move a feature. Each runs the kit's own script,
+  which checks it (`kitlib/console_act.py`); `serve --read-only` turns them off. The agent
+  never advances a stage through the console. A static
   server started after `prepare --copy-data` shows the data but not file contents; use
   `view.py serve` to read documents.
 - The data files hold metadata only: identifiers, titles, statuses, paths and links. Body text and

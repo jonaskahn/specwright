@@ -1,16 +1,23 @@
 """Recaps: what a feature, tasks file, plan or source holds, without reading it whole.
 
-Every authored file carries a `recap` block in its front matter, written by the kit (never by
-hand): the counts and names an agent needs to decide whether to open the file at all.
+Every authored file carries a `recap` block in its front matter: the brief and the counts and
+names an agent needs to decide whether to open the file at all.
 
-    feature     summary (the Goal line), criteria, rules, non-functional, edge cases, questions,
-              depends_on
+    feature   criteria, rules, non-functional, edge cases, questions, depends_on
     tasks     tasks, progress counts (done 2 · planned 1), layers
     plan      the tasks it covers, files named, Verify and Contract present, verified
-    snapshot  summary, headings (the outline), words — written when a source is imported
+    snapshot  headings (the outline), words — written when a source is imported
+    record    a decision, change request or test case: the brief only
+
+`brief` is the one part the agent writes (`recap.py brief <file> --text "…"`): one or two
+sentences, at most BRIEF_MAX characters, that say what the document is for and what it
+delivers, in the agent's own words and never a sentence copied from the body. `brief_for` is the
+body hash it was written for; when the body moves on, the brief is stale and `finish.py` lists it
+to be rewritten or confirmed (`--confirm`). Everything else is counted by the kit.
 
 `body` in each recap is the short hash of the body it describes: a recap whose `body` no longer
-matches is stale and is rebuilt on read, so a recap is never trusted past an edit. Front matter
+matches is stale and is rebuilt on read (the brief is kept), so a recap is never trusted past
+an edit. Front matter
 is outside every approval hash (`hashing.draft_hash`), so stamping a recap never stales an
 accept or a tasks confirm.
 
@@ -29,7 +36,9 @@ from kitlib import frontmatter, fsio, groups, hashing, ids, markdown, paths, pla
 
 KEY = "recap"
 HEADINGS_MAX = 12
-SUMMARY_MAX = 200
+BRIEF_MAX = 240
+BRIEF_SENTENCES = 2
+RECORD_TYPES = ("dec", "cr", "tc")
 _RULE = re.compile(r"\b(BR-\d{3})\b")
 _NFR = re.compile(r"\b(NFR-[A-Z]{2,5}-\d{3})\b")
 _QUESTION = re.compile(r"\b(Q-\d{3,})\b")
@@ -41,13 +50,7 @@ def _short(body: str) -> str:
     return hashing.short(hashing.body_hash(body))
 
 
-def _sentence(text: str) -> str:
-    """The first sentence of a block of prose, cut to SUMMARY_MAX."""
-    flat = " ".join(line.strip() for line in text.splitlines() if line.strip())
-    flat = flat.lstrip("-* ").strip()
-    match = re.match(r"(.+?[.!?])(\s|$)", flat)
-    out = match.group(1) if match else flat
-    return out if len(out) <= SUMMARY_MAX else out[: SUMMARY_MAX - 1].rstrip() + "…"
+body_short = _short
 
 
 def _section(secs: dict, name: str) -> str:
@@ -76,6 +79,8 @@ def kind_of(path: Path, fm: dict | None) -> str | None:
         return "plan"
     if (fm or {}).get("type") == "snapshot":
         return "snapshot"
+    if str((fm or {}).get("type") or "") in RECORD_TYPES:
+        return "record"
     return None
 
 
@@ -86,7 +91,6 @@ def of_feature(body: str, fm: dict) -> dict[str, Any]:
     nfrs = sorted(set(_NFR.findall(_section(secs, "Non-functional"))))
     questions = sorted(set(_QUESTION.findall(_section(secs, "Open questions"))))
     out: dict[str, Any] = {
-        "summary": _sentence(_section(secs, "Goal")),
         "criteria": len(criteria),
         "rules": len(rules) or _items(_section(secs, "Business rules")),
         "nfrs": len(nfrs),
@@ -132,27 +136,19 @@ def of_plan(path: Path) -> dict[str, Any]:
 
 
 def of_snapshot(body: str) -> dict[str, Any]:
-    heads, prose = [], []
+    heads = []
     for line in body.splitlines():
         match = _HEADING.match(line)
-        if match:
-            if len(heads) < HEADINGS_MAX:
-                heads.append(match.group(2).strip())
-        elif line.strip() and not prose and not line.lstrip().startswith(("|", "```", "<")):
-            prose.append(line)
+        if match and len(heads) < HEADINGS_MAX:
+            heads.append(match.group(2).strip())
     return {
-        "summary": _sentence(" ".join(prose)) if prose else "",
         "headings": heads,
         "words": len(re.findall(r"\w+", body)),
         "body": _short(body),
     }
 
 
-def build(path: Path, text: str | None = None) -> dict[str, Any] | None:
-    """The recap of one file from its text; None for a file kind with no recap."""
-    text = path.read_text(encoding="utf-8") if text is None else text
-    parsed = frontmatter.parse(text)
-    kind = kind_of(path, parsed.fm)
+def _counted(path: Path, kind: str | None, parsed) -> dict[str, Any] | None:
     if kind == "feature":
         return of_feature(parsed.body, parsed.fm or {})
     if kind == "tasks":
@@ -161,7 +157,115 @@ def build(path: Path, text: str | None = None) -> dict[str, Any] | None:
         return of_plan(path)
     if kind == "snapshot":
         return of_snapshot(parsed.body)
+    if kind == "record":
+        return {"body": _short(parsed.body)}
     return None
+
+
+def build(path: Path, text: str | None = None) -> dict[str, Any] | None:
+    """The recap of one file from its text; None for a file kind with no recap. The brief the
+    agent wrote is carried over from the stored recap, with the body hash it was written for."""
+    text = path.read_text(encoding="utf-8") if text is None else text
+    parsed = frontmatter.parse(text)
+    out = _counted(path, kind_of(path, parsed.fm), parsed)
+    if out is None:
+        return None
+    stored = (parsed.fm or {}).get(KEY)
+    if isinstance(stored, dict) and str(stored.get("brief") or "").strip():
+        out = {
+            "brief": str(stored["brief"]).strip(),
+            "brief_for": str(stored.get("brief_for") or ""),
+            **out,
+        }
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
+# The brief: what the document is for and what it delivers, written by the agent
+
+BRIEF_GUIDE = {
+    "feature": "who the feature serves, what they can do once it ships and the outcome it brings",
+    "tasks": "what the tasks build for the feature, by layer, and what is testable when done",
+    "plan": "what this plan builds, which tasks it covers and what is proven when it is done",
+    "snapshot": "what the source is, who wrote it and which decisions or rules it holds",
+    "record": "what was decided or changed and why, or what the test case proves",
+}
+_WORDS = re.compile(r"[^\w]+")
+
+
+def _norm(text: str) -> str:
+    return _WORDS.sub(" ", text.lower()).strip()
+
+
+def brief_problems(brief: str, body: str) -> list[str]:
+    """Why a brief cannot stand: empty, too long, more than two sentences, or copied text."""
+    brief = " ".join(brief.split())
+    if not brief:
+        return ["the brief is empty"]
+    problems = []
+    if len(brief) > BRIEF_MAX:
+        problems.append(f"the brief is {len(brief)} characters; keep it to {BRIEF_MAX}")
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+", brief) if s.strip()]
+    if len(sentences) > BRIEF_SENTENCES:
+        problems.append(f"the brief has {len(sentences)} sentences; keep it to {BRIEF_SENTENCES}")
+    flat = _norm(frontmatter.parse(body).body if body.startswith("---") else body)
+    copied = [s for s in sentences if len(_norm(s)) >= 24 and _norm(s) in flat]
+    if copied:
+        problems.append(
+            "the brief copies the body; say in your own words what the document is for and "
+            "what it delivers"
+        )
+    return problems
+
+
+def brief_state(path: Path) -> str | None:
+    """missing, stale (written for an older body) or current; None for a file with no recap."""
+    if not path.is_file():
+        return None
+    parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
+    if kind_of(path, parsed.fm) is None:
+        return None
+    stored = (parsed.fm or {}).get(KEY)
+    stored = stored if isinstance(stored, dict) else {}
+    if not str(stored.get("brief") or "").strip():
+        return "missing"
+    return "current" if stored.get("brief_for") == _short(parsed.body) else "stale"
+
+
+def write_brief(path: Path, brief: str | None = None) -> dict[str, Any]:
+    """Store the agent's brief (or, with none, confirm the stored one still holds) for the body
+    as it is now. Front matter is outside every approval hash: no accept goes stale."""
+    if not path.is_file():
+        raise ValueError(f"{path}: no such file")
+    text = path.read_text(encoding="utf-8")
+    parsed = frontmatter.parse(text)
+    if parsed.fm is None or parsed.error:
+        raise ValueError(f"{path}: no readable front matter")
+    kind = kind_of(path, parsed.fm)
+    if kind is None:
+        raise ValueError(f"{path}: not a feature, tasks file, plan, source snapshot or record")
+    stored = parsed.fm.get(KEY) if isinstance(parsed.fm.get(KEY), dict) else {}
+    brief = " ".join((brief if brief is not None else str(stored.get("brief") or "")).split())
+    if not brief:
+        raise ValueError("no brief to confirm; write one with --text")
+    problems = brief_problems(brief, parsed.body)
+    if problems:
+        raise ValueError("; ".join(problems))
+    fresh = {"brief": brief, "brief_for": _short(parsed.body), **_counted(path, kind, parsed)}
+    fsio.atomic_write(path, frontmatter.update(text, {KEY: fresh}))
+    return {"file": path.name, "kind": kind, "brief": brief}
+
+
+def briefs_due(base: Path) -> list[dict[str, str]]:
+    """Every feature, tasks file and plan whose brief is missing or stale."""
+    out = []
+    for group in groups.names(base):
+        for feat in groups.features(base, group):
+            for path in feature_files(base, feat):
+                state = brief_state(path)
+                if state in ("missing", "stale"):
+                    out.append({"file": path.relative_to(base).as_posix(), "state": state})
+    return out
 
 
 def read(path: Path) -> dict[str, Any] | None:
@@ -174,6 +278,10 @@ def read(path: Path) -> dict[str, Any] | None:
     if isinstance(stored, dict) and stored.get("body") == _short(parsed.body):
         return stored
     return build(path, text)
+
+
+def brief_of(path: Path) -> str:
+    return str((read(path) or {}).get("brief") or "")
 
 
 def stamp(path: Path) -> bool:
@@ -241,7 +349,7 @@ def feature(base: Path, feat: str) -> dict[str, Any]:
         "title": str(fm.get("title") or ""),
         "status": str(fm.get("status") or ""),
         "group": paths.group_of(base, feat),
-        "feature_document": {k: v for k, v in feature_doc.items() if k != "body"},
+        "feature_document": _without_body(feature_doc),
         "files": [p.relative_to(base).as_posix() for p in feature_files(base, feat)],
     }
     questions = feature_doc.get("questions") or []
@@ -270,7 +378,7 @@ def feature(base: Path, feat: str) -> dict[str, Any]:
 
 
 def _without_body(recap: dict) -> dict:
-    return {k: v for k, v in recap.items() if k != "body"}
+    return {k: v for k, v in recap.items() if k not in ("body", "brief_for")}
 
 
 def task(base: Path, tid: str) -> dict[str, Any]:
@@ -317,6 +425,7 @@ def group(base: Path, name: str) -> list[dict[str, Any]]:
             {
                 "feature": feat,
                 "title": str((fm or {}).get("title") or "(not written)"),
+                "brief": brief_of(feature_doc),
                 "status": str((fm or {}).get("status") or "reserved"),
                 "tasks": tasks.get("tasks", 0),
                 "progress": tasks.get("progress", ""),

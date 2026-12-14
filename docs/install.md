@@ -37,7 +37,7 @@ With no source flag the installer uses the `main` branch, and takes it from the 
 
 `0.9.0`, `v0.9.0`, `SPECWRIGHT_TAG=v0.9.0` and `SPECWRIGHT_VERSION=v0.9.0` all mean the tag `v0.9.0`; `SPECWRIGHT_BRANCH=v0.9` is the same as `--branch v0.9`. A tag is tried first when one was asked for, and a branch falls back to the tag namespace, since a branch can be named `v0.9`. A name that does not exist stops the install with `no branch or tag <name>` or `no tag <name>` plus the list URL, before anything is unpacked. A branch name is checked for URL safety first: a leading dash, a space, a shell metacharacter or a `..` segment is refused.
 
-A named branch or tag always downloads, even when the script runs from inside a checkout — that ref decides what lands, not this machine's tree. It also installs the skills that ref shipped, not this branch's list: `v0.9.0` ships nine skills, while `main` ships five (`sw-start`, `sw-craft`, `sw-forge`, `sw-ship`, `sw-view`), so pinning an older ref gives you that ref's layout. `--latest` / `-Latest` is the default source: it pins nothing, reuses a checkout the way a plain install does, and cannot be combined with the other three. `SPECWRIGHT_REF` still sets the ref for a plain, unpinned install.
+A named branch or tag always downloads, even when the script runs from inside a checkout — that ref decides what lands, not this machine's tree. It also installs the skills that ref shipped, not this branch's list: `v0.9.0` ships nine skills, while `main` ships six (`sw-start`, `sw-craft`, `sw-forge`, `sw-ship`, `sw-view`, `sw-proof`), so pinning an older ref gives you that ref's layout. `--latest` / `-Latest` is the default source: it pins nothing, reuses a checkout the way a plain install does, and cannot be combined with the other three. `SPECWRIGHT_REF` still sets the ref for a plain, unpinned install.
 
 Tags pushed after the release commit only exist when they are pushed: check `https://github.com/<repo>/tags` if a version is reported missing.
 
@@ -116,7 +116,7 @@ skill files, command wrappers and client metadata. It never writes to Jira, Conf
 Specwright workspace.
 
 A workspace always lives under `.specwright/` in the repository, for one project or a program
-of several. See the Layouts section of
+of several. See the Generated workspace section of
 the README and `docs/conventions.md`. Opening a skill in a client and checking
 discovery remains a manual compatibility check because client support varies by version.
 
@@ -207,9 +207,11 @@ resource limits and output contracts must be verified before integration. No hos
 OCR/transcription or automatic model download is a fallback. Legacy or macro-enabled
 Office input requires a reviewed safe export, not merely consent to run a converter.
 
-Workspace creation requires Git. New docs roots initialize a repository only when no
-parent repository exists. Embedded layouts require and reuse the code repository,
-including worktrees; no nested `.specwright/.git`, config changes or commits are made.
+Workspace creation requires Git. A new workspace reuses the code repository, including
+worktrees, and initializes one only when there is none; no config changes or commits are made.
+With `workspace.py init --repo local` (or `workspace.py repo set local --apply` later) the
+spec keeps its own history in `.specwright/.git`, hidden from the code repository through its
+private `info/exclude`; checkpoints commit there and push nothing.
 New workspaces default to Markdown; existing destination preferences remain intact.
 
 Run the gate list in [conventions](conventions.md) before packaging.

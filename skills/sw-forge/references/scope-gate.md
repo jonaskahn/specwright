@@ -49,7 +49,9 @@ what each covers). Show it as a suggestion and ask once before writing:
 The choice is written as `covers:` in each plan's front matter (`all`, or a list of task
 IDs). A task is covered by at most one plan; `chain.py status` shows covered/total per feature.
 
-One feature is planned per run; the rest follow once its tasks are done.
+A suggestion of several plans is a roadmap. Only the first plan is written now; the next one
+is written once every task of the first is done or blocked, because one plan is open in the
+whole project at a time (Order). One feature is planned per run.
 
 The recommendation is advice, never a preselected answer. `FEAT-NNN (feature)` is the one feature
 concept; artifacts keep the canonical `FEAT` ID. `FEATURE-NNN` is accepted on every command.
@@ -58,13 +60,24 @@ concept; artifacts keep the canonical `FEAT` ID. `FEATURE-NNN` is accepted on ev
 
 Always ask before writing, even after a named request:
 
-> FEAT-001 is already in flight: TASK-001-1 in-progress; TASK-001-2 planned; plan exists.
+When the feature's own plan is still open (a task planned or in progress, `open-plan`):
+
+> FEAT-001 still has an open plan: TASK-001-1 in-progress; TASK-001-2 planned.
 >
-> A) Plan only the not-started tasks; keep planned and in-progress work as is (recommended).
+> A) Re-plan the planned-only tasks; in-progress and done stay frozen.
+> B) Leave it; plan the not-started tasks once these are done (recommended).
+
+When the feature has a plan but none of its tasks is planned or in progress (`in-flight` or
+`existing-plan`):
+
+> FEAT-001 already has a plan: TASK-001-1 done; TASK-001-3 not started.
+>
+> A) Plan only the not-started tasks; keep done work as is (recommended).
 > B) Also re-plan the planned-only tasks; in-progress and done stay frozen.
 > C) Leave it; do not plan.
 
-`in-progress`, `done` and `blocked` tasks are frozen. A `planned` task is rewritten only in B.
+`in-progress`, `done` and `blocked` tasks are frozen. A `planned` task is rewritten only when the
+person picks the re-plan option.
 Never re-number, re-scope or re-layer a BA task.
 
 ## Order
@@ -73,7 +86,7 @@ Never re-number, re-scope or re-layer a BA task.
 
 - A feature is planned only when every feature it depends on is **done** (all its tasks done
   with evidence) or **settled** (every task done or blocked, at least one done), and when no
-  other plan of the project still has a task that is planned or in progress. A blocked task
+  plan of the project, its own included, still has a task that is planned or in progress. A blocked task
   holds neither: nobody can work on it, so it never freezes the project; the scope output
   lists it (`blocked_tasks`) and tells each dependant which blocked tasks it builds over
   (`notes`). The foundation feature counts like any other: the **plans** of coding features
@@ -81,7 +94,7 @@ Never re-number, re-scope or re-layer a BA task.
   documentation-only features (`code: false`) do not.
 - A pending DEC or an open Dev question holds only the plan of each feature it names; a
   technical concern only the plans of the features it touches. None holds a sibling.
-- Inside one feature, all tasks are planned together in dependency order. A task starts
+- Inside one plan, its tasks are planned together in dependency order. A task starts
   (`forge.py status … in-progress`) only when every task it depends on is done; the command
   refuses otherwise.
 - The recommendation orders eligible features by milestone (the earliest one with a feature

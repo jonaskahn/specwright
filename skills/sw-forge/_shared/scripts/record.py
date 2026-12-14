@@ -100,7 +100,7 @@ def _parser():
         action="store_true",
         help="question does not block any dependent work; no suggested answer is applied",
     )
-    new.add_argument("--status", choices=["proposed", "open", "assumed"], default="proposed")
+    new.add_argument("--status", choices=["proposed", "open"], default="proposed")
     new.add_argument(
         "--stage",
         choices=["spec", "dev"],

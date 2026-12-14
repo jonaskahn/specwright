@@ -423,7 +423,20 @@ def _touch_state(root: Path, scope: str, value: str) -> list[dict[str, str]]:
 
 
 def _confirm(kind: str, items: list[dict]) -> dict:
-    if kind == "dependency":
+    if kind == "open-plan":
+        # One plan at a time: the feature's own plan is still open, so nothing new is planned.
+        options = [
+            {
+                "id": "replan-planned",
+                "label": "re-plan its planned-only tasks; keep in-progress and done frozen",
+            },
+            {
+                "id": "leave",
+                "label": "leave it; plan the not-started tasks once these are done",
+                "recommended": True,
+            },
+        ]
+    elif kind == "dependency":
         options = [
             {"id": "add", "label": "add the prerequisite to the scope"},
             {"id": "unknown", "label": "plan anyway; keep unknowns explicit"},
@@ -510,26 +523,66 @@ FOUNDATION_OPTIONS = [
 
 def unfinished_plans(gate: ScopeGate, graph: graph_lib.Graph, scope: str) -> dict[str, list]:
     """Features of this project whose plan exists and still has a task being implemented:
-    `planned` or `in-progress`.
+    `planned` or `in-progress`, the tasks of an open nested CR included.
 
-    One plan at a time: no new feature is planned while one of these is open, because its
-    implementation is not done. A `not-started` task no plan covers yet (a partial plan) does
-    not hold the slot: nothing of it is being built. A blocked task does not hold it either:
-    nobody can work on it, it carries its reason, and it stays listed (`blocked_tasks`). Either
-    way the feature is not done until every task is.
+    One plan at a time, in the whole project: no new plan is written while one of these is
+    open, not even a second plan of the same feature, because its implementation is not done.
+    The open plan itself may still be re-planned (its `planned` tasks only). A `not-started`
+    task no plan covers yet (a partial plan) does not hold the slot: nothing of it is being
+    built. A blocked task does not hold it either: nobody can work on it, it carries its
+    reason, and it stays listed (`blocked_tasks`). Either way the feature is not done until
+    every task is.
     """
     out = {}
     for node in graph.nodes.values():
         if node.kind != "feat" or not node.key.startswith(f"{scope}:"):
             continue
         feat = node.key.split(":")[-1]
-        if not gate.plan_state(feat)["exists"]:
-            continue
-        open_tasks = [
-            t["id"] for t in gate.task_rows(feat) if t["status"] in ("planned", "in-progress")
-        ]
+        open_tasks = []
+        if gate.plan_state(feat)["exists"]:
+            open_tasks = [
+                t["id"] for t in gate.task_rows(feat) if t["status"] in ("planned", "in-progress")
+            ]
+        open_tasks += open_cr_tasks(gate.base, feat)
         if open_tasks:
             out[feat] = open_tasks
+    return out
+
+
+def open_cr_tasks(base: Path, feat: str) -> list[str]:
+    """Tasks of the feature's open nested CRs that are `planned` or `in-progress`."""
+    from kitlib import changes  # changes reads the chain lazily; import here keeps it acyclic
+
+    out = []
+    for cr in changes.open_for(base, feat):
+        for tid, block in changes.task_blocks(base, feat, cr).items():
+            if markdown.task_progress(block) in ("planned", "in-progress"):
+                out.append(tid)
+    return out
+
+
+def open_plan_tasks(base: Path) -> dict[str, list]:
+    """The plan slot without a graph: every feature with a planned or in-progress task.
+
+    `forge.py plan` asks this before it marks a not-started task planned."""
+    from kitlib import groups
+
+    out = {}
+    for group in groups.names(base):
+        for feat in groups.features(base, group):
+            open_tasks = []
+            if paths.plans_of(base, feat):
+                path = paths.tasks_file(base, feat)
+                if path.is_file():
+                    body = frontmatter.parse(path.read_text(encoding="utf-8")).body
+                    open_tasks = [
+                        tid
+                        for tid, block in markdown.task_blocks(body).items()
+                        if markdown.task_progress(block) in ("planned", "in-progress")
+                    ]
+            open_tasks += open_cr_tasks(base, feat)
+            if open_tasks:
+                out[feat] = open_tasks
     return out
 
 
@@ -675,6 +728,9 @@ def detect_scope(
         if notes:
             item["notes"] = notes
         others = sorted(f for f in open_plans if f != item["feature"])
+        if item["feature"] in open_plans:
+            # Its own plan is the open one: only that plan's planned tasks may be re-planned.
+            item["open_plan"] = open_plans[item["feature"]]
         if others:
             item["eligible"] = False
             item["why_not"] = [
@@ -743,6 +799,9 @@ def detect_scope(
     elif ask_stack:
         # Plans name the stack's commands: it is chosen and locked before the first code plan.
         gate_label = "stack"
+    elif any(i.get("open_plan") for i in eligible):
+        gate_label = "confirm"
+        confirm = _confirm("open-plan", [i for i in eligible if i.get("open_plan")])
     elif in_flight or existing:
         gate_label = "confirm"
         confirm = _confirm("in-flight" if in_flight else "existing-plan", in_flight or existing)

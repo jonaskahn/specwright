@@ -53,7 +53,7 @@ and are planned just-in-time after the earlier wave. The board shows such a feat
 `plan/in-progress`, not `complete` or `blocked`.
 
 sw-forge is the only writer of these lines (`forge.py status` and `forge.py plan` in its own
-scripts folder).
+scripts folder; `--cr CR-NNN` for the tasks of a nested change request).
 
 ## What follows the tasks
 
@@ -77,7 +77,7 @@ A `draft`, `in-review`, `superseded` or `withdrawn` item never moves by itself.
 | `draft` | sw-craft when it creates the feature; sw-start's `return-spec` transition |
 | `in-review` | sw-start's `submit-review` transition, after a passing review lint gate |
 | `ready-to-publish` (accepted) | sw-craft only |
-| `published` | sw-ship, after every remote operation succeeded |
+| `published` | No skill writes it now. sw-ship records a publish in the registry (`State: published`) and leaves the feature status as it is |
 | `ready-for-dev` | No skill writes it. It is recognised when a feature already carries it (for example mirrored from Jira) and is treated like accepted for planning |
 | `in-development`, `done` | sw-forge (`forge.py status`), from the tasks |
 | plan `ready`, `in-progress`, `done` | follow the tasks (`forge.py plan`, `forge.py status`) |
@@ -85,7 +85,8 @@ A `draft`, `in-review`, `superseded` or `withdrawn` item never moves by itself.
 
 ## Ownership
 
-The manifest `status_map` is the mapping. sw-ship checks drift against it; the lint
+The mapping is the built-in table per tracker (`kitlib/tracker.py`) plus the project's
+overrides in the manifest `status_map`. sw-ship checks drift against it; the lint
 capability checks status validity; only sw-craft moves a draft to `ready-to-publish`. A
 status change never implies approval; approval is a hash-bound accept or named evidence
 (`governance.md`).

@@ -125,7 +125,7 @@ def in_place_body(title: str, why: str, feat_key: str, delta: str | None = None)
         "## Apply in place\n\n"
         f"Nothing of {feat_key} was built yet, so the change lands in its own files, top down:\n\n"
         "1. Back up and edit the feature (`record.py backup`); its approval goes stale.\n"
-        "2. Update the tasks; confirm them again (`chain.py confirm --tasks`).\n"
+        "2. Update the tasks; confirm them again (`chain.py confirm FEAT-NNN --tasks --by …`).\n"
         "3. Re-plan every plan whose tasks changed (sw-forge); the prompts are rebuilt.\n"
         "4. The owner accepts the feature again (sw-craft review).\n"
     )

@@ -501,7 +501,6 @@ def level_options(base: Path, key: str, manifest: dict) -> dict:
         "place": found.place,
         "configured": found.configured,
         "levels": levels,
-        "default": "feature",
         "notes": notes,
     }
 

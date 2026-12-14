@@ -59,7 +59,7 @@ Amendments of published content stay serial.
    item at once. Then `batch.py next` again, until `done` is true; then `batch.py finish`.
 5. Reconcile once, after `finish`: save each worker's proposed questions with `record.py q new`
    (with the options and the suggested one the worker gave: `--option`, `--default`,
-   `--default-why`; the console's answer form shows them) and ask the user all of them in **one** message (workers never ask the user); at most three
+   `--default-why`; the console's answer form shows them) and ask the user at most five at a time, ranked (`_shared/references/stop-and-ask.md`; workers never ask the user); at most three
    `[NEEDS CLARIFICATION]` markers per draft, each linked to a real Q, none at review; apply the
    RTM draft columns through the trace capability, run the lint gate, rebuild the graph,
    refresh `data.py export registry --as sw-craft`.
@@ -101,8 +101,8 @@ After the round the lead shows each feature's tasks and records the confirmation
 `chain.py confirm FEAT-NNN --tasks --by human|agent|both`.
 
 A question that surfaces while writing tasks changes the feature first, then the tasks: the
-edited feature goes back through review, and `chain.py status` shows the tasks stale until
-they are updated and confirmed again.
+change goes through `record.py change` and a fresh accept (`_shared/references/chain.md`,
+Changes), and `chain.py status` shows the tasks stale until they are updated and confirmed again.
 
 ## Gotchas
 

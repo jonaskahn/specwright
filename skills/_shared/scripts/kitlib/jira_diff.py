@@ -1,6 +1,9 @@
-"""Deterministic, section-aware three-way dry-runs and drift classification.
+"""Deterministic, section-aware per-level dry-runs and drift classification.
 
-CLI exits: 0 no write, 1 apply, 2 invalid input, 3 sync needed, 4 conflict.
+The files are the source of truth; the tracker only mirrors them. A remote section that changed
+since the last publish is drift: it is shown and the write stops, it is never pulled back.
+
+CLI exits: 0 no write, 1 apply, 2 invalid input, 3 drift (remote changed since the last publish).
 """
 
 from __future__ import annotations
@@ -21,9 +24,8 @@ def action(base, theirs, ours):
         return "no-op"
     if theirs == base:
         return "apply"
-    if ours == base:
-        return "keep-theirs"
-    return "CONFLICT"
+    # The remote was edited since the last publish: report it and stop, never pull it back.
+    return "drift"
 
 
 def by_section(md):
@@ -77,7 +79,7 @@ def plan(
                 "current": tv,
                 "new": ov,
                 "action": act,
-                "diff": unified(tv, ov) if act in {"apply", "CONFLICT"} else "",
+                "diff": unified(tv, ov) if act in {"apply", "drift"} else "",
             }
         )
     fields = []
@@ -108,9 +110,7 @@ def plan(
 
 def exit_code(result):
     acts = {r["action"] for r in result["sections"] + result["fields"]}
-    if "CONFLICT" in acts:
-        return 4
-    if "keep-theirs" in acts:
+    if "drift" in acts:
         return 3
     if "apply" in acts or result.get("links") or result.get("attachments") or result.get("calls"):
         return 1

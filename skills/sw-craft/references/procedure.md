@@ -39,10 +39,12 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
 ## Shape
 
 1. Propose slices (`references/invest.md`): default one thin end-to-end slice first, fewest
-   slices that each ship alone. Fill the Proposed slices table. No FEAT IDs yet. Name the
+   slices that each ship alone. Then cut milestones: `m1` is the smallest outcome a person can
+   use, each next one adds to it; give each a one-line goal. Fill the Proposed slices table,
+   Milestone column included. No FEAT IDs yet. Name the
    group they are worked under: an existing one (`workspace.py group list`) or a new free-text
    name with a one-line goal; one outcome is usually one group. Ask "Accept these features
-   in group <name>?".
+   and milestones in group <name>?".
 2. Name the business objective the features serve when the evidence names one (`--bo BO-001`).
    When it does not, leave `bo:` empty; this is not a blocking question.
 3. Optional advisory: `scripts/leakage.py <brief>` flags technology words in Problem and
@@ -55,6 +57,8 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    and adds a new group to the work order. It refuses while a blocking question on the
    idea is open. With `signoff: required` pass the approver's role, name and an https
    evidence URL (exit 3: set up approvers). See `_shared/references/governance.md`.
+   Then `../sw-start/scripts/workspace.py milestone add <m> --goal '<outcome>'` per milestone,
+   in order; each feature gets its milestone when it is written (`new_feature.py --milestone`).
 6. The foundation is not part of this split. When `foundation.py analyze` reports missing
    pieces (at any depth), it gets its own split, FEAT-000 in group `foundation`, after the
    user confirmed

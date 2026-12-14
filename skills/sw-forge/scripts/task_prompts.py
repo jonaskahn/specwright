@@ -311,7 +311,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         index += ["", "## Sessions (hand one SESSION file to the coding agent at a time)", ""]
         for n, group in enumerate(sessions, 1):
             tids = [t for t, _ in group["tasks"]]
-            flag = " — OVERSIZED: split this task in sw-forge" if group["oversized"] else ""
+            flag = " — OVERSIZED: split it with the BA in sw-craft" if group["oversized"] else ""
             index.append(f"{n}. SESSION-{n}.md — {', '.join(tids)} ({group['weight']} files){flag}")
     fsio.atomic_write(folder / "_order.md", "\n".join(index) + "\n")
     return session_files, []
@@ -507,8 +507,9 @@ def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> l
         ]
         if group["oversized"]:
             lines.append(
-                "- OVERSIZED: this task is larger than one session. Stop at each natural "
-                "checkpoint (a passing test) and report; sw-forge should split it."
+                "- OVERSIZED: this task is larger than one session, which planning should "
+                "have refused. Stop at each natural checkpoint (a passing test) and report; "
+                "split it with the BA in sw-craft."
             )
         lines += ["", "## Context (whole feature)", plan_parts["context"] or "UNKNOWN"]
         if plan_parts.get("shared"):

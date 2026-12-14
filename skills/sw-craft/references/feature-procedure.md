@@ -113,7 +113,9 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
     remain. Do not set in-review by editing the status: the hand-off applies `submit-review`
     through `../sw-start/scripts/transition.py` (the agent passes the token itself under
     `flow: auto`), which refuses while a business (`stage: spec`) Q is unanswered, blocking or not. Never set
-    ready-to-publish (shown as accepted) or ready-for-dev without sw-craft.
+    ready-to-publish (shown as accepted) by hand: `scripts/review.py accept` sets it. No script
+    writes ready-for-dev and nobody writes it by hand; it is only read when a feature already
+    carries it (`_shared/references/status-map.md`).
 12. Gherkin export, when requested: scripts/export_feature.py <feature>.
 13. Tasks (per feature, after every feature of the group is accepted): write
     `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`; format in `references/task-format.md`. Every new
@@ -126,8 +128,9 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
 ## Several features
 
 Two or more accepted, reserved features of one scope with no feature yet (or several named
-drafts) are written as one run, in parallel when the host can (`parallel` setting), as the
-default; offer a single pick instead. Follow references/parallel-spec.md and
+drafts) are written as one run, in parallel when the host can (`parallel` setting), with no
+entry question under `flow: auto` (under `guided` one yes covers the batch; `references/parallel-spec.md`,
+Lead). Follow references/parallel-spec.md and
 _shared/references/parallel-writers.md: `_shared/scripts/batch.py` claims the items, a worker
 writes only its own `work/<group>/FEAT-NNN/FEAT-NNN.*` files, and each item is settled (write
 guard, data refresh, shown in the console) as soon as it returns; questions, trace and lint

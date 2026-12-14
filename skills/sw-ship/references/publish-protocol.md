@@ -34,16 +34,21 @@ ambiguous create: reconcile identity and stop.
 ## What the plan command reads
 
 `scripts/publish.py plan` reads the accepted draft, the registry and the manifest only. It does
-not contact the tracker: base and remote text are empty in its diff, so every section reads as a change
-to the draft. Before showing the plan, read the current remote issue with tracker-read, compare its
-description and update timestamp with the latest tracker snapshot you were given, and stop on any
-unseen remote change (ask for a fresh baseline through sw-craft). Never present the printed
-sections as a verified three-way comparison unless that read happened.
+not contact the tracker: every section reads as a change to the draft. The files are the source
+of truth and the tracker mirrors them; a remote edit is drift, reported and never pulled back
+(`_shared/references/tracker.md`).
+
+Before showing the plan of an item that already has a tracker key, read the remote item with
+tracker-read and compare its text and update timestamp with what the last publish wrote
+(registry `Last published draft hash`, the write log). If it changed since then, show the
+change and stop: the person decides whether the files change through a change request or the
+files are published over the remote edit with a new yes. Never present the printed sections as
+a comparison with the remote unless that read happened.
 
 ## Execution
 
 Every remote call is first logged as an INTENT line and afterwards as a RESULT line in the
 append-only write log (the intent log). An INTENT with no RESULT means the call may or may not
 have landed: reconcile identity against the tracker (registry key, then the body marker and labels) and stop; never retry. The write capability runs the confirmed plan one operation at a time, checking each is
-still part of the confirmed hash. Local index rows (registry Tracker key, RTM Tracker column,
-card status) update only after every remote operation succeeds.
+still part of the confirmed hash. Local index rows (registry Tracker key and State, RTM Tracker
+column) update only after every remote operation succeeds.

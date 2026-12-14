@@ -107,7 +107,8 @@ feat: FEAT-NNN
 type: plan
 status: draft     # ready, in-progress, done follow the tasks (status-map.md)
 tasks: [TASK-001-1, TASK-001-2]   # every task section, nothing else
-plan_hash: <hash of the feature the plan was written from>
+covers: all       # or the task IDs this plan covers, when the feature has several plans
+tasks_hash:       # written by tasks.py --mark-ready: hash of the tasks it covers
 ```
 
 `scripts/tasks.py --feat FEAT-NNN` and lint rule L-082 refuse a plan missing a section or a

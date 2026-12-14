@@ -99,8 +99,9 @@ where the spec history lives (`workspace.py repo set`), the stack profile
    list|add '<name>' --goal '<one line>'|order <first> <next> …`; moving a feature is
    `record.py regroup`, the owner's decision. Milestones: `workspace.py milestone
    list|add <name> --goal '<outcome>' [--due YYYY-MM-DD]|order <first> …`; "what is next" is
-   the current group's round for features and tasks, and the current milestone for plans and
-   builds (tasks may be written for any milestone; the current one is suggested first).
+   the current group's round for features and tasks; milestones order plans and builds,
+   current milestone first (tasks may be written for any milestone; the current one is
+   suggested first).
    Labels: `record.py label FEAT-NNN --milestone <m> --add <tag> --remove <tag>`;
    `workspace.py label list`. The root `INDEX.md` shows the same; never edit a board.
 9. **Spec history** (`spec_repo`; `_shared/references/checkpoint.md`). "Keep the spec local":

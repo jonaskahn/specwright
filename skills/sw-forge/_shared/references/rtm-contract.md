@@ -10,8 +10,8 @@ Enforced in kitlib/rtm.py.
 | BO | sw-craft |
 | BR/NFR | sw-craft |
 | Feature draft | sw-craft |
-| Jira | sw-ship |
-| Jira status | sw-ship |
+| Tracker | sw-ship |
+| Tracker status | sw-ship |
 | Sign-off | sw-craft |
 | Drift | sw-ship |
 | Test ref | sw-forge |

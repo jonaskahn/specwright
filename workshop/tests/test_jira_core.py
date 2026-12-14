@@ -63,17 +63,17 @@ class AdfTests(unittest.TestCase):
 
 
 class DiffTests(unittest.TestCase):
-    def test_all_four_section_actions_and_exit_codes(self):
+    def test_section_actions_and_exit_codes(self):
         self.assertEqual(jira_diff.action("a", "a", "a"), "no-op")
         self.assertEqual(jira_diff.action("a", "a", "b"), "apply")
-        self.assertEqual(jira_diff.action("a", "b", "a"), "keep-theirs")
-        self.assertEqual(jira_diff.action("a", "b", "c"), "CONFLICT")
+        self.assertEqual(jira_diff.action("a", "b", "a"), "drift")
+        self.assertEqual(jira_diff.action("a", "b", "c"), "drift")
         base = "## Goal\nold\n"
         result = jira_diff.plan(base, base, "## Goal\nours\n", scope_id="REF:FEAT-001")
         self.assertEqual(jira_diff.exit_code(result), 1)
         self.assertIn("PUBLISH REF:FEAT-001 " + result["short_hash"], jira_diff.render_plan(result))
-        conflicted = jira_diff.plan("## Goal\nold\n", "## Goal\ntheirs\n", "## Goal\nours\n")
-        self.assertEqual(jira_diff.exit_code(conflicted), 4)
+        drifted = jira_diff.plan("## Goal\nold\n", "## Goal\ntheirs\n", "## Goal\nours\n")
+        self.assertEqual(jira_diff.exit_code(drifted), 3)
         remote = jira_diff.plan("## Goal\nold\n", "## Goal\ntheirs\n", "## Goal\nold\n")
         self.assertEqual(jira_diff.exit_code(remote), 3)
 

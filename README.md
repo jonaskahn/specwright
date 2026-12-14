@@ -190,7 +190,8 @@ Governance settings can also be changed with `workspace.py governance set <key> 
 - `flow`: `auto`, `guided` or `step` hand-offs.
 - `session`: `small`, `medium` or `large` coding prompts.
 - `parallel`: `auto`, `on` or `off`; `workers`: `1`–`8` (default `5`).
-- `checkpoint`: `push`, `commit` or `off` for spec checkpoints.
+
+Spec checkpoints have their own command: `checkpoint.py mode --set push|commit|off` (default `push`).
 
 ## Project structure
 

@@ -9,8 +9,8 @@ Each work item is a feature, written FEAT-NNN; never create a FEATURE identifier
 
 | Skill | Role | Owns |
 | --- | --- | --- |
-| sw-start | — | Detection, routing, workspace setup, the stack lock, the foundation and skeleton decisions, guarded transitions. |
-| sw-craft | BA | Source snapshots, assets, candidate facts and conflicts; as-is analysis; the idea brief, split and FEAT reservation; feature drafts, cards, diagrams, RTM draft columns and the task breakdown; the only recorder of approval (the owner's accept, or a formal sign-off). |
+| sw-start | — | Detection, routing, workspace setup, the stack lock, the foundation and skeleton decisions and their reservations (FEAT-000 and the skeletons), guarded transitions. |
+| sw-craft | BA | Source snapshots, assets, candidate facts and conflicts; as-is analysis; the idea brief, split and the product features' FEAT reservation; feature drafts, cards, diagrams, RTM draft columns and the task breakdown; the only recorder of approval (the owner's accept, or a formal sign-off). |
 | sw-forge | Dev | The detailed implementation plan, task statuses and evidence, feature verification, and the derived prompts. |
 | sw-ship | — | The only writer to the tracker (Jira, GitHub or GitLab), at the level the user chooses. |
 | sw-view | — | The local web console over the workspace data. The agent never advances an item there; the person can, through the kit's own scripts. |
@@ -40,7 +40,7 @@ external key mappings in the ID registry. Use qualified IDs (`SCOPE:FEAT-NNN`) a
 | Spec root | The folder holding `project.yaml` (flat) or `workspace.yaml` (program). |
 | Flat / program | Flat: one project at the spec root. Program: several projects under `projects/<SCOPE>/` that share a workspace. |
 | Scope | The short name of one project, for example `REF`. Pass it as `--scope`; a program needs it for every write. |
-| Scope root | One project's folder (the spec root when flat, `projects/<SCOPE>/` in a program). Its folders are `inputs/`, `analysis/`, `work/`, `records/`, `.metadata/`, each with an `INDEX.md` board (`sw-start/references/layouts.md`). |
+| Scope root | One project's folder (the spec root when flat, `projects/<SCOPE>/` in a program). Its folders are `inputs/`, `analysis/`, `work/`, `records/`, each with an `INDEX.md` board, and `.metadata/`, which has no board (`sw-start/references/layouts.md`). |
 | Active approval | An accept line or formal sign-off whose hash still matches the current feature. A content change makes it stale. |
 | Accepted | Stored status `ready-to-publish`, always shown as accepted. The approval then reads `accepted`, `signed-off` or `needs-signoff`. |
 | Lead, worker | In a parallel batch the lead is the session agent that guards the writes and saves shared state; a worker is a sub-agent that writes one item's files. |

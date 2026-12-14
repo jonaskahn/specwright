@@ -14,9 +14,10 @@ with a blocking question open, nothing is accepted with an open question, nothin
 on a feature that is not accepted. The role ends when the tasks of the features to build are
 confirmed; sw-forge starts only when the person asks.
 
-Depth (`../sw-start/scripts/workspace.py governance get`): `light` = discover, clear features,
-the owner's accept; `full` = adds the independent review (builder and tester, plus the lenses each
-feature calls for; skipped only with a recorded reason).
+Depth (`../sw-start/scripts/workspace.py governance get`): `light` (sign-off optional) =
+discover, clear features, the owner's accept; `full`, or any depth with `signoff: required`, =
+adds the independent review (builder and tester, plus the lenses each feature calls for; skipped
+only with a recorded reason).
 
 Work model (`_shared/references/chain.md`): feature → tasks → plans. Features are written one
 **group** at a time (the folder `work/<group>/`); features are delivered by **milestone** (when
@@ -39,7 +40,7 @@ rows and RTM columns via scripts. Never an `INDEX.md`: every board is generated 
 
 ## Steps
 
-Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`.
+Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`. After you write or change a feature, tasks file, plan or record, write its brief in your own words: `_shared/scripts/recap.py brief <file> --text "…"`.
 
 0. **Existing project.** Before a new feature, changed scope or new source, follow
    `references/repository-context.md`: offer scan / selected material / describe; ask before
@@ -148,23 +149,25 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
      Not clear → ask now, or back to Discover.
 6. **Review.** No feature named → every row of `graph.py board --station review --format
    json`. Machine gates first: `_shared/scripts/sw_lint.py --gate review` and DoR; a failing
-   gate sends the item back to step 5. `depth: light`: show purpose, criteria and hash, then
-   ask for the yes below. `depth: full` (`references/debate.md`): pick up to three lenses from
+   gate sends the item back to step 5. `depth: light` (sign-off optional): show purpose,
+   criteria and hash, then ask for the yes below. `depth: full`, or `signoff: required`
+   (`references/debate.md`): pick up to three lenses from
    the idea and the feature, and say why (`scripts/debate.py lenses` is a hint);
    `debate.py brief` and `start --lens <name>`…; run builder, tester and each lens as separate
    subagents given only the brief; answer each row as the author (`accepted` → fix,
    `rebutted` → evidence, `open` → Q); one round, then `seal` and `check`. Show `scripts/debate.py pack`, then ask
    once for the batch: "Finalize FEAT-001 (hash …)? — yes / send back with notes / answer
    Q-…". On the yes: `scripts/review.py accept --draft <file> --scope-id <S> --manifest <m>
-   --hash <hash shown> --by human|agent|both` (at full depth it refuses without a passing
-   debate, or `--skip-debate "<reason>"`). `signoff: required`: `verify`, then `promote`. A
+   --hash <hash shown> --by human|agent|both` (unless light with sign-off optional, it refuses
+   without a passing debate, or `--skip-debate "<reason>"`). `signoff: required`: `verify`, then `promote`. A
    changed draft after the accept opens a fresh round; the old hash never carries over.
 7. **Tasks.** Gate: `_shared/scripts/chain.py gate tasks --feat FEAT-NNN`. Current milestone
    first. Write all ready features in one `batch.py --round tasks` run. Format:
    `references/task-format.md` (lean: Traces to, Depends on, one-line Do; no file names; the
    feature's `draft_hash` as `spec_hash`). Output: `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`.
    Show the tasks. Confirm: `_shared/scripts/chain.py confirm FEAT-NNN --tasks --by
-   human|agent|both`. A confirmed feature goes to sw-forge; its siblings need not be ready.
+   human|agent|both`. A confirmed feature goes to sw-forge only when the person asks for
+   planning; the BA line never enters forge by itself. Its siblings need not be ready.
 
 **Everything stays connected** (`_shared/references/chain.md`). Run `chain.py status` whenever
 a decision is made or anything is edited. Every layer keeps the hash of the one above: an

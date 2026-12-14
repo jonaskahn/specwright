@@ -67,6 +67,7 @@ REVIEW = {f"L-{n:03}" for n in range(5, 16)} | {
     "L-084",
     "L-085",
     "L-086",
+    "L-087",
 }
 WARN_ONLY = {
     "L-009",
@@ -83,7 +84,25 @@ TITLE_MAX = 100  # L-046 only warns: any wording, any first word
 SYNC = set()
 RULE_IDS = {
     f"L-{n:03}"
-    for n in (*range(1, 19), 24, *range(37, 68), 70, 71, 72, 74, 75, 77, 78, 80, 82, 83, 84, 85, 86)
+    for n in (
+        *range(1, 19),
+        24,
+        *range(37, 68),
+        70,
+        71,
+        72,
+        74,
+        75,
+        77,
+        78,
+        80,
+        82,
+        83,
+        84,
+        85,
+        86,
+        87,
+    )
 }
 RULE_HELP = {
     "L-001": "Front matter needs a mapping with non-empty id, type, status (scope in a program).",
@@ -152,6 +171,10 @@ RULE_HELP = {
     "L-084": "The foundation's design set is incomplete, unconfirmed or names code (design-check).",
     "L-085": "A built feature does not change in place; a change to it is a nested CR inside it.",
     "L-086": "An accepted nested change request must still hold: its delta, criteria and guard.",
+    "L-087": (
+        "The recap's brief says what the document is for and what it delivers: one or two "
+        "sentences, at most 240 characters, never copied from the body (missing or stale warns)."
+    ),
 }
 # Artifacts a reader looks up by name; each needs a title and an alias list (possibly empty).
 NAMED_TYPES = {

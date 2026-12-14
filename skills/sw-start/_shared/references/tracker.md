@@ -25,13 +25,14 @@ A program can mix trackers: each project uses its own. Setting a tracker configu
 | Body | Markdown converted by the Jira tool | Markdown as written | Markdown as written |
 | Key | `SHOP-123` | `acme/shop#45` | `acme/shop#12` |
 
-Labels on every item: `specwright`, `proj:<SCOPE>`, `feat:FEAT-NNN`, `group:<name>` and one
-`tag:<tag>` per feature tag. There is no item above a feature: the group is a label. Labels
-are only added, never removed. GitHub and GitLab have no entity property, so the body ends with
-a hidden marker, `<!-- specwright:REF:FEAT-001 -->`, which finds the item again when the
-registry has no key. A plan creates nothing whose marker already exists: it stops and asks to
-record the existing key. Tasks need their feature's key first: publish the feature level before
-the task level.
+Labels on every item: `specwright`, `proj:<SCOPE>`, `feat:FEAT-NNN`, `group:<name>`,
+`milestone:<name>` and one label per feature tag: a plain tag as `tag:<word>`, a `key:value`
+tag as itself (`area:billing`). There is no item above a feature: the group and the milestone
+are labels. Labels are only added, never removed. GitHub and GitLab have no entity property,
+so the body ends with a hidden marker, `<!-- specwright:REF:FEAT-001 -->`, which finds the
+item again when the registry has no key. A plan creates nothing whose marker already exists:
+it stops and asks to record the existing key. Tasks need their feature's key first: publish
+the feature level before the task level.
 
 Image files are not uploaded to GitHub (it has no upload API): diagrams stay as Mermaid, which
 GitHub and GitLab draw, and images stay as links.
@@ -43,8 +44,8 @@ its tasks (under the feature, once the feature has a key).
 
 An update of a published item writes its title, body, labels and blocking links and leaves its
 parent alone. No issue is moved, re-parented, closed or deleted. A feature moved to another
-group gets the new `group:` label on its next update; the old label stays, because labels are
-only added.
+group or milestone gets the new `group:` or `milestone:` label on its next update; the old label
+stays, because labels are only added.
 
 ## Dependencies are blocking links
 

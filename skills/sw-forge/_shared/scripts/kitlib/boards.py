@@ -29,6 +29,7 @@ from kitlib import (
     markdown,
     paths,
     progress,
+    recap,
     waves,
 )
 
@@ -215,6 +216,7 @@ def _feature_summary(base: Path, scope: str, feat: str, row: dict[str, Any], rou
     return {
         "feat": feat,
         "title": fm.get("title") or fm.get("jira_summary") or _reserved_title(base, scope, feat),
+        "brief": recap.brief_of(paths.feature_doc(base, feat)),
         "tags": _ids(fm.get("tags")),
         "milestone": str(fm.get("milestone") or ""),
         "feature": row["feature"]["state"],
@@ -258,7 +260,8 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
             rel = f"{paths.WORK}/{name}/{feat}"
             out[rel] = _board(
                 rel,
-                f"feature {feat}: its feature, tasks, plans, review and diagrams",
+                f"feature {feat}: "
+                + (item["brief"] or "its feature, tasks, plans, review and diagrams"),
                 "sw-craft (feature, tasks) · sw-forge (plans, task status)",
                 f"feature {item['feature']} · tasks {item['tasks']} · "
                 f"plans {item['plans'] or '0/0'}"
@@ -289,6 +292,7 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
                 "Wave",
                 "Feature",
                 "Title",
+                "Brief",
                 "Milestone",
                 "Tags",
                 "Feature",
@@ -304,6 +308,7 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
                     wave.get(f["feat"], 0),
                     _link(f["feat"], f"{f['feat']}/{paths.VIEW_NAME}"),
                     f["title"],
+                    f["brief"],
                     f["milestone"],
                     f["tags"],
                     f["feature"],

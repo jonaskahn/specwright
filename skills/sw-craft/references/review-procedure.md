@@ -60,10 +60,11 @@ each accepted feature run `scripts/review.py accept ... --hash <hash shown>`; it
 reported, never accepted. Under `signoff: required` the table lists the evidence each feature
 still needs and a plain yes accepts nothing; use formal sign-off per feature.
 
-This accept question is the station's human gate and the only stop. Put every other open
-question (blocking questions of drafts still in spec, sign-off evidence still needed) in the
-same message, so the user answers once. After acceptance, finish the BA role per
-`_shared/references/handoff.md`. Report accepted items and invite an explicit forge
+This accept question is the station's human gate and the only stop. Put the other open
+questions (blocking questions of drafts still in spec, sign-off evidence still needed) in the
+same message, at most five at a time (`_shared/references/stop-and-ask.md`). After acceptance
+the BA role goes on to the tasks; it ends when the tasks are confirmed
+(`_shared/references/handoff.md`). Report accepted items and invite an explicit forge
 request; auto/guided flow never crosses into Dev planning by itself.
 
 ## Consumer check

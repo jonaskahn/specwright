@@ -47,6 +47,7 @@ CONF = {
     "sw-ship": {"gate": "publish", "data": ["registry", "quality"], "style": []},
 }
 LINT_BLOCKED = {10, 20, 30}
+BRIEFS_SHOWN = 10
 
 
 def _run(args: list[str], cwd: Path) -> subprocess.CompletedProcess:
@@ -226,6 +227,15 @@ def main(argv=None):
         stamped = recap.stamp_all(base)
         if stamped:
             report["recap"] = [p.relative_to(base).as_posix() for p in stamped]
+        # The brief is the agent's part of the recap: list the ones to write or confirm.
+        due = recap.briefs_due(base)
+        if due:
+            report["briefs_due"] = {
+                "files": due[:BRIEFS_SHOWN],
+                "more": max(0, len(due) - BRIEFS_SHOWN),
+                "how": 'recap.py brief <file> --text "…" (what it is for, what it delivers; '
+                "at most 240 characters), or --confirm when a stale brief still holds",
+            }
     except (OSError, ValueError) as exc:
         report["recap"] = [f"not stamped: {exc}"]
     ready_before = _ready_keys(base)

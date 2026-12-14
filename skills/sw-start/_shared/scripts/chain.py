@@ -28,8 +28,9 @@ once the feature's building began) runs its own short chain under the same featu
     chain.py gate tasks|plans --feat FEAT-NNN --cr CR-NNN
     chain.py stamp FEAT-NNN --cr CR-NNN [--plan FILE]
                                                     link the CR's plan to its tasks (marks it ready)
-    chain.py task FEAT-NNN --cr CR-NNN TASK-NNN-N planned|in-progress|blocked|done|not-started
-                  [--evidence TEXT] [--reason TEXT]  move one CR task; the CR and its plan follow
+
+A CR's tasks move with sw-forge: `forge.py plan --feat FEAT-NNN --cr CR-NNN` and
+`forge.py status TASK-NNN-N <state> --cr CR-NNN`; the CR and its plan follow.
 
 The owner accepts a nested CR with `record.py accept-change --of FEAT-NNN --cr CR-NNN`.
 
@@ -106,7 +107,7 @@ def _with_changes(report: dict, base) -> dict:
 
 
 READ_ONLY = ("status", "changes", "check")
-NESTED = ("changes", "check", "draft", "stamp", "task")
+NESTED = ("changes", "check", "draft", "stamp")
 
 
 def _nested(args, base) -> int:
@@ -160,15 +161,7 @@ def _nested(args, base) -> int:
             )
         )
         return 0
-    result = changes.set_task_status(
-        base, feat, args.cr, args.task, args.state, args.evidence, args.reason
-    )
-    print(
-        json.dumps(
-            {"cr": args.cr, "task": args.task, "state": args.state, "cr_status": result["status"]}
-        )
-    )
-    return 0
+    raise ValueError(f"unknown nested action: {args.action}")
 
 
 @live.fresh_after
@@ -180,7 +173,9 @@ def main(argv=None):
     cf = sub.add_parser("confirm")
     cf.add_argument("item")
     cf.add_argument("--tasks", action="store_true", help="confirm the feature's tasks")
-    cf.add_argument("--by", choices=list(chain.CONFIRMERS), default="human")
+    cf.add_argument(
+        "--by", choices=list(chain.CONFIRMERS), required=True, help="who confirmed the tasks"
+    )
     cf.add_argument("--cr", help="confirm the tasks of this nested change request instead")
     gt = sub.add_parser("gate")
     gt.add_argument("layer", choices=list(chain.LAYERS))
@@ -207,14 +202,7 @@ def main(argv=None):
     sp.add_argument("feat")
     sp.add_argument("--cr", required=True)
     sp.add_argument("--plan", help="one plan file name (default: every plan of the CR)")
-    tk = sub.add_parser("task")
-    tk.add_argument("feat")
-    tk.add_argument("task")
-    tk.add_argument("state", choices=list(changes.TASK_STATES))
-    tk.add_argument("--cr", required=True)
-    tk.add_argument("--evidence", default="")
-    tk.add_argument("--reason", default="")
-    for p in (st, cf, gt, ap, ch, ck, dr, sp, tk):
+    for p in (st, cf, gt, ap, ch, ck, dr, sp):
         p.add_argument("--cwd", default=".")
         p.add_argument("--scope")
     args = parser.parse_args(argv)

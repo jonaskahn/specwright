@@ -41,6 +41,32 @@ def checks(doc, ctx, emit) -> None:
     if str(doc.path).startswith("tasks/") or str(doc.path).endswith(".tasks.md"):
         _filler(doc.raw, doc, emit)
     _links(doc, ctx, emit)
+    _brief(doc, emit)
+
+
+def _brief(doc, emit) -> None:
+    """L-087: the recap's brief says what the document is for and what it delivers, in one or
+    two sentences of the agent's own words; a feature without one only warns."""
+    from kitlib import recap  # recap reads plans and groups; import here keeps it acyclic
+
+    fm = doc.fm if isinstance(doc.fm, dict) else {}
+    if recap.kind_of(Path(doc.path), fm) is None:
+        return
+    stored = fm.get(recap.KEY) if isinstance(fm.get(recap.KEY), dict) else {}
+    brief = str(stored.get("brief") or "").strip()
+    if not brief:
+        if doc.feature_doc and not doc.card:
+            emit("L-087", 'no brief; write one with recap.py brief <file> --text "…"', sev="warn")
+        return
+    for problem in recap.brief_problems(brief, doc.body):
+        emit("L-087", problem)
+    if stored.get("brief_for") != recap.body_short(doc.body):
+        emit(
+            "L-087",
+            "the brief was written for an older body; rewrite it, or keep it with "
+            "recap.py brief <file> --confirm",
+            sev="warn",
+        )
 
 
 def _feature(doc, ctx, emit) -> None:

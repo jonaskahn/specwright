@@ -29,7 +29,7 @@ does someone get value from it?**
 ## The table in the brief
 
 The brief lists slices in a simple table: title (verb first), actor, outcome, ships alone
-(yes/no + why), depends on. The older six-column INVEST table (`scripts/invest.py check`) is
+(yes/no + why), depends on, milestone (`m1` first). The older six-column INVEST table (`scripts/invest.py check`) is
 still accepted and shown on the board, but it is optional.
 
 ## Smells

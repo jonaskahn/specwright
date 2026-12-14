@@ -76,6 +76,6 @@ same choices, marks the recommended one and shows why. It is a suggestion, never
 
 ## Recording answers
 
-Append the answer, who gave it and the date to the same Q record (`record.py q answer`).
-Link a choice that shapes the product to a DEC. An answer is not a sign-off of the feature.
+Append the answer, who gave it and the date to the same Q record (`record.py q answer`); it
+writes the DEC. Use `record.py dec new` only for a choice that had no question. An answer is not a sign-off of the feature.
 Do not ask for personal or confidential details just to fill a section.

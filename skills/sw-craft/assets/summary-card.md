@@ -4,7 +4,7 @@ type: feature
 scope: <SCOPE>
 status: draft
 card: true
-home: jira
+home: tracker
 links: []
 linked_version: "<verified-home-version-or-UNKNOWN>"
 bo: []

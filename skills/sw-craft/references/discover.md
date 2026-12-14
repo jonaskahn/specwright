@@ -21,7 +21,8 @@ purpose the owner agrees with, and Q/DEC records for every choice that was made.
 - Say "unknown" when something is unknown. Never invent a number, a date, a user group or a
   non-goal to fill a section. An empty section is `None — reason` or `Unknown — open question` (write the real Q ID only after `record.py q new` returns it).
 - Save every real choice as a Q record (`record.py q new --affects IDEA-<slug>`), and its
-  answer with `q answer`. A choice that shapes the product becomes a DEC.
+  answer with `q answer`, which writes its DEC. `record.py dec new` is only for a choice that
+  had no question.
 
 ## Talk in features and groups
 
@@ -115,8 +116,8 @@ Discover is done when you can fill the brief's **Purpose card** and the owner ag
 - The value: how it makes or saves money (blocking at `depth: full`).
 - No open **blocking** question on the idea (`references/clarity-gate.md`).
 
-Check it with `scripts/discover.py check`, then record the owner's yes with
-`scripts/discover.py agree --hash <shown>`. Once the check passes, the console also offers the
+Check it with `scripts/discover.py check IDEA-<slug>`, then record the owner's yes with
+`scripts/discover.py agree IDEA-<slug> --hash <shown> --by <who>`. Once the check passes, the console also offers the
 owner the Purpose card to read and agree ("Agree the purpose" in Decisions), bound to the same
 hash; either way it is one agreement. `record.py accept-split --idea` refuses without a
 fresh agreement, or while a blocking question on the idea is still open.

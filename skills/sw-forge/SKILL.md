@@ -26,7 +26,7 @@ through `_shared/scripts/foundation.py set` (nothing else).
 
 ## Steps
 
-Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`.
+Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`. After you write or change a feature, tasks file, plan or record, write its brief in your own words: `_shared/scripts/recap.py brief <file> --text "…"`.
 
 1. `scripts/forge.py scope` — detect the state without writing: per accepted feature its
    tasks, plan, in-flight work, blockers, milestone and wave, plus the recommendation.
@@ -34,8 +34,9 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    approval, or whose tasks are missing, unconfirmed or stale (`_shared/scripts/chain.py gate
    plans --feat FEAT-NNN`). Not passing → hand back to sw-craft (`_shared/references/chain.md`).
 3. **Choose what to plan** (`references/scope-gate.md`), from `forge.py scope`:
-   - **One plan at a time.** No other feature is planned while a plan has a task being
-     implemented, planned or in progress (`open_plans`); finish it first. The guard is
+   - **One plan at a time.** One plan is open in the whole project. No new plan is written,
+     for another feature or for the rest of the same one, while any task is planned or in
+     progress (`open_plans`); finish it first. The guard is
      progress-aware, and a pending DEC or open Dev question holds only the features it names.
      A not-started task no plan covers yet (after a partial plan) does not hold the slot. A **blocked** task does
      not hold the slot: nobody can work on it, it carries its reason, and it stays listed
@@ -61,9 +62,10 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
    - **Plan size** (suggest, then ask once, one line per feature): `whole` (one
      `FEAT-NNN.plan.md`, `covers: all`), `groups` (`FEAT-NNN--part-N.plan.md`, each covering a
      set of tasks in wave order), `by-task` (`TASK-NNN-k.plan.md` each), `split` (one task
-     alone passes the `session` budget: back to sw-craft to split it). The person's command
-     wins: "plan FEAT-001" plans the feature, "plan TASK-001-2" that task. Every task is covered
-     by at most one plan (lint L-051).
+     alone passes the `session` budget: back to sw-craft to split it). For `groups` and
+     `by-task` the list is a roadmap: only the first plan is written now, the next one once its
+     tasks are done. The person's command wins: "plan FEAT-001" plans the feature, "plan
+     TASK-001-2" that task. Every task is covered by at most one plan (lint L-051).
 4. `graph.py context FEAT-NNN`; read only the listed files, the diagram and every local visual.
    Read code roots read-only to check a claim; never write there. Existing root docs or plans
    not linked yet → sw-craft's repository-context procedure, never an automatic import. Ask
@@ -81,8 +83,8 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
 6. Tasks as sw-craft wrote them are the contract: never re-number, re-scope or re-layer. Set
    each task's `Status: planned` as its section is written (`scripts/forge.py plan`). A task
    that touches more files than the `session` budget (small 4, medium 8, large 15) is not
-   planned as is: ask the BA to split it in sw-craft. `scripts/tasks.py --mark-ready` refuses
-   until the plan exists.
+   planned as is: ask the BA to split it in sw-craft. Then run `scripts/tasks.py --feat FEAT-NNN
+   --mark-ready`; it refuses until the plan exists, and the prompts below need it.
 7. `_shared/scripts/finish.py` writes the prompts (`scripts/task_prompts.py`): `SESSION-n.md`
    files packed by the `session` budget, each criterion and rule once per session. Every
    session ends with a generated "write the status back" step, the last one with the whole
@@ -94,7 +96,8 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
 
 **Re-plan.** A plan whose tasks changed is stale (`chain.py status`): write it again from the
 tasks, as a new plan. That is how an in-place change reaches the plan
-(`_shared/references/chain.md`, Changes); it is allowed only while no task it covers started.
+(`_shared/references/chain.md`, Changes); it is allowed only while the feature is untouched:
+no task of it started.
 A nested CR (a change to a touched or built feature) is planned as its own plan, from its delta
 tasks (`work/<group>/FEAT-NNN/changes/CR-NNN/`); the feature's own plans and evidence stay.
 Decisions made while planning: record a DEC on the feature and send the change up the chain

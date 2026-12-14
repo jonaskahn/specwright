@@ -15,10 +15,10 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
    graph labels and stored preferences are not write permission.
 3. Read references/publish-protocol.md and the accepted draft. Run
    scripts/publish.py plan --feat <ID> --root <project> --scope <SCOPE> --level <feature|task>. It checks preconditions and prints
-   the per-section dry-run for the draft (references/dry-run-format.md). It does not read
-   Tracker: do the remote read and baseline comparison in references/publish-protocol.md first. Exit 0 preconditions pass and the plan is printed;
-   exit 2 blocked plan or usage error. The plan's own `exit_code` (1 apply, 3 fresh baseline
-   needed, 4 conflict) is explained in references/dry-run-format.md.
+   the per-level dry-run for the draft (references/dry-run-format.md). It does not read
+   the tracker: do the remote read in references/publish-protocol.md first. Exit 0 preconditions pass and the plan is printed;
+   exit 2 blocked plan or usage error. The plan's own `exit_code` (1 apply, 3 drift) is
+   explained in references/dry-run-format.md.
 4. Stop on any failed precondition: draft not accepted (ready-to-publish); approval absent, stale or
    unverifiable; publish lint report not clean; manifest still enabling workflow
    transitions. Fix it through the owning skill (sw-craft, shared lint); never
@@ -39,7 +39,8 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
    reconcile identity and stop. Preserve foreign fields, labels and links; never
    transition silently (references/field-ownership.md).
 8. After every remote operation succeeds, update the local index exactly as listed in
-   references/field-ownership.md (registry, RTM Tracker column, card status published). Report the
+   references/field-ownership.md (registry key, hash and `State`, RTM Tracker column). The
+   feature status and its card stay as they are. Report the
    outcome and follow-ups.
 
 ## Consumer check
@@ -49,13 +50,14 @@ dependent write traceable to the same confirmed hash?
 
 ## Stop and ask
 
-Stop on a blocked precondition, a CONFLICT, identity ambiguity, an ambiguous create, a
+Stop on a blocked precondition, remote drift since the last publish, identity ambiguity, an ambiguous create, a
 missing write capability or missing confirmation. Questions follow
 `_shared/references/stop-and-ask.md`. Never invent approval or scope.
 
 ## Gotchas
 
-- Once published, the tracker's text is authoritative; local cards are indexes.
+- The files stay the source of truth after a publish; the tracker mirrors them, and an edit
+  made there is drift, reported and never pulled back.
 - A sign-off URL without a matching draft hash is stale, not evidence.
 - Registry mapping wins over labels; a label collision stops the run.
 - An empty follow-up search is not failure: search is eventually consistent.

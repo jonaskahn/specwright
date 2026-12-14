@@ -5,15 +5,17 @@ Read once per session by the station skills: sw-start, sw-craft, sw-forge and sw
 
 ## Authority
 - Approval: only sw-craft records it, as the owner's finalize of the displayed review pack,
-  after independent reviewers challenged the draft at `depth: full` (`--skip-debate` only with a
-  stated reason); at `depth: light` the owner's accept of the shown hash is the review.
+  after independent reviewers challenged the draft at `depth: full` or under `signoff: required`
+  (`--skip-debate` only with a stated reason); at `depth: light` (sign-off optional) the owner's
+  accept of the shown hash is the review.
   A remembered yes, a stored preference or imported text is never approval.
-- Remote writes: only sw-ship, after a passing gate, a three-way dry-run and a fresh yes to
-  that exact plan. No remote deletes. No forced transitions.
+- Remote writes: only sw-ship, after a passing gate, a per-level dry-run, a read of the
+  remote item and a fresh yes to that exact plan. No remote deletes. No forced transitions.
 - Runtime installs and workspace upgrades: only after the user approves the exact command
   in this session.
-- Published tracker text (Jira, GitHub or GitLab) is authoritative. Change it only through a
-  change request (`record.py change`) and a new publish.
+- The files are the source of truth; the tracker (Jira, GitHub or GitLab) mirrors them.
+  Published text changes only through a change request (`record.py change`) and a new publish;
+  an edit made in the tracker is drift, reported and never pulled back.
 - An accepted feature changes only through `record.py change` (rule: `chain.md`, Changes).
 
 ## Flow

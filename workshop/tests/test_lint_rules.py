@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from kitlib import frontmatter, graph, hashing, schema, tables, workspace
+from kitlib import frontmatter, graph, hashing, recap, schema, tables, workspace
 from tests.support import put
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -282,6 +282,19 @@ class RuleTests(unittest.TestCase):
             doc(proposal, path),
         )
         self.assertNotIn("L-086", {f.rule for f in self.findings(doc(proposal, path))})
+
+    def test_l087(self):
+        # The brief is the agent's: one or two short sentences, never lifted from the body.
+        good = "Lets a customer ask for a paid order to be refunded and see where it stands."
+        body = frontmatter.parse(GOOD).body
+        written = update(recap={"brief": good, "brief_for": recap.body_short(body)})
+        copied = next(s.strip() for s in body.splitlines() if len(s.strip()) > 40)
+        self.check_rule("L-087", doc(update(recap={"brief": copied})), doc(written))
+        self.check_rule("L-087", doc(update(recap={"brief": "x" * 300})), doc(written))
+        missing = [f for f in self.findings(doc()) if f.rule == "L-087"]
+        self.assertEqual([f.sev for f in missing], ["warn"], "a missing brief only warns")
+        stale = update(recap={"brief": good, "brief_for": "000000000000"})
+        self.assertEqual([f.sev for f in self.findings(doc(stale)) if f.rule == "L-087"], ["warn"])
 
     def test_l046(self):
         self.check_rule("L-046", doc(update(title="Return " + "x" * 100)))

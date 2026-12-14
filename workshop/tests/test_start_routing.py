@@ -192,8 +192,9 @@ class RankingAndPackTests(WorkflowTestCase):
         self.assertIsNone(start.batch_station(board))
         same = [{**r, "station": "review"} for r in board]
         self.assertEqual(start.batch_station(same), "review")
+        # Plans are never batched: one plan is open in the whole project at a time.
         planned = [{**r, "station": "plan"} for r in board]
-        self.assertEqual(start.batch_station(planned), "plan")
+        self.assertIsNone(start.batch_station(planned))
 
     def test_a_station_with_no_batch_skill_never_batches(self):
         board = [

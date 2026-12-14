@@ -292,6 +292,32 @@ class FlowTests(Nested):
         with self.assertRaisesRegex(ValueError, "open a new change request"):
             changes.set_task_status(self.base, "FEAT-001", cr, ids[0], "not-started")
 
+    def test_forge_moves_the_cr_tasks(self):
+        """`forge.py plan|status --cr` moves a CR's tasks; the CR follows."""
+        import importlib.util
+        from pathlib import Path
+
+        script = Path(__file__).resolve().parents[2] / "skills/sw-forge/scripts/forge.py"
+        spec = importlib.util.spec_from_file_location("forge_for_cr", script)
+        forge = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(forge)
+        cr = self.open()
+        self.run_to_plan(cr)
+        ids = sorted(changes.task_blocks(self.base, "FEAT-001", cr))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = forge.main(["plan", "--feat", "FEAT-001", "--cr", cr, "--cwd", str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.getvalue())["planned"], ids)
+        for tid in ids:
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = forge.main(
+                    ["status", tid, "done", "--cr", cr, "--evidence", "make test -> ok"]
+                    + ["--cwd", str(self.root)]
+                )
+            self.assertEqual(code, 0)
+        self.assertEqual(changes.state_of(self.base, "FEAT-001", cr)["stage"], "done")
+
     def test_a_task_is_done_only_with_evidence_and_after_its_dependencies(self):
         cr = self.open()
         self.run_to_plan(cr)
@@ -314,7 +340,9 @@ class FlowTests(Nested):
         self.assertEqual(run(record, "accept-change", "--of", "FEAT-001", "--cr", cr)[0], 0)
         self.assertEqual(run(cli, "check", "FEAT-001", "--cr", cr)[0], 0)
         self.assertEqual(run(cli, "draft", "FEAT-001", "--cr", cr)[0], 0)
-        self.assertEqual(run(cli, "confirm", "FEAT-001", "--tasks", "--cr", cr)[0], 0)
+        self.assertEqual(
+            run(cli, "confirm", "FEAT-001", "--tasks", "--cr", cr, "--by", "human")[0], 0
+        )
         self.assertEqual(run(cli, "draft", "FEAT-001", "--cr", cr, "--layer", "plan")[0], 0)
         code, text = run(cli, "changes", "FEAT-001", "--json")
         self.assertEqual(code, 0)

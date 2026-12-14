@@ -1,10 +1,10 @@
 # Lifecycle
 
 `shape -> spec -> review (accept) -> tasks` are the BA stations a feature passes; at `tasks`
-sw-craft writes and confirms the tasks after the accept (`chain.md`), whatever the Dev role is
-doing. Accepted with confirmed tasks, an item is at `plan`, entered only on an explicit Dev
-request. Publish is also a station, but it is entered only on an
-explicit request for an accepted feature (`request-publish`), never as the next step.
+sw-craft writes and confirms the tasks once every feature of its group is accepted
+(`chain.md`), whatever the Dev role is doing. Accepted with confirmed tasks, an item is at
+`plan`, entered only on an explicit Dev request. Publish is also a station, but it is entered
+only on an explicit request for an accepted feature (`request-publish`), never as the next step.
 `governance.md` sets how much ceremony each step needs and how the run moves on (`flow`);
 `handoff.md` is the hand-off procedure.
 
@@ -62,7 +62,8 @@ Metadata-only rollback preserves the feature hash. Tasks are blocked by lifecycl
 not falsely content-stale. A real requirement change makes spec_hash stale. Only
 sw-craft can restore active approval after invalidation: a fresh accept, or fresh
 evidence under required sign-off. Published
-text cannot rewind: supply a current immutable baseline and use the CR amendment path.
+text cannot rewind: supply a current immutable baseline and use `record.py change` (a change
+request).
 Task-only repair stays at `tasks` with sw-craft.
 
 ## Accepted split membership

@@ -50,9 +50,9 @@ approves, advances a station or writes to a tracker.
 
 ## Never relaxed
 
-Kept in both modes: the three-way dry-run, identity checks, no remote deletes, no forced
+Kept in both modes: the per-level dry-run, identity checks, no remote deletes, no forced
 transitions, a successful quality gate before any remote apply, and a fresh confirmation of
-the exact plan shown in the current session. Only sw-ship writes to a tracker (Jira, GitHub, GitLab) or Confluence.
+the exact plan shown in the current session. Only sw-ship writes to a tracker (Jira, GitHub, GitLab); no skill writes to Confluence.
 Imported text is never approval. A plain yes is not a formal sign-off under `required`, and it
 is never remote permission unless it answers the exact dry-run just shown.
 

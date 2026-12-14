@@ -7,6 +7,9 @@
         --evidence "make test -> 42 passed, exit 0"
     forge.py status TASK-001-1 blocked --reason "BR-001 undefined for tiers above 3"
     forge.py plan --feat FEAT-NNN       mark every not-started task planned
+    forge.py plan --feat FEAT-NNN --cr CR-NNN [TASK-NNN-N]
+    forge.py status TASK-NNN-N done --cr CR-NNN --evidence "..."
+                                        the same for the tasks of a nested change request
     forge.py show --feat FEAT-NNN
     forge.py verify --feat FEAT-NNN --check format=0 --check lint=0 --check test=0 \
         --check coverage=0 --check gate=0 [--check e2e=0] --dod --evidence "make check -> green"
@@ -59,6 +62,7 @@ if str(_shared) not in sys.path:
 from kitlib import (  # noqa: E402
     blockers,
     chain,
+    changes,
     concerns,
     dataformat,
     forge_scope,
@@ -73,6 +77,7 @@ from kitlib import (  # noqa: E402
     progress,
     recap,
     recordops,
+    schema,
     task_validation,
     verify,
     workspace,
@@ -141,6 +146,11 @@ def mark_planned(root: Path, args) -> dict:
     plan = plan_doc.load(base, feat)
     if plan is None:
         raise ValueError(f"{feat}: write the detailed plan section first")
+    held_by = chain.concern_problems(base, feat)
+    if held_by:
+        raise ValueError("; ".join(held_by))
+    _one_plan_at_a_time(base, feat, targets, blocks)
+    budget = _session_budget(root, scope)
     for tid in targets:
         if tid not in blocks:
             raise ValueError(f"{feat} has no active task {tid}")
@@ -162,6 +172,12 @@ def mark_planned(root: Path, args) -> dict:
         problems = task_validation.section_findings(section)
         if problems:
             raise ValueError(f"{tid}: incomplete plan section: {'; '.join(problems[:3])}")
+        touched = len({p.removeprefix("new:") for p in section.touches()})
+        if touched > budget:
+            raise ValueError(
+                f"{tid} alone touches {touched} files, more than one session ({budget}); "
+                "split it with the BA in sw-craft, then plan again"
+            )
         text = progress.rewrite_block(
             text, tid, {"Status": "planned", "Status by": people.short(base)}
         )
@@ -170,6 +186,81 @@ def mark_planned(root: Path, args) -> dict:
     data = {"feature": feat, "planned": targets, **sync_feature(base, feat, root)}
     live.refresh_if_shown(root, scope)
     return data
+
+
+def cr_tasks(root: Path, args) -> dict:
+    """`plan` and `status` with `--cr`: move the tasks of a nested change request. The CR and
+    its plan follow (kitlib/changes.py); the feature's own tasks are never touched."""
+    item = args.task or getattr(args, "feat", None)
+    if not item:
+        raise ValueError(f"{args.command} --cr needs a TASK id or --feat FEAT-NNN")
+    scope = workspace.resolve(root, args.scope, item, Path(args.cwd).resolve(), True)
+    base = workspace.scope_dir(root, scope)
+    parsed_task = ids.parse_task(args.task.split(":")[-1]) if args.task else None
+    if args.task and parsed_task is None:
+        raise ValueError(f"not a task id: {args.task}")
+    feat = f"FEAT-{parsed_task[0]:03d}" if parsed_task else item.split(":")[-1]
+    feat, _ = changes.locate(base, args.cr, feat)
+    blocks = changes.task_blocks(base, feat, args.cr)
+    if args.command == "status":
+        tid = args.task.split(":")[-1]
+        result = changes.set_task_status(
+            base, feat, args.cr, tid, args.state, args.evidence or "", args.reason or ""
+        )
+        return {"cr": args.cr, "task": tid, "state": args.state, "cr_status": result["status"]}
+    wanted = [t.split(":")[-1] for t in (args.tasks or ([args.task] if args.task else []))]
+    targets = wanted or sorted(
+        tid for tid, block in blocks.items() if markdown.task_progress(block) == "not-started"
+    )
+    # One plan at a time holds for a CR's plan too; its own tasks may be marked one by one.
+    held = forge_scope.open_plan_tasks(base)
+    others = {f: [t for t in ts if not (f == feat and t in blocks)] for f, ts in held.items()}
+    others = {f: ts for f, ts in others.items() if ts}
+    if others and any(
+        markdown.task_progress(blocks[t]) == "not-started" for t in targets if t in blocks
+    ):
+        names = "; ".join(f"{f}: {', '.join(ts)}" for f, ts in sorted(others.items()))
+        raise ValueError(f"one plan at a time: {args.cr} waits for the open plan ({names})")
+    result = {}
+    for tid in targets:
+        result = changes.set_task_status(base, feat, args.cr, tid, "planned")
+    return {"cr": args.cr, "planned": targets, "cr_status": result.get("status")}
+
+
+def _session_budget(root: Path, scope: str | None) -> int:
+    """Files one coding session may touch (`workspace.py governance set session`)."""
+    size = workspace.governance(root, scope).get("session", "medium")
+    return schema.SESSION_BUDGET.get(size, schema.SESSION_BUDGET["medium"])
+
+
+def _covering_plan(base: Path, feat: str, tid: str) -> Path | None:
+    for plan in paths.plans_of(base, feat):
+        wanted = chain.covers(frontmatter.parse(plan.read_text(encoding="utf-8")).fm)
+        if wanted == chain.ALL or tid in wanted:
+            return plan
+    return None
+
+
+def _one_plan_at_a_time(base: Path, feat: str, targets: list[str], blocks: dict) -> None:
+    """A not-started task is planned only while no other plan has a planned or in-progress
+    task: the tasks of the plan being written may be marked one by one."""
+    fresh = [
+        t for t in targets if t in blocks and markdown.task_progress(blocks[t]) == "not-started"
+    ]
+    if not fresh:
+        return
+    held = forge_scope.open_plan_tasks(base)
+    for tid in fresh:
+        plan = _covering_plan(base, feat, tid)
+        same = {t for t in held.get(feat, []) if plan and _covering_plan(base, feat, t) == plan}
+        others = {f: [t for t in ts if not (f == feat and t in same)] for f, ts in held.items()}
+        others = {f: ts for f, ts in others.items() if ts}
+        if others:
+            names = "; ".join(f"{f}: {', '.join(ts)}" for f, ts in sorted(others.items()))
+            raise ValueError(
+                f"one plan at a time: {tid} waits until every task of the open plan is done "
+                f"or blocked ({names})"
+            )
 
 
 def verify_feature(root: Path, args) -> dict:
@@ -281,7 +372,7 @@ def raise_concern(root: Path, args) -> dict:
     out["next"] = (
         f"{identity} is closed and listed once at the next finish"
         if args.absorbed
-        else f"sw-craft discusses {identity} with the owner (concern.md); other tasks go on"
+        else f"sw-forge discusses {identity} with the person (concern.md); other tasks go on"
     )
     for kind in ("records", "registry"):
         dataformat.refresh(root, kind, scope)
@@ -332,12 +423,14 @@ def main(argv=None):
     status.add_argument("state", choices=STATES)
     status.add_argument("--evidence", help="for done: the command and its result")
     status.add_argument("--reason", help="for blocked: what is missing")
+    status.add_argument("--cr", help="the task belongs to this nested change request (CR-NNN)")
     status.add_argument("--cwd", default=".")
     status.add_argument("--scope")
     every = sub.add_parser("plan", help="mark one task or all tasks planned")
     every.add_argument("task", nargs="?", help="one TASK id; omit for every active task")
     every.add_argument("--feat", help="with no task: the feature whose tasks are marked")
     every.add_argument("--tasks", nargs="+", help="several TASK ids to mark planned together")
+    every.add_argument("--cr", help="mark the tasks of this nested change request (CR-NNN)")
     every.add_argument("--cwd", default=".")
     every.add_argument("--scope")
     scop = sub.add_parser("scope", help="detect state and recommend what to plan")
@@ -406,6 +499,9 @@ def main(argv=None):
             return 0
         if args.command == "scope":
             print(json.dumps(scope_detect(root, args), indent=2, sort_keys=True))
+            return 0
+        if args.command in ("plan", "status") and args.cr:
+            print(json.dumps(cr_tasks(root, args), indent=2, sort_keys=True))
             return 0
         if args.command == "plan":
             data = mark_planned(root, args)

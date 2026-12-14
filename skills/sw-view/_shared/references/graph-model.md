@@ -3,7 +3,7 @@
 ## Nodes
 
 Hierarchy: program, scope, group, feat, ac, task. Analysis: idea, bo, stk, risk, br, nfr, fr. Evidence: src, snapshot, q,
-dec, cr, amendment (AMD), candidates (CAND). Artifacts: plan, tasks-file, feature-file, diagram, asset. External: jira:KEY. Code: code paths named by
+dec, cr, amendment (AMD), candidates (CAND). Artifacts: plan, tasks-file, feature-file, diagram, asset. External: tracker:KEY. Code: code paths named by
 a plan task section's `Files:` line.
 
 FEATURE is the BA/PO word for FEAT; there is no FEATURE node.
@@ -21,7 +21,8 @@ board query for structured per-feature output.
 member_of (feat to group), realizes (feat to bo, many to many), governed_by (to br, nfr, fr), sourced_from, shaped_from, source_parent (snapshot to its parent page), has_ac, has_task,
 implements (task to ac, br, nfr), touches (task to code), affects (cr or dec), supersedes, illustrates (diagram),
 exercises (.feature tag), derives_from (artifact to feat), supports (asset to spec item), uses_asset (spec item to
-asset), published_as (feat to Tracker key), last_snapshot, external_parent (jira_parent), mentions.
+asset), published_as (feat to Tracker key), last_snapshot, mentions. A feature has no parent item in
+the tracker.
 
 ## Provenance classes
 
@@ -32,16 +33,17 @@ asset), published_as (feat to Tracker key), last_snapshot, external_parent (jira
 
 ## Resolutions
 
-resolved, unresolved (no definition), withdrawn (tombstone), scope-not-loaded (project not built), external (Jira or
+resolved, unresolved (no definition), withdrawn (tombstone), scope-not-loaded (project not built), external (tracker or
 snapshot), exists or missing (code path), no-code-root, unsafe-path.
 
 ## Files
 
-`.metadata/` holds three kinds of file (`kitlib/paths.py` names every one):
+`.metadata/` holds three kinds of file (`kitlib/paths.py` names them, except the activity log
+in `kitlib/activity.py` and the material profile in `kitlib/material.py`):
 
 | Kind | Where | Git | What |
 | --- | --- | --- | --- |
-| Truth | flat in `.metadata/` | tracked | `id-registry.md`, `asset-registry.md`, `write-log.md`, `scan-decisions.tsv`, `provenance/`, `READ-FIRST.md` (fixed reading order, never regenerated) |
+| Truth | flat in `.metadata/` | tracked | `id-registry.md`, `asset-registry.md`, `write-log.md`, `scan-decisions.tsv`, `provenance/`, `activity.log`, `material/` (the material profile), `READ-FIRST.md` (fixed reading order, never regenerated) |
 | Generated | `.metadata/generated/` | ignored | the graph, the master index, `data/`, `rtm.md`, `status.md`, lint and inventory reports |
 | Run-time | `.metadata/run/` | ignored | `work/`, `history/` backups, the lifecycle lock and pending file, the publish plan |
 

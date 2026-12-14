@@ -8,7 +8,7 @@ Convert only fields this skill owns; preserve everything else byte for byte.
 | --- | --- |
 | `description` | Draft body, converted by `adf.md_to_adf`. |
 | `summary` | Draft front matter `title` (at most 100 characters). |
-| `labels` | Merged, never replaced: existing labels plus `specwright`, `feat:<id>`, `proj:<scope>`, `group:<name>` and one `tag:<tag>` per feature tag. |
+| `labels` | Merged, never replaced: existing labels plus `specwright`, `feat:<id>`, `proj:<scope>`, `group:<name>`, `milestone:<name>` and one label per feature tag (`tag:<word>` for a plain tag, a `key:value` tag such as `area:billing` as itself). |
 | `parent` | Tasks only: the feature's Tracker key from the registry, planned by `levels_plan`. A feature has no parent. |
 | `issuetype` | Derived from the level (`Story`, `Sub-task`), overridable in `publish.issue_types`. |
 | `priority` | Derived from feature `priority` (`must` High, `should` Medium, `could` Low), overridable in `publish.priority_map`. |
@@ -20,9 +20,11 @@ untouched. Do not store `jira_summary`, `jira_parent`, `jira_issuetype` or `jira
 
 After every remote write succeeds, update exactly:
 
-- registry columns `Tracker key`, `Label`, `Entity property`, `Last published draft hash`, `State` for the feature;
-- RTM column `Tracker [sw-ship]`, written with `_shared/scripts/trace.py set <id> --column Tracker --value <key> --as sw-ship` (name the column without its owner tag);
-- card `status: published`, `home: jira`, and the `links` home URL.
+- registry columns `Tracker key`, `Last published draft hash` and `State` (`published`) for each published item;
+- RTM column `Tracker [sw-ship]` for the feature.
+
+`tracker_apply.py record` (or `apply`) writes both. Nothing else changes: the feature's `status`,
+its card and the RTM `Drift` column stay as they are.
 
 Column ownership is enforced in `_shared/scripts/kitlib/rtm.py` (rules:
 `_shared/references/rtm-contract.md`). sw-ship may not set the BO, BR/NFR or Feature

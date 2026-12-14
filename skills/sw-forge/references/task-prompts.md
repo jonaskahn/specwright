@@ -40,5 +40,7 @@ hand. A session is not finished until the status is written back.
 
 Budget: the project's `session` setting (`workspace.py governance set session
 small|medium|large` ≈ 4, 8 or 15 files touched). A session closes when the next task would pass
-the budget or bring in a third layer. A task over the budget gets its own session, marked
-OVERSIZED in `_order.md`: split it in the tasks file (with the BA) and regenerate.
+the budget or bring in a third layer. A task over the budget is refused at planning
+(`forge.py plan`) and goes back to sw-craft to be split. As a safety net, one that still gets
+through gets its own session, marked OVERSIZED in `_order.md`: split it with the BA in sw-craft
+and regenerate.

@@ -7,9 +7,10 @@ the questions the message and the surface left open, in one message, with option
 default. Defaults are recommendations only.
 
 0. No question about how the work is broken down: there is one model. Features are worked in
-   groups, each group in two rounds (every feature, then every tasks file), then plans
-   (`_shared/references/chain.md`). Talk in features and groups. A group is named in sw-craft
-   Shape, when the first split is proposed; never ask for one before the idea is understood.
+   groups, each group in two rounds (every feature, then every tasks file); each feature is
+   planned once its own tasks are confirmed (`_shared/references/chain.md`). Talk in features
+   and groups. A group is named in sw-craft Shape, when the first split is proposed; never ask
+   for one before the idea is understood.
    The structure of a source never decides the groups: a Jira export, a document with chapters
    or a code folder tree is material to cite, not the shape of the spec.
    "How far" reads: features written / accepted features / plan and prompts.

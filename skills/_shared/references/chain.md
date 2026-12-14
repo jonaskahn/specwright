@@ -76,7 +76,7 @@ waits for a sibling's tasks.
 | --- | --- | --- | --- |
 | features of a group | sw-craft, one worker per feature, in parallel | every feature of every earlier business group is accepted (the foundation, skeleton and `technical` groups never count) | `chain.py gate features` |
 | tasks of ONE feature | sw-craft | every feature of its group is accepted, and each feature it depends on already has tasks | `chain.py gate tasks --feat FEAT-NNN` |
-| plans of ONE feature | sw-forge | its own tasks are confirmed (`chain.py confirm FEAT-NNN --tasks --by …`); the foundation and the skeletons of its layers are built; no pending DEC or Dev question affects it; no task elsewhere is planned or in progress | `chain.py gate plans --feat FEAT-NNN` |
+| plans of ONE feature | sw-forge | its own tasks are confirmed (`chain.py confirm FEAT-NNN --tasks --by …`); the foundation and the skeletons of its layers are built; no pending DEC or Dev question affects it; no task in the project, its own included, is planned or in progress | `chain.py gate plans --feat FEAT-NNN` |
 
 So a feature can be planned and built the moment its own tasks are confirmed, while other
 features of the group have no tasks yet. Every ready feature may get its tasks in one parallel
@@ -87,8 +87,8 @@ of this group do not hold them back.
 **The BA line never waits for the Dev role** (rule: `kernel.md`, Gates). A plan waits for its own feature
 (feature accepted, tasks confirmed and fresh, `depends_on` done or settled, contracts ready,
 concerns decided, no pending DEC or Dev question that names it, the foundation and its
-skeletons built) and for sw-forge's rule: one plan at a time, no new plan while a task is
-`planned` or `in-progress`. A not-started task no plan covers yet and a blocked task hold
+skeletons built) and for sw-forge's rule: one plan at a time in the whole project, no new
+plan while any task, the feature's own included, is `planned` or `in-progress`. A not-started task no plan covers yet and a blocked task hold
 nothing; a sibling's feature still open (a change in flight, say) holds no plan either
 (`sw-forge/SKILL.md`).
 
@@ -181,8 +181,9 @@ Nested CR commands: `record.py change --of FEAT-NNN --title T` opens it (`CR-NNN
 `CR-NNN.tasks.md`, `plans/CR-NNN.plan.md`); `chain.py check FEAT-NNN --cr CR-NNN` checks the
 delta; `record.py accept-change --of FEAT-NNN --cr CR-NNN` accepts it; `chain.py draft
 FEAT-NNN --cr CR-NNN --layer tasks|plan` drafts the next layer; `chain.py confirm FEAT-NNN
---tasks --cr CR-NNN`, `chain.py gate tasks|plans --feat FEAT-NNN --cr CR-NNN` and
-`chain.py task FEAT-NNN TASK-NNN-N <status> --cr CR-NNN` work as for any feature. CR task
+--tasks --cr CR-NNN --by …` and `chain.py gate tasks|plans --feat FEAT-NNN --cr CR-NNN` work as for
+any feature. Its tasks move with sw-forge, like any task: `forge.py plan --feat FEAT-NNN --cr
+CR-NNN` and `forge.py status TASK-NNN-N <status> --cr CR-NNN`. CR task
 numbers continue after every task of the feature and its other CRs, so none collides.
 
 - **Never group rounds.** A change, in place or nested, does not set its group's round back,

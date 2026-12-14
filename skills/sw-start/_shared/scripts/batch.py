@@ -5,7 +5,7 @@ The same loop serves every host. A host without sub-agents takes one item at a t
 with them takes up to `workers` items and gives each to a worker. Either way each item is
 settled the moment it is done, so its status reaches the console (sw-view) at once.
 
-    batch.py start --round features|tasks|plans|review [--group G] [--items FEAT-001 ...]
+    batch.py start --round features|tasks|review [--group G] [--items FEAT-001 ...]
     batch.py next   [--max N]            claim the items that may start now
     batch.py beat   ITEM --note TEXT     a worker says what it is doing (its own file only)
     batch.py settle ITEM [--failed WHY]  write guard for this item, then refresh the data
@@ -49,7 +49,8 @@ import parallel_guard
 
 from kitlib import activity, chain, deps, groups, history, live, paths, recap, workspace
 
-ROUNDS = ("features", "tasks", "plans", "review")
+# No plans round: sw-forge writes one plan at a time.
+ROUNDS = ("features", "tasks", "review")
 SNAPSHOT = "_snapshot.json"
 # Rebuilt while workers run, never hand-written: the guard leaves them out.
 # Generated data, the run's heartbeats, the activity notes every writing script appends, and
@@ -85,8 +86,6 @@ def allow_patterns(base: Path, feat: str, round_: str) -> list[str]:
         ]
     if round_ == "tasks":
         return [f"{rel}/{feat}.tasks.md"]
-    if round_ == "plans":
-        return [f"{rel}/{paths.PLANS}/**"]
     return [f"{rel}/{paths.REVIEW}/**"]
 
 
@@ -102,22 +101,6 @@ def default_items(base: Path, round_: str, group: str) -> list[str]:
             if row["tasks"]["state"] in ("missing", "stale-feature")
             and not chain.tasks_gate(base, f)
         ]
-    if round_ == "plans":
-        missing = [f for f, row in state.items() if row["plan"]["state"] == "missing"]
-        scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
-        root = workspace.find_root(base) or base
-        out = []
-        for feat in missing:
-            # A contract another item of this run will write is waited for inside the run.
-            inside = set(deps.local(root, scope, feat, ("needs_contract",))) & set(missing)
-            held = [
-                line
-                for line in chain.plan_gate(base, feat)
-                if not any(f"contract of {other}:" in line for other in inside)
-            ]
-            if not held:
-                out.append(feat)
-        return out
     return []
 
 
@@ -125,8 +108,7 @@ def depends(base: Path, run: dict, item: str) -> list[str]:
     """Items of this run that must be settled before `item` starts."""
     if run["round"] == "review":
         return []
-    # Both kinds order the writing; `needs_contract` in a plans run waits for the provider's
-    # plan (its Contract section). Another project's feature is never part of a run.
+    # Both kinds order the writing. Another project's feature is never part of a run.
     scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
     root = workspace.find_root(base) or base
     return [d for d in deps.local(root, scope, item) if d in run["items"] and d != item]

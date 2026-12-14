@@ -8,7 +8,8 @@ the console (sw-view) follows the run item by item instead of at the end.
 ## When
 
 - Use a run for 2+ items: reserved features to specify, accepted features to write tasks
-  for or to plan, submitted features to prepare for review. For review the workers only
+  for, submitted features to prepare for review. Plans are never run in parallel: one plan is
+  open in the whole project at a time (`sw-forge/references/scope-gate.md`). For review the workers only
   check; accepts stay with the lead (sw-craft "Several features").
 - Stay outside a run for one item, an amendment of published text (CR and snapshot gate) or
   a scope that is ambiguous. Say which, in one line.
@@ -31,7 +32,7 @@ calls `batch.py next --max 1`: the same loop, one item at a time.
 ## The loop
 
 1. **Prepare** what workers must not do: reserve IDs, record shared decisions, create
-   skeletons (each skill says which). Then `batch.py start --round features|tasks|plans|review`
+   skeletons (each skill says which). Then `batch.py start --round features|tasks|review`
    (`--items FEAT-001 ...` to name them; else the round's default for the current group). It
    refreshes the data, then takes the write-guard snapshot.
 2. **Claim** with `batch.py next`. It returns the items that may start now, each with the

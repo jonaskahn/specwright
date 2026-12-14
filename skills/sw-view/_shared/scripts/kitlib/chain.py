@@ -497,8 +497,9 @@ def tasks_gate(base: Path, feat: str) -> list[str]:
 def plan_gate(base: Path, feat: str) -> list[str]:
     """What holds the plans of ONE feature back: its own accepted feature and confirmed tasks,
     and what its feature needs in this or another project (kitlib/deps.py): a `depends_on`
-    feature done, a `needs_contract` feature's contract ready. It never waits for the BA line:
-    a sibling's feature still open (a new increment, say) or a sibling's tasks hold no plan."""
+    feature done or settled, a `needs_contract` feature's contract ready. It never waits for the
+    BA line: a sibling's feature still open (a new change request, say) or a sibling's tasks
+    hold no plan."""
     decs = decisions(base)
     problems = feature_problems(base, feat, decs)
     root = workspace.find_root(base)

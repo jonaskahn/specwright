@@ -27,7 +27,7 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 | Illustrations | craft illustration-need/style and selected type schema | Advisory chip never becomes approval permission or a new blocking gate |
 | Diagram distribution | bundle map and roster | 10 core, 20 full, 25 parked; package inventories tested, parked content preserved |
 | Remote operations | ship publish-protocol/status-sync; shared remote capability | Explicit request, selected levels, current state, exact-plan confirmation, no deletes/forced transitions |
-| Read-only console | view procedure | Metadata plus selected local document previews; no stage advancement |
+| Console | view procedure | Metadata plus selected local document previews; person-run actions (answer a question, accept, confirm tasks, set task status, move a feature), each checked by the kit's scripts; the agent never advances a stage through it |
 | Authoring and verification | conventions; Makefile | Compact entry points, conditional specialist loads, format/lint then both suites in Docker |
 
 ## Consolidation disposition
@@ -39,8 +39,9 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 - Legacy skill names in evaluations map to their current owners, not new skill folders.
 - Calculated delivery states are distinguished from stored task progress; dependencies gate
   execution (a task waits for the tasks it names, a plan for the features it depends on being
-  done or settled), not authoring work whose prerequisite feature exists. The BA line never
-  waits for the Dev line.
+  done or settled). Authoring waits only on BA work: a feature's tasks wait until every
+  feature it depends on has tasks, never for a plan or code. The BA line never waits for the
+  Dev line.
 - The increment path (a new feature carrying a change to a touched feature) and the foundation-
   first rule for business features are removed: a touched feature takes a nested CR under its own
   FEAT ID, and the foundation holds business plans only.
@@ -55,6 +56,8 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 
 Load the requested SKILL (or start for routing), then the files its "Read first" line names:
 `kernel.md` always, `station.md` for station skills, `analysis.md` for craft (and start at
-intake). Load specialist references at the named need, never just in case. Finish with finish.py; consult completion for repair details and handoff for flow.
+intake). Load specialist references at the named need, never just in case. Station skills
+(start, craft, forge, ship) finish with finish.py; sw-proof finishes with a checkpoint and
+sw-view with a report. Consult completion for repair details and handoff for flow.
 Craft acceptance delivers features/tasks. Forge requires a Dev request. Ship always requires a
 publication request and its own fresh confirmation. View remains outside lifecycle advancement.

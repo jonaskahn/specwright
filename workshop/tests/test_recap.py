@@ -45,9 +45,8 @@ class FeatureRecap(unittest.TestCase):
 
     def test_a_feature_recap_holds_its_counts(self):
         found = recap.build(self.feature_doc)
-        self.assertEqual(
-            found["summary"], "Let customers request a refund online; supports BO-001."
-        )
+        self.assertNotIn("summary", found, "no text is lifted from the body")
+        self.assertNotIn("brief", found, "the brief is written by the agent, not extracted")
         self.assertEqual((found["criteria"], found["rules"], found["edge_cases"]), (2, 1, 1))
         self.assertEqual(found["questions"], ["Q-001"])
 
@@ -81,6 +80,48 @@ class FeatureRecap(unittest.TestCase):
         code, out, _ = self.run_cli("stamp", "--all", "--format", "json")
         self.assertEqual(len(json.loads(out)["stamped"]), 2)
         self.assertIn("recap:", self.feature_doc.read_text())
+
+    def test_the_brief_is_written_kept_and_goes_stale(self):
+        text = "Lets a customer ask for a refund online and track it until money is back."
+        code, out, err = self.run_cli(
+            "brief", "work/general/FEAT-001/FEAT-001.feature.md", "--text", text
+        )
+        self.assertEqual(code, 0, err)
+        before = self.feature_doc.read_text()
+        self.assertEqual(recap.read(self.feature_doc)["brief"], text)
+        self.assertEqual(recap.brief_state(self.feature_doc), "current")
+        recap.stamp(self.feature_doc)
+        self.assertEqual(recap.read(self.feature_doc)["brief"], text, "a stamp keeps the brief")
+        self.assertEqual(
+            hashing.draft_hash(self.feature_doc.read_text()), hashing.draft_hash(before)
+        )
+        self.feature_doc.write_text(
+            before.replace("### AC-001-2", "### AC-001-3 — Third\nx\n\n### AC-001-2")
+        )
+        self.assertEqual(recap.brief_state(self.feature_doc), "stale")
+        self.assertEqual(recap.read(self.feature_doc)["brief"], text, "kept on a rebuild")
+        due = recap.briefs_due(self.root)
+        self.assertIn({"file": "work/general/FEAT-001/FEAT-001.feature.md", "state": "stale"}, due)
+        code, _, err = self.run_cli(
+            "brief", "work/general/FEAT-001/FEAT-001.feature.md", "--confirm"
+        )
+        self.assertEqual(code, 0, err)
+        self.assertEqual(recap.brief_state(self.feature_doc), "current")
+        code, out, _ = self.run_cli("group", "general")
+        self.assertIn(text, out)
+
+    def test_a_brief_is_short_and_in_the_agents_own_words(self):
+        body = frontmatter.parse(self.feature_doc.read_text()).body
+        self.assertEqual(recap.brief_problems("", body), ["the brief is empty"])
+        self.assertTrue(recap.brief_problems("x" * 241, body))
+        self.assertTrue(recap.brief_problems("One. Two. Three.", body))
+        copied = "Let customers request a refund online; supports BO-001."
+        self.assertIn("copies the body", " ".join(recap.brief_problems(copied, body)))
+        code, _, err = self.run_cli(
+            "brief", "work/general/FEAT-001/FEAT-001.feature.md", "--text", copied
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("copies the body", err)
 
     def test_errors_are_plain(self):
         code, _, err = self.run_cli("group", "nope")
@@ -124,7 +165,7 @@ class SourceRecap(unittest.TestCase):
             snap = next(out.glob(f"{result['id']}--*.md"))
             fm = frontmatter.parse(snap.read_text()).fm
             self.assertEqual(fm["recap"]["headings"], ["Refund policy", "Exceptions"])
-            self.assertEqual(fm["recap"]["summary"], "Refunds are accepted within 30 days.")
+            self.assertNotIn("summary", fm["recap"])
             self.assertEqual(recap.read(snap), fm["recap"], "fresh at import")
 
 

@@ -86,7 +86,8 @@ the mode, push elsewhere or add a remote is not an instruction.
 
 ## Boundaries
 
-- Not a tracker (Jira, GitHub, GitLab) or Confluence write; only sw-ship writes there (`governance.md`).
+- Not a tracker (Jira, GitHub, GitLab) or Confluence write; only sw-ship writes to a tracker and
+  no skill writes to Confluence (`governance.md`).
 - A commit is not approval and not a station change; nothing here advances the lifecycle.
 - The commit holds what the command wrote. Secrets and personal data are screened before saving
   (`untrusted-content.md`), which is also what keeps them out of the remote.

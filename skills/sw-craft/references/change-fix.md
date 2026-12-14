@@ -9,7 +9,7 @@ One command starts every change. It reads the feature's state and picks the path
 | --- | --- |
 | `draft`, `in-review` | Edit the feature. No record. |
 | accepted or published, untouched (no task started) | **In place**, below. |
-| touched (a task started), built (`done`, `shipped`), or version 1 of a feature live before the kit (`origin: as-is`) | **Nested CR**, below. |
+| touched (a task started, or `in-development`), built (`done`, `shipped`), or version 1 of a feature live before the kit (`origin: as-is`) | **Nested CR**, below. |
 
 A change keeps the FEAT ID. It never reserves a new feature, never sets the group's round back,
 and never holds a sibling or a later group.
@@ -22,7 +22,7 @@ the base hash current. Then, top down, in one run:
 
 1. `record.py backup work/<group>/FEAT-NNN/FEAT-NNN.feature.md`, then edit the feature by the
    Delta. Its approval goes stale (the hash moved).
-2. Update the tasks the change reaches. Confirm again: `chain.py confirm FEAT-NNN --tasks`.
+2. Update the tasks the change reaches. Confirm again: `chain.py confirm FEAT-NNN --tasks --by …`.
    Unchanged tasks keep their status.
 3. sw-forge writes each plan that covers a changed task again. Prompts are rebuilt.
 4. The owner accepts the feature again. A published feature changes on the tracker only when
@@ -55,11 +55,12 @@ pending DEC of the CR holds only the CR's plan.
 Kinds of delta on version 1 (from an as-is analysis):
 - **Completion**: `add` for missing rows, `change` for partial rows.
 - **Fix** (code wrong): one `change` row; Source cites the analysis row and CODE cite.
-- Spec wrong, code right: no CR. Correct version 1 through review instead.
+- Spec wrong, code right: correct the wording of version 1, not the code. Before accept, edit
+  the draft; after accept, through a nested CR (`record.py change`).
 
 ## Version 1 of an existing feature (shape as-is or complete)
 
-1. The owner confirms the asked rows: `analyze.py confirm <target>`.
+1. The owner confirms the asked rows; then run `analyze.py confirm <target> --confirmed-by-owner`.
 2. `scripts/merge.py v1 --feat FEAT-NNN --analysis <target>` sets `origin: as-is`,
    `version: 1`, `analysis:`. It refuses an unconfirmed analysis.
 3. ACs hold only rows confirmed done. Cite the analysis rows in Context, not code lines.

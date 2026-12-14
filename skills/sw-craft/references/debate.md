@@ -78,4 +78,5 @@ second pass only when the owner asks; reviewers then mark each rebuttal `withdra
 ## Finalizable
 `debate.py check` passes when every row is valid, accepted fixes are sealed to the current hash,
 the draft did not change after review, and no blocker is open. Held majors and open items do
-not block: the owner sees them and decides.
+not fail the check: the owner sees them and decides. The questions of open items still close
+before accept.

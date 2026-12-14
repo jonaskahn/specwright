@@ -37,7 +37,7 @@ A feature names what it needs in its front matter, with the prefix for another p
 
 | Field | Waits until | Use when |
 | --- | --- | --- |
-| `depends_on: [API:FEAT-003]` | every task of that feature is done | this feature needs it working: data it writes, a flow it finishes |
+| `depends_on: [API:FEAT-003]` | that feature is done or settled (every task done or blocked, at least one done) | this feature needs it working: data it writes, a flow it finishes |
 | `needs_contract: [API:FEAT-003]` | that feature's plan is ready with a `## Contract` section | this feature only calls it; both can be built at the same time |
 
 - **The contract** is the provider's: sw-forge writes a `## Contract` section in the plan of any

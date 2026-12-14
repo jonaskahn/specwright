@@ -26,7 +26,6 @@
 | Knowledge graph | The derived, git-ignored map under `.metadata/generated/graph/` that links every item with provenance. |
 | Alias | Another name an item goes by: a legacy ID, a remote page ID, a tracker key, a former title. `graph.py show <alias>` finds the record. |
 | Master index | `.metadata/generated/INDEX.md` and `index.tsv`: one generated row per artifact (name, aliases, origin, status, parent, links). Never edited by hand. |
-| Folder view | `<folder>/index.md` in each spec folder, rebuilt by `graph.py build`: owner, readers and one row per item (status, ready, blocked by, hash, file). Git-ignored, never edited, never read as a record. |
 | Crosswalk | `.metadata/generated/CROSSWALK.tsv`: every legacy or external item mapped to its internal key, with unmatched items listed on both sides. |
 | Baseline | An existing set of capabilities the business already runs under its own IDs, imported as a legacy register and shaped into features. |
 | Batch | One bulk import. Its manifest (`inputs/sources/imports/<batch>/manifest.json`) records expected and received counts and a status per item. |
@@ -34,7 +33,7 @@
 | Citation | `SRC-0001:L12-L14#a1b2`: lines of a saved snapshot plus a hash of the quoted text, checked by `cite.py verify`. |
 | Amendment | `AMD-NNN`. A tracked wording change an answered question implies; it blocks the review gate until applied or rejected. |
 | Provenance amendment | An attributed correction of a snapshot's source, version or URL, recorded beside the snapshot, which stays untouched. |
-| Station | Where an item sits: `shape`, `spec`, `review`, `plan`, `publish`, or `inactive` (withdrawn or superseded). Publish is entered only on an explicit request. |
+| Station | Where an item sits: `shape`, `spec`, `review`, `tasks`, `plan`, `publish`, or `inactive` (withdrawn or superseded). Publish is entered only on an explicit request. |
 | Condition | The state inside a station: `not-started`, `in-progress`, `blocked`, `complete` or `unknown`. |
 | Chip | A feature's illustration status: `needs illustration`, `no illustration`, `illustrated` or `check illustration`. |
 | Visual reference | A mockup, Figma link, screenshot or diagram (asset kinds figma, mockup, image, diagram, or a drawing in `diagrams/`) that shows what to build. The feature lists it in `assets:` and UI/UX; UI tasks cite it in `Visuals:`. |

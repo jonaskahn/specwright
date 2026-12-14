@@ -33,7 +33,7 @@ person can make. Each stop asks one batch of questions, never a bare "continue?"
 | sw-craft Discover | Shape | The owner agrees the Purpose card |
 | sw-craft Shape | — | The owner accepts the split and its milestones (`accept-split`) |
 | Split accepted | sw-craft features round: every reserved feature of the group, in parallel | — |
-| A feature written | `submit-review` (the agent passes the token itself), then review | `depth: full`: reviewers debate first; then the owner accepts (or signs off under `required`) |
+| A feature written | `submit-review` (under `flow: auto` the agent passes the token itself; `guided` asks first), then review | `depth: full`: reviewers debate first; then the owner accepts (or signs off under `required`) |
 | Every feature of the group accepted | sw-craft tasks for every ready feature (`tasks` station), the current milestone's first; the foundation, a skeleton, a plan or a build never holds it | The owner confirms each feature's tasks |
 | Tasks confirmed | The BA role ends: the menu (`Next step menu`) | The person picks: plan, craft more, or later |
 | sw-forge wrote a plan | The menu: implement now, plan the next, craft the next, later | The person picks |
@@ -41,8 +41,8 @@ person can make. Each stop asks one batch of questions, never a bare "continue?"
 | Any station, publish | Never automatic | sw-ship dry-run and a fresh yes to it |
 
 `submit-review` moves a draft to review; it is not approval. The transition refuses on its own
-while a blocking question is open or the review lint fails, so the agent may pass the token
-without asking. Approval stays human: only sw-craft records it, from the owner's answer to
+while any business question of the feature is open, blocking or not, or the review lint fails,
+so under `flow: auto` the agent may pass the token without asking. Approval stays human: only sw-craft records it, from the owner's answer to
 the table it just showed.
 
 ## The role boundary

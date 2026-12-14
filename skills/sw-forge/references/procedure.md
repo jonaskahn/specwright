@@ -12,9 +12,9 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
    confirm). A generic continue never enters forge by itself: sw-start shows the cross-skill
    menu and the user picks.
 1. Resolve scope before any write. Refuse a feature that is not accepted (status
-   ready-to-publish, published or ready-for-dev); point to sw-craft. The approval must also be
-   current (`_shared/references/governance.md`), and the tasks must not be stale: run
-   `scripts/tasks.py --feat FEAT-NNN` and stop on its findings.
+   ready-to-publish, published, ready-for-dev, in-development or done); point to sw-craft. The
+   approval must also be current (`_shared/references/governance.md`), and the tasks must not
+   be stale: run `scripts/tasks.py --feat FEAT-NNN` and stop on its findings.
 2. Read the graph context for the feature (`_shared/references/query-cookbook.md`) and only the
    listed feature, rules, diagrams, records and asset files. Open every local mockup, image or
    diagram; carry a Figma or other link as a link, never fetch it.
@@ -29,9 +29,12 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
    every section in dependency order.
 5. Run the BA contract check `scripts/tasks.py --feat FEAT-NNN`: it confirms coverage and
    that the plan has its sections, a Files, Change and Tests line in each planned task's
-   section and a `tasks:` front-matter list of every section. Fix findings and rerun.
-6. Copy nothing in the tasks file except the `Status:` and `Evidence:` lines; the BA's text is
-   the contract. Withdraw a task only with the user's word, as a `~~TASK-001-3~~` tombstone.
+   section and a `tasks:` front-matter list of every section. Fix findings and rerun. When it
+   passes, run it again with `--mark-ready`: that records coverage and stamps the plan's
+   `tasks_hash`, and the prompts that finish.py writes need it.
+6. Change nothing in the tasks file except the progress lines forge.py writes (`Status:`,
+   `Status by:`, `Evidence:`, `Checks:`, `Blocked because:`); the BA's text is the contract.
+   Withdraw a task only with the user's word, as a `~~TASK-001-3~~` tombstone.
 7. `_shared/scripts/finish.py --skill sw-forge` regenerates `work/<group>/FEAT-NNN/plans/prompts/` from the
    ready tasks (`references/task-prompts.md`) and reports the stack check.
 8. Status: `scripts/forge.py status <TASK> <state>` rewrites the task line, then its plan and the
@@ -41,10 +44,11 @@ or the case is an edge case named below. SKILL.md is the default path; the rules
 
 ## Several features
 
-Features are planned **one at a time**. A new plan starts only when no task is being
-implemented: none is `planned` or `in-progress` (`forge.py scope` lists `open_plans`; any other
-feature shows "finish the open plan of FEAT-NNN first"). A `not-started` task that no plan covers
-yet, or a `blocked` one, holds nothing. A feature whose `depends_on` features are not done waits too. When a group or
+Plans are written **one at a time** in the whole project. A new plan, for another feature or
+for the next part of the same one, starts only when no task is being implemented: none is
+`planned` or `in-progress` (`forge.py scope` lists `open_plans`; any other feature shows "finish
+the open plan of FEAT-NNN first", the feature itself shows the `open-plan` confirm). A `not-started` task that no plan covers
+yet, or a `blocked` one, holds nothing. A feature whose `depends_on` features are not done or settled waits too. When a group or
 the whole scope is selected, plan the recommended feature (`suggestion`), finish it, then run
 `forge.py scope` again for the next one. A dependent feature's plan reuses the `Shared shapes:`
 its prerequisite's plan defined.
@@ -64,7 +68,7 @@ result? Record each "no" as an open Dev question rather than a guess.
 
 ## Stop and ask
 
-Stop on an unreviewed or stale feature, an AC with no plan section, or a plan/feature conflict.
+Stop on an unreviewed or stale feature, a planned task with no plan section, or a plan/feature conflict.
 Questions follow `_shared/references/stop-and-ask.md`. Never invent a business rule or a file
 path to fill a gap. Record a gap only a developer can settle with
 `record.py q new --stage dev --why "<what is unknown>" --affects <FEAT-NNN or TASK-NNN-n>`, with the

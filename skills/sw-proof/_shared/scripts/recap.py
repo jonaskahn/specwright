@@ -1,11 +1,19 @@
 #!/usr/bin/env python3
 """Quick recaps, so a skill reads one short answer instead of whole files.
 
-    recap.py feature FEAT-NNN      the feature's summary and counts, each task with its status,
+    recap.py feature FEAT-NNN      the feature's brief and counts, each task with its status,
                                    each plan with what it covers, open questions and their state
     recap.py task TASK-NNN-N       one task: its block in the tasks file and its plan section
     recap.py group <name>          one line per feature of a group
-    recap.py file <path>           the recap of one feature, tasks file, plan or source snapshot
+    recap.py file <path>           the recap of one feature, tasks file, plan, source snapshot
+                                   or record (decision, change request, test case)
+    recap.py brief <path> --text "…"
+                                   write the file's brief: one or two sentences, at most 240
+                                   characters, on what it is for and what it delivers
+    recap.py brief <path> --confirm
+                                   the stored brief still holds after an edit: keep it
+    recap.py briefs                every feature, tasks file and plan whose brief is missing or
+                                   stale (finish.py lists them too)
     recap.py stamp [--feat F | --all]
                                    write each file's `recap` block into its front matter
 
@@ -47,13 +55,21 @@ def _run(root: Path, args) -> object:
         if args.name not in groups.names(base):
             raise ValueError(f"no group {args.name!r}; groups: {', '.join(groups.names(base))}")
         return recap.group(base, args.name)
-    if args.command == "file":
+    if args.command in ("file", "brief"):
         path = Path(args.path)
-        path = path if path.is_absolute() else (Path(args.cwd) / path)
-        found = recap.read(path.resolve())
+        path = (path if path.is_absolute() else (Path(args.cwd) / path)).resolve()
+        if args.command == "brief":
+            if bool(args.text) == bool(args.confirm):
+                raise ValueError('brief needs --text "…" or --confirm')
+            return recap.write_brief(path, args.text if args.text else None)
+        found = recap.read(path)
         if found is None:
-            raise ValueError(f"{args.path}: not a feature, tasks file, plan or source snapshot")
-        return {k: v for k, v in found.items() if k != "body"}
+            raise ValueError(
+                f"{args.path}: not a feature, tasks file, plan, source snapshot or record"
+            )
+        return {k: v for k, v in found.items() if k not in ("body", "brief_for")}
+    if args.command == "briefs":
+        return {"scope": scope, "due": recap.briefs_due(base), "guide": recap.BRIEF_GUIDE}
     if args.feat:
         changed = recap.stamp_feature(base, _bare(args.feat))
     elif args.all:
@@ -80,6 +96,11 @@ def _parser() -> argparse.ArgumentParser:
     add("task", "one task: its block and its plan section").add_argument("id")
     add("group", "one line per feature of a group").add_argument("name")
     add("file", "the recap of one file").add_argument("path")
+    brief = add("brief", "write or confirm one file's brief")
+    brief.add_argument("path")
+    brief.add_argument("--text", help="one or two sentences: what it is for, what it delivers")
+    brief.add_argument("--confirm", action="store_true", help="keep the brief for this body")
+    add("briefs", "files whose brief is missing or stale")
     stamp = add("stamp", "write recaps into front matter")
     stamp.add_argument("--feat")
     stamp.add_argument("--all", action="store_true")

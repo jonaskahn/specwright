@@ -22,7 +22,7 @@ format is csv), a combined file per group or project, and `proof:` in `project.y
 
 ## Steps
 
-Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`.
+Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`. After you write or change a feature, tasks file, plan or record, write its brief in your own words: `_shared/scripts/recap.py brief <file> --text "…"`.
 
 0. Scope: `/sw-proof FEAT-004` is one feature, `/sw-proof refunds` one group. Nothing named:
    ask which, and offer the groups (`_shared/scripts/chain.py status`).

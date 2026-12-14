@@ -366,7 +366,7 @@ def _tasks_body(base: Path, feat: str, cr: str, items: list[Criterion]) -> str:
 def draft_tasks(base: Path, feat: str, cr: str) -> Path:
     """Write the CR's tasks file: one task per delta criterion, numbered after every task of
     the feature. It is a complete draft (no placeholders): the agent refines the steps, then
-    the owner confirms (`chain.py confirm FEAT --tasks --cr CR`). Never overwrites a file."""
+    the owner confirms (`chain.py confirm FEAT --tasks --cr CR --by …`). Never overwrites a file."""
     feat, path = locate(base, cr, feat)
     problems = tasks_gate(base, feat, cr)
     if problems:
@@ -499,7 +499,8 @@ def plan_gate(base: Path, feat: str, cr: str) -> list[str]:
     state = tasks_state(base, feat, cr)["state"]
     if state != "confirmed":
         return [
-            f"{cr}: tasks are {state}; confirm them (chain.py confirm {feat} --tasks --cr {cr})"
+            f"{cr}: tasks are {state}; confirm them "
+            f"(chain.py confirm {feat} --tasks --cr {cr} --by …)"
         ]
     return []
 
@@ -880,7 +881,9 @@ def state_of(base: Path, feat: str, cr: str) -> dict[str, Any]:
         nxt = {
             "missing": f"write the tasks of {cr} (chain.py draft {feat} --cr {cr})",
             "stale-cr": f"update the tasks of {cr} (the change request changed)",
-            "unconfirmed": f"confirm the tasks of {cr} (chain.py confirm {feat} --tasks --cr {cr})",
+            "unconfirmed": (
+                f"confirm the tasks of {cr} (chain.py confirm {feat} --tasks --cr {cr} --by …)"
+            ),
             "stale": f"confirm the tasks of {cr} again (they changed)",
         }[tasks["state"]]
         blockers = check_tasks(base, feat, cr)[:6] if tasks["state"] != "missing" else []
@@ -897,7 +900,7 @@ def state_of(base: Path, feat: str, cr: str) -> dict[str, Any]:
         waiting = sorted(t for t, b in blocks.items() if markdown.task_progress(b) != "done")
         ready = next((t for t in waiting if not unmet_dependencies(base, feat, cr, t)), None)
         nxt = (
-            f"build {ready or waiting[0]} (chain.py task {feat} --cr {cr} ...)"
+            f"build {ready or waiting[0]} (forge.py status TASK-NNN-N <state> --cr {cr})"
             if waiting
             else "done"
         )
@@ -1011,9 +1014,9 @@ def record_body(
         f"1. Complete the delta criteria above; the owner accepts {cr} "
         f"(`record.py accept-change --of {feat} --cr {cr}`).\n"
         f"2. Write the tasks (`chain.py draft {feat} --cr {cr}`), refine them, confirm them "
-        f"(`chain.py confirm {feat} --tasks --cr {cr}`).\n"
+        f"(`chain.py confirm {feat} --tasks --cr {cr} --by …`).\n"
         f"3. Write the plan (`chain.py draft {feat} --cr {cr} --layer plan`), fill in the files, "
         f"stamp it (`chain.py stamp {feat} --cr {cr}`).\n"
-        f"4. Build: `chain.py task {feat} --cr {cr} TASK-NNN-N in-progress|done ...`; {cr} is "
+        f"4. Build: `forge.py status TASK-NNN-N in-progress|done --cr {cr} ...`; {cr} is "
         "applied when every task is done with evidence.\n"
     )

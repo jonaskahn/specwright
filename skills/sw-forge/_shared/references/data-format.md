@@ -1,8 +1,9 @@
 # Data files for other readers
 
 Readers such as the console never open the spec files. They read `.metadata/generated/data/`, one set of
-files in one format, written by the skill that owns each file. The files are derived, so they
-are git-ignored: the folder holds a `.gitignore` with `*`, created with the folder.
+files in one format, rebuilt by the kit's refresh; each file has an owner skill. The files are
+derived, so they are git-ignored: the folder holds a `.gitignore` with `*`, created with the
+folder.
 
 Place: `<project base>/.metadata/generated/data/`. A program root also holds merged copies, which are the
 ones a reader opens. Format: `specwright-data`, version 1, defined in `_shared/scripts/kitlib/dataformat.py`.
@@ -26,8 +27,9 @@ ones a reader opens. Format: `specwright-data`, version 1, defined in `_shared/s
 
 The Owner column lists the skills `data.py export --as <skill>` accepts for that kind (the first is
 the primary owner). A skill that changes inputs for a data kind it does not own does not export that kind: `data.py check` reports the file stale and names the command.
-Only the owner writes a file. `data.py export` refuses another skill's kind. Nothing outside
-the owners writes here, and the console only reads.
+`data.py export` refuses another skill's kind. The kit's refresh (`kitlib/live.py`, through
+`kitlib/data_export.py`) rebuilds every kind together, whichever script or console run triggers
+it. Nothing else writes here, and the console page only reads the files.
 
 ## Kept fresh without an export
 

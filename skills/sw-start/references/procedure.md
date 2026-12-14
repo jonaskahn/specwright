@@ -27,7 +27,8 @@ anything else; every other step needs it.
    first. Then read the root `INDEX.md` and follow `Next:` and its links down; to check one
    folder, read its `INDEX.md` board. Look items up with graph.py show <any name or legacy
    ID>. Never crawl the workspace folders. `graph.py ready` lists the features and
-   tasks that can start now; an item is blocked while anything in its `depends_on` is not done.
+   tasks that can start now; a feature is blocked while a feature in its `depends_on` is not
+   done or settled, a task while one in its `depends_on` is not done.
 3. Route with references/routing.md. With no workspace, pick fresh or existing work, the
    project shape from references/layouts.md (one project, or a program of several). The spec
    root is always `.specwright/`.
@@ -35,7 +36,7 @@ anything else; every other step needs it.
    `action` as the one next step. For a named item run start.py --item <key> --pack and
    read the listed files in order, with the blocking questions first. When several items
    are active, show `ranking` (top three with reasons) as advice and let the user choose.
-   When the route is `batch sw-craft` or an explicitly requested `batch sw-forge` (two or more items of the scope, all
+   When the route is `batch sw-craft` (two or more items of the scope, all
    in that station), take all of them in parallel (the default; the user may name one); the routed skill fans
    out per _shared/references/parallel-writers.md. "continue", "next", "go on" or "resume" with no item, and
    items spread over several stations, follow `handoff` instead of a choice: under `flow: auto` start

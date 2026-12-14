@@ -1,7 +1,8 @@
 # Dry-run format
 
-`scripts/publish.py plan` prints the three-way dry-run. Show it to the user before any
-confirmation.
+`scripts/publish.py plan` prints the per-level dry-run: what the files would write to the
+tracker. Show it to the user before any confirmation. The files are the source of truth and the
+tracker mirrors them (`_shared/references/tracker.md`).
 
 ## Result fields
 
@@ -21,14 +22,14 @@ confirmation.
 | --- | --- |
 | `no-op` | Draft and remote agree; nothing to change. |
 | `apply` | The draft changes the section safely; a diff is shown. |
-| `keep-theirs` | Remote changed, draft did not; keep remote. |
-| `CONFLICT` | Both sides changed the section; stop and ask a human. |
+| `drift` | The remote section changed since the last publish. Show it and stop: it is reported, never pulled back. |
 
 ## Plan classification
 
-The plan result carries `exit_code`, derived from the actions: `0` no write, `1` apply,
-`3` sync needed (`keep-theirs` present), `4` conflict (`CONFLICT` present). A `CONFLICT`
-blocks the plan; `keep-theirs` needs a fresh baseline from normal ingestion first.
+The plan result carries `exit_code`, derived from the actions: `0` no write, `1` apply, `3`
+drift (`drift` present). Drift blocks the write until the person decides: change the files
+through a change request so they say what the tracker should say, or publish the files over the
+remote edit with a new yes.
 
 This classification is separate from the process exit of scripts/publish.py: `0` the
 preconditions pass and the plan is printed; `2` blocked plan or usage error.

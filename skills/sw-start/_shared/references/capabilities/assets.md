@@ -31,7 +31,8 @@ when it arrived inside a bulk import: one `store.py` call per file. Capture a mo
 link, screenshot or diagram with `--refs FEAT-NNN` (or the idea
 ID when no feature exists yet). The registry Refs column is what lets sw-craft find it with the
 graph query `neighbors FEAT-NNN --dir in --rel supports`; sw-craft then lists it in the feature's
-`assets:` and UI/UX Visuals, and sw-forge cites it on the frontend, mobile and design tasks.
+`assets:` and UI/UX Visuals, and cites it in `Visuals:` on the frontend, mobile and design
+tasks it writes.
 
 ## Usage
 

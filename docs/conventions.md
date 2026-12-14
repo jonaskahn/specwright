@@ -6,8 +6,9 @@ These rules apply to every file in the kit.
 
 - One folder per skill under `skills/`, named `sw-<name>`, containing `SKILL.md`, its own
   `LICENSE`, and optional `references/`, `scripts/` and `assets/`.
-- Portable front matter holds exactly `name` and `description`. Put safety rules in the
-  body, never in vendor-specific keys. Keep the version in `workshop/pyproject.toml` and the plugin
+- Portable front matter holds exactly `name` and `description`, plus one optional key:
+  `disable-model-invocation: true` for a skill that runs only when named (sw-proof). Put safety
+  rules in the body, never in vendor-specific keys. Keep the version in `workshop/pyproject.toml` and the plugin
   manifests, and mirror it in `kitlib/schema.py` as `KIT_VERSION` (`workshop/tools/validate.py`
   fails when they differ) so a running skill can name its release and a mixed install is
   detected. Keep compatibility prose in the body and docs.
@@ -88,7 +89,7 @@ These rules apply to every file in the kit.
   matter; the legacy IDs and remote IDs the business knows it by go in `aliases`. Other
   fields are `status`, `sources`, `affects` and `supersedes`. A reserved feature that has no
   file yet takes `Title` and `Aliases` from the ID registry. The master index shows the
-  content hash of every artifact. Feature `draft_hash`, task `spec_hash` and plan `plan_hash`
+  content hash of every artifact. Feature `draft_hash`, task `spec_hash` and plan `tasks_hash`
   remain explicit freshness contracts; their meaning is not replaced by the index.
 - Citations have the form `SRC-0001:L12-L14#a1b2` (lines of the saved snapshot, plus a
   four-hex hash of the cited text). Copy quotes and hashes with `cite.py`; never retype them.
@@ -144,9 +145,12 @@ copied and checked rather than evaluated.
 
 ### The console
 
-`sw-view` is the one exception to "no JavaScript at skill runtime". It is a user-opened,
-read-only web console (source in `console/`, packed into the skill by `workshop/tools/console_pack.py`).
-It reads only `.metadata/generated/data/`, runs on 127.0.0.1 behind a strict Content-Security-Policy
+`sw-view` is the one exception to "no JavaScript at skill runtime". It is a user-opened
+web console (source in `console/`, packed into the skill by `workshop/tools/console_pack.py`).
+It shows `.metadata/generated/data/` and offers a few person-run actions: answer a question,
+accept, confirm tasks, set a task's status, move a feature. Each runs the kit's own script,
+which checks it (`kitlib/console_act.py`); `--read-only` turns them off, and the agent never
+advances a stage through the console. It runs on 127.0.0.1 behind a strict Content-Security-Policy
 (its own address only), renders every imported string as text (never `{@html}`), and keeps
 no inline script or style. Its build needs Node 24; the scripts that serve it stay standard-library
 Python. Imported text stays data: the console shows it and never acts on it.
