@@ -19,3 +19,7 @@
     </div>
   </div>
 {/if}
+
+<style>
+  .banner { margin-block-end: var(--space-md); }
+</style>

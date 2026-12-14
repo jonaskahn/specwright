@@ -97,7 +97,7 @@
   "scripts/kitlib/recap.py": "87499a310788",
   "scripts/kitlib/recordops.py": "0f55a9f0cb6f",
   "scripts/kitlib/review.py": "819632a959cf",
-  "scripts/kitlib/rtm.py": "0ddf7a1407ea",
+  "scripts/kitlib/rtm.py": "3df0f7995420",
   "scripts/kitlib/runapp.py": "43f7c2eff483",
   "scripts/kitlib/schema.py": "e023916a1c20",
   "scripts/kitlib/skeleton.py": "b1d94ac63ae8",

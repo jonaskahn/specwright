@@ -80,6 +80,24 @@ class FreshTests(unittest.TestCase):
         self.assertFalse(stale(self.root), proc.stderr)
         self.assertEqual(live.stale(self.root), [])
 
+    def test_a_legacy_trace_header_does_not_leave_features_and_trace_stale(self):
+        self.assertEqual(live.sync(self.root, create=True), [])
+        report = self.root / paths.RTM
+        legacy = (
+            "# Trace\n\n"
+            "| Spec ID | BO [sw-craft] | BR/NFR [sw-craft] | Story draft [sw-craft] |\n"
+            "|---|---|---|---|\n"
+            f"| REF:FEAT-001 | BO-001 | — | {FEATURE} |\n"
+        )
+        report.write_text(legacy)
+        self.edit_feature()
+        self.assertEqual(live.sync(self.root), [])
+        self.assertEqual(stale(self.root), [])
+        self.assertEqual(live.stale(self.root), [])
+        data = dataformat.read(dataformat.data_dir(self.root, None), "rtm")
+        self.assertEqual(data["rows"][0]["featureDraft"], FEATURE)
+        self.assertEqual(report.read_text(), legacy, "refresh must not rewrite trace evidence")
+
     def test_a_project_never_shown_costs_nothing(self):
         self.edit_feature()
         live.after_script(["--cwd", str(self.root)])

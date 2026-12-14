@@ -156,6 +156,12 @@ def _scan_tasks(path: Path, scope: str, entities: dict[str, Entity], findings: l
 def read_table(path: Path, header: list[str]) -> tables.Document:
     if path.exists():
         doc = tables.parse(path.read_text(encoding="utf-8"))
+        if doc.table is not None and header == rtm_header():
+            # The feature rename changed this trace column, but existing matrices still carry
+            # their evidence. Normalize the header in memory before widening or validating it.
+            draft = header.index("Feature draft [sw-craft]")
+            if doc.table.header[draft : draft + 1] == ["Story draft [sw-craft]"]:
+                doc.table.header[draft] = header[draft]
         if doc.table is not None and header[: len(doc.table.header)] == doc.table.header:
             # A table written by an older release lacks the newest columns; read it widened.
             missing = len(header) - len(doc.table.header)
