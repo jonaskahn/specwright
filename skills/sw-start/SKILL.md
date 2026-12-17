@@ -7,8 +7,8 @@ description: Routes Specwright work from saved workspace state. Use when startin
 
 Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md. `_shared/…` means `<skill folder>/_shared/…`; there is no `skills/_shared/`. Never resolve these paths from the project's working directory.
 
-The door: read the state from files, brief the user, set up what is missing, route to the
-skill that owns the next step, and keep the run going until a person must decide.
+The door: read state from files, brief the user, set up what is missing, route to the skill
+that owns the next step, and keep the run going until a person must decide.
 
 Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`;
 add `_shared/references/analysis.md` when intake begins. Artifacts follow
@@ -24,8 +24,9 @@ order (`workspace.py group add|order`), milestones and their delivery order
 where the spec history lives (`workspace.py repo set`), the stack profile
 (`_shared/scripts/stack.py detect --write`, `lock`), the foundation decision
 (`_shared/scripts/foundation.py set`) and, on the owner's yes, the foundation reservation
-(FEAT-000), which sw-craft drafts, the skeleton decision per app
-(`_shared/scripts/skeleton.py set`) and their reservations (FEAT-001 …, group `foundation`). Never a product feature, task, plan or tracker issue.
+(FEAT-000, which sw-craft drafts), the skeleton decision per app
+(`_shared/scripts/skeleton.py set`) and their reservations (FEAT-001 …, group `foundation`).
+Never a product feature, task, plan or tracker issue.
 
 ## Steps
 
@@ -33,7 +34,7 @@ where the spec history lives (`workspace.py repo set`), the stack profile
    Python → show `runtime.sh plan python`; install only after a yes (`_shared/references/runtime.md`).
 2. **State.** `scripts/start.py --cwd <project>`. Begin the reply with `Specwright <kit_version>`.
    Exit 2 → print its reinstall command, stop. Exit 3 → list the choices, ask. Old graph
-   schema → show `workspace.py upgrade` (dry run), `--apply` after a yes. Each
+   schema → show `workspace.py upgrade` (dry run), `--apply` after a yes. A
    `scopes_state[].agents` row with another `who` is another agent: `active` → leave its item
    alone; quiet → name it and ask before carrying its item on (`_shared/references/kernel.md`,
    People and agents). `identity.confirmed` false → ask the person who they are (options: the
@@ -46,9 +47,9 @@ where the spec history lives (`workspace.py repo set`), the stack profile
    surface left open, each with options and a recommendation (`references/intake.md`): the
    material they have (always asked; an empty surface drops the document and live-system
    options), how far (`--until`), how heavy (`--depth`, recommended from the idea, saying what
-   you saw), where the spec history lives (`--repo`), session size (`--session`). Propose the
-   project name and a 2–5 letter scope in the same turn. Read back one line ("I will: …"),
-   then `scripts/workspace.py init`. Groups and milestones are not asked here: sw-craft
+   you saw), where the spec history lives (`--repo`), session size (`--session`). In the same
+   turn, propose the project name and a 2–5 letter scope. Read back one line ("I will: …"),
+   then `scripts/workspace.py init`. Do not ask for groups or milestones here: sw-craft
    proposes them with the first split. A raw idea or mockup goes to sw-craft Discover first.
 4. **Existing project** (a feature added or changed, with or without `.specwright/`). Read
    `surface` and offer `context_intake`; the options name what the glance found. Scan only on
@@ -68,12 +69,12 @@ where the spec history lives (`workspace.py repo set`), the stack profile
    (`_shared/references/concern.md`); sw-craft discusses it with the person.
 6. **Foundation** (`foundation.suggest` true: a new repo, or one missing pieces such as
    AGENTS.md, CI, Makefile, formatter, linter, tests, hooks, `.gitignore`, README, `make dev`).
-   Existing code (`foundation.mode: adopt`): `foundation.py scan --write` first and show its
-   work list; settle the stack (step 5) before any question. Show what is missing and ask
+   Existing code (`foundation.mode: adopt`): `foundation.py scan --write` first, show its work
+   list, and settle the stack (step 5) before any question. Show what is missing and ask
    which pieces the owner wants. **Write nothing before that yes.** Then
    `foundation.py questions`: ask batch 1 (≤ 5 questions, including the optional end-to-end
    tests), then batch 2; save each answer with `foundation.py set`. Reserve FEAT-000 on its own
-   (`record.py accept-split --foundation`), and continue in sw-craft, which drafts and reviews it.
+   (`record.py accept-split --foundation`); sw-craft then drafts and reviews it.
    "Later" → `foundation.py set --defer` (sw-forge asks before the first coding plan).
    Declined → `foundation.py set --decline`; never offered again in this scope.
    **Skeleton** (`_shared/references/skeleton.md`; kernel.md, Words), asked with the foundation
@@ -85,9 +86,9 @@ where the spec history lives (`workspace.py repo set`), the stack profile
    user interface is drafted at once (`skeleton.py draft --app <layer>`, sw-craft reviews it);
    a UI skeleton waits for the first product split, when its screens are agreed.
 7. **Route** by `handoff` (`references/routing.md`). `handoff.mode: continue` → load
-   `../<next_skill>/SKILL.md` for `items` now. The user saying "continue", "next" or "resume"
-   with no item → the whole scope, station by station. A named item → `start.py --item <key> --pack`, read the
-   listed files, run its station. `stop` with a `menu` → ask one question with its options;
+   `../<next_skill>/SKILL.md` for `items` now. "continue", "next" or "resume" with no item →
+   the whole scope, station by station. A named item → `start.py --item <key> --pack`, read
+   the listed files, run its station. `stop` with a `menu` → ask one question with its options;
    picking plan loads sw-forge with that option's `args`; a generic continue never enters
    sw-forge by itself. `stop` → show the board, `ranking` as advice, ask.
    Explicit "forge", "plan" or a task-progress request → sw-forge. "Show me" or "see it" →
@@ -99,7 +100,7 @@ where the spec history lives (`workspace.py repo set`), the stack profile
    list|add '<name>' --goal '<one line>'|order <first> <next> …`; moving a feature is
    `record.py regroup`, the owner's decision. Milestones: `workspace.py milestone
    list|add <name> --goal '<outcome>' [--due YYYY-MM-DD]|order <first> …`; "what is next" is
-   the current group's round for features and tasks; milestones order plans and builds,
+   the current group's round for features and tasks. Milestones order plans and builds,
    current milestone first (tasks may be written for any milestone; the current one is
    suggested first).
    Labels: `record.py label FEAT-NNN --milestone <m> --add <tag> --remove <tag>`;

@@ -6,8 +6,8 @@ No step approves anything by default.
 
 For a repository with root docs or plans (including one that already has Specwright items),
 start with `../sw-craft/references/repository-context.md`: ask scan / selected material /
-describe first, discover read-only, then confirm proposed mappings. A legacy register is not
-required for ordinary feature additions. Reuse existing IDs instead of re-baselining the project.
+describe first, discover read-only, then confirm proposed mappings. Ordinary feature additions
+need no legacy register. Reuse existing IDs instead of re-baselining the project.
 
 | Step | Do | Human decision |
 | --- | --- | --- |

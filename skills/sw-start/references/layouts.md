@@ -1,17 +1,17 @@
 # Layouts
 
-The **shape** of a workspace is one project or a program of several. Inside each project the
-folders are the same, and they follow the work: what came in, what was understood, what is
-being built, what was decided. There is one work model, feature → tasks → plans, worked one
-group at a time (`_shared/references/chain.md`).
+The **shape** of a workspace is one project or a program of several. Every project has the
+same folders, and they follow the work: what came in, what was understood, what is being
+built, what was decided. There is one work model, feature → tasks → plans, worked one group at
+a time (`_shared/references/chain.md`).
 
-The spec root is always the `.specwright/` folder of the repository. It holds `project.yaml`
-(one project) or `workspace.yaml` (program). All spec paths are relative to it.
+The spec root is always the repository's `.specwright/` folder. It holds `project.yaml` (one
+project) or `workspace.yaml` (program). All spec paths are relative to it.
 
 | Shape | Manifest | Use when |
 | --- | --- | --- |
 | project | `.specwright/project.yaml` with `code: "."` | One project in the repository. |
-| program | `.specwright/workspace.yaml` + `projects/<SCOPE>/project.yaml` | Several projects share one spec root; each project may set its own `code` folder (e.g. `services/orders`). A one-project workspace becomes one with `workspace.py program --apply`, IDs unchanged; features of two projects link with `depends_on` or `needs_contract` (`_shared/references/projects.md`). |
+| program | `.specwright/workspace.yaml` + `projects/<SCOPE>/project.yaml` | Several projects share one spec root; each project may set its own `code` folder (e.g. `services/orders`). `workspace.py program --apply` turns a one-project workspace into a program, IDs unchanged; features of two projects link with `depends_on` or `needs_contract` (`_shared/references/projects.md`). |
 
 ## One project
 
@@ -59,9 +59,9 @@ any other top-level folder (list extras in the manifest `ignore_folders`).
 
 A group is a folder under `work/` and a line under `groups:` in `project.yaml`; the list is the
 work order. The foundation is `work/foundation/FEAT-000/`, always first for the Dev line (it
-never holds the BA line). A feature folder is
-found by its ID in any group, so ask `graph.py show <item>` for a path instead of building it
-by hand. `record.py regroup` moves a folder; nothing inside it changes.
+never holds the BA line). A feature folder is found by its ID in any group: ask
+`graph.py show <item>` for its path instead of building it by hand. `record.py regroup` moves
+a folder; nothing inside it changes.
 
 ## Boards (INDEX.md)
 
@@ -89,14 +89,14 @@ edited, git-ignored, and always the same shape: six header lines, then one table
 
 Tracing. Down: follow the links and `Next:` from the root board. Up: `Up:` on every board.
 Across: `used by` (source → idea, feature), `became` (idea → features), `affects` and `blocks`
-(record → features). A wrong board is fixed by fixing the files it reads and running
+(record → features). Fix a wrong board by fixing the files it reads and running
 `graph.py build`, never by editing the board.
 
 ## What git tracks
 
 Authored files and the truth flat in `.metadata/` are tracked. Generated files, run-time
-files, boards (`INDEX.md`), session prompts and the review pack and brief are git-ignored and written
-again on demand (`_shared/references/checkpoint.md`). The spec folder is either part of the
+files, boards (`INDEX.md`), session prompts, and the review pack and brief are git-ignored and
+rebuilt on demand (`_shared/references/checkpoint.md`). The spec folder is either part of the
 code repository (`shared`) or its own local repository that the code repository does not see
 (`local`); `scripts/workspace.py repo get|set` shows and switches it.
 
@@ -104,7 +104,7 @@ code repository (`shared`) or its own local repository that the code repository 
 
 - Workspace setup may initialize Git according to its setup contract. Existing docs-only
   workspaces need no Git for ordinary work or delegation; checkpoint reports no-repo.
-  Never initialize Git solely to enable workers or a checkpoint.
+  Never initialize Git only to enable workers or a checkpoint.
 - A program manifest wins over nested project files when resolving the root.
 - Link projects with qualified IDs such as `REF:FEAT-001`.
 - Never write outside `.specwright/` unless asked. `workspace.py init` and `upgrade --apply`
