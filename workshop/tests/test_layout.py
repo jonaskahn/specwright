@@ -1,0 +1,196 @@
+"""One repository with several apps: a root guide, shared docs and per-app files
+(kitlib/layout.py, foundation.py draft)."""
+
+import importlib.util
+import io
+import json
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+from kitlib import foundation, layout, recordops, stack, workspace
+from tests.support import put
+
+CLI = Path(__file__).resolve().parents[2] / "skills/_shared/scripts/foundation.py"
+
+
+class SplitLayoutTests(unittest.TestCase):
+    """A backend and a frontend in one spec project, each its own sub-project."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("foundation_cli_layout", CLI)
+        self.cli_module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.cli_module)
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.repo = Path(temp.name) / "shop"
+        put(self.repo / "api" / "go.mod", "module shop\n")
+        put(self.repo / "web" / "package.json", "{}\n")
+        self.root = self.repo / ".specwright"
+        workspace.init(self.root, "flat", "REF", "Shop")
+        path = stack.path_for(self.root, "REF")
+        data = stack.load(path) or stack.empty()
+        data["layers"] = {
+            "backend": {"language": "go"},
+            "frontend": {"language": "typescript", "framework": "react"},
+        }
+        stack.lock(data, stack.content_hash(data))
+        stack.save(path, data)
+        ctx = recordops.Ctx(self.root, "REF", "sw-craft", today="2026-12-17")
+        who = recordops.decision_fields(ctx, "", "", "", "session", "")
+        plan = recordops.accept_split(ctx, [], [], "", who, foundation=True)
+        recordops.execute(ctx, plan, "accept-split", ", ".join(plan.made))
+        self.cli("set", "--shape", "split", "--design", "per-feature")
+        self.cli("set", "--layer", "backend", "--folder", "api")
+        self.cli("set", "--layer", "frontend", "--folder", "web/")
+
+    def cli(self, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = self.cli_module.main([*argv, "--cwd", str(self.root), "--scope", "REF"])
+        text = out.getvalue().strip()
+        return code, (json.loads(text) if text.startswith("{") else text), err.getvalue()
+
+    def ref(self) -> Path:
+        return workspace.scope_dir(self.root, "REF") / "work/foundation/FEAT-000/foundation"
+
+    def draft(self) -> list[str]:
+        code, out, err = self.cli("draft", "--feat", "FEAT-000")
+        self.assertEqual(code, 0, err)
+        return [f.split("FEAT-000/foundation/", 1)[1] for f in out["files"]]
+
+    def test_folders_are_saved_per_layer(self):
+        tooling = stack.load(stack.path_for(self.root, "REF"))["tooling"]
+        self.assertEqual(tooling["folders"], {"backend": "api", "frontend": "web"})
+        code, _, err = self.cli("set", "--folder", "x")
+        self.assertEqual(code, 2)
+        self.assertIn("--folder needs --layer", err)
+        code, _, err = self.cli("set", "--layer", "backend", "--folder", "../out")
+        self.assertEqual(code, 2)
+
+    def test_root_is_a_guide_and_each_app_has_its_own_files(self):
+        names = self.draft()
+        for rel in (
+            "AGENTS.md",
+            "Makefile",
+            "docs/overview.md",
+            "docs/architecture.md",
+            "docs/integration.md",
+            "docs/getting-started.md",
+            "docs/deployment.md",
+            "docs/glossary.md",
+            "docs/decisions/README.md",
+            "api/AGENTS.md",
+            "api/Makefile",
+            "api/docs/architecture.md",
+            "api/docs/conventions/go.md",
+            "web/AGENTS.md",
+            "web/Makefile",
+            "web/docs/architecture.md",
+            "web/docs/conventions/typescript.md",
+            "web/docs/conventions/react.md",
+            "web/DESIGN.md",
+        ):
+            self.assertIn(rel, names)
+        self.assertNotIn("docs/conventions/go.md", names, "conventions live in each app")
+        self.assertNotIn("DESIGN.md", names, "design lives in the app that draws it")
+        self.assertNotIn("api/DESIGN.md", names, "the backend draws nothing")
+        ref = self.ref()
+        guide = (ref / "AGENTS.md").read_text()
+        self.assertIn("| Backend | `api/` |", guide)
+        self.assertIn("`web/AGENTS.md`", guide)
+        self.assertIn("`web/DESIGN.md`", guide)
+        self.assertIn("`api/docs/conventions/go.md`", guide)
+        self.assertIn("Frontend (`web/`) builds on Backend (`api/`)", guide)
+        self.assertNotIn("## Stack", guide, "the guide holds no language rule")
+        self.assertNotRegex(guide.lower(), r"specwright|feat-\d|\.specwright")
+        api = (ref / "api/AGENTS.md").read_text()
+        self.assertIn("## Part of Shop", api)
+        self.assertIn("`../AGENTS.md`", api)
+        self.assertIn("`docs/conventions/go.md`", api)
+        self.assertNotIn("typescript", api)
+        self.assertIn("$(MAKE) -C api fmt-check", (ref / "Makefile").read_text())
+        self.assertNotIn("$(MAKE) -C", (ref / "web/Makefile").read_text())
+        feature = (ref.parent / "FEAT-000.feature.md").read_text()
+        self.assertIn("The root guide maps every sub-project", feature)
+        self.assertIn("api/ (go", feature)
+
+    def test_repo_check_reads_every_app(self):
+        self.draft()
+        code, out, _ = self.cli("repo-check", "--feat", "FEAT-000")
+        self.assertEqual(code, 1)
+        found = "\n".join(out["findings"])
+        self.assertIn("docs/overview.md: ", found)
+        self.assertIn("api/docs/conventions/go.md: ", found)
+        self.assertIn("web/docs/conventions/react.md: ", found)
+        self.assertNotIn("AGENTS.md does not point", found)
+        code, out, _ = self.cli("design-check", "--feat", "FEAT-000")
+        self.assertTrue(all(f.startswith("web/") for f in out["findings"]), out)
+
+    def test_an_app_at_the_root_keeps_its_rules_there_scoped(self):
+        self.cli("set", "--layer", "backend", "--folder", ".")
+        names = self.draft()
+        self.assertIn("docs/conventions/go.md", names)
+        self.assertNotIn("api/AGENTS.md", names)
+        root = (self.ref() / "AGENTS.md").read_text()
+        self.assertIn("## Where these rules apply", root)
+        self.assertIn("`web/`", root)
+        self.assertIn("## Stack", root)
+        self.assertIn("| Backend | root |", root)
+
+
+class LayoutPieces(unittest.TestCase):
+    def test_submodules_are_read_from_gitmodules(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            put(
+                repo / ".gitmodules",
+                '[submodule "api"]\n\tpath = services/api\n\turl = git@x:api.git\n',
+            )
+            self.assertEqual(layout.submodules(repo), ["services/api"])
+            self.assertTrue(layout.is_submodule(repo, "services/api"))
+            self.assertFalse(layout.is_submodule(repo, "web"))
+
+    def test_a_submodule_is_an_app_even_without_a_build_file(self):
+        from kitlib import coderoots
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            put(repo / "package.json", "{}\n")
+            put(repo / "services" / "billing" / "README.md", "x\n")
+            put(
+                repo / ".gitmodules",
+                '[submodule "billing"]\n\tpath = services/billing\n'
+                '[submodule "bad"]\n\tpath = ../outside\n',
+            )
+            found = coderoots.apps(repo)
+        self.assertEqual([a["folder"] for a in found], ["services/billing"])
+        self.assertTrue(found[0]["submodule"])
+
+    def test_a_submodule_app_says_it_stands_alone(self):
+        tooling = foundation.default_tooling(
+            {"layers": {"backend": {"language": "go"}, "frontend": {"language": "typescript"}}},
+            "split",
+        )
+        spot = {"folder": "api", "parent": "../", "program": "Shop", "submodule": True}
+        text = foundation.agents_md(
+            foundation.sub_tooling(tooling, "backend"), "Shop api", {}, program=spot
+        )
+        self.assertIn("git submodule", text)
+        guide = layout.guide_md(
+            "Shop", [layout.entry("Backend", "api", "go", [], False, submodule=True)]
+        )
+        self.assertIn("`api/` (git submodule)", guide)
+        self.assertIn("git submodule update --init --recursive", guide)
+
+    def test_shared_docs_are_skeletons_to_fill(self):
+        for rel, _, _ in layout.SHARED_DOCS:
+            text = layout.shared_doc_md(rel, "Shop")
+            if not rel.startswith("docs/decisions/"):
+                self.assertIn("UNKNOWN", text, rel)
+            self.assertNotRegex(text.lower(), r"specwright|feat-\d")
+
+
+if __name__ == "__main__":
+    unittest.main()

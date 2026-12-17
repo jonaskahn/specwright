@@ -413,7 +413,7 @@ class FoundationShapeTests(WorkflowTestCase):
         self.assertEqual(first["key"], "shape")
         self.assertIn("separate apps", first["options"][0])
         tooling = foundation.default_tooling(self.SPLIT)
-        self.assertIn("cd backend && ", foundation.makefile(tooling, "Shop"))
+        self.assertIn("$(MAKE) -C backend ", foundation.makefile(tooling, "Shop"))
 
     def test_the_owner_can_choose_one_app_for_any_stack(self):
         from kitlib import foundation

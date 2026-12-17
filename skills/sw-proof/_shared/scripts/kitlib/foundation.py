@@ -527,6 +527,38 @@ def primary_layer(profile: dict[str, Any] | None) -> str | None:
     return layers[0] if layers else None
 
 
+def layer_folder(tooling: dict[str, Any] | None, layer: str) -> str:
+    """The folder a layer's app lives in, relative to the repository: the owner's choice
+    (`tooling.folders`), else the layer's own name. `.` is the repository root."""
+    folder = str(((tooling or {}).get("folders") or {}).get(layer) or layer)
+    folder = folder.replace("\\", "/").strip().strip("/")
+    return folder or "."
+
+
+def sub_projects(tooling: dict[str, Any] | None) -> list[str]:
+    """The layers that are sub-projects of their own: every layer when there are several."""
+    layers = list((tooling or {}).get("layers") or {})
+    return layers if len(layers) > 1 else []
+
+
+def sub_tooling(tooling: dict[str, Any], layer: str) -> dict[str, Any]:
+    """The tooling of one sub-project: its own layer, its own dev command and its e2e tests."""
+    out = {k: v for k, v in tooling.items() if k not in ("layers", "folders", "run", "e2e")}
+    out["layers"] = {layer: dict((tooling.get("layers") or {}).get(layer) or {})}
+    run = tooling.get("run") or {}
+    per_layer = run.get("layers") or {}
+    command = per_layer.get(layer) or (run.get("dev") if not per_layer else None)
+    out["run"] = {"dev": command, **({"url": run["url"]} if run.get("url") else {})}
+    if not command:
+        out["run"].pop("dev")
+    e2e = e2e_of(tooling)
+    if e2e and (e2e.get("layer") in (None, layer)):
+        out["e2e"] = {k: v for k, v in e2e.items() if k != "layer"}
+    else:
+        out["e2e"] = "none"
+    return out
+
+
 AGENT_FILES_DESIGN_RULES_ONLY = [
     "AGENTS.md + DESIGN.md: the design rules now, each screen written by its feature",
     "AGENTS.md only",
@@ -754,13 +786,19 @@ def makefile(tooling: dict[str, Any], name: str) -> str:
         "\t@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\\t/'",
         "",
     ]
+    subs = len(cmds) > 1
     for target in targets:
         steps = []
         for layer, c in cmds.items():
-            if target in c:
-                folder = "" if len(cmds) == 1 else f"cd {layer} && "
-                steps.append(f"\t{folder}{c[target]}")
-        scope_words = "" if len(cmds) <= 1 else " in every app folder"
+            folder = layer_folder(tooling, layer) if subs else "."
+            if target not in c:
+                continue
+            if subs and folder != ".":
+                # Each sub-project has its own Makefile; the root only runs them all.
+                steps.append(f"\t$(MAKE) -C {folder} {target}")
+            else:
+                steps.append(f"\t{c[target]}")
+        scope_words = "" if len(cmds) <= 1 else " in every project folder"
         lines.append(f"{target}:  ## {target}{scope_words}")
         lines += steps or ["\t@echo 'nothing to do'"]
         lines.append("")
@@ -772,17 +810,22 @@ def makefile(tooling: dict[str, Any], name: str) -> str:
     e2e = e2e_of(tooling)
     if e2e:
         lines.append(f"e2e:  ## end-to-end tests of the business flows ({e2e['tool']})")
-        folder = f"cd {e2e['layer']} && " if e2e.get("layer") and len(cmds) > 1 else ""
-        lines.append(
-            f"\t{folder}{e2e['command']}"
-            if e2e.get("command")
-            else "\t@echo 'write the e2e command for the chosen tool'; exit 1"
-        )
+        folder = layer_folder(tooling, e2e["layer"]) if e2e.get("layer") and subs else "."
+        if folder != ".":
+            lines.append(f"\t$(MAKE) -C {folder} e2e")
+        else:
+            lines.append(
+                f"\t{e2e['command']}"
+                if e2e.get("command")
+                else "\t@echo 'write the e2e command for the chosen tool'; exit 1"
+            )
         lines.append("")
     lines += ["coverage: test  ## open the coverage report paths"]
     for layer, c in cmds.items():
+        folder = layer_folder(tooling, layer) if subs else "."
         if c.get("coverage-report"):
-            lines.append(f"\t@echo '{layer}: {c['coverage-report']}'")
+            where = f"{folder}/" if folder != "." else ""
+            lines.append(f"\t@echo '{layer}: {where}{c['coverage-report']}'")
     if any(t.get("language") == "swift" for t in (tooling.get("layers") or {}).values()):
         lines += [
             "",
@@ -801,7 +844,7 @@ def _dev_targets(tooling: dict[str, Any], layers: list[str]) -> list[str]:
     where = f" and open {url}" if url else ""
     per_layer = run.get("layers") or {}
     missing = "\t@echo 'write the command that starts the app in development'; exit 1"
-    if len(layers) > 1 and per_layer:
+    if len(layers) > 1:
         out = [
             f"dev:  ## start every app in the dev environment{where}",
             "\t$(MAKE) -j " + " ".join(f"dev-{layer}" for layer in layers),
@@ -809,11 +852,12 @@ def _dev_targets(tooling: dict[str, Any], layers: list[str]) -> list[str]:
         ]
         for layer in layers:
             command = per_layer.get(layer)
-            out += [
-                f"dev-{layer}:  ## start {layer} in the dev environment",
-                f"\tcd {layer} && {command}" if command else missing,
-                "",
-            ]
+            folder = layer_folder(tooling, layer)
+            if folder != ".":
+                step = f"\t$(MAKE) -C {folder} dev"
+            else:
+                step = f"\t{command}" if command else missing
+            out += [f"dev-{layer}:  ## start {layer} in the dev environment", step, ""]
         return out
     command = run.get("dev")
     return [
@@ -982,19 +1026,7 @@ def agents_md(
             "`make check`. For several steps, write the plan with a check per step.",
             "",
             *([f"Source: {source}", ""] if source else []),
-            *(
-                [
-                    "## Part of a program",
-                    "",
-                    f"This folder is one project of {program['program']}. Everything here "
-                    "applies inside this folder only. The other projects, what they are and "
-                    f"how they depend on each other are in `{program['parent']}AGENTS.md`; "
-                    "never edit their files from a task of this project.",
-                    "",
-                ]
-                if program
-                else []
-            ),
+            *(_part_of(program) if program else []),
             "## Before writing code",
             "",
             *before,
@@ -1138,6 +1170,81 @@ def repo_findings(
     return findings
 
 
+def shared_doc_findings(folder: Path) -> list[str]:
+    """The shared big-picture documents of a parent folder: present, filled, standing alone."""
+    from kitlib import layout
+
+    findings: list[str] = []
+    for rel, _, _ in layout.SHARED_DOCS:
+        path = folder / rel
+        if not path.is_file():
+            findings.append(f"{rel} is missing")
+            continue
+        text = path.read_text(encoding="utf-8")
+        left = len(re.findall(r"\bUNKNOWN\b", text))
+        if left:
+            findings.append(f"{rel}: {left} section(s) still UNKNOWN")
+        hit = TOOL_WORDS.search(text)
+        if hit:
+            findings.append(f"{rel} names the specification tool ('{hit.group(0)}')")
+    return findings
+
+
+def layout_findings(
+    folder: Path,
+    tooling: dict[str, Any],
+    profile: dict[str, Any] | None,
+    shared: bool = True,
+) -> list[str]:
+    """`repo_findings` for the whole layout: with several apps, the root guide, the shared
+    docs (`shared`: they live in this folder) and every app folder's own files.
+
+    One app: exactly `repo_findings` of the folder."""
+    subs = sub_projects(tooling)
+    if not subs:
+        return repo_findings(folder, tooling, convention_targets(profile, tooling))
+    from kitlib import layout
+
+    findings: list[str] = []
+    agents = tooling.get("ai_workflow", "none") != "none"
+    guide = folder / "AGENTS.md"
+    if agents and not guide.is_file():
+        findings.append("AGENTS.md (the guide to the apps) is missing")
+    elif agents:
+        text = guide.read_text(encoding="utf-8")
+        for layer in subs:
+            at = layer_folder(tooling, layer)
+            if at != "." and f"`{at}/AGENTS.md`" not in text:
+                findings.append(f"AGENTS.md does not point to `{at}/AGENTS.md`")
+        hit = TOOL_WORDS.search(text)
+        if hit:
+            findings.append(
+                f"AGENTS.md names the specification tool ('{hit.group(0)}'); the file must "
+                "stand alone"
+            )
+    if shared:
+        findings += shared_doc_findings(folder)
+    for layer in subs:
+        at = layer_folder(tooling, layer)
+        sub = sub_tooling(tooling, layer)
+        targets = convention_targets(profile, sub)
+        if at == ".":
+            own = repo_findings(folder, sub, targets)
+            # The root file is also the guide: its own checks above cover the rest.
+            findings += [f for f in own if not f.startswith("AGENTS.md is missing")]
+            continue
+        here = folder / at
+        if not here.is_dir():
+            findings.append(f"{at}/ is missing")
+            continue
+        findings += [f"{at}/{f}" for f in repo_findings(here, sub, targets)]
+        if not (here / layout.ARCHITECTURE_FILE).is_file():
+            findings.append(f"{at}/{layout.ARCHITECTURE_FILE} is missing")
+        if not (here / "Makefile").is_file():
+            findings.append(f"{at}/Makefile is missing")
+    return findings
+
+
 # What counts as an existing setup, per concern: any one of these files or folders present.
 EXISTING = {
     "gate": ["Makefile", "justfile", "Taskfile.yml"],
@@ -1211,6 +1318,41 @@ def setup_report(roots: list[Path], ui: bool = False) -> dict[str, Any]:
     }
 
 
+def _slash(home: str, folder: str) -> str:
+    """`home` + `folder` + `/`, with `.` meaning the home folder itself."""
+    if folder == ".":
+        return f"{home}" or "./"
+    return f"{home}{folder}/"
+
+
+def _part_of(spot: dict[str, Any]) -> list[str]:
+    """The section of a sub-project's AGENTS.md that places it in the parent repository.
+
+    `spot`: `folder`, `parent` (the path back to the parent, `../../`), `program` (its name)
+    and `submodule` (the folder is a git submodule, its own repository)."""
+    if spot.get("folder") in (None, "", "."):
+        return []
+    lines = [
+        f"## Part of {spot['program']}",
+        "",
+        f"This folder is one project of {spot['program']}. Everything here applies inside "
+        "this folder only. The other projects, where they live, their conventions and design, "
+        f"and how they depend on each other are in `{spot['parent']}AGENTS.md`; the big "
+        f"picture is in `{spot['parent']}docs/`. Never edit their files from a task of this "
+        "project.",
+        "",
+    ]
+    if spot.get("submodule"):
+        lines += [
+            "This folder is a git submodule: its own repository. Commit changes here; the "
+            "parent repository then records the new commit. Cloned on its own, the parent "
+            "files are not there, and everything needed to work here is in this file and "
+            "this folder's `docs/`.",
+            "",
+        ]
+    return lines
+
+
 def languages_of(tooling: dict[str, Any]) -> list[str]:
     seen: list[str] = []
     for entry in (tooling.get("layers") or {}).values():
@@ -1218,42 +1360,6 @@ def languages_of(tooling: dict[str, Any]) -> list[str]:
         if lang and lang not in seen:
             seen.append(lang)
     return seen
-
-
-def layer_agents_md(
-    tooling: dict[str, Any], layer: str, conventions: list[dict[str, str]] | None = None
-) -> str:
-    """The nested file of one layer: only what differs from the root rules, nothing repeated."""
-    entry = (tooling.get("layers") or {}).get(layer) or {}
-    lang = str(entry.get("language") or "")
-    cmds = commands(tooling).get(layer, {})
-    cov = tooling.get("coverage", 80)
-    return "\n".join(
-        [
-            f"# {layer} ({lang}) — local rules",
-            "",
-            "Root AGENTS.md rules apply. This file only adds what is specific to this folder.",
-            "",
-            "## Commands (run from this folder)",
-            *(f"- `{c}`" for c in (cmds.get(t) for t in ("fmt", "lint", "test")) if c),
-            f"- Line coverage below {cov}% fails the build.",
-            "",
-            "## Structure",
-            f"- {CATALOG[lang]['structure']}" if lang in CATALOG else "- see the root file",
-            "",
-            f"## Clean code — {lang}",
-            *(
-                [
-                    f"- Read `{CONVENTIONS_DIR}/{t['slug']}.md` before writing {t['name']} code."
-                    for t in conventions
-                    if t["language"] == lang
-                ]
-                if conventions
-                else [f"- {rule}" for rule in clean_code(lang)]
-            ),
-            "",
-        ]
-    )
 
 
 def _adoption_context(existing: dict[str, Any] | None) -> str:
@@ -1387,9 +1493,14 @@ def feature_sections(
         )
     else:
         names = (
-            ", ".join(f"{home}{k}/ ({v['language']}, {v['build']})" for k, v in layers.items())
-            + ", each in its own folder"
+            ", ".join(
+                f"{_slash(home, layer_folder(tooling, k))} ({v['language']}, {v['build']})"
+                for k, v in layers.items()
+            )
+            + ", each its own sub-project with its own `AGENTS.md`, `Makefile`, "
+            "`docs/architecture.md` and conventions"
         )
+    subs = sub_projects(tooling)
     n = iter(range(1, 20))
 
     def ac(title: str, given: str, when: str, then: str) -> str:
@@ -1547,6 +1658,44 @@ def feature_sections(
             "they match the structure in `AGENTS.md`, with one sample module and one test",
         )
     )
+    if subs and agent_file:
+        folders = [_slash(home, layer_folder(tooling, k)) for k in subs]
+        acs.append(
+            ac(
+                "The root guide maps every sub-project",
+                f"the repository root{f' `{home}`' if home else ''}, which holds "
+                + ", ".join(f"`{f}`" for f in folders),
+                "a coding agent opens the root `AGENTS.md`",
+                "it finds what each sub-project is, its folder, stack, its own `AGENTS.md`, "
+                "conventions and design files, the folder structure, the shared commit rules "
+                "and how the sub-projects call each other; the language and framework rules "
+                "are in each sub-project, not here",
+            )
+        )
+    if subs:
+        acs.append(
+            ac(
+                "Each sub-project works on its own",
+                "a coding agent or developer inside one sub-project folder",
+                "they read its `AGENTS.md` and run `make check` there",
+                "the file holds that sub-project's stack, structure and conventions only, its "
+                "conventions are in its own `docs/conventions/`, its design (when it draws a "
+                "user interface) in its own `DESIGN.md` and `docs/design/`, its architecture "
+                "in `docs/architecture.md`, and its gate passes without the other folders; "
+                "the root `make check` runs every sub-project's gate",
+            )
+        )
+    if subs and agent_file:
+        acs.append(
+            ac(
+                "Shared docs hold the big picture",
+                "the root `docs/` folder",
+                "a newcomer reads it",
+                "`overview.md`, `architecture.md`, `integration.md`, `getting-started.md`, "
+                "`deployment.md`, `glossary.md` and `decisions/` describe the whole system with "
+                "no UNKNOWN left; details stay in each sub-project's own `docs/`",
+            )
+        )
     if program:
         acs.append(
             ac(
@@ -1583,8 +1732,16 @@ def feature_sections(
             + (
                 f" Where: every file lands in `{home}`, this project's own folder, never in the "
                 "parent folder; `foundation/program/AGENTS.md` alone is the parent folder's "
-                "map of all projects."
+                "map of all projects, and `foundation/program/docs/` the shared big-picture docs."
                 if program
+                else ""
+            )
+            + (
+                " Sub-projects: each folder's files are under `foundation/<folder>/`; the root "
+                "`AGENTS.md` is the guide to all of them, and the root `docs/` holds the shared "
+                "big picture. A folder that is a git submodule is committed inside itself "
+                "first, then the parent repository records the new commit."
+                if subs
                 else ""
             )
         ),

@@ -100,7 +100,9 @@ class Foundation(unittest.TestCase):
     def test_makefile_has_gate_and_tabs(self):
         mk = foundation.makefile(foundation.default_tooling(PROFILE), "Demo")
         self.assertIn("check: fmt-check lint typecheck test", mk)
-        self.assertIn("\tcd backend && ./gradlew --quiet spotlessCheck", mk)
+        self.assertIn("\t$(MAKE) -C backend fmt-check", mk)
+        sub = foundation.sub_tooling(foundation.default_tooling(PROFILE), "backend")
+        self.assertIn("\t./gradlew --quiet spotlessCheck", foundation.makefile(sub, "Demo api"))
         self.assertFalse(re.search(r"^ {2,}\S", mk, re.M), "recipes must use tabs")
 
     def test_agents_md_names_its_guidelines_source_and_stands_alone(self):
@@ -129,14 +131,15 @@ class Foundation(unittest.TestCase):
         s = foundation.feature_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
-        # 10 base criteria, plus `make dev` and the chosen end-to-end tests.
-        self.assertEqual(len(acs), 12)
+        # 10 base criteria, plus `make dev` and the chosen end-to-end tests, plus three for
+        # the two apps: the root guide, each app on its own and the shared docs.
+        self.assertEqual(len(acs), 15)
         self.assertIn("Example: 84.9% fails, 85.0% passes", s["Business rules"])
         t["ci"], t["ai_workflow"], t["e2e"] = "none", "none", "none"
         acs = re.findall(
             r"### AC-", foundation.feature_sections(t, "BO-001", "007")["Acceptance criteria"]
         )
-        self.assertEqual(len(acs), 7, "make dev stays; no e2e criterion")
+        self.assertEqual(len(acs), 8, "make dev and each app on its own stay; no e2e criterion")
 
 
 if __name__ == "__main__":

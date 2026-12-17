@@ -284,9 +284,12 @@ class ProgramFoundationTests(unittest.TestCase):
         ]
         self.assertIn("AGENTS.md", names)
         self.assertIn("program/AGENTS.md", names)
+        self.assertIn("program/docs/overview.md", names)
+        self.assertIn("program/docs/integration.md", names)
+        self.assertIn("docs/architecture.md", names)
         ref = workspace.scope_dir(self.root, "MOB") / "work/foundation/FEAT-000/foundation"
         agents = (ref / "AGENTS.md").read_text()
-        self.assertIn("## Part of a program", agents)
+        self.assertIn("## Part of Platform", agents)
         self.assertIn("`../AGENTS.md`", agents)
         mapped = (ref / "program/AGENTS.md").read_text()
         self.assertIn("| Backend | `backend/` |", mapped)

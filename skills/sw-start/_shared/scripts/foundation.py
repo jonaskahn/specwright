@@ -7,7 +7,7 @@
     foundation.py set --decline                  the owner declined; sw-start stops offering it
     foundation.py set --defer                    decide later: sw-forge asks before it plans
                                                  the first feature that writes code
-    foundation.py set --defaults | [--layer L --build B --format F --lint X --test T]
+    foundation.py set --defaults | [--layer L [--folder F] --build B --format F --lint X --test T]
                       [--coverage N] [--ci C] [--hooks H] [--ai-workflow W]
                       [--e2e yes|<tool>|none] [--e2e-command CMD]
                       [--dev CMD] [--dev-url URL]
@@ -23,10 +23,15 @@
     foundation.py draft --feat FEAT-NNN [--bo BO-NNN]
                                                  fill the reserved feature; write reference files
                                                  beside it: foundation/{Makefile,AGENTS.md},
-                                                 foundation/docs/conventions/<language|framework>.md
-                                                 and <layer>/AGENTS.md for several layers; with
-                                                 --design, DESIGN.md and docs/design/ with the
-                                                 mockup images copied in
+                                                 foundation/docs/conventions/<language|framework>.md;
+                                                 with --design, DESIGN.md and docs/design/ with
+                                                 the mockup images copied in. Several apps
+                                                 (layers): the root AGENTS.md is a guide to them
+                                                 with the shared docs/ (overview, architecture,
+                                                 integration, ...), and every app folder
+                                                 (--folder, plain or git submodule) gets its own
+                                                 AGENTS.md, Makefile, docs/architecture.md,
+                                                 docs/conventions/ and, for a UI app, design
     foundation.py design-new (--component NAME | --screen NAME [--image FILE])
                              [--feat FEAT-NNN | --dir PATH]
                                                  write the skeleton of one component or screen
@@ -58,6 +63,7 @@ if str(_here) not in sys.path:
 
 import argparse  # noqa: E402
 import json  # noqa: E402
+import os  # noqa: E402
 import re  # noqa: E402
 
 from kitlib import (  # noqa: E402
@@ -67,10 +73,12 @@ from kitlib import (  # noqa: E402
     foundation,
     frontmatter,
     fsio,
+    layout,
     live,
     paths,
     program,
     runapp,
+    schema,
     stack,
     workspace,
 )
@@ -130,6 +138,11 @@ def main(argv=None):
         help="decide later; sw-forge asks before planning the first coding feature",
     )
     parser.add_argument("--layer")
+    parser.add_argument(
+        "--folder",
+        help="with --layer: the folder of that app, relative to the repository (default: the "
+        "layer name; `.` is the repository root); a git submodule is fine",
+    )
     parser.add_argument(
         "--shape",
         choices=["single", "split"],
@@ -197,10 +210,7 @@ def main(argv=None):
                 shown["conventions"] = saved["conventions"]
             out["agent_files"] = {
                 "guidelines": foundation.guidelines_of(saved),
-                "conventions": [
-                    f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md"
-                    for t in foundation.convention_targets(profile, shown)
-                ],
+                "conventions": _convention_files(profile, shown),
                 "note": "written when the feature is implemented; not a question, tell the owner",
             }
             print(json.dumps(out, indent=2))
@@ -263,9 +273,14 @@ def main(argv=None):
                 folder = paths.foundation_dir(base, a.feat.split(":")[-1])
             else:
                 raise ValueError("repo-check needs --feat FEAT-NNN or --dir PATH")
-            findings = foundation.repo_findings(
-                folder, saved, foundation.convention_targets(profile, saved)
-            )
+            spot = None if a.dir else program.place(root, scope)
+            findings = foundation.layout_findings(folder, saved, profile, shared=not spot)
+            if spot and saved.get("ai_workflow", "none") != "none":
+                # The parent folder's shared documents, beside the project's own reference set.
+                findings += [
+                    f"{program.MAP_DIR}/{f}"
+                    for f in foundation.shared_doc_findings(folder / program.MAP_DIR)
+                ]
             print(json.dumps({"dir": str(folder), "findings": findings}, indent=2))
             return 1 if findings else 0
         path = _profile_path(root, scope)
@@ -279,7 +294,7 @@ def main(argv=None):
                 tooling = foundation.default_tooling(profile)
             if a.shape:
                 # Rebuild the per-app tools for the new shape; keep every other answer.
-                rest = {k: v for k, v in tooling.items() if k not in ("layers", "shape")}
+                rest = {k: v for k, v in tooling.items() if k not in ("layers", "shape", "folders")}
                 tooling = {**foundation.default_tooling(profile, a.shape), **rest}
             if a.decline and a.defer:
                 raise ValueError("--decline and --defer exclude each other")
@@ -292,7 +307,14 @@ def main(argv=None):
             else:
                 # Any other answer is the decision being made: it is no longer deferred.
                 tooling.pop("deferred", None)
+            if a.folder and not a.layer:
+                raise ValueError("--folder needs --layer")
             if a.layer:
+                if a.folder:
+                    folder = a.folder.replace("\\", "/").strip().strip("/") or "."
+                    if folder.startswith("..") or Path(folder).is_absolute():
+                        raise ValueError("--folder is a folder inside the repository")
+                    tooling.setdefault("folders", {})[a.layer] = folder
                 entry = tooling.setdefault("layers", {}).setdefault(a.layer, {})
                 lang = foundation.language_of(profile, a.layer)
                 if lang:
@@ -396,44 +418,7 @@ def main(argv=None):
         name = str(workspace.load(base / workspace.FLAT_MANIFEST).get("name") or scope)
         lines = {k: stack.layer_line(profile, k) for k in foundation.code_layers(profile)}
         out = paths.foundation_dir(base, feat)
-        fsio.atomic_write(out / "Makefile", foundation.makefile(tooling, name))
-        written = ["Makefile"]
-        if tooling.get("ai_workflow", "none") != "none":
-            fsio.atomic_write(
-                out / "AGENTS.md",
-                foundation.agents_md(
-                    tooling,
-                    name,
-                    lines,
-                    ((profile or {}).get("locked") or {}).get("hash"),
-                    targets,
-                    program=spot,
-                ),
-            )
-            written.append("AGENTS.md")
-            if spot:
-                # The one file of the parent folder: the map of every project, no rules.
-                fsio.atomic_write(out / program.MAP_FILE, program.map_md(root))
-                written.append(program.MAP_FILE)
-            if len(tooling.get("layers") or {}) > 1:
-                for layer in tooling["layers"]:
-                    fsio.atomic_write(
-                        out / layer / "AGENTS.md",
-                        foundation.layer_agents_md(tooling, layer, targets),
-                    )
-                    written.append(f"{layer}/AGENTS.md")
-        for target in targets:
-            rel = f"{foundation.CONVENTIONS_DIR}/{target['slug']}.md"
-            # A file the agent already filled is kept: drafting again never wipes it.
-            if not (out / rel).is_file():
-                fsio.atomic_write(out / rel, foundation.convention_md(target))
-            written.append(rel)
-        mode = tooling.get("design", "none")
-        if mode != "none":
-            problem = design.mode_problem(mode, profile, base)
-            if problem:
-                raise ValueError(problem)
-            written += design.write_skeleton(out, name, design.visual_assets(base), mode)
+        written = _draft_files(root, base, out, profile, tooling, name, lines, targets, spot)
         print(
             json.dumps(
                 {
@@ -450,6 +435,173 @@ def main(argv=None):
     except (OSError, ValueError, KeyError, workspace.WorkspaceError, stack.StackError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+
+
+def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) -> list[str]:
+    """Write the reference files of the foundation under `out`; return their paths there.
+
+    One app: Makefile, AGENTS.md, conventions and design at the top. Several apps (layers):
+    the top is the guide to them plus the shared big-picture docs, and every app folder gets
+    its own AGENTS.md, Makefile, architecture, conventions and design (kitlib/layout.py)."""
+    agents = tooling.get("ai_workflow", "none") != "none"
+    lock = ((profile or {}).get("locked") or {}).get("hash")
+    mode = tooling.get("design", "none")
+    if mode != "none":
+        problem = design.mode_problem(mode, profile, base)
+        if problem:
+            raise ValueError(problem)
+    written: list[str] = []
+
+    def write(rel: str, text: str, keep: bool = False) -> None:
+        # A file the agent already filled is kept when `keep`: drafting again never wipes it.
+        if not (keep and (out / rel).is_file()):
+            fsio.atomic_write(out / rel, text)
+        written.append(rel)
+
+    def conventions(at: str, items: list[dict]) -> None:
+        for target in items:
+            write(
+                layout._at(at, f"{foundation.CONVENTIONS_DIR}/{target['slug']}.md"),
+                foundation.convention_md(target),
+                keep=True,
+            )
+
+    write("Makefile", foundation.makefile(tooling, name))
+    if spot and agents:
+        # The one file of the parent folder: the guide to every project, no rules; and the
+        # big-picture documents every project shares.
+        write(program.MAP_FILE, program.map_md(root))
+        for rel, text in program.shared_docs(root).items():
+            write(f"{program.MAP_DIR}/{rel}", text, keep=True)
+    subs = foundation.sub_projects(tooling)
+    if not subs:
+        if agents:
+            write(
+                "AGENTS.md",
+                foundation.agents_md(tooling, name, lines, lock, targets, program=spot),
+            )
+        conventions(".", targets)
+        if spot:
+            kind = next(iter(tooling.get("layers") or {}), "app")
+            write(layout.ARCHITECTURE_FILE, layout.architecture_md(name, kind), keep=True)
+        if mode != "none":
+            written += design.write_skeleton(out, name, design.visual_assets(base), mode)
+        return written
+
+    repo = workspace.code_repo_root(root)
+    home = (spot or {}).get("folder") or ""
+    ui = set(schema.UI_TASK_LAYERS)
+    folders = {layer: foundation.layer_folder(tooling, layer) for layer in subs}
+    entries, root_layer = [], None
+    for layer in subs:
+        folder = folders[layer]
+        sub = foundation.sub_tooling(tooling, layer)
+        items = foundation.convention_targets(profile, sub)
+        title = f"{name} {layer}"
+        draws = mode != "none" and layer in ui
+        at = os.path.normpath(os.path.join(home, folder)).replace(os.sep, "/") if home else folder
+        submodule = folder != "." and layout.is_submodule(repo, at)
+        entries.append(
+            layout.entry(
+                layer.title(),
+                folder,
+                lines.get(layer, ""),
+                [layout._at(folder, f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md") for t in items]
+                if agents
+                else [],
+                draws,
+                submodule=submodule,
+                needs=["Backend"] if layer in ui and "backend" in subs else [],
+            )
+        )
+        if folder == ".":
+            root_layer = layer
+            continue
+        depth = "../" * len(folder.split("/"))
+        if agents:
+            write(
+                f"{folder}/AGENTS.md",
+                foundation.agents_md(
+                    sub,
+                    title,
+                    {layer: lines.get(layer, "")},
+                    lock,
+                    items,
+                    program={
+                        "folder": folder,
+                        "parent": depth,
+                        "program": name,
+                        "submodule": submodule,
+                    },
+                ),
+            )
+        write(f"{folder}/Makefile", foundation.makefile(sub, title))
+        write(
+            f"{folder}/{layout.ARCHITECTURE_FILE}", layout.architecture_md(title, layer), keep=True
+        )
+        conventions(folder, items)
+        if draws:
+            written += [
+                f"{folder}/{w}"
+                for w in design.write_skeleton(
+                    out / folder, title, design.visual_assets(base), mode
+                )
+            ]
+    if agents:
+        guide = layout.guide_md(name, entries, foundation.COMMIT_RULES, root_rules=bool(root_layer))
+        if root_layer:
+            # One app sits at the root itself: its own rules first, scoped to the root, then
+            # the guide to the other apps.
+            sub = foundation.sub_tooling(tooling, root_layer)
+            own = foundation.agents_md(
+                sub,
+                name,
+                {root_layer: lines.get(root_layer, "")},
+                lock,
+                foundation.convention_targets(profile, sub),
+                program=spot,
+            )
+            others = [folders[k] for k in subs if folders[k] != "."]
+            guide = (
+                own.rstrip()
+                + "\n\n"
+                + layout.scope_note(others)
+                + "\n## Projects in this repository\n\n"
+                + guide
+            )
+        write("AGENTS.md", guide)
+    if root_layer:
+        conventions(
+            ".", foundation.convention_targets(profile, foundation.sub_tooling(tooling, root_layer))
+        )
+        if mode != "none" and root_layer in ui:
+            written += design.write_skeleton(out, name, design.visual_assets(base), mode)
+    if not spot:
+        for rel, text in layout_shared(name).items():
+            write(rel, text, keep=True)
+    return written
+
+
+def _convention_files(profile, tooling) -> list[str]:
+    """The conventions files the foundation writes, each under its app's folder."""
+    subs = foundation.sub_projects(tooling)
+    if not subs:
+        return [
+            f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md"
+            for t in foundation.convention_targets(profile, tooling)
+        ]
+    return [
+        layout._at(
+            foundation.layer_folder(tooling, layer), f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md"
+        )
+        for layer in subs
+        for t in foundation.convention_targets(profile, foundation.sub_tooling(tooling, layer))
+    ]
+
+
+def layout_shared(name: str) -> dict[str, str]:
+    """The shared big-picture documents of a repository with several apps."""
+    return {rel: layout.shared_doc_md(rel, name) for rel, _, _ in layout.SHARED_DOCS}
 
 
 def _roots(root, scope) -> list[Path]:
@@ -493,8 +645,19 @@ def _design_check(a, base, data, ui=False) -> int:
         folder = paths.foundation_dir(base, a.feat.split(":")[-1])
     else:
         raise ValueError("design-check needs --feat FEAT-NNN or --dir PATH")
-    mode = (data.get("tooling") or {}).get("design", "foundation")
-    findings = design.check(folder, mode if mode in design.SCREEN_MODES else "foundation")
+    tooling = data.get("tooling") or {}
+    mode = tooling.get("design", "foundation")
+    mode = mode if mode in design.SCREEN_MODES else "foundation"
+    ui = [k for k in foundation.sub_projects(tooling) if k in schema.UI_TASK_LAYERS]
+    if a.dir or not ui:
+        findings = design.check(folder, mode)
+    else:
+        # Several apps: each app that draws a user interface owns its design set.
+        findings = []
+        for layer in ui:
+            at = foundation.layer_folder(tooling, layer)
+            found = design.check(folder if at == "." else folder / at, mode)
+            findings += found if at == "." else [f"{at}/{f}" for f in found]
     print(json.dumps({"dir": str(folder), "findings": findings}, indent=2))
     return 1 if findings else 0
 

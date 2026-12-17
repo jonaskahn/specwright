@@ -114,7 +114,12 @@ class Foundation(unittest.TestCase):
     def test_makefile_has_gate_and_tabs(self):
         mk = foundation.makefile(foundation.default_tooling(PROFILE), "Demo")
         self.assertIn("check: fmt-check lint typecheck test", mk)
-        self.assertIn("\tcd backend && ./gradlew --quiet spotlessCheck", mk)
+        self.assertIn("\t$(MAKE) -C backend fmt-check", mk)
+        sub = foundation.makefile(
+            foundation.sub_tooling(foundation.default_tooling(PROFILE), "backend"), "Demo backend"
+        )
+        self.assertIn("\t./gradlew --quiet spotlessCheck", sub)
+        self.assertNotIn("$(MAKE) -C", sub)
         self.assertFalse(re.search(r"^ {2,}\S", mk, re.M), "recipes must use tabs")
 
     def test_agents_md_names_its_guidelines_source_and_stands_alone(self):
@@ -237,10 +242,14 @@ class Foundation(unittest.TestCase):
         self.assertIn("## Coding conventions", root)
         self.assertIn("Per-language rules live in each app folder", root)
         self.assertNotIn("Constructor injection", root)
-        backend = foundation.layer_agents_md(t, "backend")
+        spot = {"folder": "backend", "parent": "../", "program": "Demo", "submodule": False}
+        backend = foundation.agents_md(
+            foundation.sub_tooling(t, "backend"), "Demo backend", {}, program=spot
+        )
         self.assertIn("Constructor injection", backend)
-        self.assertIn("Root AGENTS.md rules apply", backend)
-        self.assertNotIn("Think first", backend)
+        self.assertIn("## Part of Demo", backend)
+        self.assertIn("`../AGENTS.md`", backend)
+        self.assertNotIn("frontend", backend.split("## Part of Demo")[0])
         self.assertNotIn(".specwright/GUIDE.md", backend)
         single = foundation.default_tooling({"layers": {"backend": {"language": "python"}}})
         self.assertIn("bare except", foundation.agents_md(single, "Demo", {}))
@@ -287,15 +296,17 @@ class Foundation(unittest.TestCase):
         s = foundation.feature_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
-        # 10 base criteria, plus `make dev` and the chosen end-to-end tests.
-        self.assertEqual(len(acs), 12)
+        # 10 base criteria, plus `make dev` and the chosen end-to-end tests, plus three for
+        # the two apps: the root guide, each app on its own and the shared docs.
+        self.assertEqual(len(acs), 15)
+        self.assertIn("The root guide maps every sub-project", s["Acceptance criteria"])
         self.assertIn("`make dev`", s["Acceptance criteria"])
         self.assertIn("End-to-end tests walk the business flows", s["Acceptance criteria"])
         self.assertIn("Example: 84.9% fails, 85.0% passes", s["Business rules"])
         t["ci"], t["ai_workflow"], t["e2e"] = "none", "none", "none"
         s = foundation.feature_sections(t, "BO-001", "007")
         acs = re.findall(r"### AC-", s["Acceptance criteria"])
-        self.assertEqual(len(acs), 7, "make dev stays; no e2e criterion")
+        self.assertEqual(len(acs), 8, "make dev and each app on its own stay; no e2e criterion")
         self.assertIn("End-to-end tests — reason: the owner chose", s["Out of scope"])
 
 
