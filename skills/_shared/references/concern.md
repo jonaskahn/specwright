@@ -29,8 +29,8 @@ Kinds: cache, performance, concurrency, data-migration, security, resilience, ob
 dependency, debt, other. A concern is not a business question: "which refund rule applies" is a
 Q; "the refund list takes 2 s" is a concern.
 
-A concern is **discussed where it was raised**, by the role that raised it: one raised by
-sw-start, sw-craft or a review lens is discussed in sw-craft; one the builder raised is
+A concern is **discussed where it was raised**, by the role that raised it. One raised by
+sw-start, sw-craft or a review lens is discussed in sw-craft. One the builder raised is
 discussed in sw-forge with the Dev role. The other role sees it as information only: the BA
 sees a builder's concern in the finish report and on the board, but it never stops, holds or
 asks the BA anything. A concern holds only the **Dev plans of the features it touches**.
@@ -52,9 +52,9 @@ is agreed into the record's Options section as you go.
    hit ratio, a staleness limit, a recovery time. They become the tasks' Done when or the
    technical feature's criteria.
 
-Before step 2, look at the skills and agents the host has installed. If one covers the
-concern's kind (a database, a cache store, security review, performance), ask the person
-whether to load it for the discussion; none, go on in silence. Nothing is loaded without a yes.
+Before step 2, check the host's installed skills and agents. If one covers the concern's kind
+(a database, a cache store, security review, performance), ask the person whether to load it
+for the discussion. If none does, go on in silence. Load nothing without a yes.
 
 The person's choice is a decision: `record.py dec new --title … --affects FEAT-NNN` (or the
 concern's features), then `record.py concern decide`.
@@ -67,12 +67,11 @@ load is or which store fits. Then the person postpones it instead of guessing:
     _shared/scripts/record.py concern postpone TC-NNN --touches FEAT-NNN --why "<what is unknown>"
 
 It stays open, names the features it waits for, and stops no business work: features, review
-and tasks go on, and the BA is never asked about it again. It must come back, in sw-forge,
-before those features are planned. `chain.py gate plans`,
-`tasks.py` and `forge.py plan` refuse a feature while an open concern raised by a station
-touches it, postponed or not, and the hand-off marks its plan row "decide technical concern …
-before planning". The discussion then runs where the work is, in sw-forge, with the person and
-the five steps above; record the DEC and `concern decide`. `task` or `feature` hands back to
+and tasks go on, and the BA is never asked about it again. It must come back in sw-forge
+before those features are planned. `chain.py gate plans`, `tasks.py` and `forge.py plan` refuse
+a feature while an open concern raised by a station touches it, postponed or not. The hand-off
+marks its plan row "decide technical concern … before planning". The discussion then runs in
+sw-forge, with the person and the five steps above; record the DEC and `concern decide`. `task` or `feature` hands back to
 sw-craft to write them; `absorb`, `defer` or `reject` lets the plan go on.
 
 Only a station's concern is postponed. One the builder raised on a task is discussed in
@@ -97,15 +96,15 @@ concern is decided again later; no feature ID is reserved for it until then.
 ## Technical tasks in a started feature
 
 A feature whose building began changes only through a nested CR (`chain.md`, Changes),
-except for this: technical tasks for a decided concern join it in place.
+with one exception: technical tasks for a decided concern join it in place.
 
 - The task traces to the concern: `Traces to: TC-NNN` (plus any AC it supports). It needs no
   AC of its own. The task check refuses a trace to an open, rejected or feature concern.
 - The feature is not edited: no criterion, rule or NFR changes. A change to any of them is a
   change request (`record.py change --of FEAT-NNN`), nested under the feature once it is
   touched.
-- The tasks file changes, so it is confirmed again (`chain.py confirm FEAT-NNN --tasks --by …`); the plans
-  that cover the new tasks are written or redone (sw-forge); done tasks keep their evidence.
+- The tasks file changes, so confirm it again (`chain.py confirm FEAT-NNN --tasks --by …`).
+  sw-forge writes or redoes the plans that cover the new tasks. Done tasks keep their evidence.
 - A built feature (`done`, `shipped`) takes no new task: the outcome is a feature.
 
 ## Technical features
@@ -144,5 +143,5 @@ Unblock with `forge.py status TASK-… in-progress` once the concern is decided.
 
 `close` refuses until the work is done: every task tracing to the concern, or every feature
 naming it. Finish (`finish.py`) lists open concerns, absorbed fixes not yet shown, and concerns
-ready to close; an open concern never stops work that needs no answer, but a run that ends
+ready to close. An open concern never stops work that needs no answer, but a run that ends,
 ends at its discussion.

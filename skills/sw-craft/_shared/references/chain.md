@@ -5,28 +5,28 @@ Each layer keeps the hash of the layer above.
 
 ## Groups
 
-A group is a free-text label for features that are worked together: "refunds", "checkout",
-"admin". It is three things at once:
+A group is a free-text label for features worked together: "refunds", "checkout", "admin".
+It is three things:
 
 - the folder `work/<group>/` that holds its features,
 - a line under `groups:` in `project.yaml` (`- {name: refunds, goal: "…"}`); the list is the
   **work order**,
 - a `group:<name>` label when published.
 
-Groups are not fixed. `record.py accept-split --group '<name>' [--goal '…']` adds a new one at
-the end when a split is accepted; `workspace.py group add|order|list` manages the list;
-`record.py regroup FEAT-NNN --group '<name>'` moves a feature. `foundation` is always first:
-FEAT-000 and one skeleton per app (FEAT-001 …, `skeleton.md`), reserved together at setup, so
-every business feature comes after them in the Dev line. The foundation never holds the BA
-line: its features, the skeletons' and the business groups' features are written, accepted and
-given tasks whenever their own gates pass, in any order. Only the **plans** of business
-features wait for it: its features are built before them (`skeleton.md`, `foundation.md`).
-(A workspace that already keeps its skeletons in a group `skeleton` keeps it, right after
-`foundation`; it is treated the same way.)
+Groups are not fixed. When a split is accepted,
+`record.py accept-split --group '<name>' [--goal '…']` adds a new group at the end.
+`workspace.py group add|order|list` manages the list. `record.py regroup FEAT-NNN --group '<name>'` moves a feature. `foundation` is always
+first: FEAT-000 and one skeleton per app (FEAT-001 …, `skeleton.md`), reserved together at
+setup, so every business feature comes after them in the Dev line. The foundation never holds
+the BA line: foundation, skeleton and business features are written, accepted and given tasks
+whenever their own gates pass, in any order. Only the **plans** of business features wait: the
+foundation's features are built before them (`skeleton.md`, `foundation.md`). A workspace that
+already keeps its skeletons in a group `skeleton` keeps it, right after `foundation`, and
+treats it the same way.
 
 The group `technical` (features for concerns, `concern.md`) is not an earlier group either: it
-never holds the features of another group. What a feature needs from it is written as an
-explicit `depends_on`, and that stays binding for tasks and plans (Order, below).
+never holds another group's features. A feature that needs a technical feature names it in
+an explicit `depends_on`, which stays binding for tasks and plans (Order, below).
 
 ## Milestones and tags
 
@@ -35,33 +35,33 @@ A group says **what** a feature belongs to; a milestone says **when** it is deli
 - `milestones:` in `project.yaml` is the delivery order, each with a goal and an optional due
   date: `workspace.py milestone add m1 --goal "a customer can request a refund" [--due
   2027-03-31]`, `milestone order m1 m2`, `milestone list` (progress and the current one).
-- A feature names at most one: `milestone: m1` in its feature front matter. Set it when the feature
-  is written (`new_feature.py … --milestone m1`) or later (`record.py label FEAT-NNN --milestone
+- A feature names at most one: `milestone: m1` in its front matter. Set it when the feature is
+  written (`new_feature.py … --milestone m1`) or later (`record.py label FEAT-NNN --milestone
   m1`). A new name is added to the end of the order.
 - Tags are free and need no declaration: `beta`, `area:billing`, `priority:high`, `release:2.1`
   (`record.py label FEAT-NNN --add area:billing --remove beta`; `workspace.py label list`). The
   keys `group` and `milestone` are not tags.
-- Labels live in front matter, outside every hash: labelling never makes a feature, its tasks or
-  its plans stale and needs no fresh accept, also on a built feature. Published, they travel
-  as tracker labels (`group:<name>`, `milestone:<name>`, the tag itself).
+- Labels live in front matter, outside every hash. Labelling never makes a feature, its tasks
+  or its plans stale and needs no fresh accept, even on a built feature. Published labels
+  travel as tracker labels (`group:<name>`, `milestone:<name>`, the tag itself).
 
 ### Plan the whole scope, deliver by milestone
 
 Quality first, small outcomes early:
 
-1. **Shape everything wanted now.** The owner names the whole scope; sw-craft splits all of it
+1. **Shape everything wanted now.** The owner names the whole scope. sw-craft splits all of it
    and proposes milestones in the brief's Proposed slices table: `m1` is the smallest outcome a
-   person can use, each next one adds to it. The owner accepts the split and the milestones
+   person can use; each next one adds to it. The owner accepts the split and the milestones
    together.
 2. **Write and accept every feature** of the group (the features round below). Nothing is built
-   on a feature that is not accepted.
+   on an unaccepted feature.
 3. **Build milestone by milestone.** Tasks, plans and code follow the earliest milestone that
-   still has a feature not built (`labels.current`): `forge.py scope` recommends its features
-   first, then by wave. A later milestone's feature may still be picked; it is a
+   still has an unbuilt feature (`labels.current`): `forge.py scope` recommends its features
+   first, then by wave. A later milestone's feature may still be picked: this is a
    recommendation, never a gate. A feature with no milestone comes after every milestone.
 4. **Offer to see the outcome.** When every feature of a milestone is done or settled, offer to
-   show it running (`forge.py preview`). The offer is not a gate: the next milestone's
-   tasks, plans and builds go on whether the person looks now, later or never.
+   show it running (`forge.py preview`). The offer is not a gate: the next milestone's tasks,
+   plans and builds go on whether the person looks now, later or never.
 
 A milestone not yet built can be cut again: move a feature (`record.py label --milestone`),
 re-plan an untouched one (Changes, below), or add a feature to it.
@@ -78,24 +78,25 @@ waits for a sibling's tasks.
 | tasks of ONE feature | sw-craft | every feature of its group is accepted, and each feature it depends on already has tasks | `chain.py gate tasks --feat FEAT-NNN` |
 | plans of ONE feature | sw-forge | its own tasks are confirmed (`chain.py confirm FEAT-NNN --tasks --by …`); the foundation and the skeletons of its layers are built; no pending DEC or Dev question affects it; no task in the project, its own included, is planned or in progress | `chain.py gate plans --feat FEAT-NNN` |
 
-So a feature can be planned and built the moment its own tasks are confirmed, while other
+A feature can be planned and built once its own tasks are confirmed, even while other
 features of the group have no tasks yet. Every ready feature may get its tasks in one parallel
-run, the current milestone's first. The features of
-the next group may be written as soon as the features of this one are accepted; tasks and plans
-of this group do not hold them back.
+run, the current milestone's first. The next group's features may be written once this group's
+features are accepted. This group's tasks and plans do not hold them back.
 
-**The BA line never waits for the Dev role** (rule: `kernel.md`, Gates). A plan waits for its own feature
-(feature accepted, tasks confirmed and fresh, `depends_on` done or settled, contracts ready,
-concerns decided, no pending DEC or Dev question that names it, the foundation and its
-skeletons built) and for sw-forge's rule: one plan at a time in the whole project, no new
-plan while any task, the feature's own included, is `planned` or `in-progress`. A not-started task no plan covers yet and a blocked task hold
-nothing; a sibling's feature still open (a change in flight, say) holds no plan either
+**The BA line never waits for the Dev role** (rule: `kernel.md`, Gates). A plan waits for its
+own feature: feature accepted, tasks confirmed and fresh, `depends_on` done or settled,
+contracts ready, concerns decided, no pending DEC or Dev question that names it, the foundation
+and its skeletons built. It also waits for sw-forge's rule: one plan at a time in the whole
+project, and no new plan while any task, the feature's own included, is `planned` or
+`in-progress`. A not-started task no plan covers yet and a blocked task hold nothing. A
+sibling's feature still open (a change in flight, say) holds no plan either
 (`sw-forge/SKILL.md`).
 
 A group's **round** is a summary, not a gate: `features` (a feature is still open), `tasks` (all
 features accepted; some feature has no confirmed tasks yet), `done` (every feature has
 confirmed tasks). A change to a feature never sets a group's round back: the round names the
-first features and tasks of the group, and a change is tracked on the feature (Changes, below). `chain.py gate tasks|plans [--group G]` reports a whole group.
+group's first features and tasks, and the change is tracked on the feature (Changes, below).
+`chain.py gate tasks|plans [--group G]` reports a whole group.
 
 `chain.py status` prints every group in work order with its round (`empty`, `features`,
 `tasks`, `done`), the current group, and each feature with its tasks and plans. The root
@@ -116,12 +117,13 @@ Workers run in parallel, so order is written in the files, never left to who fin
   groups are ordered.
 
 From these the scripts compute **waves**: the first wave depends on nothing in the group, the
-second on the first, and so on. A run (`batch.py`, parallel-writers.md) starts each item as soon as
-what it depends on is settled, so a slow item holds back only the items that need it. The same waves order the plans and the coding sessions. A dependency points
-to the same group or an earlier one; a later one, a cycle or an unknown ID is reported
-(`chain.py status`, lint L-050) before any worker starts. An explicit dependency is kept
-whatever the group: a business feature that `depends_on` a technical feature still waits for it
-before its tasks and plan; it is the only way the `technical` group holds anything.
+second on the first, and so on. A run (`batch.py`, parallel-writers.md) starts each item once
+its dependencies are settled, so a slow item holds back only the items that need it. The same
+waves order the plans and the coding sessions. A dependency points to the same group or an
+earlier one. A later group, a cycle or an unknown ID is reported (`chain.py status`, lint
+L-050) before any worker starts. An explicit dependency holds whatever the group: a business
+feature that `depends_on` a technical feature still waits for it before its tasks and plan.
+This is the only way the `technical` group holds anything.
 
 ## Plans and what they cover
 
@@ -145,11 +147,11 @@ of a feature makes its tasks **stale**; editing a task makes the plan that cover
 
 ## Decisions flow back
 
-A decision can be made at any stage: in Discover, while writing a feature, while writing tasks,
-or in sw-forge. Each becomes an accepted DEC record that `affects` one or more features. It
-applies to those features **and everything below them**. A decision still pending, and a Dev
-question still open, holds only the **Dev plans of the features it affects**; it never holds
-a feature, an accept, tasks, a sibling feature or another group (`stop-and-ask.md`):
+A decision can come at any stage: Discover, writing a feature, writing tasks, or sw-forge.
+Each becomes an accepted DEC record that `affects` one or more features. It applies to those
+features **and everything below them**. A pending decision or an open Dev question holds only
+the **Dev plans of the features it affects**. It never holds a feature, an accept, tasks, a
+sibling feature or another group (`stop-and-ask.md`):
 
 1. `chain.py status` lists the decision as *to take in* on every layer it reaches.
 2. Update from the top down: the feature, then the tasks, then each plan. Never patch only the
@@ -161,8 +163,8 @@ a feature, an accept, tasks, a sibling feature or another group (`stop-and-ask.m
 
 A decision that changes nothing in a layer is still taken in there (confirm again, or `apply`),
 so the record shows that layer was checked. A decision that changes the content of an accepted
-feature goes through Changes, below, and never reopens a group's round. A touched feature's
-feature is never edited by the decision itself: its change is a nested CR.
+feature goes through Changes, below, and never reopens a group's round. The decision itself
+never edits a touched feature: its change is a nested CR.
 
 ## Changes
 
@@ -175,7 +177,7 @@ feature keeps its **one FEAT ID** on every path: a change never reserves a new f
 | --- | --- | --- |
 | `draft` or `in-review` | edit | Edit the feature directly. No record. |
 | accepted (also published), **untouched**: no task started | in place | A change request (CR, `subtype: in-place`) records why and the feature's base hash. Then, top down: back up and edit the feature (its approval goes stale), update the tasks and confirm them, **re-plan** every plan whose tasks changed (sw-forge; the prompts are rebuilt), and the owner accepts the feature again. Published: the tracker changes only when the person publishes again (sw-ship). |
-| **touched**: a task started, or `in-development`, `done`, `shipped`, or version 1 of a feature live before the kit (`origin: as-is`) | nested CR | The accepted feature, tasks and plans stay as built. A **nested CR** lives with its feature, in `work/<group>/FEAT-NNN/changes/CR-NNN/`: the **delta criteria** (what is added, changed or withdrawn, with a Must not change list), the **delta tasks** and the CR's own **plan**. The delta is reviewed and accepted by the owner like a feature, its tasks are confirmed, planned and built like any tasks. The feature is then the original plus its accepted CR deltas. Same FEAT ID; no new feature, no `increment_of`. |
+| **touched**: a task started, or `in-development`, `done`, `shipped`, or version 1 of a feature live before the kit (`origin: as-is`) | nested CR | The accepted feature, tasks and plans stay as built. A **nested CR** lives with its feature, in `work/<group>/FEAT-NNN/changes/CR-NNN/`: the **delta criteria** (what is added, changed or withdrawn, with a Must not change list), the **delta tasks** and the CR's own **plan**. The owner reviews and accepts the delta like a feature; its tasks are confirmed, planned and built like any tasks. The feature is then the original plus its accepted CR deltas. Same FEAT ID; no new feature, no `increment_of`. |
 
 Nested CR commands: `record.py change --of FEAT-NNN --title T` opens it (`CR-NNN.md`,
 `CR-NNN.tasks.md`, `plans/CR-NNN.plan.md`); `chain.py check FEAT-NNN --cr CR-NNN` checks the
@@ -183,20 +185,20 @@ delta; `record.py accept-change --of FEAT-NNN --cr CR-NNN` accepts it; `chain.py
 FEAT-NNN --cr CR-NNN --layer tasks|plan` drafts the next layer; `chain.py confirm FEAT-NNN
 --tasks --cr CR-NNN --by …` and `chain.py gate tasks|plans --feat FEAT-NNN --cr CR-NNN` work as for
 any feature. Its tasks move with sw-forge, like any task: `forge.py plan --feat FEAT-NNN --cr
-CR-NNN` and `forge.py status TASK-NNN-N <status> --cr CR-NNN`. CR task
-numbers continue after every task of the feature and its other CRs, so none collides.
+CR-NNN` and `forge.py status TASK-NNN-N <status> --cr CR-NNN`. CR task numbers continue after
+every task of the feature and its other CRs, so none collides.
 
-- **Never group rounds.** A change, in place or nested, does not set its group's round back,
-  does not hold a sibling's feature, tasks or plan, and does not hold a later group. It makes
-  stale only the layers of its own feature (or its nested CR).
+- **Never group rounds.** A change, in place or nested, never sets its group's round back and
+  never holds a sibling's feature, tasks or plan, or a later group. It makes stale only the
+  layers of its own feature (or its nested CR).
 - **Content changes only through `record.py change`.** The lifecycle `return-*` transitions
-  (`lifecycle.md`) are for a feature that is still untouched and never edit content; a touched
-  feature is never stepped back, it is changed by its nested CR.
+  (`lifecycle.md`) are for an untouched feature and never edit content. A touched feature is
+  never stepped back; its nested CR changes it.
 - **Untouched work changes in place.** An untouched feature's wording, tasks and plans are
   updated top down; nothing was built, so nothing is kept as a record.
 
-"Re-plan" means the plan is written again from the changed tasks, as a new plan: nothing of
-the old one is kept because nothing of it was built. Labels (milestone, tags) are not
+"Re-plan" means writing a new plan from the changed tasks. Nothing of the old one is kept,
+because nothing of it was built. Labels (milestone, tags) are not
 changes: `record.py label` sets them in every state.
 
 
@@ -205,8 +207,8 @@ changes: `record.py label` sets them in every state.
 Features are written in one parallel round per group; tasks may be written in parallel for the
 features that are ready (`sw-craft/references/parallel-spec.md`): one `batch.py` run, one worker
 per feature, `workers` at a time (5 by default), each item settled and shown in the console as
-it returns (parallel-writers.md). Workers never ask the user; they return
-questions, and the lead asks them all in one batch.
+it returns (parallel-writers.md). Workers never ask the user. They return questions, and the
+lead asks them all in one batch.
 
 ## Finding things
 

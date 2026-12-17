@@ -2,11 +2,11 @@
 
 FEAT-000 foundation sets up how the team works: tooling, `make check`, `make dev`, CI,
 AGENTS.md, and no product code. A **skeleton** is the thinnest running version of one app,
-with no business logic: its layout and navigation, its shared screen states, its API client
-and error format, its health endpoint or command structure. Each business feature then only
-fills in its own screens, endpoints or commands. The skeletons are **part of the
-foundation**: one feature per app, reserved with FEAT-000 at setup, so they take FEAT-001,
-FEAT-002 … and every business feature comes after them. Script: `_shared/scripts/skeleton.py`
+with no business logic: layout and navigation, shared screen states, API client and error
+format, health endpoint or command structure. Each business feature then fills in only its own
+screens, endpoints or commands. The skeletons are **part of the foundation**: one feature per
+app, reserved with FEAT-000 at setup, so they take FEAT-001, FEAT-002 … and every business
+feature comes after them. Script: `_shared/scripts/skeleton.py`
 (library: `kitlib/skeleton.py`).
 
 | | Foundation | Skeleton | Business feature |
@@ -43,9 +43,9 @@ Every UI kind also offers **theme** (from `DESIGN.md` tokens), **components** (t
 components of the design set, every variant and state) and **catalogue** (a dev-only
 `catalogue` screen that shows each component in each variant and state).
 
-Core items are proposed. Keep it **thin**: only what the first milestone's features need;
-an item left out is added by the first feature that needs it (the feature's Out of scope says
-so). Every chosen item becomes an acceptance criterion a test can prove.
+Core items are proposed. Keep it **thin**: only what the first milestone's features need.
+The first feature that needs a left-out item adds it (the feature's Out of scope says so).
+Every chosen item becomes an acceptance criterion a test can prove.
 
 ## Close to the design (web, mobile, desktop)
 
@@ -60,12 +60,12 @@ it is built, then in the repo) and the mockups registered as assets (`status` sh
   in the same order, sized and spaced with the tokens.
 - **Each placeholder screen** shows its regions and components in the order its screen file
   lists (without one, as its mockup arranges them), with sample content and no business logic.
-- **Each screen with a mockup is compared with it**: captured at the mockup's width, set beside
-  it; every difference is listed in the evidence with its reason and accepted by the owner.
+- **Each screen with a mockup is compared with it**: captured at the mockup's width and set
+  beside it. The evidence lists every difference with its reason, and the owner accepts each.
 - The feature's `assets:` lists the mockups and its UI/UX cites each, so review sees them.
 
 The words decide where a picture differs. **Mockups but no component files yet**: `status`
-and `draft` say to document first the parts the mockups repeat (app bar, navigation, page
+and `draft` say to first document the parts the mockups repeat (app bar, navigation, page
 header, buttons, fields, cards, lists or tables, dialogs, notices, empty and error states) with
 `foundation.py design-new --component <name> --feat FEAT-000`, run `design-check`, then draft
 again. Without any design, the skeleton stays thin: placeholders show their name only.
@@ -84,9 +84,9 @@ Milestone, Signed in (yes / no), Features (the FEAT IDs that fill it), Mockup (A
 none). Write it from the agreed brief, the accepted split and the mockups; never invent a
 screen no feature needs. `skeleton.py screens-check FEAT-NNN` refuses placeholders, empty
 cells, duplicate routes, unknown sources, unknown milestones and screens that cannot be
-reached from the start. The owner accepts the screen map with the feature: it is the first
-thing they review that is about the product, not the tooling. Then `draft` again so the
-feature's UI/UX lists the screens.
+reached from the start. The owner accepts the screen map with the feature: it is their first
+review of the product, not the tooling. Then `draft` again so the feature's UI/UX lists the
+screens.
 
 ## When
 
@@ -112,8 +112,9 @@ feature's UI/UX lists the screens.
 5. **Built first**: only business **plans** wait. sw-forge recommends the foundation group
    (FEAT-000, then the skeletons) before any business feature, whatever its milestone. A
    business feature's plan waits for the skeleton of each app layer its tasks touch
-   (`[frontend]`, `[backend]`, …), and for every unbuilt skeleton while it has no tasks yet. When a skeleton is built, "see it now" lets the owner
-   click through every screen of the screen map.
+   (`[frontend]`, `[backend]`, …), and for every unbuilt skeleton while it has no tasks yet.
+   When a skeleton is built, "see it now" lets the owner click through every screen of the
+   screen map.
 
 ## Workspaces from before
 
@@ -125,5 +126,5 @@ migration. That group stays right after `foundation`, its features are still ske
 
 When the app already exists, the skeleton covers only the gaps: read the code first
 (sw-craft as-is), drop every item the app already has (`skeleton.py set --app <layer>
---items ...`), and say in the feature's Context what is adopted as it is. Declined when the app
-already has its whole frame: `skeleton.py set --no`.
+--items ...`), and say in the feature's Context what is adopted as it is. Decline it when the
+app already has its whole frame: `skeleton.py set --no`.
