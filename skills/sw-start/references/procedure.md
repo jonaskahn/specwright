@@ -22,7 +22,6 @@ anything else; every other step needs it.
    command it gives and stop. Exit 3 means a choice is required (for example two spec
    roots): list both, ask.
 2. If a graph exists, read `.metadata/READ-FIRST.md`. A missing `.metadata/generated/` or
-2. If a graph exists, read `.metadata/READ-FIRST.md`. A missing `.metadata/generated/` or
    root `INDEX.md` (a fresh clone), or a stale `graph.py check`, means `graph.py build`
    first. Then read the root `INDEX.md` and follow `Next:` and its links down; to check one
    folder, read its `INDEX.md` board. Look items up with graph.py show <any name or legacy
