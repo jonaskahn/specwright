@@ -290,7 +290,8 @@ def _scope_code(name: str, taken: set[str]) -> str:
 def apps(folder: Path) -> list[dict[str, Any]]:
     """Separate apps under one folder (platform/mobile, platform/frontend, apps/api ...).
 
-    Looks at folder names and which build files exist; never opens a file. Two or more apps
+    Looks at folder names, which build files exist and the git submodules `.gitmodules`
+    declares; opens no other file. Two or more apps
     suggest a program with one project per app (sw-start asks; one project stays the default).
     """
     found: list[tuple[Path, str]] = []
@@ -312,12 +313,23 @@ def apps(folder: Path) -> list[dict[str, Any]]:
             elif depth == 0 and child.name.lower() in CONTAINERS:
                 visit(child, 1)
 
+    from kitlib import layout
+
     folder = folder.resolve()
-    if _marker(folder) and not any(
-        (folder / name).is_dir() for name in (*SCOPE_HINTS, *CONTAINERS)
+    # A git submodule is an app of its own, even before it is cloned or has a build file.
+    subs = [rel for rel in layout.submodules(folder) if (folder / rel).is_dir()]
+    if (
+        _marker(folder)
+        and not subs
+        and not any((folder / name).is_dir() for name in (*SCOPE_HINTS, *CONTAINERS))
     ):
         return []  # one app at the root: nothing to split
     visit(folder, 0)
+    seen = {path.resolve() for path, _ in found}
+    for rel in subs:
+        path = folder / rel
+        if path.resolve() not in seen and not any(path.resolve().is_relative_to(p) for p in seen):
+            found.append((path, _marker(path) or ".gitmodules"))
     taken: set[str] = set()
     out = []
     for path, marker in found:
@@ -330,6 +342,7 @@ def apps(folder: Path) -> list[dict[str, Any]]:
                 "kind": kind,
                 "scope": _scope_code(name, taken),
                 "name": name.replace("-", " ").replace("_", " ").title(),
+                **({"submodule": True} if path.relative_to(folder).as_posix() in subs else {}),
             }
         )
     return out
