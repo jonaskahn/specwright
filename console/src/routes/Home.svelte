@@ -4,12 +4,14 @@
   import DecisionCard from '../components/DecisionCard.svelte';
   import Icon from '../components/Icon.svelte';
   import Ident from '../components/Ident.svelte';
+  import MindMap from '../components/MindMap.svelte';
   import Mk from '../components/Mk.svelte';
   import PTag from '../components/PTag.svelte';
   import StaleBanner from '../components/StaleBanner.svelte';
   import { act } from '../lib/act.svelte';
   import { app } from '../lib/data/store.svelte';
   import { age, agentActive, DECISION_ICON, DECISION_WORD, featureOf, recentlyFinished, STAGES, type Feature, type Task } from '../lib/model';
+  import { projectMap } from '../lib/mindmap';
   import { move } from '../lib/motion';
   import { href } from '../lib/router';
   import { sheet } from '../lib/sheet.svelte';
@@ -45,6 +47,8 @@
     return f ? ((m.byId.get(f) as Feature | undefined)?.title ?? null) : null;
   };
   const title = $derived(app.scope === '*' ? (m.projects.length > 1 ? 'Program' : (m.projects[0]?.name ?? 'Home')) : (m.projects.find((p) => p.scope === app.scope)?.name ?? app.scope));
+
+  const tree = $derived(projectMap(m, app.loaded, title, (s) => app.inView(s)));
 
   function preset(filters: Record<string, string>, toggles: Record<string, boolean>) {
     const s = app.list('features');
@@ -99,6 +103,13 @@
     {/each}
   </ol>
 </section>
+
+{#if tree.children.length}
+  <section class="home-map" aria-labelledby="map-t">
+    <div class="sec-h"><h2 id="map-t"><Icon name="tree" />Project map</h2><span class="sub">groups in work order, then their features</span></div>
+    <MindMap root={tree} label={`Map of ${title}`} />
+  </section>
+{/if}
 
 <div class="home-grid">
   <div>

@@ -34,3 +34,4 @@
 .mm-node.left { flex-direction: row-reverse; }
 .mm-node.folded .mm-open { border-style: dashed; }
 .fview { margin-block-end: var(--space-sm); }
+.home-map { margin-block: var(--space-md) var(--space-lg); }
