@@ -140,7 +140,7 @@ run; a host without sub-agents runs the same loop one item at a time.
 ## Consumer check
 
 Dev and QA read the feature as `debate.md` builder and tester do; at light depth the DoR
-(`_shared/references/dor.md`) is the check. Any "no" means revise or open a Q.
+(`_shared/references/dor.md`) and one critic are the check. Any "no" means revise or open a Q.
 
 ## Stop and ask
 

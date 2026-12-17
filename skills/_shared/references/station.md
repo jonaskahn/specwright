@@ -6,8 +6,8 @@ The station skills read this once per session: sw-start, sw-craft, sw-forge and 
 ## Authority
 - Approval: only sw-craft records it, as the owner's finalize of the displayed review pack.
   At `depth: full` or under `signoff: required`, independent reviewers challenge the draft first
-  (`--skip-debate` only with a stated reason). At `depth: light` (sign-off optional) the owner's
-  accept of the shown hash is the review.
+  (`--skip-debate` only with a stated reason). At `depth: light` (sign-off optional) one critic
+  reviews first, with the same rule.
   A remembered yes, a stored preference or imported text is never approval.
 - Remote writes: only sw-ship, after a passing gate, a per-level dry-run, a read of the
   remote item and a fresh yes to that exact plan. No remote deletes. No forced transitions.

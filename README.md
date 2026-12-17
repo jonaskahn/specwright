@@ -185,7 +185,8 @@ such as `API:FEAT-003` track build dependencies or shared contracts.
 Ask in plain language: `make the process light`, `lock the stack`, or `keep the spec local`.
 Governance settings can also be changed with `workspace.py governance set <key> <value>`:
 
-- `depth`: `light` or `full` review.
+- `depth`: `light` (one critic reviews each feature) or `full` (builder, tester, and the
+  lenses and personas each feature needs).
 - `signoff`: `optional` or `required` named approval.
 - `flow`: `auto`, `guided` or `step` hand-offs.
 - `session`: `small`, `medium` or `large` coding prompts.

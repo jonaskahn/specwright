@@ -783,10 +783,11 @@ def intake_questions(detected, surface=None):
         {
             "q": "How heavy should the process be?",
             "options": [
-                "light: discovery, clear features, your accept",
-                "full: adds independent reviewers before your accept, picked for this idea",
+                "light: discovery, clear features, one critic reviewer, your accept",
+                "full: builder and tester reviewers before your accept, plus the ones this "
+                "idea needs",
             ],
-            "default": "light: discovery, clear features, your accept",
+            "default": "light: discovery, clear features, one critic reviewer, your accept",
             # No fixed list of project kinds: the agent reads the idea and says what it saw.
             "recommend_from": (
                 "the idea itself. Recommend full when a wrong feature would be costly here, and "
