@@ -15,13 +15,21 @@ sys.path.insert(0, str(ROOT / "skills" / "sw-craft" / "scripts"))
 
 import debate  # noqa: E402
 
-from kitlib import frontmatter, review, workspace  # noqa: E402
+from kitlib import frontmatter, purpose, review, workspace  # noqa: E402
 
 SPEC = importlib.util.spec_from_file_location(
     "review_cli", ROOT / "skills/sw-craft/scripts/review.py"
 )
 review_cli = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(review_cli)
+
+
+def add_rows(record, rows):
+    """Put finding rows under the Findings table's separator line."""
+    lines = record.read_text().splitlines(keepends=True)
+    at = next(i for i, line in enumerate(lines) if line.startswith("| ---")) + 1
+    record.write_text("".join([*lines[:at], rows, *lines[at:]]))
+
 
 FEATURE = (
     "---\nid: FEAT-001\ntype: feature\nstatus: in-review\n---\n\n## Goal\n\nAs a user, I want x.\n"
@@ -179,6 +187,106 @@ class Lenses(unittest.TestCase):
         self.write("## Goal\n\nx\n")
         with self.assertRaisesRegex(ValueError, "unknown lens"):
             debate.brief(self.base, "FEAT-001", ["astrology"])
+
+
+class Personas(unittest.TestCase):
+    """A persona reviewer is one of the People the agreed idea brief names, and nobody else."""
+
+    BRIEF = (
+        "---\nid: IDEA-ward\ntype: idea\n---\n\n## Purpose card\n\nNurses see the ward.\n\n"
+        "## People\n\n- **Ward nurse** — checks the list on a shared tablet each shift.\n"
+        "- Night porter: moves patients, reads the list on a phone.\n\n"
+        "| Who | Context |\n|---|---|\n| Bed manager | desk PC, every hour |\n\n"
+        "## Today\n\nPaper lists.\n"
+    )
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name)
+        feature = self.base / "work/general/FEAT-001/FEAT-001.feature.md"
+        feature.parent.mkdir(parents=True)
+        feature.write_text(
+            "---\nid: FEAT-001\ntype: feature\nstatus: in-review\nidea: IDEA-ward\n---\n\n"
+            "## Goal\n\nAs a nurse, I want the ward list.\n"
+        )
+        self.idea = self.base / "analysis/ideas/IDEA-ward.md"
+        self.idea.parent.mkdir(parents=True)
+
+    def agree(self, text=None):
+        text = text or self.BRIEF
+        agreed = f"{purpose.purpose_hash(text)} | 2026-12-17 | human"
+        self.idea.write_text(frontmatter.update(text, {purpose.FIELD: agreed}))
+
+    def test_lenses_lists_the_people_of_the_agreed_brief_as_personas(self):
+        self.idea.write_text(self.BRIEF)
+        self.assertEqual(debate.lenses(self.base, "FEAT-001")["personas"], [])
+        self.agree()
+        found = debate.lenses(self.base, "FEAT-001")
+        self.assertEqual(
+            [p["lens"] for p in found["personas"]],
+            ["persona:ward-nurse", "persona:night-porter", "persona:bed-manager"],
+        )
+        self.assertIn("shared tablet", found["personas"][0]["who"])
+        self.assertEqual(found["max_personas"], debate.MAX_PERSONAS)
+
+    def test_a_persona_from_the_brief_reaches_the_brief_and_the_record(self):
+        self.agree()
+        text = debate.brief(self.base, "FEAT-001", ["persona:Ward Nurse"]).read_text()
+        self.assertIn("- persona:ward-nurse: Act as ward nurse (the idea brief:", text)
+        self.assertIn("what they do today instead", text)
+        record = debate.start(self.base, "FEAT-001", "subagent", ["persona:ward-nurse"])
+        self.assertEqual(frontmatter.parse(record.read_text()).fm["lenses"], ["persona:ward-nurse"])
+
+    def test_a_persona_the_brief_does_not_name_is_refused(self):
+        self.agree()
+        with self.assertRaisesRegex(ValueError, "unknown persona 'persona:surgeon'"):
+            debate.brief(self.base, "FEAT-001", ["persona:surgeon"])
+        with self.assertRaisesRegex(ValueError, "unknown persona"):
+            debate.start(self.base, "FEAT-001", "subagent", ["persona:surgeon"])
+
+    def test_no_persona_without_an_agreed_brief(self):
+        self.idea.write_text(self.BRIEF)
+        with self.assertRaisesRegex(ValueError, "no agreed idea brief"):
+            debate.brief(self.base, "FEAT-001", ["persona:ward-nurse"])
+        self.agree()
+        self.idea.write_text(self.idea.read_text() + "\nEdited after the agreement.\n")
+        with self.assertRaisesRegex(ValueError, "unknown persona"):
+            debate.brief(self.base, "FEAT-001", ["persona:ward-nurse"])
+
+    def test_two_personas_at_most_and_they_do_not_count_as_lenses(self):
+        self.agree()
+        lenses = ["security", "privacy", "data", "persona:ward-nurse", "persona:night-porter"]
+        self.assertEqual(
+            debate.check_lenses(lenses, debate.people(self.base, {"idea": "IDEA-ward"})), lenses
+        )
+        with self.assertRaisesRegex(ValueError, "at most 2 personas"):
+            debate.brief(self.base, "FEAT-001", [*lenses, "persona:bed-manager"])
+
+    def test_three_lenses_at_most(self):
+        with self.assertRaisesRegex(ValueError, "at most 3 lenses"):
+            debate.brief(self.base, "FEAT-001", ["security", "privacy", "data", "money"])
+
+    def test_check_refuses_a_record_over_the_caps(self):
+        self.agree()
+        record = debate.start(self.base, "FEAT-001", "subagent", ["security"])
+        record.write_text(
+            record.read_text().replace(
+                "lenses: [security]", "lenses: [security, privacy, data, money]"
+            )
+        )
+        debate.seal(self.base, "FEAT-001")
+        result = debate.check(self.base, "FEAT-001")
+        self.assertFalse(result["finalizable"])
+        self.assertIn("lenses: at most 3 lenses", " ".join(result["findings"]))
+
+    def test_a_persona_finding_names_the_persona_in_the_role_column(self):
+        self.agree()
+        record = debate.start(self.base, "FEAT-001", "subagent", ["persona:night-porter"])
+        add_rows(
+            record, "| 1 | persona:night-porter | major | Tiny text | AC-001-1 | open | owner |\n"
+        )
+        self.assertEqual(debate.check(self.base, "FEAT-001")["findings"], [])
 
 
 class FormalReviewGate(unittest.TestCase):

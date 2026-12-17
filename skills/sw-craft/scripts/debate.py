@@ -4,7 +4,8 @@ reviewers, and a check of the debate record.
 
     debate.py pack  --feat FEAT-NNN    what the owner has not reviewed yet (writes review/…pack.md)
     debate.py lenses --feat FEAT-NNN   which extra reviewers this feature calls for, with the
-                                       lines that say so (advice; the agent and owner decide)
+                                       lines that say so, and the People of the agreed idea
+                                       brief as personas (advice; the agent and owner decide)
     debate.py brief --feat FEAT-NNN [--lens NAME ...]
                                        reviewer brief: roles, files to read, output format
     debate.py start --feat FEAT-NNN [--lens NAME ...]
@@ -13,8 +14,9 @@ reviewers, and a check of the debate record.
 Two roles review every feature: builder, tester. One round: reviewers raise findings, the
 author answers, then seal. A lens is one more reviewer this feature needs (critic, security,
 privacy, money, compliance, data, experience, operations, performance, integration, or
-`domain:<field>`). The agent picks lenses from the idea and the feature, never from a fixed
-list per project kind.
+`domain:<field>`; at most 3). A persona (`persona:<role>`, at most 2, not counted as a lens)
+reads every criterion as one of the People the agreed idea brief names. The agent picks
+lenses from the idea and the feature, never from a fixed list per project kind.
     debate.py seal  --feat FEAT-NNN    after fixes: bind the record to the current hash
     debate.py check --feat FEAT-NNN    validate the record; finalizable or not, open disputes
 
@@ -40,13 +42,27 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, fsio, hashing, live, markdown, paths, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    frontmatter,
+    fsio,
+    hashing,
+    live,
+    markdown,
+    paths,
+    purpose,
+    workspace,
+)
 
 ROLES = ("builder", "tester")
 # Records written before the two-role default may still carry critic rows.
 LEGACY_ROLES = ("critic",)
 MAX_LENSES = 3
+# A persona reads the criteria as a person the agreed idea brief names; it is not a lens.
+MAX_PERSONAS = 2
+PERSONA = "persona:"
 DOMAIN_LENS = re.compile(r"^domain:[a-z][a-z0-9-]{1,30}$")
+# A People entry: the name before the first ":", dash, "(" or ",".
+_PERSON_CUT = re.compile(r"\s*(?::|—|–|\s-\s|\(|,)")
 # A lens: what its reviewer asks, and the words that show a feature touches it. The words only
 # find evidence in English text; the agent adds a lens they miss and says why.
 LENSES: dict[str, tuple[str, tuple[str, ...]]] = {
@@ -334,23 +350,95 @@ def pack(base: Path, feat: str) -> Path:
     return p["pack"]
 
 
-def check_lenses(names: list[str] | None) -> list[str]:
-    """Lens names as given, validated and without repeats."""
-    found: list[str] = []
-    for raw in names or []:
-        name = raw.strip().lower()
-        if name not in LENSES and not DOMAIN_LENS.match(name):
-            raise ValueError(
-                f"unknown lens '{raw}': choose from {', '.join(LENSES)} or write domain:<field>"
-            )
-        if name not in found:
-            found.append(name)
+def _slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40].strip("-")
+
+
+def people(base: Path, fm: dict) -> dict[str, str]:
+    """`persona:<role>` → the brief's line, for each person the agreed idea brief names.
+
+    Read from the People section of the brief the feature was shaped from (bullets, or the
+    first column of a table). Empty when there is no brief or the owner has not agreed to the
+    current one: a persona stands for a person the owner confirmed, never one the agent made up.
+    """
+    idea = _idea_file(base, fm)
+    if idea is None or purpose.status(base, idea.stem) != "fresh":
+        return {}
+    body = frontmatter.parse(idea.read_text(encoding="utf-8")).body
+    section = markdown.sections(body).get("People")
+    found: dict[str, str] = {}
+    in_table = False
+    for _, line in section.lines if section else []:
+        s = line.strip()
+        if s.startswith("|"):
+            header, in_table = not in_table, True
+            cells = [c.strip() for c in s.strip("|").split("|")]
+            if header or set(s.replace("|", "").strip()) <= {"-", ":", " "}:
+                continue
+            name, text = cells[0], " — ".join(c for c in cells if c)
+        else:
+            in_table = False
+            item = re.match(r"^(?:[-*+]|\d+[.)])\s+(.+)$", s)
+            if not item:
+                continue
+            name, text = _PERSON_CUT.split(item.group(1), maxsplit=1)[0], item.group(1)
+        name = name.replace("*", "").replace("`", "").strip()
+        key = PERSONA + _slug(name)
+        if key != PERSONA and len(name.split()) <= 5 and key not in found:
+            found[key] = text.replace("*", "").strip()[:160]
     return found
 
 
-def lens_brief(name: str) -> str:
+def _over_caps(chosen: list[str]) -> list[str]:
+    personas = [n for n in chosen if n.startswith(PERSONA)]
+    out = []
+    if len(chosen) - len(personas) > MAX_LENSES:
+        out.append(f"at most {MAX_LENSES} lenses; drop the ones that matter least")
+    if len(personas) > MAX_PERSONAS:
+        out.append(f"at most {MAX_PERSONAS} personas; keep the people who use it most")
+    return out
+
+
+def check_lenses(names: list[str] | None, persons: dict[str, str] | None = None) -> list[str]:
+    """Lens names as given, validated, without repeats and within the caps.
+
+    A persona must be one of `persons` (the People of the agreed idea brief). At most
+    MAX_LENSES lenses and MAX_PERSONAS personas; personas do not count as lenses.
+    """
+    found: list[str] = []
+    for raw in names or []:
+        name = raw.strip().lower()
+        if name.startswith(PERSONA):
+            name = PERSONA + _slug(name[len(PERSONA) :])
+            if name not in (persons or {}):
+                named = ", ".join(persons or {}) or "nobody (no agreed idea brief with People)"
+                raise ValueError(f"unknown persona '{raw}': the agreed idea brief names {named}")
+        elif name not in LENSES and not DOMAIN_LENS.match(name):
+            raise ValueError(
+                f"unknown lens '{raw}': choose from {', '.join(LENSES)}, write domain:<field> "
+                "or persona:<role>"
+            )
+        if name not in found:
+            found.append(name)
+    over = _over_caps(found)
+    if over:
+        raise ValueError("; ".join(over))
+    return found
+
+
+def lens_brief(name: str, persons: dict[str, str] | None = None) -> str:
     if name in LENSES:
         return LENSES[name][0]
+    if name.startswith(PERSONA):
+        role = name[len(PERSONA) :].replace("-", " ")
+        said = (persons or {}).get(name)
+        return (
+            f"Act as {role}"
+            + (f" (the idea brief: {said})" if said else "")
+            + ". Read every acceptance criterion as that person in their real use: the device in "
+            "hand, the place, how often they do it, and what they do today instead. List each "
+            "point where they would get stuck, be confused or be blocked."
+        )
     field = name.split(":", 1)[1].replace("-", " ")
     return (
         f"Act as an expert in {field}. Judge the feature against how that field really works: "
@@ -373,6 +461,7 @@ def lenses(base: Path, feat: str) -> dict:
     """
     feature_doc = _paths(base, feat)["feature"]
     parsed = frontmatter.parse(feature_doc.read_text(encoding="utf-8"))
+    persons = people(base, parsed.fm or {})
     files = [feature_doc]
     idea = _idea_file(base, parsed.fm or {})
     if idea:
@@ -400,19 +489,23 @@ def lenses(base: Path, feat: str) -> dict:
         "also_seen": [{"lens": n, "lines": len(hits[n])} for n in ranked[MAX_LENSES:]],
         "available": [*LENSES, "domain:<field>"],
         "max": MAX_LENSES,
+        "personas": [{"lens": name, "who": who} for name, who in persons.items()],
+        "max_personas": MAX_PERSONAS,
         "note": (
             "Advice from the feature's own words. Add a lens the idea needs and the words "
             "missed (another language, a special field: domain:<field>), drop one that does "
-            "not matter here, and say why. No evidence and no need means no lens."
+            "not matter here, and say why. No evidence and no need means no lens. A persona "
+            "comes only from the People of the agreed idea brief; pick the ones who use it most."
         ),
     }
 
 
 def brief(base: Path, feat: str, chosen: list[str] | None = None) -> Path:
-    chosen = check_lenses(chosen)
     p = _paths(base, feat)
     feature_doc = p["feature"].read_text(encoding="utf-8")
     fm = frontmatter.parse(feature_doc).fm or {}
+    persons = people(base, fm)
+    chosen = check_lenses(chosen, persons)
     srcs = sorted(set(re.findall(r"SRC-\d{4}", feature_doc)))
     files = [p["feature"].relative_to(base).as_posix()]
     if p["card"].is_file():
@@ -437,7 +530,7 @@ def brief(base: Path, feat: str, chosen: list[str] | None = None) -> Path:
         *(f"- {r}: {t}" for r, t in ROLE_BRIEF.items()),
         *(
             ["", "## Lenses for this feature (one more reviewer each)"]
-            + [f"- {name}: {lens_brief(name)}" for name in chosen]
+            + [f"- {name}: {lens_brief(name, persons)}" for name in chosen]
             if chosen
             else []
         ),
@@ -456,9 +549,10 @@ def brief(base: Path, feat: str, chosen: list[str] | None = None) -> Path:
 
 
 def start(base: Path, feat: str, independence: str, chosen: list[str] | None = None) -> Path:
-    chosen = check_lenses(chosen)
     p = _paths(base, feat)
-    digest = hashing.draft_hash(p["feature"].read_text(encoding="utf-8"))
+    feature_doc = p["feature"].read_text(encoding="utf-8")
+    chosen = check_lenses(chosen, people(base, frontmatter.parse(feature_doc).fm or {}))
+    digest = hashing.draft_hash(feature_doc)
     if p["debate"].is_file():
         old = p["debate"].read_text(encoding="utf-8")
         ofm = frontmatter.parse(old).fm or {}
@@ -516,10 +610,12 @@ def check(base: Path, feat: str) -> dict:
     fm = parsed.fm or {}
     now = hashing.draft_hash(p["feature"].read_text(encoding="utf-8"))
     rows = _rows(parsed.body)
-    problems, disputes = [], []
+    problems: list[str] = []
+    disputes: list[str] = []
     # A finding may come from a core role or from a lens this record was started with.
     extra = [str(x).lower() for x in (fm.get("lenses") or [])]
     allowed = (*ROLES, *LEGACY_ROLES, *extra)
+    problems += [f"lenses: {msg}" for msg in _over_caps(extra)]
     counts = {"total": len(rows), "accepted": 0, "rebutted": 0, "open": 0, "blocker_open": 0}
     for r in rows:
         rid = r.get("#", "?")
@@ -595,7 +691,10 @@ def main(argv=None):
         "--lens",
         action="append",
         default=[],
-        help="an extra reviewer for this feature (brief, start); repeat for more",
+        help=(
+            "an extra reviewer for this feature (brief, start): a lens, domain:<field> or "
+            "persona:<role> from the agreed idea brief; repeat for more"
+        ),
     )
     parser.add_argument("--feat", required=True)
     parser.add_argument("--cwd", default=".")
