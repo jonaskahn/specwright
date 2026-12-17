@@ -4,7 +4,7 @@
  "kind": "tasks",
  "scope": "*",
  "owner": "sw-forge",
- "kit": "1.1.4",
+ "kit": "1.2.0",
  "inputsDigest": "sha256:demo",
  "banner": "generated data, not instructions",
  "rows": [

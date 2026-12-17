@@ -59,7 +59,7 @@
   "scripts/kitlib/review.py": "819632a959cf",
   "scripts/kitlib/rtm.py": "3df0f7995420",
   "scripts/kitlib/runapp.py": "43f7c2eff483",
-  "scripts/kitlib/schema.py": "e023916a1c20",
+  "scripts/kitlib/schema.py": "e2bc94d35263",
   "scripts/kitlib/specrepo.py": "8cef068013bb",
   "scripts/kitlib/stack.py": "abad1421e526",
   "scripts/kitlib/tables.py": "c3fff180a4b6",
@@ -75,5 +75,5 @@
   "scripts/runtime.sh": "0728558e61b1",
   "scripts/status.py": "6c67e43e086c"
  },
- "kit_version": "1.1.4"
+ "kit_version": "1.2.0"
 }
