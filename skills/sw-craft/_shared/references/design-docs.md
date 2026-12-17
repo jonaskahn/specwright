@@ -1,9 +1,9 @@
 # Design documents (DESIGN.md + docs/design/)
 
 A UI codebase gets one design source that coding agents read before any UI work. It is offered
-whenever the stack has a frontend, mobile or design layer. Writing every screen now
+when the stack has a frontend, mobile or design layer. Writing every screen now
 (`--design foundation`) also needs at least one mockup or image: an asset, or an image file
-that came in under `inputs/sources/`. Without pictures only the design rules are written now
+under `inputs/sources/`. Without pictures, only the design rules are written now
 (`--design per-feature`).
 
 ```text
@@ -14,8 +14,8 @@ docs/design/screens/images/      copies of the mockups, as reference pictures on
 ```
 
 **The words are the design.** A coding agent builds from the text and the tokens. A mockup is a
-picture someone drew before the feature was confirmed: it sits at the end of a screen file as a
-reference, and where it and the text disagree, the text is right.
+picture drawn before the feature was confirmed. It sits at the end of a screen file as a
+reference. Where it and the text disagree, the text is right.
 
 ## DESIGN.md format
 
@@ -24,7 +24,7 @@ front matter (`name`, `colors`, `typography`, `rounded`, `spacing`, `components`
 `{colors.primary}`; a variant such as hover is its own entry, `button-primary-hover`), then prose
 sections in this order: Overview, Colors, Typography, Layout, Elevation & Depth, Shapes,
 Components, Do's and Don'ts. Any section may be left out. `## Map` comes last: a
-`| File | What |` table listing every file under docs/design/ (paths relative to it). Prose says
+`| File | What |` table of every file under docs/design/ (paths relative to it). Prose says
 what each value is for, not only the value.
 
 In CSS a token is a custom property named after it: `{colors.primary}` is
@@ -46,9 +46,9 @@ this order:
 | Style | A `Part · Property · Token` table (colours included), then the component's plain CSS in a fenced `css` block. |
 | Rules | Do and do not; contrast, target size and label for accessibility. |
 
-The CSS is plain CSS: no preprocessor, no framework, no utility class. Colours, radii and
-spacing appear only as token properties (`var(--color-primary)`), never as a value, so a
-changed token changes every component. Example:
+The CSS is plain: no preprocessor, no framework, no utility class. Colours, radii and
+spacing appear only as token properties (`var(--color-primary)`), never as a value. A changed
+token then changes every component. Example:
 
     ## Style
 
@@ -91,17 +91,17 @@ Example:
     3. [Text field](../components/text-field.md), card number, then expiry and code side by side — form.
     4. [Button](../components/button.md), primary, "Pay now", full width — action bar.
 
-A screen file describes what the user sees. Business rules and validation belong to the
-feature's business rules and acceptance criteria, never here. A screen with no mockup has no Reference
-section and is still complete.
+A screen file describes what the user sees. Business rules and validation belong in the
+feature's business rules and acceptance criteria, never here. A screen with no mockup has no
+Reference section and is still complete.
 
 ## Isolated: everything needed is inside
 
-- No JavaScript, markup, utility class, code file or framework name, and no CSS outside a
-  component's fenced `css` block. The set reads the same after a change of framework.
+- No JavaScript, markup, utility class, code file or framework name. No CSS outside a
+  component's fenced `css` block. The set reads the same after a framework change.
 - Every colour is a token. Every image is a copy in `docs/design/screens/images/`. No link
   leaves DESIGN.md and docs/design/.
-- No specification item ID (FEAT, TASK, AC) and nothing that points into the spec folder: the
+- No specification item ID (FEAT, TASK, AC), and nothing that points into the spec folder. The
   design belongs to the product.
 
 ## Fill it without guessing
@@ -110,11 +110,11 @@ section and is still complete.
    mockup into `docs/design/screens/images/`.
 2. Read the confirmed experience rules and the mockups. Write a value only when one of them, or
    a user-supplied source (brand guide, Figma export, the user's words), shows it. A color read
-   from a compressed picture is a guess: ask the user to confirm the palette, or raise a Q
+   from a compressed picture is a guess. Ask the user to confirm the palette, or raise a Q
    record and leave `UNKNOWN`.
 3. One component file per component that appears on more than one screen or has states
    (`design-new --component`); one screen file per screen of a **confirmed** feature
-   (`design-new --screen`). A mockup screen no confirmed feature needs is not documented (a
+   (`design-new --screen`). Do not document a mockup screen that no confirmed feature needs (a
    mockup is a hypothesis, not the requirement). Describe the screen in words first; add the
    picture last.
 4. `foundation.py design-check --feat FEAT-000` must print no findings before review. It fails
@@ -130,7 +130,7 @@ The owner picks when screens are written (`foundation.py set --design foundation
 - `foundation`: the mockups cover the product; FEAT-000 writes every screen file now.
 - `per-feature`: FEAT-000 writes DESIGN.md (the design system: colours, type, shapes, states)
   and the shared components only. Use it when no mockup exists, or when the mockups do not
-  cover the confirmed behaviours. Each later feature with
-  UI tasks names, in its plan's `## Design docs` section, the screen and component files its
-  tasks add or update; the coding agent writes them in the same task, and
-  `foundation.py design-check --dir <repo>` passes before the task is done.
+  cover the confirmed behaviours. Each later feature with UI tasks names, in its plan's
+  `## Design docs` section, the screen and component files its tasks add or update. The coding
+  agent writes them in the same task. `foundation.py design-check --dir <repo>` passes before
+  the task is done.
