@@ -16,8 +16,8 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    seal fixes against the current hash and check the debate; only an explicit
    `--skip-debate "<reason>"` records an exception. At `depth: light` with optional sign-off
    there is no debate: show the feature's purpose, criteria and hash and ask for the yes. Under
-   full depth, show `scripts/debate.py pack` with the feature and current hash. Under optional sign-off,
-   ask "Finalize FEAT-001 (hash …)?" and run `scripts/review.py accept --draft <file>
+   full depth, show `scripts/debate.py pack` with the feature and current hash. Under optional
+   sign-off, ask "Finalize FEAT-001 (hash …)?" and run `scripts/review.py accept --draft <file>
    --scope-id <S> --manifest <m> --hash <hash shown> --by human` only on the owner's yes
    (`--by both` when you checked it and they agreed; `--by agent` only when you decided alone,
    and say so). Never record `human` without the person's yes.
@@ -46,12 +46,11 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
 
 For two or more submitted features run the checks together. The read-only part (lint gate,
 DoR, INVEST, evidence checks) runs as a `batch.py start --round review --items ...` run, one
-worker per FEAT, per _shared/references/parallel-writers.md; workers write nothing (a review
-file under `work/<group>/FEAT-NNN/review/` at most) and never promote, and each result is
-settled as it returns, so the console shows it. After `batch.py finish` the lead
-shows one itemised table: feature, title, verdict (pass or blocked), the draft hash as
-`hashing` short form, and what blocks it. Blocked features are listed with their reasons and
-are never offered.
+worker per FEAT, per _shared/references/parallel-writers.md. Workers write at most a review
+file under `work/<group>/FEAT-NNN/review/` and never promote. Settle each result as it
+returns, so the console shows it. After `batch.py finish` the lead shows one itemised table: feature, title,
+verdict (pass or blocked), the draft hash as `hashing` short form, and what blocks it. List
+blocked features with their reasons; never offer them.
 
 Ask once: "Accept FEAT-001, FEAT-003 (hashes shown)? Answer yes for all listed, or name a
 subset." The answer applies to the features of the table just shown and to nothing else. For
@@ -69,8 +68,9 @@ request; auto/guided flow never crosses into Dev planning by itself.
 
 ## Consumer check
 
-Can a reviewer recompute the hash against the accepted draft, and (for a formal
-sign-off) re-open the evidence URL and confirm the author? Is the sign-off line self-contained and reproducible?
+Can a reviewer recompute the hash against the accepted draft, and (for a formal sign-off)
+re-open the evidence URL and confirm the author? Is the sign-off line self-contained and
+reproducible?
 
 ## Stop and ask
 

@@ -19,15 +19,15 @@ already chose explicitly this session:
    Otherwise ask actor, desired outcome and must-not-change constraints; inspect only the
    relevant area after agreeing the scope. Unknown answers stay unknown.
 
-No answer means no scan. The user can request evidence, correct an interpretation, change
-scope or leave a decision unresolved in any phase. Asking is not restricted to initial intake.
-A question with no options, only free text, is not allowed.
+No answer means no scan. In any phase the user can request evidence, correct an
+interpretation, change scope or leave a decision unresolved. Asking is not restricted to
+initial intake. Never ask a question with only free text and no options.
 
 ## Discovery and coverage
 
 After consent: `scripts/analyze.py discover --cwd <repository> --confirm-scan`.
-This command also works before setup, writes nothing and imports nothing. Without the flag it
-returns the options and exit 3 without reading repository documents. Output is a proposal,
+It also works before setup, and writes and imports nothing. Without the flag it returns the
+options and exit 3 without reading repository documents. Output is a proposal,
 never an accepted link. `start.py` exposes the same offer as `context_intake` in every state.
 
 Review `documents` in batches (`--batch-size 50` default, any positive size). Continue with
@@ -69,8 +69,8 @@ keep ASK-n questions in the provisional analysis, not a fabricated FEAT referenc
 After the choices: initialize `.specwright/` if needed with explicit setup answers, import only
 selected sources through secret scanning and batched import (dry-run first), cite snapshots,
 and link through existing source/trace fields. Reuse matching snapshots rather than import a
-second copy. Published conflicts become Q/CR proposals, not automatic winners. No automatic
-graph relation is written by discovery. New items follow feature → tasks → plans.
+second copy. Published conflicts become Q/CR proposals, not automatic winners. Discovery
+writes no graph relation automatically. New items follow feature → tasks → plans.
 
 ## Analyse the requested delta
 

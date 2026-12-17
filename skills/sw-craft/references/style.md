@@ -12,11 +12,12 @@ An old .mmd is not deleted when a basename is reused for another type.
 
 ## Common JSON
 
-A UTF-8 object supplies type, title (96 characters), actors (one to six unique
-names of 24 characters), nodes and optional edges. Each node has a local id (letter then letters/digits/underscore, at
-most 24), label (32 characters), spec_ids (zero to three valid qualified or local kit references, 36 combined
-visible characters) and optionally focal: true. At most two nodes are focal: emphasis is an
-explicit editorial choice, never inferred from which node has IDs. Edge from/to name nodes; label is explicit, at most 48.
+A UTF-8 object supplies type, title (96 characters), actors (one to six unique names of 24
+characters), nodes and optional edges. Each node has a local id (letter then
+letters/digits/underscore, at most 24), label (32 characters), spec_ids (zero to three valid
+qualified or local kit references, 36 combined visible characters) and optionally focal: true.
+At most two nodes are focal: emphasis is an explicit editorial choice, never inferred from
+which node has IDs. Edge from/to name nodes; label is explicit, at most 48.
 Labels are data, never markup. No CSS, SVG coordinates, HTML or URLs come from
 JSON. Numeric observations must be finite. New types reject unknown fields;
 per-type references own the additions. Do not fabricate actors to bypass the
@@ -69,6 +70,10 @@ Inspect light/dark, narrow viewports, print and reduced motion; compare every
 branch, quantity, date, cardinality and source ID with saved evidence.
 
 ## Every type
-- Focal rule, unless the type says otherwise: Use shape and visible source IDs before accent. Keep at most two spec-linked nodes accented; never invent a source reference for emphasis.
-- Do not infer dates, amounts, ownership, cardinalities or approval from layout. Retain branches, units and literal source IDs; never silently aggregate or omit an observation.
-- Do not compress labels until they lose meaning, hide unsupported branches, or present missing knowledge as confirmed. Split unreadable pictures and ask for absent evidence. Confirm each spec-linked box against the draft.
+- Focal rule, unless the type says otherwise: Use shape and visible source IDs before accent.
+  Keep at most two spec-linked nodes accented; never invent a source reference for emphasis.
+- Do not infer dates, amounts, ownership, cardinalities or approval from layout. Keep
+  branches, units and literal source IDs; never silently aggregate or omit an observation.
+- Do not compress labels until they lose meaning, hide unsupported branches, or present
+  missing knowledge as confirmed. Split unreadable pictures and ask for absent evidence.
+  Confirm each spec-linked box against the draft.

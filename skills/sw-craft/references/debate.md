@@ -4,8 +4,8 @@ Goal: the owner finalizes with understanding, after the draft survived people wh
 write it. Reviewers find problems; the author defends or fixes; disputes reach the owner.
 
 ## Independence
-- Best: one subagent per reviewer (Claude Code Task/agents, or any host that starts a fresh context),
-  each given only `review/FEAT-NNN.brief.md`. Record `independence: subagent`.
+- Best: one subagent per reviewer (Claude Code Task/agents, or any host that starts a fresh
+  context), each given only `review/FEAT-NNN.brief.md`. Record `independence: subagent`.
 - No subagents (chat): run each role as its own pass, re-reading only the brief's files and
   ignoring your authoring reasoning. Record `independence: same-session`; the pack shows it.
 
@@ -78,5 +78,5 @@ second pass only when the owner asks; reviewers then mark each rebuttal `withdra
 ## Finalizable
 `debate.py check` passes when every row is valid, accepted fixes are sealed to the current hash,
 the draft did not change after review, and no blocker is open. Held majors and open items do
-not fail the check: the owner sees them and decides. The questions of open items still close
-before accept.
+not fail the check: the owner sees them and decides. Questions of open items still close before
+accept.
