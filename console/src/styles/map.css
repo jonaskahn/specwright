@@ -33,3 +33,4 @@
 .mm-fold:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .mm-node.left { flex-direction: row-reverse; }
 .mm-node.folded .mm-open { border-style: dashed; }
+.fview { margin-block-end: var(--space-sm); }
