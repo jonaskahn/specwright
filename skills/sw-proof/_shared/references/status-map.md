@@ -1,9 +1,9 @@
 # Status map
 
 Every feature, task and plan has one closed set of states (`kitlib/schema.py`
-`STATUSES`). People and skills set the early states; the late states follow the tasks
+`STATUSES`). People and skills set the early states. The late states follow the tasks
 (`kitlib/progress.py`), so nobody types them and they never disagree with the tasks file.
-Each board (`<folder>/INDEX.md`) shows every item's state and how far its work has got
+Each board (`<folder>/INDEX.md`) shows every item's state and progress
 (`in-progress · 2/5 done`). A group has no status of its own: its **round** (features, tasks,
 done) is computed from its features (`chain.md`).
 
@@ -25,9 +25,9 @@ accept exists while sign-off is required).
 ## Tracker mapping
 
 One mapping per tracker, used by sw-ship's status sync (and, for Jira snapshots, the lint drift
-check L-044). It is keyed by the feature's delivery state, which `progress.delivery_state`
-derives from the files; manifest `status_map` overrides single entries. The table shows Jira;
-GitHub and GitLab are in `tracker.md` (Status).
+check L-044). Its key is the feature's delivery state, which `progress.delivery_state` derives
+from the files. Manifest `status_map` overrides single entries. The table shows Jira; GitHub
+and GitLab are in `tracker.md` (Status).
 
 | Delivery state | From the files | Jira |
 | --- | --- | --- |
@@ -41,12 +41,13 @@ GitHub and GitLab are in `tracker.md` (Status).
 
 ## Task statuses
 
-Every task carries `Status:` in its tasks file (`work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`): `not-started` (the default when the
-line is absent), `planned` (sw-forge wrote its detailed plan section), `in-progress`, `done`
-(with an `Evidence:` line saying how it was proven) or `blocked` (with `Blocked because:`). A
-withdrawn task stays as a `~~TASK-001-3~~` tombstone. Set it with `forge.py status`. A word
-written by hand still reads right when it plainly means one: `In progress`, `building`, `WIP`
-read as `in-progress`. Any other word reads as `not-started`, and lint names it (L-082).
+Every task carries `Status:` in its tasks file (`work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`):
+`not-started` (the default when the line is absent), `planned` (sw-forge wrote its detailed
+plan section), `in-progress`, `done` (with an `Evidence:` line saying how it was proven) or
+`blocked` (with `Blocked because:`). A withdrawn task stays as a `~~TASK-001-3~~` tombstone. Set
+it with `forge.py status`. A hand-written word still reads right when it plainly means one
+state: `In progress`, `building`, `WIP` read as `in-progress`. Any other word reads as
+`not-started`, and lint names it (L-082).
 
 A plan may be partial: planned tasks have a section, the remaining tasks stay `not-started`
 and are planned just-in-time after the earlier wave. The board shows such a feature at
@@ -57,11 +58,13 @@ scripts folder; `--cr CR-NNN` for the tasks of a nested change request).
 
 ## What follows the tasks
 
-After each `forge.py status` or `forge.py plan`, the plans and the feature are recomputed. Only the front matter `status:` line changes.
+After each `forge.py status` or `forge.py plan`, the plans and the feature are recomputed.
+Only the front matter `status:` line changes.
 
 - Plan (each plan file, over the tasks it covers; `covers:`): `draft` → `ready` once every
-  covered task is `planned` (or further) and the plan passes its check. From `ready`: any task started (`in-progress`, `done`, `blocked`) →
-  `in-progress`; every task `done` → `done`; nothing started → `ready`.
+  covered task is `planned` (or further) and the plan passes its check. From `ready`: any task
+  started (`in-progress`, `done`, `blocked`) → `in-progress`; every task `done` → `done`;
+  nothing started → `ready`.
 - Feature (from an accepted state): any task started → `in-development`; every task `done`
   (and, for a plan with a `## Verify` section, the gate recorded by `forge.py verify`)
   with `Evidence:` and every criterion covered → `done`. A reopened task moves `done` back to
@@ -77,8 +80,8 @@ A `draft`, `in-review`, `superseded` or `withdrawn` item never moves by itself.
 | `draft` | sw-craft when it creates the feature; sw-start's `return-spec` transition |
 | `in-review` | sw-start's `submit-review` transition, after a passing review lint gate |
 | `ready-to-publish` (accepted) | sw-craft only |
-| `published` | No skill writes it now. sw-ship records a publish in the registry (`State: published`) and leaves the feature status as it is |
-| `ready-for-dev` | No skill writes it. It is recognised when a feature already carries it (for example mirrored from Jira) and is treated like accepted for planning |
+| `published` | No skill writes it now. sw-ship records a publish in the registry (`State: published`) and leaves the feature status unchanged |
+| `ready-for-dev` | No skill writes it. It is recognised when a feature already carries it (for example mirrored from Jira); planning treats it like accepted |
 | `in-development`, `done` | sw-forge (`forge.py status`), from the tasks |
 | plan `ready`, `in-progress`, `done` | follow the tasks (`forge.py plan`, `forge.py status`) |
 | `superseded`, `withdrawn` | An authorized withdrawal or replacement; the ID stays as a tombstone |
@@ -86,7 +89,6 @@ A `draft`, `in-review`, `superseded` or `withdrawn` item never moves by itself.
 ## Ownership
 
 The mapping is the built-in table per tracker (`kitlib/tracker.py`) plus the project's
-overrides in the manifest `status_map`. sw-ship checks drift against it; the lint
-capability checks status validity; only sw-craft moves a draft to `ready-to-publish`. A
-status change never implies approval; approval is a hash-bound accept or named evidence
-(`governance.md`).
+overrides in the manifest `status_map`. sw-ship checks drift against it. The lint capability
+checks status validity. Only sw-craft moves a draft to `ready-to-publish`. A status change
+never implies approval; approval is a hash-bound accept or named evidence (`governance.md`).

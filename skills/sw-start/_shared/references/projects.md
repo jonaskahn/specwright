@@ -9,19 +9,19 @@ groups, features, plans and tracker.
 
 - **Several apps in one folder.** `start.py` lists them in `surface.apps` from folder names and
   build files alone (nothing is opened), and intake asks once: one project for all (each app a
-  code root), or one project per app. One project stays the default. Per app:
-  `workspace.py init --mode program --scope MOB --name Mobile --code mobile`, once per app, with
-  the codes the person confirmed. The spec root stays at the parent: `platform/.specwright/`.
+  code root), or one project per app. One project stays the default. For one project per app,
+  run `workspace.py init --mode program --scope MOB --name Mobile --code mobile` once per app,
+  with the codes the person confirmed. The spec root stays at the parent: `platform/.specwright/`.
 - **A one-project workspace that needs a second project.** `workspace.py program` shows the
   move, `workspace.py program --apply` makes it: the project's folders move to
-  `projects/<SCOPE>/` and every ID stays as it was (`REF:FEAT-001`), so no link, registry row or
-  tracker key changes. Then add the new project with `init --mode program`. A feature never
+  `projects/<SCOPE>/` and every ID stays (`REF:FEAT-001`), so no link, registry row or tracker
+  key changes. Then add the new project with `init --mode program`. A feature never
   moves between projects; withdraw it and shape it again in the other one.
 
 ## A feature belongs to one project
 
-A piece of work that touches several apps is split into one feature per project at Shape, under
-the same group name: "Login" becomes `API:FEAT-003`, `MOB:FEAT-002` and `WEB:FEAT-004`, each in
+Shape splits work that touches several apps into one feature per project, under the same
+group name: "Login" becomes `API:FEAT-003`, `MOB:FEAT-002` and `WEB:FEAT-004`, each in
 a group `login`. Each has one owner, one code root, one plan and one tracker project.
 
 - Shape proposes the project of each slice from what it changes (which app's code); the person
@@ -42,8 +42,8 @@ A feature names what it needs in its front matter, with the prefix for another p
 
 - **The contract** is the provider's: sw-forge writes a `## Contract` section in the plan of any
   feature another one `needs_contract` (the plan check refuses it otherwise): endpoints,
-  messages, fields and types, errors. It is fixed once the plan is ready; a change is a DEC,
-  and the features built against it are told. The dependent feature's prompts carry the text
+  messages, fields and types, errors. It is fixed once the plan is ready. A change is a DEC, and
+  the features built against it are told. The dependent feature's prompts carry the text
   word for word, so its builder calls exactly that and never reads the other code.
 - **Who waits.** Tasks are written from the feature alone, so neither kind holds tasks back
   across projects. Plans wait: `chain.py gate plans --feat` and `forge.py scope` name each
@@ -56,17 +56,17 @@ A feature names what it needs in its front matter, with the prefix for another p
 Each project's foundation lands in its own folder: `AGENTS.md`, `DESIGN.md`,
 `docs/conventions/`, `docs/design/`, `docs/architecture.md`, the Makefile, CI and hooks are the
 project's, and its `AGENTS.md` says its rules stop at its folder. The parent folder gets one
-`AGENTS.md`, the guide to the projects: their folders, what each is built with, their own
-`AGENTS.md`, conventions and design, which builds on which, and how to work across them; and a
-shared `docs/` for the big picture. It holds no rule of its own (`foundation.md`, Several
-projects). A project folder may be a git submodule. A project needs its own code folder before
+`AGENTS.md` and a shared `docs/` for the big picture. That `AGENTS.md` is the guide to the
+projects: their folders, what each is built with, their own `AGENTS.md`, conventions and
+design, which builds on which, and how to work across them. It holds no rule of its own
+(`foundation.md`, Several projects). A project folder may be a git submodule. A project needs its own code folder before
 its foundation is drafted.
 
 ## The console
 
 In a program the sidebar lists every project with its groups in its own work order, and the
 group names the projects share. Work shows one group across projects as lanes by wave, one lane
-per project. A feature that still waits says so on its card ("API:FEAT-003 · needs contract");
-the feature page lists both kinds with "built first" or "contract only" and whether each is met,
-names the same slice in the other projects, and every ID opens the other project's item. An ID
+per project. A feature that still waits says so on its card ("API:FEAT-003 · needs contract").
+The feature page lists both kinds with "built first" or "contract only" and whether each is met,
+and names the same slice in the other projects. Every ID opens the other project's item. An ID
 needs no prefix inside its own project and always carries it anywhere else.

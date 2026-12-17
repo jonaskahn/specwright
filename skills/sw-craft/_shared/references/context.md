@@ -17,7 +17,7 @@ Each work item is a feature, written FEAT-NNN; never create a FEATURE identifier
 | sw-proof | QA | Manual test cases from accepted features, only when called by name. |
 
 Knowledge, trace, lint, status, assets, visuals, data, citations and records are shared
-capabilities; they are not stations.
+capabilities, not stations.
 
 Governance (light or full depth; optional or required sign-off; auto, guided or step flow) is
 set in the manifest; `governance.md` is the one table of what each setting allows. Stations hand

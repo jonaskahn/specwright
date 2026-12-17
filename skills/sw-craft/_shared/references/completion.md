@@ -1,6 +1,6 @@
 # Bounded completion maintenance
 
-`_shared/scripts/finish.py` runs these steps in order; read this file only to understand or
+`_shared/scripts/finish.py` runs these steps in order. Read this file only to understand or
 repair one of them.
 
 Bounded means the steps below once per station, plus at most one repair pass (see Repair).
@@ -31,7 +31,7 @@ Maintenance never does the next station's work. The hand-off in step 9 does, by 
 | Requirements or body | Recompute hash; refresh the card. Never keep stale approval valid. |
 | IDs or trace relations | Update allowed RTM fields through the trace implementation. Never infer links or break column ownership. |
 | Assets supplied or referenced | Collect authorized assets; deduplicate; register provenance and associations. Missing assets stay explicit. Scan before shared persistence. |
-| Plan saved or revised; other content changed; graph stale | Build or update the graph and query it after asset and visual work. Verify freshness on a no-op. |
+| Plan saved or revised; other content changed; graph stale | After asset and visual work, build or update the graph and query it. Verify freshness on a no-op. |
 | Spec, plan, source, record or registry content changed | The kit refreshes the data files itself (`kitlib/live.py`): each script that writes spec files rebuilds them when it ends, and the console picks up hand edits. No manual export. Never write another skill's file. |
 | Before any hand-off | Lint the applicable scope. Report a failure; never waive it silently. |
 | Drawing requested, missing or stale | Ask sw-craft for its illustration_check script (`illustration_check.py FEAT-NNN`; only sw-craft ships it) and report the chip. Render only when the chip says a picture is needed. |
@@ -48,6 +48,6 @@ Maintenance never does the next station's work. The hand-off in step 9 does, by 
 
 If fixes change inputs, rerun only the affected checks. Allow one bounded repair pass for
 deterministic derived-output failures, then stop and explain what remains. Never rewrite
-substantive requirements just to satisfy lint.
+substantive requirements to satisfy lint.
 
 Without tool or connector access, return a clear blocked or partial result.
