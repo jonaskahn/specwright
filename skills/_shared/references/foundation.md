@@ -1,13 +1,14 @@
 # Foundation feature (FEAT-000)
 
 Every project keeps one fixed ID for its repository foundation: **FEAT-000** "Set up project
-foundation", in the group `foundation`, which is always first in the work order
+foundation", in group `foundation`, always first in the work order
 (`work/foundation/FEAT-000/`). The app skeletons, reserved with it, take FEAT-001, FEAT-002 …
-(`skeleton.md`); product features follow them. The foundation covers structure, format,
-lint, tests with a coverage floor, one `make check` gate, `make dev` (the app in the dev
+(`skeleton.md`); product features follow them. The foundation covers structure, format, lint,
+tests with a coverage floor, one `make check` gate, `make dev` (the app in the dev
 environment), optional end-to-end tests (`make e2e`), CI, git hooks, `.gitignore`, a README,
-`AGENTS.md` and `docs/conventions/` for coding agents, plus `DESIGN.md` with `docs/design/` when the codebase has a
-user interface: the UI design rules always, the screens only when the user brought mockups (`design-docs.md`). Every later task prompt relies on `make check` and
+`AGENTS.md` and `docs/conventions/` for coding agents. A codebase with a user interface also
+gets `DESIGN.md` with `docs/design/`: the UI design rules always, the screens only when the
+user brought mockups (`design-docs.md`). Every later task prompt relies on `make check` and
 `AGENTS.md`; the "see it now" step after a built feature relies on `make dev`.
 
 The foundation holds the Dev line, never the BA line: business features are written, accepted
@@ -54,8 +55,8 @@ can name it: `foundation.py set --dev "docker compose up" --dev-url http://local
 
 ## Existing code: adopt, never replace
 
-A repository that already has code also has rules, checks, a stack and sometimes a design of
-its own. The foundation **adopts** them. Scan first, before any question:
+A repository with code already has its own rules, checks, stack and sometimes design. The
+foundation **adopts** them. Scan first, before any question:
 
     foundation.py scan            read every code folder; print the work list
     foundation.py scan --write    the same, and keep the result in the project file
@@ -69,26 +70,26 @@ or `none` (does not apply):
 | stack | build and pin files (`Cargo.toml` + `rust-toolchain.toml`, `package.json`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, …) against `stack.yaml` | record the stack the code uses (`stack.py detect --write`); settle any difference with the owner; lock it |
 | agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | add the Before writing code section and the guidelines source; remove an old lock hash, credit line or a pointer to the spec folder; link the conventions; carry over rules that only another file has |
 | design | `DESIGN.md` and `docs/design/` through the design check; design facts in the code (Tailwind config, token files, Featurebook) | bring old component and screen files to the current sections, keeping every token, component and screen; or write the set from the values the code already defines |
-| conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files; the team's own rules are carried over first, the official guides fill the gaps |
+| conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files; carry over the team's own rules first, official guides fill the gaps |
 | tooling | Makefile, formatter, linter, tests, CI, hooks | add only what is missing; `make check` calls the commands that already exist |
 
 `--write` keeps one line per concern under `foundation:` in `project.yaml` (`mode: adopt`,
-the day of the scan, and the state of each concern), so a later session knows the project
-was adopted and what was found. `foundation.py draft` scans again and refreshes it.
+the day of the scan, the state of each concern). A later session then knows the project was
+adopted and what was found. `foundation.py draft` scans again and refreshes it.
 
 Order on existing code:
 
 1. `foundation.py scan --write`; show the work list to the owner.
 2. Stack: `stack.py detect --write`, settle differences, `stack.py lock`. The stack is the
-   one the code uses; nothing is upgraded by the foundation.
+   one the code uses; the foundation upgrades nothing.
 3. The foundation questions (the design question appears when the stack has a UI layer).
 4. `record.py accept-split --foundation`, then `foundation.py draft --feat FEAT-000`. The
    feature says "This is an existing codebase", lists what was found, and gains acceptance
    criteria for it: what already works keeps working, the stack is the one the code uses,
    the existing agent rules are brought up to date (each action named), the existing design
    documents are migrated and not rewritten, existing coding rules are carried over first.
-5. A rule, a token or a version the existing files and the new ones disagree on is never
-   settled by the agent: it goes to the owner.
+5. The agent never settles a rule, a token or a version the existing and new files disagree
+   on: it goes to the owner.
 
 A repository whose scan is `complete` needs no foundation feature. `start.py` offers the
 foundation with `mode: adopt` and the work list whenever an existing repository has anything
@@ -97,8 +98,8 @@ to create, migrate or merge, also when no file is missing.
 ## Decide later (deferred)
 
 The owner may not want to choose tools at sw-start or sw-craft time, for example before the
-first feature is even shaped. `foundation.py set --defer` records that, keeps any answer
-already given, and stops sw-start and sw-craft from offering it again.
+first feature is shaped. `foundation.py set --defer` records that, keeps any answer already
+given, and stops sw-start and sw-craft from offering it again.
 
 The decision then waits for sw-forge. `forge.py scope` returns `gate: foundation` when the
 selection holds a feature that writes code (`code:` not false) and the decision is still
@@ -120,9 +121,9 @@ Django, Rails or Laravel app, one web app, one mobile app, a CLI). The foundatio
 set of tools, one `make check` at the root and one `AGENTS.md`, and never splits the work into
 "frontend" and "backend".
 
-Use **separate apps** only when the user really has them, each in its own folder with its own
+Use **separate apps** only when the user has them, each in its own folder with its own
 language or build (for example `api/` in Go and `web/` in TypeScript). Then each folder is a
-**sub-project**, plain folder or git submodule alike, and the repository is laid out like this:
+**sub-project**, plain folder or git submodule alike, laid out like this:
 
 ```text
 AGENTS.md            guide: each app, its folder, stack, AGENTS.md, conventions, design;
@@ -136,9 +137,9 @@ api/                 AGENTS.md (full rules for this app only, "Part of <name>" s
 web/                 the same, plus DESIGN.md and docs/design/ when it draws a UI
 ```
 
-The root guide holds no language or framework rule; every app's rules, conventions and design
-are its own and are never copied from another app. The folder of an app defaults to its layer
-name; save another with `foundation.py set --layer backend --folder services/api` (`.` puts an
+The root guide holds no language or framework rule. Every app's rules, conventions and design
+are its own, never copied from another app. An app's folder defaults to its layer name; save
+another with `foundation.py set --layer backend --folder services/api` (`.` puts an
 app at the root: its own rules then open the root `AGENTS.md`, under "Where these rules apply",
 which stops them at the other app folders, and the guide follows). A folder that `.gitmodules`
 declares is a git submodule: its `AGENTS.md` says it is its own repository, works when cloned
@@ -219,9 +220,9 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted feature goes
   AGENTS.md each code folder already has. The feature adds only what is missing and never
   replaces a working setup.
 - Read `stack.py show` and `foundation.py questions`; they prefill tool choices per layer.
-- When web search is available, check the official docs of each proposed tool for its current
-  stable release and recommended setup; mention a notable alternative in one line. Never pin a
-  version from memory; the implementing agent pins current versions in the lockfiles.
+- With web search, check each proposed tool's official docs for its current stable release and
+  recommended setup; mention a notable alternative in one line. Never pin a version from
+  memory; the implementing agent pins current versions in the lockfiles.
 - Ask the questions with options and recommendations, at most five in one message: each
   carries `batch`; ask batch 1, then batch 2. Unanswered → unresolved; never replace existing
   tooling, invent a coverage floor or choose end-to-end tests for the owner. Continue only
@@ -251,8 +252,8 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted feature goes
 Rust profiles use Cargo, rustfmt and Clippy. `make test` runs the tests once, through
 `cargo-llvm-cov`, which enforces the chosen line-coverage floor; doctests, which it skips, run
 after it when the workspace has a library. `make setup` adds llvm-tools-preview and installs
-cargo-llvm-cov when missing. The implementing agent provisions rustfmt and Clippy using
-reviewed current tooling versions; generating the foundation feature installs nothing.
+cargo-llvm-cov when missing. The implementing agent provisions rustfmt and Clippy with
+reviewed current versions; generating the foundation feature installs nothing.
 The Cargo workspace must have a committed lockfile before the generated `--locked` checks run.
 
 ## Other language presets
@@ -266,7 +267,7 @@ The Cargo workspace must have a committed lockfile before the generated `--locke
 | Kotlin | Gradle | Spotless with ktlint / Detekt | JUnit 5 + Kover |
 | JavaScript | npm or pnpm | Prettier / ESLint | Vitest + V8 coverage |
 
-Java, TypeScript, Python, Go, Dart/Flutter, Rust and C# retain their presets.
+Java, TypeScript, Python, Go, Dart/Flutter, Rust and C# keep their presets.
 Aliases include C++, cpp, C#, c-sharp, golang, JS and TS (case-insensitive).
 JavaScript does not require TypeScript or a tsc check. Kotlin uses Kotlin-specific tasks.
 
@@ -322,9 +323,9 @@ feature, so the tasks trace to them and the session prompt carries them:
    `https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/refs/heads/main/CLAUDE.md`
    (think before coding, simplicity first, surgical changes, goal-driven execution). The
    agent fetches it, adapts the wording to this project (its commands, its gate), and keeps
-   the line `Source: <address>` with the date read. The text is not bundled with the kit. When
-   the address cannot be read, the four sections of the reference file are used and the
-   report says so. `foundation.py set --guidelines <https address>|none` changes or drops it.
+   the line `Source: <address>` with the date read. The kit does not bundle the text. When the
+   address cannot be read, use the four sections of the reference file and say so in the
+   report. `foundation.py set --guidelines <https address>|none` changes or drops it.
 2. **An existing `AGENTS.md` is merged, never replaced.** Read it first. Keep every rule it
    has; add only the sections it lacks; do not write the same rule twice. Where an existing
    rule and a new one disagree, change neither: show both to the owner and ask
@@ -332,9 +333,9 @@ feature, so the tasks trace to them and the session prompt carries them:
    `docs/conventions/`.
 3. **Conventions are researched at that moment.** One file per language and per framework of
    the stack: `docs/conventions/<language>.md`, `docs/conventions/<framework>.md`
-   (`foundation.py questions` lists them under `agent_files`). The agent searches for and
-   reads the current official style guide and best-practice pages of each, then fills the
-   skeleton: naming, structure, errors or idioms, tests, the principles SOLID, KISS, DRY and
+   (`foundation.py questions` lists them under `agent_files`). The agent finds and reads the
+   current official style guide and best-practice pages of each, then fills the skeleton:
+   naming, structure, errors or idioms, tests, the principles SOLID, KISS, DRY and
    YAGNI with one short example each in that language, and what not to do. `## Sources` lists
    every page used with the date read. Short rules a reviewer can check; nothing the
    formatter or linter already enforces. `foundation.py set --conventions none` drops them.

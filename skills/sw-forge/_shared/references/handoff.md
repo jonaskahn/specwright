@@ -1,9 +1,10 @@
 # Hand-off between stations
 
-How one station passes work within the requested role. Under `flow: auto` (the default) the hand-off is
-not a question: when a station finishes cleanly, the agent loads the next skill and starts it
-in the same turn. The run stops at the role boundary, or where a person has something to decide or supply.
-`governance.md` holds the setting; this file is the procedure every skill follows.
+How one station passes work within the requested role. Under `flow: auto` (the default) the
+hand-off is not a question: when a station finishes cleanly, the agent loads and starts the next
+skill in the same turn. The run stops at the role boundary, or where a person must decide or
+supply something. `governance.md` holds the setting; this file is the procedure every skill
+follows.
 
 ## Contents
 
@@ -23,9 +24,9 @@ in the same turn. The run stops at the role boundary, or where a person has some
 
 **Continue within the requested role; stop for a decision, missing input, blocker or role completion.**
 
-A finished station is not a reason to pause. Lint, DoR and the task check are the machine
-gates between stations, and they run automatically; the human gates are the decisions only a
-person can make. Each stop asks one batch of questions, never a bare "continue?".
+A finished station is no reason to pause. Lint, DoR and the task check are the machine gates
+between stations and run automatically. The human gates are decisions only a person can make.
+Each stop asks one batch of questions, never a bare "continue?".
 
 | Just finished | No blocker → next, automatically | Human gate |
 | --- | --- | --- |
@@ -95,8 +96,8 @@ work depending on it and continue independent items. A non-blocking question cha
      and run it for `items` at once. If that skill is not installed, name it and stop.
    - `repair`: the lint gate is blocked. Fix the findings once, rerun finish.py with `--repaired`.
    - `confirm` (`flow: guided`): print the short summary and `ask`; a plain yes continues.
-   - `stop`: print the summary, then the `reason` and the questions for every entry in `waiting`
-     together, in one batch, with 2–3 ready replies.
+   - `stop`: print the summary, then the `reason` and the questions for every entry in
+     `waiting`, in one batch, with 2–3 ready replies.
    - A `done` or `stop` answer with a `menu` ends with its `ask` as one question, the menu
      entries as the options (the recommended one first, `later` last). See "Next step menu".
    - `done`: report the delivery (feature, plan, tasks, agent prompts) and stop.
@@ -114,7 +115,7 @@ open questions, checkpoint lines) comes once, at the stop or at done.
 
 ## Next step menu
 
-When the chain ends, the answer offers what can come next instead of just stopping:
+When the chain ends, the answer offers what can come next:
 
 | After | `ask` | Options (`kind`) |
 | --- | --- | --- |
@@ -191,7 +192,7 @@ checkpoint, and stop with "Say continue to pick up at <next skill>". The files c
 
 ## The user stays in control
 
-- Any message from the user interrupts the chain; answer it first, then resume from the board.
+- Any user message interrupts the chain. Answer it first, then resume from the board.
 - At any state offer evidence, correction, scope change or leaving a decision unresolved when
   an answer is needed. Changed source evidence invalidates the related inferred conclusion,
   not unrelated approvals; show the change and ask before using a replacement decision.
