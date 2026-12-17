@@ -48,8 +48,8 @@ def _require_debate(args):
 
     Both finalize paths call this: the owner's plain accept and a formal-sign-off promotion.
     Only a recorded owner reason (`--skip-debate "<reason>"`) replaces the passing check.
-    A project at `depth: light` (and sign-off optional) needs no debate: the owner's accept of the
-    shown hash is the review. A debate that was run anyway must still pass.
+    No feature skips review: at `depth: light` (and sign-off optional) one critic reviews it,
+    and that review must pass like the full one.
 
     Returns the owner's skip note when it replaces the check, else None. The caller records it
     with `_record_skip` once nothing else can refuse, so a refused finalize writes nothing.
@@ -59,17 +59,18 @@ def _require_debate(args):
 
     feat = args.draft.name.split(".")[0]
     base = paths.base_of(args.draft)
-    if not (paths.review_dir(base, feat) / f"{feat}.debate.md").is_file() and _light(
-        base, getattr(args, "scope_id", None)
-    ):
-        return None
     result = debate.check(base, feat)
     if result["finalizable"]:
         return None
     if args.skip_debate:
         return f"Skipped by the owner before finalize: {args.skip_debate}"
     reasons = "; ".join(result["findings"][:3]) or "open blocker findings"
-    raise review.ApprovalError(f"not finalizable: {reasons} (debate.py check --feat {feat})")
+    started = (paths.review_dir(base, feat) / f"{feat}.debate.md").is_file()
+    if not started and _light(base, getattr(args, "scope_id", None)):
+        hint = f"light depth: run one critic, debate.py brief and start --feat {feat}"
+    else:
+        hint = f"debate.py check --feat {feat}"
+    raise review.ApprovalError(f"not finalizable: {reasons} ({hint})")
 
 
 def _record_skip(args, note):
@@ -106,7 +107,7 @@ def _require_no_open_questions(args):
 
 
 def _light(base, scope: str | None = None) -> bool:
-    """True when the project runs light depth with optional sign-off (no debate needed)."""
+    """True when the project runs light depth with optional sign-off (one critic reviews)."""
     try:
         root = workspace.find_root(base)
         if root is None:

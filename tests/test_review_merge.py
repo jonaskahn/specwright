@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -528,6 +529,82 @@ class PromotionDebateGate(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertEqual(self.draft.read_text(), before)
         self.assertFalse((self.draft.parent / "review/FEAT-001.debate.md").exists())
+
+
+@unittest.skipUnless(shutil.which("git"), "git needed")
+class LightCriticGate(unittest.TestCase):
+    """At light depth one critic reviews each feature; accept waits for it or a recorded reason."""
+
+    feature_text = PromotionDebateGate.feature_text
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve() / ".specwright"
+        workspace.init(
+            self.root,
+            "flat",
+            "REF",
+            "Refunds",
+            governance={"signoff": "optional", "depth": "light"},
+        )
+        self.draft = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
+        self.draft.parent.mkdir(parents=True, exist_ok=True)
+        self.draft.write_text(self.feature_text)
+
+    def accept(self, *extra):
+        return subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "skills/sw-craft/scripts/review.py"),
+                "accept",
+                "--draft",
+                str(self.draft),
+                "--scope-id",
+                "REF:FEAT-001",
+                "--manifest",
+                str(self.root / "project.yaml"),
+                "--by",
+                "human",
+                *extra,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+
+    def test_light_depth_runs_one_critic(self):
+        self.assertEqual(debate.roles(self.root), ("critic",))
+        text = debate.brief(self.root, "FEAT-001").read_text()
+        self.assertIn("- critic: Find ambiguity", text)
+        self.assertNotIn("- builder:", text)
+        record = debate.start(self.root, "FEAT-001", "subagent")
+        self.assertEqual(frontmatter.parse(record.read_text()).fm["roles"], ["critic"])
+        add_rows(record, "| 1 | builder | minor | x | AC-001-1 | accepted | fixed | |\n")
+        self.assertIn("role must be critic", debate.check(self.root, "FEAT-001")["findings"][0])
+
+    def test_accept_refuses_until_the_critic_review_passes(self):
+        before = self.draft.read_text()
+        done = self.accept()
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("run one critic", done.stderr)
+        self.assertEqual(self.draft.read_text(), before)
+        record = debate.start(self.root, "FEAT-001", "subagent")
+        add_rows(record, "| 1 | critic | blocker | Vague | AC-001-1 | open | Q-001 | |\n")
+        debate.seal(self.root, "FEAT-001")
+        self.assertIn("not finalizable", self.accept().stderr)
+        record.write_text(record.read_text().replace("| open | Q-001 |", "| accepted | fixed |"))
+        debate.seal(self.root, "FEAT-001")
+        self.assertIsNone(review_cli._require_debate(self.gate_args()))
+
+    def gate_args(self, skip=None):
+        return SimpleNamespace(draft=self.draft, scope_id="REF:FEAT-001", skip_debate=skip)
+
+    def test_a_recorded_skip_reason_replaces_the_critic(self):
+        with self.assertRaisesRegex(review.ApprovalError, "run one critic"):
+            review_cli._require_debate(self.gate_args())
+        note = review_cli._require_debate(self.gate_args("one-line copy change"))
+        self.assertEqual(note, "Skipped by the owner before finalize: one-line copy change")
 
 
 if __name__ == "__main__":

@@ -145,7 +145,11 @@ class ConsoleFlow(unittest.TestCase):
 
     def test_2_a_feature_is_accepted_and_the_board_follows(self):
         self.assertEqual(self.enabled("REF:FEAT-001")["feature-accept"], (True, ""))
-        # depth: light with optional sign-off: the owner's accept of the shown hash is the review.
+        # depth: light with optional sign-off: one critic reviews, then the owner accepts.
+        checked, done = self.act("feature-accept", "REF:FEAT-001")
+        self.assertFalse(checked["ok"] and done["ok"], "no feature skips review")
+        for step in ("start", "seal"):
+            e2e.run("sw-craft/scripts/debate.py", step, "--feat", "FEAT-001", "--cwd", self.root)
         checked, done = self.act("feature-accept", "REF:FEAT-001")
         self.assertTrue(checked["ok"] and done["ok"], (checked, done))
         self.assertEqual(self.feature("REF:FEAT-001")["featureState"], "confirmed")
