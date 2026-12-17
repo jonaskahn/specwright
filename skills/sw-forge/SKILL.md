@@ -8,9 +8,9 @@ description: Detects the state of accepted work, recommends the next feature (ea
 Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md. `_shared/…` means `<skill folder>/_shared/…`; there is no `skills/_shared/`. Never resolve these paths from the project's working directory.
 
 The Dev role. Read an accepted feature with confirmed tasks, write the detailed plan, stop.
-sw-forge writes no code, runs no test and writes nothing in a code root. The code is written
-by whoever follows the session prompts: this agent when the person picks "implement now", or
-another agent.
+sw-forge writes no code, runs no test and writes nothing in a code root. Whoever follows the
+session prompts writes the code: this agent when the person picks "implement now", or another
+agent.
 
 Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`. Artifacts follow `_shared/references/agent-style.md`.
 Every other file only when a step or a table below names it.
@@ -36,22 +36,22 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    approval, or whose tasks are missing, unconfirmed or stale (`_shared/scripts/chain.py gate
    plans --feat FEAT-NNN`). Not passing → hand back to sw-craft (`_shared/references/chain.md`).
 3. **Choose what to plan** (`references/scope-gate.md`), from `forge.py scope`:
-   - **One plan at a time.** One plan is open in the whole project. No new plan is written,
-     for another feature or for the rest of the same one, while any task is planned or in
-     progress (`open_plans`); finish it first. The guard is
-     progress-aware, and a pending DEC or open Dev question holds only the features it names.
-     A not-started task no plan covers yet (after a partial plan) does not hold the slot. A **blocked** task does
-     not hold the slot: nobody can work on it, it carries its reason, and it stays listed
-     (`blocked_tasks`). **Depends on means complete first**: a feature waits until every
-     feature it depends on is done or **settled** (every task done or blocked, at least one
-     done), the foundation included. Building on a settled feature, its item says which tasks
-     are still blocked there (`notes`): check the plan does not need them, else wait.
+   - **One plan at a time.** One plan is open in the whole project. Write no new plan, for
+     another feature or the rest of the same one, while any task is planned or in progress
+     (`open_plans`); finish it first. The guard is progress-aware. A pending DEC or open Dev
+     question holds only the features it names. A not-started task no plan covers yet (after a
+     partial plan) does not hold the slot. A **blocked** task does not hold the slot: nobody can
+     work on it, it carries its reason, and it stays listed (`blocked_tasks`). **Depends on
+     means complete first**: a feature waits until every feature it depends on is done or
+     **settled** (every task done or blocked, at least one done), the foundation included.
+     Building on a settled feature, its item names the tasks still blocked there (`notes`):
+     check the plan does not need them, else wait.
    - **Order.** The foundation group leads: FEAT-000, then the skeletons (one per app,
      `_shared/references/skeleton.md`); then the current milestone (`milestone`), the wave and
      the ID. A business feature waits for the skeleton of each app layer its tasks touch. The
      person may pick any eligible feature; a later milestone is never refused. The foundation
-     and the skeletons hold **plans** only: they never held the features or tasks sw-craft
-     writes, so a feature may reach you with tasks confirmed before they are built.
+     and the skeletons hold **plans** only, never the features or tasks sw-craft writes. So a
+     feature may reach you with tasks confirmed before they are built.
    - One named, eligible feature with a clean state proceeds. Its own in-flight work or an
      existing plan → confirm first. Nothing named → the scope menu, the next feature recommended.
    - `gate: stack` (a feature writes code and the stack is not locked) → lock it with
@@ -65,8 +65,8 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      `FEAT-NNN.plan.md`, `covers: all`), `groups` (`FEAT-NNN--part-N.plan.md`, each covering a
      set of tasks in wave order), `by-task` (`TASK-NNN-k.plan.md` each), `split` (one task
      alone passes the `session` budget: back to sw-craft to split it). For `groups` and
-     `by-task` the list is a roadmap: only the first plan is written now, the next one once its
-     tasks are done. The person's command wins: "plan FEAT-001" plans the feature, "plan
+     `by-task` the list is a roadmap: write only the first plan now, the next once its tasks
+     are done. The person's command wins: "plan FEAT-001" plans the feature, "plan
      TASK-001-2" that task. Every task is covered by at most one plan (lint L-051).
 4. `graph.py context FEAT-NNN`; read only the listed files, the diagram and every local visual.
    Read code roots read-only to check a claim; never write there. Existing root docs or plans
@@ -96,9 +96,9 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    when every task is `done`, every criterion has evidence and `forge.py verify` recorded the
    whole gate. Never edit these by hand.
 
-**Re-plan.** A plan whose tasks changed is stale (`chain.py status`): write it again from the
-tasks, as a new plan. That is how an in-place change reaches the plan
-(`_shared/references/chain.md`, Changes); it is allowed only while the feature is untouched:
+**Re-plan.** A plan whose tasks changed is stale (`chain.py status`): rewrite it from the
+tasks as a new plan. That is how an in-place change reaches the plan
+(`_shared/references/chain.md`, Changes). It is allowed only while the feature is untouched:
 no task of it started.
 A nested CR (a change to a touched or built feature) is planned as its own plan, from its delta
 tasks (`work/<group>/FEAT-NNN/changes/CR-NNN/`); the feature's own plans and evidence stay.
@@ -120,10 +120,10 @@ still to take in, or an open Dev question, holds only the plans of the features 
         --evidence "list 1.8 s p95, 40 queries" [--absorbed "<what changed>" | --block]
 
 `blocked` needs a reason from outside the work: a missing remote, credential, decision or
-answer (a question goes to sw-craft as a Q), or an open technical concern (`concern --block`). It frees the plan slot and lets dependants build
-on the rest, but the feature is not done, and cannot be verified, until the task is: unblock
-it with `status TASK-… in-progress` once the reason is gone. A task's own `Depends on` stays
-strict: a task never starts on a blocked one.
+answer (a question goes to sw-craft as a Q), or an open technical concern (`concern --block`).
+It frees the plan slot and lets dependants build on the rest. But the feature is not done, and
+cannot be verified, until the task is: unblock it with `status TASK-… in-progress` once the
+reason is gone. A task's own `Depends on` stays strict: a task never starts on a blocked one.
 
 `done` needs evidence and, with a Verify section, exit 0 for each task-level check it names
 (format, lint, test). Once every task is done, `verify` takes the whole gate (coverage, and
@@ -138,11 +138,10 @@ raised. One sw-craft postponed or left open holds the plan of every feature it t
 (`chain.py gate plans`), and nothing else: discuss it with the person here, record the DEC and
 `record.py concern decide`; `task` or `feature` hands back to sw-craft. A concern the builder
 raised is discussed here, never sent to the BA as a question (the BA sees it as information
-only). The builder records what it finds
-with `forge.py concern`. It may fix alone only inside the task in progress, when no
-criterion, stack item or file outside the plan changes (`--absorbed`); the next finish lists
-the fix for the owner. Anything bigger stays open for a person: carry on with the task when
-you can, else `--block` it and go on with other tasks. A decided concern returns as technical
+only). The builder records what it finds with `forge.py concern`. It may fix alone only inside
+the task in progress, when no criterion, stack item or file outside the plan changes
+(`--absorbed`); the next finish lists the fix for the owner. Anything bigger stays open for a
+person: carry on with the task when you can, else `--block` it and go on with other tasks. A decided concern returns as technical
 tasks (`Traces to: TC-NNN`) to plan like any other, or as a technical feature.
 
 **See it now.** When `verify` makes the feature `done`, its output carries `see_it`: ask the
@@ -156,15 +155,15 @@ development and save it (`_shared/scripts/foundation.py set --dev "<command>" --
 session after the gate and "see it now"), with a step for the coding agent: look at the skills,
 agents and commands it has installed. If one does code review or security review, ask the
 person whether to run it on the changes; none installed, skip in silence. Nothing is scanned,
-installed or run without a yes. Accepted fixes inside the session's files are made and the
-tests (and the gate) run again; anything larger is a change request or a Q record.
+installed or run without a yes. Make accepted fixes inside the session's files and run the
+tests (and the gate) again; anything larger is a change request or a Q record.
 
 ## Stop when
 
 Feature not accepted; tasks stale or unconfirmed; the foundation or a skeleton its layers need
 not built; a pending DEC or Dev question that names the feature; a planned task with no plan
-section; a plan/feature conflict; tasks that break the locked stack; a change request to apply first;
-in-flight work or an existing plan until the person confirms what to plan; "see it now"
+section; a plan/feature conflict; tasks that break the locked stack; a change request to apply
+first; in-flight work or an existing plan until the person confirms what to plan; "see it now"
 or the review offer until the person answers.
 
 ## Finish
@@ -172,14 +171,14 @@ or the review offer until the person answers.
 Run `_shared/scripts/finish.py --skill sw-forge --subject "<FEAT-NNN> plan" --item FEAT-NNN --cwd <project>`
 and act on its `handoff.mode` (`_shared/references/handoff.md`).
 `finish.py` reports `newly_ready`: name them in the reply. When the last feature of a milestone
-is done or settled, offer to show the milestone running; an offer only, never a gate for the
-next milestone. On `done`: report the targeted code
-roots, plan and prompts. Implementation runs one `SESSION-n.md` at a time (each ends by writing
-the status back), in the order of `work/<group>/FEAT-NNN/plans/prompts/_order.md`. Then ask
-`handoff.ask` with its `menu`: implement now (follow the session prompt here, or hand it to
-another agent), plan the next feature, craft the next feature, or later. A problem the feature or
-tasks own (a criterion that cannot be built, tasks that contradict the feature) is handed back to
-sw-craft, never worked around (`handoff.md`, "Hand back").
+is done or settled, offer to show the milestone running. It is an offer only, never a gate for
+the next milestone. On `done`: report the targeted code roots, plan and prompts. Implementation
+runs one `SESSION-n.md` at a time (each ends by writing the status back), in the order of
+`work/<group>/FEAT-NNN/plans/prompts/_order.md`. Then ask `handoff.ask` with its `menu`:
+implement now (follow the session prompt here, or hand it to another agent), plan the next
+feature, craft the next feature, or later. Hand a problem the feature or tasks own (a criterion
+that cannot be built, tasks that contradict the feature) back to sw-craft, never work around it
+(`handoff.md`, "Hand back").
 
 ## Load only when
 

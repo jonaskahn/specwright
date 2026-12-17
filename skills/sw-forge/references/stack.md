@@ -1,7 +1,7 @@
 # Stack lock
 
 `stack.yaml` sits beside `project.yaml` (program: also at the root, inherited; a project layer
-replaces the program layer of the same name). Features never name technology; plans, tasks and
+replaces the program layer of the same name). Features never name technology. Plans, tasks and
 agent prompts must use only the locked stack.
 
 ## Commands (`_shared/scripts/stack.py`)
@@ -17,16 +17,16 @@ agent prompts must use only the locked stack.
 
 Fields per layer: language, version, framework, framework_version, build, test, notes, evidence.
 Layers: backend, frontend, mobile, data, devops (code layers); qa, design, docs optional.
-Record a layer only for an app the project really has. One app with one framework (Next.js,
-Django, Rails, Laravel, Flutter, a single web or mobile app) is **one** code layer, even when
-it has both screens and server code; do not add a second "backend" or "frontend" for it.
+Record a layer only for an app the project has. One app with one framework (Next.js, Django,
+Rails, Laravel, Flutter, a single web or mobile app) is **one** code layer, even with both
+screens and server code. Do not add a second "backend" or "frontend" for it.
 
 ## Rules
 - A locked profile changes only with `--reason`; the change unlocks it and is logged in
   `history`. Lock again after the user's yes.
 - The plan's Context names the commands from `stack.py show`; tasks carry no stack line.
-- A task or plan section naming a technology outside the profile, or a forbidden library, is a finding;
-  finish.py stops the run on it. A needs-approval library is a stop-and-ask.
+- A task or plan section naming a technology outside the profile, or a forbidden library, is a
+  finding; finish.py stops the run on it. A needs-approval library is a stop-and-ask.
 - Not locked: `forge.py scope` stops at `gate: stack` before the first plan of a feature that
-  writes code; choose with the stack advisor (`_shared/references/stack-advisor.md`) or lock the
+  writes code. Choose with the stack advisor (`_shared/references/stack-advisor.md`) or lock the
   proposed profile. Documentation-only features do not wait.

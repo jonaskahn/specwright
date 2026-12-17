@@ -1,8 +1,8 @@
 # Implementation plan
 
-`work/<group>/FEAT-NNN/plans/FEAT-NNN.plan.md` is written for a builder agent that starts with nothing. It
-must leave no doubt, and it must not make the agent read anything twice. So each fact has one
-home, and the plan points at the others by ID:
+`work/<group>/FEAT-NNN/plans/FEAT-NNN.plan.md` is written for a builder agent that starts with
+nothing. It must leave no doubt and must not make the agent read anything twice. So each fact
+has one home; the plan points at the others by ID:
 
 | Fact | Its one home |
 | --- | --- |
@@ -58,7 +58,7 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
 - `## Contract` — only when another feature names this one in `needs_contract`
   (`_shared/references/projects.md`): the endpoints, messages, fields, types and errors it calls,
   exactly as this plan builds them. The plan check refuses its absence. Fixed once the plan is
-  `ready`; a change is a DEC that the features built against it take in.
+  `ready`. A change is a DEC that the features built against it take in.
 - `## Feature DoD` — when the whole feature is done. Not a copy of each task's Done when.
 - `## Verify` — required in every new plan: one line each for `Format:`, `Lint:`, `Test:`,
   `Coverage:` (with its `floor N%`) and `Gate:`, the command in backticks from `stack.py show`
@@ -75,12 +75,11 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
   task is frontend, mobile or design: each `docs/design/` file the tasks add or update, with
   the task that does it, or `None — reason`. See `_shared/references/design-docs.md`.
   A UI skeleton built close to the design (`_shared/references/skeleton.md`) reads
-  `DESIGN.md`, every component file and the screen files before its first task: the theme
-  task maps the tokens, one task per related set of shared components builds them with every
-  variant and state, the catalogue task shows them, and the screen tasks lay out each
-  placeholder as its screen file says. The task that completes the screens carries the
-  mockup comparison in its `Evidence:` (one capture per screen with a mockup, differences with
-  their reasons).
+  `DESIGN.md`, every component file and the screen files before its first task. The theme
+  task maps the tokens. One task per related set of shared components builds them with every
+  variant and state. The catalogue task shows them. The screen tasks lay out each placeholder
+  as its screen file says. The task that completes the screens carries the mockup comparison
+  in its `Evidence:` (one capture per screen with a mockup, differences with their reasons).
 - `## Open Dev questions` — `None`, or Q records (`--stage dev`); a blocking one stops forge
   from marking its tasks planned. An answered one becomes `- Q-001 → DEC-004: <answer>`.
 - One `### TASK-…` section per task that is `planned` or beyond, in dependency order, with:
@@ -95,10 +94,9 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
 ## What a plan leaves out
 
 Copies of acceptance criteria, Done when or Stop and ask if; a Last step section
-(`task_prompts.py` writes it into every session); a test command per task (it is
-in Context); a coverage target per task (Verify names the project floor once); line-number
-instructions; full code. When a task section grows past about fifteen lines, the task is too
-big: split it with the BA.
+(`task_prompts.py` writes it into every session); a test command per task (it is in Context); a
+coverage target per task (Verify names the project floor once); line-number instructions; full
+code. A task section past about fifteen lines means the task is too big: split it with the BA.
 
 ## Front matter
 

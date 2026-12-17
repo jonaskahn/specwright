@@ -22,7 +22,7 @@ Add `--cwd <project>` and, in a program, `--scope <SCOPE>`.
 | `stop` | Nothing eligible: no current approval, stale tasks, a blocking question, no tasks file, a dependency not done yet, or another plan still open | Show each `why_not` with options. Ask for the missing input, route to sw-craft, or name what must be finished first. Write nothing. |
 | `foundation` | The owner deferred the foundation decision and a selected feature writes code (`foundation.waiting`) | Ask the three `foundation.options` once: set up now, decline, not now (`_shared/references/foundation.md`). Write no plan before the answer. |
 | `stack` | A selected feature writes code and the stack is not locked (`stack.decision`: open, deferred or proposed) | Run the stack advisor or lock the proposed stack with `stack.options` (`_shared/references/stack-advisor.md`). Write no plan before it is locked. |
-| `confirm` | The selected feature has an `in-progress`/`done` task or an existing plan | Always ask the in-flight question below before a write, even when the scope was named. |
+| `confirm` | The selected feature has an `in-progress`/`done` task or an existing plan | Always ask the in-flight question below before writing, even for a named scope. |
 | `menu` | More than one eligible feature, or none named | Show the scope menu below; recommend the next feature. |
 | `proceed` | One eligible feature, named, no in-flight work and no plan | Read back `FEAT-NNN (feature) — title`, then plan. |
 
@@ -49,9 +49,9 @@ what each covers). Show it as a suggestion and ask once before writing:
 The choice is written as `covers:` in each plan's front matter (`all`, or a list of task
 IDs). A task is covered by at most one plan; `chain.py status` shows covered/total per feature.
 
-A suggestion of several plans is a roadmap. Only the first plan is written now; the next one
-is written once every task of the first is done or blocked, because one plan is open in the
-whole project at a time (Order). One feature is planned per run.
+A suggestion of several plans is a roadmap. Write only the first plan now. Write the next once
+every task of the first is done or blocked, because one plan is open in the whole project at a
+time (Order). Plan one feature per run.
 
 The recommendation is advice, never a preselected answer. `FEAT-NNN (feature)` is the one feature
 concept; artifacts keep the canonical `FEAT` ID. `FEATURE-NNN` is accepted on every command.
@@ -84,28 +84,28 @@ Never re-number, re-scope or re-layer a BA task.
 
 `Depends on` means "complete first", for features and for tasks:
 
-- A feature is planned only when every feature it depends on is **done** (all its tasks done
-  with evidence) or **settled** (every task done or blocked, at least one done), and when no
-  plan of the project, its own included, still has a task that is planned or in progress. A blocked task
-  holds neither: nobody can work on it, so it never freezes the project; the scope output
+- Plan a feature only when every feature it depends on is **done** (all its tasks done with
+  evidence) or **settled** (every task done or blocked, at least one done). Also, no plan of
+  the project, its own included, may still have a task planned or in progress. A blocked task
+  holds neither: nobody can work on it, so it never freezes the project. The scope output
   lists it (`blocked_tasks`) and tells each dependant which blocked tasks it builds over
   (`notes`). The foundation feature counts like any other: the **plans** of coding features
-  wait for it until it is done or settled (it never held their features or tasks);
-  documentation-only features (`code: false`) do not.
+  wait for it until it is done or settled (it never held their features or tasks).
+  Documentation-only features (`code: false`) do not wait.
 - A pending DEC or an open Dev question holds only the plan of each feature it names; a
   technical concern only the plans of the features it touches. None holds a sibling.
-- Inside one plan, its tasks are planned together in dependency order. A task starts
+- Inside one plan, plan its tasks together in dependency order. A task starts
   (`forge.py status … in-progress`) only when every task it depends on is done; the command
   refuses otherwise.
 - The recommendation orders eligible features by milestone (the earliest one with a feature
-  not yet done or settled, `milestone` in the scope output), then by `wave` (the first wave has no
-  unmet dependency), then by ID. A feature with no milestone comes after every milestone.
+  not yet done or settled, `milestone` in the scope output), then by `wave` (the first wave has
+  no unmet dependency), then by ID. A feature with no milestone comes after every milestone.
   It is advice: the person may plan any eligible feature, a later milestone's included.
 
 A dependent task uses the `Shared shapes:` its prerequisite's plan Context defines. A dependency
 outside the project stays explicit: plan with `UNKNOWN` and save an open Dev question.
 
-Run `finish.py` once after the plan. No automatic code execution is part of planning.
+Run `finish.py` once after the plan. Planning never runs code automatically.
 
 ## Context to read
 
