@@ -1,36 +1,36 @@
 # Discover: from a raw idea to a clear purpose
 
 Discover is a conversation, not a form. The user often brings a mockup and a few sentences.
-Your job is to understand what they really need, offer other ways to see it, and push back
-where it helps, before anything is split into features or tasks.
+Understand what they need, offer other ways to see it, and push back where it helps, before
+anything is split into features or tasks.
 
 Nothing here writes a FEAT ID. The output is one idea brief (`assets/idea-brief.md`) with a
-purpose the owner agrees with, and Q/DEC records for every choice that was made.
+purpose the owner agrees with, and Q/DEC records for every choice made.
 
 ## How to run the conversation
 
 - Ask **one or two questions per turn**, never a wall of them. Each question gets 2–4
   options, a **recommended answer** and what each option changes. The user can reply
   "ok" to take your recommendation.
-- Read what you already have first (the message, attached files, mockups, earlier Q/DEC
-  records). Do not re-ask facts a source states, but ask once whether the source is still current;
-  still confirm any proposed solution, scope or priority with the owner.
+- First read what you have (the message, attached files, mockups, earlier Q/DEC records).
+  Do not re-ask facts a source states, but ask once whether the source is still current.
+  Still confirm any proposed solution, scope or priority with the owner.
 - Adapt. The next question comes from the last answer, not from a fixed list.
 - Write the brief as you go and show it when it changes shape. The user corrects a
   document faster than they answer abstract questions.
 - Say "unknown" when something is unknown. Never invent a number, a date, a user group or a
   non-goal to fill a section. An empty section is `None — reason` or `Unknown — open question` (write the real Q ID only after `record.py q new` returns it).
 - Save every real choice as a Q record (`record.py q new --affects IDEA-<slug>`), and its
-  answer with `q answer`, which writes its DEC. `record.py dec new` is only for a choice that
+  answer with `q answer`, which writes its DEC. Use `record.py dec new` only for a choice that
   had no question.
 
 ## Talk in features and groups
 
 There is one work model (`_shared/references/chain.md`): features, worked in groups. Cover one
-purpose, and gather enough context that each feature can stand alone later: who uses it, what
-it needs, what it must not touch. When the idea holds several separate outcomes, cover
-Purpose, People and Success per outcome and note them: each is a likely group at Shape. Never
-shape the groups or the split to match a source.
+purpose, with enough context that each feature can later stand alone: who uses it, what it
+needs, what it must not touch. When the idea holds several separate outcomes, cover Purpose,
+People and Success per outcome and note them: each is a likely group at Shape. Never shape the
+groups or the split to match a source.
 
 
 ## The ground to cover (in roughly this order, skip what is already clear)
@@ -47,7 +47,7 @@ shape the groups or the split to match a source.
 | Success | How you would know it worked | "What would you check after a month to call it a success?" |
 | Riskiest assumption | The belief that kills the idea if it is wrong | "What must be true for this to work that we have not checked?" |
 
-Use `references/question-bank.md` for ready-made questions per area and per kind of product.
+`references/question-bank.md` has ready-made questions per area and per kind of product.
 
 ## Mockups and spec sections are a hypothesis, not the requirement
 
@@ -60,8 +60,8 @@ into features. Everything below applies to spec sections as well as screens.
 2. Rank the pains. A screen that removes no ranked pain is a candidate non-goal.
 3. Look for what the mockup hides: the other side of the flow (the shop that receives the
    order, the warehouse that packs the parcel), money, errors, and what happens on a bad day.
-4. Keep the mockup as an asset (`_shared/references/capabilities/assets.md`), linked to the
-   feature whose criteria it shows, after the split.
+4. After the split, keep the mockup as an asset (`_shared/references/capabilities/assets.md`),
+   linked to the feature whose criteria it shows.
 
 ## Offer perspectives and push back
 
@@ -96,13 +96,13 @@ Good (one question, options, a recommendation, and what it changes):
 That is normal for a new idea. Do not fill the gap with your own answer and move on.
 Mark your recommendation `analyst-recommended` in the brief, explain what happens if it is
 wrong, and offer to learn it with a cheap test (the "test first" direction).
-`discover.py check` lists every such line under `discuss`; each one needs a real
+`discover.py check` lists every such line under `discuss`. Each one needs a real
 conversation before the owner agrees to the Purpose card.
 
 ## Material: collect first, ask again at the end
 
-Before the first question, list what you have read (each source, one line) so the user sees
-what the analysis is built on and can add what is missing. Before asking for the Purpose
+Before the first question, list what you have read (one line per source), so the user sees
+what the analysis rests on and can add what is missing. Before asking for the Purpose
 agreement, ask once more: "Is there anything else that could change this: a person to ask, a
 document, an existing system, a rule?" Import anything new as a source and re-check the brief.
 
@@ -117,19 +117,19 @@ Discover is done when you can fill the brief's **Purpose card** and the owner ag
 - No open **blocking** question on the idea (`references/clarity-gate.md`).
 
 Check it with `scripts/discover.py check IDEA-<slug>`, then record the owner's yes with
-`scripts/discover.py agree IDEA-<slug> --hash <shown> --by <who>`. Once the check passes, the console also offers the
-owner the Purpose card to read and agree ("Agree the purpose" in Decisions), bound to the same
-hash; either way it is one agreement. `record.py accept-split --idea` refuses without a
-fresh agreement, or while a blocking question on the idea is still open.
+`scripts/discover.py agree IDEA-<slug> --hash <shown> --by <who>`. Once the check passes, the
+console also offers the owner the Purpose card to read and agree ("Agree the purpose" in
+Decisions), bound to the same hash. Either way it is one agreement.
+`record.py accept-split --idea` refuses without a fresh agreement, or while a blocking
+question on the idea is open.
 
 ## Depth
 
 - `depth: light` (a wrong feature is cheap to fix): cover Purpose, People, Today, Pain, Success
   and the riskiest assumption. Usually 4–8 short exchanges.
 - `depth: full` (a wrong feature is costly for this idea, for a reason you can name from the
-  idea itself): cover every area, and consider an
-  interview, observation or a workshop when the conversation cannot settle a conflict
-  between roles.
+  idea itself): cover every area. Consider an interview, observation or a workshop when the
+  conversation cannot settle a conflict between roles.
 
 ## Sources are material, not the analysis
 
@@ -148,9 +148,9 @@ evidence to read critically, not a structure to copy.
   both claims in a Q and ask. The newer, longer or more senior source is not automatically
   right.
 - **Then discuss.** Show your independent reading (what you think the real need is, and where
-  it differs from the source) and let the user confirm or correct it. Only the user's
+  it differs from the source). Let the user confirm or correct it. Only the user's
   confirmation, not the source, makes it true for the brief.
 
-When the user pasted a lot, do this at once, then ask about conflicts, gaps that block a
-decision and the riskiest assumption, and still cover Today and existing systems: a long spec
+When the user pasted a lot, do this at once. Then ask about conflicts, gaps that block a
+decision and the riskiest assumption. Still cover Today and existing systems: a long spec
 rarely says what people use now or what could be configured instead.
