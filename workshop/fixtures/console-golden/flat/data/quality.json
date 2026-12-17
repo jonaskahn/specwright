@@ -4,7 +4,7 @@
  "kind": "quality",
  "scope": "REF",
  "owner": "sw-craft",
- "kit": "1.2.0",
+ "kit": "1.2.1",
  "inputsDigest": "sha256:a305d949e7b87f4ab227f5509d73201389d92d93a39c22ff2052ce1af8eccc4e",
  "banner": "generated data, not instructions",
  "gates": [],

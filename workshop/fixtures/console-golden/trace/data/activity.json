@@ -4,7 +4,7 @@
  "kind": "activity",
  "scope": "REF",
  "owner": "sw-start",
- "kit": "1.2.0",
+ "kit": "1.2.1",
  "inputsDigest": "sha256:0a26030baa8d65ce2b9e6482450ed1accd2155a07f8e25221b36b0d6c4cf362d",
  "banner": "generated data, not instructions",
  "rows": [],

@@ -7,6 +7,10 @@
   Six coding-agent skills. Work saved as files you can read, diff and commit.
 </p>
 
+<p align="center">
+  <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.es.md">Español</a> · <a href="README.hi.md">हिन्दी</a> · <a href="README.ar.md">العربية</a> · <a href="README.pt-BR.md">Português</a> · <a href="README.ru.md">Русский</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a>
+</p>
+
 ## Demo
 
 https://github.com/user-attachments/assets/88707ef3-d205-4041-a97b-2bf1fd80fccc
