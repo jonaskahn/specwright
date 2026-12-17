@@ -95,7 +95,7 @@
   "scripts/kitlib/miniyaml.py": "73a1bbe68a05",
   "scripts/kitlib/paths.py": "a3528e4568b7",
   "scripts/kitlib/plan_doc.py": "74777b8f69e7",
-  "scripts/kitlib/program.py": "9544480de143",
+  "scripts/kitlib/program.py": "d7a98a9e2930",
   "scripts/kitlib/progress.py": "5d7cf2b45c9b",
   "scripts/kitlib/proof.py": "61c3404a6a84",
   "scripts/kitlib/provenance.py": "f8c5356ecbf4",

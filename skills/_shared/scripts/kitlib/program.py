@@ -1,10 +1,11 @@
-"""Where a project's foundation lands in a program, and the map of the program's projects.
+"""Where a project's foundation lands in a program, and the guide to the program's projects.
 
-In a program every project owns its code folder (`mobile/`, `backend/`), and everything its
-foundation sets up lands there: `AGENTS.md`, `DESIGN.md`, `docs/conventions/`, `docs/design/`,
-the Makefile, CI, hooks. The parent folder holds only one file of its own, the program map
-`AGENTS.md`: which projects there are, where each lives, what it is built with, and how they
-depend on each other. It holds no language rule; those are each project's.
+In a program every project owns its code folder (`mobile/`, `backend/`), a plain folder or a git
+submodule, and everything its foundation sets up lands there: `AGENTS.md`, `DESIGN.md`,
+`docs/architecture.md`, `docs/conventions/`, `docs/design/`, the Makefile, CI, hooks. The parent
+folder holds the guide `AGENTS.md` (which projects there are, where each lives, what it is built
+with, its conventions and design, how they depend on each other) and the shared `docs/` of the
+big picture (kitlib/layout.py). It holds no language rule; those are each project's.
 
 A one-project workspace has no program: its foundation lands at the repository root, as before.
 """
@@ -14,9 +15,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from kitlib import coderoots, deps, paths, stack, workspace
+from kitlib import coderoots, deps, layout, paths, stack, workspace
 
-MAP_FILE = "program/AGENTS.md"  # the reference copy, beside a project's foundation feature
+MAP_DIR = "program"  # the parent folder's reference copies, beside a project's foundation
+MAP_FILE = f"{MAP_DIR}/AGENTS.md"
 
 
 class NoCodeFolder(ValueError):
@@ -50,6 +52,7 @@ def place(root: Path, scope: str) -> dict[str, Any] | None:
         "parent": "../" * len(rel.split("/")),
         "program": program_name(root),
         "scope": scope,
+        "submodule": layout.is_submodule(repo, rel),
     }
 
 
@@ -78,69 +81,62 @@ def projects(root: Path) -> list[dict[str, Any]]:
         for feature_doc in paths.feature_documents(base):
             feat = feature_doc.name.split(".")[0]
             needs |= {d.scope for d in deps.of_feature(root, scope, feat) if d.scope != scope}
+        tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling") or {}
+        conventions = _conventions(profile, tooling)
+        folder = spot["folder"] if spot else None
         rows.append(
             {
                 "scope": scope,
                 "name": str(manifest.get("name") or scope),
-                "folder": spot["folder"] if spot else None,
+                "folder": folder,
                 "stack": "; ".join(layers) or "not fixed yet",
                 "needs": sorted(needs),
+                "conventions": [f"{folder}/{c}" for c in conventions] if folder else [],
+                "design": bool(folder) and tooling.get("design", "none") != "none",
+                "submodule": bool(spot and spot.get("submodule")),
             }
         )
     return rows
 
 
+def _conventions(profile: dict[str, Any] | None, tooling: dict[str, Any]) -> list[str]:
+    """The conventions files a project's foundation writes, relative to its folder."""
+    from kitlib import foundation
+
+    if tooling.get("declined") or tooling.get("ai_workflow") == "none":
+        return []
+    shown = tooling if tooling.get("layers") else {**foundation.default_tooling(profile), **tooling}
+    return [
+        f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md"
+        for t in foundation.convention_targets(profile, shown)
+    ]
+
+
 def map_md(root: Path) -> str:
-    """The parent folder's AGENTS.md: a map of the projects, no rules of their own.
+    """The parent folder's AGENTS.md: a guide to the projects, no rules of their own.
 
     It stands alone like every agent file: no specification tool, folder or item ID is named.
     """
+    from kitlib import foundation
+
     rows = projects(root)
-    folder_of = {r["scope"]: r["folder"] for r in rows}
-    lines = [
-        f"# {program_name(root)} — map for coding agents",
-        "",
-        f"This repository holds {len(rows)} projects. Each one is built, checked and released "
-        "on its own, with its own instructions. Work inside one project at a time.",
-        "",
-        "## Before writing code",
-        "",
-        "1. Find the project the change belongs to in the table below.",
-        "2. Read that project's `AGENTS.md` first. Its rules, conventions, design and commands "
-        "apply inside its folder only; nothing here overrides them.",
-        "3. Run the commands from inside that folder.",
-        "",
-        "## Projects",
-        "",
-        "| Project | Folder | Built with | Its instructions |",
-        "| --- | --- | --- | --- |",
-    ]
-    for r in rows:
-        where = f"`{r['folder']}/`" if r["folder"] else "not set yet"
-        guide = f"`{r['folder']}/AGENTS.md`" if r["folder"] else "—"
-        lines.append(f"| {r['name']} | {where} | {r['stack']} | {guide} |")
     name_of = {r["scope"]: r["name"] for r in rows}
-
-    def called(scope: str) -> str:
-        folder = folder_of.get(scope)
-        return f"{name_of.get(scope, scope)} (`{folder}/`)" if folder else name_of.get(scope, scope)
-
-    links = [
-        f"- {called(r['scope'])} builds on " + ", ".join(called(n) for n in r["needs"])
+    entries = [
+        layout.entry(
+            r["name"],
+            r["folder"] or "",
+            r["stack"],
+            r["conventions"],
+            r["design"],
+            submodule=r["submodule"],
+            needs=[name_of.get(n, n) for n in r["needs"]],
+        )
         for r in rows
-        if r["needs"]
     ]
-    lines += [
-        "",
-        "## Working across projects",
-        "",
-        *(links or ["- No project builds on another yet."]),
-        "- A change that needs another project's work waits for it: either until it is built, "
-        "or only until its contract (endpoints, messages, fields, errors) is fixed, and then "
-        "calls exactly that contract, never the other project's code.",
-        "- Never edit another project's files from a task of this one. A contract that must "
-        "change is agreed first, then changed in the project that owns it.",
-        "- Each project has its own gate: run `make check` in every folder you changed.",
-        "",
-    ]
-    return "\n".join(lines)
+    return layout.guide_md(program_name(root), entries, foundation.COMMIT_RULES)
+
+
+def shared_docs(root: Path) -> dict[str, str]:
+    """The parent folder's shared documents, relative to it: file -> skeleton."""
+    name = program_name(root)
+    return {rel: layout.shared_doc_md(rel, name) for rel, _, _ in layout.SHARED_DOCS}
