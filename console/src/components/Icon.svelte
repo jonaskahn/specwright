@@ -56,6 +56,10 @@
     history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 8v4l3 2',
     split: 'M6 3v6a4 4 0 0 0 4 4h4a4 4 0 0 1 4 4v4M18 3v4',
     plus: 'M12 5v14M5 12h14',
+    minus: 'M5 12h14',
+    fit: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z',
+    expand: 'M4 9V4h5M4 4l6 6M15 4h5v5M20 4l-6 6M20 15v5h-5M20 20l-6-6M9 20H4v-5M4 20l6-6',
+    shrink: 'M10 4v6H4M4 4l6 6M14 4v6h6M20 4l-6 6M14 20v-6h6M20 20l-6-6M10 20v-6H4M4 20l6-6',
     chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
   };
   let { name, size = '' }: { name: string; size?: string } = $props();
