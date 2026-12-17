@@ -1,7 +1,7 @@
 # Dry-run format
 
 `scripts/publish.py plan` prints the per-level dry-run: what the files would write to the
-tracker. Show it to the user before any confirmation. The files are the source of truth and the
+tracker. Show it to the user before any confirmation. The files are the source of truth; the
 tracker mirrors them (`_shared/references/tracker.md`).
 
 ## Result fields
@@ -31,13 +31,13 @@ drift (`drift` present). Drift blocks the write until the person decides: change
 through a change request so they say what the tracker should say, or publish the files over the
 remote edit with a new yes.
 
-This classification is separate from the process exit of scripts/publish.py: `0` the
-preconditions pass and the plan is printed; `2` blocked plan or usage error.
+This is separate from the process exit of scripts/publish.py: `0` the preconditions pass and
+the plan is printed; `2` blocked plan or usage error.
 
 ## Per-level plan (`--level feature|task`)
 
 One line per item: `ID → create|update [KEY] (Type [of PARENT])`. The header names the tracker
-and its place (`to github acme/shop`). GitHub and GitLab rows add `labels:` and the body hash;
-the token `PUBLISH <SCOPE>:FEAT-NNN <hash>` binds the table, every body and the feature's draft
+and its place (`to github acme/shop`). GitHub and GitLab rows add `labels:` and the body hash.
+The token `PUBLISH <SCOPE>:FEAT-NNN <hash>` binds the table, every body and the feature's draft
 hash, so any edit after the yes needs a new dry-run. A task level is blocked until its feature
 has a tracker key (`_shared/references/tracker.md`).

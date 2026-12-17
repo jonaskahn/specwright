@@ -28,32 +28,32 @@ Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py featur
 
 Status first and last (kernel.md): the first command on each item is `_shared/scripts/agents.py working <ITEM>... --skill sw-ship --doing "<a few words>"`; the last is Finish, with `--item` for each item.
 
-1. **Detect.** `workspace.py tracker get` names the tracker. Say which session tool or CLI
-   will write (Jira, GitHub or GitLab MCP server; `gh`; `glab`), once. None, or the tracker not
-   set → Markdown is the delivery; offer setup (`workspace.py tracker set --kind ...`). A
-   stored preference is never permission.
+1. **Detect.** `workspace.py tracker get` names the tracker. Say once which session tool or
+   CLI will write (Jira, GitHub or GitLab MCP server; `gh`; `glab`). None, or no tracker set →
+   deliver Markdown and offer setup (`workspace.py tracker set --kind ...`). A stored
+   preference is never permission.
 2. **Scope.** Require an explicit publish request and accepted items with a current approval;
-   then ask one question: feature only · tasks only · feature + tasks · nothing. There is no
-   default level: wait for the answer, and never assume every level.
-   Tasks need the feature published first. There is no parent item above a feature: its group,
+   then ask one question: feature only · tasks only · feature + tasks · nothing. No default
+   level: wait for the answer; never assume every level.
+   Tasks need the feature published first. No parent item sits above a feature: its group,
    milestone and tags travel as labels (`group:<name>`, `milestone:<name>`, `area:billing` for
    a `key:value` tag, `tag:<word>` for a plain one).
    **Published items stay.** An update changes title, body, labels and blocking links only;
-   it never moves, re-parents, renames or closes an item. Moving a feature to another group or
-   milestone adds the new label on the next update; the old label stays. A feature changed in
-   place after it was published (`record.py change`, sw-craft) is updated here only on a new
-   publish request.
+   it never moves, re-parents, renames or closes an item. A feature moved to another group or
+   milestone gets the new label on the next update; the old label stays. A feature changed in
+   place after publish (`record.py change`, sw-craft) is updated here only on a new publish
+   request.
 3. **Plan.** `scripts/publish.py plan --root <project> --feat FEAT-NNN --scope <S> --level feature|task` → a
    dry-run table per level: `FEAT-004 → update acme/shop#45 (Feature)`,
    `TASK-004-1 → create (Sub-task of PROJ-123)`; GitHub and GitLab rows add
    labels and a body hash. Exit 2 = blocked. Before showing it, read each listed item that
-   already has a key with the tracker's read tool; if it changed since the last publish, show
-   the change and stop (`references/publish-protocol.md`).
+   has a key with the tracker's read tool. If it changed since the last publish, show the
+   change and stop (`references/publish-protocol.md`).
 4. **Confirm.** Show the full plan and `PUBLISH <S>:FEAT-NNN <hash>`. On the user's fresh yes to
    that exact plan: `scripts/publish.py confirm --root <project> --feat FEAT-NNN --scope <S>
    --level <same level> --confirm <token>`; false → stop. A remembered yes is never approval.
 5. **Apply.** One operation at a time, bound to the plan hash. No deletes, no forced
-   transitions. An ambiguous create is never retried; check the remote state first.
+   transitions. Never retry an ambiguous create; check the remote state first.
    - Session tool: `scripts/tracker_apply.py ops ... --confirm <token>` lists the operations
      (title, Markdown body with its marker, labels, parent); Jira bodies go through the Jira
      tool's own conversion.

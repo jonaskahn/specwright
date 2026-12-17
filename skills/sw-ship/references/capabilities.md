@@ -7,9 +7,9 @@ Name the providing tool before the first call.
 sw-ship uses `tracker-read` for the remote read the plan needs, and `tracker-write` to execute
 the confirmed plan: a session tool, or for GitHub and GitLab the `gh` / `glab` CLI through
 `scripts/tracker_apply.py` and `scripts/status_sync.py`. With nothing to read, ask for pasted
-issue data. With nothing to write there is no shipped way to write: stop at the dry-run and say
-that nothing was written. For a trial use a project-limited service account
-without delete permission. Never improvise credentials or read a token into a report.
+issue data. With nothing to write, no shipped way to write exists: stop at the dry-run and say
+nothing was written. For a trial, use a project-limited service account without delete
+permission. Never improvise credentials or read a token into a report.
 
 ## Never
 

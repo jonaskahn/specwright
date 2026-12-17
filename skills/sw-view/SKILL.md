@@ -37,16 +37,16 @@ script, the same call the agent would make, so every gate holds (`kitlib/console
 Each action runs first on a throwaway copy of the workspace (the dialog shows the change or
 the script's refusal), then on the person's confirm. It is refused while a parallel run is
 open or when the item changed since the page showed it. Writes need the page's session token
-and its own origin. Nothing is committed: the next `finish.py` or checkpoint does that, and
-the next `start.py --brief` (and the session hook) lists what was done in the console. Layout
-of the actions and forms: `references/console.md`.
+and its own origin. Nothing is committed: the next `finish.py` or checkpoint commits. The next
+`start.py --brief` (and the session hook) lists what was done in the console. Layout of the
+actions and forms: `references/console.md`.
 
 ## Live
 
-The open page updates on its own (it polls `/live` every 2 s; `references/console.md`).
-Nothing to export or run again: `prepare` and `serve` build missing or stale data, every kit
-script that writes specs refreshes it when it ends, and a poll rebuilds a project whose spec
-files changed by hand (a project with an open run waits for `batch.py`).
+The open page updates itself (it polls `/live` every 2 s; `references/console.md`). Nothing
+to export or rerun: `prepare` and `serve` build missing or stale data. Every kit script that
+writes specs refreshes it when it ends. A poll rebuilds a project whose spec files changed by
+hand (a project with an open run waits for `batch.py`).
 
 ## Steps
 

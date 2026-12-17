@@ -3,8 +3,8 @@
 A Svelte project, packed in `assets/console.zip`, built on the user's machine with Node 24
 and served by `scripts/view.py`. It reads generated metadata from `data/*.json`, which the server takes from
 `.metadata/generated/data/`, and selected documents through the same server’s read-only `/doc/` route.
-It makes no external network request, and its page policy allows scripts, styles,
-images, fonts and fetches from its own address only.
+It makes no external network request. Its page policy allows scripts, styles, images, fonts and
+fetches from its own address only.
 
 ## Actions
 
@@ -18,15 +18,15 @@ the script's own words), then **Confirm** (the same script on the real workspace
 
 The form suggests only what the data holds. Answering a question offers the options sw-craft
 wrote when it asked, with the suggested one marked and its reason (`record.py q new --option
-… --default B --default-why …`); a suggestion is never applied for the person. It asks for the
+… --default B --default-why …`). It never applies a suggestion for the person. It asks for the
 change in each affected feature (no wording change, or the current and new wording) and folds
 sign-off details away unless the project needs them. Setting a task blocked offers the open
 questions and unmet waits of its feature as ready reasons. Agreeing a purpose shows the idea's
 Purpose card and binds the agreement to the brief's hash as shown (`discover.py agree`); a brief
 that changed since is refused. Marking a decision taken in starts on a feature that has not yet.
 A step only the agent can record (accepting the split of an agreed idea) offers a ready request
-to copy to the agent instead of a button. A built feature offers only
-**Request a change** (a nested CR under the same feature). Started with `--read-only`, from a static copy or in dev
+to copy to the agent instead of a button. A built feature offers only **Request a change** (a
+nested CR under the same feature). Started with `--read-only`, from a static copy or in dev
 mode, the page shows no action buttons.
 
 ## Layout
@@ -35,7 +35,7 @@ The top bar is the main menu: what to look at (Home, Decisions, Work, Features, 
 Trace), with the count of decisions waiting on a person. The sidebar is the place: the program,
 each project with its groups in its own work order (a round mark, NOW on the current one, done
 over total features), and in a program the group names the projects share. Picking a project
-narrows every screen to it; picking a group narrows every list to it and shows as a chip that
+narrows every screen to it. Picking a group narrows every list to it and shows as a chip that
 clears it. Shortcuts count what needs a person, blocked features, waits on another project and
 missing links for the place picked. On a small screen the sidebar is a drawer and the menu a
 tab bar at the bottom.
@@ -58,7 +58,7 @@ else it carries the prefix in the project's colour. Every ID opens the details d
 Every item's details drawer and its preview carry the same **History** (a feature, task, plan,
 criterion, question, decision, change or idea brief): a task shows the lines about it (its status,
 who planned it) and who wrote its tasks file; a record, its own file. There is no history page:
-history lives on the item it belongs to.
+history lives on its item.
 
 Every list (decisions, features, records, groups, missing links) has the same toolkit: a search,
 filters, toggles, a sort, chips that name what narrows the list, and pages of 12 to 96 cards.
@@ -75,15 +75,14 @@ density are kept in the browser (`specwright-*` keys).
 **Read** in the details drawer, or **Read the feature** on a feature page, opens the item's
 Markdown file beside the page, with its own line marked: a feature's acceptance criteria as cards
 or a table, a plan's tasks the same way, an outline, its connections and details. Documents come
-from the server's read-only `/doc/` route, so file contents need `view.py serve`. Markdown is
-drawn by a small reader that never produces HTML; only `http`, `https` and `mailto` links are
-followed.
+from the server's read-only `/doc/` route, so file contents need `view.py serve`. A small reader
+draws Markdown and never produces HTML. It follows only `http`, `https` and `mailto` links.
 
 ## Live updates
 
 The page polls the server's `/live` every two seconds while its tab is visible. The answer
 holds each project's open run (the batch sw-craft or sw-forge is working through) and one heartbeat per item, plus a
-stamp that moves when either or the data index changes; nothing is fetched again while the
+stamp that moves when either one or the data index changes. Nothing is fetched again while the
 stamp stands still.
 
 - **Top bar:** one line per open run: the round, its group, how many items are working, done
@@ -92,7 +91,7 @@ stamp stands still.
   with the worker's note on hover; not checked yet), Check failed (a triangle, with the reason)
   or Just updated (a check: settled, and the data on the page already shows it). These sit
   beside the state pill and never replace it. They go when the run finishes.
-- **The data** reloads quietly, without a loading screen, when the index digest differs from
+- **The data** reloads without a loading screen when the index digest differs from
   the one on the page: after a run settles an item, or `forge.py status` and `forge.py plan`
   record a task. A load that comes back incomplete keeps the page as it was; the next poll
   tries again.
