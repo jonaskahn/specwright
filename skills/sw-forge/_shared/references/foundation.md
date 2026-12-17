@@ -121,8 +121,29 @@ set of tools, one `make check` at the root and one `AGENTS.md`, and never splits
 "frontend" and "backend".
 
 Use **separate apps** only when the user really has them, each in its own folder with its own
-language or build (for example `api/` in Go and `web/` in TypeScript). Then each folder gets its
-own commands and its own `AGENTS.md`, and the root `make check` runs them all.
+language or build (for example `api/` in Go and `web/` in TypeScript). Then each folder is a
+**sub-project**, plain folder or git submodule alike, and the repository is laid out like this:
+
+```text
+AGENTS.md            guide: each app, its folder, stack, AGENTS.md, conventions, design;
+                     the structure, shared commit rules, how the apps call each other
+Makefile             runs every app's own Makefile (`$(MAKE) -C api check` ...)
+docs/                the big picture shared by every app: overview.md, architecture.md,
+                     integration.md (contracts), getting-started.md, deployment.md,
+                     glossary.md, decisions/ (cross-app ADRs)
+api/                 AGENTS.md (full rules for this app only, "Part of <name>" section),
+                     Makefile, docs/architecture.md, docs/conventions/<lang|framework>.md
+web/                 the same, plus DESIGN.md and docs/design/ when it draws a UI
+```
+
+The root guide holds no language or framework rule; every app's rules, conventions and design
+are its own and are never copied from another app. The folder of an app defaults to its layer
+name; save another with `foundation.py set --layer backend --folder services/api` (`.` puts an
+app at the root: its own rules then open the root `AGENTS.md`, under "Where these rules apply",
+which stops them at the other app folders, and the guide follows). A folder that `.gitmodules`
+declares is a git submodule: its `AGENTS.md` says it is its own repository, works when cloned
+alone, and is committed inside itself first, then the parent records the new pointer.
+`repo-check` and `design-check` read the guide, the shared docs and every app folder.
 
 `foundation.py questions` asks this first whenever the stack lists more than one layer, and
 recommends one app unless the layers use different languages without a full-stack framework.
@@ -133,17 +154,20 @@ entry exists for each app the user has, not for each part of one app.
 
 In a program every project has its own FEAT-000, and everything it sets up lands in that
 project's code folder, never in the parent: `mobile/AGENTS.md`, `mobile/DESIGN.md`,
-`mobile/docs/conventions/`, `mobile/docs/design/`, `mobile/Makefile`, its CI and hooks. The
-feature says so ("Where: every file lands in `mobile/`"), and the plan's `Files:` paths start with
-that folder. Each project's `AGENTS.md` gains a short "Part of a program" section that points to
-the parent map and says its rules stop at its folder.
+`mobile/docs/conventions/`, `mobile/docs/design/`, `mobile/docs/architecture.md`,
+`mobile/Makefile`, its CI and hooks. The feature says so ("Where: every file lands in
+`mobile/`"), and the plan's `Files:` paths start with that folder. Each project's `AGENTS.md`
+gains a short "Part of <program>" section that points to the parent guide and the parent's
+`docs/`, says its rules stop at its folder and, for a git submodule, that it stands alone.
 
 The parent folder holds one file of its own: the **program map** `AGENTS.md`
 (`foundation/program/AGENTS.md` beside each project's feature, `kitlib/program.py`): every
 project with its folder, what it is built with and its own `AGENTS.md`, which project builds on
-which, and the rules for working across them (one project at a time, contracts, each project's
-own gate). It holds no language or framework rule. Each project's foundation adds or refreshes
-its own line in that map; an existing map is merged, never replaced.
+which, its conventions and design files, the shared commit rules and the rules for working
+across them (one project at a time, contracts, each project's own gate). It holds no language
+or framework rule. Beside it, `foundation/program/docs/` holds the parent's shared big-picture
+documents (the same set as for separate apps). Each project's foundation adds or refreshes its
+own line in that map; an existing map or document is merged, never replaced.
 
 A program project with no code folder of its own gets no foundation: `foundation.py draft`
 refuses and names the command that registers the folder (`analyze.py roots --add`). It never
@@ -283,9 +307,8 @@ rules: stack (no lock hash, no credit line), commands, **Commits** (Conventional
 over what, a body for breaking, security, migration and revert changes, no tool attribution
 unless the project asks), structure, coding conventions, definition of done.
 `foundation.py repo-check` fails when the section or a conventions path is missing. With
-several layers each layer folder gets its own `AGENTS.md` holding only its commands, structure
-and a link to its conventions; nothing from the root is repeated there. The generator does not
-write `CLAUDE.md`.
+several apps the root file is the guide instead, and each app folder gets the full file for
+its own stack only (One app or separate apps). The generator does not write `CLAUDE.md`.
 
 ## Agent files are written when the feature is implemented
 

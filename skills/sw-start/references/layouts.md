@@ -110,4 +110,8 @@ code repository (`shared`) or its own local repository that the code repository 
 - Never write outside `.specwright/` unless asked. `workspace.py init` and `upgrade --apply`
   never create or change a repository `AGENTS.md`. That file comes from the foundation feature,
   stands alone and does not name the kit. The document map is `.specwright/GUIDE.md`.
+- Code with several apps (separate folders or git submodules, in one project or as a program):
+  the root `AGENTS.md` is a guide to the apps with shared `docs/` for the big picture, and each
+  app folder gets its own `AGENTS.md`, conventions, architecture and design
+  (`_shared/references/foundation.md`, One app or separate apps).
 - `inputs/assets/` holds user-provided references; only the assets capability writes there.
