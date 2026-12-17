@@ -13,9 +13,9 @@
    not the structure of the analysis (`references/discover.md`, "Sources are material").
 3. Entry point (route/screen) → handler → service → data access. Stop at the first file that
    decides the behaviour; cite those lines.
-4. Tests: cite assertion lines. A test name or static assertion is not a passing execution;
-   runtime claims require an actual result supplied by an authorized implementing agent.
-5. Config and flags that switch behaviour (feature flags, env defaults): cite them.
+4. Tests: cite assertion lines. A test name or static assertion is not a passing execution.
+   A runtime claim needs an actual result from an authorized implementing agent.
+5. Cite config and flags that switch behaviour (feature flags, env defaults).
 
 ## One row = one observable behaviour
 Concrete values, actor, input, output. "Refund allowed ≤ 30 days after payment", not

@@ -3,12 +3,11 @@
 Screens, routes and doc headings found here are evidence of how things work today, never the
 structure of the new analysis (`references/discover.md`, "Sources are material").
 
-
 ## Code roots
 - `roots` lists registered roots and detected candidates (the repo the workspace sits in;
   neighbouring folders with build files, including one level down for monorepos).
-- `roots --add ../shop-api ../shop-web` stores them in the manifest as paths relative to the
-  project folder. Code is read-only evidence; no script writes there.
+- `roots --add ../shop-api ../shop-web` stores them in the manifest, relative to the project
+  folder. Code is read-only evidence; no script writes there.
 - A root that disappears is reported (`exists: false`), never silently dropped.
 
 ## Inventory

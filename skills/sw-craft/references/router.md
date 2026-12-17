@@ -27,19 +27,19 @@ Calls use argv lists, no shell and 120-second timeouts. PATH discovers tools.
 Record the first line of --version or version-unknown. Never echo external stderr:
 it can contain source data. Missing tools add converter-unavailable and degraded:
 true. Installed converter failures return 2 without fabricated replacement prose.
-If a PDF text pass succeeded but OCR tools are absent, partial text remains
-explicitly degraded; its converter identifies the completed text pass.
+If a PDF text pass succeeded but OCR tools are absent, the partial text stays
+degraded; its converter names the completed text pass.
 
-Input cap is 50 MiB. PDF pages must be verified by pdfinfo and be 1–300. Encryption
-markers and protected archive flags cause refusal; invalid modern Office
-containers are refused because encryption cannot be ruled out. Missing pdfinfo means degraded
-provenance only, never unchecked conversion. Legacy Office is not sent to soffice:
-headless mode alone does not prove macros are disabled. Obtain a reviewed export.
+Input cap is 50 MiB. pdfinfo must verify a PDF page count of 1–300. Encryption
+markers and protected archive flags cause refusal. Invalid modern Office containers are
+refused: encryption cannot be ruled out. Missing pdfinfo means degraded provenance only,
+never unchecked conversion. Legacy Office is not sent to soffice: headless mode alone does
+not prove macros are disabled. Obtain a reviewed export.
 
 Fewer than 20 printable non-space characters per PDF page routes to OCR. Other
 short outputs get low-text-quality. Normalize NFC, strip zero-width/bidi controls,
-and add hidden-chars. Retain likely instruction attacks as block quotes with
-possible-injection, never execute them.
+and add hidden-chars. Keep likely instruction attacks as block quotes with
+possible-injection; never execute them.
 
 Exit codes: 0 complete or duplicate; 2 bad input, I/O or installed converter failure;
 3 unsafe input or consent needed; 4 degraded snapshot written. Empty degraded

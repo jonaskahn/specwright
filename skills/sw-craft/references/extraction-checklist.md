@@ -15,13 +15,13 @@ interpretations and unanswered questions.
 
 ## Detect conflicts manually
 
-Compare new claims with relevant sources and analysis cards. Normalize units for
-comparison but retain original wording. Check the same actor/action with different
-numbers, dates, eligibility or exceptions. Different contexts may not conflict:
-first establish whether both govern the same event. A newer date alone does not
-establish authority. Create a Q- record instead of silently changing a rule.
-Never allocate a Q id by hand: `record.py` does it from records and registry and never reuses
-a withdrawn id. Save the conflict with:
+Compare new claims with relevant sources and analysis cards. Normalize units to compare,
+but keep the original wording. Look for the same actor/action with different numbers,
+dates, eligibility or exceptions. Different contexts may not conflict: first check whether
+both govern the same event. A newer date alone does not establish authority. Create a
+Q- record; never change a rule silently. Never allocate a Q id by hand: `record.py`
+allocates it from records and registry and never reuses a withdrawn id. Save the conflict
+with:
 
 ```sh
 _shared/scripts/record.py q new --title "Refund window: 14 or 30 days?" --owner <role> \
@@ -32,8 +32,8 @@ _shared/scripts/record.py q new --title "Refund window: 14 or 30 days?" --owner 
 The record follows `assets/ingest-q.md` (Question, Why it matters, Options, Owner, Due, Status, Answer,
 Decision link). State each option with its consequence, for example
 `--option "14 days -> Legal must revise the 30-day policy"` and
-`--option "30 days -> tier boundaries need a new PO decision"`; do not pick a winner (leave
-out `--default`: two sources disagree, and only the owner settles which one governs).
+`--option "30 days -> tier boundaries need a new PO decision"`. Do not pick a winner: leave
+out `--default`, because only the owner settles which source governs.
 
 Example conflict: policy says 30 days after delivery; an email says 14 days, full refund in
 the first week and half afterward. Keep both citable; approve neither BR until the PO

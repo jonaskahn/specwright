@@ -14,5 +14,5 @@ Choose the distinction the consumer must test, then one type.
 | Change propagates to shared consumers         | saved dependency edges, not inferred approval    | dependency   |
 
 Do not mix layout grammars to imply missing policy. Put UNKNOWN or a Q record in
-the source; the renderer requires the fields necessary for a truthful picture.
+the source; the renderer requires the fields a truthful picture needs.
 Each arrow must answer a question. A grouping alone does not establish causality.

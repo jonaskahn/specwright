@@ -1,8 +1,8 @@
 # Bounded motion, static meaning
 
 `motion` defaults to `auto`: a drawing moves only when order or flow is part of what it
-says. `none`, `reveal` and `loop` remain explicit overrides. Playback is CSS only, with no
-JavaScript, and every frame, including the first, shows every label, mark and value.
+says. `none`, `reveal` and `loop` are explicit overrides. Playback is CSS only, no
+JavaScript. Every frame, including the first, shows every label, mark and value.
 
 | Behaviour | Types | Why |
 | --- | --- | --- |
@@ -16,6 +16,6 @@ flow token on any drawing that has connectors.
 
 The first frame is the final geometry: entrances change only opacity or a mark's own scale
 around its centre, so a renderer that stops at frame zero still shows exact values. The
-flow token is the single decorative mark hidden at rest. Reduced motion and print disable
-every animation and transform; a standalone SVG carries the same CSS, theme tokens,
+flow token is the only decorative mark hidden at rest. Reduced motion and print disable
+every animation and transform. A standalone SVG carries the same CSS, theme tokens,
 background and semantics.

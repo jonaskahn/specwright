@@ -7,8 +7,8 @@ Run `scripts/illustration_check.py FEAT-NNN` first.
 - **illustrated** → keep the picture.
 - **check illustration** → the count is on the line, or a picture cites a withdrawn or missing ID. Decide, then draw or dismiss.
 
-Prose or a picture follows the chip (`references/illustration-need.md`). A picture is drawn as
-SVG and embedded in the feature with `scripts/embed_diagram.py`.
+Prose or a picture follows the chip (`references/illustration-need.md`). Draw a picture as SVG
+and embed it in the feature with `scripts/embed_diagram.py`.
 Use only types whose reference file exists in this skill folder; `scripts/render_diagram.py
 --list-types` prints the set this build supports. An absent type is not an error: pick the
 nearest present type or write a paragraph. Never invent a notation; never ask the user to
@@ -37,11 +37,12 @@ install more types. Paths below are relative to the loaded skill directory.
 | Dated work intervals                             | references/type-gantt.md                | assets/gantt.html · JSON                             |
 | A snapshot of work and WIP limits                | references/type-kanban.md               | assets/kanban.html · JSON                            |
 
-Architecture and charting explain supplied evidence; they do not authorize infrastructure, invent metrics or change the
-source specification.
+Architecture and charting explain supplied evidence; they do not authorize infrastructure,
+invent metrics or change the source specification.
 If behavior dominates, first read references/semantic-patterns.md; then use one layout grammar.
 For ownership choose swimlane, for status choose state, for message order choose sequence.
-For source impact and RTM facts, use the shared trace capability for evidence before drawing a dependency view.
+For source impact and RTM facts, use the shared trace capability for evidence before drawing a
+dependency view.
 
 Motion is on by default only where order or flow is the meaning (see references/motion.md): the flow
 token on process, data-flow, flowchart, swimlane, state and journey; message stepping on sequence; a
