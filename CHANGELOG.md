@@ -13,3 +13,15 @@
   started before this change keep the old behaviour.
 - No feature skips review: at light depth one critic reviews each feature, and
   `review.py accept` waits for it unless `--skip-debate "<reason>"` is recorded.
+
+### Console
+- Feature page: a Map / Details switch. Map shows the feature on a mind map under its station
+  bar: sources, acceptance criteria, tasks, questions, decisions and change requests, plus
+  dependencies, diagrams, assets, the tracker issue, manual test cases and code links when it
+  has them. Details shows the cards and the Next step box.
+- Home: a project map under the station rail, with groups in work order, the group being worked
+  on tagged "Working now", and each feature's stage, status and milestone.
+- Both maps pan, zoom (pinch or Ctrl + scroll), fit to frame and go full screen, and refit
+  whenever the canvas changes size.
+- The details drawer and the floating preview close on a click outside them; they stay open
+  while the map is dragged, when another file is opened, and while the preview is docked.

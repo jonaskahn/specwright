@@ -51,6 +51,16 @@ program. `src/lib/listkit.ts` is the search, filters, sort and pages every list 
 `src/lib/vocabulary.ts` names every kind and relation in plain words, and
 `tests/vocabulary.test.ts` fails when a short form reaches a screen.
 
+## Mind maps
+
+`src/lib/mindmap.ts` builds the feature map and the project map from the model and the link
+graph, keeps which nodes are folded, and places every node (two sides, a column per depth).
+`src/lib/canvas.ts` is the canvas view: fit to frame, zoom around a point, drag or click.
+`src/lib/outside.ts` holds the rules for closing the details drawer and the floating preview on
+a click outside. `components/MindMap.svelte` draws a map and refits it on every size change
+(ResizeObserver). `tests/mindmap.test.ts`, `tests/canvas.test.ts` and `tests/outside.test.ts`
+cover them.
+
 ## Demo data
 
 `npm run dev:demo` serves a lifelike program of three projects (API, WEB, MOB) written by
