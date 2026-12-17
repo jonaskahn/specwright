@@ -1,7 +1,7 @@
 # Assets capability
 
 Keeps user-provided files, links, diagrams, mockups and raw ideas in the resolved
-project so later steps can cite them instead of re-describing them.
+project. Later steps cite them instead of re-describing them.
 
 Kinds of asset and how each is registered: _shared/references/asset-kind.md.
 
@@ -14,23 +14,23 @@ discussion, detect newly supplied or mentioned concrete assets as they appear.
 ## Collection rules
 
 1. Scan for secrets and personal data before persisting shared content.
-2. Collect accessible assets within the authorized intake scope and preserve source
+2. Collect accessible assets within the authorized intake scope; preserve source
    provenance.
-3. Deduplicate by content hash and source identity; retain stable ASSET IDs; associate
-   each asset with its source and affected items; preserve new versions rather than
-   overwriting originals.
+3. Deduplicate by content hash and source identity. Retain stable ASSET IDs. Link each
+   asset to its source and affected items. Preserve new versions; never overwrite
+   originals.
 4. Distinguish collected files, reference-only assets, inaccessible sources and
    proposed assets that do not yet exist. A mention alone is not a fabricated file.
 5. Include newly collected assets and their relationships in the next graph update.
-   Report collected, reused and unresolved counts succinctly.
+   Report collected, reused and unresolved counts briefly.
 
 ## Linking to a feature
 
-A mockup or screenshot is always captured as an asset (`--kind mockup` or `image`), also
-when it arrived inside a bulk import: one `store.py` call per file. Capture a mockup, Figma
-link, screenshot or diagram with `--refs FEAT-NNN` (or the idea
-ID when no feature exists yet). The registry Refs column is what lets sw-craft find it with the
-graph query `neighbors FEAT-NNN --dir in --rel supports`; sw-craft then lists it in the feature's
+Always capture a mockup or screenshot as an asset (`--kind mockup` or `image`), also when it
+arrived inside a bulk import: one `store.py` call per file. Capture a mockup, Figma link,
+screenshot or diagram with `--refs FEAT-NNN` (or the idea ID when no feature exists yet). The
+registry Refs column lets sw-craft find it with the graph query
+`neighbors FEAT-NNN --dir in --rel supports`. sw-craft then lists it in the feature's
 `assets:` and UI/UX Visuals, and cites it in `Visuals:` on the frontend, mobile and design
 tasks it writes.
 

@@ -11,7 +11,7 @@ of its group is accepted (`chain.md`). Front matter: `feat`, `spec_hash`, `statu
 continue the feature's numbering.
 
 sw-craft owns the breakdown: IDs, titles, layers, traces, steps, dependencies, visuals, stop
-conditions. sw-forge owns progress and evidence. It never re-numbers, re-scopes or re-layers a
+conditions. sw-forge owns progress and evidence; it never re-numbers, re-scopes or re-layers a
 task.
 
 ## Shape
@@ -39,17 +39,16 @@ The cited criteria are the test. The session prompt carries their text once.
   Feature-level order is front matter `depends_on: [FEAT-001]`; use it only for a real "cannot
   start before".
 - `Do:` only what the cited AC and BR leave open: an order, a convention, a boundary choice.
-  One line, or `1.` steps when order matters. `Do: as AC-001-1` is fine. Product words only;
+  One line, or `1.` steps when order matters. `Do: as AC-001-1` is fine. Product words only:
   the task check refuses a code file name.
 - `Done when:` optional. Only for a value no cited AC has. Never restate a criterion.
 - `Visuals:` ASSET IDs or diagram paths; required for frontend, mobile and design tasks when
   the feature has a visual.
-- `Stop and ask if:` when the coder must stop rather than guess.
+- `Stop and ask if:` when the coder must stop, not guess.
 - `Status:` `not-started`, `planned`, `in-progress`, `done` or `blocked`. New tasks start
   `not-started`. sw-forge sets `planned` once the task's plan section is complete.
-- `Evidence:` (for `done`) and `Blocked because:` (for `blocked`) are written by
-  `forge.py status`. `Status by:` too; never typed by hand. These progress lines are outside the
-  tasks hash.
+- `forge.py status` writes `Evidence:` (for `done`), `Blocked because:` (for `blocked`) and
+  `Status by:`; never type them by hand. These progress lines are outside the tasks hash.
 
 `Touches:` and `Stack:` are not task fields (the plan holds files and stack); the task check
 refuses them. Withdrawn tasks stay `~~TASK-001-3~~` with a reason; never reuse their numbers.

@@ -1,7 +1,7 @@
 # Visuals capability
 
 Produces offline diagrams and illustration templates when a picture is justified, and
-checks existing visuals before calling them current. It is bundled inside `sw-craft`.
+checks existing visuals before calling them current. Bundled inside `sw-craft`.
 
 ## Need check
 
