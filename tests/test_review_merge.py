@@ -36,7 +36,16 @@ FEATURE = (
 )
 
 
+def to_legacy(record):
+    """Turn a new record into one written before the Reply column."""
+    text = record.read_text()
+    text = text.replace(" Reply |\n", "\n", 1).replace(" --- | --- |\n", " --- |\n", 1)
+    record.write_text(text)
+
+
 class Debate(unittest.TestCase):
+    """A record written before replies: the owner judges every rebuttal (the legacy table)."""
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.base = Path(self.tmp.name)
@@ -45,17 +54,21 @@ class Debate(unittest.TestCase):
         self.feature_doc.write_text(FEATURE)
         debate.start(self.base, "FEAT-001", "subagent")
         self.record = self.base / "work/general/FEAT-001/review" / "FEAT-001.debate.md"
+        to_legacy(self.record)
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def add(self, rows):
-        t = self.record.read_text()
-        t = t.replace(
-            "| --- | --- | --- | --- | --- | --- | --- |\n",
-            "| --- | --- | --- | --- | --- | --- | --- |\n" + rows,
-        )
-        self.record.write_text(t)
+        add_rows(self.record, rows)
+
+    def test_the_legacy_table_has_no_reply_column_and_still_checks(self):
+        self.assertNotIn("Reply", self.record.read_text())
+        self.add("| F-1 | builder | major | z | AC-001-2 | rebutted | BR-001 says so |\n")
+        result = debate.check(self.base, "FEAT-001")
+        self.assertFalse(result["replies"])
+        self.assertEqual((result["findings"], result["waiting"]), ([], []))
+        self.assertEqual(result["held"][0]["author"], "BR-001 says so")
 
     def test_accepted_fix_needs_seal(self):
         self.add("| F-1 | builder | major | x | AC-001-1 | accepted | added AC-001-3 |\n")
@@ -167,9 +180,9 @@ class Lenses(unittest.TestCase):
         self.assertEqual(
             frontmatter.parse(record.read_text()).fm["lenses"], ["privacy", "domain:clinical"]
         )
-        row = "| 1 | privacy | major | Names shown to all staff | L7 | open | owner |\n"
-        rule = "| --- | --- | --- | --- | --- | --- | --- |\n"
-        record.write_text(record.read_text().replace(rule, rule + row))
+        add_rows(
+            record, "| 1 | privacy | major | Names shown to all staff | L7 | open | owner | |\n"
+        )
         result = debate.check(self.base, "FEAT-001")
         self.assertEqual(
             (result["findings"], result["lenses"]), ([], ["privacy", "domain:clinical"])
@@ -178,15 +191,100 @@ class Lenses(unittest.TestCase):
     def test_a_finding_from_a_lens_nobody_chose_is_refused(self):
         self.write("## Goal\n\nAs a nurse, I want the ward list.\n")
         record = debate.start(self.base, "FEAT-001", "subagent")
-        row = "| 1 | money | major | Rounding unclear | L7 | open | owner |\n"
-        rule = "| --- | --- | --- | --- | --- | --- | --- |\n"
-        record.write_text(record.read_text().replace(rule, rule + row))
+        add_rows(record, "| 1 | money | major | Rounding unclear | L7 | open | owner | |\n")
         self.assertIn("role must be", debate.check(self.base, "FEAT-001")["findings"][0])
 
     def test_an_unknown_lens_is_refused(self):
         self.write("## Goal\n\nx\n")
         with self.assertRaisesRegex(ValueError, "unknown lens"):
             debate.brief(self.base, "FEAT-001", ["astrology"])
+
+
+class Replies(unittest.TestCase):
+    """One reply on a rebuttal: the reviewer withdraws, or holds with evidence for the owner."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base = Path(self.tmp.name)
+        self.feature_doc = self.base / "work/general/FEAT-001/FEAT-001.feature.md"
+        self.feature_doc.parent.mkdir(parents=True)
+        self.feature_doc.write_text(FEATURE)
+        self.record = debate.start(self.base, "FEAT-001", "subagent")
+
+    def test_the_record_and_brief_carry_a_reply_column(self):
+        self.assertIn(debate.HEADER, self.record.read_text())
+        text = debate.brief(self.base, "FEAT-001").read_text()
+        self.assertIn(debate.HEADER, text)
+        self.assertIn("`withdrawn`", text)
+
+    def test_a_rebutted_major_waits_for_the_reply_and_check_fails(self):
+        add_rows(
+            self.record,
+            "| F-1 | builder | major | No limit | AC-001-2 | rebutted | BR-001 caps it | |\n"
+            "| F-2 | tester | minor | Wording | AC-001-1 | rebutted | BR-001 says so | |\n",
+        )
+        waiting = debate.rebuttals(self.base, "FEAT-001")["waiting"]
+        self.assertEqual([(w["id"], w["author"]) for w in waiting], [("F-1", "BR-001 caps it")])
+        result = debate.check(self.base, "FEAT-001")
+        self.assertFalse(result["finalizable"])
+        self.assertIn("builder reviewer has not replied", " ".join(result["findings"]))
+
+    def test_a_withdrawn_reply_closes_the_dispute(self):
+        add_rows(
+            self.record,
+            "| F-1 | builder | blocker | No limit | AC-001-2 | rebutted | BR-001 caps it "
+            "| withdrawn |\n",
+        )
+        result = debate.check(self.base, "FEAT-001")
+        self.assertEqual((result["findings"], result["disputes"]), ([], []))
+        self.assertTrue(result["finalizable"])
+        self.assertEqual(debate.rebuttals(self.base, "FEAT-001")["waiting"], [])
+
+    def test_a_reply_that_holds_needs_evidence_and_goes_to_the_owner(self):
+        add_rows(
+            self.record,
+            "| F-1 | builder | major | No limit | AC-001-2 | rebutted | BR-001 caps it "
+            "| holds: I disagree |\n",
+        )
+        self.assertIn(
+            "holds needs evidence", " ".join(debate.check(self.base, "FEAT-001")["findings"])
+        )
+        self.record.write_text(
+            self.record.read_text().replace(
+                "holds: I disagree", "holds: BR-001 caps reads, not writes"
+            )
+        )
+        result = debate.check(self.base, "FEAT-001")
+        self.assertTrue(result["finalizable"])
+        self.assertEqual(result["disputes"], ["F-1 (major, builder): No limit — owner decides"])
+
+    def test_only_a_rebutted_blocker_or_major_gets_a_reply(self):
+        add_rows(
+            self.record, "| F-1 | tester | major | x | AC-001-1 | accepted | fixed | holds |\n"
+        )
+        self.assertIn("only a rebutted", " ".join(debate.check(self.base, "FEAT-001")["findings"]))
+        add_rows(
+            self.record, "| F-2 | tester | major | y | AC-001-1 | rebutted | BR-001 | maybe |\n"
+        )
+        self.assertIn(
+            "F-2: Reply must start", " ".join(debate.check(self.base, "FEAT-001")["findings"])
+        )
+
+    def test_the_pack_shows_both_sides_of_a_held_finding(self):
+        add_rows(
+            self.record,
+            "| F-1 | builder | major | No limit | AC-001-2 | rebutted | BR-001 caps it "
+            "| holds: BR-001 caps reads only |\n"
+            "| F-2 | tester | major | No test data | AC-001-1 | open | owner | |\n",
+        )
+        text = debate.pack(self.base, "FEAT-001").read_text()
+        self.assertIn("## Disputes for you to decide", text)
+        self.assertIn("### F-1 (major, builder): No limit", text)
+        self.assertIn("- Reviewer: holds: BR-001 caps reads only", text)
+        self.assertIn("- Author: BR-001 caps it", text)
+        self.assertIn("- F-2 (major, tester): No test data — owner", text)
+        self.assertNotIn("- F-1 (major", text)
 
 
 class Personas(unittest.TestCase):

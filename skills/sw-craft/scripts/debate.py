@@ -12,11 +12,15 @@ reviewers, and a check of the debate record.
                                        empty debate record bound to the current draft hash
 
 Two roles review every feature: builder, tester. One round: reviewers raise findings, the
-author answers, then seal. A lens is one more reviewer this feature needs (critic, security,
+author answers, the reviewer replies once to each rebutted blocker or major (withdrawn, or
+holds with evidence), then seal. A lens is one more reviewer this feature needs (critic, security,
 privacy, money, compliance, data, experience, operations, performance, integration, or
 `domain:<field>`; at most 3). A persona (`persona:<role>`, at most 2, not counted as a lens)
 reads every criterion as one of the People the agreed idea brief names. The agent picks
 lenses from the idea and the feature, never from a fixed list per project kind.
+    debate.py rebuttals --feat FEAT-NNN
+                                       rebutted blockers and majors still waiting for the
+                                       reviewer's reply
     debate.py seal  --feat FEAT-NNN    after fixes: bind the record to the current hash
     debate.py check --feat FEAT-NNN    validate the record; finalizable or not, open disputes
 
@@ -242,6 +246,11 @@ LENSES: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 SEVERITY = ("blocker", "major", "minor")
 RESPONSE = ("accepted", "rebutted", "open")
+# A rebutted blocker or major gets one reply from the reviewer who raised it. A record without
+# the Reply column (written before replies) keeps the old rule: the owner judges each rebuttal.
+ARGUED = ("blocker", "major")
+REPLY = ("withdrawn", "holds")
+HEADER = "| # | Role | Severity | Finding | Evidence | Response | Resolution | Reply |"
 EVIDENCE = re.compile(
     r"(AC-\d{3}-\d+|BR-\d{3}|N?FR-[A-Z]{2,5}-\d{3}|SRC-\d{4}:L\d+|CODE:\S+|Q-\d{3}|L\d+|§)"
 )
@@ -344,8 +353,19 @@ def pack(base: Path, feat: str) -> Path:
             f"open {c['open']} · independence: {result['independence']}"
             + (f" · lenses: {', '.join(result['lenses'])}" if result.get("lenses") else "")
         )
-        for d in result["disputes"]:
-            lines.append(f"- {d}")
+        held = {h["id"] for h in result.get("held", [])}
+        lines += [f"- {d}" for d in result["disputes"] if d.split(" ")[0] not in held]
+        if result.get("held"):
+            lines += ["", "## Disputes for you to decide", ""]
+            lines.append("The author rebutted these and the reviewer holds. No further rounds:")
+            lines.append("you decide each one, or ask for another round.")
+            for h in result["held"]:
+                lines += [
+                    "",
+                    f"### {h['id']} ({h['severity']}, {h['role']}): {h['finding']}",
+                    f"- Reviewer: {h['reviewer']}",
+                    f"- Author: {h['author']}",
+                ]
     fsio.atomic_write(p["pack"], "\n".join(lines) + "\n")
     return p["pack"]
 
@@ -541,8 +561,12 @@ def brief(base: Path, feat: str, chosen: list[str] | None = None) -> Path:
         "- minor: clarity; safe to ship as is.",
         "",
         "## Output: rows for the Findings table",
-        "| # | Role | Severity | Finding | Evidence | Response | Resolution |",
-        "Leave Response and Resolution empty; the author fills them.",
+        HEADER,
+        "Leave Response, Resolution and Reply empty; the author fills Response and Resolution.",
+        "",
+        "## Reply (only when the author rebuts your blocker or major)",
+        "Answer once in Reply: `withdrawn` when the rebuttal convinces you, or `holds` with",
+        "evidence (an AC/BR/NFR ID, a SRC or CODE cite, or a quoted line). No second round.",
     ]
     fsio.atomic_write(p["brief"], "\n".join(lines) + "\n")
     return p["brief"]
@@ -575,8 +599,8 @@ def start(base: Path, feat: str, independence: str, chosen: list[str] | None = N
         f"independence: {independence}\nrounds: 0\ndate: {datetime.date.today().isoformat()}\n"
         f"lenses: [{', '.join(chosen)}]\n"
         "---\n\n## Findings\n\n"
-        "| # | Role | Severity | Finding | Evidence | Response | Resolution |\n"
-        "| --- | --- | --- | --- | --- | --- | --- |\n\n"
+        f"{HEADER}\n"
+        "| --- | --- | --- | --- | --- | --- | --- | --- |\n\n"
         "## Verdict\n\nPending\n"
     )
     if earlier:
@@ -585,9 +609,11 @@ def start(base: Path, feat: str, independence: str, chosen: list[str] | None = N
     return p["debate"]
 
 
-def _rows(body: str) -> list[dict[str, str]]:
+def _rows(body: str) -> tuple[list[str], list[dict[str, str]]]:
+    """The Findings table: its header (lower case) and one dict per row."""
     sec = markdown.sections(body).get("Findings")
-    rows, header = [], None
+    rows: list[dict[str, str]] = []
+    header: list[str] | None = None
     for _, line in sec.lines if sec else []:
         s = line.strip()
         if not s.startswith("|"):
@@ -599,7 +625,12 @@ def _rows(body: str) -> list[dict[str, str]]:
         if set(s.replace("|", "").strip()) <= {"-", ":", " "}:
             continue
         rows.append(dict(zip(header, cells, strict=False)))
-    return rows
+    return header or [], rows
+
+
+def _first_word(text: str) -> str:
+    words = text.strip().split()
+    return words[0].strip(".,:;—-").lower() if words else ""
 
 
 def check(base: Path, feat: str) -> dict:
@@ -609,9 +640,12 @@ def check(base: Path, feat: str) -> dict:
     parsed = frontmatter.parse(p["debate"].read_text(encoding="utf-8"))
     fm = parsed.fm or {}
     now = hashing.draft_hash(p["feature"].read_text(encoding="utf-8"))
-    rows = _rows(parsed.body)
+    header, rows = _rows(parsed.body)
+    replies = "reply" in header
     problems: list[str] = []
     disputes: list[str] = []
+    held: list[dict[str, str]] = []
+    waiting: list[dict[str, str]] = []
     # A finding may come from a core role or from a lens this record was started with.
     extra = [str(x).lower() for x in (fm.get("lenses") or [])]
     allowed = (*ROLES, *LEGACY_ROLES, *extra)
@@ -635,14 +669,41 @@ def check(base: Path, feat: str) -> dict:
         counts[resp] += 1
         if resp == "accepted" and not res:
             problems.append(f"{rid}: accepted needs the fix in Resolution")
+        reply = r.get("reply", "")
+        argued = resp == "rebutted" and sev in ARGUED
+        if reply and not argued:
+            problems.append(f"{rid}: only a rebutted blocker or major gets a reply; clear Reply")
         if resp == "rebutted":
+            side = {
+                "id": rid,
+                "severity": sev,
+                "role": role,
+                "finding": r.get("finding", "")[:100],
+                "author": res,
+            }
             if not EVIDENCE.search(res):
                 problems.append(f"{rid}: a rebuttal needs evidence in Resolution")
-            elif sev != "minor" and "withdrawn" not in res.lower():
-                # One round: the owner, not a second reviewer pass, judges each rebuttal.
-                disputes.append(
-                    f"{rid} ({sev}, {role}): {r.get('finding', '')[:100]} — owner decides"
-                )
+            elif argued and replies:
+                # One reply from the reviewer who raised it; a held finding goes to the owner.
+                word = _first_word(reply)
+                if not word:
+                    waiting.append(side)
+                    problems.append(
+                        f"{rid}: the {role} reviewer has not replied to the rebuttal "
+                        "(withdrawn, or holds with evidence); see debate.py rebuttals"
+                    )
+                elif word not in REPLY:
+                    problems.append(f"{rid}: Reply must start with withdrawn or holds")
+                elif word == "holds" and not EVIDENCE.search(reply):
+                    problems.append(f"{rid}: a reply that holds needs evidence")
+                elif word == "holds":
+                    held.append({**side, "reviewer": reply})
+                    disputes.append(f"{rid} ({sev}, {role}): {side['finding']} — owner decides")
+            elif argued and "withdrawn" not in res.lower():
+                # A record without replies: the owner, not a second pass, judges each rebuttal.
+                evidence = r.get("evidence", "")
+                held.append({**side, "reviewer": f"{side['finding']} ({evidence})"})
+                disputes.append(f"{rid} ({sev}, {role}): {side['finding']} — owner decides")
         if resp == "open":
             if not re.search(r"Q-\d{3}|owner", res, re.I):
                 problems.append(f"{rid}: open needs a Q-NNN or 'owner' in Resolution")
@@ -663,9 +724,28 @@ def check(base: Path, feat: str) -> dict:
         "independence": fm.get("independence", "unknown"),
         "lenses": extra,
         "counts": counts,
+        "replies": replies,
         "disputes": disputes,
+        "held": held,
+        "waiting": waiting,
         "findings": problems,
         "finalizable": not problems and counts["blocker_open"] == 0,
+    }
+
+
+def rebuttals(base: Path, feat: str) -> dict:
+    """Rebutted blockers and majors whose reviewer has not replied yet."""
+    result = check(base, feat)
+    return {
+        "feature": feat,
+        "replies": result.get("replies", False),
+        "waiting": result.get("waiting", []),
+        "note": (
+            "Give each row back to the reviewer who raised it, with the author's Resolution. "
+            "They answer once in Reply: withdrawn, or holds with evidence."
+            if result.get("replies")
+            else "This record has no Reply column: the owner judges each rebuttal in the pack."
+        ),
     }
 
 
@@ -686,7 +766,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("command", choices=["pack", "lenses", "brief", "start", "seal", "check"])
+    parser.add_argument(
+        "command", choices=["pack", "lenses", "brief", "start", "rebuttals", "seal", "check"]
+    )
     parser.add_argument(
         "--lens",
         action="append",
@@ -717,6 +799,9 @@ def main(argv=None):
             return 0 if result["finalizable"] else 1
         if args.command == "lenses":
             print(json.dumps(lenses(base, feat), indent=2))
+            return 0
+        if args.command == "rebuttals":
+            print(json.dumps(rebuttals(base, feat), indent=2))
             return 0
         out = {
             "pack": lambda: pack(base, feat),
