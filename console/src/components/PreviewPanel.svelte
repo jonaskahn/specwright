@@ -8,6 +8,7 @@
   import { href } from '../lib/router';
   import { wordLook } from '../lib/status';
   import { historyOf } from '../lib/model';
+  import { watchOutside } from '../lib/outside';
   import { confirmedWords, kindWords, stationWords } from '../lib/vocabulary';
   import History from './History.svelte';
   import Icon from './Icon.svelte';
@@ -81,6 +82,15 @@
     }
   });
 
+  // Floating, a click outside closes it; a drag, a click on another file, or docking keeps it open.
+  $effect(() =>
+    watchOutside({
+      current: () => (preview.current ? (preview.current.key ?? `${preview.current.scope}/${preview.current.path}`) : null),
+      close: () => preview.close(),
+      docked: () => app.prefs.previewPinned && matchMedia('(min-width: 1100px)').matches,
+    }),
+  );
+
   function key(e: KeyboardEvent) {
     if (e.key === 'Escape' && t && !app.paletteOpen) preview.close();
   }
@@ -115,7 +125,7 @@
 <svelte:window onkeydown={key} />
 
 {#if t}
-  <aside class="preview" aria-label="Preview" transition:slideIn>
+  <aside class="preview" aria-label="Preview" data-popup transition:slideIn>
     <button class="preview-grip" type="button" aria-label="Resize the preview (arrow keys)" onpointerdown={grip} onkeydown={nudge}></button>
     <header class="preview-head">
       <div class="preview-title" bind:this={head} tabindex="-1">

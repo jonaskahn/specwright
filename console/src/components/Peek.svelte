@@ -7,6 +7,7 @@
   import { forKey, forPlan } from '../lib/preview-target';
   import { href } from '../lib/router';
   import { arrive } from '../lib/motion';
+  import { watchOutside } from '../lib/outside';
   import { sheet } from '../lib/sheet.svelte';
   import { label } from '../lib/status';
   import { kindWords } from '../lib/vocabulary';
@@ -38,6 +39,9 @@
     if (id) panel?.querySelector<HTMLElement>('[data-close]')?.focus();
   });
 
+  // A click outside closes the drawer; a drag or a click that opens another item does not.
+  $effect(() => watchOutside({ current: () => (app.peek && app.model.byId.has(app.peek) ? app.peek : null), close: () => (app.peek = null) }));
+
   function read() {
     if (!target) return;
     preview.open(target);
@@ -45,8 +49,8 @@
   }
 </script>
 
-<button class="scrim" class:on={!!id && !!item} type="button" aria-label="Close the details" tabindex="-1" onclick={() => (app.peek = null)}></button>
-<aside class="peek" class:on={!!id && !!item} aria-label="Details" bind:this={panel}>
+<div class="scrim" class:on={!!id && !!item} aria-hidden="true"></div>
+<aside class="peek" class:on={!!id && !!item} aria-label="Details" data-popup bind:this={panel}>
   {#if id && item}
     <div class="peek-h">
       <PTag scope={item.scope} /><span class="sub strong kind"><Icon name={kindIcon} size="sm" />{kindWord}</span><span class="spacer"></span>

@@ -86,7 +86,7 @@
 <svelte:window onkeydown={onKey} />
 
 {#if app.paletteOpen}
-  <div class="modal" transition:soft role="presentation" onclick={(e) => { if (e.target === e.currentTarget) app.paletteOpen = false; }}>
+  <div class="modal" data-popup transition:soft role="presentation" onclick={(e) => { if (e.target === e.currentTarget) app.paletteOpen = false; }}>
     <div class="pal" transition:drop role="dialog" aria-label="Search">
       <input bind:this={input} bind:value={q} oninput={() => (sel = 0)} placeholder="Search by identifier or title" autocomplete="off" aria-label="Search by identifier or title" />
       <div class="pal-list" role="listbox">

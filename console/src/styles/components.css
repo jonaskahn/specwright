@@ -266,7 +266,7 @@
 
 /* Details drawer: flush with the right edge, solid. */
 .scrim { position: fixed; inset: 0; background: var(--color-scrim); opacity: 0; pointer-events: none; transition: opacity var(--dur-short); z-index: 300; border: 0; }
-.scrim.on { opacity: 1; pointer-events: auto; }
+.scrim.on { opacity: 1; }
 .peek { position: fixed; inset-block: 0; inset-inline-end: 0; inline-size: min(26rem, 100vw); z-index: 310; background: var(--surface); box-shadow: 0 0 0 1px var(--rule-strong), var(--shadow-pop); transform: translateX(calc(100% + 24px)); transition: transform var(--dur-short) var(--ease-out); display: flex; flex-direction: column; visibility: hidden; }
 .peek.on { transform: none; visibility: visible; transition-duration: var(--dur-medium); transition-timing-function: var(--ease-spring); }
 .peek-h { display: flex; align-items: center; gap: 8px; padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md); background: var(--sunken); }

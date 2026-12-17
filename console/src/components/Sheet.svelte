@@ -116,7 +116,7 @@
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && key) close(); }} />
 
 {#if key}
-  <div class="modal" transition:soft role="presentation" onclick={(e) => { if (e.target === e.currentTarget) close(); }}>
+  <div class="modal" data-popup transition:soft role="presentation" onclick={(e) => { if (e.target === e.currentTarget) close(); }}>
     <div class="dlg" transition:drop role="dialog" aria-modal="true" aria-labelledby="sheet-title" bind:this={box}>
       <div class="dlg-h">
         <span class="sub"><Ident id={key} plain /></span>
