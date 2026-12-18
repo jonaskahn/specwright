@@ -56,8 +56,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
 5. On yes: `record.py accept-split --idea IDEA-<slug> --group '<name>' --goal '<one line>' (a new group always gets its goal)
    --item '<Title|aliases>' ... --dry-run`, then run it. It creates `work/<group>/FEAT-NNN/`
    and adds a new group to the work order. It refuses while a blocking question on the
-   idea is open. With `signoff: required` pass the approver's role, name and an https
-   evidence URL (exit 3: set up approvers). See `_shared/references/governance.md`.
+   idea is open. See `_shared/references/governance.md`.
    Then `../sw-start/scripts/workspace.py milestone add <m> --goal '<outcome>'` per milestone,
    in order. Each feature gets its milestone when it is written (`new_feature.py --milestone`).
 6. The foundation is not part of this split. When `foundation.py analyze` reports missing

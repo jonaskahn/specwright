@@ -31,8 +31,6 @@ TASKS = (
 
 
 class TaskProgressTests(WorkflowTestCase):
-    signoff = "optional"
-
     def tasks(self, one="not-started", two="not-started", evidence_one="", evidence_two=""):
         body = TASKS.format(one=one, two=two, evidence_one=evidence_one, evidence_two=evidence_two)
         path = self.base / "work" / "general" / "FEAT-001" / "FEAT-001.tasks.md"

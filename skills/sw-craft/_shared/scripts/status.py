@@ -81,13 +81,13 @@ def report_cell(base, rel, key):
     return "; ".join(lines) if lines else UNKNOWN
 
 
-def signoff_state(entity, mode="required"):
-    """`signed-off`, `accepted`, `needs-signoff`, `stale` or unknown for the feature's lines."""
+def signoff_state(entity):
+    """`signed-off`, `accepted`, `stale` or unknown for the feature's lines."""
     approvals = entity.fm.get("signoffs") or []
     if not approvals:
         return UNKNOWN
     text = entity.path.read_text(encoding="utf-8")
-    label = review.approval_label(text, approvals, mode)
+    label = review.approval_label(text, approvals)
     if label != "stale":
         return label
     digest = hashing.draft_hash(text)
@@ -119,7 +119,7 @@ def recommend(state, lint, drift, signoff, questions, changes):
         return "sw-craft", "BA"
     if questions and state == "in-review":
         return "sw-craft", "PO"
-    if signoff in ("stale", "needs-signoff"):
+    if signoff == "stale":
         return "sw-craft", "PO"
     if state in ("withdrawn", "superseded"):
         return "trace capability", "BA"
@@ -173,7 +173,7 @@ def build_report(root: Path, scopes=None, today=None):
                 for e in linked
                 if e.kind == "cr" and e.fm.get("status") in ("proposed", "in-review", "approved")
             )
-            signoff = signoff_state(entity, workspace.signoff_mode(base))
+            signoff = signoff_state(entity)
             chip = illustration.state(base, key.split(":", 1)[1], scope)["chip"]
             idle = age_days(entity.fm.get("updated"), today)
             snapshot = registry.get(key, "Last snapshot")

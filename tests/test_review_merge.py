@@ -220,12 +220,10 @@ class Replies(unittest.TestCase):
         self.assertIn(debate.HEADER, text)
         self.assertIn("`withdrawn`", text)
 
-    def test_one_critic_reviews_unless_sign_off_is_required(self):
-        self.assertEqual(debate.roles(self.base), ("critic",))
-        (self.base / "project.yaml").write_text(
-            "id: P\nname: P\ngovernance:\n  depth: full\n  signoff: required\n"
-        )
-        self.assertEqual(debate.roles(self.base), ("builder", "tester"))
+    def test_one_critic_reviews_at_any_depth(self):
+        self.assertEqual(debate.ROLES, ("critic",))
+        record = frontmatter.parse(self.record.read_text()).fm
+        self.assertEqual(record["roles"], ["critic"])
 
     def test_a_rebutted_blocker_waits_for_the_reply_and_check_fails(self):
         add_rows(
@@ -469,7 +467,6 @@ class PromotionDebateGate(unittest.TestCase):
             "REF",
             "Refunds",
             approvers=[{"role": "PO", "name": "Lan", "account_id": "712020:aa11"}],
-            governance={"signoff": "required"},
         )
         self.draft = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
         self.draft.parent.mkdir(parents=True, exist_ok=True)
@@ -554,7 +551,7 @@ class LightCriticGate(unittest.TestCase):
             "flat",
             "REF",
             "Refunds",
-            governance={"signoff": "optional", "depth": "light"},
+            governance={"depth": "light"},
         )
         self.draft = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
         self.draft.parent.mkdir(parents=True, exist_ok=True)
@@ -582,7 +579,6 @@ class LightCriticGate(unittest.TestCase):
         )
 
     def test_light_depth_runs_one_critic(self):
-        self.assertEqual(debate.roles(self.root), ("critic",))
         text = debate.brief(self.root, "FEAT-001").read_text()
         self.assertIn("- critic: Find ambiguity", text)
         self.assertNotIn("- builder:", text)

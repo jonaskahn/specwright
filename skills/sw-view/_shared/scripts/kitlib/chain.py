@@ -254,9 +254,6 @@ def confirm_tasks(base: Path, feat: str, by: str = "human") -> str:
     _, stext = _read(feature_doc)
     if fm.get("spec_hash") != hashing.draft_hash(stext):
         raise ValueError(f"{feat}: tasks are stale against the feature; update them first")
-    identity.require_confirmed(
-        workspace.signoff_mode(base), f"confirming the tasks of {feat}", base
-    )
     digest = confirmed_tasks_hash(text)
     taskdoc.update_fm(
         base,

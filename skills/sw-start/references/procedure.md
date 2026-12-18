@@ -13,7 +13,7 @@ anything else; every other step needs it.
 
 1. Run scripts/start.py --cwd <user project>. Read its JSON: kit version, layout, spec root,
    mode, scopes, counts, graph freshness, output default, suggested skill and evidence. Per
-   scope it also gives `signoff` (optional or required), `flow` (auto, guided or step), `work`
+   scope it also gives `flow` (auto, guided or step), `work`
    (every group in work order, its round and the current group; `_shared/references/chain.md`),
    `setup` (what the project still lacks; empty when nothing) and `handoff` (how the run goes
    on: `continue`, `confirm`, `stop` or `done`, with `next_skill` and `items`). Begin your reply
@@ -43,8 +43,7 @@ anything else; every other step needs it.
    `stop`. Then read and follow ../<skill>/SKILL.md. If that file is absent (single-skill
    install), name the skill and ask for it to be invoked; do not search for it.
 5. Ask at most five questions, each with options, consequences and a default (at most two at
-   routing time). Ask for approvers (role, name, account ID; workspace.py approvers add) only
-   when `signoff` is `required` and `setup` is not empty. Never ask what the script answered.
+   routing time). Never ask what the script answered.
    Never infer approval, scope or a publish destination.
 6. Delivery is Markdown; no destination question. On "push" or "publish": tracker configured
    -> sw-ship; not configured -> report that Markdown is delivered and offer

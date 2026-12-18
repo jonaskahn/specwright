@@ -48,7 +48,6 @@ from kitlib import (
     paths,
     purpose,
     questions,
-    schema,
     workspace,
 )
 
@@ -180,24 +179,8 @@ def _feature_of(task: str) -> str:
 # Argument builders: one per action, the same flags the agent's procedure uses
 
 
-def _who(req: Req) -> list[str]:
-    """The decider, when the person gave one; a project with optional sign-off needs none."""
-    out = []
-    for name, flag in (
-        ("role", "--decided-by-role"),
-        ("name", "--decided-by-name"),
-        ("evidence_kind", "--evidence-kind"),
-        ("evidence", "--evidence-ref"),
-    ):
-        value = _text(req, name, required=False)
-        if value:
-            out.append(f"{flag}={value}")
-    return out
-
-
 def _q_answer(req: Req) -> list[str]:
     argv = ["q", "answer", req.item, f"--answer={_text(req, 'answer')}", "--as", "sw-craft"]
-    argv += _who(req)
     effects = req.fields.get("effects") or []
     if not isinstance(effects, list):
         raise Refused("effects must be a list")
@@ -286,7 +269,6 @@ def _change(req: Req) -> list[str]:
     # `change` picks the path itself: in place while no task has started, else a nested CR
     # inside the feature (kitlib/changes.py).
     argv = ["change", f"--of={req.item}", f"--title={title}", "--cwd", str(req.base)]
-    argv += _who(req)
     return [*argv, f"--why={why}"] if why else argv
 
 
@@ -324,19 +306,6 @@ def _move(name: str) -> Callable[[Req], list[str]]:
 
 
 REASON = Field("reason", "Reason", "long")
-WHO = (
-    Field("role", "Your role", required=False, hint="Needed when sign-off is required (PO, BA…)."),
-    Field("name", "Your name", required=False),
-    Field(
-        "evidence_kind",
-        "Evidence kind",
-        "choice",
-        required=False,
-        choices=("", *schema.EVIDENCE_KINDS),
-        hint="With required sign-off: where your decision is written down.",
-    ),
-    Field("evidence", "Evidence (a link, ticket or minutes ID)", required=False),
-)
 ACTIONS: dict[str, Action] = {
     a.name: a
     for a in (
@@ -355,7 +324,6 @@ ACTIONS: dict[str, Action] = {
                     "effects",
                     hint="No wording change, or the exact current text and the new text.",
                 ),
-                *WHO,
             ),
             note="Records a decision. A wording change waits for sw-craft to apply it.",
         ),
@@ -425,7 +393,6 @@ ACTIONS: dict[str, Action] = {
             (
                 Field("title", "The change, in one line"),
                 Field("why", "Why the feature needs it", "long", required=False),
-                *WHO,
             ),
             note=(
                 "Nothing built yet: the change lands in this feature (feature, tasks, plans) and "
@@ -722,11 +689,6 @@ def options(root: Path, key: str, edit: bool = True) -> dict:
     else:
         out += _feature_options(base, scope, item)
         extra = {"changes": changes.states(base, item)}
-    if workspace.governance(root, scope)["signoff"] == "optional":
-        # The owner decides alone: no decider or evidence to ask for.
-        who = {f.name for f in WHO}
-        for entry in out:
-            entry["fields"] = [f for f in entry["fields"] if f["name"] not in who]
     if not edit:
         for entry in out:
             entry.update(enabled=False, why="the console is read-only (view.py serve --read-only)")

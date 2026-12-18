@@ -148,8 +148,8 @@ RULE_HELP = {
     "L-057": "A citation must resolve to a real snapshot line with a matching hash.",
     "L-058": "A folder is unknown to the kit; list it in ignore_folders or remove it.",
     "L-059": "An open question must name the items it blocks in `affects`.",
-    "L-060": "A decision records decided_by and evidence (a warning when sign-off is optional).",
-    "L-061": "The decider must be a manifest approver (a warning when sign-off is optional).",
+    "L-060": "A decision records decided_by and evidence (a warning).",
+    "L-061": "A named decider should be a manifest approver (a warning).",
     "L-062": "A proposed amendment must be applied before review continues.",
     "L-063": "The INVEST split table needs pass/fail marks, not free text.",
     "L-064": "A feature needs an illustration: draw it, embed it, or record a dismissal.",
@@ -491,10 +491,10 @@ def rule_gate(rule):
     return "publish" if rule in PUBLISH else "review" if rule in REVIEW else "draft"
 
 
-def strict_or_named(who: dict, strict: bool) -> bool:
-    """The owner deciding for themselves needs no approver unless sign-off is required."""
+def decider_named(who: dict) -> bool:
+    """True unless the owner decided for themselves, which needs no approver."""
     owner = str(who.get("role", "")).casefold() == "owner"
-    return strict or not (owner and str(who.get("name", "")).casefold() == "self")
+    return not (owner and str(who.get("name", "")).casefold() == "self")
 
 
 def _nested_cr_findings(ctx, doc):
@@ -580,16 +580,14 @@ def lint_document(doc, ctx):
         or fm.get("origin") == "local-transition"
         or fm.get("waives")
     ):
-        # Strict governance blocks on these; with optional sign-off they are advice, because a solo
-        # owner decides without a configured approver or a link.
-        strict = workspace.governance_of(ctx.manifest)["signoff"] == "required"
-        sev = "error" if strict else "warn"
+        # Advice, never a block: a solo owner decides without a configured approver or a link.
+        sev = "warn"
         who = fm.get("decided_by")
         who = who if isinstance(who, dict) else {}
         if not str(who.get("role", "")).strip() or not str(who.get("name", "")).strip():
             emit("L-060", "a decision records decided_by with a role and a name", sev=sev)
         elif (
-            strict_or_named(who, strict)
+            decider_named(who)
             and (approvers := sequence(ctx.manifest.get("approvers")))
             and not any(
                 str(a.get("role", "")).casefold() == str(who["role"]).casefold()
@@ -608,8 +606,6 @@ def lint_document(doc, ctx):
             or not str(fm.get("evidence_ref", "")).strip()
         ):
             emit("L-060", "a decision records evidence_kind and evidence_ref", sev=sev)
-        elif strict and fm.get("evidence_kind") == schema.SESSION_EVIDENCE:
-            emit("L-060", "session evidence is not accepted when sign-off is required")
     if fm["type"] == "idea":
         for problem in invest.problems(doc.body):
             emit("L-063", problem)
@@ -1001,7 +997,7 @@ def lint_document(doc, ctx):
                 if isinstance(a, dict) and a.get("role")
             } or {"PO"}
             short = hashing.short(digest)
-            accepted = workspace.governance_of(ctx.manifest)["signoff"] == "optional" and any(
+            accepted = any(
                 (m := review.ACCEPT_LINE.match(str(e))) and m.group(1) == short
                 for e in sequence(fm.get("signoffs"))
             )

@@ -57,7 +57,6 @@ RUNS = {"parallel": "auto", "workers": "5"}
 class SoloTestCase(WorkflowTestCase):
     """A project with no approver at all: the solo developer's workspace."""
 
-    signoff = "optional"
     approvers = ()
 
     def accept(self):
@@ -79,9 +78,6 @@ class SoloTestCase(WorkflowTestCase):
         # Confirmed tasks: the feature has left the BA's `tasks` station.
         chain.confirm_tasks(self.base, "FEAT-001")
 
-    def set_mode(self, value):
-        workspace.set_governance(self.root, "REF", "signoff", value)
-
 
 class ManifestTests(unittest.TestCase):
     def setUp(self):
@@ -93,18 +89,24 @@ class ManifestTests(unittest.TestCase):
         workspace.init(self.root, "flat", "REF", "Refunds")
         self.assertEqual(
             workspace.governance(self.root, "REF"),
-            {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium", **RUNS},
+            {"flow": "auto", "depth": "full", "session": "medium", **RUNS},
         )
         self.assertEqual(workspace.output_default(self.root, "REF"), "markdown")
         self.assertEqual(workspace.approver_list(self.root, "REF"), [])
 
-    def test_init_can_start_strict_and_stepwise(self):
-        workspace.init(
-            self.root, "flat", "REF", "Refunds", governance={"signoff": "required", "flow": "step"}
-        )
+    def test_init_can_start_stepwise(self):
+        workspace.init(self.root, "flat", "REF", "Refunds", governance={"flow": "step"})
         self.assertEqual(
             workspace.governance(self.root, "REF"),
-            {"signoff": "required", "flow": "step", "depth": "full", "session": "medium", **RUNS},
+            {"flow": "step", "depth": "full", "session": "medium", **RUNS},
+        )
+
+    def test_there_is_no_signoff_setting(self):
+        workspace.init(self.root, "flat", "REF", "Refunds")
+        with self.assertRaises(workspace.WorkspaceError):
+            workspace.set_governance(self.root, "REF", "signoff", "required")
+        self.assertNotIn(
+            "signoff", workspace.governance_of({"governance": {"signoff": "required"}})
         )
 
     def test_tracker_setup_is_explicit_and_validated(self):
@@ -133,31 +135,21 @@ class ManifestTests(unittest.TestCase):
 
     def test_set_governance_validates_and_persists(self):
         workspace.init(self.root, "flat", "REF", "Refunds")
-        workspace.set_governance(self.root, "REF", "signoff", "required")
-        self.assertEqual(workspace.signoff_mode(self.root), "required")
-        for key, value in (("signoff", "maybe"), ("flow", "fast"), ("colour", "red")):
+        workspace.set_governance(self.root, "REF", "flow", "step")
+        self.assertEqual(workspace.governance(self.root, "REF")["flow"], "step")
+        for key, value in (("depth", "maybe"), ("flow", "fast"), ("colour", "red")):
             with self.assertRaises(workspace.WorkspaceError):
                 workspace.set_governance(self.root, "REF", key, value)
 
     def test_a_manifest_without_the_block_reads_as_the_defaults(self):
         self.assertEqual(
             workspace.governance_of({"scope": "REF"}),
-            {"signoff": "optional", "flow": "auto", "depth": "full", "session": "medium", **RUNS},
+            {"flow": "auto", "depth": "full", "session": "medium", **RUNS},
         )
         self.assertEqual(
-            workspace.governance_of({"governance": {"signoff": "bogus", "flow": "step"}}),
-            {"signoff": "optional", "flow": "step", "depth": "full", "session": "medium", **RUNS},
+            workspace.governance_of({"governance": {"depth": "bogus", "flow": "step"}}),
+            {"flow": "step", "depth": "full", "session": "medium", **RUNS},
         )
-
-    def test_upgrade_keeps_strict_rules_for_a_workspace_with_approvers(self):
-        approver = [{"role": "PO", "name": "Lan", "account_id": "1"}]
-        workspace.init(self.root, "flat", "REF", "Refunds", approvers=approver)
-        path = self.root / "project.yaml"
-        data = miniyaml.loads(path.read_text())
-        del data["governance"]
-        path.write_text(miniyaml.dumps(data))
-        workspace.upgrade(self.root, "REF", apply=True)
-        self.assertEqual(workspace.signoff_mode(self.root), "required")
 
     def test_the_cli_reads_and_switches_the_mode(self):
         workspace.init(self.root, "flat", "REF", "Refunds")
@@ -168,10 +160,10 @@ class ManifestTests(unittest.TestCase):
                 code = workspace.main(["governance", *args, "--cwd", str(self.root)])
             return code, out.getvalue()
 
-        self.assertEqual(json.loads(run("get")[1])["signoff"], "optional")
-        self.assertEqual(json.loads(run("set", "signoff", "required")[1])["signoff"], "required")
-        self.assertEqual(workspace.signoff_mode(self.root), "required")
-        self.assertEqual(run("set", "signoff", "bogus")[0], 2)
+        self.assertEqual(json.loads(run("get")[1])["depth"], "full")
+        self.assertEqual(json.loads(run("set", "depth", "light")[1])["depth"], "light")
+        self.assertEqual(workspace.governance(self.root, "REF")["depth"], "light")
+        self.assertEqual(run("set", "depth", "bogus")[0], 2)
 
 
 class AcceptTests(SoloTestCase):
@@ -210,7 +202,6 @@ class AcceptTests(SoloTestCase):
 
     def test_a_return_then_a_re_accept_of_the_same_words_is_a_new_line(self):
         self.accept()
-        self.set_mode("optional")
         preview = lifecycle.transition(self.base, "REF:FEAT-001", "return-spec")
         lifecycle.transition(self.base, "REF:FEAT-001", "return-spec", confirm=preview["confirm"])
         text = self.draft.read_text()
@@ -219,11 +210,6 @@ class AcceptTests(SoloTestCase):
         fm, _ = frontmatter.split(updated)
         self.assertTrue(fm["signoffs"][-1].endswith("#2"))
         self.assertEqual(lifecycle.approval_state(self.base, "FEAT-001", updated), "fresh")
-
-    def test_required_mode_refuses_a_self_accept(self):
-        self.set_mode("required")
-        with self.assertRaisesRegex(review.ApprovalError, "required"):
-            review.accept(self.draft, "REF:FEAT-001", self.manifest)
 
     def test_accept_needs_a_passing_lint_gate(self):
         (self.base / ".metadata/generated/lint-report.md").write_text(
@@ -237,28 +223,15 @@ class AcceptTests(SoloTestCase):
         with self.assertRaisesRegex(review.ApprovalError, "change request"):
             review.accept(self.draft, "REF:FEAT-001", self.manifest)
 
-    def test_the_accept_line_is_not_a_formal_sign_off(self):
+    def test_only_the_owners_accept_line_counts(self):
         updated = self.accept()
         fm, _ = frontmatter.split(updated)
-        self.assertFalse(review.stale(updated, fm["signoffs"], "optional"))
-        self.assertTrue(review.stale(updated, fm["signoffs"], "required"))
+        self.assertFalse(review.stale(updated, fm["signoffs"]))
+        self.assertEqual(review.approval_label(updated, fm["signoffs"]), "accepted")
         forged = ["someone | accept | sha256:" + hashing.short(hashing.draft_hash(updated))]
-        self.assertTrue(review.stale(updated, forged, "optional"))
+        self.assertTrue(review.stale(updated, forged))
 
-    def test_switching_to_required_reads_the_accept_as_needing_sign_off(self):
-        self.accept()
-        self.write_plan()
-        self.set_mode("required")
-        text = self.draft.read_text()
-        self.assertEqual(lifecycle.approval_state(self.base, "FEAT-001", text), "stale")
-        board = lifecycle.feature(self.base, "REF:FEAT-001")
-        self.assertEqual(board["approval_label"], "needs-signoff")
-        self.assertEqual(board["station"], "review")
-        self.assertFalse(task_validation.planning(self.base, "FEAT-001")["passing"])
-        self.set_mode("optional")
-        self.assertEqual(lifecycle.approval_state(self.base, "FEAT-001", text), "fresh")
-
-    def test_a_formal_sign_off_still_counts_when_optional(self):
+    def test_a_formal_sign_off_still_counts(self):
         self.base.joinpath("project.yaml").write_text(
             miniyaml.dumps(
                 {
@@ -402,11 +375,6 @@ class PublishWithoutPlanTests(SoloTestCase):
         self.assertFalse(publish.confirmed("PUBLISH REF:FEAT-001 deadbeef", report))
         self.assertTrue(publish.confirmed("PUBLISH REF:FEAT-001 abcd1234", report))
 
-    def test_required_mode_still_needs_a_formal_sign_off_to_publish(self):
-        self.accept()
-        self.set_mode("required")
-        self.assertTrue(publish.preconditions(self.ctx()))
-
 
 class RecordTests(SoloTestCase):
     def setUp(self):
@@ -433,13 +401,6 @@ class RecordTests(SoloTestCase):
         self.assertEqual((who["evidence_kind"], who["evidence_ref"]), ("session", "2026-11-12"))
         self.assertNotIn("evidence_url", who)
 
-    def test_session_evidence_is_refused_when_sign_off_is_required(self):
-        self.set_mode("required")
-        with self.assertRaises(recordops.AskError):
-            recordops.decision_fields(self.ctx, "", "", "", "", "")
-        with self.assertRaisesRegex(recordops.RecordError, "optional"):
-            recordops.evidence(self.ctx, "session", "")
-
     def test_accept_split_runs_without_role_name_or_evidence(self):
         result = self.cli("accept-split", "--item", "Refund request|refund", "--group", "Refunds")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -452,11 +413,6 @@ class RecordTests(SoloTestCase):
         )
         self.assertEqual(fm["decided_by"]["user"], "tester")
         self.assertEqual(fm["evidence_kind"], "session")
-
-    def test_accept_split_in_required_mode_still_asks_for_an_approver(self):
-        self.set_mode("required")
-        result = self.cli("accept-split", "--item", "Refund request", "--group", "Refunds")
-        self.assertEqual(result.returncode, 3)
 
     def test_an_open_non_blocking_question_does_not_apply_its_suggestion(self):
         plan = recordops.question_new(
@@ -534,47 +490,32 @@ class LintTests(unittest.TestCase):
     def severities(self, document, rule, manifest):
         return {f.sev for f in self.findings(document, manifest) if f.rule == rule}
 
-    def test_l060_and_l061_warn_when_optional_and_block_when_required(self):
-        strict = {"governance": {"signoff": "required"}}
-        loose = {"governance": {"signoff": "optional"}}
+    def test_l060_and_l061_only_warn(self):
         bare = self.decision()
-        self.assertEqual(self.severities(bare, "L-060", loose), {"warn"})
         self.assertEqual(self.severities(bare, "L-060", {}), {"warn"})
-        self.assertEqual(self.severities(bare, "L-060", strict), {"error"})
+        self.assertEqual(self.severities(bare, "L-060", {"governance": {"signoff": "x"}}), {"warn"})
         stranger = self.decision(
             "decided_by:\n  role: PO\n  name: Stranger\nevidence_kind: url\n"
             "evidence_ref: https://e.test/1\n"
         )
         approvers = [{"role": "PO", "name": "Lan", "account_id": "1"}]
-        self.assertEqual(
-            self.severities(stranger, "L-061", {**loose, "approvers": approvers}), {"warn"}
-        )
-        self.assertEqual(
-            self.severities(stranger, "L-061", {**strict, "approvers": approvers}), {"error"}
-        )
+        self.assertEqual(self.severities(stranger, "L-061", {"approvers": approvers}), {"warn"})
 
-    def test_a_session_decision_by_the_owner_is_clean_when_optional(self):
+    def test_a_session_decision_by_the_owner_is_clean(self):
         owner = self.decision(
             "decided_by:\n  role: owner\n  name: self\nevidence_kind: session\n"
             "evidence_ref: 2026-11-12\n"
         )
-        self.assertEqual(self.findings(owner, {"governance": {"signoff": "optional"}}), [])
+        self.assertEqual(self.findings(owner, {}), [])
         approvers = [{"role": "PO", "name": "Lan", "account_id": "1"}]
-        named = {"governance": {"signoff": "optional"}, "approvers": approvers}
-        self.assertEqual(self.findings(owner, named), [])
-        strict = {"governance": {"signoff": "required"}, "approvers": approvers}
-        self.assertIn("L-061", {f.rule for f in self.findings(owner, strict)})
-        flagged = {f.rule for f in self.findings(owner, {"governance": {"signoff": "required"}})}
-        self.assertIn("L-060", flagged)
+        self.assertEqual(self.findings(owner, {"approvers": approvers}), [])
 
-    def test_l045_is_met_by_a_fresh_accept_only_when_optional(self):
+    def test_l045_is_met_by_a_fresh_accept(self):
         base = update(GOOD, status="ready-to-publish")
         digest = hashing.short(hashing.draft_hash(base))
         accepted = doc(update(base, signoffs=[f"self | accept | sha256:{digest} | 2026-11-12"]))
-        manifest = {"governance": {"signoff": "optional"}}
+        manifest = {}
         self.assertNotIn("L-045", {f.rule for f in self.findings(accepted, manifest)})
-        strict = {"governance": {"signoff": "required"}}
-        self.assertIn("L-045", {f.rule for f in self.findings(accepted, strict)})
         stale = doc(update(base, signoffs=["self | accept | sha256:000000000000 | 2026-11-12"]))
         self.assertIn("L-045", {f.rule for f in self.findings(stale, manifest)})
 
@@ -589,11 +530,6 @@ class StatusTests(SoloTestCase):
         self.assertEqual(feature["signoff"], "accepted")
         self.assertEqual(feature["state_label"], "accepted")
         # Accepted with no tasks yet: the BA writes them next, never told to wait for forge.
-        self.assertEqual(feature["next"], "sw-craft")
-        self.set_mode("required")
-        graph.build(self.root, "REF")
-        feature = self.status.build_report(self.root)["features"][0]
-        self.assertEqual(feature["signoff"], "needs-signoff")
         self.assertEqual(feature["next"], "sw-craft")
 
 

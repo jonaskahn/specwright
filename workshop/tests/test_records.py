@@ -296,13 +296,12 @@ class RecordTests(WorkflowTestCase):
         with self.assertRaises(recordops.RecordError):
             recordops.decision_fields(self.ctx, "PO", "Lan", "", "chat", "thread 9")
 
-    def test_without_approvers_a_decision_asks_for_setup(self):
+    def test_without_approvers_a_decision_keeps_who_decided(self):
         self.edit_manifest(lambda data: data.update(approvers=[]))
-        with self.assertRaises(recordops.AskError):
-            recordops.decision_fields(self.ctx, "PO", "Lan", "", "url", "https://e.test/1")
+        who = recordops.decision_fields(self.ctx, "PO", "Lan", "", "url", "https://e.test/1")
+        self.assertEqual((who["decided_by"]["role"], who["decided_by"]["name"]), ("PO", "Lan"))
         result = self.cli("dec", "new", "--title", "T", "--affects", "FEAT-001", *WHO, *URL)
-        self.assertEqual(result.returncode, 3)
-        self.assertIn("approvers add", result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_a_new_decision_supersedes_an_older_one(self):
         who = recordops.decision_fields(self.ctx, "PO", "Lan", "", "url", "https://e.test/1")
@@ -408,10 +407,7 @@ class RecordTests(WorkflowTestCase):
         self.assertEqual(retry.made, plan.made)
         recordops.execute(self.ctx, retry, "accept-split", ", ".join(retry.made))
 
-    def test_accept_split_needs_url_evidence_and_a_group(self):
-        meeting = recordops.decision_fields(self.ctx, "PO", "Lan", "", "meeting", "minutes-7")
-        with self.assertRaisesRegex(recordops.RecordError, "url evidence"):
-            recordops.accept_split(self.ctx, ["A"], [], "E", meeting)
+    def test_accept_split_needs_a_group(self):
         who = recordops.decision_fields(self.ctx, "PO", "Lan", "", "url", "https://e.test/s")
         with self.assertRaisesRegex(recordops.RecordError, "name the group"):
             recordops.accept_split(self.ctx, ["A"], [], "", who)

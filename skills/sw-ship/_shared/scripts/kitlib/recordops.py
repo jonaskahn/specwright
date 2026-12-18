@@ -179,20 +179,12 @@ def citations(ctx: Ctx, values: list[str], quote: str = "") -> tuple[list[str], 
 def decided_by(ctx: Ctx, role: str, name: str, account_id: str = "") -> dict[str, str]:
     """The manifest's own spelling of an approver; blank, unknown or unlisted people are refused."""
     approvers = workspace.approver_list(ctx.root, ctx.scope)
-    if workspace.governance(ctx.root, ctx.scope)["signoff"] == "optional":
-        if not role.strip() and not name.strip():
-            return {"role": "owner", "name": "self", "account_id": ""}
-        if not approvers:
-            if not role.strip() or not name.strip():
-                raise RecordError("a decision needs the decider's role and name")
-            return {"role": role.strip(), "name": name.strip(), "account_id": account_id.strip()}
-    if not approvers:
-        raise AskError(
-            "no approvers are recorded; add them first: workspace.py approvers add "
-            "--role <role> --name <name> --account-id <id>"
-        )
+    if not role.strip() and not name.strip():
+        return {"role": "owner", "name": "self", "account_id": ""}
     if not role.strip() or not name.strip():
         raise RecordError("a decision needs the decider's role and name")
+    if not approvers:
+        return {"role": role.strip(), "name": name.strip(), "account_id": account_id.strip()}
     for person in approvers:
         same_role = str(person.get("role", "")).casefold() == role.strip().casefold()
         same_name = str(person.get("name", "")).casefold() == name.strip().casefold()
@@ -207,14 +199,11 @@ def decided_by(ctx: Ctx, role: str, name: str, account_id: str = "") -> dict[str
 
 
 def evidence(ctx: Ctx, kind: str, ref: str) -> tuple[str, str]:
-    optional = workspace.governance(ctx.root, ctx.scope)["signoff"] == "optional"
-    if optional and not kind and not ref.strip():
+    if not kind and not ref.strip():
         kind = schema.SESSION_EVIDENCE
     if kind not in schema.EVIDENCE_KINDS:
         raise RecordError(f"evidence kind must be one of {', '.join(schema.EVIDENCE_KINDS)}")
     if kind == schema.SESSION_EVIDENCE:
-        if not optional:
-            raise RecordError("session evidence is allowed only when sign-off is optional")
         return kind, ref.strip() or ctx.today
     if kind not in workspace.evidence_kinds(ctx.root, ctx.scope):
         raise RecordError(f"this project does not accept {kind} evidence (manifest evidence)")
@@ -477,11 +466,6 @@ def decision_fields(
     kind: str,
     ref: str,
 ) -> dict[str, Any]:
-    signoff = workspace.governance(ctx.root, ctx.scope)["signoff"]
-    try:
-        people.require_confirmed(signoff, "a decision", ctx.base)
-    except people.IdentityError as exc:
-        raise AskError(str(exc)) from exc
     who = decided_by(ctx, role, name, account_id)
     # The person who recorded it and the agent that typed it (kitlib/identity.py), beside the
     # role and name the governance rules check.
@@ -840,10 +824,7 @@ def accept_split(
     Every feature gets its folder, `work/<group>/FEAT-NNN/`, at once: the folder is what says
     which group a feature belongs to. A new group joins the work order in project.yaml.
     """
-    if workspace.governance(ctx.root, ctx.scope)["signoff"] == "required":
-        if not who.get("evidence_url"):
-            raise RecordError("an accepted split needs url evidence (an https evidence_ref)")
-    elif not who.get("evidence_kind"):
+    if not who.get("evidence_kind"):
         raise RecordError("an accepted split needs evidence; use the session or a link")
     if foundation and (items or existing or group or ideas):
         raise RecordError(
@@ -1206,12 +1187,6 @@ def accept_change(ctx: Ctx, of: str, cr: str, by: str = "human") -> Plan:
     found = changes.check(ctx.base, feat, cr)
     if not found["pass"]:
         raise RecordError(f"{cr} is not ready to accept: " + "; ".join(found["findings"][:6]))
-    try:
-        people.require_confirmed(
-            workspace.governance(ctx.root, ctx.scope)["signoff"], f"accepting {cr}", ctx.base
-        )
-    except people.IdentityError as exc:
-        raise AskError(str(exc)) from exc
     text = path.read_text(encoding="utf-8")
     plan = new_plan(ctx)
     updated = frontmatter.update(

@@ -31,7 +31,7 @@ own prerequisites. Two roles, plus publishing and viewing:
 | Reserved features with no feature (a new split, or a reopened slice) | sw-craft features round for the current group. |
 | One reserved accepted feature | sw-craft feature, not started. |
 | Named draft, including open questions | sw-craft feature. |
-| Submitted feature, stale or invalidated approval | sw-craft review; accept in plain words, or formal sign-off when `signoff: required`. |
+| Submitted feature, stale or invalidated approval | sw-craft review; accept in plain words (a formal sign-off is optional). |
 | Accepted, tasks confirmed, no current passing plan | Eligible for sw-forge; invite an explicit planning request, the current milestone's features first. Generic resume stays in BA. |
 | Accepted, tasks missing, stale or unconfirmed (`tasks` station) | sw-craft, also from a generic continue and while other features are planned or built. It writes or fixes this feature's `## Tasks` section (`chain.py gate tasks --feat FEAT-NNN`; never held by the foundation, a skeleton or a plan), stamps it (`chain.py tasks-stamp FEAT-NNN`) and confirms it (`chain.py confirm FEAT-NNN --tasks --by …`). The feature can then be planned without waiting for its siblings; sw-forge refuses until then. |
 | Passing plan, no publication request | Markdown delivery is complete; stay in plan. The user may say "forge" for another feature. |
@@ -46,5 +46,5 @@ own prerequisites. Two roles, plus publishing and viewing:
 Questions in a draft are specification work, not implicit submission. Several eligible items
 need a target selection. Stored destination preferences never authorize writes or force
 publication. Ordinary completion asks no destination question. Withdrawn IDs stay tombstones.
-Whether to run on (`flow`) and how approval works (`signoff`): _shared/references/governance.md;
+Whether to run on (`flow`) and how approval works: _shared/references/governance.md;
 the hand-off after each station: _shared/references/handoff.md.

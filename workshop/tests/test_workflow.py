@@ -66,9 +66,8 @@ QA consumer check: yes
 
 
 class WorkflowTestCase(unittest.TestCase):
-    """A project with one approver. Strict by default so these tests keep proving governed mode."""
+    """A project with one approver, so the formal sign-off path is exercised too."""
 
-    signoff = "required"
     approvers = ({"role": "PO", "name": "Lan", "account_id": "712020:aa11"},)
 
     def setUp(self):
@@ -82,7 +81,6 @@ class WorkflowTestCase(unittest.TestCase):
             "Refunds",
             project_key="PROJ",
             approvers=[dict(a) for a in self.approvers],
-            governance={"signoff": self.signoff},
         )
         self.base = self.root
         self.draft = self.root / "work" / "general" / "FEAT-001" / "FEAT-001.feature.md"

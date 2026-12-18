@@ -106,7 +106,6 @@ def main(argv=None):
         answer = handoff.decide(
             rows,
             flow=flow,
-            signoff=rules["signoff"],
             done=args.done,
             until=args.until,
             named=bool(args.item),

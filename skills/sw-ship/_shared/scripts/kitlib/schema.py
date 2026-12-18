@@ -175,12 +175,11 @@ SCOPE_DIRS = [
 OUTPUT_CHOICES = ("ask", "markdown", "tracker", "both")
 DEFAULT_OUTPUT = "markdown"
 
-# Governance: how much ceremony a workspace wants. `optional` sign-off lets the owner accept a
-# feature in plain words; `required` keeps the formal sign-off from a configured approver.
+# Governance: how much ceremony a workspace wants. Sign-off is always optional: the owner accepts
+# a feature in plain words, and a formal sign-off from an approver is allowed but never needed.
 # `auto` flow hands off from station to station on its own and stops only for a human decision,
 # a missing input or a blocker; `guided` asks one plain "continue?" per station; `step` stops at
 # each station and waits for the user to name the next one.
-SIGNOFF_MODES = ("optional", "required")
 FLOW_MODES = ("auto", "guided", "step")
 # depth: light skips the independent debate and the foundation feature; full keeps every gate.
 DEPTH_MODES = ("full", "light")
@@ -195,7 +194,6 @@ PARALLEL_MODES = ("auto", "on", "off")
 # workers: the most items a batch runs at once (batch.py next); off always means one.
 WORKER_COUNTS = ("1", "2", "3", "4", "5", "6", "7", "8")
 DEFAULT_GOVERNANCE = {
-    "signoff": "optional",
     "flow": "auto",
     "depth": "full",
     "session": "medium",
@@ -203,7 +201,6 @@ DEFAULT_GOVERNANCE = {
     "workers": "5",
 }
 GOVERNANCE_CHOICES = {
-    "signoff": SIGNOFF_MODES,
     "flow": FLOW_MODES,
     "depth": DEPTH_MODES,
     "session": SESSION_SIZES,

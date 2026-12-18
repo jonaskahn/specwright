@@ -60,15 +60,13 @@ promotes forward, withdraws an ID, deletes an artifact or bypasses approval.
 
 Metadata-only rollback preserves the feature hash. Tasks are blocked by lifecycle state,
 not falsely content-stale. A real requirement change makes spec_hash stale. Only sw-craft can
-restore active approval after invalidation: a fresh accept, or fresh evidence under required
-sign-off. Published text cannot rewind: supply a current immutable baseline and use
+restore active approval after invalidation: a fresh accept (or a fresh formal sign-off). Published text cannot rewind: supply a current immutable baseline and use
 `record.py change` (a change request). Task-only repair stays at `tasks` with sw-craft.
 
 ## Accepted split membership
 
 At accepted feature-ID reservation, record an accepted DEC with subtype accepted-split,
-group, features list, decider, date and evidence (an evidence_url under required sign-off; the
-owner's session when optional). This declared mapping makes reserved features visible in their
+group, features list, decider, date and evidence (the owner's session, or a link). This declared mapping makes reserved features visible in their
 group before feature files exist (each also gets its folder `work/<group>/FEAT-NNN/` at once).
 Resolve missing or conflicting membership; never infer it from loose mentions.
 

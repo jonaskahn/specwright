@@ -55,17 +55,11 @@ class AutoFlow(unittest.TestCase):
         self.assertEqual((a["mode"], a["next_skill"]), ("stop", None))
         self.assertEqual(a["plan_next"], [F1])
 
-    def test_ba_boundary_holds_in_every_flow_and_signoff_mode(self):
+    def test_ba_boundary_holds_in_every_flow(self):
         for flow in ("auto", "guided", "step"):
-            for signoff in ("optional", "required"):
-                with self.subTest(flow=flow, signoff=signoff):
-                    a = handoff.decide(
-                        [row(F1, "plan", "blocked")],
-                        done="sw-craft",
-                        flow=flow,
-                        signoff=signoff,
-                    )
-                    self.assertEqual((a["mode"], a["next_skill"]), ("done", None))
+            with self.subTest(flow=flow):
+                a = handoff.decide([row(F1, "plan", "blocked")], done="sw-craft", flow=flow)
+                self.assertEqual((a["mode"], a["next_skill"]), ("done", None))
 
     def test_a_generic_continue_never_enters_forge(self):
         a = handoff.decide([row(F1, "plan", "blocked")])
@@ -182,9 +176,9 @@ class OtherFlows(unittest.TestCase):
         a = handoff.decide([row(F1, "spec", "in-progress")], flow="step", done="sw-craft")
         self.assertEqual((a["mode"], a["next_skill"]), ("stop", "sw-craft"))
 
-    def test_required_signoff_waits_for_evidence(self):
-        a = handoff.decide([row(F1, "review", "in-progress")], signoff="required", done="sw-craft")
-        self.assertIn("evidence", a["waiting"][0]["why"])
+    def test_review_waits_for_the_owners_finalize(self):
+        a = handoff.decide([row(F1, "review", "in-progress")], done="sw-craft")
+        self.assertIn("owner's finalize", a["waiting"][0]["why"])
 
 
 DEV = ("TC-001 Rates read per row", "dev")

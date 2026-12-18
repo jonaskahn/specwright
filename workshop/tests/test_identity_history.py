@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from kitlib import chain, data_export, dataformat, history, identity, live, progress, workspace
+from kitlib import chain, data_export, dataformat, history, identity, live, progress
 from tests import test_forge_scope as _forge
 from tests.support import put
 from tests.test_workflow import WorkflowTestCase
@@ -112,12 +112,6 @@ class IdentityTests(unittest.TestCase):
         with self.assertRaises(identity.IdentityError):
             identity.stamp("someone")
 
-    def test_a_signoff_needs_a_confirmed_person_only_when_signoff_is_required(self):
-        with mock.patch.object(identity, "_os_user", return_value="tuyen"):
-            identity.require_confirmed("optional", "accepting FEAT-001", self.tmp)
-            with self.assertRaisesRegex(identity.IdentityError, "identity.py set"):
-                identity.require_confirmed("required", "accepting FEAT-001", self.tmp)
-
 
 @live.fresh_after
 def _writer(argv=None):
@@ -131,8 +125,6 @@ def _writer(argv=None):
 
 class HistoryTests(WorkflowTestCase):
     """Lines beside each file: by script, noticed outside the kit, moved, and read for data."""
-
-    signoff = "optional"
 
     def run_script(self, *pairs: str) -> int:
         return _writer(["--cwd", str(self.root), *pairs])
@@ -285,21 +277,6 @@ class SignoffTests(WorkflowTestCase):
         block = progress.task_blocks(self.base, "FEAT-001")[first]
         self.assertEqual(block.field_line("Status"), "in-progress")
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "confirmed")
-
-    def test_required_signoff_refuses_an_unconfirmed_person(self):
-        self.ready()
-        with (
-            mock.patch.dict(os.environ, {"SPECWRIGHT_USER": ""}),
-            mock.patch.object(identity, "load_file", return_value=None),
-            mock.patch.object(identity, "_repo_override", return_value=None),
-        ):
-            identity.current.cache_clear()
-            try:
-                with self.assertRaisesRegex(ValueError, "confirmed person"):
-                    chain.confirm_tasks(self.base, "FEAT-001", "human")
-            finally:
-                identity.current.cache_clear()
-        self.assertEqual(workspace.signoff_mode(self.base), "required")
 
 
 if __name__ == "__main__":

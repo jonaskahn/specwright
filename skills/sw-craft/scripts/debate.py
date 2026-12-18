@@ -11,8 +11,7 @@ reviewers, and a check of the debate record.
     debate.py start --feat FEAT-NNN [--lens NAME ...]
                                        empty debate record bound to the current draft hash
 
-One critic reviews every feature (sign-off optional, at any depth); under required sign-off
-two roles review it instead: builder, tester. `review.py accept` waits for that review.
+One critic reviews every feature, at any depth. `review.py accept` waits for that review.
 One round: reviewers raise findings in one table, the author answers, the reviewer replies
 once to each rebutted blocker (withdrawn, or holds with evidence), then seal. A lens is one
 more reviewer this feature needs (critic, security, privacy, money, compliance, data,
@@ -59,12 +58,8 @@ from kitlib import (  # noqa: E402
     workspace,
 )
 
-# Under required sign-off two roles review each feature.
-ROLES = ("builder", "tester")
-# Otherwise (sign-off optional, at any depth) one critic reviews it: no feature skips review.
-LIGHT_ROLES = ("critic",)
-# Records written before the two-role default may still carry critic rows.
-LEGACY_ROLES = ("critic",)
+# One critic reviews each feature, at any depth: no feature skips review.
+ROLES = ("critic",)
 MAX_LENSES = 3
 # A persona reads the criteria as a person the agreed idea brief names; it is not a lens.
 MAX_PERSONAS = 2
@@ -263,10 +258,6 @@ EVIDENCE = re.compile(
 
 ROLE_BRIEF = {
     "critic": LENSES["critic"][0],
-    "builder": "Act as the developer who must build this alone. List every point where you would "
-    "have to guess: undefined data, states, errors, limits, integrations, existing code impact.",
-    "tester": "Act as QA. For each AC: can you write one pass and one fail test from text alone? "
-    "List untestable criteria, missing negative cases, unmeasurable NFRs, absent test data.",
 }
 
 
@@ -275,20 +266,6 @@ def _git(cwd: Path, *args: str) -> str:
         ["git", "-C", str(cwd), *args], capture_output=True, text=True, check=False
     )
     return done.stdout if done.returncode == 0 else ""
-
-
-def light(base: Path) -> bool:
-    """True unless sign-off is required (then builder and tester review); else one critic."""
-    try:
-        gov = workspace.governance_of(workspace.load(base / workspace.FLAT_MANIFEST))
-    except (OSError, workspace.WorkspaceError):
-        return True
-    return gov.get("signoff") != "required"
-
-
-def roles(base: Path) -> tuple[str, ...]:
-    """The reviewers every feature gets at this project's depth."""
-    return LIGHT_ROLES if light(base) else ROLES
 
 
 def _paths(base: Path, feat: str) -> dict[str, Path]:
@@ -525,7 +502,7 @@ def lenses(base: Path, feat: str) -> dict:
     ]
     return {
         "feature": feat,
-        "core": list(roles(base)),
+        "core": list(ROLES),
         "suggested": suggested,
         "also_seen": [{"lens": n, "lines": len(hits[n])} for n in ranked[MAX_LENSES:]],
         "available": [*LENSES, "domain:<field>"],
@@ -568,7 +545,7 @@ def brief(base: Path, feat: str, chosen: list[str] | None = None) -> Path:
         *(f"- {f}" for f in files),
         "",
         "## Roles (one reviewer per role)",
-        *(f"- {r}: {ROLE_BRIEF[r]}" for r in roles(base)),
+        *(f"- {r}: {ROLE_BRIEF[r]}" for r in ROLES),
         *(
             ["", "## Lenses for this feature (one more reviewer each)"]
             + [f"- {name}: {lens_brief(name, persons)}" for name in chosen]
@@ -618,7 +595,7 @@ def start(base: Path, feat: str, independence: str, chosen: list[str] | None = N
         "---\n"
         f'kind: debate\nfeature: {feat}\nreviewed_hash: {digest}\nfinal_hash: ""\n'
         f"independence: {independence}\nrounds: 0\ndate: {datetime.date.today().isoformat()}\n"
-        f"roles: [{', '.join(roles(base))}]\nlenses: [{', '.join(chosen)}]\n"
+        f"roles: [{', '.join(ROLES)}]\nlenses: [{', '.join(chosen)}]\n"
         "---\n\n## Findings\n\n"
         f"{HEADER}\n"
         "| --- | --- | --- | --- | --- | --- | --- | --- |\n\n"
@@ -669,8 +646,7 @@ def check(base: Path, feat: str) -> dict:
     waiting: list[dict[str, str]] = []
     # A finding may come from a core role or from a lens this record was started with.
     extra = [str(x).lower() for x in (fm.get("lenses") or [])]
-    # Records written before the roles field: the two roles, or a legacy critic.
-    core = [str(x).lower() for x in (fm.get("roles") or (*ROLES, *LEGACY_ROLES))]
+    core = [str(x).lower() for x in (fm.get("roles") or ROLES)]
     allowed = (*core, *extra)
     problems += [f"lenses: {msg}" for msg in _over_caps(extra)]
     counts = {"total": len(rows), "accepted": 0, "rebutted": 0, "open": 0, "blocker_open": 0}

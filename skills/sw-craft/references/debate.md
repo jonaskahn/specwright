@@ -10,16 +10,10 @@ write it. Reviewers find problems; the author defends or fixes; disputes reach t
   ignoring your authoring reasoning. Record `independence: same-session`; the pack shows it.
 
 ## Roles
-No feature skips review. One `critic` reviews every feature (sign-off optional, at any
-depth). Under `signoff: required` two roles review it instead: builder and tester.
-`review.py accept` waits for the review either way. `debate.py brief` and `start` read the
-governance and write the right roles.
-
-| Role | When | Asks |
-| --- | --- | --- |
-| critic | sign-off optional | Is anything ambiguous, contradictory, unsupported by sources, or out of scope? |
-| builder | sign-off required | Where would I have to guess to build it (data, states, errors, limits, existing code)? |
-| tester | sign-off required | Can I write one pass and one fail test per AC from the text alone? |
+No feature skips review. One `critic` reviews every feature, at any depth, and
+`review.py accept` waits for it. The critic asks: is anything ambiguous, contradictory,
+unsupported by sources, or out of scope? Could a developer build it, and a tester write one pass
+and one fail test per AC, from the text alone?
 
 Only a recorded owner reason skips it: `review.py accept ... --skip-debate "<reason>"`.
 

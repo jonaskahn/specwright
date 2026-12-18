@@ -628,11 +628,6 @@ def governance(root: Path, scope: str) -> dict[str, str]:
     return governance_of(load(scope_dir(root, scope) / FLAT_MANIFEST))
 
 
-def signoff_mode(base: Path) -> str:
-    """`optional` or `required` for the project whose folder is base."""
-    return governance_of(load(base / FLAT_MANIFEST))["signoff"]
-
-
 def set_governance(root: Path, scope: str, key: str, value: str) -> dict[str, str]:
     _check_governance(key, value)
     path = scope_dir(root, scope) / FLAT_MANIFEST
@@ -719,10 +714,8 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
         data["output"] = {"default": schema.DEFAULT_OUTPUT}
         changed = True
     if not isinstance(data.get("governance"), dict):
-        # A workspace that already named approvers keeps its strict rules until relaxed.
-        mode = "required" if data.get("approvers") else schema.DEFAULT_GOVERNANCE["signoff"]
-        plan.append(f"project.yaml: add governance (signoff: {mode})")
-        data["governance"] = {**schema.DEFAULT_GOVERNANCE, "signoff": mode}
+        plan.append("project.yaml: add governance")
+        data["governance"] = dict(schema.DEFAULT_GOVERNANCE)
         changed = True
     for field_name, default in (
         ("sources", []),
@@ -908,9 +901,6 @@ def _build_parser() -> argparse.ArgumentParser:
         "--output", default="markdown", choices=list(schema.OUTPUT_CHOICES), help="delivery target"
     )
     init_cmd.add_argument(
-        "--signoff", default="optional", choices=list(schema.SIGNOFF_MODES), help="approval rules"
-    )
-    init_cmd.add_argument(
         "--flow", default="auto", choices=list(schema.FLOW_MODES), help="run-through style"
     )
     init_cmd.add_argument(
@@ -1030,7 +1020,6 @@ def main(argv: list[str] | None = None) -> int:
                 args.code,
                 args.output,
                 {
-                    "signoff": args.signoff,
                     "flow": args.flow,
                     "depth": args.depth,
                     "session": args.session,

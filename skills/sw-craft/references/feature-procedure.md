@@ -7,8 +7,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
 1. Resolve scope before writing: explicit scope, qualified ID, project path, flat
    manifest, otherwise ask. Read existing evidence first. Decide new, resume or amendment
    from files, not memory. An unaccepted idea goes to sw-craft. Reserve no FEAT before the
-   owner accepts the split (an approver-backed one only under `signoff: required`; see
-   `_shared/references/governance.md`). For the chosen item run _shared/scripts/graph.py context.
+   owner accepts the split (`_shared/references/governance.md`). For the chosen item run _shared/scripts/graph.py context.
    Read its answered questions, decisions, pending amendments and cited sources first.
    Cite with `cite.py stamp`, never retyped quotes.
 2. Amendment of published content: start from the latest tracker snapshot from normal
@@ -142,8 +141,8 @@ run; a host without sub-agents runs the same loop one item at a time.
 
 ## Consumer check
 
-Dev and QA read the feature as `debate.md` builder and tester do; at light depth the DoR
-(`_shared/references/dor.md`) and one critic are the check. Any "no" means revise or open a Q.
+Dev and QA read the feature as the `debate.md` critic does: could they build it and test each
+AC without guessing? The DoR (`_shared/references/dor.md`) and one critic are the check. Any "no" means revise or open a Q.
 
 ## Stop and ask
 

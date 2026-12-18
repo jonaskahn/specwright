@@ -25,8 +25,6 @@ TASKS = (
 class ForgeScopeTests(WorkflowTestCase):
     """An accepted feature with current approval, plus an empty FEAT-002 folder."""
 
-    signoff = "optional"
-
     def setUp(self):
         super().setUp()
         self.lock_stack()

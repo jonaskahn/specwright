@@ -69,8 +69,8 @@ No skill repeats these rules.
 - Every change names a **person** and the **agent** that typed it. The person comes from
   `~/.specwright/identity.json` on their own machine, never the spec or an email
   (`_shared/scripts/identity.py show|suggest|set`). sw-start asks once when it is missing or
-  unconfirmed. Sign-offs store `{user, name, via, mode, at}`. Under `signoff: required` an
-  unconfirmed person cannot sign off.
+  unconfirmed. Sign-offs store `{user, name, via, mode, at}`; an unconfirmed person's is
+  marked `unconfirmed`.
 - Every spec file keeps its history beside it (`FEAT-001.feature.history.jsonl`). Writing
   scripts record it, also for edits made between scripts. Never edit or delete a history log.
   Seed older files from git: `_shared/scripts/history.py backfill` (dry run first).

@@ -152,9 +152,6 @@ def agree(base: Path, idea: str, shown: str, depth: str = "full", by: str = "hum
             f"the brief changed: shown {hashing.short(shown)}, now {hashing.short(current)}; "
             "show the current Purpose card again"
         )
-    from kitlib import workspace
-
-    identity.require_confirmed(workspace.signoff_mode(base), f"agreeing {idea}", base)
     value = f"{current} | {date.today().isoformat()} | {by}"
     signed = identity.stamp(by, base)
     fsio.atomic_write(

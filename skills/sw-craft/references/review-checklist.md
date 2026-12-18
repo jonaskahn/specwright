@@ -8,7 +8,7 @@ Run before recording or promoting an approval. Evidence shapes: `approval-eviden
 - [ ] The lint gate (`_shared/scripts/sw_lint.py --root <project> --gate review`) shows 0 blocking
       errors and `_shared/references/dor.md` is met.
 - [ ] Independent review passes (`debate.py check`), or the owner explicitly supplied a
-      recorded skip reason. Under optional sign-off that review is one critic.
+      recorded skip reason. That review is one critic.
 - [ ] Every rebutted blocker has the reviewer's reply (`debate.py rebuttals` is
       empty), and the owner saw each finding that holds, with both sides, in the pack.
 - [ ] Lenses (at most three) and personas (at most two, from the agreed brief's People) each
@@ -19,13 +19,13 @@ Run before recording or promoting an approval. Evidence shapes: `approval-eviden
 - [ ] Advisory: note the illustration chip. A needs-illustration or check-illustration warning
       does not block approval.
 
-## Accept (`signoff: optional`, the default)
+## Accept
 
 - [ ] The user said yes in plain words to the displayed feature and hash for this exact feature, now.
 - [ ] `scripts/review.py accept` wrote `ready-to-publish` (shown as accepted) and the line
       `self | accept | sha256:<12> | <date>`.
 
-## Formal sign-off (the only path under `required`; optional under `optional`)
+## Formal sign-off (optional, never needed)
 
 - [ ] The approver is in the manifest `approvers` list (account ID, role and name all match).
 - [ ] The evidence URL is HTTPS and its kind is one of `comment`, `pr`, `transition`, or

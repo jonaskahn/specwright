@@ -17,8 +17,8 @@ while a check fails. Before asking for review, check:
 - The card fits its limits and holds no second copy of the criteria.
 - Review lint passes.
 
-Only sw-craft records approval: the owner's accept (`signoff: optional`) or, under
-`signoff: required`, a sign-off with role, name, date, evidence URL and the exact draft hash.
+Only sw-craft records approval: the owner's accept, or an optional formal sign-off with role,
+name, date, evidence URL and the exact draft hash.
 A complete draft can still be unapproved. An approval of different content never carries
 over because the FEAT ID stayed the same.
 

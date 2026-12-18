@@ -18,9 +18,8 @@ email is read once to suggest a username and then dropped.
     5. the operating-system user                    unconfirmed
     6. "unknown"                                    unconfirmed
 
-A person is *confirmed* by 1, 2 or 3. Creating and editing never wait for that; a sign-off
-(accept, confirm, decide) is refused for an unconfirmed person when the project's `signoff` is
-`required` (`require_confirmed`).
+A person is *confirmed* by 1, 2 or 3. Nothing waits for that: an unconfirmed person's sign-off
+is kept and marked `unconfirmed`.
 
 The person is one half of "who"; the other is *via*, the agent or tool that did the typing
 (`claude-code`, `codex`, `console`, `git`). A sign-off keeps both and the old `mode`
@@ -282,19 +281,6 @@ def stamp(mode: str | None = None, cwd: Path | str | None = None) -> dict[str, A
         out["unconfirmed"] = True
     out["at"] = now()
     return out
-
-
-def require_confirmed(signoff: str, what: str, cwd: Path | str | None = None) -> None:
-    """Refuse a sign-off by an unconfirmed person when the project requires sign-off."""
-    if signoff != "required":
-        return
-    person = current(cwd)
-    if not person.confirmed:
-        raise IdentityError(
-            f"{what} needs a confirmed person under signoff: required; you are "
-            f"{person.username!r} ({person.source}). Run identity.py set --username <you> "
-            "--name '<Your Name>' (identity.py suggest shows what git says)"
-        )
 
 
 # ----------------------------------------------------------------------------- reading

@@ -25,7 +25,6 @@ start = _load("start_for_defer", "skills/sw-start/scripts/start.py")
 
 class DeferTests(test_workflow.WorkflowTestCase):
     # Borrow the helpers only; inheriting ForgeScopeTests would rerun its tests here.
-    signoff = "optional"
     tasks = test_forge_scope.ForgeScopeTests.tasks
     accepted = test_forge_scope.ForgeScopeTests.accepted
     lock_stack = test_forge_scope.ForgeScopeTests.lock_stack
@@ -112,8 +111,6 @@ class DeferTests(test_workflow.WorkflowTestCase):
 
 class DesignDecisionTests(test_workflow.WorkflowTestCase):
     """The design question depends on the stack, so a stack locked later asks it again."""
-
-    signoff = "optional"
 
     def cli(self, *argv):
         out = io.StringIO()

@@ -32,7 +32,7 @@ Defaults are recommendations only.
    Select plan only on the user’s explicit Dev request; it adds implementation plans and
    prompts after acceptance, never automatic permission.
 2a. How heavy (`--depth`): light = discover, clear features, one critic reviewer per feature,
-   the owner's accept; full = builder and tester reviewers before the accept, plus lenses and
+   the owner's accept; full = the same critic plus lenses and
    personas picked per feature from what it is about (`../sw-craft/references/debate.md`). Recommend from the idea, never from a list of project
    kinds: full when a wrong feature would be costly here, naming the reason in the user's own
    terms (other people's money, a legal or contract duty, personal data, safety, data that

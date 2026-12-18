@@ -98,7 +98,7 @@ def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
     return rows
 
 
-def _row_next(row: dict, done: str | None, signoff: str) -> dict:
+def _row_next(row: dict, done: str | None) -> dict:
     """What one board row needs next: a skill to run, or a reason to wait."""
     rid, station, cond = row["id"], row.get("station", "spec"), row.get("condition", "unknown")
     blockers = list(row.get("blockers") or [])
@@ -132,11 +132,7 @@ def _row_next(row: dict, done: str | None, signoff: str) -> dict:
         return {"item": rid, "skill": STATION_SKILL["spec"]}
     if station == "review":
         if done == STATION_SKILL["review"]:
-            why = (
-                "a configured approver's sign-off evidence"
-                if signoff == "required"
-                else "the owner's finalize of the review pack just shown"
-            )
+            why = "the owner's finalize of the review pack just shown"
             return {"item": rid, "wait": "decision", "why": why}
         return {"item": rid, "skill": STATION_SKILL["review"]}
     if station == "tasks":
@@ -208,7 +204,6 @@ def _beyond(row: dict, plan: dict, until: str | None) -> bool:
 def decide(
     rows: list[dict],
     flow: str = schema.DEFAULT_GOVERNANCE["flow"],
-    signoff: str = schema.DEFAULT_GOVERNANCE["signoff"],
     done: str | None = None,
     until: str | None = None,
     named: bool = False,
@@ -219,7 +214,7 @@ def decide(
     fallback is the routed skill (from sw-start) to continue with when the board is empty, for
     example sw-craft for a draft idea that has no features yet.
     """
-    plans = [_row_next(r, done, signoff) for r in rows]
+    plans = [_row_next(r, done) for r in rows]
     complete = [p["item"] for p in plans if p.get("complete")]
     partial = [p for p in plans if p.get("partial")]
     waiting = [

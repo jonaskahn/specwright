@@ -19,8 +19,7 @@ done) is computed from its features (`chain.md`).
 `done`, `superseded`, `withdrawn` (`schema.STATUSES`).
 
 `ready-to-publish` is the stored value; readers see it as **accepted**. The approval reads
-`accepted` (the owner's accept), `signed-off` (a formal sign-off) or `needs-signoff` (only an
-accept exists while sign-off is required).
+`accepted` (the owner's accept) or `signed-off` (a formal sign-off).
 
 ## Tracker mapping
 

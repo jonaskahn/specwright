@@ -22,8 +22,6 @@ BLOCKS = (
 
 
 class TaskdocTests(WorkflowTestCase):
-    signoff = "optional"
-
     def write_tasks(self, blocks=BLOCKS):
         chain.stamp_tasks(self.base, "FEAT-001")
         text = taskdoc.read(self.base, "FEAT-001")

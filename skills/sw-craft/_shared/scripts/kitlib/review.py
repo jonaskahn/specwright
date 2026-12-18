@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from kitlib import frontmatter, hashing, markdown, miniyaml, schema, workspace
+from kitlib import frontmatter, hashing, markdown, miniyaml, schema
 
 MARKER = re.compile(r"\[sw:approve ([A-Z]{2,5}:FEAT-\d{3}) sha256:([0-9a-f]{12})\]")
 SAFE_URL = re.compile(r"^https://[^\s]+$")
@@ -184,11 +184,9 @@ def _write_dor(draft_path: Path, text: str) -> None:
 def accept(draft_path: Path, scope_id: str, manifest: Path, today: date | None = None) -> str:
     """The owner's plain-words acceptance, bound to the current draft hash.
 
-    It needs no approver and no URL, so it is allowed only when sign-off is optional. The line
-    goes stale the moment the content changes, exactly like a formal sign-off.
+    It needs no approver and no URL. The line goes stale the moment the content changes,
+    exactly like a formal sign-off.
     """
-    if workspace.governance_of(workspace.load(manifest))["signoff"] != "optional":
-        raise ApprovalError("sign-off is required here; accept needs a configured approver")
     original = draft_path.read_text(encoding="utf-8")
     fm, _ = frontmatter.split(original)
     if str(fm.get("status")) in TERMINAL:
@@ -211,17 +209,17 @@ def accept(draft_path: Path, scope_id: str, manifest: Path, today: date | None =
     return _record(original, candidate, invalidation)
 
 
-def line_counts(line: object, digest: str, mode: str) -> bool:
-    """True when one signoffs entry binds this content under the given sign-off mode."""
+def line_counts(line: object, digest: str) -> bool:
+    """True when one signoffs entry (an accept line or a formal sign-off) binds this content."""
     text = str(line)
     if digest in text and "https://" in text:
         return True
     match = ACCEPT_LINE.match(text)
-    return mode == "optional" and bool(match) and match.group(1) == digest
+    return bool(match) and match.group(1) == digest
 
 
-def approval_label(text: str, signoffs: list, mode: str) -> str:
-    """`signed-off`, `accepted`, `needs-signoff`, `stale` or `unknown` for one draft's lines."""
+def approval_label(text: str, signoffs: list) -> str:
+    """`signed-off`, `accepted`, `stale` or `unknown` for one draft's lines."""
     if not signoffs:
         return "unknown"
     digest = hashing.short(hashing.draft_hash(text))
@@ -229,10 +227,10 @@ def approval_label(text: str, signoffs: list, mode: str) -> str:
         return "signed-off"
     accepted = any((m := ACCEPT_LINE.match(str(s))) and m.group(1) == digest for s in signoffs)
     if accepted:
-        return "accepted" if mode == "optional" else "needs-signoff"
+        return "accepted"
     return "stale"
 
 
-def stale(draft: str, signoffs: list[str], mode: str = "required") -> bool:
+def stale(draft: str, signoffs: list[str]) -> bool:
     expected = hashing.short(hashing.draft_hash(draft))
-    return not any(line_counts(line, expected, mode) for line in signoffs)
+    return not any(line_counts(line, expected) for line in signoffs)

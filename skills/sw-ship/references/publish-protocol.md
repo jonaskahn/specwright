@@ -6,8 +6,7 @@ confirmation of the exact plan shown.
 ## Preconditions (all must hold)
 
 - Draft front matter `status` is exactly `ready-to-publish` (shown as accepted).
-- Approval is current: a fresh accept line or sign-off for the current draft hash when
-  `signoff: optional`; a sign-off with an HTTPS evidence URL and that hash when `required`
+- Approval is current: a fresh accept line or sign-off for the current draft hash
   (`sha256:` short form). A plan or tasks are not a precondition.
 - The publish lint report exists and shows `0 blocking error(s)`. Produce it with
   `_shared/scripts/sw_lint.py --gate publish`.

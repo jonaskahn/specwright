@@ -46,7 +46,6 @@ from kitlib import (
     paths,
     progress,
     taskdoc,
-    workspace,
 )
 
 SUBTYPE = "nested"
@@ -529,7 +528,6 @@ def confirm_tasks(base: Path, feat: str, cr: str, by: str = "human") -> str:
             raise ValueError(f"{cr}: tasks are stale against the change request; update them first")
     if sound:
         raise ValueError("; ".join(sound[:6]))
-    identity.require_confirmed(workspace.signoff_mode(base), f"confirming the tasks of {cr}", base)
     digest = _chain().confirmed_tasks_hash(text)
     updates = {
         "confirmed_by": identity.stamp(by, base),

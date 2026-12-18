@@ -40,7 +40,6 @@ TECH_TASK = (
 class ConcernCase(WorkflowTestCase):
     """Fixtures only; the tests live in the classes below."""
 
-    signoff = "optional"
     # The fixture helpers only; subclassing would run that file's tests a second time.
     tasks = test_task_progress.TaskProgressTests.tasks
     accepted = test_task_progress.TaskProgressTests.accepted
@@ -355,13 +354,13 @@ class PostponedConcernTests(ConcernCase):
             "condition": "complete",
             "concerns": ["TC-001 Rates read per row"],
         }
-        self.assertTrue(handoff._row_next(row, None, "optional").get("complete"))
+        self.assertTrue(handoff._row_next(row, None).get("complete"))
         row["condition"] = "not-started"
-        waiting = handoff._row_next(row, None, "optional")
+        waiting = handoff._row_next(row, None)
         self.assertEqual(waiting["wait"], "input")
         self.assertIn("decide technical concern TC-001", waiting["why"])
         row["concerns"] = []
-        self.assertEqual(handoff._row_next(row, None, "optional")["skill"], "sw-forge")
+        self.assertEqual(handoff._row_next(row, None)["skill"], "sw-forge")
 
     def test_annotate_reads_the_concerns_from_records(self):
         identity = self.raise_one()

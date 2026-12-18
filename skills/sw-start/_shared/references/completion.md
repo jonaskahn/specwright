@@ -35,7 +35,7 @@ Maintenance never does the next station's work. The hand-off in step 9 does, by 
 | Spec, plan, source, record or registry content changed | The kit refreshes the data files itself (`kitlib/live.py`): each script that writes spec files rebuilds them when it ends, and the console picks up hand edits. No manual export. Never write another skill's file. |
 | Before any hand-off | Lint the applicable scope. Report a failure; never waive it silently. |
 | Drawing requested, missing or stale | Ask sw-craft for its illustration_check script (`illustration_check.py FEAT-NNN`; only sw-craft ships it) and report the chip. Render only when the chip says a picture is needed. |
-| Accepted draft ready for review | Prepare findings. Record approval only through sw-craft: the owner's accept, or a verified sign-off under required. |
+| Accepted draft ready for review | Prepare findings. Record approval only through sw-craft: the owner's accept, or an optional verified sign-off. |
 | Change to an accepted or published feature | `record.py change` picks in place or a nested CR under the same feature (`chain.md`, Changes); a published one needs the CR's base hash to match the feature. If it does not, stop. No sync, guessed baseline, overwritten snapshot or Jira edit. |
 | Review passes | The feature is accepted: the same accept confirms the tasks written in it (`chain.md`). With confirmed tasks it is eligible for plan on an explicit Dev request, and for publication on request at any time after the accept. A passing plan is Markdown delivery; publication stays a separate explicit decision. |
 | Ingestion suggests changed logic | Save a quoted proposed impact. Back up the artifact only immediately before an accepted real edit; no revision increment before then. |

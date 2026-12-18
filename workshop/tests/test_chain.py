@@ -17,7 +17,6 @@ FEATURE = (
 
 
 class ChainTests(WorkflowTestCase):
-    signoff = "optional"
     tasks = _forge.ForgeScopeTests.tasks
     accepted = _forge.ForgeScopeTests.accepted
     plan = _forge.ForgeScopeTests.plan
@@ -302,8 +301,6 @@ class ChainTests(WorkflowTestCase):
 
 
 class PlanSizeTests(WorkflowTestCase):
-    signoff = "optional"
-
     def write(self, *tasks):
         """Tasks with no plan yet: each Do step weighs one file until the plan names them."""
         body = "".join(

@@ -146,7 +146,6 @@ def scope_state(root, scope):
     state_baseline = baseline_state(root, scope, base, store, freshness == "fresh")
     return {
         "baseline": state_baseline,
-        "setup": setup_needed(root, scope),
         "scope": scope,
         "sources": sources,
         "ideas": _status_counts(base / paths.IDEAS, "*.md"),
@@ -158,8 +157,6 @@ def scope_state(root, scope):
         "graph": freshness,
         "graph_cmd": graph_command(root, scope),
         "output_default": workspace.output_default(root, scope),
-        "signoff": rules["signoff"],
-        "governance": rules["signoff"],  # alias of signoff, kept for one release
         "flow": rules["flow"],
         "work": work_state(root, scope),
         "agents": activity.agents(activity.read(base, 2 * activity.KEEP)),
@@ -206,21 +203,6 @@ def work_state(root, scope):
         "order_problems": waves.order_problems(base),
         "reorder": "scripts/workspace.py group order <name> <name> ...",
     }
-
-
-def setup_needed(root, scope):
-    """What the project still lacks before records can be approved or decided.
-
-    Approvers matter only when sign-off is required; otherwise the owner accepts in plain words.
-    """
-    missing = []
-    required = workspace.governance(root, scope)["signoff"] == "required"
-    if required and not workspace.approver_list(root, scope):
-        missing.append(
-            "approvers: run workspace.py approvers add --role <role> --name <name> "
-            "--account-id <id>"
-        )
-    return missing
 
 
 def _depends(base, feat_id):
@@ -442,8 +424,6 @@ def context_pack(root, scope, key, store, board_row):
 
 def action_for(item):
     """One concrete next action in plain words; the user decides whether to take it."""
-    if item.get("setup"):
-        return item["setup"][0]
     skill, reason = item["next"][0], item["next"][1]
     if reason.startswith("existing baseline"):
         return baseline_step(item)[2]
@@ -881,20 +861,16 @@ def brief(data):
 def handoff_for(root, item, named=False):
     """How the run goes on from here (`flow`): continue, confirm, or stop for the user.
 
-    Setup, an unbuilt graph and an existing-baseline step keep their own route; everything else is
+    An unbuilt graph and an existing-baseline step keep their own route; everything else is
     the shared hand-off decision over the board, the same answer `handoff.py next` gives.
     """
-    if item.get("setup"):
-        return {"mode": "stop", "reason": "setup: " + item["setup"][0], "flow": item["flow"]}
     if item["graph"] != "fresh":
         return {"mode": "stop", "reason": "graph is not fresh; rebuild it", "flow": item["flow"]}
     if item["next"][1].startswith("existing baseline"):
         return {"mode": "stop", "reason": item["next"][1], "flow": item["flow"]}
     rows = list(item.get("board", []))
     rows = handoff.annotate(root, item["scope"], [dict(r) for r in rows])
-    answer = handoff.decide(
-        rows, flow=item["flow"], signoff=item["signoff"], named=named, fallback=item["next"][0]
-    )
+    answer = handoff.decide(rows, flow=item["flow"], named=named, fallback=item["next"][0])
     return _enrich_menu(root, item, answer)
 
 

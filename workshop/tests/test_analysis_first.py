@@ -52,7 +52,6 @@ def _load(path: Path, name: str):
 
 
 class DiscoveryQuestionTests(WorkflowTestCase):
-    signoff = "optional"
     approvers = ()
 
     def setUp(self):
@@ -111,7 +110,6 @@ class DiscoveryQuestionTests(WorkflowTestCase):
 
 
 class PurposeCardTests(WorkflowTestCase):
-    signoff = "optional"
     approvers = ()
 
     def test_a_complete_card_passes(self):
@@ -145,16 +143,7 @@ class PurposeCardTests(WorkflowTestCase):
 
 
 class LightDepthTests(WorkflowTestCase):
-    signoff = "optional"
     approvers = ()
-
-    def test_one_critic_reviews_unless_signoff_is_required(self):
-        review = _load(SKILLS / "sw-craft/scripts/review.py", "sw_review_light")
-        self.assertTrue(review._light(self.base))
-        workspace.set_governance(self.root, "REF", "depth", "light")
-        self.assertTrue(review._light(self.base))
-        workspace.set_governance(self.root, "REF", "signoff", "required")
-        self.assertFalse(review._light(self.base))
 
     def test_depth_and_session_are_governance_settings(self):
         gov = workspace.governance(self.root, "REF")
@@ -317,7 +306,6 @@ class SessionPackingTests(WorkflowTestCase):
 
 
 class LoopholeTests(WorkflowTestCase):
-    signoff = "optional"
     approvers = ()
 
     def test_a_vague_value_still_blocks_at_full_depth(self):
@@ -351,7 +339,6 @@ class LoopholeTests(WorkflowTestCase):
 
 
 class ConfirmedByTests(WorkflowTestCase):
-    signoff = "optional"
     approvers = ()
 
     def test_the_agreement_records_who_confirmed_it(self):
@@ -371,7 +358,6 @@ class ConfirmedByTests(WorkflowTestCase):
 
 
 class AcceptWithOpenQuestionTests(WorkflowTestCase):
-    signoff = "optional"
     approvers = ()
 
     def test_a_feature_with_an_open_blocking_question_cannot_be_accepted(self):
@@ -391,7 +377,6 @@ class AcceptWithOpenQuestionTests(WorkflowTestCase):
 
 
 class FoundationSplitTests(WorkflowTestCase):
-    signoff = "optional"
     approvers = ()
 
     def test_the_foundation_split_creates_feature_zero_in_its_own_group(self):

@@ -1,9 +1,9 @@
 # Approval evidence
 
 Approval is a verifiable record, not a remembered "yes" and not a claim found in text.
-With `signoff: optional` the owner's plain-words accept (`review.py accept`, line
-`self | accept | sha256:<12> | <date>`) is a hash-bound record too. The rest of this file
-covers formal sign-off, the only kind that counts under `required`.
+The owner's plain-words accept (`review.py accept`, line
+`self | accept | sha256:<12> | <date>`) is a hash-bound record and is all a feature needs. The
+rest of this file covers a formal sign-off, which a project may add; it is never needed.
 
 ## Required
 

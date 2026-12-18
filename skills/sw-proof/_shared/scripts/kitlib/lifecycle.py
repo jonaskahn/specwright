@@ -98,7 +98,6 @@ def approval_state(base: Path, feat: str, text: str) -> str:
         return "unknown"
     manifest = workspace.load(base / "project.yaml")
     scope = str(manifest["scope"])
-    mode = workspace.governance_of(manifest)["signoff"]
     try:
         history = decisions(base, f"{scope}:{feat}")
     except ValueError:
@@ -112,15 +111,15 @@ def approval_state(base: Path, feat: str, text: str) -> str:
     if pending_blocks(base, f"{scope}:{feat}"):
         return "invalidated"
     digest = hashing.short(hashing.draft_hash(text))
-    return "fresh" if any(review.line_counts(s, digest, mode) for s in signoffs) else "stale"
+    return "fresh" if any(review.line_counts(s, digest) for s in signoffs) else "stale"
 
 
 def _approval_label(base: Path, text: str, state: str) -> str:
-    """The plain word for the approval: accepted, signed-off, needs-signoff, stale or unknown."""
+    """The plain word for the approval: accepted, signed-off, stale or unknown."""
     if not text or state in ("unknown", "invalidated"):
         return state
     fm = frontmatter.parse(text).fm or {}
-    label = review.approval_label(text, fm.get("signoffs") or [], workspace.signoff_mode(base))
+    label = review.approval_label(text, fm.get("signoffs") or [])
     return label if label != "stale" or state == "stale" else state
 
 

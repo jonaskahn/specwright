@@ -48,7 +48,6 @@ class HandoffTests(unittest.TestCase):
 
 
 class LifecycleTasksStationTests(WorkflowTestCase):
-    signoff = "optional"
     tasks = ChainTests.tasks
     accepted = ChainTests.accepted
     accept_feature = ChainTests.accept_feature
@@ -66,7 +65,6 @@ class LifecycleTasksStationTests(WorkflowTestCase):
 class IsolationCase(WorkflowTestCase):
     """The helpers of ChainTests, without running its tests again."""
 
-    signoff = "optional"
     tasks = ChainTests.tasks
     accepted = ChainTests.accepted
     accept_feature = ChainTests.accept_feature

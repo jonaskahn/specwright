@@ -2,8 +2,8 @@
 """Accept a draft in plain words, or verify and promote it on formal sign-off evidence.
 
 `accept` is the default path: it records the owner's acceptance bound to the draft hash and needs
-no approver or URL, so it works only when the project's sign-off is optional. `verify` and
-`promote` check a configured approver's evidence and apply whatever the sign-off setting.
+no approver or URL. `verify` and `promote` check a configured approver's evidence, for a project
+that wants a formal sign-off too; it is never needed.
 
 Exit codes: 0 valid, 2 invalid evidence or usage. `promote` and `accept` write the draft.
 """
@@ -40,7 +40,6 @@ from kitlib import (  # noqa: E402
     recap,
     review,
     taskdoc,
-    workspace,
 )
 
 
@@ -49,8 +48,7 @@ def _require_debate(args):
 
     Both finalize paths call this: the owner's plain accept and a formal-sign-off promotion.
     Only a recorded owner reason (`--skip-debate "<reason>"`) replaces the passing check.
-    No feature skips review: at `depth: light` (and sign-off optional) one critic reviews it,
-    and that review must pass like the full one.
+    No feature skips review: one critic reviews it at any depth, and that review must pass.
 
     Returns the owner's skip note when it replaces the check, else None. The caller records it
     with `_record_skip` once nothing else can refuse, so a refused finalize writes nothing.
@@ -67,7 +65,7 @@ def _require_debate(args):
         return f"Skipped by the owner before finalize: {args.skip_debate}"
     reasons = "; ".join(result["findings"][:3]) or "open blocker findings"
     started = (paths.review_dir(base, feat) / f"{feat}.debate.md").is_file()
-    if not started and _light(base, getattr(args, "scope_id", None)):
+    if not started:
         hint = f"run one critic: debate.py brief and start --feat {feat}"
     else:
         hint = f"debate.py check --feat {feat}"
@@ -105,20 +103,6 @@ def _require_no_open_questions(args):
         raise review.ApprovalError(
             f"{feat} has open blocking questions ({names}); answer them, then show the hash again"
         )
-
-
-def _light(base, scope: str | None = None) -> bool:
-    """True unless the project requires sign-off (then builder and tester, else one critic)."""
-    try:
-        root = workspace.find_root(base)
-        if root is None:
-            return True
-        # `--scope-id` is the qualified item (`REF:FEAT-001`): governance is the project's.
-        scope = scope.split(":", 1)[0] if scope else None
-        gov = workspace.governance(root, scope or workspace.resolve(root, None, None, base, True))
-    except (OSError, ValueError, workspace.WorkspaceError, workspace.AskUser):
-        return True
-    return gov.get("signoff") != "required"
 
 
 def _tasks_with(base, feat, by) -> dict:
@@ -184,9 +168,6 @@ def main(argv=None):
             _require_no_open_questions(args)
             base = paths.base_of(args.draft)
             feat = args.draft.name.split(".")[0]
-            identity.require_confirmed(
-                workspace.signoff_mode(base), f"accepting the feature of {feat}", base
-            )
             updated = review.accept(args.draft, args.scope_id, args.manifest)
             if skip_note:
                 _record_skip(args, skip_note)

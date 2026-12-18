@@ -12,19 +12,17 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    feature reviews only that one.
 1. Resolve scope and identify the current draft. Run review lint and DoR, then follow
    the clarity gate (`references/clarity-gate.md`). Run `references/debate.md` at every depth:
-   one critic under optional sign-off; builder and tester under required sign-off; a lens or
-   persona only for a real risk. Brief the reviewers, record findings and author responses,
+   one critic; a lens or persona only for a real risk. Brief the reviewers, record findings and author responses,
    collect one reply per rebutted blocker (`scripts/debate.py rebuttals`), seal fixes against the current
    hash and check the debate; only an explicit `--skip-debate "<reason>"` records an exception.
    Show `scripts/debate.py pack` with the feature and current hash: it puts each finding that
-   holds with both sides, for the owner to decide. Under optional
-   sign-off, ask "Finalize FEAT-001 (hash …)?" and run `scripts/review.py accept --draft <file>
+   holds with both sides, for the owner to decide. Ask "Finalize FEAT-001 (hash …)?" and run `scripts/review.py accept --draft <file>
    --scope-id <S> --manifest <m> --hash <hash shown> --by human` only on the owner's yes
    (`--by both` when you checked it and they agreed; `--by agent` only when you decided alone,
    and say so). Never record `human` without the person's yes.
    Changed content requires a new pack and acceptance. Formal evidence follows below;
    a plain yes never proves someone else's approval (`_shared/references/governance.md`).
-2. Formal sign-off (optional under `optional`, the only path under `required`): run
+2. Formal sign-off (optional, never needed): run
    scripts/review.py verify with --draft, --scope-id, --manifest and the evidence
    (--author, --role, --name, --url, --kind, --body; --session-ref for chat or meeting
    evidence). Exit 0 evidence verifies; exit 2 invalid evidence or usage. verify is
@@ -57,11 +55,10 @@ Ask once: "Accept FEAT-001, FEAT-003 (hashes shown)? Answer yes for all listed, 
 subset." The answer applies to the features of the table just shown and to nothing else. For
 each accepted feature run `scripts/review.py accept ... --hash <hash shown>`; it refuses (exit
 2) when the draft changed since the table, so a feature edited meanwhile is excluded and
-reported, never accepted. Under `signoff: required` the table lists the evidence each feature
-still needs and a plain yes accepts nothing; use formal sign-off per feature.
+reported, never accepted.
 
 This accept question is the station's human gate and the only stop. Put the other open
-questions (blocking questions of drafts still in spec, sign-off evidence still needed) in the
+questions (blocking questions of drafts still in spec) in the
 same message, at most five at a time (`_shared/references/stop-and-ask.md`). After acceptance
 the BA role goes on to the tasks; it ends when the tasks are confirmed
 (`_shared/references/handoff.md`). Report accepted items and invite an explicit forge

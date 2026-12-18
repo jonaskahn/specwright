@@ -41,7 +41,7 @@ class GeneratedFeatureTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve() / ".specwright"
-        workspace.init(self.root, "flat", "APP", "App", governance={"signoff": "optional"})
+        workspace.init(self.root, "flat", "APP", "App")
         stack.save(stack.path_for(self.root, "APP"), {**stack.empty(), "layers": layers})
 
     def run_cli(self, module, *argv, cwd=True):

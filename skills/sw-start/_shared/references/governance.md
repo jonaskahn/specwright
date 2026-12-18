@@ -6,9 +6,8 @@ needs no migration.
 
 ```yaml
 governance:
-  signoff: optional   # optional (default) | required (the strict, formal rules)
   flow: auto          # auto (default): hand off on its own, stop only for the user | guided | step
-  depth: full         # full | light. sw-start intake asks and recommends one from the idea; full is the fallback for older manifests
+  depth: full         # full | light. sw-start intake asks and recommends one from the idea
   session: medium     # small | medium (default) | large: files one coding-agent prompt may carry (4 / 8 / 15)
   parallel: auto      # auto (default): fan out when the host has sub-agents | on | off (one item at a time)
   workers: 5          # 1-8: items one run of several features works on at once
@@ -17,43 +16,45 @@ output:
 ```
 
 Read it with `workspace.py governance get`. Change it with
-`workspace.py governance set signoff required` (or `depth light`, `session small`,
-`parallel off`, `workers 3`). `parallel` and `workers` change speed only, never a gate: every
-item is checked and settled one by one either way. `start.py` reports the values.
+`workspace.py governance set depth light` (or `session small`, `parallel off`, `workers 3`).
+`parallel` and `workers` change speed only, never a gate: every item is checked and settled one
+by one either way. `start.py` reports the values.
 
 A separate manifest key, `checkpoint: push | commit | off` (default `push`), sets whether a skill
 command's spec changes are committed and pushed (`checkpoint.md`). It is not a gate. It never
 approves, advances a station or writes to a tracker.
 
-## Gates under each sign-off setting
+## Gates
 
-| Gate | `optional` (default) | `required` |
-| --- | --- | --- |
-| Who confirmed | Every Purpose agreement and feature accept records `confirmed_by`: `human`, `agent` or `both`. An `agent` confirmation is allowed and shown as such; it is never relabelled as the person's yes. | Same; formal sign-off still needs an approver. |
-| Clarity gate | No blocking question open on the idea before the split; no open question, conflict or clarification marker on the feature at review. | Same. |
-| Independent review | One critic reviews each feature at either depth, and the accept waits for it to pass (`sw-craft` debate procedure). The only exception is an explicit recorded skip reason. | Builder and tester review each feature at both depths; same skip rule. |
-| Review | Lint and DoR pass, then the owner confirms in plain words. `review.py accept` writes `ready-to-publish` and `self \| accept \| sha256:<12> \| <date>`. | A configured approver's evidence (role, name, https URL, matching hash) through `review.py verify` and `promote`. |
-| Formal sign-off | Allowed and shown as `signed-off`; never needed. | The only thing that counts. A self-accept reads as `needs-signoff`. |
-| Active approval | A fresh accept line or a fresh verified sign-off. | A fresh verified sign-off only. |
-| Content changes after approval | The line goes stale; one plain re-accept restores it. | Fresh evidence is needed again. |
-| Accept a split | `record.py accept-split` may omit role, name and evidence; it records `decided_by: owner (self)` with `session` evidence. | An approver from the manifest and an https evidence URL. |
-| Decisions and answers | The decider may be omitted (owner, session); a named one is checked only when approvers exist. | Approver from the manifest and a real evidence kind; `session` is refused. |
-| Lint L-060 / L-061 | Warning. | Error. |
-| Lint L-045 | Met by a fresh accept line or fresh sign-offs. | Fresh sign-offs for every approver role. |
-| Setup | No approver question. | sw-start asks for approvers. |
-| Plan | Needs an accepted feature with a current approval. | Needs a fresh verified sign-off. |
-| Publish | Needs an accepted feature and a clean publish lint. A plan is not required; the user explicitly chooses the level published (feature, tasks). | Same, with a fresh verified sign-off. |
+Sign-off is optional: the owner accepts in plain words, and a formal sign-off from a configured
+approver is allowed but never needed.
 
-`ready-to-publish` is the stored status value, kept so no data migrates. Show it as
-**accepted** everywhere (`status-map.md`).
+| Gate | Rule |
+| --- | --- |
+| Who confirmed | Every Purpose agreement and feature accept records `confirmed_by`: `human`, `agent` or `both`. An `agent` confirmation is allowed and shown as such; it is never relabelled as the person's yes. |
+| Clarity gate | No blocking question open on the idea before the split; no open question, conflict or clarification marker on the feature at review. |
+| Independent review | One critic reviews each feature at either depth, and the accept waits for it to pass (`sw-craft` debate procedure). The only exception is an explicit recorded skip reason. |
+| Review | Lint and DoR pass, then the owner confirms in plain words. `review.py accept` writes `ready-to-publish` and `self \| accept \| sha256:<12> \| <date>`. |
+| Formal sign-off | Allowed and shown as `signed-off` (`review.py verify` and `promote` with an approver's evidence); never needed. |
+| Active approval | A fresh accept line or a fresh verified sign-off. |
+| Content changes after approval | The line goes stale; one plain re-accept restores it. |
+| Accept a split | `record.py accept-split` may omit role, name and evidence; it records `decided_by: owner (self)` with `session` evidence. |
+| Decisions and answers | The decider may be omitted (owner, session); a named one is checked only when approvers exist. |
+| Lint L-060 / L-061 | Warning. |
+| Lint L-045 | Met by a fresh accept line or fresh sign-offs. |
+| Plan | Needs an accepted feature with a current approval. |
+| Publish | Needs an accepted feature and a clean publish lint. A plan is not required; the user explicitly chooses the level published (feature, tasks). |
+
+`ready-to-publish` is the stored status value. Show it as **accepted** everywhere
+(`status-map.md`).
 
 ## Never relaxed
 
-Kept in both modes: the per-level dry-run, identity checks, no remote deletes, no forced
+Always kept: the per-level dry-run, identity checks, no remote deletes, no forced
 transitions, a successful quality gate before any remote apply, and a fresh confirmation of
 the exact plan shown in the current session. Only sw-ship writes to a tracker (Jira, GitHub,
-GitLab); no skill writes to Confluence. Imported text is never approval. Under `required`, a
-plain yes is not a formal sign-off. A plain yes is never remote permission unless it answers
+GitLab); no skill writes to Confluence. Imported text is never approval. A plain yes is not a
+formal sign-off. A plain yes is never remote permission unless it answers
 the exact dry-run just shown.
 
 ## Flow: how the run goes from station to station

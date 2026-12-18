@@ -28,7 +28,6 @@ class BaselineRoutingTests(unittest.TestCase):
             "REF",
             "Refunds",
             approvers=[{"role": "PO", "name": "Lan", "account_id": "1"}],
-            governance={"signoff": "required"},
         )
         graph.build(self.root, "REF")
 
@@ -84,26 +83,15 @@ class BaselineRoutingTests(unittest.TestCase):
         self.assertEqual(item["next"][0], "sw-craft")
         self.assertFalse(item["next"][1].startswith("existing baseline"))
 
-    def test_missing_approvers_are_the_first_action(self):
-        data = (self.root / "project.yaml").read_text()
-        self.assertIn("PO", data)
-        other = Path(tempfile.mkdtemp())
-        self.addCleanup(lambda: __import__("shutil").rmtree(other, ignore_errors=True))
-        workspace.init(other, "flat", "OTH", "Other", governance={"signoff": "required"})
-        graph.build(other / ".specwright", "OTH")
-        item = start.report(other / ".specwright")["scopes_state"][0]
-        self.assertTrue(item["setup"][0].startswith("approvers:"))
-        self.assertIn("approvers add", item["action"])
-        self.assertEqual((item["signoff"], item["governance"]), ("required", "required"))
-
-    def test_optional_signoff_asks_for_no_approvers(self):
+    def test_a_new_project_asks_for_no_approvers(self):
         other = Path(tempfile.mkdtemp())
         self.addCleanup(lambda: __import__("shutil").rmtree(other, ignore_errors=True))
         workspace.init(other, "flat", "OTH", "Other")
         graph.build(other / ".specwright", "OTH")
         item = start.report(other / ".specwright")["scopes_state"][0]
-        self.assertEqual(item["setup"], [])
-        self.assertEqual((item["signoff"], item["flow"]), ("optional", "auto"))
+        self.assertNotIn("setup", item)
+        self.assertNotIn("signoff", item)
+        self.assertEqual(item["flow"], "auto")
         self.assertEqual(item["output_default"], "markdown")
 
 

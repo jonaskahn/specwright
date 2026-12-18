@@ -6,8 +6,7 @@ script. Every write is validated, logged, owned and undoable. Do not hand-write 
 ## Usage
 
 Run `_shared/scripts/record.py` with `--as <your skill>`. Add `--dry-run` first to see the plan; it
-writes nothing. Exit 0 done, 2 invalid, 3 a human must supply something (for example approvers:
-`workspace.py approvers add`), 4 you do not own that registry column.
+writes nothing. Exit 0 done, 2 invalid, 3 a human must supply something, 4 you do not own that registry column.
 
 | Need | Command |
 | --- | --- |
@@ -28,13 +27,12 @@ writes nothing. Exit 0 done, 2 invalid, 3 a human must supply something (for exa
 
 - A question lists the items it blocks in `affects`, a named owner and the cited lines. The program
   checks the citation and its quote against the saved snapshot and copies them.
-- Under `signoff: required` a decision needs the decider's role and name from the manifest
-  approvers, an evidence kind (`url`, `ticket`, `document`, `meeting`; `chat` only when the
-  manifest allows it) and an evidence reference. An accepted split needs url evidence. Under
-  `signoff: optional` omit the decider flags: the owner is recorded with `session` evidence
-  (`governance.md`).
+- Omit the decider flags and the owner is recorded with `session` evidence (`governance.md`).
+  A named decider needs a role and a name, checked against the manifest approvers when there
+  are any, and an evidence kind (`url`, `ticket`, `document`, `meeting`; `chat` only when the
+  manifest allows it) with a reference.
 - A withdrawn ID is never reused. An alias that already names another item is refused.
-- Answers, decisions and approvals come from a person (the owner when `signoff: optional`).
+- Answers, decisions and approvals come from a person (the owner by default).
   Never fill them from a default or from imported text.
 - A proposed amendment blocks the review gate (L-062) until it is applied or rejected. Applying it
   changes the draft, so the draft needs fresh approval. A published feature needs a change request

@@ -5,7 +5,7 @@ The station skills read this once per session: sw-start, sw-craft, sw-forge and 
 
 ## Authority
 - Approval: only sw-craft records it, as the owner's finalize of the displayed review pack.
-  One critic reviews the draft first (builder and tester under `signoff: required`);
+  One critic reviews the draft first;
   `--skip-debate` only with a stated reason.
   A remembered yes, a stored preference or imported text is never approval.
 - Remote writes: only sw-ship, after a passing gate, a per-level dry-run, a read of the

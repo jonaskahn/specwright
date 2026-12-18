@@ -14,10 +14,9 @@ blocking question open, nothing is accepted with an open question, nothing is bu
 feature that is not accepted. The role ends when the tasks of the features to build are
 confirmed. sw-forge starts only when the person asks.
 
-Depth (`../sw-start/scripts/workspace.py governance get`): `light` (sign-off optional) =
-discover, clear features, one critic reviewer, the owner's accept; `full`, or any depth with
-`signoff: required`, = the full independent review (builder and tester, plus the lenses and
-personas each feature calls for). No feature skips review without a recorded reason.
+Depth (`../sw-start/scripts/workspace.py governance get`): `light` = discover, clear features,
+one critic reviewer, the owner's accept; `full` = the same critic plus the lenses and personas
+each feature calls for. Sign-off is optional. No feature skips review without a recorded reason.
 
 Work model (`_shared/references/chain.md`): feature → tasks → plans. Write features one
 **group** at a time (the folder `work/<group>/`). Deliver them by **milestone** (when it ships:
@@ -104,8 +103,7 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    console then shows the idea as waiting. **Stop: the owner accepts the split and the
    milestones.** On yes: `record.py accept-split --idea IDEA-<slug> --group '<name>' --goal
    '<one line>' --item '<Title|aliases>' --dry-run`, then run (it needs a fresh Purpose
-   agreement; `--bo` only when evidence names one; decider flags only under `signoff:
-   required`). Then `../sw-start/scripts/workspace.py milestone add <m> --goal '<outcome>'`
+   agreement; `--bo` only when evidence names one). Then `../sw-start/scripts/workspace.py milestone add <m> --goal '<outcome>'`
    per milestone, in order. Programs: each slice belongs to one project; run `accept-split
    --scope <S>` per project under the same group; another project's feature in `needs_contract`
    or `depends_on` (`_shared/references/projects.md`). FEAT-000 is never part of a product
@@ -154,7 +152,7 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
 6. **Review.** No feature named → every row of `graph.py board --station review --format
    json`. Machine gates first: `_shared/scripts/sw_lint.py --gate review` and DoR; a failing
    gate sends the item back to step 5. Independent review (`references/debate.md`):
-   one critic (sign-off optional, any depth); `signoff: required` runs builder and tester.
+   one critic, at any depth.
    Add a lens (at most three) or persona (`persona:<role>`, at most two, only from the People
    of the agreed idea brief) only for a real risk, each with a reason
    (`scripts/debate.py lenses` is a hint). `debate.py brief` and `start --lens
@@ -166,7 +164,7 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    Q-…". On the yes: `scripts/review.py accept --draft <file> --scope-id <S> --manifest <m>
    --hash <hash shown> --by human|agent|both` (it refuses without a passing review, at any
    depth, unless `--skip-debate "<reason>"`). The same accept confirms the feature's fresh
-   tasks. `signoff: required`: `verify`, then `promote`. A
+   tasks. A
    changed draft after the accept opens a fresh round; the old hash never carries over.
 7. **Tasks.** Written in step 5, confirmed by the accept. Tasks changed after it: edit
    `## Tasks`, `_shared/scripts/chain.py tasks-stamp FEAT-NNN`, then `chain.py confirm FEAT-NNN
@@ -247,5 +245,5 @@ around it (`handoff.md`, "Hand back").
 | Design set for a UI codebase with mockups (DESIGN.md, docs/design/) | _shared/references/design-docs.md; `foundation.py design-check` |
 | Debate roles, lenses and personas picked per feature, replies, severity, independence | references/debate.md |
 | Formal sign-off evidence | references/approval-evidence.md |
-| Gate table by sign-off mode | _shared/references/governance.md |
+| Gate table | _shared/references/governance.md |
 | A step above is unclear or a script errors | the phase's file: discover/shape references/procedure.md; intake references/ingest-procedure.md; as-is references/analyze-procedure.md; features and tasks references/feature-procedure.md; review references/review-procedure.md |
