@@ -95,8 +95,8 @@ The subagent writes one JSON file at the path the brief names:
   "status": "done",
   "mode": "screens",
   "feature": "FEAT-004",
-  "files": ["docs/design/screens/checkout.md"],
-  "pictures": [{"screen": "checkout", "path": "docs/design/screens/images/checkout.png"}],
+  "files": ["work/shop/FEAT-004/design/checkout.md"],
+  "pictures": [{"screen": "Checkout", "path": "work/shop/FEAT-004/design/checkout.png"}],
   "asks": [{"kind": "token", "what": "colors.warning", "why": "late payment banner"}],
   "questions": ["Should a guest see saved cards?"],
   "assumptions": ["Coupon field is collapsed by default"],
@@ -104,7 +104,10 @@ The subagent writes one JSON file at the path the brief names:
 }
 ```
 
-`status` is `done`, `needs_input` (questions block the rest) or `failed` (say why in `checks`).
+Paths are relative to the project folder. Before any code exists, a feature's own pictures live
+in its `design/` folder; the foundation feature's design system lives in its `foundation/`
+folder (DESIGN.md and the library beside it). `status` is `done`, `needs_input` (questions
+block the rest) or `failed` (say why in `checks`).
 
 `design_handoff.py result --feat FEAT-NNN --file <result.json>` checks it: every path inside
 `allowed`, every picture present, every scoped screen covered. It registers each picture as a
@@ -113,8 +116,8 @@ matter, and prints the questions and asks. Then the lead shows the user the pict
 confirm, or redesign with notes.
 
 - Confirm: `design_handoff.py confirm --feat FEAT-NNN`.
-- Redesign: `design_handoff.py redesign --feat FEAT-NNN --notes "..."`, then a new brief with
-  `--mode redesign`.
+- Redesign: `design_handoff.py redesign --feat FEAT-NNN --notes "..."` keeps the user's words
+  in the feature's `design/` folder; the next `brief --mode redesign` carries them.
 
 ## Several features at once
 

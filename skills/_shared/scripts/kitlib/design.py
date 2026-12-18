@@ -588,7 +588,7 @@ def check(root: Path, screens: str = "foundation") -> list[str]:
 
 
 def library_of(root: Path) -> str:
-    """Where a named design skill keeps its files: DESIGN.md `settings.library`, else docs/design."""
+    """Where a named design skill keeps its files: `settings.library`, or docs/design."""
     design = root / DESIGN_FILE
     fm = frontmatter.parse(design.read_text(encoding="utf-8")).fm if design.is_file() else None
     value = str(((fm or {}).get("settings") or {}).get("library") or DOCS)
