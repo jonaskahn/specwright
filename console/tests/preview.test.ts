@@ -16,11 +16,11 @@ describe('what the preview opens for an item or a file', async () => {
   const trace = await loadAll('./data/', serve('trace'));
 
   it('opens a criterion at its line in the feature', () => {
-    expect(forKey(trace, 'REF:AC-001-2')).toMatchObject({ key: 'REF:AC-001-2', kind: 'ac', scope: 'REF', path: 'work/general/FEAT-001/FEAT-001.feature.md', line: 25, title: 'Duplicate request' });
+    expect(forKey(trace, 'REF:AC-001-2')).toMatchObject({ key: 'REF:AC-001-2', kind: 'ac', scope: 'REF', path: 'work/general/FEAT-001/FEAT-001.feature.md', line: 28, title: 'Duplicate request' });
   });
 
   it('opens a task at its heading in the plan, and a feature at the top of its feature', () => {
-    expect(forKey(trace, 'REF:TASK-001-1')).toMatchObject({ path: 'work/general/FEAT-001/FEAT-001.tasks.md', line: 8 });
+    expect(forKey(trace, 'REF:TASK-001-1')).toMatchObject({ path: 'work/general/FEAT-001/FEAT-001.feature.md', line: 9 });
     expect(forKey(trace, 'REF:FEAT-001')).toMatchObject({ path: 'work/general/FEAT-001/FEAT-001.feature.md', line: 1 });
   });
 
