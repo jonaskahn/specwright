@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Fewer documents before code
+- Tasks live in the feature: a `## Tasks` section and `tasks_meta`, both outside the draft
+  hash, so writing tasks never stales an accept. `chain.py tasks-stamp` seals them, and
+  `review.py accept` confirms fresh tasks with the feature. An old `FEAT-NNN.tasks.md` is
+  still read and wins.
+- Plans come one session at a time: a big feature plans only its next session
+  (`FEAT-NNN--session-N.plan.md`), after the one before is built. The shared header is
+  written once, in the first plan.
+- A feature needs only Goal and Acceptance criteria; every other section is written only when
+  it has content. A brief needs Purpose card, People, Problem, Success, Out of scope and
+  Proposed slices (and Mockup map with mockups).
+- A question answered in the conversation is one row of a `## Decisions` table in the brief
+  or feature. Question and decision records stay for open or waiting questions, Dev
+  questions, source conflicts and changes after review.
+- One critic reviews each feature unless sign-off is required (then builder and tester).
+  Lenses and personas only for a real risk. The reviewer replies only to a rebutted blocker.
+- Only features and plans are asked for a brief.
+
 ### Review
 - Persona reviewers: `persona:<role>`, taken only from the People of the agreed idea brief.
   `debate.py lenses` lists them. At most two, and they do not count against the three lenses;
