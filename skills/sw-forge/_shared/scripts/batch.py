@@ -59,7 +59,6 @@ IGNORE = (
     f"{paths.GENERATED}/**",
     f"{live.PROGRESS}/**",
     activity.LOG,
-    activity.LEGACY_LOG,
     activity.ATTRIBUTES,
     f"**/*{history.SUFFIX}",
     history.ATTRIBUTES,

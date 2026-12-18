@@ -205,13 +205,6 @@ class GeneratedFeatureTests(unittest.TestCase):
         self.assertIn("Each screen with a mockup matches it", feature_doc)
         self.assert_ready("FEAT-000", "FEAT-001")
 
-    def test_a_skeleton_reserved_in_an_older_skeleton_group_still_drafts(self):
-        # Workspaces from before the skeletons joined the foundation keep their own group.
-        self.project({"backend": {"language": "python", "framework": "fastapi"}})
-        self.draft_skeleton("backend", "api", skeleton.core_items("api"), group="skeleton")
-        self.assertEqual(paths.group_of(self.root, "FEAT-001"), "skeleton")
-        self.assert_ready("FEAT-001")
-
 
 if __name__ == "__main__":
     unittest.main()

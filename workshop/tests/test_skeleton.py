@@ -139,12 +139,11 @@ class OrderTests(unittest.TestCase):
         self.base = Path(tmp.name).resolve() / ".specwright"
         workspace.init(self.base, "flat", "SHOP", "Shop")
 
-    def test_the_skeleton_group_always_comes_after_the_foundation(self):
+    def test_the_foundation_group_always_comes_first(self):
         groups.ensure(self.base, "checkout")
-        groups.ensure(self.base, paths.SKELETON_GROUP)
         groups.ensure(self.base, paths.FOUNDATION_GROUP)
         groups.ensure(self.base, "admin")
-        self.assertEqual(groups.names(self.base)[:3], ["foundation", "skeleton", "checkout"])
+        self.assertEqual(groups.names(self.base)[:2], ["foundation", "checkout"])
         self.assertEqual(groups.names(self.base)[-1], "admin")
 
 

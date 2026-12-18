@@ -59,11 +59,8 @@ def _create_feature(base: Path, scope: str, feat: str, title: str) -> None:
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    # A reservation keeps its group: an older workspace reserved skeletons in their own.
-    home = paths.group_of(base, feat)
-    group = home if home in skeleton.GROUPS else skeleton.GROUP
     module.create(
-        base, scope, title, template=module.default_template(), group=group, reserved=feat
+        base, scope, title, template=module.default_template(), group=skeleton.GROUP, reserved=feat
     )
 
 
@@ -220,7 +217,7 @@ def main(argv=None) -> int:
             title = f"{skeleton.KINDS[kind]['title']} ({a.app})"
             _create_feature(base, scope, feat, title)
             feature_doc = paths.feature_doc(base, feat)
-            if paths.group_of(base, feat) not in skeleton.GROUPS:
+            if paths.group_of(base, feat) != skeleton.GROUP:
                 raise ValueError(
                     f"{feat} is not in group {skeleton.GROUP}: reserve it with skeleton.py "
                     f"reserve, or move it (record.py regroup {feat} --group {skeleton.GROUP})"

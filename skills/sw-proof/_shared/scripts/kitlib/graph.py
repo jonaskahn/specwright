@@ -50,7 +50,6 @@ FM_RELATIONS = {
     "sourced_from": "sourced_from",
     "affects": "affects",
     "idea": "shaped_from",
-    "affected": "affects",
     "supersedes": "supersedes",
     "assets": "uses_asset",
     "source_parent": "source_parent",
@@ -162,11 +161,8 @@ def is_blocking(fm: dict) -> bool:
 
 
 def declared_affects(fm: dict, scope: str) -> set[str]:
-    """Qualified IDs named in `affects` (or older `affected`); body mentions do not count."""
-    out: set[str] = set()
-    for name in ("affects", "affected"):
-        out.update(_qualified_refs(fm.get(name, ""), scope))
-    return out
+    """Qualified IDs named in `affects`; body mentions do not count."""
+    return set(_qualified_refs(fm.get("affects", ""), scope))
 
 
 def open_questions(graph: Graph) -> dict[str, list[tuple[str, bool]]]:

@@ -40,20 +40,17 @@ def question_choices(body: str) -> dict[str, Any]:
     names no option; ``why`` is the reason given with it. Both are None when there is none.
     """
     listed: list[str] = []  # under `## Options`
-    loose: list[str] = []  # anywhere: older files list options without the heading
-    has_section = False
     suggested = why = None
     in_options = False
     for line in body.splitlines():
         stripped = line.strip()
         if stripped.startswith("## "):
             in_options = stripped == "## Options"
-            has_section = has_section or in_options
             continue
         found = _OPTION_LINE.match(stripped)
         if found:
-            option = f"{found.group(1)}) {found.group(2).strip()}"
-            (listed if in_options else loose).append(option)
+            if in_options:
+                listed.append(f"{found.group(1)}) {found.group(2).strip()}")
             continue
         hit = _SUGGESTED.match(stripped)
         if hit:
@@ -65,4 +62,4 @@ def question_choices(body: str) -> dict[str, Any]:
             text = text.strip().rstrip(".")
             letter = re.match(r"^([A-Z])\)", text)
             suggested = letter.group(1) if letter else (text or None)
-    return {"options": listed if has_section else loose, "suggested": suggested, "why": why}
+    return {"options": listed, "suggested": suggested, "why": why}

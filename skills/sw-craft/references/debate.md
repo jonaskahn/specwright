@@ -105,9 +105,6 @@ One round, in this order:
 No second round. Every finding that holds goes to the owner: the pack shows the reviewer's
 side and the author's side, and the owner decides. Run another round only when the owner asks.
 
-A record started before the Reply column keeps the old rule: no replies, and every rebutted
-blocker goes to the owner.
-
 ## Finalizable
 `debate.py check` passes when every row is valid, every rebutted blocker has its reply, accepted fixes are sealed to the current hash, the draft did not change after review,
 no blocker is open, and the lenses and personas are within their caps. Findings that hold and

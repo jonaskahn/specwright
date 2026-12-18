@@ -23,8 +23,7 @@ and reports each exit code.
                 once every task is done: the whole gate with coverage, every Feature DoD line
                 met. Recorded as `verified:` in each plan; the feature reaches `done` only then.
 
-A task that changes after the feature was verified clears the record (`clear`). A plan written
-before this section existed (no `## Verify`, status past draft) keeps the older rule.
+A task that changes after the feature was verified clears the record (`clear`).
 """
 
 from __future__ import annotations
@@ -156,8 +155,3 @@ def clear(base: Path, feat: str) -> None:
 def is_verified(base: Path, feat: str) -> bool:
     """Every plan with a Verify section carries a record; a plan without one needs none."""
     return all(p.fm.get(VERIFIED) for p in plan_doc.load_all(base, feat) if has_section(p))
-
-
-def required(plan: plan_doc.Plan) -> bool:
-    """New and draft plans need the section; an older plan already past draft keeps its rule."""
-    return has_section(plan) or str(plan.fm.get("status", "draft")) == "draft"

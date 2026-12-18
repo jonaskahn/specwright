@@ -401,25 +401,24 @@ def plan_findings(base: Path, feat: str) -> list[str]:
                 out.append(f"{feat}: Context has no {name}: line")
     if "Feature DoD" in plan.sections and not plan.section_text("Feature DoD"):
         out.append(f"{feat}: Feature DoD is empty")
-    # Every new plan ends with the quality gate (kitlib/verify.py).
+    # Every plan ends with the quality gate (kitlib/verify.py).
     from kitlib import deps, verify, workspace
 
-    if verify.required(plan):
-        out += verify.section_findings(feat, plan)
-        # The foundation chose end-to-end tests: every plan proves its flows with them.
-        if verify.has_section(plan) and "e2e" not in verify.commands(plan):
-            from kitlib import foundation as foundation_lib
-            from kitlib import stack as stack_lib
+    out += verify.section_findings(feat, plan)
+    # The foundation chose end-to-end tests: every plan proves its flows with them.
+    if verify.has_section(plan) and "e2e" not in verify.commands(plan):
+        from kitlib import foundation as foundation_lib
+        from kitlib import stack as stack_lib
 
-            root_dir = workspace.find_root(base)
-            if root_dir is not None:
-                scope_id = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
-                saved = stack_lib.load(stack_lib.path_for(root_dir, scope_id)) or {}
-                if foundation_lib.e2e_of(saved.get("tooling")):
-                    out.append(
-                        f"{feat}: Verify has no E2E: line; the project runs end-to-end tests "
-                        "(`make e2e`), or write `E2E: None — <why this feature has no flow>`"
-                    )
+        root_dir = workspace.find_root(base)
+        if root_dir is not None:
+            scope_id = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
+            saved = stack_lib.load(stack_lib.path_for(root_dir, scope_id)) or {}
+            if foundation_lib.e2e_of(saved.get("tooling")):
+                out.append(
+                    f"{feat}: Verify has no E2E: line; the project runs end-to-end tests "
+                    "(`make e2e`), or write `E2E: None — <why this feature has no flow>`"
+                )
     # Another feature builds against this one's contract: the plan states it (kitlib/deps.py).
     root = workspace.find_root(base)
     if root is not None:

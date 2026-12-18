@@ -157,8 +157,8 @@ def visual_assets(base: Path) -> list[tuple[str, str, Path]]:
         if kind not in ("mockup", "image", "figma"):
             continue
         rel = files.get(asset, "")
-        # The store records the bare file name, inside the assets folder; older rows a path.
-        found = [p for p in (base / paths.ASSETS / rel, base / rel) if rel and p.is_file()]
+        # The store records the bare file name, inside the assets folder.
+        found = [p for p in (base / paths.ASSETS / rel,) if rel and p.is_file()]
         if found:
             out.append((asset, kind, found[0]))
     return out + source_images(base)

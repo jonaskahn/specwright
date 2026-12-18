@@ -1,8 +1,7 @@
 # Governance
 
 One source of truth for how much ceremony a project wants. Other files point here instead of
-restating a gate. The manifest holds the setting; the code computes the state. Switching modes
-needs no migration.
+restating a gate. The manifest holds the setting; the code computes the state.
 
 ```yaml
 governance:
@@ -78,8 +77,7 @@ live here:
 - A batch accept (sw-craft) is valid only as the answer to the table just shown. Each feature is
   bound to the hash shown; a draft changed since is excluded.
 
-Change the stored mode with `workspace.py governance set flow auto|guided|step`. Workspaces set
-up before kit 0.7.0 stored `flow: guided`; set `auto` for the hand-off without questions.
+Change the stored mode with `workspace.py governance set flow auto|guided|step`.
 
 ## A tracker only when wanted
 

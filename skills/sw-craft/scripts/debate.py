@@ -247,8 +247,7 @@ LENSES: dict[str, tuple[str, tuple[str, ...]]] = {
 SEVERITY = ("blocker", "major", "minor")
 RESPONSE = ("accepted", "rebutted", "open")
 # A rebutted blocker gets one reply from the reviewer who raised it; a rebutted major or minor
-# closes on the author's evidence. A record without the Reply column (written before replies)
-# keeps the old rule: the owner judges each rebutted blocker.
+# closes on the author's evidence.
 ARGUED = ("blocker",)
 REPLY = ("withdrawn", "holds")
 HEADER = "| # | Role | Severity | Finding | Evidence | Response | Resolution | Reply |"
@@ -639,8 +638,9 @@ def check(base: Path, feat: str) -> dict:
     fm = parsed.fm or {}
     now = hashing.draft_hash(p["feature"].read_text(encoding="utf-8"))
     header, rows = _rows(parsed.body)
-    replies = "reply" in header
     problems: list[str] = []
+    if rows and "reply" not in header:
+        problems.append("the Findings table needs a Reply column; see debate.py start")
     disputes: list[str] = []
     held: list[dict[str, str]] = []
     waiting: list[dict[str, str]] = []
@@ -683,7 +683,7 @@ def check(base: Path, feat: str) -> dict:
             }
             if not EVIDENCE.search(res):
                 problems.append(f"{rid}: a rebuttal needs evidence in Resolution")
-            elif argued and replies:
+            elif argued:
                 # One reply from the reviewer who raised it; a held finding goes to the owner.
                 word = _first_word(reply)
                 if not word:
@@ -699,11 +699,6 @@ def check(base: Path, feat: str) -> dict:
                 elif word == "holds":
                     held.append({**side, "reviewer": reply})
                     disputes.append(f"{rid} ({sev}, {role}): {side['finding']} — owner decides")
-            elif argued and "withdrawn" not in res.lower():
-                # A record without replies: the owner, not a second pass, judges each rebuttal.
-                evidence = r.get("evidence", "")
-                held.append({**side, "reviewer": f"{side['finding']} ({evidence})"})
-                disputes.append(f"{rid} ({sev}, {role}): {side['finding']} — owner decides")
         if resp == "open":
             if not re.search(r"Q-\d{3}|owner", res, re.I):
                 problems.append(f"{rid}: open needs a Q-NNN or 'owner' in Resolution")
@@ -725,7 +720,6 @@ def check(base: Path, feat: str) -> dict:
         "roles": core,
         "lenses": extra,
         "counts": counts,
-        "replies": replies,
         "disputes": disputes,
         "held": held,
         "waiting": waiting,
@@ -739,13 +733,10 @@ def rebuttals(base: Path, feat: str) -> dict:
     result = check(base, feat)
     return {
         "feature": feat,
-        "replies": result.get("replies", False),
         "waiting": result.get("waiting", []),
         "note": (
             "Give each row back to the reviewer who raised it, with the author's Resolution. "
             "They answer once in Reply: withdrawn, or holds with evidence."
-            if result.get("replies")
-            else "This record has no Reply column: the owner judges each rebuttal in the pack."
         ),
     }
 

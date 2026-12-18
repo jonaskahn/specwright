@@ -54,15 +54,13 @@ from kitlib import (
 # Groups that carry no business features: the foundation, the per-app skeletons and the technical
 # concerns (kitlib/concerns.py TECHNICAL_GROUP). They are worked beside the BA line, never ahead
 # of it: an open feature there holds no business group back, and the BA line is offered first.
-NON_BUSINESS = (paths.FOUNDATION_GROUP, paths.SKELETON_GROUP, "technical")
+NON_BUSINESS = (paths.FOUNDATION_GROUP, "technical")
 CONFIRMERS = ("human", "agent", "both")
 LAYERS = ("features", "tasks", "plans")
 ROUNDS = ("empty", "features", "tasks", "done")
 ALL = "all"
 # Every line `forge.py status` writes, and only those: a build record, not the task's content.
 _PROGRESS = re.compile(r"^\s*(?:[-*]\s+)?(Status by|Status|Evidence|Checks|Blocked because)\s*:")
-# The rule plans were sealed under before Checks lines and bullets were read as progress.
-_PROGRESS_OLD = re.compile(r"^(Status|Evidence|Blocked because):")
 _TASK_ID = re.compile(r"TASK-\d{3,}-\d+")
 
 
@@ -136,25 +134,17 @@ def covers(fm: dict[str, Any]) -> list[str] | str:
     return sorted(set(_TASK_ID.findall(str(value))))
 
 
-def covered_hash(tasks_text: str, wanted: list[str] | str = ALL, _rule=None) -> str:
+def covered_hash(tasks_text: str, wanted: list[str] | str = ALL) -> str:
     """Hash of the tasks a plan covers. Progress lines (Status, Evidence) are not part of it."""
-    rule = _rule or _PROGRESS
     body = frontmatter.parse(tasks_text).body
     lines = body.splitlines()
     chunks: list[str] = []
     for tid, block in sorted(markdown.task_blocks(body).items()):
         if wanted != ALL and tid not in wanted:
             continue
-        kept = [ln.rstrip() for ln in lines[block.line - 1 : block.end] if not rule.match(ln)]
+        kept = [ln.rstrip() for ln in lines[block.line - 1 : block.end] if not _PROGRESS.match(ln)]
         chunks.append("\n".join(kept).strip())
     return hashing.text_hash("\n\n".join(chunks) + "\n")
-
-
-def _texts(tasks_text: str) -> tuple[str, str]:
-    """The tasks body as written, and the same without the lines `forge.py status` appends."""
-    body = frontmatter.parse(tasks_text).body
-    kept = [ln for ln in body.splitlines() if not _PROGRESS.match(ln)]
-    return body, "\n".join(kept) + "\n"
 
 
 def confirmed_tasks_hash(tasks_text: str) -> str:
@@ -163,33 +153,20 @@ def confirmed_tasks_hash(tasks_text: str) -> str:
     `forge.py status` writes `Status:`, `Evidence:` and `Checks:` into the tasks file as work is
     done, so a built feature always carries them. Hashing them in would make every built feature
     read `tasks stale`, and `confirm` refuses a built feature: its confirmation could never hold.
-
-    A tasks file confirmed before this rule carries the hash of its body *including* the
-    `Status: not-started` lines it was sealed with. Reading it under the stripped rule would mark
-    every confirmed feature stale at once — a regression, not a finding. So `_confirms` accepts
-    the hash of either text. Only a file nobody has touched since its confirmation matches the
-    older text, because the first `forge.py status` changes it; a task whose Do steps or Done
-    when were edited matches neither and still reads stale.
     """
-    return hashing.body_hash(_texts(tasks_text)[1])
+    body = frontmatter.parse(tasks_text).body
+    kept = [ln for ln in body.splitlines() if not _PROGRESS.match(ln)]
+    return hashing.body_hash("\n".join(kept) + "\n")
 
 
 def _confirms(tasks_text: str, stored: str) -> bool:
-    """Whether `stored` is what this tasks file confirms to, under the current or the old rule."""
-    body, stripped = _texts(tasks_text)
-    return stored in (hashing.body_hash(stripped), hashing.body_hash(body))
+    """Whether `stored` is what this tasks file confirms to."""
+    return stored == confirmed_tasks_hash(tasks_text)
 
 
 def _covers(tasks_text: str, wanted, stored: str) -> bool:
-    """Whether a plan's `tasks_hash` matches its tasks, under the current or the older rule.
-
-    Like `_confirms`: a plan sealed before Checks lines and bulleted progress lines were left
-    out still holds until its tasks change.
-    """
-    return stored in (
-        covered_hash(tasks_text, wanted),
-        covered_hash(tasks_text, wanted, _PROGRESS_OLD),
-    )
+    """Whether a plan's `tasks_hash` matches its tasks."""
+    return stored == covered_hash(tasks_text, wanted)
 
 
 def plans(base: Path, feat: str) -> list[dict[str, Any]]:

@@ -116,12 +116,6 @@ screens.
    When a skeleton is built, "see it now" lets the owner click through every screen of the
    screen map.
 
-## Workspaces from before
-
-A workspace that already reserved its skeletons in a group `skeleton` keeps them there: no
-migration. That group stays right after `foundation`, its features are still skeletons
-(`kind: skeleton`), and it holds back business plans only, never features or tasks.
-
 ## Existing code
 
 When the app already exists, the skeleton covers only the gaps: read the code first

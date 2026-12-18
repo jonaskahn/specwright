@@ -33,7 +33,6 @@ from typing import Any
 from kitlib import dataformat, identity, paths, workspace
 
 LOG = f"{paths.META}/activity.log"
-LEGACY_LOG = f"{paths.RUN}/activity.log"  # before notes were shared; still read
 ATTRIBUTES = f"{paths.META}/.gitattributes"
 KEEP = 400  # lines kept per project; older ones are dropped when the log grows past twice this
 ACTOR_ENV = "SPECWRIGHT_ACTOR"
@@ -323,12 +322,10 @@ def mark(
 
 
 def read(base: Path, limit: int = 40) -> list[dict[str, Any]]:
-    """The newest notes of one project, newest first (the shared log and the old local one)."""
+    """The newest notes of one project, newest first."""
     found: list[dict[str, Any]] = []
-    for rel in (LOG, LEGACY_LOG):
-        path = base / rel
-        if not path.is_file():
-            continue
+    path = base / LOG
+    if path.is_file():
         # Newest line first, so notes written in the same second keep their order.
         for line in reversed(path.read_text(encoding="utf-8").splitlines()):
             try:

@@ -76,7 +76,14 @@ class Verify(Workspace):
 
 class Sync(Workspace):
     def manifest(self, on=True):
-        return {"jira": {"site": "https://x.atlassian.net", "project_key": "S", "status_sync": on}}
+        return {
+            "tracker": {
+                "kind": "jira",
+                "site": "https://x.atlassian.net",
+                "project_key": "S",
+                "status_sync": on,
+            }
+        }
 
     def test_local_states(self):
         self.feature_doc(status="in-review")

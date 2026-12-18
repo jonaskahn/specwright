@@ -83,7 +83,7 @@ def with_group(base: Path, name: str, goal: str = "") -> tuple[str, str | None]:
                 group["goal"] = goal
                 return slug, _text(base, stored)
             return slug, None
-    lead = (paths.FOUNDATION_GROUP, paths.SKELETON_GROUP)
+    lead = (paths.FOUNDATION_GROUP,)
     new = {"name": slug, "goal": goal}
     ordered = sorted(
         [*stored, new],

@@ -58,7 +58,6 @@ BOOKKEEPING = frozenset(
     {
         paths.WRITE_LOG,
         activity.LOG,
-        activity.LEGACY_LOG,
         activity.ATTRIBUTES,
         history.ATTRIBUTES,
         history.MARKER,

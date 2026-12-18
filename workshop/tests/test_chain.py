@@ -134,8 +134,8 @@ class ChainTests(WorkflowTestCase):
         with self.assertRaisesRegex(ValueError, "unknown group"):
             chain.gate(self.base, "tasks", "nowhere")
 
-    def test_foundation_skeleton_and_technical_features_do_not_hold_business_features(self):
-        for number, name in enumerate(("foundation", "skeleton", "technical"), start=7):
+    def test_foundation_and_technical_features_do_not_hold_business_features(self):
+        for number, name in enumerate(("foundation", "technical"), start=7):
             self.feature_doc(f"FEAT-00{number}", name)
             groups.ensure(self.base, name)
         self.assertEqual(chain.gate(self.base, "features", "general"), [])
@@ -282,20 +282,6 @@ class ChainTests(WorkflowTestCase):
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "confirmed")
 
         # A real content change still reads stale, so the progress exemption is not a hole.
-        self.edit_tasks("one pending request exists", "two exist")
-        self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "stale")
-
-    def test_a_tasks_file_sealed_before_the_progress_rule_still_confirms(self):
-        """Thirty-seven confirmed features were sealed over their body including `Status:
-        not-started`. The stripped rule would mark every one stale at once — a regression — so a
-        stored hash naming either text confirms. Only a file untouched since its seal matches the
-        older text, and any real edit still reads stale."""
-        self.whole()
-        text = taskdoc.read(self.base, "FEAT-001")
-        old_form = hashing.draft_hash(text)
-        taskdoc.write(self.base, "FEAT-001", frontmatter.update(text, {"confirmed_hash": old_form}))
-        self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "confirmed")
-
         self.edit_tasks("one pending request exists", "two exist")
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "stale")
 

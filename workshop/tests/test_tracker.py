@@ -117,7 +117,7 @@ class TrackerSettingsTests(test_workflow.WorkflowTestCase):
             tracker.describe(tracker.target(gl, "planned", {})), "workflow::ready · open"
         )
         self.assertIsNone(tracker.target(gl, "spec", {}))
-        jira = tracker.of({"jira": {"site": "https://x", "project_key": "P"}})
+        jira = tracker.of({"tracker": {"kind": "jira", "site": "https://x", "project_key": "P"}})
         self.assertEqual(tracker.target(jira, "done", {}), {"status": "Done"})
 
     def test_keys_and_markers(self):

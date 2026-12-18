@@ -285,7 +285,7 @@ class ScopeGate:
             deps.add(self.foundation.split(":")[-1])
         # Nothing of the foundation group waits for a skeleton: FEAT-000 and the skeletons
         # themselves, drafted or only reserved, come before the business features.
-        frame = feat in self.skeletons or paths.group_of(self.base, feat) in skeleton_lib.GROUPS
+        frame = feat in self.skeletons or paths.group_of(self.base, feat) == skeleton_lib.GROUP
         if not frame and not is_docs and key != self.foundation:
             deps |= self.skeleton_deps(feat) & allowed
         if deps - allowed:
@@ -752,12 +752,8 @@ def detect_scope(
     eligible = sorted(
         (i for i in items if i["eligible"]),
         key=lambda i: (
-            # The foundation, then the skeletons, lead whatever their milestone.
-            0
-            if i["group"] == paths.FOUNDATION_GROUP
-            else 1
-            if i["group"] == paths.SKELETON_GROUP
-            else 2,
+            # The foundation and its skeletons lead whatever their milestone.
+            0 if i["group"] == paths.FOUNDATION_GROUP else 1,
             labels.position(base, i["milestone"]),
             i["wave"] or WAVES_LIMIT + 1,
             i["feature"],

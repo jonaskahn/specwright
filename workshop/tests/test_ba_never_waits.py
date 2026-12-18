@@ -162,7 +162,7 @@ class DevQuestionIsolationTests(IsolationCase):
 
 class GroupOrderIsolationTests(IsolationCase):
     def test_earlier_groups_never_hold_business_features_when_they_are_not_business(self):
-        for i, name in enumerate((paths.FOUNDATION_GROUP, paths.SKELETON_GROUP, "technical")):
+        for i, name in enumerate((paths.FOUNDATION_GROUP, "technical")):
             self.feature_doc(f"FEAT-90{i}", name)
             groups.ensure(self.base, name)
         names = groups.names(self.base)

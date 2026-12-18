@@ -539,15 +539,10 @@ class AgentNoteTests(unittest.TestCase):
         self.activity.mark(self.base, "R", "done", ["FEAT-001"], "sw-craft", "written")
         self.assertEqual(finish._not_started(self.base, "R", ["FEAT-001"]), ["FEAT-001"])
 
-    def test_marks_are_shared_and_the_old_local_log_is_still_read(self):
-        old = self.base / self.activity.LEGACY_LOG
-        old.parent.mkdir(parents=True)
-        old.write_text(
-            json.dumps({"at": "2026-01-01T00:00:00Z", "who": "sw-craft", "verb": "asked"}) + "\n"
-        )
+    def test_marks_are_shared(self):
         self.activity.mark(self.base, "R", "working", ["FEAT-001"], "sw-forge", "planning")
         notes = self.activity.read(self.base)
-        self.assertEqual([n["verb"] for n in notes], ["is working on", "asked"])
+        self.assertEqual([n["verb"] for n in notes], ["is working on"])
         self.assertEqual(notes[0]["item"], "R:FEAT-001")
         with self.assertRaises(ValueError):
             self.activity.mark(self.base, "R", "claimed", [])

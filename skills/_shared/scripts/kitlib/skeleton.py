@@ -9,7 +9,7 @@ in its own screens, endpoints or commands.
 - One skeleton per app (one per code layer that is an app: `frontend`, `mobile`, `backend`),
   each its own feature in the group `foundation`, beside FEAT-000. They are reserved with the
   foundation at setup, so they take FEAT-001, FEAT-002 … and every business feature comes
-  later. (Workspaces that already keep them in a group `skeleton` are left as they are.)
+  later.
 - What it holds depends on the kind of app (`KINDS`): web, mobile, desktop, api, cli, worker,
   library. Core items are proposed; the owner picks. **Thin**: only what the first
   milestone's features need; anything else is added by the feature that needs it.
@@ -46,9 +46,6 @@ from kitlib import frontmatter, ids, paths, runapp
 # The skeletons are part of the foundation: FEAT-000 and one feature per app, reserved
 # together at setup, so they take FEAT-001, FEAT-002 … and every business feature comes later.
 GROUP = paths.FOUNDATION_GROUP
-# Workspaces made before that keep their skeletons in a group of their own; they still work.
-LEGACY_GROUP = paths.SKELETON_GROUP
-GROUPS = (GROUP, LEGACY_GROUP)
 SCREEN_MAP = "screen-map.md"
 UI_KINDS = ("web", "mobile", "desktop")
 APP_LAYERS = ("frontend", "mobile", "backend")

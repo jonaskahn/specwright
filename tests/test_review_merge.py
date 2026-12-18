@@ -37,15 +37,8 @@ FEATURE = (
 )
 
 
-def to_legacy(record):
-    """Turn a new record into one written before the Reply column."""
-    text = record.read_text()
-    text = text.replace(" Reply |\n", "\n", 1).replace(" --- | --- |\n", " --- |\n", 1)
-    record.write_text(text)
-
-
 class Debate(unittest.TestCase):
-    """A record written before replies: the owner judges every rebuttal (the legacy table)."""
+    """One round: a rebutted blocker gets one reply; one that holds goes to the owner."""
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -55,7 +48,6 @@ class Debate(unittest.TestCase):
         self.feature_doc.write_text(FEATURE)
         debate.start(self.base, "FEAT-001", "subagent")
         self.record = self.base / "work/general/FEAT-001/review" / "FEAT-001.debate.md"
-        to_legacy(self.record)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -63,16 +55,16 @@ class Debate(unittest.TestCase):
     def add(self, rows):
         add_rows(self.record, rows)
 
-    def test_the_legacy_table_has_no_reply_column_and_still_checks(self):
-        self.assertNotIn("Reply", self.record.read_text())
+    def test_a_table_without_the_reply_column_is_refused(self):
+        text = self.record.read_text()
+        text = text.replace(" Reply |\n", "\n", 1).replace(" --- | --- |\n", " --- |\n", 1)
+        self.record.write_text(text)
         self.add("| F-1 | critic | blocker | z | AC-001-2 | rebutted | BR-001 says so |\n")
-        result = debate.check(self.base, "FEAT-001")
-        self.assertFalse(result["replies"])
-        self.assertEqual((result["findings"], result["waiting"]), ([], []))
-        self.assertEqual(result["held"][0]["author"], "BR-001 says so")
+        findings = debate.check(self.base, "FEAT-001")["findings"]
+        self.assertIn("the Findings table needs a Reply column; see debate.py start", findings)
 
     def test_accepted_fix_needs_seal(self):
-        self.add("| F-1 | critic | major | x | AC-001-1 | accepted | added AC-001-3 |\n")
+        self.add("| F-1 | critic | major | x | AC-001-1 | accepted | added AC-001-3 | |\n")
         self.feature_doc.write_text(FEATURE + "\nmore\n")
         self.assertIn("seal", " ".join(debate.check(self.base, "FEAT-001")["findings"]))
         debate.seal(self.base, "FEAT-001")
@@ -81,7 +73,7 @@ class Debate(unittest.TestCase):
     def test_open_blocker_blocks_and_held_blocker_is_a_dispute(self):
         self.add(
             "| F-1 | critic | blocker | y | AC-001-1 | open | Q-001 |\n"
-            "| F-2 | critic | blocker | z | AC-001-2 | rebutted | BR-001 says so · holds |\n"
+            "| F-2 | critic | blocker | z | AC-001-2 | rebutted | BR-001 says so | holds BR-001 |\n"
         )
         r = debate.check(self.base, "FEAT-001")
         self.assertFalse(r["finalizable"])
@@ -89,16 +81,16 @@ class Debate(unittest.TestCase):
 
     def test_one_round_sends_each_rebutted_blocker_to_the_owner(self):
         self.add(
-            "| F-1 | critic | blocker | z | AC-001-2 | rebutted | BR-001 says so |\n"
-            "| F-2 | critic | blocker | w | AC-001-1 | rebutted | BR-001 · withdrawn |\n"
-            "| F-3 | critic | major | v | AC-001-1 | rebutted | BR-001 says so |\n"
+            "| F-1 | critic | blocker | z | AC-001-2 | rebutted | BR-001 says so | holds BR-001 |\n"
+            "| F-2 | critic | blocker | w | AC-001-1 | rebutted | BR-001 | withdrawn |\n"
+            "| F-3 | critic | major | v | AC-001-1 | rebutted | BR-001 says so | |\n"
         )
         r = debate.check(self.base, "FEAT-001")
         self.assertEqual([d.split(" ")[0] for d in r["disputes"]], ["F-1"])
         self.assertNotIn("Second round", debate.brief(self.base, "FEAT-001").read_text())
 
     def test_evidence_and_response_required(self):
-        self.add("| F-1 | critic | minor | vague | none | rebutted | no |\n")
+        self.add("| F-1 | critic | minor | vague | none | rebutted | no | |\n")
         text = " ".join(debate.check(self.base, "FEAT-001")["findings"])
         self.assertIn("no evidence", text)
         self.assertIn("rebuttal needs evidence", text)

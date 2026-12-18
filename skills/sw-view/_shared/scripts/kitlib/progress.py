@@ -130,7 +130,7 @@ def sync(root: Path, scope: str, feat: str) -> dict:
     blocks = task_blocks(base, feat)
     states = {tid: markdown.task_progress(b) for tid, b in blocks.items()}
     out: dict = {"tasks": states, "open_tasks": sorted(t for t, s in states.items() if s != "done")}
-    # Each plan follows the tasks it covers; `plan` reports the first one for older readers.
+    # Each plan follows the tasks it covers.
     from kitlib import chain
 
     out["plans"] = []
@@ -144,8 +144,6 @@ def sync(root: Path, scope: str, feat: str) -> dict:
         out["plans"].append(
             {"file": found["file"], "status": after, "previous": before, "changed": after != before}
         )
-    if out["plans"]:
-        out["plan"] = out["plans"][0]
     feature_doc = paths.feature_doc(base, feat)
     if not feature_doc.is_file():
         out["feature"] = "missing"

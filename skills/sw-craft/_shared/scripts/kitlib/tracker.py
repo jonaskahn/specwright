@@ -3,7 +3,7 @@
 The files stay the source of truth. A tracker only receives what a confirmed plan pushes,
 and its own changes are reported as drift, never pulled back (sw-ship's tracker reference).
 
-project.yaml carries one `tracker:` block; without it the older `jira:` block means Jira:
+project.yaml carries one `tracker:` block:
 
     tracker:                         tracker:                      tracker:
       kind: jira                       kind: github                  kind: gitlab
@@ -106,14 +106,14 @@ class Tracker:
 
 
 def of(manifest: dict) -> Tracker:
-    """The project's tracker from its manifest; Jira when only the older block exists."""
+    """The project's tracker from its manifest; an unset Jira tracker when it has none."""
     block = manifest.get("tracker")
     if isinstance(block, dict) and block.get("kind"):
         kind = str(block["kind"]).lower()
         if kind not in KINDS:
             raise TrackerError(f"tracker kind {kind} is not one of {', '.join(KINDS)}")
         return Tracker(kind, {k: v for k, v in block.items() if k != "kind"})
-    return Tracker("jira", dict(manifest.get("jira") or {}))
+    return Tracker("jira", {})
 
 
 def validate(kind: str, settings: dict) -> list[str]:

@@ -685,7 +685,6 @@ def set_tracker(root: Path, scope: str, kind: str, settings: dict[str, Any]) -> 
         clean["issue_types"] = str(clean["issue_types"]).lower() not in ("false", "no", "0")
     path = scope_dir(root, scope) / FLAT_MANIFEST
     data = load(path)
-    data.pop("jira", None)
     data["tracker"] = {"kind": kind, **clean}
     fsio.atomic_write(path, miniyaml.dumps(data))
     return tracker_of(root, scope)

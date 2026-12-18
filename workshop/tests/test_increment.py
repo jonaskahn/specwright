@@ -489,11 +489,3 @@ class ProgressLines(unittest.TestCase):
         plain = chain.covered_hash(self.TEXT.format(status="Status: planned"))
         for form in ("- Status: done", "* Status: done", "  Status : done", "Checks: test=0"):
             self.assertEqual(chain.covered_hash(self.TEXT.format(status=form)), plain, form)
-
-    def test_a_plan_sealed_under_the_older_rule_still_holds(self):
-        text = self.TEXT.format(status="- Status: planned")
-        old = chain.covered_hash(text, chain.ALL, chain._PROGRESS_OLD)
-        self.assertNotEqual(old, chain.covered_hash(text))
-        self.assertTrue(chain._covers(text, chain.ALL, old))
-        changed = text.replace("1. Do it.", "1. Do something else.")
-        self.assertFalse(chain._covers(changed, chain.ALL, old), "an edited task is still stale")

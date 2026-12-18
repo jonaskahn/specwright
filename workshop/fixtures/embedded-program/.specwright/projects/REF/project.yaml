@@ -1,7 +1,8 @@
 scope: REF
 name: REF service
 code: services/ref
-jira:
+tracker:
+  kind: jira
   site: https://example.atlassian.net
   project_key: PROJ
   epic: None

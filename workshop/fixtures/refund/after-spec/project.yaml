@@ -1,6 +1,7 @@
 scope: REF
 name: Refund requests
-jira:
+tracker:
+  kind: jira
   site: https://example.atlassian.net
   project_key: PROJ
 status_map:

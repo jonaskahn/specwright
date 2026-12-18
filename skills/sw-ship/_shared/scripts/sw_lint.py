@@ -570,7 +570,7 @@ def lint_document(doc, ctx):
     if fm.get("scope", ctx.scope) != ctx.scope:
         emit("L-043", "front matter scope differs from the selected project")
     if fm["type"] == "q" and fm.get("status") != "withdrawn":
-        targets = [r for f in ("affects", "affected") for r in ids.find_refs(str(fm.get(f, "")))]
+        targets = ids.find_refs(str(fm.get("affects", "")))
         # A discovery question names its idea brief (IDEA-<slug>) before any FEAT exists.
         ideas = re.findall(r"IDEA-[a-z0-9-]+", str(fm.get("affects", "")))
         if not targets and not ideas:
