@@ -660,16 +660,26 @@ def _design_check(a, base, data, ui=False) -> int:
     mode = tooling.get("design", "foundation")
     mode = mode if mode in design.SCREEN_MODES else "foundation"
     ui = [k for k in foundation.sub_projects(tooling) if k in schema.UI_TASK_LAYERS]
+
+    def run(where: Path) -> list[str]:
+        # A named design skill keeps its own library format: check only what specwright needs.
+        if design.external(tooling):
+            return design.check_external(where)
+        return design.check(where, mode)
+
     if a.dir or not ui:
-        findings = design.check(folder, mode)
+        findings = run(folder)
     else:
         # Several apps: each app that draws a user interface owns its design set.
         findings = []
         for layer in ui:
             at = foundation.layer_folder(tooling, layer)
-            found = design.check(folder if at == "." else folder / at, mode)
+            found = run(folder if at == "." else folder / at)
             findings += found if at == "." else [f"{at}/{f}" for f in found]
-    print(json.dumps({"dir": str(folder), "findings": findings}, indent=2))
+    out = {"dir": str(folder), "findings": findings}
+    if design.external(tooling):
+        out["skill"] = design.skill_of(tooling)
+    print(json.dumps(out, indent=2))
     return 1 if findings else 0
 
 

@@ -280,3 +280,64 @@ class FoundationDesignTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+ENGINE = """---
+version: alpha
+name: Shop
+colors:
+  primary: "#3A80F5"
+settings:
+  status: confirmed 2026-12-18
+  library: docs/designs/
+  look: native        # native targets only
+---
+
+## Overview
+
+Busy shoppers on phones.
+
+## Screens
+| screen | file | source | status |
+|---|---|---|---|
+| Checkout | [screens/checkout.md](docs/designs/screens/checkout.md) | /checkout | designed |
+| Orders | - | - | planned |
+"""
+
+
+class ExternalCheckTests(unittest.TestCase):
+    """A named design skill keeps its own library: only what specwright relies on is checked."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        put(self.root / "DESIGN.md", ENGINE)
+        put(self.root / "docs/designs/color-palette.md", "# Palette\n\nWarm blues.\n")
+        put(self.root / "docs/designs/screens/checkout.md", "# Checkout\n\nPay once.\n")
+
+    def test_a_confirmed_library_in_its_own_format_passes(self):
+        self.assertEqual(design.library_of(self.root), "docs/designs")
+        self.assertEqual(design.check_external(self.root, ["Checkout", "Orders"]), [])
+        # The strict check would reject the same set: that is why the skill gets its own.
+        self.assertTrue(design.check(self.root))
+
+    def test_a_draft_a_missing_screen_and_a_spec_id_are_findings(self):
+        put(self.root / "DESIGN.md", ENGINE.replace("confirmed 2026-12-18", "draft"))
+        put(self.root / "docs/designs/screens/checkout.md", "# Checkout\n\nFrom FEAT-004.\n")
+        found = design.check_external(self.root, ["Checkout", "Refunds"])
+        self.assertTrue(any("settings.status is draft" in f for f in found), found)
+        self.assertTrue(any("FEAT-004" in f for f in found), found)
+        self.assertTrue(any("screen Refunds" in f for f in found), found)
+
+    def test_the_library_stays_inside_the_folder(self):
+        put(self.root / "DESIGN.md", ENGINE.replace("docs/designs/", "../elsewhere/"))
+        found = design.check_external(self.root)
+        self.assertTrue(any("leaves the folder" in f for f in found), found)
+
+    def test_the_skill_setting_names_who_draws(self):
+        self.assertFalse(design.external({}))
+        self.assertFalse(design.external({"design_skill": design.SELF}))
+        self.assertTrue(design.external({"design_skill": "design-engine"}))
+        self.assertIsNotNone(design.skill_problem("Two Words"))
+        self.assertIsNone(design.skill_problem("design-engine"))
