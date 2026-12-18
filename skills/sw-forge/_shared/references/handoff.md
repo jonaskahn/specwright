@@ -34,7 +34,7 @@ Each stop asks one batch of questions, never a bare "continue?".
 | sw-craft Discover | Shape | The owner agrees the Purpose card |
 | sw-craft Shape | — | The owner accepts the split and its milestones (`accept-split`) |
 | Split accepted | sw-craft features round: every reserved feature of the group, in parallel | — |
-| A feature written | `submit-review` (under `flow: auto` the agent passes the token itself; `guided` asks first), then review | Reviewers debate first (`depth: light`: one critic); then the owner accepts (or signs off under `required`) |
+| A feature written | `submit-review` (under `flow: auto` the agent passes the token itself; `guided` asks first), then review | Reviewers debate first (one critic; builder and tester under `required`); then the owner accepts (or signs off under `required`) |
 | Every feature of the group accepted | sw-craft tasks for every ready feature (`tasks` station), the current milestone's first; the foundation, a skeleton, a plan or a build never holds it | The owner confirms each feature's tasks |
 | Tasks confirmed | The BA role ends: the menu (`Next step menu`) | The person picks: plan, craft more, or later |
 | sw-forge wrote a plan | The menu: implement now, plan the next, craft the next, later | The person picks |

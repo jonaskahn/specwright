@@ -148,11 +148,13 @@ class LightDepthTests(WorkflowTestCase):
     signoff = "optional"
     approvers = ()
 
-    def test_light_depth_with_optional_signoff_is_detected(self):
+    def test_one_critic_reviews_unless_signoff_is_required(self):
         review = _load(SKILLS / "sw-craft/scripts/review.py", "sw_review_light")
-        self.assertFalse(review._light(self.base))
+        self.assertTrue(review._light(self.base))
         workspace.set_governance(self.root, "REF", "depth", "light")
         self.assertTrue(review._light(self.base))
+        workspace.set_governance(self.root, "REF", "signoff", "required")
+        self.assertFalse(review._light(self.base))
 
     def test_depth_and_session_are_governance_settings(self):
         gov = workspace.governance(self.root, "REF")

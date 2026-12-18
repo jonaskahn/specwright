@@ -65,32 +65,33 @@ class Debate(unittest.TestCase):
 
     def test_the_legacy_table_has_no_reply_column_and_still_checks(self):
         self.assertNotIn("Reply", self.record.read_text())
-        self.add("| F-1 | builder | major | z | AC-001-2 | rebutted | BR-001 says so |\n")
+        self.add("| F-1 | critic | blocker | z | AC-001-2 | rebutted | BR-001 says so |\n")
         result = debate.check(self.base, "FEAT-001")
         self.assertFalse(result["replies"])
         self.assertEqual((result["findings"], result["waiting"]), ([], []))
         self.assertEqual(result["held"][0]["author"], "BR-001 says so")
 
     def test_accepted_fix_needs_seal(self):
-        self.add("| F-1 | builder | major | x | AC-001-1 | accepted | added AC-001-3 |\n")
+        self.add("| F-1 | critic | major | x | AC-001-1 | accepted | added AC-001-3 |\n")
         self.feature_doc.write_text(FEATURE + "\nmore\n")
         self.assertIn("seal", " ".join(debate.check(self.base, "FEAT-001")["findings"]))
         debate.seal(self.base, "FEAT-001")
         self.assertTrue(debate.check(self.base, "FEAT-001")["finalizable"])
 
-    def test_open_blocker_blocks_and_held_major_is_a_dispute(self):
+    def test_open_blocker_blocks_and_held_blocker_is_a_dispute(self):
         self.add(
             "| F-1 | critic | blocker | y | AC-001-1 | open | Q-001 |\n"
-            "| F-2 | tester | major | z | AC-001-2 | rebutted | BR-001 says so · holds |\n"
+            "| F-2 | critic | blocker | z | AC-001-2 | rebutted | BR-001 says so · holds |\n"
         )
         r = debate.check(self.base, "FEAT-001")
         self.assertFalse(r["finalizable"])
         self.assertEqual(len(r["disputes"]), 2)
 
-    def test_one_round_sends_each_rebutted_major_to_the_owner(self):
+    def test_one_round_sends_each_rebutted_blocker_to_the_owner(self):
         self.add(
-            "| F-1 | builder | major | z | AC-001-2 | rebutted | BR-001 says so |\n"
-            "| F-2 | tester | major | w | AC-001-1 | rebutted | BR-001 · withdrawn |\n"
+            "| F-1 | critic | blocker | z | AC-001-2 | rebutted | BR-001 says so |\n"
+            "| F-2 | critic | blocker | w | AC-001-1 | rebutted | BR-001 · withdrawn |\n"
+            "| F-3 | critic | major | v | AC-001-1 | rebutted | BR-001 says so |\n"
         )
         r = debate.check(self.base, "FEAT-001")
         self.assertEqual([d.split(" ")[0] for d in r["disputes"]], ["F-1"])
@@ -134,7 +135,7 @@ class Lenses(unittest.TestCase):
     def test_a_plain_feature_gets_no_lens(self):
         self.write("## Goal\n\nAs a reader, I want the list sorted by title.\n")
         found = debate.lenses(self.base, "FEAT-001")
-        self.assertEqual((found["suggested"], found["core"]), ([], ["builder", "tester"]))
+        self.assertEqual((found["suggested"], found["core"]), ([], ["critic"]))
 
     def test_lenses_follow_the_feature_with_the_lines_that_call_for_them(self):
         self.write(
@@ -219,22 +220,29 @@ class Replies(unittest.TestCase):
         self.assertIn(debate.HEADER, text)
         self.assertIn("`withdrawn`", text)
 
-    def test_a_rebutted_major_waits_for_the_reply_and_check_fails(self):
+    def test_one_critic_reviews_unless_sign_off_is_required(self):
+        self.assertEqual(debate.roles(self.base), ("critic",))
+        (self.base / "project.yaml").write_text(
+            "id: P\nname: P\ngovernance:\n  depth: full\n  signoff: required\n"
+        )
+        self.assertEqual(debate.roles(self.base), ("builder", "tester"))
+
+    def test_a_rebutted_blocker_waits_for_the_reply_and_check_fails(self):
         add_rows(
             self.record,
-            "| F-1 | builder | major | No limit | AC-001-2 | rebutted | BR-001 caps it | |\n"
-            "| F-2 | tester | minor | Wording | AC-001-1 | rebutted | BR-001 says so | |\n",
+            "| F-1 | critic | blocker | No limit | AC-001-2 | rebutted | BR-001 caps it | |\n"
+            "| F-2 | critic | major | Wording | AC-001-1 | rebutted | BR-001 says so | |\n",
         )
         waiting = debate.rebuttals(self.base, "FEAT-001")["waiting"]
         self.assertEqual([(w["id"], w["author"]) for w in waiting], [("F-1", "BR-001 caps it")])
         result = debate.check(self.base, "FEAT-001")
         self.assertFalse(result["finalizable"])
-        self.assertIn("builder reviewer has not replied", " ".join(result["findings"]))
+        self.assertIn("critic reviewer has not replied", " ".join(result["findings"]))
 
     def test_a_withdrawn_reply_closes_the_dispute(self):
         add_rows(
             self.record,
-            "| F-1 | builder | blocker | No limit | AC-001-2 | rebutted | BR-001 caps it "
+            "| F-1 | critic | blocker | No limit | AC-001-2 | rebutted | BR-001 caps it "
             "| withdrawn |\n",
         )
         result = debate.check(self.base, "FEAT-001")
@@ -245,7 +253,7 @@ class Replies(unittest.TestCase):
     def test_a_reply_that_holds_needs_evidence_and_goes_to_the_owner(self):
         add_rows(
             self.record,
-            "| F-1 | builder | major | No limit | AC-001-2 | rebutted | BR-001 caps it "
+            "| F-1 | critic | blocker | No limit | AC-001-2 | rebutted | BR-001 caps it "
             "| holds: I disagree |\n",
         )
         self.assertIn(
@@ -258,15 +266,15 @@ class Replies(unittest.TestCase):
         )
         result = debate.check(self.base, "FEAT-001")
         self.assertTrue(result["finalizable"])
-        self.assertEqual(result["disputes"], ["F-1 (major, builder): No limit — owner decides"])
+        self.assertEqual(result["disputes"], ["F-1 (blocker, critic): No limit — owner decides"])
 
-    def test_only_a_rebutted_blocker_or_major_gets_a_reply(self):
+    def test_only_a_rebutted_blocker_gets_a_reply(self):
         add_rows(
-            self.record, "| F-1 | tester | major | x | AC-001-1 | accepted | fixed | holds |\n"
+            self.record, "| F-1 | critic | major | x | AC-001-1 | rebutted | BR-001 | holds |\n"
         )
         self.assertIn("only a rebutted", " ".join(debate.check(self.base, "FEAT-001")["findings"]))
         add_rows(
-            self.record, "| F-2 | tester | major | y | AC-001-1 | rebutted | BR-001 | maybe |\n"
+            self.record, "| F-2 | critic | blocker | y | AC-001-1 | rebutted | BR-001 | maybe |\n"
         )
         self.assertIn(
             "F-2: Reply must start", " ".join(debate.check(self.base, "FEAT-001")["findings"])
@@ -275,17 +283,17 @@ class Replies(unittest.TestCase):
     def test_the_pack_shows_both_sides_of_a_held_finding(self):
         add_rows(
             self.record,
-            "| F-1 | builder | major | No limit | AC-001-2 | rebutted | BR-001 caps it "
+            "| F-1 | critic | blocker | No limit | AC-001-2 | rebutted | BR-001 caps it "
             "| holds: BR-001 caps reads only |\n"
-            "| F-2 | tester | major | No test data | AC-001-1 | open | owner | |\n",
+            "| F-2 | critic | major | No test data | AC-001-1 | open | owner | |\n",
         )
         text = debate.pack(self.base, "FEAT-001").read_text()
         self.assertIn("## Disputes for you to decide", text)
-        self.assertIn("### F-1 (major, builder): No limit", text)
+        self.assertIn("### F-1 (blocker, critic): No limit", text)
         self.assertIn("- Reviewer: holds: BR-001 caps reads only", text)
         self.assertIn("- Author: BR-001 caps it", text)
-        self.assertIn("- F-2 (major, tester): No test data — owner", text)
-        self.assertNotIn("- F-1 (major", text)
+        self.assertIn("- F-2 (major, critic): No test data — owner", text)
+        self.assertNotIn("- F-1 (blocker", text)
 
 
 class Personas(unittest.TestCase):

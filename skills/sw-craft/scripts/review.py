@@ -68,7 +68,7 @@ def _require_debate(args):
     reasons = "; ".join(result["findings"][:3]) or "open blocker findings"
     started = (paths.review_dir(base, feat) / f"{feat}.debate.md").is_file()
     if not started and _light(base, getattr(args, "scope_id", None)):
-        hint = f"light depth: run one critic, debate.py brief and start --feat {feat}"
+        hint = f"run one critic: debate.py brief and start --feat {feat}"
     else:
         hint = f"debate.py check --feat {feat}"
     raise review.ApprovalError(f"not finalizable: {reasons} ({hint})")
@@ -108,17 +108,17 @@ def _require_no_open_questions(args):
 
 
 def _light(base, scope: str | None = None) -> bool:
-    """True when the project runs light depth with optional sign-off (one critic reviews)."""
+    """True unless the project requires sign-off (then builder and tester, else one critic)."""
     try:
         root = workspace.find_root(base)
         if root is None:
-            return False
+            return True
         # `--scope-id` is the qualified item (`REF:FEAT-001`): governance is the project's.
         scope = scope.split(":", 1)[0] if scope else None
         gov = workspace.governance(root, scope or workspace.resolve(root, None, None, base, True))
     except (OSError, ValueError, workspace.WorkspaceError, workspace.AskUser):
-        return False
-    return gov.get("depth") == "light" and gov.get("signoff") == "optional"
+        return True
+    return gov.get("signoff") != "required"
 
 
 def _tasks_with(base, feat, by) -> dict:

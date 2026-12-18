@@ -10,16 +10,16 @@ write it. Reviewers find problems; the author defends or fixes; disputes reach t
   ignoring your authoring reasoning. Record `independence: same-session`; the pack shows it.
 
 ## Roles
-No feature skips review. At `depth: full` (or under `signoff: required`) two roles review
-every feature. At `depth: light` with optional sign-off one `critic` reviews it instead, and
-`review.py accept` waits for that review like the full one. `debate.py brief` and `start`
-read the depth and write the right roles.
+No feature skips review. One `critic` reviews every feature (sign-off optional, at any
+depth). Under `signoff: required` two roles review it instead: builder and tester.
+`review.py accept` waits for the review either way. `debate.py brief` and `start` read the
+governance and write the right roles.
 
-| Role | Depth | Asks |
+| Role | When | Asks |
 | --- | --- | --- |
-| builder | full | Where would I have to guess to build it (data, states, errors, limits, existing code)? |
-| tester | full | Can I write one pass and one fail test per AC from the text alone? |
-| critic | light | Is anything ambiguous, contradictory, unsupported by sources, or out of scope? |
+| critic | sign-off optional | Is anything ambiguous, contradictory, unsupported by sources, or out of scope? |
+| builder | sign-off required | Where would I have to guess to build it (data, states, errors, limits, existing code)? |
+| tester | sign-off required | Can I write one pass and one fail test per AC from the text alone? |
 
 Only a recorded owner reason skips it: `review.py accept ... --skip-debate "<reason>"`.
 
@@ -28,7 +28,8 @@ A lens is one more reviewer with a viewpoint this feature needs. Lenses come fro
 idea and the feature are about. No kind of project has a fixed list: a hobby tool that stores
 passwords gets `security`; a billing product's "rename a label" feature gets none.
 
-1. Read the idea and the feature. Pick the lenses this feature needs. No trigger list decides.
+1. Read the idea and the feature. Most features need no lens: add one only for a real risk
+   the core review would miss (money, personal data, security). No trigger list decides.
 2. `scripts/debate.py lenses --feat FEAT-NNN` is a hint only. It prints up to three lenses the
    words suggest, each with its lines. Drop one that does not matter here. Add one the words
    missed: `critic` for a feature built from mixed or thin sources, text in another language,
@@ -87,34 +88,34 @@ minor: clarity only. At most 8 findings per role, most severe first, each with e
 | rebutted | evidence: AC/BR/NFR ID, SRC or CODE cite, or quoted line |
 | open | Q-NNN (saved with record.py) or `owner` |
 
-## Reply: one answer to a rebuttal
+## Reply: one answer to a rebutted blocker
 Review is a findings table, not a long argument. Debate happens only where it matters: when
-the author rebuts a blocker or a major, the reviewer who raised it answers once in Reply.
+the author rebuts a blocker, the reviewer who raised it answers once in Reply. A rebutted
+major or minor closes on the author's evidence; the pack still lists it.
 
 | Reply | Means |
 | --- | --- |
 | `withdrawn` | the rebuttal convinced the reviewer; the finding closes |
 | `holds` + evidence | the reviewer keeps it, with an AC/BR/NFR ID, SRC or CODE cite, or quoted line |
 
-Minors, accepted and open rows get no reply. `debate.py rebuttals` lists the rebuttals still
+Majors, minors, accepted and open rows get no reply. `debate.py rebuttals` lists the rebuttals still
 waiting; give each one back to the same reviewer with the author's Resolution.
 
 ## Round
 One round, in this order:
 1. Reviewers raise findings.
 2. The author answers each one. Fixes edit the draft.
-3. The reviewer replies once to each rebutted blocker or major.
+3. The reviewer replies once to each rebutted blocker.
 4. Run `debate.py seal`.
 
 No second round. Every finding that holds goes to the owner: the pack shows the reviewer's
 side and the author's side, and the owner decides. Run another round only when the owner asks.
 
 A record started before the Reply column keeps the old rule: no replies, and every rebutted
-major or blocker goes to the owner.
+blocker goes to the owner.
 
 ## Finalizable
-`debate.py check` passes when every row is valid, every rebutted blocker or major has its
-reply, accepted fixes are sealed to the current hash, the draft did not change after review,
+`debate.py check` passes when every row is valid, every rebutted blocker has its reply, accepted fixes are sealed to the current hash, the draft did not change after review,
 no blocker is open, and the lenses and personas are within their caps. Findings that hold and
 open items do not fail the check: the owner sees them and decides. Questions of open items
 still close before accept.

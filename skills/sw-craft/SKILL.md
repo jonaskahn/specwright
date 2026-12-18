@@ -154,13 +154,13 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
 6. **Review.** No feature named → every row of `graph.py board --station review --format
    json`. Machine gates first: `_shared/scripts/sw_lint.py --gate review` and DoR; a failing
    gate sends the item back to step 5. Independent review (`references/debate.md`):
-   `depth: light` (sign-off optional) runs one critic; `depth: full`, or `signoff: required`,
-   runs builder and tester, plus up to three lenses and up to two personas (`persona:<role>`,
-   only from the People of the agreed idea brief) picked from the idea and the feature, each
-   with a reason (`scripts/debate.py lenses` is a hint). `debate.py brief` and `start --lens
+   one critic (sign-off optional, any depth); `signoff: required` runs builder and tester.
+   Add a lens (at most three) or persona (`persona:<role>`, at most two, only from the People
+   of the agreed idea brief) only for a real risk, each with a reason
+   (`scripts/debate.py lenses` is a hint). `debate.py brief` and `start --lens
    <name>`…; run each reviewer as a separate subagent given only the brief; answer each row as
    the author (`accepted` → fix, `rebutted` → evidence, `open` → Q); the reviewer replies once
-   to each rebutted blocker or major (`debate.py rebuttals`: `withdrawn`, or `holds` with
+   to each rebutted blocker (`debate.py rebuttals`: `withdrawn`, or `holds` with
    evidence); then `seal` and `check`. Show `scripts/debate.py pack`, then ask
    once for the batch: "Finalize FEAT-001 (hash …)? — yes / send back with notes / answer
    Q-…". On the yes: `scripts/review.py accept --draft <file> --scope-id <S> --manifest <m>

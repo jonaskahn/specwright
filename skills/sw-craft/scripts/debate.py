@@ -11,17 +11,17 @@ reviewers, and a check of the debate record.
     debate.py start --feat FEAT-NNN [--lens NAME ...]
                                        empty debate record bound to the current draft hash
 
-Two roles review every feature at full depth: builder, tester. At light depth (sign-off
-optional) one critic reviews it instead, and `review.py accept` waits for that review too.
-One round: reviewers raise findings, the
-author answers, the reviewer replies once to each rebutted blocker or major (withdrawn, or
-holds with evidence), then seal. A lens is one more reviewer this feature needs (critic, security,
-privacy, money, compliance, data, experience, operations, performance, integration, or
-`domain:<field>`; at most 3). A persona (`persona:<role>`, at most 2, not counted as a lens)
+One critic reviews every feature (sign-off optional, at any depth); under required sign-off
+two roles review it instead: builder, tester. `review.py accept` waits for that review.
+One round: reviewers raise findings in one table, the author answers, the reviewer replies
+once to each rebutted blocker (withdrawn, or holds with evidence), then seal. A lens is one
+more reviewer this feature needs (critic, security, privacy, money, compliance, data,
+experience, operations, performance, integration, or `domain:<field>`; at most 3).
+A persona (`persona:<role>`, at most 2, not counted as a lens)
 reads every criterion as one of the People the agreed idea brief names. The agent picks
 lenses from the idea and the feature, never from a fixed list per project kind.
     debate.py rebuttals --feat FEAT-NNN
-                                       rebutted blockers and majors still waiting for the
+                                       rebutted blockers still waiting for the
                                        reviewer's reply
     debate.py seal  --feat FEAT-NNN    after fixes: bind the record to the current hash
     debate.py check --feat FEAT-NNN    validate the record; finalizable or not, open disputes
@@ -59,8 +59,9 @@ from kitlib import (  # noqa: E402
     workspace,
 )
 
+# Under required sign-off two roles review each feature.
 ROLES = ("builder", "tester")
-# At light depth (sign-off optional) one critic reviews each feature: no feature skips review.
+# Otherwise (sign-off optional, at any depth) one critic reviews it: no feature skips review.
 LIGHT_ROLES = ("critic",)
 # Records written before the two-role default may still carry critic rows.
 LEGACY_ROLES = ("critic",)
@@ -250,9 +251,10 @@ LENSES: dict[str, tuple[str, tuple[str, ...]]] = {
 }
 SEVERITY = ("blocker", "major", "minor")
 RESPONSE = ("accepted", "rebutted", "open")
-# A rebutted blocker or major gets one reply from the reviewer who raised it. A record without
-# the Reply column (written before replies) keeps the old rule: the owner judges each rebuttal.
-ARGUED = ("blocker", "major")
+# A rebutted blocker gets one reply from the reviewer who raised it; a rebutted major or minor
+# closes on the author's evidence. A record without the Reply column (written before replies)
+# keeps the old rule: the owner judges each rebutted blocker.
+ARGUED = ("blocker",)
 REPLY = ("withdrawn", "holds")
 HEADER = "| # | Role | Severity | Finding | Evidence | Response | Resolution | Reply |"
 EVIDENCE = re.compile(
@@ -276,12 +278,12 @@ def _git(cwd: Path, *args: str) -> str:
 
 
 def light(base: Path) -> bool:
-    """True when the project runs light depth with optional sign-off: one critic reviews."""
+    """True unless sign-off is required (then builder and tester review); else one critic."""
     try:
         gov = workspace.governance_of(workspace.load(base / workspace.FLAT_MANIFEST))
     except (OSError, workspace.WorkspaceError):
-        return False
-    return gov.get("depth") == "light" and gov.get("signoff") == "optional"
+        return True
+    return gov.get("signoff") != "required"
 
 
 def roles(base: Path) -> tuple[str, ...]:
@@ -583,7 +585,7 @@ def brief(base: Path, feat: str, chosen: list[str] | None = None) -> Path:
         HEADER,
         "Leave Response, Resolution and Reply empty; the author fills Response and Resolution.",
         "",
-        "## Reply (only when the author rebuts your blocker or major)",
+        "## Reply (only when the author rebuts your blocker)",
         "Answer once in Reply: `withdrawn` when the rebuttal convinces you, or `holds` with",
         "evidence (an AC/BR/NFR ID, a SRC or CODE cite, or a quoted line). No second round.",
     ]
@@ -694,7 +696,7 @@ def check(base: Path, feat: str) -> dict:
         reply = r.get("reply", "")
         argued = resp == "rebutted" and sev in ARGUED
         if reply and not argued:
-            problems.append(f"{rid}: only a rebutted blocker or major gets a reply; clear Reply")
+            problems.append(f"{rid}: only a rebutted blocker gets a reply; clear Reply")
         if resp == "rebutted":
             side = {
                 "id": rid,
@@ -757,7 +759,7 @@ def check(base: Path, feat: str) -> dict:
 
 
 def rebuttals(base: Path, feat: str) -> dict:
-    """Rebutted blockers and majors whose reviewer has not replied yet."""
+    """Rebutted blockers whose reviewer has not replied yet."""
     result = check(base, feat)
     return {
         "feature": feat,

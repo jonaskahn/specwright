@@ -31,7 +31,7 @@ approves, advances a station or writes to a tracker.
 | --- | --- | --- |
 | Who confirmed | Every Purpose agreement and feature accept records `confirmed_by`: `human`, `agent` or `both`. An `agent` confirmation is allowed and shown as such; it is never relabelled as the person's yes. | Same; formal sign-off still needs an approver. |
 | Clarity gate | No blocking question open on the idea before the split; no open question, conflict or clarification marker on the feature at review. | Same. |
-| Independent review | `depth: full`: required before acceptance; the only exception is an explicit recorded skip reason (`sw-craft` debate procedure). `depth: light`: one critic reviews each feature, and the accept waits for it to pass. The only exception at either depth is an explicit recorded skip reason. | Required at both depths. |
+| Independent review | One critic reviews each feature at either depth, and the accept waits for it to pass (`sw-craft` debate procedure). The only exception is an explicit recorded skip reason. | Builder and tester review each feature at both depths; same skip rule. |
 | Review | Lint and DoR pass, then the owner confirms in plain words. `review.py accept` writes `ready-to-publish` and `self \| accept \| sha256:<12> \| <date>`. | A configured approver's evidence (role, name, https URL, matching hash) through `review.py verify` and `promote`. |
 | Formal sign-off | Allowed and shown as `signed-off`; never needed. | The only thing that counts. A self-accept reads as `needs-signoff`. |
 | Active approval | A fresh accept line or a fresh verified sign-off. | A fresh verified sign-off only. |
