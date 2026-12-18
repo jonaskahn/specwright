@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased (2.1.0)
+
+### Design handoff
+- A design subagent draws, the lead checks. `design_handoff.py brief` prints what one design
+  subagent needs (context, mode, scope, rules, allowed paths, the result shape); it may start
+  its own subagents. `design_handoff.py result` checks what comes back, registers each picture
+  as a `mockup` asset and marks the feature `design: drawn`. The owner then `confirm`s or asks
+  for a `redesign` with notes (`_shared/references/design-handoff.md`).
+- Who draws is a foundation answer: `foundation.py set --design-skill <name>|self`. With a UI
+  layer and no choice yet, the agent offers an installed design skill, suggests design-engine
+  once when none is installed, or lets specwright draw on its own. Apps with no UI skip it.
+- Modes follow the work: `system` for the foundation's DESIGN.md and shared components,
+  `shell` for a UI skeleton's frame only, `screens` for a business feature, `redesign` and
+  `review`. For design-engine each maps to its own mode.
+- A named design skill keeps its library in its own format (`settings.library`, its own
+  sections). `design-check` then checks only what specwright relies on: tokens, a confirmed
+  status, no spec IDs, the library inside the folder, every screen asked for.
+- Each UI feature says what waits for its pictures, from its context: `design_gate: accept`
+  (the accept waits), `plan` (the coding plan waits) or `none`. Specwright suggests, the owner
+  decides (`design_handoff.py gate`). The keys live in front matter, so an accepted feature
+  stays fresh.
+- `batch.py start --round design` runs one design subagent per feature at once, each held to
+  its feature's `design/` folder (the foundation also to its design system).
+
 ## 2.0.1
 
 ### Parallel work by default
