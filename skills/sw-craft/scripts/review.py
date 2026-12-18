@@ -30,6 +30,7 @@ if str(_shared) not in sys.path:
 from kitlib import (  # noqa: E402
     blockers,
     chain,
+    designflow,
     frontmatter,
     fsio,
     hashing,
@@ -103,6 +104,10 @@ def _require_no_open_questions(args):
         raise review.ApprovalError(
             f"{feat} has open blocking questions ({names}); answer them, then show the hash again"
         )
+    # The owner chose to accept this feature only with its design confirmed (design_gate).
+    wait = designflow.waits(base, feat, "accept")
+    if wait:
+        raise review.ApprovalError(wait)
 
 
 def _tasks_with(base, feat, by) -> dict:

@@ -1,6 +1,6 @@
 """sw-forge scope detection: state detection, gates, waves, frozen work."""
 
-from kitlib import forge_scope, frontmatter, hashing, taskdoc
+from kitlib import designflow, forge_scope, frontmatter, hashing, taskdoc
 from tests.support import VERIFY, put, put_tasks, read_tasks
 from tests.test_workflow import WorkflowTestCase
 
@@ -176,6 +176,17 @@ class ForgeScopeTests(WorkflowTestCase):
         answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
         self.assertFalse(answer["items"][0]["eligible"])
         self.assertTrue(any("blocking" in w.lower() for w in answer["items"][0]["why_not"]))
+
+    def test_a_plan_gate_waits_for_the_confirmed_design(self):
+        self.accepted()
+        self.tasks()
+        designflow.update(self.base, "FEAT-001", {"design_gate": "plan", "design": "drawn"})
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertFalse(answer["items"][0]["eligible"])
+        self.assertTrue(any("design" in w for w in answer["items"][0]["why_not"]))
+        designflow.update(self.base, "FEAT-001", {"design": "confirmed"})
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertTrue(answer["items"][0]["eligible"], answer["items"][0]["why_not"])
 
     def test_legacy_id_is_not_an_alias(self):
         self.accepted()

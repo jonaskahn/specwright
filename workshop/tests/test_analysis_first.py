@@ -375,6 +375,18 @@ class AcceptWithOpenQuestionTests(WorkflowTestCase):
         finally:
             review.blockers.blocking_questions = original
 
+    def test_an_accept_gate_waits_for_the_confirmed_design(self):
+        review = _load(SKILLS / "sw-craft/scripts/review.py", "sw_review_design_gate")
+        draft = self.base / "work/general/FEAT-001/FEAT-001.feature.md"
+        args = SimpleNamespace(draft=draft, scope_id="REF")
+        review.designflow.update(
+            self.base, "FEAT-001", {"design_gate": "accept", "design": "drawn"}
+        )
+        with self.assertRaisesRegex(review.review.ApprovalError, "design for FEAT-001"):
+            review._require_no_open_questions(args)
+        review.designflow.update(self.base, "FEAT-001", {"design_gate": "plan"})
+        review._require_no_open_questions(args)
+
 
 class FoundationSplitTests(WorkflowTestCase):
     approvers = ()
