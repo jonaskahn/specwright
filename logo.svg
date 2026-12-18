@@ -1,19 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
   <title id="title">Specwright</title>
-  <desc id="desc">A rounded square tile in four parts: two quarter circles, a red dot and a set square.</desc>
+  <desc id="desc">A rounded octagon ring of eight turning crimson and rose blades around an octagonal opening.</desc>
   <style>
-    .tile { fill: #161616; }
-    .paper { fill: #f4efe6; }
-    .dot { fill: #e2342b; }
+    .b0 { fill: #ffb3ba; } .b1 { fill: #ff5b68; } .b2 { fill: #e8203f; } .b3 { fill: #a80d2e; }
     @media (prefers-color-scheme: dark) {
-      .tile { fill: #f4efe6; }
-      .paper { fill: #161616; }
-      .dot { fill: #ff4a3d; }
+      .b0 { fill: #ffc7cd; } .b1 { fill: #ff7480; } .b2 { fill: #ff3d57; } .b3 { fill: #d42b56; }
     }
   </style>
-  <rect class="tile" width="256" height="256" rx="60"/>
-  <path class="paper" d="M124 48A76 76 0 0 0 48 124H124Z"/>
-  <path class="paper" d="M132 208A76 76 0 0 0 208 132H132Z"/>
-  <circle class="dot" cx="170" cy="86" r="30"/>
-  <path class="paper" fill-rule="evenodd" d="M48 132V208H124ZM62 166V194H90Z"/>
+  <clipPath id="ring"><path d="M234.0 159.5A30 30 0 0 1 225.2 180.7L180.7 225.2A30 30 0 0 1 159.5 234.0L96.5 234.0A30 30 0 0 1 75.3 225.2L30.8 180.7A30 30 0 0 1 22.0 159.5L22.0 96.5A30 30 0 0 1 30.8 75.3L75.3 30.8A30 30 0 0 1 96.5 22.0L159.5 22.0A30 30 0 0 1 180.7 30.8L225.2 75.3A30 30 0 0 1 234.0 96.5Z"/></clipPath>
+  <g clip-path="url(#ring)">
+    <path class="b0" d="M174.0 147.1L59.6 261.5A150 150 0 0 0 174.0 270.8Z"/>
+    <path class="b1" d="M147.1 174.0L-14.8 174.0A150 150 0 0 0 59.6 261.5Z"/>
+    <path class="b2" d="M108.9 174.0L-5.5 59.6A150 150 0 0 0 -14.8 174.0Z"/>
+    <path class="b3" d="M82.0 147.1L82.0 -14.8A150 150 0 0 0 -5.5 59.6Z"/>
+    <path class="b0" d="M82.0 108.9L196.4 -5.5A150 150 0 0 0 82.0 -14.8Z"/>
+    <path class="b1" d="M108.9 82.0L270.8 82.0A150 150 0 0 0 196.4 -5.5Z"/>
+    <path class="b2" d="M147.1 82.0L261.5 196.4A150 150 0 0 0 270.8 82.0Z"/>
+    <path class="b3" d="M174.0 108.9L174.0 270.8A150 150 0 0 0 261.5 196.4Z"/>
+  </g>
 </svg>

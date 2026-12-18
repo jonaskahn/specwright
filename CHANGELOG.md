@@ -12,7 +12,7 @@
   group, debate tables without a Reply column, the top-level `jira:` block and other old
   fallbacks. `workspace.py upgrade` only refreshes the generated helper files now. Start 2.0
   work in a new workspace, or finish 1.x work with a 1.x kit first.
-- A new logo, in the README and the console.
+- A new logo drawn from the old ring: flat crimson and rose blades around an octagonal opening, in the README and the console.
 
 ### Fewer documents before code
 - Tasks live in the feature: a `## Tasks` section and `tasks_meta`, both outside the draft
