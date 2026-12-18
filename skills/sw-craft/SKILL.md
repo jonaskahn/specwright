@@ -40,7 +40,7 @@ rows and RTM columns via scripts. Never an `INDEX.md`: `finish.py` generates eve
 
 ## Steps
 
-Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`. After you write or change a feature, tasks file, plan or record, write its brief in your own words: `_shared/scripts/recap.py brief <file> --text "…"`.
+Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`. After you write or change a feature or a plan, write its brief in your own words (tasks, records and snapshots need none): `_shared/scripts/recap.py brief <file> --text "…"`.
 
 Status first and last (kernel.md): the first command on each item is `_shared/scripts/agents.py working <ITEM>... --skill sw-craft --doing "<a few words>"`; the last is Finish, with `--item` for each item.
 

@@ -110,6 +110,13 @@ class FeatureRecap(unittest.TestCase):
         code, out, _ = self.run_cli("group", "general")
         self.assertIn(text, out)
 
+    def test_only_features_and_plans_are_asked_for_a_brief(self):
+        legacy = self.root / "work/general/FEAT-001/FEAT-001.tasks.md"
+        legacy.write_text("---\nid: FEAT-001\ntype: tasks\n---\n\n## TASK-001-1 — Build it\n")
+        due = {row["file"] for row in recap.briefs_due(self.root)}
+        self.assertIn("work/general/FEAT-001/FEAT-001.feature.md", due)
+        self.assertNotIn("work/general/FEAT-001/FEAT-001.tasks.md", due)
+
     def test_a_brief_is_short_and_in_the_agents_own_words(self):
         body = frontmatter.parse(self.feature_doc.read_text()).body
         self.assertEqual(recap.brief_problems("", body), ["the brief is empty"])

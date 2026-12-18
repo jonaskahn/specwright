@@ -256,12 +256,18 @@ def write_brief(path: Path, brief: str | None = None) -> dict[str, Any]:
     return {"file": path.name, "kind": kind, "brief": brief}
 
 
+# Only these kinds are asked for a brief; a tasks file, snapshot or record may carry one.
+BRIEFED = ("feature", "plan")
+
+
 def briefs_due(base: Path) -> list[dict[str, str]]:
-    """Every feature, tasks file and plan whose brief is missing or stale."""
+    """Every feature and plan whose brief is missing or stale."""
     out = []
     for group in groups.names(base):
         for feat in groups.features(base, group):
             for path in feature_files(base, feat):
+                if kind_of(path, None) not in BRIEFED:
+                    continue
                 state = brief_state(path)
                 if state in ("missing", "stale"):
                     out.append({"file": path.relative_to(base).as_posix(), "state": state})

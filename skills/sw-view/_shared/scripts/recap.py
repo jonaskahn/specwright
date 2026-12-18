@@ -12,8 +12,8 @@
                                    characters, on what it is for and what it delivers
     recap.py brief <path> --confirm
                                    the stored brief still holds after an edit: keep it
-    recap.py briefs                every feature, tasks file and plan whose brief is missing or
-                                   stale (finish.py lists them too)
+    recap.py briefs                every feature and plan whose brief is missing or stale
+                                   (finish.py lists them too)
     recap.py stamp [--feat F | --all]
                                    write each file's `recap` block into its front matter
 

@@ -55,7 +55,9 @@ reader decides from it alone whether to open the file. It is never text lifted f
 
 - One or two sentences, at most 240 characters, in your own words (lint L-087 refuses a copied
   sentence, a third sentence or a longer brief).
-- Write it with `recap.py brief <file> --text "…"` right after you write or change the file.
+- Only features and plans need one. Write it with `recap.py brief <file> --text "…"` right
+  after you write or change the file. A tasks file, source snapshot or record may carry one,
+  but nothing asks for it.
   It records the body hash it was written for. When the body changes, `finish.py` lists the
   file under `briefs_due`. Rewrite the brief, or keep it with `recap.py brief <file> --confirm`
   when it still holds.
@@ -64,10 +66,7 @@ reader decides from it alone whether to open the file. It is never text lifted f
 | Kind | The brief says |
 | --- | --- |
 | Feature | who it serves, what they can do once it ships, the outcome it brings |
-| Tasks file | what the tasks build for the feature, by layer, and what is testable when done |
 | Plan | what this plan builds, which tasks it covers, what is proven when it is done |
-| Source snapshot | what the source is, who wrote it, which decisions or rules it holds |
-| Record (DEC, CR, TC) | what was decided or changed and why, or what the test case proves |
 
 A question keeps its title as its brief. `recap.py feature|group|file` and the `INDEX.md`
 boards show the brief.
