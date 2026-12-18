@@ -9,7 +9,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from kitlib import live, workspace
+from kitlib import designflow, live, workspace
 
 ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("batch", ROOT / "skills/_shared/scripts/batch.py")
@@ -190,6 +190,28 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("already open", err)
         self.assertEqual(self.run_batch("show")[0], 0)
+
+    def test_the_design_round_draws_only_what_was_asked_and_keeps_to_its_folder(self):
+        self.assertEqual(self.run_batch("start", "--round", "design")[0], 1)
+        designflow.update(self.root, "FEAT-002", {"design_gate": "plan", "design": "pending"})
+        code, data, _ = self.run_batch("start", "--round", "design")
+        self.assertEqual(code, 0)
+        # A design item never waits for another: FEAT-002 depends on FEAT-001 for its writing.
+        self.assertEqual(data["ready"], ["FEAT-002"])
+        self.run_batch("next")
+        self.write("work/general/FEAT-002/design/checkout.png", "png")
+        self.write(".metadata/run/work/design-FEAT-002.json", "{}")
+        code, data, _ = self.run_batch("settle", "FEAT-002")
+        self.assertEqual(code, 0, data)
+
+    def test_a_design_worker_may_not_touch_the_feature_text(self):
+        designflow.update(self.root, "FEAT-001", {"design_gate": "accept", "design": "redesign"})
+        self.run_batch("start", "--round", "design")
+        self.run_batch("next")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
+        code, data, _ = self.run_batch("settle", "FEAT-001")
+        self.assertEqual(code, 1)
+        self.assertTrue(any("stray write" in p for p in data["problems"]), data)
 
     def test_the_live_snapshot_lists_each_project_and_its_items(self):
         self.run_batch("start", "--round", "features")
