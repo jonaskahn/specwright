@@ -159,8 +159,7 @@ your-repo/.specwright/
 │   ├── material/MAP.md              # Mapa de fuentes
 │   └── ideas/                       # Resúmenes de ideas
 ├── work/<group>/FEAT-001/
-│   ├── FEAT-001.feature.md          # Especificación
-│   ├── FEAT-001.tasks.md            # Tareas y pruebas de finalización
+│   ├── FEAT-001.feature.md          # Especificación, tareas y pruebas de finalización
 │   ├── FEAT-001.card.md             # Resumen de la funcionalidad
 │   ├── plans/
 │   │   ├── FEAT-001.plan.md

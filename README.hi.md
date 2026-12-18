@@ -160,8 +160,7 @@ your-repo/.specwright/
 │   ├── material/MAP.md              # स्रोतों का नक़्शा
 │   └── ideas/                       # आइडिया ब्रीफ़
 ├── work/<group>/FEAT-001/
-│   ├── FEAT-001.feature.md          # स्पेसिफ़िकेशन
-│   ├── FEAT-001.tasks.md            # टास्क और पूर्णता के सबूत
+│   ├── FEAT-001.feature.md          # स्पेसिफिकेशन, टास्क और पूर्णता के सबूत
 │   ├── FEAT-001.card.md             # फ़ीचर का सार
 │   ├── plans/
 │   │   ├── FEAT-001.plan.md

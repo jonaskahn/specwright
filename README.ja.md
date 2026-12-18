@@ -159,8 +159,7 @@ your-repo/.specwright/
 │   ├── material/MAP.md              # 資料マップ
 │   └── ideas/                       # アイデアブリーフ
 ├── work/<group>/FEAT-001/
-│   ├── FEAT-001.feature.md          # 仕様
-│   ├── FEAT-001.tasks.md            # タスクと完了の根拠
+│   ├── FEAT-001.feature.md          # 仕様、タスク、完了の根拠
 │   ├── FEAT-001.card.md             # 機能の概要
 │   ├── plans/
 │   │   ├── FEAT-001.plan.md
