@@ -151,6 +151,17 @@ class DesignDecisionTests(test_workflow.WorkflowTestCase):
         self.assertEqual(self.cli("set", "--design", "per-feature")[0], 0)
         self.assertEqual(self.tooling()["design"], "per-feature")
 
+    def test_the_design_skill_is_saved_and_shown(self):
+        self.ui_stack()
+        self.assertIsNone(self.cli("questions")[1]["design"]["skill"])
+        self.assertEqual(self.cli("set", "--design-skill", "Not A Name")[0], 2)
+        self.assertEqual(self.cli("set", "--design-skill", "design-engine")[0], 0)
+        self.assertEqual(self.tooling()["design_skill"], "design-engine")
+        self.assertTrue(design.external(self.tooling()))
+        self.assertEqual(self.cli("questions")[1]["design"]["skill"], "design-engine")
+        self.assertEqual(self.cli("set", "--design-skill", "self")[0], 0)
+        self.assertFalse(design.external(self.tooling()))
+
     def test_an_image_that_came_as_a_source_counts_as_a_mockup(self):
         self.ui_stack()
         raw = self.base / "inputs/sources/raw"

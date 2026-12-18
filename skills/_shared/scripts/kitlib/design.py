@@ -39,6 +39,12 @@ UNKNOWN = "UNKNOWN"
 SCREEN_MODES = ("foundation", "per-feature")
 MODES = ("none", *SCREEN_MODES)
 
+# Who draws the pictures (`tooling.design_skill`): an installed design skill by name, or `self`,
+# the design subagent with the model's own skill. A named skill keeps its own library format,
+# so `check` is replaced by `check_external` for it (design-handoff.md).
+SELF = "self"
+_SKILL_NAME = re.compile(r"^[a-z0-9][a-z0-9._:-]{0,63}$")
+
 # Canonical section order of the DESIGN.md format; Specwright's Map comes last.
 SECTIONS = (
     "Overview",
@@ -199,6 +205,25 @@ def undecided(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) ->
     """The stack draws a UI and the foundation answers hold no design decision yet."""
     answers = set(tooling or {}) - {"deferred", "declined"}
     return offered(profile) and bool(answers) and "design" not in (tooling or {})
+
+
+def skill_problem(name: str) -> str | None:
+    """Why `name` cannot be saved as the design skill, or None."""
+    if not _SKILL_NAME.match(name or ""):
+        return "--design-skill is `self` or a skill name (lower case letters, digits, . _ : -)"
+    return None
+
+
+def skill_of(tooling: dict[str, Any] | None) -> str | None:
+    """The design skill saved for the foundation, `self`, or None when not chosen yet."""
+    value = (tooling or {}).get("design_skill")
+    return str(value) if value else None
+
+
+def external(tooling: dict[str, Any] | None) -> bool:
+    """A named design skill owns the design set and keeps it in its own format."""
+    skill = skill_of(tooling)
+    return bool(skill) and skill != SELF
 
 
 def design_md(name: str, assets: list[tuple[str, str, Path]], screens: str) -> str:
