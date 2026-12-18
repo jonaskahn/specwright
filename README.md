@@ -112,7 +112,7 @@ or run `workspace.py governance set <key> <value>`:
 - `depth`: `light` (one critic per feature) or `full` (adds lenses and personas where needed).
 - `flow`: `auto`, `guided` or `step` hand-offs.
 - `session`: `small`, `medium` or `large` coding prompts.
-- `parallel`: `auto`, `on` or `off`; `workers`: `1`–`8` (default `5`).
+- `parallel`: `auto`, `on` or `off`.
 
 Sign-off is always optional. Spec checkpoints: `checkpoint.py mode --set push|commit|off`
 (default `push`).

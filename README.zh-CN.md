@@ -186,7 +186,7 @@ your-repo/.specwright/
 - `signoff`：`optional` 或 `required`，是否要求具名批准。
 - `flow`：`auto`、`guided` 或 `step`，即交接方式。
 - `session`：`small`、`medium` 或 `large`，即编码提示词的大小。
-- `parallel`：`auto`、`on` 或 `off`；`workers`：`1`–`8`（默认 `5`）。
+- `parallel`：`auto`、`on` 或 `off`。
 
 规格检查点有单独的命令：`checkpoint.py mode --set push|commit|off`（默认 `push`）。
 

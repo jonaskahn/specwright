@@ -19,10 +19,10 @@ Add `--cwd <project>` and, in a program, `--scope <SCOPE>`.
 
 | Gate | When | Do |
 | --- | --- | --- |
-| `stop` | Nothing eligible: no current approval, stale tasks, a blocking question, no tasks, a dependency not done yet, or another plan still open | Show each `why_not` with options. Ask for the missing input, route to sw-craft, or name what must be finished first. Write nothing. |
+| `stop` | Nothing eligible: no current approval, stale tasks, a blocking question, no tasks, a dependency not done yet, or every free task taken by someone else | Show each `why_not` with options, and `nothing_ready` when nothing at all is ready: who builds what (`building`) and what waits. Ask for the missing input, route to sw-craft, name what must be finished first, or offer a take-over (asked to the person who holds it). Write no plan and no code. |
 | `foundation` | The owner deferred the foundation decision and a selected feature writes code (`foundation.waiting`) | Ask the three `foundation.options` once: set up now, decline, not now (`_shared/references/foundation.md`). Write no plan before the answer. |
 | `stack` | A selected feature writes code and the stack is not locked (`stack.decision`: open, deferred or proposed) | Run the stack advisor or lock the proposed stack with `stack.options` (`_shared/references/stack-advisor.md`). Write no plan before it is locked. |
-| `confirm` | The selected feature has an `in-progress`/`done` task or an existing plan | Always ask the in-flight question below before writing, even for a named scope. |
+| `confirm` | The selected feature has an `in-progress`/`done` task, an existing plan, or my own open plan | Always ask the in-flight question below before writing, even for a named scope. |
 | `menu` | More than one eligible feature, or none named | Show the scope menu below; recommend the next feature. |
 | `proceed` | One eligible feature, named, no in-flight work and no plan | Read back `FEAT-NNN (feature) — title`, then plan. |
 
@@ -33,7 +33,8 @@ A group selection with only one eligible feature is `proceed`. A task selection 
 
 Offer these choices in one question:
 
-1. **Next feature (recommended)** — `FEAT-001 (4 tasks)`. Later: FEAT-002 waits on FEAT-001.
+1. **Next feature (recommended)** — `FEAT-001 (4 tasks)`. Also ready: FEAT-004, FEAT-005
+   (`ready`). FEAT-002 waits on FEAT-001. FEAT-003: TASK-003-1 taken by minh via codex.
 2. **Another feature** — list eligible `FEAT-NNN (feature) — title` choices.
 3. **One task** — list `TASK-NNN-n — title`, with any unplanned prerequisites.
 
@@ -45,12 +46,33 @@ question: plan one session at a time.
     FEAT-003: 7 tasks touch about 19 files, more than one session (8); about 3 sessions:
     plan only the next one now (TASK-003-1, TASK-003-2, TASK-003-3)
 
-`whole` writes `FEAT-NNN.plan.md` (`covers: all`). `session` writes only `next`
-(`FEAT-NNN--session-N.plan.md`, `covers:` its task IDs); `plans` is a forecast, never written
-ahead. Write the next session's plan once every task of this one is done or blocked, against
-the code as it now is, because one plan is open in the whole project at a time (Order). A task
-is covered by at most one plan; `chain.py status` shows covered/total per feature. The
-person's command still wins ("plan FEAT-003 whole", "plan TASK-003-6").
+`plan_size` weighs only the **free** tasks: not-started, with every task they depend on done
+or free too. `whole` writes `FEAT-NNN.plan.md` (`covers: all`) when every task is free and fits.
+`session` writes only `next` (`FEAT-NNN--session-N.plan.md`, `covers:` its task IDs); `plans`
+is a forecast, never written ahead. The next session may be planned while this one is built,
+by the same person or another, as long as its tasks do not build on open ones; a task that does
+waits (`waiting`), and `wait` means nothing of the feature is free now. A task is covered by at
+most one plan; `chain.py status` shows covered/total per feature. The person's command still
+wins ("plan FEAT-003 whole", "plan TASK-003-6").
+
+## Claims and take-over
+
+Plans run in parallel, across people, machines and sessions. Nothing locks; the claim is the
+task's `Status by:` line ("minh via codex, 2026-12-18T01:00:00Z"):
+
+- `forge.py plan` refuses a task someone else holds, and marks the rest planned with my name
+  and agent. Then it commits and pushes the feature's files at once (the checkpoint, with
+  `--sync`: when someone pushed first it rebases once on a clean tree and pushes again; a
+  clash is undone and reported). Done and blocked are shared the same way. With the
+  checkpoint at `commit` or `off` the claim stays on this machine: say so.
+- `git pull` before `forge.py scope`, so the claims you read are the team's.
+- One person may run many sessions or sub-agents; a claim is the person's, not the session's.
+- A dependency still open, or a file another open task also changes, is a warning only
+  (`warnings`): the task starts once its dependencies are done; expect a merge on the file.
+- Take over another person's task only after that person says yes:
+  `forge.py takeover TASK-NNN-N --reason "Minh is on leave, said yes"` shows what would move;
+  add `--confirm` to write it. `FEAT-NNN` takes every task of the feature held by others.
+  The activity log keeps who took what from whom, and why; the status lines stay as they are.
 
 The recommendation is advice, never a preselected answer. `FEAT-NNN (feature)` is the one feature
 concept; artifacts keep the canonical `FEAT` ID. `FEATURE-NNN` is accepted on every command.
@@ -59,12 +81,14 @@ concept; artifacts keep the canonical `FEAT` ID. `FEATURE-NNN` is accepted on ev
 
 Always ask before writing, even after a named request:
 
-When the feature's own plan is still open (a task planned or in progress, `open-plan`):
+When my own plan of the feature is still open (a task planned or in progress, `open-plan`):
 
-> FEAT-001 still has an open plan: TASK-001-1 in-progress; TASK-001-2 planned.
+> FEAT-001 still has your open plan: TASK-001-1 in-progress; TASK-001-2 planned.
 >
-> A) Re-plan the planned-only tasks; in-progress and done stay frozen.
-> B) Leave it; plan the not-started tasks once these are done (recommended).
+> A) Plan the free not-started tasks; keep the open plan as it is (recommended, when some
+>    are free).
+> B) Re-plan the planned-only tasks; in-progress and done stay frozen.
+> C) Leave it; plan the rest once the open plan is built.
 
 When the feature has a plan but none of its tasks is planned or in progress (`in-flight` or
 `existing-plan`):
@@ -84,22 +108,24 @@ Never re-number, re-scope or re-layer a BA task.
 `Depends on` means "complete first", for features and for tasks:
 
 - Plan a feature only when every feature it depends on is **done** (all its tasks done with
-  evidence) or **settled** (every task done or blocked, at least one done). Also, no plan of
-  the project, its own included, may still have a task planned or in progress. A blocked task
-  holds neither: nobody can work on it, so it never freezes the project. The scope output
+  evidence) or **settled** (every task done or blocked, at least one done). Other plans, open
+  or not, never hold it: plans run in parallel (Claims and take-over). A blocked task holds
+  nothing: nobody can work on it, so it never freezes the project. The scope output
   lists it (`blocked_tasks`) and tells each dependant which blocked tasks it builds over
   (`notes`). The foundation feature counts like any other: the **plans** of coding features
   wait for it until it is done or settled (it never held their features or tasks).
   Documentation-only features (`code: false`) do not wait.
 - A pending DEC or an open Dev question holds only the plan of each feature it names; a
   technical concern only the plans of the features it touches. None holds a sibling.
-- Inside one plan, plan its tasks together in dependency order. A task starts
-  (`forge.py status … in-progress`) only when every task it depends on is done; the command
-  refuses otherwise.
+- Inside one plan, plan its tasks together in dependency order. A task may depend on a task
+  of another feature. A task starts (`forge.py status … in-progress`) only when every task it
+  depends on is done, in any feature; the command refuses otherwise.
 - The recommendation orders eligible features by milestone (the earliest one with a feature
-  not yet done or settled, `milestone` in the scope output), then by `wave` (the first wave has
-  no unmet dependency), then by ID. A feature with no milestone comes after every milestone.
-  It is advice: the person may plan any eligible feature, a later milestone's included.
+  not yet done or settled, `milestone` in the scope output), then untouched features before
+  ones someone already builds (so two people asking at once spread out), then by `wave` (the
+  first wave has no unmet dependency), then by ID. A feature with no milestone comes after
+  every milestone. It is advice: the person may plan any eligible feature (`ready`), a later
+  milestone's included.
 
 A dependent task uses the `Shared shapes:` its prerequisite's plan Context defines. A dependency
 outside the project stays explicit: plan with `UNKNOWN` and save an open Dev question.

@@ -191,7 +191,7 @@ Los ajustes de gobernanza también se cambian con `workspace.py governance set <
 - `signoff`: aprobación nominal `optional` o `required`.
 - `flow`: traspasos `auto`, `guided` o `step`.
 - `session`: prompts de código `small`, `medium` o `large`.
-- `parallel`: `auto`, `on` u `off`; `workers`: de `1` a `8` (por defecto `5`).
+- `parallel`: `auto`, `on` u `off`.
 
 Los puntos de control de las especificaciones tienen su propio comando: `checkpoint.py mode --set push|commit|off` (por defecto `push`).
 

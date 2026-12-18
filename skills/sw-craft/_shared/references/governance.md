@@ -9,15 +9,14 @@ governance:
   depth: full         # full | light. sw-start intake asks and recommends one from the idea
   session: medium     # small | medium (default) | large: files one coding-agent prompt may carry (4 / 8 / 15)
   parallel: auto      # auto (default): fan out when the host has sub-agents | on | off (one item at a time)
-  workers: 5          # 1-8: items one run of several features works on at once
 output:
   default: markdown   # tracker or both only when a tracker is configured or the user asks to push
 ```
 
 Read it with `workspace.py governance get`. Change it with
-`workspace.py governance set depth light` (or `session small`, `parallel off`, `workers 3`).
-`parallel` and `workers` change speed only, never a gate: every item is checked and settled one
-by one either way. `start.py` reports the values.
+`workspace.py governance set depth light` (or `session small`, `parallel off`).
+`parallel` changes speed only, never a gate: every item is checked and settled one by one
+either way. Nothing caps how many items or plans run at once (an old `workers` key is ignored). `start.py` reports the values.
 
 A separate manifest key, `checkpoint: push | commit | off` (default `push`), sets whether a skill
 command's spec changes are committed and pushed (`checkpoint.md`). It is not a gate. It never

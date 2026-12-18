@@ -1,6 +1,6 @@
 ---
 name: sw-forge
-description: Detects the state of accepted work, recommends the next feature (earliest milestone first), suggests how to cut it into plans by size, then writes detailed implementation plans and session-sized prompts from accepted features and confirmed tasks, one feature at a time. Records task progress and evidence, verifies a finished feature and offers to show it running. Use when planning or re-planning FEAT-001, generating task order or prompts, recording task progress, verifying a feature, or previewing it. With no feature named, shows a scope menu instead of planning everything. Do NOT use for features, task definitions or changes to them (use sw-craft), publishing (use sw-ship), or writing code.
+description: Detects the state of accepted work, recommends the next feature (earliest milestone first), suggests how to cut it into plans by size, then writes detailed implementation plans and session-sized prompts from accepted features and confirmed tasks. Plans run in parallel across people and sessions: each claims the tasks it plans and shares the claim at once. Records task progress and evidence, verifies a finished feature and offers to show it running. Use when planning or re-planning FEAT-001, generating task order or prompts, recording task progress, verifying a feature, or previewing it. With no feature named, shows a scope menu instead of planning everything. Do NOT use for features, task definitions or changes to them (use sw-craft), publishing (use sw-ship), or writing code.
 ---
 
 # sw-forge
@@ -36,14 +36,20 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    approval, or whose tasks are missing, unconfirmed or stale (`_shared/scripts/chain.py gate
    plans --feat FEAT-NNN`). Not passing → hand back to sw-craft (`_shared/references/chain.md`).
 3. **Choose what to plan** (`references/scope-gate.md`), from `forge.py scope`:
-   - **One plan at a time.** One plan is open in the whole project. Write no new plan, for
-     another feature or the rest of the same one, while any task is planned or in progress
-     (`open_plans`); finish it first. The guard is progress-aware. A pending DEC or open Dev
-     question holds only the features it names. A not-started task no plan covers yet (after a
-     partial plan) does not hold the slot. A **blocked** task does not hold the slot: nobody can
-     work on it, it carries its reason, and it stays listed (`blocked_tasks`). **Depends on
-     means complete first**: a feature waits until every feature it depends on is done or
-     **settled** (every task done or blocked, at least one done), the foundation included.
+   - **Plans run in parallel.** Any person or session plans any **free** task: a not-started
+     task whose dependencies are done, or free too. Planning claims it: `Status by:` names the
+     person and the agent, and `forge.py` commits and pushes the claim at once, and again on
+     done or blocked, so other machines and the team see it (`git pull` before you plan). A
+     task someone else holds is theirs (`taken`): plan another, or take it over only after that
+     person says yes (`forge.py takeover TASK|FEAT --reason "…" --confirm`, kept in the activity
+     log). One person may run many sessions or sub-agents: a claim is the person's. Two plans
+     that change one file only warn (`warnings`). **Nothing ready** (`gate: stop`,
+     `nothing_ready`: everything built, taken or waiting) → say who builds what and what waits,
+     and stop: write no plan and no code. A pending DEC or open Dev question holds only the
+     features it names. A **blocked** task holds nothing: it carries its reason and stays
+     listed (`blocked_tasks`). **Depends on means complete first**: a feature waits until every
+     feature it depends on is done or **settled** (every task done or blocked, at least one
+     done), the foundation included; a task waits for each task it names, in any feature.
      Building on a settled feature, its item names the tasks still blocked there (`notes`):
      check the plan does not need them, else wait.
    - **Order.** The foundation group leads: FEAT-000, then the skeletons (one per app,
@@ -61,10 +67,11 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      now (`foundation.py questions` and `set`, then sw-craft drafts FEAT-000 and forge plans it
      first), decline (`foundation.py set --decline`), or not now (`forge.py scope …
      --foundation-later`).
-   - **One session, just in time** (`plan_size`, no question): `whole` when every open task
-     fits one session (`FEAT-NNN.plan.md`, `covers: all`); else `session`: write only `next`
-     (`FEAT-NNN--session-N.plan.md`), and the next one once its tasks are built, against the
-     real code. `split`: one task alone passes the `session` budget, back to sw-craft. The
+   - **One session, just in time** (`plan_size`, no question): `whole` when every task is free
+     and fits one session (`FEAT-NNN.plan.md`, `covers: all`); else `session`: write only `next`
+     (`FEAT-NNN--session-N.plan.md`), the free tasks; the next session may be planned while
+     this one is built, when its tasks do not build on it. `wait`: every not-started task waits
+     for an open one. `split`: one task alone passes the `session` budget, back to sw-craft. The
      person's command wins ("plan TASK-001-2"). A task is in at most one plan (lint L-051).
 4. `graph.py context FEAT-NNN`; read only the listed files, the diagram and every local visual.
    Read code roots read-only to check a claim; never write there. Existing root docs or plans

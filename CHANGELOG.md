@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Parallel work by default
+- Plans run in parallel. The rule of one open plan in the whole project is gone: any feature
+  whose own tasks are confirmed can be planned at once, by anyone, while other plans are open.
+  A plan holds only the tasks it plans.
+- `workers` is gone. Nothing caps how many items or plans run at once; `batch.py next --max N`
+  takes fewer when a host can only run N. An old `workers` key in the manifest is ignored.
+- A task's `Depends on` may name a task of any feature. Only that task waits, not the whole
+  feature, and sw-forge plans the free tasks first.
+
+### Claims
+- Planning a task claims it: `Status by: <person> via <agent>, <time>`. sw-forge commits and
+  pushes the claim at once, and pushes done and blocked the same way, so other machines see it.
+- When the push is behind, the checkpoint pulls with rebase and pushes again
+  (`checkpoint.py commit --sync`). It never rebases over work in progress, and it undoes a
+  rebase that clashes and says so.
+- A task someone else claimed is not planned or started again. `forge.py takeover TASK
+  --reason "..." --confirm` moves it only after that person says yes, and the history records it.
+- When every open task is taken or waits on another, sw-forge stops with a clear "nothing is
+  ready" and names who holds what.
+- Two open plans that change the same code file only warn: expect a merge, pull often.
+
 ## 2.0.0
 
 ### Breaking

@@ -37,7 +37,8 @@ The cited criteria are the test. The session prompt carries their text once.
   `concern.md`) and needs no AC.
 - `Depends on:` task IDs, or `None`. It means **must be complete first**, never "related to".
   `forge.py status` refuses to start the task until each named task is done. It may name a task
-  of this feature or of a feature it depends on. It sets the task's wave (`chain.md`).
+  of this feature or of any other feature; only those tasks wait, not the whole feature. It
+  sets the task's wave (`chain.md`).
   Feature-level order is front matter `depends_on: [FEAT-001]`; use it only for a real "cannot
   start before".
 - `Do:` only what the cited AC and BR leave open: an order, a convention, a boundary choice.

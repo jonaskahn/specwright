@@ -192,7 +192,7 @@ your-repo/.specwright/
 - `signoff`: 실명 승인 여부 `optional` 또는 `required`.
 - `flow`: 인계 방식 `auto`, `guided`, `step`.
 - `session`: 코딩 프롬프트 크기 `small`, `medium`, `large`.
-- `parallel`: `auto`, `on`, `off`. `workers`: `1`–`8` (기본값 `5`).
+- `parallel`: `auto`, `on`, `off`.
 
 명세 체크포인트에는 별도 명령이 있습니다: `checkpoint.py mode --set push|commit|off` (기본값 `push`).
 

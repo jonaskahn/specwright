@@ -192,7 +192,7 @@ your-repo/.specwright/
 - `signoff`：記名での承認を `optional`（任意）または `required`（必須）に設定。
 - `flow`：引き継ぎ方式 `auto`、`guided`、`step`。
 - `session`：コーディング用プロンプトの大きさ `small`、`medium`、`large`。
-- `parallel`：`auto`、`on`、`off`。`workers`：`1`〜`8`（既定は `5`）。
+- `parallel`：`auto`、`on`、`off`。
 
 仕様のチェックポイントには専用のコマンドがあります：`checkpoint.py mode --set push|commit|off`（既定は `push`）。
 

@@ -192,7 +192,7 @@ your-repo/.specwright/
 - `signoff`: اعتماد بالاسم، `optional` أو `required`.
 - `flow`: أسلوب التسليم `auto` أو `guided` أو `step`.
 - `session`: حجم موجّهات البرمجة `small` أو `medium` أو `large`.
-- `parallel`: ‏`auto` أو `on` أو `off`؛ و`workers`: من `1` إلى `8` (الافتراضي `5`).
+- `parallel`: ‏`auto` أو `on` أو `off`.
 
 لنقاط حفظ المواصفات أمر مستقل: `checkpoint.py mode --set push|commit|off` (الافتراضي `push`).
 

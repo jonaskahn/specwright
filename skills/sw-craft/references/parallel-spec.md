@@ -12,8 +12,8 @@ only when its gate passes:
   `chain.py gate tasks --feat FEAT-NNN` passes (the features it depends on have tasks).
   Workers edit only the feature's `## Tasks` section. A feature whose tasks are confirmed can
   be planned at once.
-Run each round as one `_shared/scripts/batch.py` run: at most `workers` at a time (5 by
-default). The rest start when a slot frees and their dependencies are settled.
+Run each round as one `_shared/scripts/batch.py` run: every item whose dependencies are
+settled starts at once (`--max N` when the host runs fewer). The rest start as those settle.
 
 ## Order that survives parallel work
 

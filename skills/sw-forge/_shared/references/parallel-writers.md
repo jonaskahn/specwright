@@ -8,8 +8,9 @@ runs more items at once. Each item is checked and shown the moment it finishes. 
 ## When
 
 - Use a run for 2+ items: reserved features to specify, accepted features to write tasks
-  for, submitted features to prepare for review. Plans never run in parallel: one plan is
-  open in the whole project at a time (`sw-forge/references/scope-gate.md`). For review the
+  for, submitted features to prepare for review. Plans run in parallel too, but outside a
+  run: each person, session or sub-agent's sw-forge claims the free tasks it plans and pushes
+  the claim (`sw-forge/references/scope-gate.md`, Claims and take-over). For review the
   workers only check; accepts stay with the lead (sw-craft "Several features").
 - Stay outside a run for one item, an amendment of published text (CR and snapshot gate) or
   an ambiguous scope. Say which, in one line.
@@ -18,7 +19,7 @@ runs more items at once. Each item is checked and shown the moment it finishes. 
 
 ## How many at once
 
-The project settings decide (`workspace.py governance set parallel|workers`):
+The project setting decides (`workspace.py governance set parallel`):
 
 | `parallel` | Means |
 | --- | --- |
@@ -26,8 +27,9 @@ The project settings decide (`workspace.py governance set parallel|workers`):
 | `on` | Fan out; a host without sub-agents stops and says so. |
 | `off` | One item at a time, whatever the host can do. |
 
-`workers` (1-8, default 5) caps how many items work at once. A host without sub-agents
-calls `batch.py next --max 1`: the same loop, one item at a time.
+Nothing caps how many items work at once: `batch.py next` gives every item that may start.
+A host without sub-agents calls `batch.py next --max 1`: the same loop, one item at a time.
+`--max N` takes fewer when the host can only run N.
 
 ## The loop
 

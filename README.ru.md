@@ -191,7 +191,7 @@ your-repo/.specwright/
 - `signoff`: именное утверждение, `optional` или `required`.
 - `flow`: передача работы `auto`, `guided` или `step`.
 - `session`: размер промптов для кодинга — `small`, `medium` или `large`.
-- `parallel`: `auto`, `on` или `off`; `workers`: от `1` до `8` (по умолчанию `5`).
+- `parallel`: `auto`, `on` или `off`.
 
 У контрольных точек спецификации своя команда: `checkpoint.py mode --set push|commit|off` (по умолчанию `push`).
 

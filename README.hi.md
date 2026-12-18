@@ -192,7 +192,7 @@ your-repo/.specwright/
 - `signoff`: नाम सहित मंज़ूरी `optional` या `required`।
 - `flow`: हैंड-ऑफ़ `auto`, `guided` या `step`।
 - `session`: कोडिंग प्रॉम्प्ट `small`, `medium` या `large`।
-- `parallel`: `auto`, `on` या `off`; `workers`: `1`–`8` (डिफ़ॉल्ट `5`)।
+- `parallel`: `auto`, `on` या `off`।
 
 स्पेक चेकपॉइंट का अलग कमांड है: `checkpoint.py mode --set push|commit|off` (डिफ़ॉल्ट `push`)।
 

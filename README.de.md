@@ -191,7 +191,7 @@ Die Governance-Einstellungen lassen sich auch mit `workspace.py governance set <
 - `signoff`: namentliche Abnahme, `optional` oder `required`.
 - `flow`: Übergaben `auto`, `guided` oder `step`.
 - `session`: Größe der Coding-Prompts `small`, `medium` oder `large`.
-- `parallel`: `auto`, `on` oder `off`; `workers`: `1`–`8` (Standard `5`).
+- `parallel`: `auto`, `on` oder `off`.
 
 Die Checkpoints der Spezifikation haben einen eigenen Befehl: `checkpoint.py mode --set push|commit|off` (Standard `push`).
 

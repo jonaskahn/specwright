@@ -76,7 +76,7 @@ never waits for a sibling.
 | --- | --- | --- | --- |
 | features of a group | sw-craft, one worker per feature, in parallel | every feature of every earlier business group is accepted (the foundation, skeleton and `technical` groups never count) | `chain.py gate features` |
 | tasks of ONE feature | sw-craft, with the feature | the feature exists, and each feature it depends on already has tasks | `chain.py gate tasks --feat FEAT-NNN` |
-| plans of ONE feature | sw-forge | its own tasks are confirmed (`chain.py confirm FEAT-NNN --tasks --by …`); the foundation and the skeletons of its layers are built; no pending DEC or Dev question affects it; no task in the project, its own included, is planned or in progress | `chain.py gate plans --feat FEAT-NNN` |
+| plans of ONE feature | sw-forge | its own tasks are confirmed (`chain.py confirm FEAT-NNN --tasks --by …`); the foundation and the skeletons of its layers are built; no pending DEC or Dev question affects it. Other plans never hold it: plans run in parallel, each task claimed by the person who plans it | `chain.py gate plans --feat FEAT-NNN` |
 
 A feature can be planned and built once its own tasks are confirmed, even while other
 features of the group are still in review. The next group's features may be written once this
@@ -85,11 +85,11 @@ group's features are accepted. This group's plans do not hold them back.
 **The BA line never waits for the Dev role** (rule: `kernel.md`, Gates). A plan waits for its
 own feature: feature accepted, tasks confirmed and fresh, `depends_on` done or settled,
 contracts ready, concerns decided, no pending DEC or Dev question that names it, the foundation
-and its skeletons built. It also waits for sw-forge's rule: one plan at a time in the whole
-project, and no new plan while any task, the feature's own included, is `planned` or
-`in-progress`. A not-started task no plan covers yet and a blocked task hold nothing. A
-sibling's feature still open (a change in flight, say) holds no plan either
-(`sw-forge/SKILL.md`).
+and its skeletons built. Other plans never hold it: plans run in parallel across people and
+sessions, and each `planned` or `in-progress` task is held only by the person its `Status by:`
+names, shared at once by commit and push (`sw-forge/references/scope-gate.md`, Claims and
+take-over). A blocked task holds nothing. A sibling's feature still open (a change in flight,
+say) holds no plan either (`sw-forge/SKILL.md`).
 
 A group's **round** is a summary, not a gate: `features` (a feature is still open), `tasks` (all
 features accepted; some feature has no confirmed tasks yet), `done` (every feature has
@@ -206,7 +206,7 @@ changes: `record.py label` sets them in every state.
 
 Features are written in one parallel round per group; tasks may be written in parallel for the
 features that are ready (`sw-craft/references/parallel-spec.md`): one `batch.py` run, one worker
-per feature, `workers` at a time (5 by default), each item settled and shown in the console as
+per feature, as many at once as the host runs, each item settled and shown in the console as
 it returns (parallel-writers.md). Workers never ask the user. They return questions, and the
 lead asks them all in one batch.
 
