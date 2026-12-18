@@ -1,5 +1,5 @@
 {
- "bytes": 624641,
+ "bytes": 619297,
  "console": "1.2.1",
  "files": {
   ".nvmrc": "sha256:68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
@@ -10,7 +10,7 @@
   "package-lock.json": "sha256:4e7f79a8918a01fe7a04c0b524cad5d6561833084b9506c28418977682ae3a4b",
   "package.json": "sha256:f49c6411ca64e2cf93829e47988fa0f804511706dd1853a6e49aa6f2f8eadc9a",
   "src/App.svelte": "sha256:e5b66e8d0b9db498af4af591646567a43f928ff3c529d5e3f488b96b6c9546d5",
-  "src/assets/logo.svg": "sha256:95b6ac16a2468bb20878daa63d4e28226dcf27d24e1ef5c2b5cb31abf42e534e",
+  "src/assets/logo.svg": "sha256:eaecc0b21244c48b1c4192ca5a90200fa99443dfaf25a5b45f51c4b138742503",
   "src/components/Agent.svelte": "sha256:c3ee96c70777111a70ec8f12ba5f5d2f11b1976a787c7eb6d86ab48b20d7779c",
   "src/components/Appearance.svelte": "sha256:23e356be8784080f7d7e0e7dd69e1d12cfdf4747b5c1706ef4ef315607edd1b9",
   "src/components/Criteria.svelte": "sha256:df4a494041f9c157ab6de9abbd8e87cf218eb4aa145d206c72b6cc9caf209edd",
@@ -95,7 +95,7 @@
   "src/styles/map.css": "sha256:c08fbbf7892c8057599d883caeb340718882f391fb0207ff4350760b965ec190",
   "src/styles/preview.css": "sha256:dea63dc3c54f54a1665af629bea1989f54d25a73075deebeeb6920b60e507834",
   "src/styles/room.css": "sha256:b0d2cd964afe035b849d15a17571732d9f75e0593413920dded2d07f08e05b17",
-  "src/styles/shell.css": "sha256:fef8618bb81ab2bced0ad9c204b4c44cf3e30db7c61872240b4d6bd03a9ea38e",
+  "src/styles/shell.css": "sha256:ce7ab7f1906969f78ff2ae58a7331116250c2b98d048527af31cc6476ad0210c",
   "src/styles/tokens.css": "sha256:96a626b9c61cc97167ebe48e6904ca7572962fb1c626b8be4ee863a5ab18517b",
   "svelte.config.js": "sha256:38f4ed7a7ec5e5c793b4f3809b8f85876ce2ee232392e56c25c2d076e30370a4",
   "tests/act.test.ts": "sha256:0d40d0adb18d297d2b9bcbfadd481e8edb86a18d223c42ce220288f5660a978e",
@@ -122,6 +122,6 @@
   "vite.config.ts": "sha256:4de61798e95d9ea3cf3879ff2b4973a72f5b7938a31272670eb177a9c319709c"
  },
  "formatVersion": 1,
- "tree": "sha256:4b6ba55d46769f001cc47db3fbf0bd687ca03b7eafc58c12346a7133231406a0",
- "zip": "sha256:0ac9660b0571a0dc38320883977bc2f8d4fc8b2d509fb6f37240889ffd7bb263"
+ "tree": "sha256:830377185fdddc071b29e11108baebfcd73646b9246e78f54cdc2993a2b00f86",
+ "zip": "sha256:10aced69243302bfede2bdc04356a599b95c834f7512552b43e995506035d382"
 }

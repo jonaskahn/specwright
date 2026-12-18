@@ -58,7 +58,7 @@ code, .mono { font-family: var(--font-mono); font-size: 0.9em; }
 }
 .topbar .brand { display: flex; align-items: center; gap: 10px; padding: 0 var(--space-sm) 0 4px; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.005em; white-space: nowrap; }
 .topbar .brand img { inline-size: 1.75rem; block-size: 1.75rem; transition: transform var(--dur-medium) var(--ease-out); }
-.topbar .brand:hover img { transform: rotate(45deg); }
+.topbar .brand:hover img { transform: rotate(90deg); }
 .topbar .btn { background: none; border-color: transparent; color: var(--bar-muted); }
 .topbar .btn:hover { background: var(--bar-hover); color: var(--on-bar); }
 .topbar .menu { color: var(--ink); }
