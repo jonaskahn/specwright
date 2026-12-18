@@ -28,7 +28,7 @@ class IngestConversionTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.out = self.root / "project/inputs/sources"
+        self.out = self.root / "project/.specwright/inputs/sources"
 
     def source(self, name="source.txt", content="A policy with enough readable business content."):
         path = self.root / name

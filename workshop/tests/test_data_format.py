@@ -26,7 +26,7 @@ class DataTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name) / "docs"
+        self.root = Path(temp.name) / ".specwright"
         shutil.copytree(FIXTURE, self.root)
         graph.build(self.root, "REF")
 
@@ -168,14 +168,6 @@ class ConsoleFolderTests(unittest.TestCase):
         self.assertEqual(workspace.stray_folders(base), [])
         self.assertIsNone(graph_query.Store(root, scope).node(f"{scope}:FEAT-009"))
 
-    def test_docs_layout(self):
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        root = Path(temp.name) / "docs"
-        shutil.copytree(FIXTURE, root)
-        graph.build(root, "REF")
-        self.check(root, root, "REF")
-
     def test_embedded_layout(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -193,7 +185,7 @@ class GitHygieneTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.repo = Path(temp.name)
         git(self.repo, "init", "-q")
-        self.root = self.repo / "docs"
+        self.root = self.repo / ".specwright"
         shutil.copytree(FIXTURE, self.root)
         graph.build(self.root, "REF")
         for kind, owner in OWNER_OF.items():
@@ -204,9 +196,9 @@ class GitHygieneTests(unittest.TestCase):
         staged = git(self.repo, "diff", "--cached", "--name-only")
         # Generated output never reaches git; the truth beside it does.
         self.assertNotIn(".metadata/generated/", staged)
-        self.assertIn("docs/.metadata/id-registry.md", staged)
+        self.assertIn(".specwright/.metadata/id-registry.md", staged)
         self.assertEqual(
-            git(self.repo, "status", "--porcelain", "docs/.metadata/generated/data"), ""
+            git(self.repo, "status", "--porcelain", ".specwright/.metadata/generated/data"), ""
         )
 
     def test_the_repository_gitignore_is_not_touched(self):
@@ -220,10 +212,10 @@ class GitHygieneTests(unittest.TestCase):
 
     def test_check_warns_and_never_runs_git_changes(self):
         (self.root / ".metadata/generated/data/.gitignore").unlink()
-        git(self.repo, "add", "-f", "docs/.metadata/generated/data")
+        git(self.repo, "add", "-f", ".specwright/.metadata/generated/data")
         findings = gitignore.git_findings(self.root / ".metadata/generated/data", ["index.json"])
         self.assertTrue(any("git rm -r --cached" in f for f in findings))
-        self.assertIn("docs/.metadata/generated/data/index.json", git(self.repo, "ls-files"))
+        self.assertIn(".specwright/.metadata/generated/data/index.json", git(self.repo, "ls-files"))
 
 
 if __name__ == "__main__":

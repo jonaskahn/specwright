@@ -1,9 +1,7 @@
 """Find, create and resolve Specwright workspaces.
 
 A workspace is either flat (one project) or a program (a workspace manifest listing projects
-that live under projects/<SCOPE>/). Every spec root is a `.specwright/` folder. A manifest
-directly in a folder is the retired standalone layout: it is still read so `upgrade` can move
-it, and nothing new is created that way.
+that live under projects/<SCOPE>/). Every spec root is a `.specwright/` folder.
 """
 
 from __future__ import annotations
@@ -52,21 +50,15 @@ def load(path: Path) -> dict[str, Any]:
 def find_root(start: Path) -> Path | None:
     """Nearest spec root: the folder that holds a manifest.
 
-    The manifest lives under .specwright/. A manifest directly in a folder is the retired
-    standalone layout, still found so it can be migrated. A program manifest wins over nested
-    project files. A folder with both kinds is ambiguous and is never guessed.
+    The manifest lives under .specwright/ (a program's projects under
+    .specwright/projects/<SCOPE>/). A manifest anywhere else is not a spec root. A program
+    manifest wins over nested project files.
     """
     first_project: Path | None = None
     here = start.resolve()
     for folder in [here, *here.parents]:
-        direct = _manifest_in(folder)
-        embedded = _manifest_in(folder / EMBED_DIR)
-        if direct and embedded:
-            raise AskUser(
-                f"{folder} holds a manifest and a {EMBED_DIR}/ manifest; pick one spec root",
-                [str(direct[0]), str(embedded[0])],
-            )
-        hit = direct or embedded
+        inside = folder.name == EMBED_DIR or EMBED_DIR in folder.parts[:-1]
+        hit = (_manifest_in(folder) if inside else None) or _manifest_in(folder / EMBED_DIR)
         if hit is None:
             continue
         base, kind = hit
@@ -111,13 +103,12 @@ def scope_dir(root: Path, scope: str) -> Path:
 def layout_of(root: Path | None) -> str | None:
     if root is None:
         return None
-    # "docs" is the retired standalone root; the console data format keeps that name.
-    return "embedded" if root.name == EMBED_DIR else "docs"
+    return "embedded"
 
 
 def code_repo_root(root: Path) -> Path | None:
-    """The code repository a .specwright/ spec root lives in; None for a retired standalone root."""
-    return root.resolve().parent if layout_of(root) == "embedded" else None
+    """The code repository a .specwright/ spec root lives in."""
+    return root.resolve().parent if root.name == EMBED_DIR else None
 
 
 def safe_join(base: Path, relative: str) -> Path:
@@ -484,8 +475,6 @@ def init(
     if not ids.is_scope(scope):
         raise WorkspaceError(f"scope must be 2-5 uppercase letters, got '{scope}'")
     repo = root.resolve().parent if root.name == EMBED_DIR else root.resolve()
-    if (repo / FLAT_MANIFEST).exists() or (repo / PROGRAM_MANIFEST).exists():
-        raise WorkspaceError(f"{repo} holds a retired standalone workspace; run upgrade first")
     if code:
         safe_join(repo, code)
     elif mode == "flat":
@@ -703,29 +692,15 @@ def set_tracker(root: Path, scope: str, kind: str, settings: dict[str, Any]) -> 
 
 
 def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None) -> list[str]:
-    """Add what newer versions expect to an existing project. Additive; never overwrites."""
+    """Refresh the generated and tracked helper files of a project, and add a code folder.
+
+    Additive; never overwrites a manifest field or a record.
+    """
     base = scope_dir(root, scope)
     manifest_path = base / FLAT_MANIFEST
     data = load(manifest_path)
     plan: list[str] = []
     changed = False
-    if not (data.get("output") or {}).get("default"):
-        plan.append(f"project.yaml: add output.default = {schema.DEFAULT_OUTPUT}")
-        data["output"] = {"default": schema.DEFAULT_OUTPUT}
-        changed = True
-    if not isinstance(data.get("governance"), dict):
-        plan.append("project.yaml: add governance")
-        data["governance"] = dict(schema.DEFAULT_GOVERNANCE)
-        changed = True
-    for field_name, default in (
-        ("sources", []),
-        ("evidence", {"allowed_kinds": list(schema.DEFAULT_EVIDENCE_KINDS)}),
-        ("ignore_folders", []),
-    ):
-        if field_name not in data:
-            plan.append(f"project.yaml: add {field_name}")
-            data[field_name] = default
-            changed = True
     if code and not data.get("code"):
         repo = code_repo_root(root)
         if repo is None:
@@ -738,14 +713,8 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
     missing = [d for d in wanted if not (base / d).is_dir()]
     plan += [f"create {d}/" for d in missing]
     asset_registry = base / paths.ASSET_REGISTRY
-    if not asset_registry.is_file() and not (base / "_meta/asset-registry.md").is_file():
+    if not asset_registry.is_file():
         plan.append("create .metadata/asset-registry.md")
-    registry_path = base / paths.ID_REGISTRY
-    current_registry = registry_path if registry_path.is_file() else base / "_meta/id-registry.md"
-    if current_registry.is_file():
-        header = tables.parse(current_registry.read_text(encoding="utf-8")).table
-        if header is not None and header.header != schema.REGISTRY_COLUMNS:
-            plan.append("migrate .metadata/id-registry.md: add Title, Aliases, Source ref columns")
     index_action = doc_index_plan(root)
     if index_action:
         plan.append(index_action)
@@ -763,9 +732,6 @@ def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None
     for folder in missing:
         _make_folder(base, folder, [], root)
     _write_new(asset_registry, _asset_registry_text(), [], root)
-    from kitlib import rtm  # imported here because rtm depends on this module
-
-    rtm.migrate_registry(registry_path)
     if _read_first_outdated(base):
         fsio.atomic_write(base / paths.READ_FIRST, read_first_text())
     for folder in dict.fromkeys([root, base]):

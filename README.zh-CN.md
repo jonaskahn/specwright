@@ -217,7 +217,6 @@ specwright/
 │   └── evals/
 ├── install.sh
 ├── install.ps1
-├── migrate.sh
 └── Makefile
 ```
 

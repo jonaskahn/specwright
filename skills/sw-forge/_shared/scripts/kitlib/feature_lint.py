@@ -38,7 +38,7 @@ def checks(doc, ctx, emit) -> None:
     """Emit L-071 and the later feature and plan findings for one document."""
     if doc.feature_doc and not doc.card:
         _feature(doc, ctx, emit)
-    if str(doc.path).startswith("tasks/") or str(doc.path).endswith(".tasks.md"):
+    if str(doc.path).endswith(".tasks.md"):
         _filler(doc.raw, doc, emit)
     _links(doc, ctx, emit)
     _brief(doc, emit)

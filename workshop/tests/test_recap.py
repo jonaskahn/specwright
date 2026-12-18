@@ -33,7 +33,7 @@ class FeatureRecap(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name) / "ws"
+        self.root = Path(tmp.name) / "ws" / ".specwright"
         shutil.copytree(FIXTURE, self.root)
         self.feature_doc = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
 

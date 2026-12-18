@@ -88,27 +88,13 @@ class FlatTests(WorkspaceTestCase):
         self.assertFalse((repo / "project.yaml").exists())
         self.assertEqual(workspace.layout_of(repo / ".specwright"), "embedded")
 
-    def test_init_refuses_a_folder_that_holds_a_retired_standalone_manifest(self):
+    def test_a_manifest_outside_dot_specwright_is_not_a_spec_root(self):
         repo = self.root.parent / "old"
         repo.mkdir()
         (repo / "project.yaml").write_text("scope: OLD\nname: Old\n")
-        with self.assertRaises(workspace.WorkspaceError):
-            workspace.init(repo, "flat", "NEW", "New")
-        self.assertFalse((repo / ".specwright").exists())
-
-    def test_upgrade_adds_registry_columns_only_on_apply(self):
-        self.init_flat()
-        path = self.root / ".metadata/id-registry.md"
-        old = tables.Table(schema.REGISTRY_COLUMNS[:9])
-        old.upsert("REF:FEAT-001", {"Kind": "feature"})
-        path.write_text("# ID registry\n\n" + old.render())
-        plan = workspace.upgrade(self.root, "REF")
-        self.assertTrue(any("id-registry.md" in line for line in plan))
-        self.assertEqual(len(tables.parse(path.read_text()).table.header), 9)
-        workspace.upgrade(self.root, "REF", apply=True)
-        table = tables.parse(path.read_text()).table
-        self.assertEqual(table.header, schema.REGISTRY_COLUMNS)
-        self.assertEqual(table.get("REF:FEAT-001", "Kind"), "feature")
+        self.assertIsNone(workspace.find_root(repo))
+        workspace.init(repo, "flat", "NEW", "New")
+        self.assertEqual(workspace.find_root(repo), (repo / ".specwright").resolve())
 
     def test_new_manifest_has_sources_evidence_and_ignore_folders(self):
         self.init_flat()
@@ -170,17 +156,6 @@ class FlatTests(WorkspaceTestCase):
         for case in cases:
             with self.assertRaises(workspace.WorkspaceError, msg=case):
                 workspace.add_source(self.root, "REF", *case)
-
-    def test_upgrade_adds_the_new_manifest_sections(self):
-        self.init_flat()
-        path = self.root / "project.yaml"
-        data = miniyaml.loads(path.read_text())
-        for field in ("sources", "evidence", "ignore_folders"):
-            del data[field]
-        path.write_text(miniyaml.dumps(data))
-        plan = workspace.upgrade(self.root, "REF", apply=True)
-        self.assertEqual(sum("project.yaml: add" in line for line in plan), 3)
-        self.assertEqual(miniyaml.loads(path.read_text())["sources"], [])
 
     def test_init_makes_import_folders_and_ignores_generated_and_run_files(self):
         self.init_flat()

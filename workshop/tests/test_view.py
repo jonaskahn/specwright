@@ -442,7 +442,7 @@ class CommandTests(unittest.TestCase):
         self.repo = self.tmp / "repo"
         self.repo.mkdir()
         subprocess.run(["git", "-C", str(self.repo), "init", "-q"], check=True)
-        self.docs = self.repo / "docs"
+        self.docs = self.repo / ".specwright"
         shutil.copytree(FIXTURE, self.docs)
         graph.build(self.docs, "REF")
         for kind, spec in dataformat.KINDS.items():
@@ -535,7 +535,8 @@ class CommandTests(unittest.TestCase):
         self.node_present()
         (self.docs / ".metadata/generated/data/.gitignore").unlink()
         subprocess.run(
-            ["git", "-C", str(self.repo), "add", "-f", "docs/.metadata/generated/data"], check=True
+            ["git", "-C", str(self.repo), "add", "-f", ".specwright/.metadata/generated/data"],
+            check=True,
         )
         done = self.view("doctor", "--format", "json")
         self.assertTrue(

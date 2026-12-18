@@ -26,8 +26,7 @@ The ID registry holds external keys: `Kind`, `Tracker key`, `Confluence id`, `La
 `Entity property`, `Last published draft hash`, `Last snapshot`, `State`, and for
 reserved items that have no file yet `Title`, `Aliases` (legacy IDs, `|` separated) and
 `Source ref` (the remote page or tracker key an imported snapshot came from).
-`Tracker key` and `Confluence id` mean "published as"; an import never writes them. A
-registry from an older release is widened when read and rewritten by the workspace upgrade.
+`Tracker key` and `Confluence id` mean "published as"; an import never writes them.
 
 | Writer | May set |
 | --- | --- |

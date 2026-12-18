@@ -87,7 +87,7 @@
   }
  },
  "idleAfterDays": 14,
- "layout": "docs",
+ "layout": "embedded",
  "mode": "flat",
  "scopes": [
   "REF"

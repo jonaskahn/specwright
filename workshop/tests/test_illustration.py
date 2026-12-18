@@ -103,7 +103,7 @@ class ChipTests(unittest.TestCase):
         self.assertEqual(stale["stale"], ["REF:AC-001-3"])
 
     def test_a_fresh_graph_reports_the_same_chip_as_the_json(self):
-        root = self.base / "refund"
+        root = self.base / "refund" / ".specwright"
         shutil.copytree(FIXTURES / "refund/after-spec", root)
         shutil.copy(CURRENT, root / "analysis/diagrams/flow.json")
         before = illustration.state(root, "FEAT-001")
@@ -119,7 +119,7 @@ class ChipTests(unittest.TestCase):
         self.assertIn("REF:AC-001-3", checked["stale"])
 
     def test_a_diagram_node_opens_its_svg_and_cites_from_the_json(self):
-        root = self.base / "refund"
+        root = self.base / "refund" / ".specwright"
         shutil.copytree(FIXTURES / "refund/after-spec", root)
         shutil.copy(CURRENT, root / "analysis/diagrams/flow.json")
         graph.build(root, "REF")

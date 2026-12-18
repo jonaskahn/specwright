@@ -26,8 +26,6 @@ def body_hash(body: str) -> str:
     The Identity block carries the hash itself, so it is excluded to keep the value stable.
     """
     cleaned = markdown.normalise(markdown.drop_section(body, IDENTITY_SECTION))
-    # A path to a tasks file or a prompts folder is read in its layered spelling, so the hash
-    # is the same in both work layouts and a layout switch makes nothing stale (kitlib/paths.py).
     return text_hash(cleaned + "\n")
 
 

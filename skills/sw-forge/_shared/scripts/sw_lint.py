@@ -1098,7 +1098,6 @@ def discover(base, ignore=()):
         "projects",
         "console",
         "node_modules",
-        "tasks",
         "plans",
         "as-is",  # analysis files: checked by sw-craft (analyze.py check)
         "material",  # the generated material map: written by sw-craft (intake.py)
@@ -1123,8 +1122,7 @@ def discover(base, ignore=()):
         # Generated folder views list items; they are not specification records.
         if paths.is_view(path, base):
             continue
-        # A tasks file is checked by the task check, never as a record. The layered layout
-        # keeps it under tasks/ (skipped above); the compact layout keeps it beside its feature.
+        # A change request's tasks file is checked by the task check, never as a record.
         if path.name.endswith(".tasks.md"):
             continue
         # A skeleton's screen map is checked by `skeleton.py screens-check`, never as a record.

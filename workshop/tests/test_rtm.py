@@ -141,26 +141,13 @@ class RtmTests(unittest.TestCase):
 
 
 class RegistryColumnTests(unittest.TestCase):
-    OLD = schema.REGISTRY_COLUMNS[:9]
-
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name) / "id-registry.md"
-        old = rtm.tables.Table(list(self.OLD))
+        old = rtm.tables.Table(list(schema.REGISTRY_COLUMNS))
         old.upsert("REF:FEAT-001", {"Kind": "feature", "State": "published"})
         self.path.write_text("# ID registry\n\n" + old.render())
-
-    def test_an_older_registry_is_read_widened_without_loss(self):
-        doc = rtm.read_table(self.path, list(schema.REGISTRY_COLUMNS))
-        self.assertEqual(doc.table.header, schema.REGISTRY_COLUMNS)
-        self.assertEqual(doc.table.get("REF:FEAT-001", "State"), "published")
-        self.assertEqual(doc.table.value("REF:FEAT-001", "Title"), "")
-
-    def test_migration_rewrites_once(self):
-        self.assertTrue(rtm.migrate_registry(self.path))
-        self.assertFalse(rtm.migrate_registry(self.path))
-        self.assertIn("Source ref", self.path.read_text())
 
     def test_shape_may_name_a_reservation_but_not_touch_remote_keys(self):
         rtm.registry_upsert(

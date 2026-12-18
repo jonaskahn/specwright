@@ -50,7 +50,7 @@ CONF = {
         "gate": "review",
         # `registry` is owned by sw-craft; sw-forge may not write it (dataformat.KINDS).
         "data": ["tasks"],
-        "style": ["tasks/", "plans/"],
+        "style": ["plans/"],
         "plan": True,
     },
     "sw-ship": {"gate": "publish", "data": ["registry", "quality"], "style": []},
