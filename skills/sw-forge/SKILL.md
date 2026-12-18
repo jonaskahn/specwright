@@ -61,19 +61,18 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      now (`foundation.py questions` and `set`, then sw-craft drafts FEAT-000 and forge plans it
      first), decline (`foundation.py set --decline`), or not now (`forge.py scope …
      --foundation-later`).
-   - **Plan size** (suggest, then ask once, one line per feature): `whole` (one
-     `FEAT-NNN.plan.md`, `covers: all`), `groups` (`FEAT-NNN--part-N.plan.md`, each covering a
-     set of tasks in wave order), `by-task` (`TASK-NNN-k.plan.md` each), `split` (one task
-     alone passes the `session` budget: back to sw-craft to split it). For `groups` and
-     `by-task` the list is a roadmap: write only the first plan now, the next once its tasks
-     are done. The person's command wins: "plan FEAT-001" plans the feature, "plan
-     TASK-001-2" that task. Every task is covered by at most one plan (lint L-051).
+   - **One session, just in time** (`plan_size`, no question): `whole` when every open task
+     fits one session (`FEAT-NNN.plan.md`, `covers: all`); else `session`: write only `next`
+     (`FEAT-NNN--session-N.plan.md`), and the next one once its tasks are built, against the
+     real code. `split`: one task alone passes the `session` budget, back to sw-craft. The
+     person's command wins ("plan TASK-001-2"). A task is in at most one plan (lint L-051).
 4. `graph.py context FEAT-NNN`; read only the listed files, the diagram and every local visual.
    Read code roots read-only to check a claim; never write there. Existing root docs or plans
    not linked yet → sw-craft's repository-context procedure, never an automatic import. Ask
    with evidence and options for a missing decision; plan only independent work meanwhile.
-5. Plan from `assets/plan.md` (`references/plan-detail.md`): Context once (approach, files to
-   read first, commands, shared shapes), Feature DoD, Verify, then **one section per task**
+5. Plan from `assets/plan.md` (`references/plan-detail.md`): the feature's first plan holds
+   the header once (Context, Contract, Feature DoD, Verify); a later session plan holds only
+   its task sections. Then **one section per task**
    (`### TASK-NNN-k`): exact files (`<code-root>/<path> (new|changed)`; a new file only when its
    parent folder exists under a registered code root, else stop and ask), the change concretely
    enough to apply without judgement, and the tests that prove it. Never copy the task's Do,

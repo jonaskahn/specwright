@@ -1,7 +1,8 @@
 # Implementation plan
 
-`work/<group>/FEAT-NNN/plans/FEAT-NNN.plan.md` is written for a builder agent that starts with
-nothing. It must leave no doubt and must not make the agent read anything twice. So each fact
+`work/<group>/FEAT-NNN/plans/FEAT-NNN.plan.md` (or, for a feature bigger than one session,
+`FEAT-NNN--session-N.plan.md`, one per session, written just before it) is written for a
+builder agent that starts with nothing. It must leave no doubt and must not make the agent read anything twice. So each fact
 has one home; the plan points at the others by ID:
 
 | Fact | Its one home |
@@ -9,7 +10,7 @@ has one home; the plan points at the others by ID:
 | What must happen, in order, and when to stop | the task: `Do`, `Done when`, `Stop and ask if` |
 | Acceptance criteria and rules | the feature; the plan names BR/NFR IDs only |
 | Which files change, how, and the tests | the plan's task section |
-| What the whole feature needs to read, run and reuse | the plan's `## Context`, once |
+| What the whole feature needs to read, run and reuse | the first plan's `## Context`, once |
 
 The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
 
@@ -49,6 +50,11 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
       refused (negative)
 
 ## Sections
+
+The header sections below (Context, Contract, Feature DoD, Design docs, Verify, Open Dev
+questions) live once per feature, in its first plan. A later session plan holds only its
+front matter and its task sections; the checks and the prompts read the header from the first
+plan.
 
 - `## Context` — read once per feature. `Approach:` two to four lines. `Read first:` the
   `path:line` anchors to copy or reuse, at most five; `None — new module` when there are none.

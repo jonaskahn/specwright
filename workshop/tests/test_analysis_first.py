@@ -201,6 +201,28 @@ class SessionPackingTests(WorkflowTestCase):
         self.assertLess(text.index("the criteria met."), text.index("4. Last check (optional"))
         self.assertTrue(text.rstrip().endswith("not a silent change."))
 
+    def test_a_session_is_not_the_last_while_tasks_wait_to_be_planned(self):
+        """Plans come one session at a time, so the DoD waits for the feature's real end."""
+        folder = self.base / "work/general/FEAT-001/plans/prompts"
+        folder.mkdir(parents=True, exist_ok=True)
+        task = folder / "TASK-001-1.md"
+        task.write_text("# TASK-001-1 — x\n\n## Goal\nx\n")
+        sessions = [{"tasks": [("TASK-001-1", task)], "oversized": False, "weight": 1}]
+        seen = []
+        parts = {
+            "context": "c",
+            "dod": "the feature is done",
+            "final": False,
+            "close": lambda ids, last: seen.append(last) or ["## Last step"],
+        }
+        (written,) = self.tp._write_sessions(folder, "FEAT-001", "s", "h", sessions, parts)
+        self.assertNotIn("Feature DoD", written.read_text())
+        self.assertEqual(seen, [False])
+        parts["final"] = True
+        (written,) = self.tp._write_sessions(folder, "FEAT-001", "s", "h", sessions, parts)
+        self.assertIn("## Feature DoD (this is the last session", written.read_text())
+        self.assertEqual(seen, [False, True])
+
     def test_every_session_writes_its_status_first_and_last(self):
         tids = ["TASK-001-1", "TASK-001-2"]
         first = "\n".join(self.tp._first_step(self.base, "REF", tids))

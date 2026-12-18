@@ -337,12 +337,14 @@ class PlanSizeTests(WorkflowTestCase):
         self.write(("TASK-001-1", "a.py, b.py"), ("TASK-001-2", "c.py"))
         self.assertEqual(self.size()["mode"], "whole")
 
-    def test_a_big_feature_is_planned_task_by_task(self):
+    def test_a_big_feature_is_planned_one_session_at_a_time(self):
         self.write(
             ("TASK-001-1", ", ".join(f"a{n}.py" for n in range(5))),
             ("TASK-001-2", ", ".join(f"b{n}.py" for n in range(5))),
         )
-        self.assertEqual(self.size()["mode"], "by-task")
+        size = self.size()
+        self.assertEqual(size["mode"], "session")
+        self.assertEqual(size["next"]["covers"], ["TASK-001-1"])
 
     def test_tasks_too_many_for_one_session_are_bundled_into_plans(self):
         self.write(
@@ -351,14 +353,15 @@ class PlanSizeTests(WorkflowTestCase):
             ("TASK-001-3", "g.py, h.py, i.py"),
         )
         size = self.size()
-        self.assertEqual(size["mode"], "groups")
+        self.assertEqual(size["mode"], "session")
         self.assertEqual(
             [(p["file"], p["covers"]) for p in size["plans"]],
             [
-                ("FEAT-001--part-1.plan.md", ["TASK-001-1", "TASK-001-2"]),
-                ("TASK-001-3.plan.md", ["TASK-001-3"]),
+                ("FEAT-001--session-1.plan.md", ["TASK-001-1", "TASK-001-2"]),
+                ("FEAT-001--session-2.plan.md", ["TASK-001-3"]),
             ],
         )
+        self.assertEqual(size["next"], size["plans"][0])
         whole = self.size(budget=20)
         self.assertEqual(whole["plans"][0]["file"], "FEAT-001.plan.md")
         self.assertEqual(whole["plans"][0]["covers"], "all")

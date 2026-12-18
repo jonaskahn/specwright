@@ -55,13 +55,13 @@ def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
     """How to plan this feature, from the size of its open tasks and the session budget.
 
     whole:    every open task fits one session together → one plan covering the feature.
-    groups:   together they pass the budget → several plans, each covering a group of tasks
-              that fits one session (tasks bundled in wave order).
-    by-task:  no two tasks fit one session together → one plan per task.
+    session:  together they pass the budget → one plan per session, written just in time:
+              only `next` (the first session, tasks bundled in wave order) is written now; the
+              next one once its tasks are built, against the real code.
     split:    one task alone passes the budget → split it in sw-craft before planning.
 
-    `plans` lists the suggested plan files and what each covers; it is a suggestion the user
-    may change (`covers:` in each plan's front matter records the final choice).
+    `plans` lists every session as it looks today (a forecast that later plans will correct);
+    `next` is the one plan to write. `covers:` in each plan's front matter records the choice.
 
     Tasks name no files, so a task already planned weighs its plan's Files, and one not planned
     yet weighs one file per Do step (at least one): an estimate the plan then corrects.
@@ -102,8 +102,8 @@ def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
             "plans": [{"file": f"{feat}.plan.md", "covers": "all", "tasks": sorted(weights)}],
             "why": f"{len(weights)} tasks touch {total} files, within one session ({budget})",
         }
-    # Too much for one session: bundle tasks in wave order, each bundle within the budget. A
-    # bundle of one task is a task plan, a larger one a task-group plan.
+    # Too much for one session: bundle tasks in wave order, each bundle within the budget, one
+    # plan per session. Earlier session plans keep their numbers.
     wave = waves.tasks(frontmatter.parse(text).body)
     bundles: list[list[str]] = []
     load = 0
@@ -114,25 +114,23 @@ def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
         else:
             bundles.append([tid])
             load = weights[tid]
+    start = len(paths.plans_of(base, feat))
     plans = [
-        {
-            "file": f"{b[0]}.plan.md" if len(b) == 1 else f"{feat}--part-{n}.plan.md",
-            "covers": b,
-            "tasks": b,
-        }
+        {"file": f"{feat}--session-{start + n}.plan.md", "covers": b, "tasks": b}
         for n, b in enumerate(bundles, 1)
     ]
-    grouped = any(len(b) > 1 for b in bundles)
     return {
-        "mode": "groups" if grouped else "by-task",
+        "mode": "session",
         "tasks": len(weights),
         "files": total,
         "budget": budget,
         "plans": plans,
+        "next": plans[0],
         "why": (
             f"{len(weights)} tasks touch about {total} files, more than one session ({budget}); "
-            f"suggested: {len(plans)} plan(s), "
-            + ("some covering a group of tasks" if grouped else "one per task")
+            f"about {len(plans)} sessions: plan only the next one now ("
+            + ", ".join(plans[0]["covers"])
+            + ")"
         ),
     }
 

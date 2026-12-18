@@ -190,7 +190,9 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     traced: dict[str, list[str]] = {}
     for tid in order:
         b = blocks[tid]
-        if markdown.task_progress(b) == "not-started":
+        # Plans are written one session at a time: a not-started task has no plan yet, and a
+        # done task's session is history. Only the sessions still to build get a prompt.
+        if markdown.task_progress(b) in ("not-started", "done"):
             continue
         refs = [r.id for r in ids.find_refs(b.field_line("Traces to"))]
         traced[tid] = refs
@@ -284,6 +286,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
 
     weights = {t: max(1, len(plan.tasks[t].files)) for t in plan.tasks} if plan else {}
     sessions = _sessions(order, blocks, list(prompted), _budget(base), weights)
+    pending = [tid for tid in order if markdown.task_progress(blocks[tid]) == "not-started"]
     session_files = _write_sessions(
         folder,
         feat,
@@ -293,6 +296,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         {
             "context": context,
             "dod": dod,
+            "final": not pending,
             "open": lambda tids: _first_step(base, scope, tids),
             "close": lambda tids, last: _last_step(base, scope, feat, tids, plan, last),
             "shared": shared,
@@ -305,9 +309,12 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             old.unlink()
     index = [f"# {feat} — task order", "", f"spec_hash {spec_hash}", ""]
     index += [f"{n}. {tid} — {blocks[tid].title}" for n, tid in enumerate(order, 1)]
-    pending = [tid for tid in order if markdown.task_progress(blocks[tid]) == "not-started"]
+    built = [tid for tid in order if markdown.task_progress(blocks[tid]) == "done"]
+    if built:
+        index += ["", "## Built", ""]
+        index += [f"- {tid} — {blocks[tid].title}" for tid in built]
     if pending:
-        index += ["", "## Not planned yet", ""]
+        index += ["", "## Not planned yet (planned one session at a time, after the last one)", ""]
         index += [f"- {tid} — {blocks[tid].title}" for tid in pending]
     if sessions:
         index += ["", "## Sessions (hand one SESSION file to the coding agent at a time)", ""]
@@ -532,6 +539,8 @@ def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> l
     out = []
     for n, group in enumerate(sessions, 1):
         tids = [t for t, _ in group["tasks"]]
+        # The feature's last session only when no task is left to plan after it.
+        last = n == len(sessions) and plan_parts.get("final", True)
         lines = [
             f"# SESSION-{n} — {feat} — {summary}",
             "",
@@ -555,7 +564,7 @@ def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> l
         lines += ["", "## Context (whole feature)", plan_parts["context"] or "UNKNOWN"]
         if plan_parts.get("shared"):
             lines += ["", *plan_parts["shared"](tids)]
-        if n == len(sessions) and plan_parts["dod"]:
+        if last and plan_parts["dod"]:
             lines += [
                 "",
                 "## Feature DoD (this is the last session: finish with it)",
@@ -569,7 +578,7 @@ def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> l
                 body = body.replace(f"# {tid}", f"## Task {tid}", 1)
             lines += ["", "---", "", body]
         if plan_parts.get("close"):
-            lines += ["", "---", "", *plan_parts["close"](tids, n == len(sessions))]
+            lines += ["", "---", "", *plan_parts["close"](tids, last)]
         target = folder / f"SESSION-{n}.md"
         fsio.atomic_write(target, "\n".join(lines).rstrip() + "\n")
         out.append(target)

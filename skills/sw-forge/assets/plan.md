@@ -8,6 +8,9 @@ tasks_hash:    # written by tasks.py --mark-ready
 assets: []
 ---
 
+<!-- A later session plan (FEAT-NNN--session-N.plan.md) keeps only the front matter and its
+     task sections: the header below lives once, in the feature's first plan. -->
+
 ## Context
 
 Approach: <two to four lines: how the feature is built, in terms of the code's shape>

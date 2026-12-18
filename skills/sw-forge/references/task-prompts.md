@@ -2,7 +2,9 @@
 
 `scripts/task_prompts.py --feat FEAT-NNN` (finish.py runs it for ready tasks) writes
 `work/<group>/FEAT-NNN/plans/prompts/SESSION-n.md` and `_order.md` (dependency order). Only
-`planned` tasks or later get into a session. The rest are listed under "Not planned yet".
+`planned` and `in-progress` tasks get into a session: plans come one session at a time, so a
+`not-started` task is listed under "Not planned yet" and a `done` one under "Built", with no
+prompt. Only the session that leaves nothing to plan after it is the feature's last.
 
 ## What a session holds
 

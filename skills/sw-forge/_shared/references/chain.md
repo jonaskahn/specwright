@@ -126,11 +126,12 @@ This is the only way the `technical` group holds anything.
 
 ## Plans and what they cover
 
-A plan covers a whole feature, one task, or a set of tasks. `covers:` in the plan's front
-matter says which: `all`, or a list such as `[TASK-003-1, TASK-003-2]`. Plan files live in
-`work/<group>/FEAT-NNN/plans/` (`FEAT-003.plan.md`, `FEAT-003--part-1.plan.md`,
-`TASK-003-6.plan.md`). sw-forge suggests the cut from the size of the open tasks and the
-session budget, and the user decides (`sw-forge/references/scope-gate.md`, Plan scope).
+A plan covers one coding session: the whole feature when it fits one, else the next
+session's tasks, written just before that session. `covers:` in the plan's front matter says
+which: `all`, or a list such as `[TASK-003-1, TASK-003-2]`. Plan files live in
+`work/<group>/FEAT-NNN/plans/` (`FEAT-003.plan.md`, `FEAT-003--session-1.plan.md`; older
+`--part-N` and `TASK-003-6.plan.md` files still count). sw-forge cuts them from the size of
+the open tasks and the session budget (`sw-forge/references/scope-gate.md`, Plan scope).
 
 - A task is covered by at most one plan (lint L-051). `chain.py status` shows covered/total.
 - A plan is stale only when a task it covers changed; other plans of the feature stay fresh.

@@ -39,19 +39,18 @@ Offer these choices in one question:
 
 ## Plan scope
 
-Each selected feature carries `plan_size` (mode, why, and `plans`: the files it suggests with
-what each covers). Show it as a suggestion and ask once before writing:
+Each selected feature carries `plan_size` (mode, why, `next` and `plans`). It is not a
+question: plan one session at a time.
 
-    FEAT-003: 7 tasks touch about 19 files, more than one session (8).
-    Suggested: 3 plans — part-1 covers TASK-003-1, -2, -3 · part-2 covers TASK-003-4, -5 ·
-    TASK-003-6 alone. Or: one plan for the whole feature · one plan per task.
+    FEAT-003: 7 tasks touch about 19 files, more than one session (8); about 3 sessions:
+    plan only the next one now (TASK-003-1, TASK-003-2, TASK-003-3)
 
-The choice is written as `covers:` in each plan's front matter (`all`, or a list of task
-IDs). A task is covered by at most one plan; `chain.py status` shows covered/total per feature.
-
-A suggestion of several plans is a roadmap. Write only the first plan now. Write the next once
-every task of the first is done or blocked, because one plan is open in the whole project at a
-time (Order). Plan one feature per run.
+`whole` writes `FEAT-NNN.plan.md` (`covers: all`). `session` writes only `next`
+(`FEAT-NNN--session-N.plan.md`, `covers:` its task IDs); `plans` is a forecast, never written
+ahead. Write the next session's plan once every task of this one is done or blocked, against
+the code as it now is, because one plan is open in the whole project at a time (Order). A task
+is covered by at most one plan; `chain.py status` shows covered/total per feature. The
+person's command still wins ("plan FEAT-003 whole", "plan TASK-003-6").
 
 The recommendation is advice, never a preselected answer. `FEAT-NNN (feature)` is the one feature
 concept; artifacts keep the canonical `FEAT` ID. `FEATURE-NNN` is accepted on every command.
