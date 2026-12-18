@@ -3,7 +3,8 @@
 
   commit   stage only the spec files this command wrote (the write log says which), commit
            them, then push (never forced); --path names a hand-written file as this command's,
-           --all commits every spec change like before
+           --all commits every spec change like before; --sync rebases once on a push that
+           someone beat, then pushes again (clean working tree only; a clash is undone)
   mode     show or set how far it goes: push (default), commit, off
 
 Exit codes: 0 committed, nothing to commit, or skipped (off, no git); 2 usage or unreadable
@@ -52,6 +53,11 @@ def _parser():
         action="store_true",
         help="commit every changed spec file, whoever wrote it",
     )
+    run.add_argument(
+        "--sync",
+        action="store_true",
+        help="when someone pushed first: rebase on theirs once (clean tree only) and push again",
+    )
     mode = add("mode", "show or set the checkpoint mode")
     mode.add_argument("--set", dest="value", choices=list(checkpoint.MODES))
     return parser
@@ -73,7 +79,13 @@ def main(argv=None):
             print(value or checkpoint.mode_for(root, scope))
             return 0
         result = checkpoint.commit(
-            root, scope, args.skill, args.subject, claim=args.path, everything=args.everything
+            root,
+            scope,
+            args.skill,
+            args.subject,
+            claim=args.path,
+            everything=args.everything,
+            sync=args.sync,
         )
         print(result.line())
         return result.exit_code

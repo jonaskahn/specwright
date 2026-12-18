@@ -371,6 +371,7 @@
     "scripts/kitlib/changes.py",
     "scripts/kitlib/checkpoint.py",
     "scripts/kitlib/cite.py",
+    "scripts/kitlib/claims.py",
     "scripts/kitlib/coderoots.py",
     "scripts/kitlib/compile.py",
     "scripts/kitlib/concerns.py",

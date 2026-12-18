@@ -156,16 +156,15 @@ class BatchTests(unittest.TestCase):
         self.run_batch("start", "--round", "features")
         _, data, _ = self.run_batch("next")
         self.assertEqual(len(data["claimed"]), 1)
-        self.assertEqual(data["workers"], 1)
+        self.assertEqual(data["at_once"], 1)
         _, data, _ = self.run_batch("next")
         self.assertEqual(data["claimed"], [], "the one slot is taken")
         workspace.set_governance(self.root, "REF", "parallel", "auto")
-        workspace.set_governance(self.root, "REF", "workers", "3")
         _, data, _ = self.run_batch("next", "--max", "1")
         self.assertEqual(data["claimed"], [], "--max 1 keeps a host without sub-agents serial")
         _, data, _ = self.run_batch("next")
-        self.assertEqual(len(data["claimed"]), 1)
-        self.assertEqual(data["workers"], 3)
+        self.assertEqual(len(data["claimed"]), 1, "no cap: every item that may start is taken")
+        self.assertIsNone(data["at_once"])
 
     def test_heartbeats_are_the_workers_and_finish_clears_them(self):
         self.run_batch("start", "--round", "features")
@@ -204,9 +203,9 @@ class BatchTests(unittest.TestCase):
 
 
 class GovernanceTests(unittest.TestCase):
-    def test_workers_read_as_a_word_even_when_yaml_gives_a_number(self):
+    def test_an_old_workers_setting_is_ignored(self):
         gov = workspace.governance_of({"governance": {"workers": 3, "parallel": "nope"}})
-        self.assertEqual(gov["workers"], "3")
+        self.assertNotIn("workers", gov)
         self.assertEqual(gov["parallel"], "auto")
 
 

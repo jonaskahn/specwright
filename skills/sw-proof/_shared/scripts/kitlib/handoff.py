@@ -47,7 +47,8 @@ GATED = {"sw-craft"}
 # so this order never lets a generic run (done=None) enter forge.
 FREE_ORDER = ("sw-forge",)
 GATED_ORDER = ("sw-craft",)
-# Plans are never batched: sw-forge writes one plan at a time (sw-forge/references/scope-gate.md).
+# Plans are never batched by one lead: each session's sw-forge claims the free tasks it plans,
+# so plans run in parallel across people and sessions (sw-forge/references/scope-gate.md).
 BATCHABLE = {"spec": "sw-craft", "review": "sw-craft", "tasks": "sw-craft"}
 # A concern is discussed where it was raised. One a Dev station raised (sw-forge, outside a task)
 # is the Dev role's: a finished BA run only reports it (`concerns_waiting`) and never stops for

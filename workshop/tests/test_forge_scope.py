@@ -259,21 +259,52 @@ class ForgeScopeTests(WorkflowTestCase):
         self.assertEqual(answer["gate"], "stop")
         self.assertIn("waits for FEAT-001 to be done (Depends on)", answer["items"][0]["why_not"])
 
-    def test_one_plan_at_a_time(self):
-        """No new plan while another plan still has a task being implemented."""
+    MINH = "planned\nStatus by: minh via codex, 2026-12-18T01:00:00Z"
+
+    def test_plans_run_in_parallel(self):
+        """Another person's open plan holds only its own tasks: other features may be planned."""
         self.accepted()
-        self.tasks(one="planned")
-        self.plan()
+        self.tasks(one=self.MINH)
+        self.plan(tasks=["TASK-001-1"])
         self.add_feature("FEAT-002")
         answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-002")
-        self.assertEqual(answer["gate"], "stop")
+        self.assertEqual(answer["gate"], "proceed")
         self.assertEqual(sorted(answer["open_plans"]), ["FEAT-001"])
-        self.assertTrue(
-            answer["items"][0]["why_not"][0].startswith("finish the open plan of FEAT-001")
-        )
-        # The open plan's own feature can still be planned further (with the in-flight confirm).
+        self.assertEqual(answer["ready"], ["FEAT-002"])
+        # The free task of the held feature may be planned next to it, and the card says who
+        # holds the other one.
         again = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
-        self.assertEqual(again["gate"], "confirm")
+        item = again["items"][0]
+        self.assertTrue(item["eligible"], item.get("why_not"))
+        self.assertEqual(item["taken"], {"TASK-001-1": "minh via codex since 2026-12-18T01:00:00Z"})
+        self.assertEqual(item["plan_size"]["next"]["covers"], ["TASK-001-2"])
+
+    def test_a_task_waiting_for_an_open_task_is_not_free(self):
+        """A task that builds on a planned task waits: nothing else is free, so it stops."""
+        self.accepted()
+        self.tasks(one=self.MINH, two="not-started\nDepends on: TASK-001-1")
+        self.plan(tasks=["TASK-001-1"])
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        item = answer["items"][0]
+        self.assertEqual(item["plan_size"]["mode"], "wait")
+        self.assertEqual(item["plan_size"]["waiting"], {"TASK-001-2": ["TASK-001-1 (planned)"]})
+        self.assertFalse(item["eligible"])
+        self.assertIn("taken (TASK-001-1 by minh via codex", item["why_not"][0])
+        self.assertIn("forge.py takeover FEAT-001", item["why_not"][0])
+        self.assertEqual(answer["gate"], "stop")
+        stop = answer["nothing_ready"]
+        self.assertEqual(stop["building"][0]["user"], "minh")
+        self.assertIn("nothing is ready to plan or code now", stop["why"])
+
+    def test_my_own_open_plan_asks_before_planning_more(self):
+        """My own planned task: the free ones may be planned next to it, after a confirm."""
+        self.accepted()
+        self.tasks(one="planned")
+        self.plan(tasks=["TASK-001-1"])
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertEqual(answer["gate"], "confirm")
+        self.assertEqual(answer["confirm"]["kind"], "open-plan")
+        self.assertEqual(answer["confirm"]["options"][0]["id"], "remaining")
 
     def settle(self, feat="FEAT-001", one="done", two="blocked"):
         """FEAT's two tasks: one done with evidence, the other as given."""
@@ -311,14 +342,14 @@ class ForgeScopeTests(WorkflowTestCase):
         self.assertEqual(answer["open_plans"], {})
         self.assertTrue(answer["items"][0]["eligible"], answer["items"][0].get("why_not"))
 
-    def test_an_in_progress_task_holds_the_plan_slot(self):
+    def test_an_in_progress_task_holds_only_itself(self):
         self.accepted()
         self.tasks(one="in-progress")
         self.plan(tasks=["TASK-001-1"])
         self.add_feature("FEAT-002")
         answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-002")
         self.assertEqual(answer["open_plans"], {"FEAT-001": ["TASK-001-1"]})
-        self.assertFalse(answer["items"][0]["eligible"])
+        self.assertTrue(answer["items"][0]["eligible"], answer["items"][0].get("why_not"))
 
     def test_a_feature_builds_on_a_settled_dependency_with_a_note(self):
         """Done except blocked tasks is enough to build on, and the plan is told what is held."""
@@ -350,13 +381,15 @@ class ForgeScopeTests(WorkflowTestCase):
         self.assertTrue(item["eligible"], item.get("why_not"))
         self.assertIn("FEAT-002 still has blocked TASK-002-2", item["notes"][0])
 
-    def test_several_eligible_features_plan_one_at_a_time(self):
+    def test_several_eligible_features_are_all_ready(self):
         self.accepted()
         self.tasks()
         self.add_feature("FEAT-003", code="false")
         answer = forge_scope.detect_scope(self.root, "REF", all_items=True)
         self.assertEqual(answer["gate"], "menu")
-        self.assertEqual((answer["suggestion"], answer["workers"]), (["FEAT-001"], 1))
+        self.assertEqual(answer["suggestion"], ["FEAT-001"])
+        self.assertIn("FEAT-001", answer["ready"])
+        self.assertNotIn("workers", answer)
 
     def test_an_unlocked_stack_stops_the_first_code_plan(self):
         from kitlib import stack

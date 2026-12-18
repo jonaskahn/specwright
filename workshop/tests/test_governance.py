@@ -51,7 +51,7 @@ SNAPSHOT = (
 
 
 # A run of several features: fan out when the host can, five at a time (parallel-writers.md).
-RUNS = {"parallel": "auto", "workers": "5"}
+RUNS = {"parallel": "auto"}
 
 
 class SoloTestCase(WorkflowTestCase):

@@ -191,6 +191,54 @@ class CheckpointTests(unittest.TestCase):
             git(self.remote, "rev-parse", "main"), git(self.repo, "rev-parse", "HEAD")
         )
 
+    def other_pushes(self, path=None, text="n\n"):
+        """A teammate's clone pushes one commit first."""
+        other = self.repo.parent / "other"
+        if not other.exists():
+            git(self.repo.parent, "clone", "-q", "-b", "main", str(self.remote), str(other))
+            git(other, "config", "commit.gpgsign", "false")
+        target = other / (path or "n.txt")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+        git(other, "add", "-A")
+        git(other, "commit", "-q", "-m", "elsewhere")
+        git(other, "push", "-q")
+
+    def test_sync_rebases_on_a_push_someone_beat_and_pushes(self):
+        git(self.repo, "remote", "add", "origin", str(self.remote))
+        self.draft()
+        self.run_commit()
+        self.other_pushes()
+        self.draft(text="# feature\nchanged\n")
+        result = self.run_commit(sync=True)
+        self.assertEqual((result.status, result.pushed), ("committed", True), result.detail)
+        self.assertEqual(git(self.remote, "rev-parse", "main"), git(self.repo, "rev-parse", "HEAD"))
+        self.assertTrue((self.repo / "n.txt").is_file(), "their commit came in")
+
+    def test_sync_never_rebases_over_work_in_progress(self):
+        git(self.repo, "remote", "add", "origin", str(self.remote))
+        self.draft()
+        self.run_commit()
+        self.other_pushes()
+        (self.repo / "src.py").write_text("x = 2\n")
+        self.draft(text="# feature\nchanged\n")
+        result = self.run_commit(sync=True)
+        self.assertEqual((result.status, result.pushed), ("committed", False))
+        self.assertIn("working tree has changes", result.detail)
+        self.assertEqual((self.repo / "src.py").read_text(), "x = 2\n")
+
+    def test_sync_undoes_a_clash_and_says_so(self):
+        git(self.repo, "remote", "add", "origin", str(self.remote))
+        mine = self.draft()
+        self.run_commit()
+        self.other_pushes(str(mine.relative_to(self.repo)), "# feature\ntheirs\n")
+        self.draft(text="# feature\nmine\n")
+        result = self.run_commit(sync=True)
+        self.assertEqual((result.status, result.pushed), ("committed", False))
+        self.assertIn("clash", result.detail)
+        self.assertIsNone(checkpoint._busy(self.repo), "the rebase was undone")
+        self.assertEqual(mine.read_text(), "# feature\nmine\n")
+
     def test_a_refusing_hook_blocks_and_is_not_skipped(self):
         hook = self.repo / ".git/hooks/pre-commit"
         hook.write_text("#!/bin/sh\necho no >&2\nexit 1\n")

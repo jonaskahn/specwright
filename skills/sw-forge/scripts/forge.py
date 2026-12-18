@@ -60,9 +60,12 @@ if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
 from kitlib import (  # noqa: E402
+    activity,
     blockers,
     chain,
     changes,
+    checkpoint,
+    claims,
     concerns,
     dataformat,
     forge_scope,
@@ -148,7 +151,7 @@ def mark_planned(root: Path, args) -> dict:
     held_by = chain.concern_problems(base, feat)
     if held_by:
         raise ValueError("; ".join(held_by))
-    _one_plan_at_a_time(base, feat, targets, blocks)
+    _not_taken(base, feat, targets, blocks)
     budget = _session_budget(root, scope)
     for tid in targets:
         if tid not in blocks:
@@ -183,6 +186,10 @@ def mark_planned(root: Path, args) -> dict:
     taskdoc.write(base, feat, text)
     _ready_plan(base, feat)
     data = {"feature": feat, "planned": targets, **sync_feature(base, feat, root)}
+    warnings = _waits_on_open(root, scope, targets) + claims.overlap(base, feat, targets)
+    if warnings:
+        data["warnings"] = warnings
+    _share_later(root, scope, base, feat, f"{feat} planned by {claims.me(base)}")
     live.refresh_if_shown(root, scope)
     return data
 
@@ -206,23 +213,16 @@ def cr_tasks(root: Path, args) -> dict:
         result = changes.set_task_status(
             base, feat, args.cr, tid, args.state, args.evidence or "", args.reason or ""
         )
+        _share_later(root, scope, base, feat, f"{args.cr} {tid} {args.state}")
         return {"cr": args.cr, "task": tid, "state": args.state, "cr_status": result["status"]}
     wanted = [t.split(":")[-1] for t in (args.tasks or ([args.task] if args.task else []))]
     targets = wanted or sorted(
         tid for tid, block in blocks.items() if markdown.task_progress(block) == "not-started"
     )
-    # One plan at a time holds for a CR's plan too; its own tasks may be marked one by one.
-    held = forge_scope.open_plan_tasks(base)
-    others = {f: [t for t in ts if not (f == feat and t in blocks)] for f, ts in held.items()}
-    others = {f: ts for f, ts in others.items() if ts}
-    if others and any(
-        markdown.task_progress(blocks[t]) == "not-started" for t in targets if t in blocks
-    ):
-        names = "; ".join(f"{f}: {', '.join(ts)}" for f, ts in sorted(others.items()))
-        raise ValueError(f"one plan at a time: {args.cr} waits for the open plan ({names})")
     result = {}
     for tid in targets:
         result = changes.set_task_status(base, feat, args.cr, tid, "planned")
+    _share_later(root, scope, base, feat, f"{args.cr} planned by {claims.me(base)}")
     return {"cr": args.cr, "planned": targets, "cr_status": result.get("status")}
 
 
@@ -243,34 +243,116 @@ def _session_budget(root: Path, scope: str | None) -> int:
     return schema.SESSION_BUDGET.get(size, schema.SESSION_BUDGET["medium"])
 
 
-def _covering_plan(base: Path, feat: str, tid: str) -> Path | None:
-    for plan in paths.plans_of(base, feat):
-        wanted = chain.covers(frontmatter.parse(plan.read_text(encoding="utf-8")).fm)
-        if wanted == chain.ALL or tid in wanted:
-            return plan
-    return None
+def _not_taken(base: Path, feat: str, targets: list[str], blocks: dict) -> None:
+    """Plans run in parallel; a task someone else holds is theirs until they let it go."""
+    taken = claims.others(base, feat)
+    held = [t for t in targets if t in taken]
+    if held:
+        names = "; ".join(f"{t} by {claims.words(taken[t])}" for t in held)
+        raise ValueError(
+            f"taken: {names}; plan another task, or take it over only after that person's "
+            f'yes: forge.py takeover {held[0]} --reason "..." --confirm'
+        )
 
 
-def _one_plan_at_a_time(base: Path, feat: str, targets: list[str], blocks: dict) -> None:
-    """A not-started task is planned only while no other plan has a planned or in-progress
-    task: the tasks of the plan being written may be marked one by one."""
-    fresh = [
-        t for t in targets if t in blocks and markdown.task_progress(blocks[t]) == "not-started"
+def _waits_on_open(root: Path, scope: str, targets: list[str]) -> list[str]:
+    """Warnings: a target whose dependencies are not done yet starts only once they are."""
+    out = []
+    for tid in targets:
+        waits = progress.unmet_dependencies(root, scope, tid)
+        if waits:
+            out.append(f"{tid} starts only after {', '.join(waits)} is done (Depends on)")
+    return out
+
+
+# What `main` shares with the team once the script's own writes and notes are all in.
+_SHARE: list[tuple[Path, str, Path, str, str]] = []
+
+
+def _share_later(root: Path, scope: str, base: Path, feat: str, subject: str) -> None:
+    _SHARE.append((root, scope, base, feat, subject))
+
+
+def _share(root: Path, scope: str, base: Path, feat: str, subject: str) -> None:
+    """Commit and push the claim or the result at once, so other machines and the team see it.
+
+    Only the feature's own files (its tasks, its plans) and the notes that go with them are
+    taken. A failed push or a clash is a warning on stderr: the status is written here either
+    way, and the next share or `checkpoint.py commit` carries it.
+    """
+    mode = checkpoint.mode_for(root, scope)
+    if mode != "push":
+        print(
+            f"share: checkpoint is {mode}, so this status stays on this machine until it is "
+            "pushed; others may plan the same task (checkpoint.py mode --set push)",
+            file=sys.stderr,
+        )
+        if mode == "off":
+            return
+    names = [claims.feature_file(base, feat), *paths.plans_of(base, feat)]
+    claim = [str(p) for p in names if p is not None and p.is_file()]
+    result = checkpoint.commit(root, scope, "sw-forge", subject, claim=claim, sync=True)
+    print(f"share: {result.line()}", file=sys.stderr)
+
+
+def takeover(root: Path, args) -> dict:
+    """`takeover FEAT|TASK`: move another person's open tasks to me, only on their yes.
+
+    Without `--confirm` it only says what would move: ask the person first. With it, `Status
+    by:` names me and the activity log keeps who took what from whom, and why."""
+    item = args.item
+    scope = workspace.resolve(root, args.scope, item, Path(args.cwd).resolve(), True)
+    base = workspace.scope_dir(root, scope)
+    bare = item.split(":")[-1]
+    parsed = ids.parse_task(bare)
+    feat = f"FEAT-{parsed[0]:03d}" if parsed else bare
+    text = taskdoc.text(base, feat)
+    if text is None:
+        raise ValueError(f"no tasks for {feat}")
+    user = claims.me(base)
+    held = claims.held(base, feat)
+    wanted = [bare] if parsed else sorted(held)
+    if parsed and bare not in held:
+        raise ValueError(f"{bare} is not planned or in progress; nothing to take over")
+    moving = {t: held[t] for t in wanted if held[t].get("user") != user}
+    if not moving:
+        raise ValueError(f"{item}: no open task held by someone else")
+    if not (args.reason or "").strip():
+        raise ValueError('takeover needs --reason: why, e.g. "Minh is on leave, said yes"')
+    rows = [
+        {"task": t, "from": claims.words(c), "status": c.get("status")}
+        for t, c in sorted(moving.items())
     ]
-    if not fresh:
-        return
-    held = forge_scope.open_plan_tasks(base)
-    for tid in fresh:
-        plan = _covering_plan(base, feat, tid)
-        same = {t for t in held.get(feat, []) if plan and _covering_plan(base, feat, t) == plan}
-        others = {f: [t for t in ts if not (f == feat and t in same)] for f, ts in held.items()}
-        others = {f: ts for f, ts in others.items() if ts}
-        if others:
-            names = "; ".join(f"{f}: {', '.join(ts)}" for f, ts in sorted(others.items()))
-            raise ValueError(
-                f"one plan at a time: {tid} waits until every task of the open plan is done "
-                f"or blocked ({names})"
-            )
+    if not args.confirm:
+        return {
+            "would_take": rows,
+            "to": user,
+            "confirm": "ask the person who holds them first; on their yes run again with --confirm",
+        }
+    stamp = people.short(base)
+    blocks = markdown.task_blocks(frontmatter.parse(text).body)
+    for tid in moving:
+        # Every status line stays as it is; only who holds the task changes.
+        kept = {name: (blocks[tid].field_line(name) or "").strip() for name in progress.TASK_LINES}
+        text = progress.rewrite_block(text, tid, {**kept, "Status by": stamp})
+    taskdoc.write(base, feat, text)
+    reason = " ".join(args.reason.split())
+    for row in rows:
+        activity.note(
+            base,
+            {
+                "at": people.now(),
+                "who": people.agent(),
+                **activity.person(base),
+                "skill": "sw-forge",
+                "verb": f"took over from {row['from']}: {reason}"[:200],
+                "item": f"{scope}:{row['task']}",
+                "mark": "takeover",
+            },
+        )
+    _share_later(root, scope, base, feat, f"{feat} taken over by {user}")
+    live.refresh_if_shown(root, scope)
+    return {"taken": rows, "to": user, "reason": reason}
 
 
 def verify_feature(root: Path, args) -> dict:
@@ -423,8 +505,22 @@ def _recap(root: Path, args) -> None:
     recap.stamp_feature(workspace.scope_dir(root, scope), feat)
 
 
-@live.fresh_after
 def main(argv=None):
+    """Run the command; then share a claim or a result with the team (commit and push)."""
+    _SHARE.clear()
+    code = _run(argv)
+    if code == 0:
+        for share in _SHARE:
+            try:
+                _share(*share)
+            except (OSError, ValueError, workspace.WorkspaceError) as exc:
+                print(f"share: not shared: {exc}", file=sys.stderr)
+    _SHARE.clear()
+    return code
+
+
+@live.fresh_after
+def _run(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     status = sub.add_parser("status", help="record one task's state")
@@ -480,6 +576,14 @@ def main(argv=None):
     conc.add_argument("--block", action="store_true", help="block this task on the concern")
     conc.add_argument("--cwd", default=".")
     conc.add_argument("--scope")
+    take = sub.add_parser(
+        "takeover", help="move another person's open tasks to me, only after their yes"
+    )
+    take.add_argument("item", help="TASK-NNN-N, or FEAT-NNN for every task held by others")
+    take.add_argument("--reason", help="why, and that the person said yes")
+    take.add_argument("--confirm", action="store_true", help="write it; without, only show")
+    take.add_argument("--cwd", default=".")
+    take.add_argument("--scope")
     show = sub.add_parser("show", help="print every task's state and the feature condition")
     show.add_argument("--feat", required=True)
     show.add_argument("--cwd", default=".")
@@ -517,6 +621,9 @@ def main(argv=None):
             _recap(root, args)
             print(json.dumps(data, indent=2, sort_keys=True))
             return 0
+        if args.command == "takeover":
+            print(json.dumps(takeover(root, args), indent=2, sort_keys=True))
+            return 0
         if args.command == "concern":
             print(json.dumps(raise_concern(root, args), indent=2, sort_keys=True))
             return 0
@@ -538,6 +645,13 @@ def main(argv=None):
             raise ValueError(f"no tasks for {feat}")
         if tid not in markdown.task_blocks(frontmatter.parse(text).body):
             raise ValueError(f"{feat} has no active task {tid}")
+        block = markdown.task_blocks(frontmatter.parse(text).body)[tid]
+        holder = claims.of_block(block) or {}
+        if holder.get("user") and holder["user"] != claims.me(base):
+            raise ValueError(
+                f"{tid} is taken by {claims.words(holder)}; take it over only after that "
+                f'person\'s yes: forge.py takeover {tid} --reason "..." --confirm'
+            )
         if args.state in ("in-progress", "done"):
             # Depends on means "complete first": a task starts only after its dependencies.
             waits = progress.unmet_dependencies(root, scope, tid)
@@ -554,7 +668,7 @@ def main(argv=None):
                     f"{tid} is not proven done: " + "; ".join(missing) + " (the plan's Verify)"
                 )
         if args.state == "done":
-            _started_first(tid, markdown.task_blocks(frontmatter.parse(text).body)[tid])
+            _started_first(tid, block)
         if args.state == "blocked" and not (args.reason or "").strip():
             raise ValueError("blocked needs --reason")
         values = {
@@ -567,6 +681,9 @@ def main(argv=None):
         taskdoc.write(base, feat, progress.rewrite_block(text, tid, values))
         verify.clear(base, feat)  # the code moved: a feature verified before must be again
         data = sync_feature(base, feat, root)
+        # Planned, done and blocked change what others may take; in-progress only moves mine.
+        if args.state != "in-progress":
+            _share_later(root, scope, base, feat, f"{tid} {args.state}")
         recap.stamp_feature(base, feat)
         live.refresh_if_shown(root, scope)
         print(json.dumps({"task": tid, **data}, indent=2, sort_keys=True))

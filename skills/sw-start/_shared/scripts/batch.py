@@ -2,8 +2,9 @@
 """Run several items through one station, one item at a time or several at once.
 
 The same loop serves every host. A host without sub-agents takes one item at a time; a host
-with them takes up to `workers` items and gives each to a worker. Either way each item is
-settled the moment it is done, so its status reaches the console (sw-view) at once.
+with them takes every item that may start and gives each to a worker (`--max N` takes fewer).
+Either way each item is settled the moment it is done, so its status reaches the console
+(sw-view) at once.
 
     batch.py start --round features|tasks|review [--group G] [--items FEAT-001 ...]
     batch.py next   [--max N]            claim the items that may start now
@@ -28,7 +29,7 @@ rest as a stray write, with the reason.
 Writes: `.metadata/run/progress/` (the run, its guard snapshot, one heartbeat per item) and,
 on settle and finish, `.metadata/generated/` (graph and data, kitlib/live.py). Never a spec
 file, a record or the registry: those stay the lead's, once, after `finish`.
-Settings: `workspace.py governance set parallel auto|on|off`, `... set workers 1-8`.
+Settings: `workspace.py governance set parallel auto|on|off` (off: one item at a time).
 Exit codes: 0 done, 1 refused or the item failed its guard, 2 usage or unreadable workspace.
 """
 
@@ -49,7 +50,7 @@ import parallel_guard
 
 from kitlib import activity, chain, deps, groups, history, live, paths, recap, workspace
 
-# No plans round: sw-forge writes one plan at a time.
+# No plans round: each person's sw-forge plans the free tasks it claims (kitlib/claims.py).
 ROUNDS = ("features", "tasks", "review")
 SNAPSHOT = "_snapshot.json"
 # Rebuilt while workers run, never hand-written: the guard leaves them out.
@@ -133,10 +134,10 @@ def save_run(base: Path, run: dict) -> None:
     live.write_json(_run_path(base), run)
 
 
-def slots(root: Path, scope: str) -> tuple[str, int]:
-    gov = workspace.governance(root, scope)
-    mode = gov["parallel"]
-    return mode, 1 if mode == "off" else int(gov["workers"])
+def slots(root: Path, scope: str) -> tuple[str, int | None]:
+    """The parallel mode and how many items may work at once: one when off, else no cap."""
+    mode = workspace.governance(root, scope)["parallel"]
+    return mode, 1 if mode == "off" else None
 
 
 def states(base: Path, run: dict) -> dict[str, dict]:
@@ -160,12 +161,12 @@ def overview(base: Path, root: Path, scope: str, run: dict) -> dict:
             waiting.append({"item": item, "waits_for": unmet})
         else:
             by_state["ready"].append(item)
-    mode, workers = slots(root, scope)
+    mode, at_once = slots(root, scope)
     out = {
         "round": run["round"],
         "group": run.get("group"),
         "parallel": mode,
-        "workers": workers,
+        "at_once": at_once,
         **by_state,
         "waiting": waiting,
         "done": not by_state["working"] and not by_state["ready"] and not waiting,
@@ -221,7 +222,8 @@ def cmd_start(root: Path, scope: str, base: Path, args) -> dict:
 def cmd_next(root: Path, scope: str, base: Path, args) -> dict:
     run = load_run(base)
     view = overview(base, root, scope, run)
-    free = view["workers"] - len(view["working"])
+    cap = view["at_once"]
+    free = len(view["ready"]) if cap is None else cap - len(view["working"])
     if args.max is not None:
         free = min(free, args.max - len(view["working"]))
     claimed = []

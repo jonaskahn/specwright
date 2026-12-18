@@ -11,6 +11,7 @@ from typing import Any
 
 from kitlib import (
     blockers,
+    claims,
     coderoots,
     deps,
     frontmatter,
@@ -38,7 +39,7 @@ from kitlib import (
 )
 
 FROZEN = ("in-progress", "done", "blocked")
-MAX_WORKERS = 5  # parallel plan writers at a time
+FINISHED = ["every task in this selection is done or frozen"]
 
 
 def _session_budget(base: Path) -> int:
@@ -51,14 +52,73 @@ def _session_budget(base: Path) -> int:
     return schema.SESSION_BUDGET.get(size, schema.SESSION_BUDGET["medium"])
 
 
-def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
-    """How to plan this feature, from the size of its open tasks and the session budget.
+def _free_tasks(base: Path, blocks: dict[str, Any]) -> tuple[list[str], dict[str, list[str]]]:
+    """The not-started tasks that may be planned now, and what each of the others waits for.
 
-    whole:    every open task fits one session together → one plan covering the feature.
+    A task is free when every task it depends on is done or is itself free: planned together,
+    they are built in order inside the one plan. A task that waits for a planned or in-progress
+    task (someone's open plan, here or in another feature) is not free yet: its plan is written
+    against the code that plan leaves.
+    """
+    root = workspace.find_root(base)
+    try:
+        own = str(workspace.load(base / "project.yaml")["scope"])
+    except (OSError, KeyError, ValueError, workspace.WorkspaceError):
+        own = ""
+    pending = {t for t, b in blocks.items() if markdown.task_progress(b) == "not-started"}
+    needs: dict[str, list[tuple[str, str]]] = {}
+    for tid in pending:
+        refs = ids.find_refs(blocks[tid].field_line("Depends on"))
+        needs[tid] = [(r.scope or own, r.id) for r in refs if r.id.startswith("TASK-")]
+    cache: dict[tuple[str, str], str] = {}
+
+    def state(scope: str, tid: str) -> str:
+        if scope == own and tid in blocks:
+            return markdown.task_progress(blocks[tid])
+        if (scope, tid) not in cache:
+            feat = "FEAT-" + tid.split("-")[1]
+            folder = base if scope == own or root is None else workspace.scope_dir(root, scope)
+            text = taskdoc.text(folder, feat)
+            other = markdown.task_blocks(frontmatter.parse(text).body).get(tid) if text else None
+            cache[(scope, tid)] = markdown.task_progress(other) if other else "missing"
+        return cache[(scope, tid)]
+
+    free = set(pending)
+    changed = True
+    while changed:
+        changed = False
+        for tid in sorted(free):
+            for scope, dep in needs[tid]:
+                local = scope == own and dep in free
+                if not local and state(scope, dep) != "done":
+                    free.discard(tid)
+                    changed = True
+                    break
+    waiting = {
+        tid: [
+            (dep if scope == own else f"{scope}:{dep}") + f" ({state(scope, dep)})"
+            for scope, dep in needs[tid]
+            if not (scope == own and dep in free) and state(scope, dep) != "done"
+        ]
+        for tid in sorted(pending - free)
+    }
+    return sorted(free), waiting
+
+
+def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
+    """How to plan this feature now, from the size of its free tasks and the session budget.
+
+    whole:    every free task fits one session together → one plan covering them.
     session:  together they pass the budget → one plan per session, written just in time:
               only `next` (the first session, tasks bundled in wave order) is written now; the
-              next one once its tasks are built, against the real code.
+              next one when it is wanted, against the code as it then is.
     split:    one task alone passes the budget → split it in sw-craft before planning.
+    wait:     no task is free: each not-started task waits for an open task (`waiting`).
+
+    Free tasks are the not-started ones whose dependencies are done or free too
+    (`_free_tasks`). Planned and in-progress tasks belong to an open plan, someone's claim:
+    they are not weighed again, so the next session of a feature can be planned while the
+    first one is being built, as long as it does not build on it.
 
     `plans` lists every session as it looks today (a forecast that later plans will correct);
     `next` is the one plan to write. `covers:` in each plan's front matter records the choice.
@@ -70,18 +130,25 @@ def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
     if text is None:
         return {"mode": "none", "why": "no tasks yet"}
     blocks = markdown.task_blocks(frontmatter.parse(text).body)
+    free, waiting = _free_tasks(base, blocks)
     planned_files = plan_doc.task_files(base, feat)
     files: set[str] = set()
     weights: dict[str, int] = {}
-    for tid, block in blocks.items():
-        if (block.field_line("Status") or "not-started").strip() not in ("not-started", "planned"):
-            continue
+    for tid in free:
+        block = blocks[tid]
         known = {p.removeprefix("new:") for p in planned_files.get(tid, [])}
         steps = [s for s in (block.field_line("Do") or "").splitlines() if s.strip()]
         weights[tid] = len(known) if known else max(1, len(steps))
         files |= known or {f"{tid}#{n}" for n in range(weights[tid])}
     if not weights:
-        return {"mode": "none", "why": "no open tasks"}
+        if waiting:
+            first = sorted({d for ds in waiting.values() for d in ds})
+            return {
+                "mode": "wait",
+                "waiting": waiting,
+                "why": f"every not-started task waits for an open task: {', '.join(first)}",
+            }
+        return {"mode": "none", "why": "no not-started tasks"}
     total = max(len(files), len(weights))
     big = sorted(t for t, w in weights.items() if w > budget)
     if big:
@@ -93,7 +160,7 @@ def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
             "too_big": big,
             "why": f"{', '.join(big)} alone touch more than {budget} files; split in sw-craft",
         }
-    if total <= budget:
+    if total <= budget and len(weights) == len(blocks) and not paths.plans_of(base, feat):
         return {
             "mode": "whole",
             "tasks": len(weights),
@@ -102,8 +169,9 @@ def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
             "plans": [{"file": f"{feat}.plan.md", "covers": "all", "tasks": sorted(weights)}],
             "why": f"{len(weights)} tasks touch {total} files, within one session ({budget})",
         }
-    # Too much for one session: bundle tasks in wave order, each bundle within the budget, one
-    # plan per session. Earlier session plans keep their numbers.
+    # Too much for one session, or the rest of a feature that already has a plan or open tasks:
+    # bundle the free tasks in wave order, each bundle within the budget, one plan per session.
+    # Earlier session plans keep their numbers.
     wave = waves.tasks(frontmatter.parse(text).body)
     bundles: list[list[str]] = []
     load = 0
@@ -126,9 +194,15 @@ def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
         "budget": budget,
         "plans": plans,
         "next": plans[0],
+        **({"waiting": waiting} if waiting else {}),
         "why": (
             f"{len(weights)} tasks touch about {total} files, more than one session ({budget}); "
             f"about {len(plans)} sessions: plan only the next one now ("
+            + ", ".join(plans[0]["covers"])
+            + ")"
+            if total > budget
+            else f"{len(weights)} free tasks touch about {total} files; the rest of the feature "
+            "is planned already or waits, so plan them as the next session ("
             + ", ".join(plans[0]["covers"])
             + ")"
         ),
@@ -418,16 +492,29 @@ def _touch_state(root: Path, scope: str, value: str) -> list[dict[str, str]]:
 
 def _confirm(kind: str, items: list[dict]) -> dict:
     if kind == "open-plan":
-        # One plan at a time: the feature's own plan is still open, so nothing new is planned.
+        # The person's own plan of this feature is still open. Its free not-started tasks may be
+        # planned next to it; its planned tasks only re-planned on purpose.
+        free = any(i["plan_size"].get("mode") in ("whole", "session") for i in items)
         options = [
+            *(
+                [
+                    {
+                        "id": "remaining",
+                        "label": "plan the free not-started tasks; keep the open plan as it is",
+                        "recommended": True,
+                    }
+                ]
+                if free
+                else []
+            ),
             {
                 "id": "replan-planned",
                 "label": "re-plan its planned-only tasks; keep in-progress and done frozen",
             },
             {
                 "id": "leave",
-                "label": "leave it; plan the not-started tasks once these are done",
-                "recommended": True,
+                "label": "leave it; plan the rest once the open plan is built",
+                **({} if free else {"recommended": True}),
             },
         ]
     elif kind == "dependency":
@@ -519,13 +606,11 @@ def unfinished_plans(gate: ScopeGate, graph: graph_lib.Graph, scope: str) -> dic
     """Features of this project whose plan exists and still has a task being implemented:
     `planned` or `in-progress`, the tasks of an open nested CR included.
 
-    One plan at a time, in the whole project: no new plan is written while one of these is
-    open, not even a second plan of the same feature, because its implementation is not done.
-    The open plan itself may still be re-planned (its `planned` tasks only). A `not-started`
-    task no plan covers yet (a partial plan) does not hold the slot: nothing of it is being
-    built. A blocked task does not hold it either: nobody can work on it, it carries its
-    reason, and it stays listed (`blocked_tasks`). Either way the feature is not done until
-    every task is.
+    Information only: plans run in parallel. Each open task is held by the person its
+    `Status by:` names (kitlib/claims.py); others plan the free tasks and features, and take a
+    held one over only after its person says yes (`forge.py takeover`). A blocked task holds
+    nothing: nobody can work on it, it carries its reason, and it stays listed
+    (`blocked_tasks`). Either way the feature is not done until every task is.
     """
     out = {}
     for node in graph.nodes.values():
@@ -552,31 +637,6 @@ def open_cr_tasks(base: Path, feat: str) -> list[str]:
         for tid, block in changes.task_blocks(base, feat, cr).items():
             if markdown.task_progress(block) in ("planned", "in-progress"):
                 out.append(tid)
-    return out
-
-
-def open_plan_tasks(base: Path) -> dict[str, list]:
-    """The plan slot without a graph: every feature with a planned or in-progress task.
-
-    `forge.py plan` asks this before it marks a not-started task planned."""
-    from kitlib import groups
-
-    out = {}
-    for group in groups.names(base):
-        for feat in groups.features(base, group):
-            open_tasks = []
-            if paths.plans_of(base, feat):
-                text = taskdoc.text(base, feat)
-                if text is not None:
-                    body = frontmatter.parse(text).body
-                    open_tasks = [
-                        tid
-                        for tid, block in markdown.task_blocks(body).items()
-                        if markdown.task_progress(block) in ("planned", "in-progress")
-                    ]
-            open_tasks += open_cr_tasks(base, feat)
-            if open_tasks:
-                out[feat] = open_tasks
     return out
 
 
@@ -659,7 +719,7 @@ def detect_scope(
             }
         states = [t["status"] for t in tasks]
         if ok and not any(s in ("not-started", "planned") for s in states):
-            ok, why = False, ["every task in this selection is done or frozen"]
+            ok, why = False, list(FINISHED)
         row = lifecycle.feature(base, key)
         items.append(
             {
@@ -689,8 +749,10 @@ def detect_scope(
         )
 
     # Depends on means "complete first": a feature whose dependencies are not done is not
-    # planned yet, and no new feature is planned while another plan is unfinished.
+    # planned yet. Plans run in parallel otherwise: a feature with free tasks may be planned by
+    # anyone, whoever holds its other tasks (kitlib/claims.py).
     open_plans = unfinished_plans(gate, graph, scope)
+    user = claims.me(base)
     for item in items:
         if not item["eligible"]:
             continue
@@ -721,16 +783,37 @@ def detect_scope(
         ]
         if notes:
             item["notes"] = notes
-        others = sorted(f for f in open_plans if f != item["feature"])
-        if item["feature"] in open_plans:
-            # Its own plan is the open one: only that plan's planned tasks may be re-planned.
-            item["open_plan"] = open_plans[item["feature"]]
-        if others:
+        held_tasks = claims.held(base, item["feature"])
+        taken = {t: c for t, c in held_tasks.items() if c.get("user") and c["user"] != user}
+        mine = sorted(t for t in held_tasks if t not in taken)
+        if taken:
+            item["taken"] = {t: claims.words(c) for t, c in sorted(taken.items())}
+        if mine:
+            # My own open plan: only its planned tasks may be re-planned.
+            item["open_plan"] = mine
+        hint = (
+            f"take over only after that person's yes: forge.py takeover {item['feature']} "
+            '--reason "..." --confirm'
+        )
+        if task_scope:
+            if selected_task in taken:
+                item["eligible"] = False
+                item["why_not"] = [
+                    f"{selected_task} is taken by {item['taken'][selected_task]}; {hint}"
+                ]
+            continue
+        size = item["plan_size"]
+        if size.get("mode") in ("wait", "none") and not mine:
             item["eligible"] = False
-            item["why_not"] = [
-                f"finish the open plan of {', '.join(others)} first "
-                f"({sum(len(open_plans[f]) for f in others)} tasks not done)"
-            ]
+            if taken:
+                people = claims.by_person({item["feature"]: taken})
+                item["why_not"] = [
+                    "every open task is taken ("
+                    + "; ".join(f"{', '.join(p['tasks'])} by {claims.words(p)}" for p in people)
+                    + f") and nothing else is free; {hint}"
+                ]
+            else:
+                item["why_not"] = [size.get("why") or "nothing free to plan"]
 
     decision = (
         "feature"
@@ -755,6 +838,9 @@ def detect_scope(
             # The foundation and its skeletons lead whatever their milestone.
             0 if i["group"] == paths.FOUNDATION_GROUP else 1,
             labels.position(base, i["milestone"]),
+            # Untouched features before ones someone else already builds, so two people
+            # asking at once spread out instead of meeting in one feature.
+            1 if i.get("taken") else 0,
             i["wave"] or WAVES_LIMIT + 1,
             i["feature"],
         ),
@@ -762,7 +848,8 @@ def detect_scope(
     frontier = [i for i in eligible if i["wave"] == 1]
     first_milestone = eligible[0]["milestone"] if eligible else None
     frontier = [i for i in frontier if i["milestone"] == first_milestone] or frontier
-    # One plan at a time: suggest the single next feature.
+    # Plans run in parallel: suggest one next feature; `ready` lists every feature anyone may
+    # start now, and a person or session picks any of them.
     suggested = (frontier or eligible)[:1]
     suggestion = [i["feature"] for i in suggested]
     later_waves = [i["feature"] for i in eligible if i["feature"] not in suggestion]
@@ -808,8 +895,11 @@ def detect_scope(
             "options": STACK_OPTIONS.get(stack_decision, []) if ask_stack else [],
         },
         "open_plans": open_plans,
-        # Tasks nobody can work on now, with their reason in the tasks file; they do not hold
-        # the one-plan slot, and their feature is not done until they are.
+        "ready": [i["feature"] for i in eligible],
+        "taken": {i["feature"]: i["taken"] for i in items if i.get("taken")},
+        "nothing_ready": _nothing_ready(base, items, open_plans) if not eligible else None,
+        # Tasks nobody can work on now, with their reason in the tasks file; they hold nothing,
+        # and their feature is not done until they are.
         "blocked_tasks": {
             f: held
             for f in sorted(
@@ -840,5 +930,34 @@ def detect_scope(
             "options": FOUNDATION_OPTIONS if ask_foundation else [],
         },
         "menu": _menu(eligible, suggestion, groups_of) if gate_label == "menu" else [],
-        "workers": 1,
+    }
+
+
+def _nothing_ready(base: Path, items: list[dict], open_plans: dict[str, list]) -> dict:
+    """The clear stop when no feature may be planned: who builds what, and what waits."""
+    held = claims.everywhere(base, sorted(open_plans))
+    building = claims.by_person(held)
+    waiting = [
+        {"feature": i["feature"], "why": i["why_not"]}
+        for i in items
+        if not i["eligible"] and i["why_not"]
+    ]
+    finished = [i["feature"] for i in items if i["why_not"] == FINISHED]
+    parts = []
+    if building:
+        parts.append(
+            "being built: "
+            + "; ".join(f"{', '.join(p['tasks'])} by {claims.words(p)}" for p in building)
+        )
+    still = [w["feature"] for w in waiting if w["feature"] not in finished]
+    if still:
+        parts.append(f"waiting: {', '.join(still)}")
+    if finished and not still and not building:
+        parts.append("every task is built or frozen")
+    return {
+        "building": building,
+        "waiting": waiting,
+        "why": "nothing is ready to plan or code now; " + (" · ".join(parts) or "no features"),
+        "next": "stop; plan again when a task is done or blocked (git pull first), or take "
+        "over a held task after its person's yes (forge.py takeover)",
     }

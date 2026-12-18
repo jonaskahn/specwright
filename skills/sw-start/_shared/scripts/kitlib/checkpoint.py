@@ -224,6 +224,47 @@ def _push(top: Path) -> tuple[bool | None, str, str]:
     return True, "", target
 
 
+def _catch_up(top: Path, names: list[str]) -> tuple[bool | None, str, str] | None:
+    """After a refused push: when someone pushed first, rebase on theirs and push again.
+    None when the branch did not move on the remote (the push failed for another reason).
+
+    Only with a clean working tree (untracked files aside), so nothing of the person's own
+    work in progress is moved. A rebase that clashes (the same lines changed on both sides,
+    say two people claimed one task at once) is undone at once and reported; nothing is reset
+    or forced.
+    """
+    upstream = _git(top, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
+    if upstream.returncode != 0 or _git(top, "fetch", "-q", seconds=PUSH_SECONDS).returncode:
+        return None
+    ahead = _git(top, "rev-list", "--count", "HEAD..@{u}")
+    if ahead.returncode != 0 or ahead.stdout.strip() in ("", "0"):
+        return None  # refused for another reason: keep that reason
+    dirty = _git(top, "status", "--porcelain", "--untracked-files=no")
+    if dirty.returncode != 0:
+        return False, _reason(dirty), ""
+    if dirty.stdout.strip():
+        why = "someone pushed first and the working tree has changes, so it was not rebased"
+        theirs = _git(top, "diff", "--name-only", "HEAD...@{u}", "--", *names)
+        touched = theirs.stdout.split() if theirs.returncode == 0 else []
+        if touched:
+            why += (
+                f"; they changed {', '.join(touched[:3])} too: pull and check who holds those tasks"
+            )
+        return False, why + "; run git pull --rebase, then checkpoint.py commit", ""
+    pulled = _git(top, "pull", "--rebase", "-q", seconds=PUSH_SECONDS)
+    if pulled.returncode != 0:
+        if _busy(top):
+            _git(top, "rebase", "--abort")
+        return (
+            False,
+            f"clash: someone pushed a change to the same lines first ({_reason(pulled)}); "
+            "the rebase was undone and your commit stands locally: pull, see who holds the "
+            "task, then plan another or ask them",
+            "",
+        )
+    return _push(top)
+
+
 def _changed(top: Path, specs: list[str]) -> subprocess.CompletedProcess[str]:
     """Every changed file (one line each, untracked files listed one by one, no rename pairing)."""
     return _git(top, "status", "--porcelain", "-z", "--no-renames", "-uall", "--", *specs)
@@ -395,8 +436,12 @@ def commit(
     mode: str | None = None,
     claim: list[str] | None = None,
     everything: bool = False,
+    sync: bool = False,
 ) -> Result:
-    """Commit the spec files this command wrote; push when the mode and the repository allow it."""
+    """Commit the spec files this command wrote; push when the mode and the repository allow it.
+
+    `sync`: when the push is refused because someone pushed first, rebase on theirs once and
+    push again (`_catch_up`), so a claim or a result reaches the team at once."""
     chosen = mode or mode_for(root, scope)
     if chosen == "off":
         return Result("off", "set with: checkpoint.py mode --set commit")
@@ -448,4 +493,11 @@ def commit(
     if chosen != "push":
         return Result("committed", "push is off", sha, left=left)
     pushed, detail, where = _push(top)
+    if pushed is False and sync:
+        names = [p.removeprefix(":(literal)") for p in pathspec if not p.startswith(":(exclude")]
+        caught = _catch_up(top, names)
+        if caught is not None:
+            pushed, detail, again = caught
+            where = again or where
+            sha = _git(top, "rev-parse", "--short", "HEAD").stdout.strip() or sha
     return Result("committed", detail, sha, pushed, where, left)

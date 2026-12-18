@@ -180,7 +180,7 @@ class RankingAndPackTests(WorkflowTestCase):
         self.assertIsNone(start.batch_station(board))
         same = [{**r, "station": "review"} for r in board]
         self.assertEqual(start.batch_station(same), "review")
-        # Plans are never batched: one plan is open in the whole project at a time.
+        # Plans are never batched by one lead: each session's sw-forge claims its own free tasks.
         planned = [{**r, "station": "plan"} for r in board]
         self.assertIsNone(start.batch_station(planned))
 

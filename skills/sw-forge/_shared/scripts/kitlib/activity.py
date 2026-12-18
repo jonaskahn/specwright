@@ -69,6 +69,7 @@ VERBS: dict[tuple[str, str], str] = {
     ("tasks", ""): "wrote the tasks of",
     ("forge", "plan"): "planned",
     ("forge", "status"): "set the status of",
+    ("forge", "takeover"): "took over",
     ("task_prompts", ""): "wrote the sessions of",
     ("transition", "submit-review"): "submitted for review",
     ("transition", "return-spec"): "returned to spec",

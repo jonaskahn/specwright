@@ -607,7 +607,7 @@ def governance_of(manifest: dict[str, Any]) -> dict[str, str]:
     stored = manifest.get("governance")
     stored = stored if isinstance(stored, dict) else {}
     return {
-        # str(): YAML reads `workers: 5` as a number; the choices are words.
+        # str(): YAML may read a value as a number or a flag; the choices are words.
         key: str(stored[key]) if str(stored.get(key)) in allowed else schema.DEFAULT_GOVERNANCE[key]
         for key, allowed in schema.GOVERNANCE_CHOICES.items()
     }
