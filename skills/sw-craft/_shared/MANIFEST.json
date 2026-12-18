@@ -111,7 +111,7 @@
   "scripts/kitlib/rtm.py": "2c2a6c7208e4",
   "scripts/kitlib/runapp.py": "43f7c2eff483",
   "scripts/kitlib/scanlog.py": "29f8a9ecdd77",
-  "scripts/kitlib/schema.py": "0029415ac0af",
+  "scripts/kitlib/schema.py": "66e2ffa3414f",
   "scripts/kitlib/skeleton.py": "5db7ea546f13",
   "scripts/kitlib/snapshots.py": "8349e6a5f1ea",
   "scripts/kitlib/specrepo.py": "8cef068013bb",
@@ -141,5 +141,5 @@
   "scripts/sw_lint.py": "f11828bf1505",
   "scripts/trace.py": "48a7a9892a3f"
  },
- "kit_version": "2.0.0"
+ "kit_version": "2.0.1"
 }

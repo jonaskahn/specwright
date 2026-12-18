@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.1
 
 ### Parallel work by default
 - Plans run in parallel. The rule of one open plan in the whole project is gone: any feature
