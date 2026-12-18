@@ -40,7 +40,7 @@ and GitLab are in `tracker.md` (Status).
 
 ## Task statuses
 
-Every task carries `Status:` in its feature's `## Tasks` section (or an older `FEAT-NNN.tasks.md`):
+Every task carries `Status:` in its feature's `## Tasks` section:
 `not-started` (the default when the line is absent), `planned` (sw-forge wrote its detailed
 plan section), `in-progress`, `done` (with an `Evidence:` line saying how it was proven) or
 `blocked` (with `Blocked because:`). A withdrawn task stays as a `~~TASK-001-3~~` tombstone. Set

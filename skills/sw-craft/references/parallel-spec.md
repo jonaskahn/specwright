@@ -51,7 +51,7 @@ Amendments of published content stay serial.
    `--round tasks`). It records each item's allow-list: feature round
    `work/<group>/FEAT-NNN/FEAT-NNN.*`, `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.*`,
    `.metadata/run/work/illustration-FEAT-NNN.json`; tasks round the feature (its `## Tasks`
-   section only) and a legacy `FEAT-NNN.tasks.md`.
+   section only).
 4. Run `batch.py next` and launch one worker per claimed item in a single message (no sub-agents:
    `next --max 1` and write the item yourself). As each worker returns, check that item alone
    (feature round: `spec_hash.py --check FEAT-NNN`; tasks round: `chain.py tasks-stamp FEAT-NNN`, then

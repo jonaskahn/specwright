@@ -101,9 +101,9 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(code, 0, data)
 
     def builder_tasks(self):
-        path = self.root / "work/general/FEAT-002/FEAT-002.tasks.md"
+        path = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
         path.write_text(
-            "---\nid: FEAT-002\n---\n\n# Tasks\n\n### TASK-002-1 - Build it\n\n"
+            "---\nid: FEAT-002\n---\n\n## Tasks\n\n### TASK-002-1 - Build it\n\n"
             "Do:\n- Write it.\n\nDone when: it works.\nStatus: planned\n",
             encoding="utf-8",
         )
@@ -113,7 +113,7 @@ class BatchTests(unittest.TestCase):
         tasks = self.builder_tasks()
         self.run_batch("start", "--round", "features", "--items", "FEAT-001")
         saved = json.loads((self.root / live.PROGRESS / "_snapshot.json").read_text())
-        self.assertIn("work/general/FEAT-002/FEAT-002.tasks.md", saved["baseline"])
+        self.assertIn("work/general/FEAT-002/FEAT-002.feature.md", saved["baseline"])
         self.run_batch("next")
         self.write("work/general/FEAT-001/FEAT-001.feature.md")
         tasks.write_text(
@@ -123,7 +123,7 @@ class BatchTests(unittest.TestCase):
         )
         code, data, _ = self.run_batch("settle", "FEAT-001")
         self.assertEqual(code, 0, data)
-        self.assertEqual(data["builder_progress"], ["work/general/FEAT-002/FEAT-002.tasks.md"])
+        self.assertEqual(data["builder_progress"], ["work/general/FEAT-002/FEAT-002.feature.md"])
         self.assertEqual(data["files"], ["work/general/FEAT-001/FEAT-001.feature.md"])
 
     def test_a_builder_edit_beyond_progress_fails_the_settle_with_its_reason(self):
@@ -136,7 +136,7 @@ class BatchTests(unittest.TestCase):
         self.assertEqual(len(data["problems"]), 1)
         self.assertTrue(
             data["problems"][0].startswith(
-                "stray write: work/general/FEAT-002/FEAT-002.tasks.md (content other than"
+                "stray write: work/general/FEAT-002/FEAT-002.feature.md (the body changed"
             ),
             data["problems"],
         )

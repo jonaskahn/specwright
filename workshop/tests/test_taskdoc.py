@@ -5,8 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from kitlib import chain, frontmatter, hashing, jira_diff, paths, publish, rtm, taskdoc
-from tests.support import put
+from kitlib import chain, frontmatter, hashing, jira_diff, publish, rtm, taskdoc
 from tests.test_workflow import WorkflowTestCase
 
 SKILLS = Path(__file__).resolve().parents[2] / "skills"
@@ -37,7 +36,7 @@ class TaskdocTests(WorkflowTestCase):
         meta = frontmatter.parse(text).fm["tasks_meta"]
         self.assertEqual((meta["spec_hash"], meta["status"]), (before, "draft"))
         self.assertEqual(frontmatter.parse(text).fm["status"], "in-review")
-        self.assertFalse(paths.tasks_file(self.base, "FEAT-001").exists())
+        self.assertFalse(list(self.draft.parent.glob("*.tasks.md")))
         doc = frontmatter.parse(taskdoc.read(self.base, "FEAT-001"))
         self.assertEqual(doc.fm["feat"], "FEAT-001")
         self.assertEqual(sorted(taskdoc.features(self.base)), ["FEAT-001"])
@@ -51,17 +50,6 @@ class TaskdocTests(WorkflowTestCase):
         body = frontmatter.parse(first).body
         self.assertNotIn("TASK-001", taskdoc.drop(body))
         self.assertIn("## Acceptance criteria", taskdoc.drop(body))
-
-    def test_an_older_tasks_file_still_wins(self):
-        legacy = put(
-            paths.tasks_file(self.base, "FEAT-001"),
-            "---\nfeat: FEAT-001\nspec_hash: x\nstatus: draft\n---\n\n## Tasks\n\n" + BLOCKS,
-        )
-        before = self.draft.read_text()
-        chain.stamp_tasks(self.base, "FEAT-001")
-        self.assertEqual(self.draft.read_text(), before)
-        self.assertEqual(taskdoc.source(self.base, "FEAT-001"), legacy)
-        self.assertIn(hashing.draft_hash(before), legacy.read_text())
 
     def test_an_edited_feature_makes_its_tasks_stale_until_they_are_stamped_again(self):
         self.write_tasks()

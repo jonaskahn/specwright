@@ -5,7 +5,7 @@ never repeats it, and the plan check holds the plan to that shape.
 """
 
 from kitlib import frontmatter, plan_doc, task_validation
-from tests.support import VERIFY, put
+from tests.support import VERIFY, put, put_tasks, read_tasks
 from tests.test_task_progress import TaskProgressTests
 
 CONTEXT = (
@@ -116,7 +116,7 @@ class PlanDetailTests(TaskProgressTests):
             "Do:\n  1. Export.\n"
             "Done when: exported\n"
         )
-        path.write_text(path.read_text() + extra)
+        put_tasks(path, read_tasks(path) + extra)
         text = (
             CONTEXT
             + REST
@@ -176,10 +176,11 @@ class PlanDetailTests(TaskProgressTests):
     def test_the_task_must_not_name_code_files(self):
         self.tasks()
         path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
-        path.write_text(
-            path.read_text()
+        put_tasks(
+            path,
+            read_tasks(path)
             .replace("  1. Record the request as pending.", "  1. Edit refunds/service.py.")
-            .replace("Done when: a late request is refused", "Done when: refused\nTouches: x.py")
+            .replace("Done when: a late request is refused", "Done when: refused\nTouches: x.py"),
         )
         _, found, _ = task_validation.check(self.base, "FEAT-001")
         self.assertTrue(any("names the code file refunds/service.py" in f for f in found), found)

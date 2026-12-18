@@ -47,7 +47,6 @@ def fix_text(text: str, from_path: Path, base: Path) -> str:
 def fix_tree(base: Path) -> list[str]:
     changed = []
     targets = list(paths.feature_docs(base))
-    targets += [p for p in paths.tasks_files(base) if p not in targets]
     for path in targets:
         original = path.read_text(encoding="utf-8")
         updated = fix_text(original, path, base)

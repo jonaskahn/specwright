@@ -129,7 +129,7 @@ def _line_with(body: str, first_line: int, needle: str) -> int:
 def _scan_tasks(
     path: Path, scope: str, entities: dict[str, Entity], findings: list[str], text: str
 ) -> None:
-    """Tasks live in the feature's Tasks section (or an older tasks file), naming the feature."""
+    """Tasks live in the feature's Tasks section, naming the feature."""
     parsed = frontmatter.parse(text)
     if parsed.error:
         raise ValueError(f"{path}: {parsed.error}")
@@ -139,7 +139,6 @@ def _scan_tasks(
         return
     parent = qualify(feat, scope)
     blocks = markdown.task_blocks(parsed.body, parsed.body_line)
-    # Files are the plan's: `tasks/FEAT-NNN/FEAT-NNN.tasks.md` → the scope base is three up.
     plan = plan_doc.load(paths.base_of(path), feat.split(":")[-1])
     removed = markdown.task_tombstones(parsed.body)
     for task in [*blocks, *removed]:

@@ -39,7 +39,7 @@ class DeferTests(test_workflow.WorkflowTestCase):
         text = self.draft.read_text().replace("\ncode: false", "")
         if not writes_code:
             text = text.replace("\nstatus:", "\ncode: false\nstatus:", 1)
-        text = __import__("re").sub(r"\nsignoffs:\n(  - .*\n)+", "\n", text)
+        text = __import__("re").sub(r"\nsignoffs:((\n *- .*)+| \[.*\])(?=\n)", "", text)
         self.draft.write_text(text)
         self.accepted()
         self.tasks()

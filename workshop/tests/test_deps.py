@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from kitlib import chain, deps, waves, workspace
-from tests.support import put
+from tests.support import put, put_tasks
 
 
 def feature_doc(scope: str, feat: str, **fm) -> str:
@@ -86,12 +86,14 @@ class CrossProjectTests(unittest.TestCase):
         self.assertIn("POST /login", deps.contract_text(self.root, "API", "FEAT-001"))
 
     def test_depends_on_another_project_waits_until_every_task_is_done(self):
-        put(
+        put_tasks(
             self.api / "work/login/FEAT-001/FEAT-001.tasks.md", tasks("FEAT-001", "done", "planned")
         )
         lines = deps.waits(self.root, "MOB", "FEAT-002", ("depends_on",))
         self.assertIn("waits for API:FEAT-001 to be done (Depends on)", lines)
-        put(self.api / "work/login/FEAT-001/FEAT-001.tasks.md", tasks("FEAT-001", "done", "done"))
+        put_tasks(
+            self.api / "work/login/FEAT-001/FEAT-001.tasks.md", tasks("FEAT-001", "done", "done")
+        )
         lines = deps.waits(self.root, "MOB", "FEAT-002", ("depends_on",))
         self.assertNotIn("waits for API:FEAT-001 to be done (Depends on)", lines)
         self.assertIn("waits for FEAT-001 to be done (Depends on)", lines)
@@ -118,7 +120,7 @@ class CrossProjectTests(unittest.TestCase):
     def test_a_plan_others_build_against_must_state_its_contract(self):
         from kitlib import task_validation
 
-        put(self.api / "work/login/FEAT-001/FEAT-001.tasks.md", tasks("FEAT-001", "planned"))
+        put_tasks(self.api / "work/login/FEAT-001/FEAT-001.tasks.md", tasks("FEAT-001", "planned"))
         path = self.api / "work/login/FEAT-001/plans/FEAT-001.plan.md"
         put(path, plan("FEAT-001", "draft"))
         found = task_validation.plan_findings(self.api, "FEAT-001")

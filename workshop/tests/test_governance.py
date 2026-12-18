@@ -26,7 +26,7 @@ from kitlib import (
     task_validation,
     workspace,
 )
-from tests.support import PLAN, put, task_block
+from tests.support import PLAN, put, put_tasks, task_block
 from tests.test_lint_rules import GOOD, doc, lint, update
 from tests.test_workflow import FakePort, WorkflowTestCase
 
@@ -68,7 +68,7 @@ class SoloTestCase(WorkflowTestCase):
         text = self.draft.read_text()
         put(self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md", PLAN)
         tasks = "\n".join(task_block(n, done="observable criterion verified") for n in (1, 2))
-        put(
+        put_tasks(
             self.base / "work/general/FEAT-001/FEAT-001.tasks.md",
             frontmatter.render(
                 {"feat": "FEAT-001", "status": "ready", "spec_hash": hashing.draft_hash(text)},

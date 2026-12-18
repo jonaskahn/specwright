@@ -85,8 +85,8 @@ def allow_patterns(base: Path, feat: str, round_: str) -> list[str]:
             f"{paths.RUN}/work/illustration-{feat}.json",
         ]
     if round_ == "tasks":
-        # Tasks are written in the feature's Tasks section; an older workspace keeps a tasks file.
-        return [f"{rel}/{feat}.feature.md", f"{rel}/{feat}.tasks.md"]
+        # Tasks are written in the feature's Tasks section.
+        return [f"{rel}/{feat}.feature.md"]
     return [f"{rel}/{paths.REVIEW}/**"]
 
 

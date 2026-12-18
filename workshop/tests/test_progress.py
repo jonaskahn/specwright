@@ -9,7 +9,7 @@ from pathlib import Path
 
 from kitlib import graph, markdown, progress, schema, task_validation
 from tests import test_lifecycle, test_workflow
-from tests.support import FEATURE_CHECKS, PLAN, TASK_CHECKS, put
+from tests.support import FEATURE_CHECKS, PLAN, TASK_CHECKS, put, put_tasks, read_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 _spec = importlib.util.spec_from_file_location("forge", ROOT / "skills/sw-forge/scripts/forge.py")
@@ -105,10 +105,10 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
 
     def test_a_task_starts_only_after_its_dependencies_are_done(self):
         path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
-        text = path.read_text()
+        text = read_tasks(path)
         head, _, tail = text.partition("### TASK-001-2")
-        path.write_text(
-            head + "### TASK-001-2" + tail.replace("Do:", "Depends on: TASK-001-1\nDo:", 1)
+        put_tasks(
+            path, head + "### TASK-001-2" + tail.replace("Do:", "Depends on: TASK-001-1\nDo:", 1)
         )
         self.forge("plan", "--feat", "FEAT-001")
         out, err = io.StringIO(), io.StringIO()
@@ -169,7 +169,7 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(
             self.forge("status", "TASK-001-1", "done", *TASK_CHECKS, "--evidence", "ok")[0], 0
         )
-        block = self.base.joinpath("work/general/FEAT-001/FEAT-001.tasks.md").read_text()
+        block = read_tasks(self.base / "work/general/FEAT-001/FEAT-001.tasks.md")
         self.assertIn("Checks: format 0 · lint 0 · test 0", block)
 
     def test_verify_needs_every_task_done_the_whole_gate_and_the_dod(self):

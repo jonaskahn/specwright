@@ -18,7 +18,7 @@ from kitlib import (
     recordops,
 )
 from tests import test_lifecycle, test_progress, test_workflow
-from tests.support import FEATURE_CHECKS, TASK_CHECKS, put
+from tests.support import FEATURE_CHECKS, TASK_CHECKS, put, put_tasks, read_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -415,7 +415,7 @@ class NextTaskTests(Base):
             [task_block(n, done="observable criterion verified") for n in (1, 2)]
             + [task_block(3, done="observable criterion verified") + "Depends on: TASK-001-1\n"]
         )
-        put(
+        put_tasks(
             self.base / "work/general/FEAT-001/FEAT-001.tasks.md",
             frontmatter.render(
                 {
@@ -442,7 +442,7 @@ class NextTaskTests(Base):
         from kitlib import boards, markdown
 
         path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
-        body = frontmatter.parse(path.read_text()).body
+        body = frontmatter.parse(read_tasks(path)).body
         states = {t: markdown.task_progress(b) for t, b in markdown.task_blocks(body).items()}
         row = {
             "feature": {"state": "confirmed", "pending": []},

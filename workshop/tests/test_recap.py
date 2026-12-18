@@ -111,11 +111,8 @@ class FeatureRecap(unittest.TestCase):
         self.assertIn(text, out)
 
     def test_only_features_and_plans_are_asked_for_a_brief(self):
-        legacy = self.root / "work/general/FEAT-001/FEAT-001.tasks.md"
-        legacy.write_text("---\nid: FEAT-001\ntype: tasks\n---\n\n## TASK-001-1 — Build it\n")
         due = {row["file"] for row in recap.briefs_due(self.root)}
         self.assertIn("work/general/FEAT-001/FEAT-001.feature.md", due)
-        self.assertNotIn("work/general/FEAT-001/FEAT-001.tasks.md", due)
 
     def test_a_brief_is_short_and_in_the_agents_own_words(self):
         body = frontmatter.parse(self.feature_doc.read_text()).body
@@ -142,7 +139,7 @@ class PlannedFeatureRecap(test_increment.Base):
     def test_tasks_and_plans_and_one_task(self):
         before = chain.feature_state(self.base, "FEAT-001")["tasks"]["state"]
         self.forge("plan", "--feat", "FEAT-001")
-        tasks_file = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
+        tasks_file = self.base / "work/general/FEAT-001/FEAT-001.feature.md"
         plan_file = self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md"
         self.assertIn("recap:", tasks_file.read_text(), "forge.py stamps the feature's files")
         self.assertEqual(recap.read(plan_file)["tasks"], ["TASK-001-1", "TASK-001-2"])

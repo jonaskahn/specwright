@@ -15,9 +15,10 @@ from kitlib import (
     publish,
     review,
     task_validation,
+    taskdoc,
     workspace,
 )
-from tests.support import PLAN, put, task_block
+from tests.support import PLAN, put, put_tasks, read_tasks, task_block
 from tests.test_workflow import DRAFT, WorkflowTestCase
 
 
@@ -37,7 +38,7 @@ class LifecycleTests(WorkflowTestCase):
         text = self.draft.read_text()
         put(self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md", PLAN)
         tasks = "\n".join(task_block(n, done="observable criterion verified") for n in (1, 2))
-        put(
+        put_tasks(
             self.base / "work/general/FEAT-001/FEAT-001.tasks.md",
             frontmatter.render(
                 {"feat": "FEAT-001", "status": "ready", "spec_hash": hashing.draft_hash(text)},
@@ -65,12 +66,10 @@ class LifecycleTests(WorkflowTestCase):
         self.approve()
         self.plan()
         digest = hashing.draft_hash(self.draft.read_text())
-        tasks = (self.base / "work/general/FEAT-001/FEAT-001.tasks.md").read_bytes()
+        tasks = taskdoc.read(self.base, "FEAT-001")
         self.apply("return-spec")
         self.assertEqual(hashing.draft_hash(self.draft.read_text()), digest)
-        self.assertEqual(
-            (self.base / "work/general/FEAT-001/FEAT-001.tasks.md").read_bytes(), tasks
-        )
+        self.assertEqual(taskdoc.read(self.base, "FEAT-001"), tasks)
         self.assertEqual(
             lifecycle.approval_state(self.base, "FEAT-001", self.draft.read_text()), "invalidated"
         )
@@ -204,13 +203,13 @@ class LifecycleTests(WorkflowTestCase):
         self.approve()
         self.plan()
         tasks = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
-        text = tasks.read_text()
+        text = read_tasks(tasks)
         for action in ("return-spec", "return-review"):
             with self.subTest(action=action, how="started task"):
-                tasks.write_text(text.replace("Traces to:", "Status: in-progress\nTraces to:", 1))
+                put_tasks(tasks, text.replace("Traces to:", "Status: in-progress\nTraces to:", 1))
                 with self.assertRaisesRegex(ValueError, "touched.*record.py change"):
                     lifecycle.transition(self.base, "REF:FEAT-001", action)
-        tasks.write_text(text)
+        put_tasks(tasks, text)
         feature_doc = self.draft.read_text()
         self.draft.write_text(
             feature_doc.replace("status: ready-to-publish", "status: in-development")

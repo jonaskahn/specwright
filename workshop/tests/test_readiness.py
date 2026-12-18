@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from kitlib import frontmatter, graph, graph_query, readiness, workspace
+from tests.support import put_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 GRAPH_CLI = ROOT / "skills/_shared/scripts/graph.py"
@@ -45,7 +46,7 @@ class ReadinessTests(unittest.TestCase):
     def put_tasks(self, feat, text):
         path = self.root / "work" / "general" / feat / f"{feat}.tasks.md"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
+        put_tasks(path, text)
 
     def state(self, plan1=None, plan2=None):
         for name, text in (("FEAT-001", plan1), ("FEAT-002", plan2)):

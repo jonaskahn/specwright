@@ -6,7 +6,7 @@ from pathlib import Path
 
 from kitlib import chain, frontmatter, groups, hashing, identity, taskdoc, waves
 from tests import test_forge_scope as _forge
-from tests.support import put
+from tests.support import put, put_tasks
 from tests.test_workflow import WorkflowTestCase
 
 SKILLS = Path(__file__).resolve().parents[2] / "skills"
@@ -309,7 +309,7 @@ class PlanSizeTests(WorkflowTestCase):
             + "Done when: it works\n"
             for tid, files in tasks
         )
-        put(
+        put_tasks(
             self.base / "work/general/FEAT-001/FEAT-001.tasks.md",
             "---\nfeat: FEAT-001\n---\n" + body,
         )
@@ -367,9 +367,3 @@ class PlanSizeTests(WorkflowTestCase):
         self.write(("TASK-001-1", ", ".join(f"a{n}.py" for n in range(9))))
         size = self.size()
         self.assertEqual((size["mode"], size["too_big"]), ("split", ["TASK-001-1"]))
-
-
-class ChainTasksInFeatureTests(ChainTests):
-    """The same chain, with the tasks in the feature's Tasks section rather than a tasks file."""
-
-    tasks_in_feature = True

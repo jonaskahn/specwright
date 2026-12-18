@@ -1,7 +1,7 @@
 """sw-forge scope detection: state detection, gates, waves, frozen work."""
 
 from kitlib import forge_scope, frontmatter, hashing, taskdoc
-from tests.support import VERIFY, put
+from tests.support import VERIFY, put, put_tasks, read_tasks
 from tests.test_workflow import WorkflowTestCase
 
 TASKS = (
@@ -49,12 +49,7 @@ class ForgeScopeTests(WorkflowTestCase):
             },
             body,
         )
-        if getattr(self, "tasks_in_feature", False):
-            return taskdoc.write(self.base, feat, text)
-        path = self.base / "work" / "general" / feat / f"{feat}.tasks.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
-        return path
+        return taskdoc.write(self.base, feat, text)
 
     def accepted(self, status="ready-to-publish"):
         text = self.draft.read_text()
@@ -147,7 +142,7 @@ class ForgeScopeTests(WorkflowTestCase):
 
     def test_stale_tasks_are_ineligible(self):
         self.accepted()
-        put(
+        put_tasks(
             self.base / "work" / "general" / "FEAT-001" / "FEAT-001.tasks.md",
             frontmatter.render(
                 {"feat": "FEAT-001", "status": "ready", "spec_hash": "deadbeef"},
@@ -230,7 +225,8 @@ class ForgeScopeTests(WorkflowTestCase):
         tasks = tasks.replace("AC-001-", f"AC-{feat[-3:]}-")
         tasks_path = self.base / "work" / "general" / feat / f"{feat}.tasks.md"
         tasks_path.parent.mkdir(parents=True, exist_ok=True)
-        tasks_path.write_text(
+        put_tasks(
+            tasks_path,
             frontmatter.render(
                 {
                     "feat": feat,
@@ -238,7 +234,7 @@ class ForgeScopeTests(WorkflowTestCase):
                     "spec_hash": hashing.draft_hash(head + sep + body),
                 },
                 tasks,
-            )
+            ),
         )
         return path
 
@@ -282,7 +278,7 @@ class ForgeScopeTests(WorkflowTestCase):
     def settle(self, feat="FEAT-001", one="done", two="blocked"):
         """FEAT's two tasks: one done with evidence, the other as given."""
         path = self.base / "work" / "general" / feat / f"{feat}.tasks.md"
-        text = path.read_text()
+        text = read_tasks(path)
         num = feat[-3:]
         for tid, word in ((f"TASK-{num}-1", one), (f"TASK-{num}-2", two)):
             head, sep, rest = text.partition(f"### {tid}")
@@ -292,7 +288,7 @@ class ForgeScopeTests(WorkflowTestCase):
             if word == "blocked":
                 rest = rest.replace("Done when:", "Blocked: no GitHub remote yet\nDone when:", 1)
             text = head + sep + rest
-        path.write_text(text)
+        put_tasks(path, text)
 
     def test_a_blocked_task_does_not_hold_the_plan_slot(self):
         """Nobody can work on a blocked task: the next feature may be planned."""
@@ -420,9 +416,3 @@ class ForgeScopeTests(WorkflowTestCase):
         states = {t["path"]: t["state"] for t in answer["items"][0]["tasks"][0]["touches"]}
         self.assertEqual(states, {"src/existing.py": "exists", "new:src/new.py": "new-ok"})
         self.assertTrue(answer["code_roots"])
-
-
-class ForgeScopeTasksInFeatureTests(ForgeScopeTests):
-    """The same, with the tasks in the feature's Tasks section rather than a tasks file."""
-
-    tasks_in_feature = True

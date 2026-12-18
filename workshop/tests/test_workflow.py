@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from kitlib import frontmatter, hashing, jira_port, paths, publish, review, tables, workspace
-from tests.support import put
+from tests.support import put, put_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -285,7 +285,7 @@ class PublishTests(WorkflowTestCase):
             self.root / "work/general/FEAT-001/plans/FEAT-001.plan.md",
             "# Implementation plan\n\nImplement both acceptance criteria.\n",
         )
-        put(
+        put_tasks(
             self.root / "work/general/FEAT-001/FEAT-001.tasks.md",
             frontmatter.render(
                 {"feat": "FEAT-001", "status": "ready", "spec_hash": hashing.draft_hash(text)},

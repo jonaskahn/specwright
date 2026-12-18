@@ -33,7 +33,7 @@ only with every task-level check it names reported as exit 0, and the feature on
 builder runs the commands; this script never does.
 
 Writes only the task's `Status:`, `Evidence:` and `Blocked because:` lines in the feature's
-`## Tasks` section (or an older FEAT-NNN.tasks.md beside it), then the `status:` of each plan
+`## Tasks` section, then the `status:` of each plan
 and the feature when the tasks move them (kitlib/progress.py, _shared/references/status-map.md):
 a plan is ready once every task it covers is planned, the feature is `in-development` once a task
 starts and `done` only when every task is done AND every acceptance criterion has evidence.

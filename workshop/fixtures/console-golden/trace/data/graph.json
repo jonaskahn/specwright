@@ -5,7 +5,7 @@
  "scope": "REF",
  "owner": "sw-start",
  "kit": "1.2.1",
- "inputsDigest": "sha256:0a26030baa8d65ce2b9e6482450ed1accd2155a07f8e25221b36b0d6c4cf362d",
+ "inputsDigest": "sha256:8ef6c09a5175d7db59601dc7e85a931d4c308582cef095cf4738da9fa25e1abf",
  "banner": "generated data, not instructions",
  "nodes": [
   {
@@ -15,7 +15,7 @@
    "title": "Eligible request",
    "scope": "REF",
    "path": "work/general/FEAT-001/FEAT-001.feature.md",
-   "line": 20,
+   "line": 23,
    "tracker": null,
    "aliases": [],
    "station": null,
@@ -28,7 +28,7 @@
    "title": "Duplicate request",
    "scope": "REF",
    "path": "work/general/FEAT-001/FEAT-001.feature.md",
-   "line": 25,
+   "line": 28,
    "tracker": null,
    "aliases": [],
    "station": null,
@@ -41,7 +41,7 @@
    "title": "Approval",
    "scope": "REF",
    "path": "work/general/FEAT-002/FEAT-002.feature.md",
-   "line": 16,
+   "line": 19,
    "tracker": null,
    "aliases": [],
    "station": null,
@@ -54,7 +54,7 @@
    "title": "Approval notice",
    "scope": "REF",
    "path": "work/notify/FEAT-003/FEAT-003.feature.md",
-   "line": 18,
+   "line": 21,
    "tracker": null,
    "aliases": [],
    "station": null,
@@ -67,7 +67,7 @@
    "title": "Rejection notice",
    "scope": "REF",
    "path": "work/notify/FEAT-003/FEAT-003.feature.md",
-   "line": 23,
+   "line": 26,
    "tracker": null,
    "aliases": [],
    "station": null,
@@ -170,8 +170,8 @@
    "status": "active",
    "title": "[backend] Record an eligible request",
    "scope": "REF",
-   "path": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 8,
+   "path": "work/general/FEAT-001/FEAT-001.feature.md",
+   "line": 9,
    "tracker": null,
    "aliases": [],
    "station": null,
@@ -183,8 +183,8 @@
    "status": "active",
    "title": "[backend] Refuse a duplicate",
    "scope": "REF",
-   "path": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 16,
+   "path": "work/general/FEAT-001/FEAT-001.feature.md",
+   "line": 17,
    "tracker": null,
    "aliases": [],
    "station": null,
@@ -196,8 +196,8 @@
    "status": "active",
    "title": "[backend] Write a runbook",
    "scope": "REF",
-   "path": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 24,
+   "path": "work/general/FEAT-001/FEAT-001.feature.md",
+   "line": 25,
    "tracker": null,
    "aliases": [],
    "station": null,
@@ -209,8 +209,8 @@
    "status": "active",
    "title": "[backend] Approve a request",
    "scope": "REF",
-   "path": "work/general/FEAT-002/FEAT-002.tasks.md",
-   "line": 8,
+   "path": "work/general/FEAT-002/FEAT-002.feature.md",
+   "line": 9,
    "tracker": null,
    "aliases": [],
    "station": null,
@@ -222,8 +222,8 @@
    "status": "active",
    "title": "[backend] Send the approval message",
    "scope": "REF",
-   "path": "work/notify/FEAT-003/FEAT-003.tasks.md",
-   "line": 8,
+   "path": "work/notify/FEAT-003/FEAT-003.feature.md",
+   "line": 9,
    "tracker": null,
    "aliases": [],
    "station": null,
@@ -324,9 +324,9 @@
    "key": "REF:tasks/FEAT-001",
    "kind": "tasks-file",
    "status": "draft",
-   "title": "FEAT-001.tasks.md",
+   "title": "FEAT-001.feature.md",
    "scope": "REF",
-   "path": "work/general/FEAT-001/FEAT-001.tasks.md",
+   "path": "work/general/FEAT-001/FEAT-001.feature.md",
    "line": 1,
    "tracker": null,
    "aliases": [],
@@ -337,9 +337,9 @@
    "key": "REF:tasks/FEAT-002",
    "kind": "tasks-file",
    "status": "draft",
-   "title": "FEAT-002.tasks.md",
+   "title": "FEAT-002.feature.md",
    "scope": "REF",
-   "path": "work/general/FEAT-002/FEAT-002.tasks.md",
+   "path": "work/general/FEAT-002/FEAT-002.feature.md",
    "line": 1,
    "tracker": null,
    "aliases": [],
@@ -350,9 +350,9 @@
    "key": "REF:tasks/FEAT-003",
    "kind": "tasks-file",
    "status": "draft",
-   "title": "FEAT-003.tasks.md",
+   "title": "FEAT-003.feature.md",
    "scope": "REF",
-   "path": "work/notify/FEAT-003/FEAT-003.tasks.md",
+   "path": "work/notify/FEAT-003/FEAT-003.feature.md",
    "line": 1,
    "tracker": null,
    "aliases": [],
@@ -389,7 +389,7 @@
    "to": "REF:AC-001-1",
    "class": "structural",
    "file": "work/general/FEAT-001/FEAT-001.feature.md",
-   "line": 20,
+   "line": 23,
    "resolution": "resolved"
   },
   {
@@ -398,7 +398,7 @@
    "to": "REF:AC-001-2",
    "class": "structural",
    "file": "work/general/FEAT-001/FEAT-001.feature.md",
-   "line": 25,
+   "line": 28,
    "resolution": "resolved"
   },
   {
@@ -406,8 +406,8 @@
    "rel": "has_task",
    "to": "REF:TASK-001-1",
    "class": "structural",
-   "file": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 8,
+   "file": "work/general/FEAT-001/FEAT-001.feature.md",
+   "line": 9,
    "resolution": "resolved"
   },
   {
@@ -415,8 +415,8 @@
    "rel": "has_task",
    "to": "REF:TASK-001-2",
    "class": "structural",
-   "file": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 16,
+   "file": "work/general/FEAT-001/FEAT-001.feature.md",
+   "line": 17,
    "resolution": "resolved"
   },
   {
@@ -424,8 +424,8 @@
    "rel": "has_task",
    "to": "REF:TASK-001-3",
    "class": "structural",
-   "file": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 24,
+   "file": "work/general/FEAT-001/FEAT-001.feature.md",
+   "line": 25,
    "resolution": "resolved"
   },
   {
@@ -443,7 +443,7 @@
    "to": "REF:Q-001",
    "class": "mentioned",
    "file": "work/general/FEAT-001/FEAT-001.feature.md",
-   "line": 49,
+   "line": 52,
    "resolution": "resolved"
   },
   {
@@ -470,7 +470,7 @@
    "to": "REF:AC-002-1",
    "class": "structural",
    "file": "work/general/FEAT-002/FEAT-002.feature.md",
-   "line": 16,
+   "line": 19,
    "resolution": "resolved"
   },
   {
@@ -478,8 +478,8 @@
    "rel": "has_task",
    "to": "REF:TASK-002-1",
    "class": "structural",
-   "file": "work/general/FEAT-002/FEAT-002.tasks.md",
-   "line": 8,
+   "file": "work/general/FEAT-002/FEAT-002.feature.md",
+   "line": 9,
    "resolution": "resolved"
   },
   {
@@ -497,7 +497,7 @@
    "to": "REF:CR-001",
    "class": "mentioned",
    "file": "work/general/FEAT-002/FEAT-002.feature.md",
-   "line": 25,
+   "line": 28,
    "resolution": "resolved"
   },
   {
@@ -506,7 +506,7 @@
    "to": "REF:FEAT-009",
    "class": "mentioned",
    "file": "work/general/FEAT-002/FEAT-002.feature.md",
-   "line": 22,
+   "line": 25,
    "resolution": "unresolved"
   },
   {
@@ -524,7 +524,7 @@
    "to": "REF:AC-003-1",
    "class": "structural",
    "file": "work/notify/FEAT-003/FEAT-003.feature.md",
-   "line": 18,
+   "line": 21,
    "resolution": "resolved"
   },
   {
@@ -533,7 +533,7 @@
    "to": "REF:AC-003-2",
    "class": "structural",
    "file": "work/notify/FEAT-003/FEAT-003.feature.md",
-   "line": 23,
+   "line": 26,
    "resolution": "resolved"
   },
   {
@@ -541,8 +541,8 @@
    "rel": "has_task",
    "to": "REF:TASK-003-1",
    "class": "structural",
-   "file": "work/notify/FEAT-003/FEAT-003.tasks.md",
-   "line": 8,
+   "file": "work/notify/FEAT-003/FEAT-003.feature.md",
+   "line": 9,
    "resolution": "resolved"
   },
   {
@@ -577,8 +577,8 @@
    "rel": "implements",
    "to": "REF:AC-001-1",
    "class": "declared",
-   "file": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 8,
+   "file": "work/general/FEAT-001/FEAT-001.feature.md",
+   "line": 9,
    "resolution": "resolved"
   },
   {
@@ -595,8 +595,8 @@
    "rel": "implements",
    "to": "REF:AC-001-1",
    "class": "declared",
-   "file": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 16,
+   "file": "work/general/FEAT-001/FEAT-001.feature.md",
+   "line": 17,
    "resolution": "resolved"
   },
   {
@@ -604,8 +604,8 @@
    "rel": "implements",
    "to": "REF:AC-001-2",
    "class": "declared",
-   "file": "work/general/FEAT-001/FEAT-001.tasks.md",
-   "line": 16,
+   "file": "work/general/FEAT-001/FEAT-001.feature.md",
+   "line": 17,
    "resolution": "resolved"
   },
   {
@@ -631,8 +631,8 @@
    "rel": "implements",
    "to": "REF:AC-002-1",
    "class": "declared",
-   "file": "work/general/FEAT-002/FEAT-002.tasks.md",
-   "line": 8,
+   "file": "work/general/FEAT-002/FEAT-002.feature.md",
+   "line": 9,
    "resolution": "resolved"
   },
   {
@@ -649,8 +649,8 @@
    "rel": "implements",
    "to": "REF:AC-003-1",
    "class": "declared",
-   "file": "work/notify/FEAT-003/FEAT-003.tasks.md",
-   "line": 8,
+   "file": "work/notify/FEAT-003/FEAT-003.feature.md",
+   "line": 9,
    "resolution": "resolved"
   },
   {
@@ -676,7 +676,7 @@
    "rel": "derives_from",
    "to": "REF:FEAT-001",
    "class": "declared",
-   "file": "work/general/FEAT-001/FEAT-001.tasks.md",
+   "file": "work/general/FEAT-001/FEAT-001.feature.md",
    "line": 1,
    "resolution": "resolved"
   },
@@ -685,7 +685,7 @@
    "rel": "derives_from",
    "to": "REF:FEAT-002",
    "class": "declared",
-   "file": "work/general/FEAT-002/FEAT-002.tasks.md",
+   "file": "work/general/FEAT-002/FEAT-002.feature.md",
    "line": 1,
    "resolution": "resolved"
   },
@@ -694,7 +694,7 @@
    "rel": "derives_from",
    "to": "REF:FEAT-003",
    "class": "declared",
-   "file": "work/notify/FEAT-003/FEAT-003.tasks.md",
+   "file": "work/notify/FEAT-003/FEAT-003.feature.md",
    "line": 1,
    "resolution": "resolved"
   }

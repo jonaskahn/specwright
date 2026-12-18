@@ -19,11 +19,11 @@ rebuilds while workers run (`.metadata/generated/**`, the run's heartbeats).
 An external builder (an agent or a person implementing from a session prompt, outside the kit's
 scripts) records progress by hand. `verify --builder-progress` lets such a change through even
 when no worker owns the file, but only when the snapshot kept a baseline of it (`snapshot` stores
-the text of every feature, tasks and plan file) and the change is exactly progress:
+the text of every feature and plan file) and the change is exactly progress:
 
-- tasks file: only the `Status`, `Status by`, `Evidence`, `Checks` and `Blocked because` lines
-  inside a task block (the lines `chain.py` leaves out of its hashes) are added, removed or
-  rewritten; front matter and every other line stay as they were;
+- the feature's Tasks section: only the `Status`, `Status by`, `Evidence`, `Checks` and
+  `Blocked because` lines inside a task block (the lines `chain.py` leaves out of its hashes)
+  are added, removed or rewritten; every other line stays as it was;
 - feature or plan file: only the front matter `status` value moves, to what the work reached
   (feature: in-development, done; plan: in-progress, done), from a started or accepted state.
 
@@ -81,14 +81,16 @@ def tree(root: Path) -> dict[str, str]:
 
 
 def kind_of(rel: str) -> str | None:
-    """`tasks`, `feature` or `plan` for a feature's own file under `work/<group>/FEAT-NNN/`."""
+    """`feature` or `plan` for a feature's own file under `work/<group>/FEAT-NNN/`."""
     parts = rel.split("/")
     name = parts[-1]
-    if len(parts) == 4 and parts[0] == paths.WORK and name.startswith("FEAT-"):
-        if name.endswith(".tasks.md"):
-            return "tasks"
-        if name.endswith(".feature.md"):
-            return "feature"
+    if (
+        len(parts) == 4
+        and parts[0] == paths.WORK
+        and name.startswith("FEAT-")
+        and name.endswith(".feature.md")
+    ):
+        return "feature"
     if (
         len(parts) == 5
         and parts[0] == paths.WORK
@@ -104,7 +106,7 @@ def _digest(text: str) -> str:
 
 
 def baseline(root: Path, digests: dict[str, str] | None = None) -> dict[str, str]:
-    """The text of every feature, tasks and plan file: what a builder's progress is judged against.
+    """The text of every feature and plan file: what a builder's progress is judged against.
 
     A file that is not UTF-8 text has no baseline, so a change to it can never pass as progress.
     """
@@ -147,7 +149,7 @@ def _lines(text: str) -> list[str]:
 
 
 def _tasks_split(body: str) -> tuple[list[str], list[str]]:
-    """(every line that is not builder progress, the progress lines) of a tasks body.
+    """(every line that is not builder progress, the progress lines) of a feature body.
 
     A progress line counts only inside a task block and outside a code fence; the same line
     anywhere else is content and must not change. Blank lines are not content: the status
@@ -167,17 +169,6 @@ def _tasks_split(body: str) -> tuple[list[str], list[str]]:
         if line.strip():
             content.append(line.rstrip())
     return content, marks
-
-
-def _tasks_violation(before: str, after: str) -> str | None:
-    old, new = frontmatter.parse(before), frontmatter.parse(after)
-    if old.error or new.error:
-        return "front matter is not readable"
-    if _body_start(before, old.body) != _body_start(after, new.body):
-        return "front matter changed"
-    if _tasks_split(old.body)[0] != _tasks_split(new.body)[0]:
-        return "content other than the builder's progress lines changed"
-    return None
 
 
 def _status_split(head: str) -> tuple[list[str], list[str]]:
@@ -223,12 +214,8 @@ def progress_violation(rel: str, before: str, after: str) -> str | None:
     """Why this change is more than an external builder's progress; None when it is exactly that."""
     kind = kind_of(rel)
     if kind is None:
-        return "not a feature, tasks or plan file"
-    return (
-        _tasks_violation(before, after)
-        if kind == "tasks"
-        else _status_violation(kind, before, after)
-    )
+        return "not a feature or plan file"
+    return _status_violation(kind, before, after)
 
 
 class Builder:

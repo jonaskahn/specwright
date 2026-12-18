@@ -5,9 +5,8 @@ with the tasks' own fields (spec_hash, status, assets, confirmations) in the fea
 `tasks_meta` front matter key. Both sit outside the feature's draft hash (kitlib/hashing.py),
 so writing or progressing a task never makes the feature's approval stale.
 
-A workspace from before keeps `FEAT-NNN.tasks.md` beside the feature; while that file exists it
-wins. Callers never care which: `read` returns a tasks document (front matter, then a body
-holding `## Tasks` and the task blocks) and `write` takes one back.
+`read` returns a tasks document (front matter, then a body holding `## Tasks` and the task
+blocks) and `write` folds one back into the feature.
 """
 
 from __future__ import annotations
@@ -22,10 +21,6 @@ SECTION = "Tasks"
 META = "tasks_meta"
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _H2 = re.compile(r"^## +(.+?)\s*#*\s*$")
-
-
-def legacy_file(base: Path, feat: str) -> Path:
-    return paths.tasks_file(base, feat)
 
 
 def _span(body: str) -> tuple[int, int] | None:
@@ -96,10 +91,7 @@ def into_feature(feature_text: str, tasks_text: str) -> str:
 
 
 def source(base: Path, feat: str) -> Path | None:
-    """The file that holds the feature's tasks: the legacy tasks file, else the feature."""
-    legacy = legacy_file(base, feat)
-    if legacy.is_file():
-        return legacy
+    """The feature file, when it holds a Tasks section."""
     doc = paths.feature_doc(base, feat)
     if doc.is_file() and in_feature(doc.read_text(encoding="utf-8")):
         return doc
@@ -112,9 +104,6 @@ def exists(base: Path, feat: str) -> bool:
 
 def read(base: Path, feat: str) -> str:
     """The tasks document; FileNotFoundError when the feature has no tasks yet."""
-    legacy = legacy_file(base, feat)
-    if legacy.is_file():
-        return legacy.read_text(encoding="utf-8")
     doc = paths.feature_doc(base, feat)
     found = from_feature(doc.read_text(encoding="utf-8"), feat) if doc.is_file() else None
     if found is None:
@@ -132,10 +121,6 @@ def text(base: Path, feat: str) -> str | None:
 
 def write(base: Path, feat: str, text: str) -> Path:
     """Store a tasks document; returns the file written."""
-    legacy = legacy_file(base, feat)
-    if legacy.is_file():
-        fsio.atomic_write(legacy, text)
-        return legacy
     doc = paths.feature_doc(base, feat)
     if not doc.is_file():
         raise FileNotFoundError(f"{feat}: no feature to hold its tasks")
@@ -149,7 +134,7 @@ def update_fm(base: Path, feat: str, changes: dict[str, Any]) -> None:
 
 def features(base: Path) -> list[str]:
     """Every feature with tasks, in feature order."""
-    found = {p.name.split(".")[0] for p in paths.tasks_files(base)}
+    found = set()
     for doc in paths.feature_docs(base):
         if in_feature(doc.read_text(encoding="utf-8")):
             found.add(doc.name.split(".")[0])

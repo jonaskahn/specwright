@@ -8,6 +8,7 @@ from pathlib import Path
 
 from kitlib import chain, concerns, frontmatter, handoff, recordops, task_validation
 from tests import test_task_progress
+from tests.support import put_tasks, read_tasks
 from tests.test_workflow import WorkflowTestCase
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "skills"
@@ -73,7 +74,7 @@ class ConcernCase(WorkflowTestCase):
     def add_technical_task(self, trace, state="not-started", evidence=""):
         path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
         block = TECH_TASK.format(state=state, trace=trace, evidence=evidence)
-        path.write_text(path.read_text() + block)
+        put_tasks(path, read_tasks(path) + block)
 
     def forge_concern(self, task, absorbed=None, block=False):
         args = argparse.Namespace(
@@ -225,7 +226,7 @@ class ConcernTests(ConcernCase):
         self.tasks()
         out = self.forge_concern("TASK-001-2", block=True)
         self.assertTrue(out["blocked"])
-        text = (self.base / "work/general/FEAT-001/FEAT-001.tasks.md").read_text()
+        text = read_tasks(self.base / "work/general/FEAT-001/FEAT-001.tasks.md")
         self.assertIn("Status: blocked", text)
         self.assertIn(f"Blocked because: {out['concern']} List runs a query per row", text)
         self.assertEqual(self.fm(out["concern"])["status"], "open")

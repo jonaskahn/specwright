@@ -17,7 +17,7 @@
 | Learning, filing | The two modes of batch intake: learning reads every file; filing lets confident rules file what they know and reads only the rest. |
 | Feature | `FEAT-NNN`. Its specification is `FEAT-NNN.feature.md`. The Jira issue type is `Story`. |
 | Acceptance criterion | `AC-<feature number>-<n>`. A Given/When/Then observable criterion inside a FEAT. |
-| Task | `TASK-<feature number>-<n>`. An agent-executable unit in `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`. |
+| Task | `TASK-<feature number>-<n>`. An agent-executable unit in the `## Tasks` section of `work/<group>/FEAT-NNN/FEAT-NNN.feature.md`. |
 | Round, wave | A group's round is `features`, `tasks` or `done`. Inside a round, waves order parallel work: the first wave depends on nothing in the group, the second on the first (`depends_on` on a feature, `Depends on:` on a task). |
 | Board | The generated `INDEX.md` of a folder: six header lines (path, Up, Holds, Owner, State, Next) and one row per child. Never edited. |
 | Plan | `work/<group>/FEAT-NNN/plans/*.plan.md`. Covers a whole feature, one task or a set of tasks (`covers:`). |

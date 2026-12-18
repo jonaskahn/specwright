@@ -15,6 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tests.support import put_tasks
 from tests.test_workflow import DRAFT  # the feature text the unit tests use
 
 SKILLS = Path(__file__).resolve().parents[2] / "skills"
@@ -165,7 +166,8 @@ def tasks(base, scope, feat, root, extra_scope=()):
         draft.write_text(frontmatter.update(text, {"tasks_meta": meta}))
     else:
         path = draft.parent / f"{feat}.tasks.md"
-        path.write_text(
+        put_tasks(
+            path,
             frontmatter.render(
                 {
                     "feat": feat,
@@ -173,7 +175,7 @@ def tasks(base, scope, feat, root, extra_scope=()):
                     "spec_hash": hashing.draft_hash(draft.read_text()),
                 },
                 blocks,
-            )
+            ),
         )
     run(
         "sw-start/_shared/scripts/chain.py",

@@ -5,6 +5,7 @@ import importlib.util
 from pathlib import Path
 
 from kitlib import frontmatter, hashing, lifecycle, markdown, schema, task_validation
+from tests.support import put_tasks
 from tests.test_workflow import WorkflowTestCase
 
 FORGE = Path(__file__).resolve().parents[2] / "skills/sw-forge/scripts/forge.py"
@@ -33,9 +34,8 @@ TASKS = (
 class TaskProgressTests(WorkflowTestCase):
     def tasks(self, one="not-started", two="not-started", evidence_one="", evidence_two=""):
         body = TASKS.format(one=one, two=two, evidence_one=evidence_one, evidence_two=evidence_two)
-        path = self.base / "work" / "general" / "FEAT-001" / "FEAT-001.tasks.md"
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
+        return put_tasks(
+            self.base / "work" / "general" / "FEAT-001" / "FEAT-001.tasks.md",
             frontmatter.render(
                 {
                     "feat": "FEAT-001",
@@ -43,9 +43,8 @@ class TaskProgressTests(WorkflowTestCase):
                     "spec_hash": hashing.draft_hash(self.draft.read_text()),
                 },
                 body,
-            )
+            ),
         )
-        return path
 
     def accepted(self, status="ready-to-publish"):
         """Put the draft in an accepted status with a sign-offs entry bound to its body hash."""

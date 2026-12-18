@@ -11,7 +11,7 @@ from unittest import mock
 
 from kitlib import chain, data_export, dataformat, history, identity, live, progress
 from tests import test_forge_scope as _forge
-from tests.support import put
+from tests.support import put, put_tasks, read_tasks
 from tests.test_workflow import WorkflowTestCase
 
 HAS_GIT = shutil.which("git") is not None
@@ -167,7 +167,7 @@ class HistoryTests(WorkflowTestCase):
     def test_a_file_made_by_hand_before_any_log_is_noticed_as_created(self):
         # Without git, a file younger than the workspace's history counts as new.
         put(self.root / history.MARKER, json.dumps({"since": "2000-01-01T00:00:00Z"}))
-        tasks = put(
+        tasks = put_tasks(
             self.root / "work/general/FEAT-001/FEAT-001.tasks.md", "---\nfeat: FEAT-001\n---\n"
         )
         with mock.patch.object(history, "_git_known", return_value=None):
@@ -266,14 +266,15 @@ class SignoffTests(WorkflowTestCase):
         self.assertEqual((state["state"], state["by"]["user"]), ("confirmed", "tester"))
         path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
         first = next(iter(progress.task_blocks(self.base, "FEAT-001")))
-        path.write_text(
+        put_tasks(
+            path,
             progress.rewrite_block(
-                path.read_text(),
+                read_tasks(path),
                 first,
                 {"Status": "in-progress", "Status by": identity.short(self.base)},
-            )
+            ),
         )
-        self.assertIn("Status by: tester via", path.read_text())
+        self.assertIn("Status by: tester via", read_tasks(path))
         block = progress.task_blocks(self.base, "FEAT-001")[first]
         self.assertEqual(block.field_line("Status"), "in-progress")
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "confirmed")

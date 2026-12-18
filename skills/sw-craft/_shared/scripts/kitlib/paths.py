@@ -4,7 +4,7 @@
     inputs/     what was given, never edited     sources/  assets/  snapshots/
     analysis/   what was understood              ideas/  baseline/  candidates/
     work/       what is built                    <group>/FEAT-001/
-                                                   FEAT-001.feature.md  .tasks.md  .card.md
+                                                   FEAT-001.feature.md (its tasks inside)  .card.md
                                                    plans/      *.plan.md, prompts/ (derived)
                                                    review/     pack, brief, debate
                                                    diagrams/   this feature's pictures
@@ -181,10 +181,6 @@ def foundation_dir(base: Path, feat: str) -> Path:
     return feature_dir(base, feat) / FOUNDATION
 
 
-def tasks_file(base: Path, feat: str) -> Path:
-    return feature_dir(base, feat) / f"{feat}.tasks.md"
-
-
 def plan_dir(base: Path, feat: str) -> Path:
     return feature_dir(base, feat) / PLANS
 
@@ -297,14 +293,6 @@ def cards(base: Path) -> list[Path]:
 
 def feature_files(base: Path) -> list[Path]:
     return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.feature"))
-
-
-def tasks_files(base: Path) -> list[Path]:
-    return _by_feature(base.glob(f"{WORK}/*/{_FEAT}/FEAT-*.tasks.md"))
-
-
-def tasks_ids(base: Path) -> set[str]:
-    return {p.name.split(".")[0] for p in tasks_files(base)}
 
 
 def plan_files(base: Path) -> list[Path]:

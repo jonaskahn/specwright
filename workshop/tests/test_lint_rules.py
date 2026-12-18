@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 from kitlib import frontmatter, graph, hashing, recap, schema, tables, workspace
-from tests.support import put
+from tests.support import put, put_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "skills/_shared/scripts/sw_lint.py"
@@ -433,8 +433,8 @@ class RuleTests(unittest.TestCase):
         self.assertIn("FEAT-009, which has no folder", found[0].msg)
 
     def test_l051(self):
-        self._write(
-            "work/general/FEAT-001/FEAT-001.tasks.md",
+        put_tasks(
+            self.base / "work/general/FEAT-001/FEAT-001.tasks.md",
             "---\nfeat: FEAT-001\n---\n### TASK-001-1 — [backend] A\nStatus: not-started\n",
         )
         self._write(
@@ -1072,7 +1072,7 @@ Status: not-started
             "spec_hash: "
             + hashing.draft_hash((root / "work/general/FEAT-001/FEAT-001.feature.md").read_text()),
         )
-        put(root / "work/general/FEAT-001/FEAT-001.tasks.md", tasks)
+        put_tasks(root / "work/general/FEAT-001/FEAT-001.tasks.md", tasks)
         code, text, err = self._lint(root)
         self.assertEqual(err, "")
         self.assertEqual(code, 20)

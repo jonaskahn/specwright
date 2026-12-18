@@ -373,7 +373,7 @@ def feature(base: Path, feat: str) -> dict[str, Any]:
             }
             for tid, block in markdown.task_blocks(body).items()
         ]
-        out["progress"] = (read(tasks_path) or {}).get("progress", "")
+        out["progress"] = of_tasks(body)["progress"]
     plans = []
     for path in paths.plans_of(base, feat):
         recap = read(path) or {}

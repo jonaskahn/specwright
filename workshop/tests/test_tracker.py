@@ -9,6 +9,7 @@ from pathlib import Path
 
 from kitlib import miniyaml, progress, tracker, tracker_cli, workspace, writelog
 from tests import test_workflow
+from tests.support import put_tasks, read_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -253,12 +254,13 @@ class BlockedByTests(PublishToGitHubTests):
         from kitlib import publish
 
         path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
-        text = path.read_text()
+        text = read_tasks(path)
         head, _, tail = text.partition("### TASK-001-2")
-        path.write_text(
+        put_tasks(
+            path,
             head
             + "### TASK-001-2"
-            + tail.replace("Traces to:", "Depends on: TASK-001-1\nTraces to:", 1)
+            + tail.replace("Traces to:", "Depends on: TASK-001-1\nTraces to:", 1),
         )
         ctx, levels = self.token()
         runner = FakeRunner("gh")

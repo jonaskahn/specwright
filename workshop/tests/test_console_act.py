@@ -11,6 +11,7 @@ from pathlib import Path
 from kitlib import console_act as act
 from kitlib import dataformat, live, view_server
 from tests import test_e2e_projects as e2e
+from tests.support import put_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 SKIP = {"skip_review": "light project, the owner read it"}
@@ -168,7 +169,8 @@ class ConsoleFlow(unittest.TestCase):
             "Do:\n  1. Meet the criterion.\nDone when: observable criterion verified\n"
             for k in (1, 2)
         )
-        (draft.parent / "FEAT-001.tasks.md").write_text(
+        put_tasks(
+            draft.parent / "FEAT-001.tasks.md",
             frontmatter.render(
                 {
                     "feat": "FEAT-001",
@@ -176,7 +178,7 @@ class ConsoleFlow(unittest.TestCase):
                     "spec_hash": hashing.draft_hash(draft.read_text()),
                 },
                 blocks,
-            )
+            ),
         )
         self.assertTrue(self.enabled("REF:FEAT-001")["tasks-confirm"][0])
         checked, done = self.act("tasks-confirm", "REF:FEAT-001")

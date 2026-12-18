@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "skills" / "_shared" / "scripts"))
 
-from kitlib import dataformat, graph, graph_query, groups, paths  # noqa: E402
+from kitlib import dataformat, graph, graph_query, groups, paths, taskdoc  # noqa: E402
 
 FIXTURE = ROOT / "workshop" / "fixtures" / "refund" / "after-spec"
 OUT = ROOT / "workshop" / "fixtures" / "console-golden"
@@ -182,8 +182,9 @@ def make_trace(base: Path) -> Path:
     third = root / "work" / "notify" / "FEAT-003"
     third.mkdir(parents=True)
     (third / "FEAT-003.feature.md").write_text(TRACE_NOTIFY, encoding="utf-8")
-    plan = drafts
-    (plan / "FEAT-001" / "FEAT-001.tasks.md").write_text(
+    taskdoc.write(
+        root,
+        "FEAT-001",
         tasks_file(
             "FEAT-001",
             [
@@ -210,9 +211,10 @@ def make_trace(base: Path) -> Path:
                 ),
             ],
         ),
-        encoding="utf-8",
     )
-    (plan / "FEAT-002" / "FEAT-002.tasks.md").write_text(
+    taskdoc.write(
+        root,
+        "FEAT-002",
         tasks_file(
             "FEAT-002",
             [
@@ -226,11 +228,11 @@ def make_trace(base: Path) -> Path:
                 )
             ],
         ),
-        encoding="utf-8",
     )
-    (third / "FEAT-003.tasks.md").write_text(
+    taskdoc.write(
+        root,
+        "FEAT-003",
         tasks_file("FEAT-003", [task("003-1", "Send the approval message", "AC-003-1")]),
-        encoding="utf-8",
     )
     for feat, numbers in (("FEAT-001", ["001-1", "001-2"]), ("FEAT-002", ["002-1"])):
         (drafts / feat / "plans").mkdir(parents=True, exist_ok=True)

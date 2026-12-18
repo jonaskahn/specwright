@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from kitlib import frontmatter, hashing, markdown, schema, tables, task_validation
-from tests.support import put
+from tests.support import put, put_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
 GOOD = (ROOT / "workshop/fixtures/lint/good-feature.md").read_text()
@@ -61,7 +61,9 @@ class CheckTests(unittest.TestCase):
         feature_doc = frontmatter.update(GOOD, {"assets": list(assets)})
         put(self.base / "work/general/FEAT-001/FEAT-001.feature.md", feature_doc)
         fm = {"feat": "FEAT-001", "status": "draft", "spec_hash": hashing.draft_hash(feature_doc)}
-        put(self.base / "work/general/FEAT-001/FEAT-001.tasks.md", frontmatter.render(fm, tasks))
+        put_tasks(
+            self.base / "work/general/FEAT-001/FEAT-001.tasks.md", frontmatter.render(fm, tasks)
+        )
 
     def findings(self):
         return task_validation.check(self.base, "FEAT-001")[1]

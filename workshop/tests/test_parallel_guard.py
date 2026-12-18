@@ -130,12 +130,17 @@ class ParallelGuardTests(unittest.TestCase):
         self.assertEqual(self.run_cli("verify", "--scope-root", "/missing").returncode, 2)
 
 
-TASKS = """---
+FEATURE = """---
 id: FEAT-002
-spec_hash: abc
+status: ready-for-dev
+aliases: []
+tasks_meta:
+  spec_hash: abc
 ---
 
-# Tasks
+# Feature
+
+## Tasks
 
 Status: this line is not a task's progress
 
@@ -151,9 +156,9 @@ Status: planned
 
 Done when: it renders.
 """
-FEATURE = "---\nid: FEAT-002\nstatus: ready-for-dev\naliases: []\n---\n\n# Feature\n"
 PLAN = "---\nid: FEAT-002\nstatus: ready\ncovers: all\n---\n\n# Plan\n"
 FEAT = "work/general/FEAT-002"
+DOC = f"{FEAT}/FEAT-002.feature.md"
 
 
 class BuilderProgressTests(unittest.TestCase):
@@ -163,8 +168,7 @@ class BuilderProgressTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name) / "scope"
-        self.write(f"{FEAT}/FEAT-002.tasks.md", TASKS)
-        self.write(f"{FEAT}/FEAT-002.feature.md", FEATURE)
+        self.write(DOC, FEATURE)
         self.write(f"{FEAT}/plans/FEAT-002.plan.md", PLAN)
         self.write("work/general/FEAT-001/FEAT-001.feature.md", "feature\n")
         self.before = Path(self.temp.name) / "before.json"
@@ -202,11 +206,9 @@ class BuilderProgressTests(unittest.TestCase):
         return result.returncode, json.loads(result.stdout)
 
     def edit_tasks(self, old, new):
-        self.write(
-            f"{FEAT}/FEAT-002.tasks.md", self.read(f"{FEAT}/FEAT-002.tasks.md").replace(old, new)
-        )
+        self.write(DOC, self.read(DOC).replace(old, new))
 
-    def test_the_snapshot_keeps_the_text_of_feature_tasks_and_plan_files(self):
+    def test_the_snapshot_keeps_the_text_of_feature_and_plan_files(self):
         data = json.loads(self.before.read_text())
         self.assertEqual(data["version"], 2)
         self.assertEqual(
@@ -214,14 +216,13 @@ class BuilderProgressTests(unittest.TestCase):
             sorted(
                 [
                     f"{FEAT}/FEAT-002.feature.md",
-                    f"{FEAT}/FEAT-002.tasks.md",
                     f"{FEAT}/plans/FEAT-002.plan.md",
                     "work/general/FEAT-001/FEAT-001.feature.md",
                 ]
             ),
         )
 
-    def test_every_field_a_builder_owns_passes_in_a_tasks_file(self):
+    def test_every_field_a_builder_owns_passes_in_the_tasks_section(self):
         self.edit_tasks("Status: planned\n", "Status: done\nStatus by: tuyen via codex\n")
         self.edit_tasks(
             "Done when: it renders.\n",
@@ -230,7 +231,7 @@ class BuilderProgressTests(unittest.TestCase):
         )
         code, data = self.judge()
         self.assertEqual((code, data["stray"]), (0, []))
-        self.assertEqual(data["progress"], [f"{FEAT}/FEAT-002.tasks.md"])
+        self.assertEqual(data["progress"], [DOC])
         report = self.run_cli(
             "verify",
             "--scope-root",
@@ -241,13 +242,13 @@ class BuilderProgressTests(unittest.TestCase):
             "--allow",
             "FEAT-001=work/general/FEAT-001/FEAT-001.*",
         )
-        self.assertIn(f"progress by another agent: {FEAT}/FEAT-002.tasks.md", report.stdout)
+        self.assertIn(f"progress by another agent: {DOC}", report.stdout)
         self.assertNotIn("STRAY", report.stdout)
 
     def test_without_the_flag_the_same_edit_is_stray(self):
         self.edit_tasks("Status: planned", "Status: done")
         code, data = self.judge(flag=False)
-        self.assertEqual((code, data["stray"]), (1, [f"{FEAT}/FEAT-002.tasks.md"]))
+        self.assertEqual((code, data["stray"]), (1, [DOC]))
         self.assertEqual(data["progress"], [])
 
     def test_a_rewritten_task_step_is_stray_with_its_reason(self):
@@ -255,7 +256,7 @@ class BuilderProgressTests(unittest.TestCase):
         self.edit_tasks("Write the query.", "Write another query.")
         code, data = self.judge()
         self.assertEqual(code, 1)
-        self.assertIn("content other than", data["reasons"][f"{FEAT}/FEAT-002.tasks.md"])
+        self.assertEqual(data["reasons"][DOC], "the body changed")
         report = self.run_cli(
             "verify",
             "--scope-root",
@@ -267,22 +268,22 @@ class BuilderProgressTests(unittest.TestCase):
             "FEAT-001=work/general/FEAT-001/FEAT-001.*",
         )
         self.assertIn("STRAY changed", report.stdout)
-        self.assertIn("not builder progress (content other than", report.stdout)
+        self.assertIn("not builder progress (the body changed", report.stdout)
 
     def test_front_matter_and_a_deleted_task_are_stray(self):
         self.edit_tasks("spec_hash: abc", "spec_hash: changed")
         code, data = self.judge()
         self.assertEqual(code, 1)
-        self.assertEqual(data["reasons"][f"{FEAT}/FEAT-002.tasks.md"], "front matter changed")
-        self.write(f"{FEAT}/FEAT-002.tasks.md", TASKS.split("### TASK-002-2")[0])
+        self.assertEqual(data["reasons"][DOC], "front matter other than status changed")
+        self.write(DOC, FEATURE.split("### TASK-002-2")[0])
         code, data = self.judge()
         self.assertEqual(code, 1)
-        self.assertIn("content other than", data["reasons"][f"{FEAT}/FEAT-002.tasks.md"])
+        self.assertEqual(data["reasons"][DOC], "the body changed")
 
     def test_a_status_line_outside_a_task_block_is_content(self):
         self.edit_tasks("this line is not a task's progress", "it was edited")
         code, data = self.judge()
-        self.assertEqual((code, data["stray"]), (1, [f"{FEAT}/FEAT-002.tasks.md"]))
+        self.assertEqual((code, data["stray"]), (1, [DOC]))
 
     def test_a_progress_line_inside_a_code_fence_is_content(self):
         self.edit_tasks("Do:\n", "Do:\n```\nStatus: x\n```\n")
@@ -293,7 +294,7 @@ class BuilderProgressTests(unittest.TestCase):
         self.assertEqual(code, 1)
 
     def test_deleting_or_creating_a_file_is_never_progress(self):
-        (self.root / FEAT / "FEAT-002.tasks.md").unlink()
+        (self.root / DOC).unlink()
         self.write(f"{FEAT}/FEAT-002.card.md", "new\n")
         self.write(f"{FEAT}/plans/FEAT-002.task.plan.md", PLAN)
         code, data = self.judge()
@@ -302,11 +303,11 @@ class BuilderProgressTests(unittest.TestCase):
             data["stray"],
             [
                 f"{FEAT}/FEAT-002.card.md",
-                f"{FEAT}/FEAT-002.tasks.md",
+                DOC,
                 f"{FEAT}/plans/FEAT-002.task.plan.md",
             ],
         )
-        self.assertIn("never progress", data["reasons"][f"{FEAT}/FEAT-002.tasks.md"])
+        self.assertIn("never progress", data["reasons"][DOC])
 
     def test_a_feature_and_a_plan_may_move_only_their_status(self):
         self.write(
@@ -347,15 +348,11 @@ class BuilderProgressTests(unittest.TestCase):
         self.edit_tasks("Status: planned", "Status: done")
         code, data = self.judge(before=old)
         self.assertEqual(code, 1)
-        self.assertEqual(
-            data["reasons"][f"{FEAT}/FEAT-002.tasks.md"], "no baseline to compare with"
-        )
+        self.assertEqual(data["reasons"][DOC], "no baseline to compare with")
 
     def test_a_tampered_baseline_is_not_trusted(self):
         data = json.loads(self.before.read_text())
-        data["baseline"][f"{FEAT}/FEAT-002.tasks.md"] = TASKS.replace(
-            "Status: planned", "Status: done"
-        )
+        data["baseline"][DOC] = FEATURE.replace("Status: planned", "Status: done")
         self.before.write_text(json.dumps(data), encoding="utf-8")
         self.edit_tasks("Status: planned", "Status: done")
         code, data = self.judge()
@@ -370,14 +367,14 @@ class BuilderProgressTests(unittest.TestCase):
             "--before",
             str(self.before),
             "--allow",
-            f"W={FEAT}/FEAT-002.tasks.md",
+            f"W={DOC}",
             "--builder-progress",
             "--json",
         )
         data = json.loads(result.stdout)
         self.assertEqual(
             (result.returncode, data["owned"]["W"], data["progress"]),
-            (0, [f"{FEAT}/FEAT-002.tasks.md"], []),
+            (0, [DOC], []),
         )
 
     def test_an_unrelated_file_is_stray_without_a_builder_reason(self):

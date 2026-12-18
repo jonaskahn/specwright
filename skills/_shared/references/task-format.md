@@ -9,10 +9,8 @@ Place: the `## Tasks` section at the end of the feature itself, written with the
 section and front matter key `tasks_meta` (`spec_hash`, `status` `draft` or `ready`, `assets`,
 confirmation) sit outside the feature's `draft_hash`, so writing or ticking tasks never makes the
 feature stale. `chain.py tasks-stamp FEAT-NNN` stamps `spec_hash` once the tasks are written;
-`review.py accept` confirms fresh tasks with the feature. An older
-`work/<group>/FEAT-NNN/FEAT-NNN.tasks.md` file is still read, and wins when present. A nested
-CR's tasks sit in `work/<group>/FEAT-NNN/changes/CR-NNN/`; their IDs continue the feature's
-numbering.
+`review.py accept` confirms fresh tasks with the feature. A nested CR's tasks sit in
+`work/<group>/FEAT-NNN/changes/CR-NNN/`; their IDs continue the feature's numbering.
 
 sw-craft owns the breakdown: IDs, titles, layers, traces, steps, dependencies, visuals, stop
 conditions. sw-forge owns progress and evidence; it never re-numbers, re-scopes or re-layers a

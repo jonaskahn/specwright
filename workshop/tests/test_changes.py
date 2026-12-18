@@ -460,9 +460,8 @@ class GroupRoundTests(Nested):
     def test_no_group_enumeration_sees_cr_tasks_as_features(self):
         cr = self.open()
         self.run_to_plan(cr)
-        self.assertEqual(paths.tasks_file(self.base, "FEAT-001").name, "FEAT-001.tasks.md")
         found = [p for p in paths.feature_dir(self.base, "FEAT-001").glob("*.tasks.md")]
-        self.assertEqual([p.name for p in found], ["FEAT-001.tasks.md"])
+        self.assertEqual(found, [])
 
 
 class LintTests(Nested):

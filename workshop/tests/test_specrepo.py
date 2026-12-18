@@ -136,7 +136,6 @@ class SharedRepoTests(SpecRepoTestCase):
             "work/general/FEAT-001/review/FEAT-001.pack.md": False,
             "work/general/FEAT-001/review/FEAT-001.brief.md": False,
             "work/general/FEAT-001/review/FEAT-001.debate.md": True,
-            "work/general/FEAT-001/FEAT-001.tasks.md": True,
         }
         for rel in made:
             path = self.root / rel
