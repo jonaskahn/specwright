@@ -32,10 +32,10 @@ from kitlib import (  # noqa: E402
     design,
     live,
     markdown,
-    paths,
     plan_doc,
     stack,
     stack_advisor,
+    taskdoc,
     workspace,
 )
 
@@ -193,10 +193,10 @@ def main(argv=None):
             if not a.feat:
                 raise stack.StackError("check needs --feat FEAT-NNN")
             feat = a.feat.split(":")[-1]
-            path = paths.tasks_file(workspace.scope_dir(root, scope), feat)
-            if not path.is_file():
-                raise stack.StackError(f"no tasks file at {path}")
-            blocks = markdown.task_blocks(path.read_text(encoding="utf-8"))
+            tasks_text = taskdoc.text(workspace.scope_dir(root, scope), feat)
+            if tasks_text is None:
+                raise stack.StackError(f"{feat} has no tasks yet")
+            blocks = markdown.task_blocks(tasks_text)
             plan = plan_doc.load(workspace.scope_dir(root, scope), feat)
             plan_text = {t: tp.text for t, tp in (plan.tasks if plan else {}).items()}
             findings = stack.check_tasks(

@@ -19,7 +19,7 @@ Add `--cwd <project>` and, in a program, `--scope <SCOPE>`.
 
 | Gate | When | Do |
 | --- | --- | --- |
-| `stop` | Nothing eligible: no current approval, stale tasks, a blocking question, no tasks file, a dependency not done yet, or another plan still open | Show each `why_not` with options. Ask for the missing input, route to sw-craft, or name what must be finished first. Write nothing. |
+| `stop` | Nothing eligible: no current approval, stale tasks, a blocking question, no tasks, a dependency not done yet, or another plan still open | Show each `why_not` with options. Ask for the missing input, route to sw-craft, or name what must be finished first. Write nothing. |
 | `foundation` | The owner deferred the foundation decision and a selected feature writes code (`foundation.waiting`) | Ask the three `foundation.options` once: set up now, decline, not now (`_shared/references/foundation.md`). Write no plan before the answer. |
 | `stack` | A selected feature writes code and the stack is not locked (`stack.decision`: open, deferred or proposed) | Run the stack advisor or lock the proposed stack with `stack.options` (`_shared/references/stack-advisor.md`). Write no plan before it is locked. |
 | `confirm` | The selected feature has an `in-progress`/`done` task or an existing plan | Always ask the in-flight question below before writing, even for a named scope. |

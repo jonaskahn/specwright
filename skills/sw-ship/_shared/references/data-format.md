@@ -15,7 +15,7 @@ reader opens those. Format: `specwright-data`, version 1, defined in
 | `scopes.json` | sw-start | `data.py export scopes --as sw-start` after setup or a manifest change |
 | `features.json` | sw-start | `status.py --save` (the board). Also lists the idea briefs (`ideas`): whether the owner agreed the purpose, whether the brief can be agreed, its proposed slices and the features shaped from it |
 | `graph.json` | sw-start (any skill may run it) | `graph.py build` |
-| `tasks.json` | sw-forge | `data.py export tasks --as sw-forge` after the tasks file is written |
+| `tasks.json` | sw-forge | `data.py export tasks --as sw-forge` after the tasks are written |
 | `records.json` | sw-craft | `record.py` |
 | `sources.json` | sw-craft | `data.py export sources --as sw-craft` after an import |
 | `registry.json` | sw-craft, sw-ship | `data.py export registry --as <skill>` after a registry write; `record.py` also refreshes it |

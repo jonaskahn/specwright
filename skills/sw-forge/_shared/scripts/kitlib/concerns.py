@@ -27,7 +27,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import frontmatter, ids, markdown, paths, progress
+from kitlib import frontmatter, ids, markdown, paths, progress, taskdoc
 from kitlib.recordops import Ctx, Plan, RecordError, _line, _record, affects_list, new_plan
 
 KINDS = (
@@ -188,8 +188,7 @@ def concern_decide(ctx: Ctx, identity: str, outcome: str, dec: str = "", why: st
 def work_of(base: Path, identity: str) -> dict[str, dict[str, str]]:
     """The tasks that trace to the concern and the features that carry it, with their states."""
     tasks: dict[str, str] = {}
-    for tasks_path in paths.tasks_files(base):
-        feat = tasks_path.name.split(".")[0]
+    for feat in taskdoc.features(base):
         for tid, block in progress.task_blocks(base, feat).items():
             refs = {r.id for r in ids.find_refs(block.field_line("Traces to"))}
             if identity in refs:

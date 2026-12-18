@@ -39,6 +39,7 @@ from kitlib import (  # noqa: E402
     paths,
     recap,
     review,
+    taskdoc,
     workspace,
 )
 
@@ -120,6 +121,17 @@ def _light(base, scope: str | None = None) -> bool:
     return gov.get("depth") == "light" and gov.get("signoff") == "optional"
 
 
+def _tasks_with(base, feat, by) -> dict:
+    """One accept covers the feature and the tasks written in it: confirm them when fresh."""
+    if not taskdoc.exists(base, feat):
+        return {"tasks": "none yet"}
+    if chain.tasks_freshness(base, feat) != "fresh":
+        return {"tasks": "stale: update them, chain.py tasks-stamp, then chain.py confirm"}
+    chain.confirm_tasks(base, feat, by)
+    recap.stamp_feature(base, feat)
+    return {"tasks": "confirmed"}
+
+
 @live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
@@ -191,6 +203,7 @@ def main(argv=None):
                 "confirmed_by": args.by,
                 "accepted_by": identity.words(signed),
             }
+            result.update(_tasks_with(base, feat, args.by))
             print(json.dumps(result))
             return 0
         missing = [f for f in ("author", "role", "name", "url", "kind") if not getattr(args, f)]

@@ -42,6 +42,7 @@ from kitlib import (  # noqa: E402
     schema,
     tables,
     task_validation,
+    taskdoc,
     tracker,
     workspace,
 )
@@ -1333,7 +1334,7 @@ def graph_findings(ctx):
         for feat, problem in deps.problems(workspace_root, ctx.scope):
             where = paths.feature_doc(ctx.base, feat).relative_to(ctx.base).as_posix()
             add("L-050", "error", where, 1, problem, f"{ctx.scope}:{feat}")
-    for feat in sorted(paths.tasks_ids(ctx.base)):
+    for feat in taskdoc.features(ctx.base):
         for problem in chain.coverage_problems(ctx.base, feat):
             where = paths.plan_dir(ctx.base, feat).relative_to(ctx.base).as_posix()
             add("L-051", "error", where, 1, problem, f"{ctx.scope}:{feat}")

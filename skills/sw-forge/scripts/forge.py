@@ -33,9 +33,9 @@ only with every task-level check it names reported as exit 0, and the feature on
 builder runs the commands; this script never does.
 
 Writes only the task's `Status:`, `Evidence:` and `Blocked because:` lines in the feature's
-tasks file (work/<group>/FEAT-NNN/FEAT-NNN.tasks.md), then the `status:` of each plan and the
-feature when the tasks move them (kitlib/progress.py, _shared/references/status-map.md): a plan
-is ready once every task it covers is planned, the feature is `in-development` once a task
+`## Tasks` section (or an older FEAT-NNN.tasks.md beside it), then the `status:` of each plan
+and the feature when the tasks move them (kitlib/progress.py, _shared/references/status-map.md):
+a plan is ready once every task it covers is planned, the feature is `in-development` once a task
 starts and `done` only when every task is done AND every acceptance criterion has evidence.
 When the project has data files (the console was opened or data exported), they are rebuilt
 after every change, so sw-view shows the new state at once (kitlib/live.py).
@@ -67,7 +67,6 @@ from kitlib import (  # noqa: E402
     dataformat,
     forge_scope,
     frontmatter,
-    fsio,
     ids,
     increment,
     live,
@@ -79,6 +78,7 @@ from kitlib import (  # noqa: E402
     recordops,
     schema,
     task_validation,
+    taskdoc,
     verify,
     workspace,
 )
@@ -133,10 +133,9 @@ def mark_planned(root: Path, args) -> dict:
         feat = args.feat.split(":")[-1]
         targets = None
     increment.guard(base, feat, "plan again")
-    path = paths.tasks_file(base, feat)
-    if not path.is_file():
-        raise ValueError(f"no tasks file for {feat}")
-    text = path.read_text(encoding="utf-8")
+    text = taskdoc.text(base, feat)
+    if text is None:
+        raise ValueError(f"no tasks for {feat}")
     blocks = markdown.task_blocks(frontmatter.parse(text).body)
     if args.tasks:
         targets = [t.split(":")[-1] for t in args.tasks]
@@ -181,7 +180,7 @@ def mark_planned(root: Path, args) -> dict:
         text = progress.rewrite_block(
             text, tid, {"Status": "planned", "Status by": people.short(base)}
         )
-    fsio.atomic_write(path, text)
+    taskdoc.write(base, feat, text)
     _ready_plan(base, feat)
     data = {"feature": feat, "planned": targets, **sync_feature(base, feat, root)}
     live.refresh_if_shown(root, scope)
@@ -371,11 +370,10 @@ def raise_concern(root: Path, args) -> dict:
     identity = plan.made[0]
     out = {"concern": identity, "task": tid, "absorbed": bool(args.absorbed), "warnings": warnings}
     if args.block:
-        path = paths.tasks_file(base, feat)
-        text = path.read_text(encoding="utf-8")
+        text = taskdoc.read(base, feat)
         reason = f"{identity} {args.title.strip()} (open concern; a person decides)"
         values = {"Status": "blocked", "Status by": people.short(base), "Blocked because": reason}
-        fsio.atomic_write(path, progress.rewrite_block(text, tid, values))
+        taskdoc.write(base, feat, progress.rewrite_block(text, tid, values))
         verify.clear(base, feat)
         out.update(sync_feature(base, feat, root))
         recap.stamp_feature(base, feat)
@@ -535,10 +533,9 @@ def main(argv=None):
         feat = f"FEAT-{parsed_task[0]:03d}"
         base = workspace.scope_dir(root, scope)
         increment.guard(base, feat, "change a task status")
-        path = paths.tasks_file(base, feat)
-        if not path.is_file():
-            raise ValueError(f"no tasks file for {feat}")
-        text = path.read_text(encoding="utf-8")
+        text = taskdoc.text(base, feat)
+        if text is None:
+            raise ValueError(f"no tasks for {feat}")
         if tid not in markdown.task_blocks(frontmatter.parse(text).body):
             raise ValueError(f"{feat} has no active task {tid}")
         if args.state in ("in-progress", "done"):
@@ -567,7 +564,7 @@ def main(argv=None):
             "Checks": verify.render(given) if args.state == "done" else "",
             "Blocked because": (args.reason or "").strip(),
         }
-        fsio.atomic_write(path, progress.rewrite_block(text, tid, values))
+        taskdoc.write(base, feat, progress.rewrite_block(text, tid, values))
         verify.clear(base, feat)  # the code moved: a feature verified before must be again
         data = sync_feature(base, feat, root)
         recap.stamp_feature(base, feat)

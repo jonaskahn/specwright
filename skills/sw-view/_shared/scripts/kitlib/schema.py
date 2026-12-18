@@ -19,12 +19,13 @@ FEATURE_SECTIONS = [
     "Dependencies and relations",
     "Open questions",
 ]
-# Older features and imported Jira snapshots may still carry these after the content sections.
-FEATURE_OPTIONAL_TAIL = ["DoR checklist", "Identity"]
+# Older features and imported Jira snapshots may still carry these after the content sections;
+# the Tasks section (kitlib/taskdoc.py) comes last once the tasks are written.
+FEATURE_OPTIONAL_TAIL = ["DoR checklist", "Identity", "Tasks"]
 
 
 def feature_section_names(names: list[str]) -> bool:
-    """True when headings are the content sections, plus an optional DoR and Identity tail."""
+    """True when headings are the content sections, plus an optional DoR, Identity, Tasks tail."""
     if names == list(FEATURE_SECTIONS):
         return True
     head = names[: len(FEATURE_SECTIONS)]

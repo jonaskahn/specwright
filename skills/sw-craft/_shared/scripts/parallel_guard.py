@@ -197,7 +197,13 @@ def _status_violation(kind: str, before: str, after: str) -> str | None:
     old, new = frontmatter.parse(before), frontmatter.parse(after)
     if old.error or new.error or old.fm is None or new.fm is None:
         return "front matter is not readable"
-    if _lines(old.body) != _lines(new.body):
+    if kind == "feature":
+        # A feature holds its tasks: the builder's progress lines there may change too.
+        if _tasks_split(old.body)[0] != _tasks_split(new.body)[0]:
+            return "the body changed"
+        if _body_start(before, old.body) == _body_start(after, new.body):
+            return None
+    elif _lines(old.body) != _lines(new.body):
         return "the body changed"
     other_old, status_old = _status_split(_body_start(before, old.body))
     other_new, status_new = _status_split(_body_start(after, new.body))

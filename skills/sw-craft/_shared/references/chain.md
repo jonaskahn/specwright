@@ -68,20 +68,19 @@ re-plan an untouched one (Changes, below), or add a feature to it.
 
 ## Features first, then feature by feature
 
-**Every feature of a group is written and accepted before any feature of that group gets
-tasks.** After that, each feature moves on its own: tasks, then plan, then code. It never
-waits for a sibling's tasks.
+**A feature's tasks are written with it, in its `## Tasks` section, and confirmed by its
+accept** (`task-format.md`). After that, each feature moves on its own: plan, then code. It
+never waits for a sibling.
 
 | Step | Who | May start when | Gate |
 | --- | --- | --- | --- |
 | features of a group | sw-craft, one worker per feature, in parallel | every feature of every earlier business group is accepted (the foundation, skeleton and `technical` groups never count) | `chain.py gate features` |
-| tasks of ONE feature | sw-craft | every feature of its group is accepted, and each feature it depends on already has tasks | `chain.py gate tasks --feat FEAT-NNN` |
+| tasks of ONE feature | sw-craft, with the feature | the feature exists, and each feature it depends on already has tasks | `chain.py gate tasks --feat FEAT-NNN` |
 | plans of ONE feature | sw-forge | its own tasks are confirmed (`chain.py confirm FEAT-NNN --tasks --by …`); the foundation and the skeletons of its layers are built; no pending DEC or Dev question affects it; no task in the project, its own included, is planned or in progress | `chain.py gate plans --feat FEAT-NNN` |
 
 A feature can be planned and built once its own tasks are confirmed, even while other
-features of the group have no tasks yet. Every ready feature may get its tasks in one parallel
-run, the current milestone's first. The next group's features may be written once this group's
-features are accepted. This group's tasks and plans do not hold them back.
+features of the group are still in review. The next group's features may be written once this
+group's features are accepted. This group's plans do not hold them back.
 
 **The BA line never waits for the Dev role** (rule: `kernel.md`, Gates). A plan waits for its
 own feature: feature accepted, tasks confirmed and fresh, `depends_on` done or settled,

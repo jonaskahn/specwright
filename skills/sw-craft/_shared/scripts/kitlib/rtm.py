@@ -6,7 +6,18 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from kitlib import frontmatter, fsio, ids, markdown, paths, plan_doc, schema, tables, workspace
+from kitlib import (
+    frontmatter,
+    fsio,
+    ids,
+    markdown,
+    paths,
+    plan_doc,
+    schema,
+    tables,
+    taskdoc,
+    workspace,
+)
 
 
 class OwnershipError(ValueError):
@@ -59,6 +70,10 @@ def scan(root: Path) -> tuple[dict[str, Entity], list[str]]:
             if fm.get("scope", scope) != scope:
                 findings.append(f"{key} scope mismatch: {path}")
             kind = str(fm.get("type", "unknown"))
+            if kind == "feature":
+                # Its tasks are scanned as tasks (below), not as references of the feature.
+                fm = {k: v for k, v in fm.items() if k != taskdoc.META}
+                body = taskdoc.drop(body)
             refs = {qualify(str(r), scope) for r in ids.find_refs(str(fm) + chr(10) + body)}
             if kind in ("src", "snapshot"):
                 refs.clear()
@@ -96,9 +111,11 @@ def scan(root: Path) -> tuple[dict[str, Entity], list[str]]:
                 key, "ac", entity.path, {}, "", {entity.key}, ac in removed, entity.key
             )
     for scope in workspace.list_scopes(root):
-        for path in paths.tasks_files(workspace.scope_dir(root, scope)):
-            if not path.is_symlink():
-                _scan_tasks(path, scope, entities, findings)
+        base = workspace.scope_dir(root, scope)
+        for feat in taskdoc.features(base):
+            path = taskdoc.source(base, feat)
+            if path is not None and not path.is_symlink():
+                _scan_tasks(path, scope, entities, findings, taskdoc.read(base, feat))
     return entities, findings
 
 
@@ -109,9 +126,11 @@ def _line_with(body: str, first_line: int, needle: str) -> int:
     return 0
 
 
-def _scan_tasks(path: Path, scope: str, entities: dict[str, Entity], findings: list[str]) -> None:
-    """Tasks live in one file per feature; the file names its feature in front matter."""
-    parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
+def _scan_tasks(
+    path: Path, scope: str, entities: dict[str, Entity], findings: list[str], text: str
+) -> None:
+    """Tasks live in the feature's Tasks section (or an older tasks file), naming the feature."""
+    parsed = frontmatter.parse(text)
     if parsed.error:
         raise ValueError(f"{path}: {parsed.error}")
     feat = str((parsed.fm or {}).get("feat", ""))

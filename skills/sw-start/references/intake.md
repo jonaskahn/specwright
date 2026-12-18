@@ -7,7 +7,7 @@ questions the message and the surface left open, in one message, with options an
 Defaults are recommendations only.
 
 0. No question about how the work is broken down: there is one model. Features are worked in
-   groups, each group in two rounds (every feature, then every tasks file). Each feature is
+   groups; each feature carries its own tasks, written with it. Each feature is
    planned once its own tasks are confirmed (`_shared/references/chain.md`). Talk in features
    and groups. sw-craft Shape names a group when it proposes the first split; never ask for one
    before the idea is understood.

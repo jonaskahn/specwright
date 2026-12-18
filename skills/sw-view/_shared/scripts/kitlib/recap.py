@@ -32,7 +32,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import frontmatter, fsio, groups, hashing, ids, markdown, paths, plan_doc
+from kitlib import frontmatter, fsio, groups, hashing, ids, markdown, paths, plan_doc, taskdoc
 
 KEY = "recap"
 HEADINGS_MAX = 12
@@ -302,10 +302,10 @@ def stamp(path: Path) -> bool:
 def feature_files(base: Path, feat: str) -> list[Path]:
     files = [
         paths.feature_doc(base, feat),
-        paths.tasks_file(base, feat),
+        taskdoc.source(base, feat),
         *paths.plans_of(base, feat),
     ]
-    return [p for p in dict.fromkeys(files) if p.is_file()]
+    return [p for p in dict.fromkeys(files) if p is not None and p.is_file()]
 
 
 def stamp_feature(base: Path, feat: str) -> list[Path]:
@@ -355,9 +355,9 @@ def feature(base: Path, feat: str) -> dict[str, Any]:
     questions = feature_doc.get("questions") or []
     if questions:
         out["questions"] = _question_states(base, questions)
-    tasks_path = paths.tasks_file(base, feat)
-    if tasks_path.is_file():
-        body = frontmatter.parse(tasks_path.read_text(encoding="utf-8")).body
+    tasks_path = taskdoc.source(base, feat)
+    if tasks_path is not None:
+        body = frontmatter.parse(taskdoc.read(base, feat)).body
         out["tasks"] = [
             {
                 "id": tid,
@@ -384,22 +384,24 @@ def _without_body(recap: dict) -> dict:
 def task(base: Path, tid: str) -> dict[str, Any]:
     """One task: its block in the tasks file and its section in the plan, nothing else."""
     feat = "FEAT-" + tid.split("-")[1]
-    tasks_path = paths.tasks_file(base, feat)
-    if not tasks_path.is_file():
-        raise ValueError(f"no tasks file for {feat}")
-    parsed = frontmatter.parse(tasks_path.read_text(encoding="utf-8"))
+    tasks_text = taskdoc.text(base, feat)
+    if tasks_text is None:
+        raise ValueError(f"no tasks for {feat}")
+    parsed = frontmatter.parse(tasks_text)
     blocks = markdown.task_blocks(parsed.body, parsed.body_line or 1)
     block = blocks.get(tid)
     if block is None:
         raise ValueError(f"{feat} has no {tid}")
-    lines = tasks_path.read_text(encoding="utf-8").splitlines()
+    lines = tasks_text.splitlines()
     out: dict[str, Any] = {
         "task": tid,
         "feature": feat,
         "title": block.title,
         "status": markdown.task_progress(block),
         "block": "\n".join(lines[block.line - 1 : block.end]).strip(),
-        "file": tasks_path.relative_to(base).as_posix(),
+        "file": (taskdoc.source(base, feat) or paths.feature_doc(base, feat))
+        .relative_to(base)
+        .as_posix(),
     }
     plan = plan_doc.load(base, feat)
     section = plan.tasks.get(tid) if plan else None
@@ -420,7 +422,8 @@ def group(base: Path, name: str) -> list[dict[str, Any]]:
             if feature_doc.is_file()
             else {}
         )
-        tasks = read(paths.tasks_file(base, feat)) or {}
+        source = taskdoc.source(base, feat)
+        tasks = (read(source) if source is not None else None) or {}
         rows.append(
             {
                 "feature": feat,

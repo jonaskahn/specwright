@@ -46,6 +46,7 @@ from kitlib import (
     increment,
     markdown,
     paths,
+    taskdoc,
     waves,
     workspace,
 )
@@ -66,11 +67,18 @@ _TASK_ID = re.compile(r"TASK-\d{3,}-\d+")
 
 
 def _read(path: Path) -> tuple[dict[str, Any], str]:
-    text = path.read_text(encoding="utf-8")
+    return _parsed(path.read_text(encoding="utf-8"), path.name)
+
+
+def _parsed(text: str, name: str) -> tuple[dict[str, Any], str]:
     parsed = frontmatter.parse(text)
     if parsed.error:
-        raise ValueError(f"{path.name}: {parsed.error}")
+        raise ValueError(f"{name}: {parsed.error}")
     return dict(parsed.fm or {}), text
+
+
+def _read_tasks(base: Path, feat: str) -> tuple[dict[str, Any], str]:
+    return _parsed(taskdoc.read(base, feat), f"{feat} tasks")
 
 
 def _write_fm(path: Path, updates: dict[str, Any]) -> None:
@@ -206,8 +214,7 @@ def plan_of_task(base: Path, feat: str, task: str) -> Path | None:
 
 def coverage_problems(base: Path, feat: str) -> list[str]:
     """A task named by two plans, or a plan naming a task the feature does not have."""
-    tasks = paths.tasks_file(base, feat)
-    known = set(markdown.task_blocks(frontmatter.parse(tasks.read_text(encoding="utf-8")).body))
+    known = set(markdown.task_blocks(frontmatter.parse(taskdoc.read(base, feat)).body))
     seen: dict[str, str] = {}
     found = []
     for plan in plans(base, feat):
@@ -238,28 +245,22 @@ def feature_stamp(base: Path, feat: str, fm: dict[str, Any] | None = None) -> di
 def confirm_tasks(base: Path, feat: str, by: str = "human") -> str:
     _check_by(by)
     increment.guard(base, feat, "confirm changed tasks")
-    path = paths.tasks_file(base, feat)
     feature_doc = paths.feature_doc(base, feat)
-    if not path.is_file():
-        raise ValueError(f"{feat}: no tasks file; write the tasks first")
     if not feature_doc.is_file():
         raise ValueError(f"{feat}: no feature")
-    fm, text = _read(path)
+    if not taskdoc.exists(base, feat):
+        raise ValueError(f"{feat}: no tasks; write the tasks first")
+    fm, text = _read_tasks(base, feat)
     _, stext = _read(feature_doc)
     if fm.get("spec_hash") != hashing.draft_hash(stext):
         raise ValueError(f"{feat}: tasks are stale against the feature; update them first")
-    waiting = _open_features(base, groups.of(base, feat), decisions(base), skip=feat)
-    if waiting:
-        raise ValueError(
-            f"{feat}: tasks are confirmed only after every feature of its group is accepted: "
-            + "; ".join(waiting)
-        )
     identity.require_confirmed(
         workspace.signoff_mode(base), f"confirming the tasks of {feat}", base
     )
     digest = confirmed_tasks_hash(text)
-    _write_fm(
-        path,
+    taskdoc.update_fm(
+        base,
+        feat,
         {
             "confirmed_by": identity.stamp(by, base),
             "confirmed_hash": digest,
@@ -269,23 +270,42 @@ def confirm_tasks(base: Path, feat: str, by: str = "human") -> str:
     return digest
 
 
+def stamp_tasks(base: Path, feat: str) -> dict[str, Any]:
+    """Link the feature's tasks to the feature as it is now; start the Tasks section if none.
+
+    Run after writing or updating the tasks against the feature: it records the feature hash
+    the tasks were written from (`spec_hash`), so an edit of the feature shows them stale.
+    """
+    feature_doc = paths.feature_doc(base, feat)
+    if not feature_doc.is_file():
+        raise ValueError(f"{feat}: no feature")
+    _, stext = _read(feature_doc)
+    digest = hashing.draft_hash(stext)
+    if taskdoc.exists(base, feat):
+        taskdoc.update_fm(base, feat, {"spec_hash": digest})
+    else:
+        fm = {"feat": feat, "spec_hash": digest, "status": "draft", "assets": []}
+        taskdoc.write(base, feat, frontmatter.render(fm, "\n## Tasks\n"))
+    _, text = _read_tasks(base, feat)
+    count = len(markdown.task_blocks(frontmatter.parse(text).body))
+    return {"feat": feat, "spec_hash": digest, "tasks": count}
+
+
 def tasks_freshness(base: Path, feat: str) -> str:
     """`missing`, `fresh` or `stale`: the tasks file against the feature as it is now."""
-    path = paths.tasks_file(base, feat)
     feature_doc = paths.feature_doc(base, feat)
-    if not path.is_file() or not feature_doc.is_file():
+    if not feature_doc.is_file() or not taskdoc.exists(base, feat):
         return "missing"
-    fm, _ = _read(path)
+    fm, _ = _read_tasks(base, feat)
     _, stext = _read(feature_doc)
     return "fresh" if fm.get("spec_hash") == hashing.draft_hash(stext) else "stale"
 
 
 def stamp_plan(base: Path, feat: str, plan: Path | None = None) -> None:
     """Link each plan of a feature (or the one given) to the tasks it was written from."""
-    tasks = paths.tasks_file(base, feat)
-    if not tasks.is_file():
+    if not taskdoc.exists(base, feat):
         return
-    text = tasks.read_text(encoding="utf-8")
+    text = taskdoc.read(base, feat)
     for path in [plan] if plan else paths.plans_of(base, feat):
         if path.is_file():
             fm, _ = _read(path)
@@ -297,7 +317,7 @@ def apply(base: Path, dec: str, feat: str, layer: str, plan: str | None = None) 
     if layer == "feature":
         targets = [paths.feature_doc(base, feat)]
     elif layer == "tasks":
-        targets = [paths.tasks_file(base, feat)]
+        targets = [taskdoc.source(base, feat)] if taskdoc.exists(base, feat) else []
     elif layer == "plan":
         found = paths.plans_of(base, feat)
         targets = [p for p in found if not plan or p.name == plan]
@@ -308,6 +328,12 @@ def apply(base: Path, dec: str, feat: str, layer: str, plan: str | None = None) 
         raise ValueError(f"{feat}: no {layer} file")
     if dec not in {d["id"] for d in decisions(base)}:
         raise ValueError(f"{dec} is not an accepted decision")
+    if layer == "tasks":
+        fm, _ = _read_tasks(base, feat)
+        have = _ids(fm.get("decisions"))
+        if dec not in have:
+            taskdoc.update_fm(base, feat, {"decisions": [*have, dec]})
+        return
     for path in targets:
         fm, _ = _read(path)
         have = _ids(fm.get("decisions"))
@@ -340,13 +366,12 @@ def feature_state(base: Path, feat: str, decs=None) -> dict[str, Any]:
         "by": sfm.get("confirmed_by"),
         "pending": _pending(sfm, wanted) if approval == "fresh" else [],
     }
-    tasks = paths.tasks_file(base, feat)
     ttext = None
     task_ids: list[str] = []
-    if not tasks.is_file():
+    if not taskdoc.exists(base, feat):
         out["tasks"] = {"state": "missing", "pending": []}
     else:
-        tfm, ttext = _read(tasks)
+        tfm, ttext = _read_tasks(base, feat)
         task_ids = sorted(markdown.task_blocks(frontmatter.parse(ttext).body))
         if tfm.get("spec_hash") != hashing.draft_hash(stext):
             tstate = "stale-feature"
@@ -471,23 +496,16 @@ def _open_features(base: Path, group: str | None, decs, skip: str | None = None)
 def tasks_gate(base: Path, feat: str) -> list[str]:
     """What holds the tasks of ONE feature back.
 
-    Its own feature is accepted, every other feature of its group is accepted too, and each
-    feature it depends on already has its tasks (a task may wait for a task of that feature).
-    Nothing else: the feature does not wait for its siblings' tasks, and a pending decision or
-    an open developer question holds the plan (`plan_gate`), never the tasks.
+    The tasks live in the feature and are written with it, before the review, so one accept
+    covers both. Only a feature it depends on holds them: that feature needs its tasks first
+    (a task may wait for a task of that feature). A pending decision or an open developer
+    question holds the plan (`plan_gate`), never the tasks.
     """
-    decs = decisions(base)
-    row = feature_state(base, feat, decs)
-    feature_doc = row["feature"]
     problems = []
-    if feature_doc["state"] != "confirmed":
-        problems.append(f"{feat}: feature is {feature_doc['state']}")
-    problems += _open_features(base, groups.of(base, feat), decs, skip=feat)
+    if not paths.feature_doc(base, feat).is_file():
+        problems.append(f"{feat}: no feature")
     for needed in waves.feature_deps(base, feat):
-        if (
-            not paths.tasks_file(base, needed).is_file()
-            and paths.feature_doc(base, needed).is_file()
-        ):
+        if not taskdoc.exists(base, needed) and paths.feature_doc(base, needed).is_file():
             problems.append(f"{feat}: waits for {needed}, whose tasks are not written yet")
     # Another project's feature holds no tasks back: tasks are written from this feature alone.
     # It holds the plan back (plan_gate), where code is planned against it.

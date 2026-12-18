@@ -103,7 +103,7 @@ with one exception: technical tasks for a decided concern join it in place.
 - The feature is not edited: no criterion, rule or NFR changes. A change to any of them is a
   change request (`record.py change --of FEAT-NNN`), nested under the feature once it is
   touched.
-- The tasks file changes, so confirm it again (`chain.py confirm FEAT-NNN --tasks --by …`).
+- The feature's tasks change, so confirm them again (`chain.py confirm FEAT-NNN --tasks --by …`).
   sw-forge writes or redoes the plans that cover the new tasks. Done tasks keep their evidence.
 - A built feature (`done`, `shipped`) takes no new task: the outcome is a feature.
 

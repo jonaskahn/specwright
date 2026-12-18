@@ -23,11 +23,11 @@ if str(_shared) not in sys.path:
 from kitlib import (  # noqa: E402
     chain,
     frontmatter,
-    fsio,
     ids,
     live,
     paths,
     task_validation,
+    taskdoc,
     workspace,
 )
 
@@ -76,7 +76,7 @@ def main(argv=None):
             return 1
         if args.mark_ready:
             parsed.fm["status"] = "ready"
-            fsio.atomic_write(path, frontmatter.render(parsed.fm, parsed.body))
+            taskdoc.write(base, feat, frontmatter.render(parsed.fm, parsed.body))
             chain.stamp_plan(base, feat)
             print(f"{feat}: tasks marked ready (coverage only; not human approval)")
         else:

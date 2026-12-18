@@ -1,9 +1,6 @@
----
-feat: FEAT-NNN
-spec_hash: <hash of the current feature>
-status: draft
-assets: []
----
+<!-- The last section of the feature itself. Its fields live in the feature's front matter
+     under `tasks_meta` (spec_hash, status, assets); `chain.py tasks-stamp FEAT-NNN` writes
+     spec_hash. Neither counts in the feature's draft_hash. -->
 
 ## Tasks
 

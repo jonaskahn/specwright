@@ -144,8 +144,10 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      set, the draft builds the UI skeleton close to them (shared components, catalogue, layout
      and screens from the design set, a mockup comparison). When it asks for component files
      first, write them (`foundation.py design-new --component`) and draft again.
-   - **Seal.** `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN` and
-     `scripts/card_gen.py <feature>`.
+   - **Tasks, same pass.** End the feature with `## Tasks` (`references/task-format.md`);
+     it is outside the feature's hash.
+   - **Seal.** `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN`,
+     `_shared/scripts/chain.py tasks-stamp FEAT-NNN` and `scripts/card_gen.py <feature>`.
    - **Clarity gate** (`references/clarity-gate.md`): one clear purpose, ships alone, zero
      open questions or unresolved conflicts, every assumption labelled and owner-accepted.
      Not clear → ask now, or back to Discover.
@@ -163,15 +165,12 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    once for the batch: "Finalize FEAT-001 (hash …)? — yes / send back with notes / answer
    Q-…". On the yes: `scripts/review.py accept --draft <file> --scope-id <S> --manifest <m>
    --hash <hash shown> --by human|agent|both` (it refuses without a passing review, at any
-   depth, unless `--skip-debate "<reason>"`). `signoff: required`: `verify`, then `promote`. A
+   depth, unless `--skip-debate "<reason>"`). The same accept confirms the feature's fresh
+   tasks. `signoff: required`: `verify`, then `promote`. A
    changed draft after the accept opens a fresh round; the old hash never carries over.
-7. **Tasks.** Gate: `_shared/scripts/chain.py gate tasks --feat FEAT-NNN`. Current milestone
-   first. Write all ready features in one `batch.py --round tasks` run. Format:
-   `references/task-format.md` (lean: Traces to, Depends on, one-line Do; no file names; the
-   feature's `draft_hash` as `spec_hash`). Output: `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`.
-   Show the tasks. Confirm: `_shared/scripts/chain.py confirm FEAT-NNN --tasks --by
-   human|agent|both`. A confirmed feature goes to sw-forge only when the person asks for
-   planning; the BA line never enters forge by itself. Its siblings need not be ready.
+7. **Tasks.** Written in step 5, confirmed by the accept. Tasks changed after it: edit
+   `## Tasks`, `_shared/scripts/chain.py tasks-stamp FEAT-NNN`, then `chain.py confirm FEAT-NNN
+   --tasks --by human|agent|both`. sw-forge plans only when the person asks.
 
 **Everything stays connected** (`_shared/references/chain.md`). Run `chain.py status` whenever
 a decision is made or anything is edited. Every layer keeps the hash of the one above: an

@@ -21,7 +21,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import graph, lifecycle, live, paths, workspace  # noqa: E402
+from kitlib import graph, lifecycle, live, taskdoc, workspace  # noqa: E402
 
 
 @live.fresh_after
@@ -54,7 +54,7 @@ def main(argv=None):
                 "tasks": "review",
                 "plan": "spec",
             }.get(station)
-            if station == "plan" and not (paths.tasks_file(base, key.split(":")[-1])).exists():
+            if station == "plan" and not taskdoc.exists(base, key.split(":")[-1]):
                 target = "review"
         else:
             target = args.to

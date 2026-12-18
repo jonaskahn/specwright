@@ -32,8 +32,7 @@ project) or `workspace.yaml` (program). All spec paths are relative to it.
     ├─ work/             stage 3 · what we build
     │  └─ <group>/
     │     └─ FEAT-001/
-    │        ├─ FEAT-001.feature.md
-    │        ├─ FEAT-001.tasks.md
+    │        ├─ FEAT-001.feature.md   its tasks in its ## Tasks section
     │        ├─ FEAT-001.card.md
     │        ├─ plans/      FEAT-001.plan.md or one file per task or task group; prompts/ (derived)
     │        ├─ review/     debate, pack, brief

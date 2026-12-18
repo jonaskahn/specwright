@@ -3,12 +3,16 @@
 
     chain.py status                                 every group in work order, its round, and
                                                     each feature with its tasks and plans
+    chain.py tasks-stamp FEAT-NNN                   after writing or updating a feature's
+                                                    tasks: link them to the feature as it is
+                                                    (starts the Tasks section when it has none)
     chain.py confirm FEAT-NNN --tasks --by human|agent|both
-                                                    confirm a feature's tasks
+                                                    confirm a feature's tasks (review.py accept
+                                                    does it with the feature when they are fresh)
     chain.py gate features|tasks|plans [--group G]   exit 1 while that round of the group (the
                                                     current group by default) must still wait
-    chain.py gate tasks --feat FEAT-NNN             may this feature's tasks be written: every
-                                                    feature of its group is accepted
+    chain.py gate tasks --feat FEAT-NNN             may this feature's tasks be written: each
+                                                    feature it depends on has its tasks
     chain.py gate plans --feat FEAT-NNN             may this feature be planned: its own tasks
                                                     are confirmed (it never waits for a sibling)
     chain.py apply DEC-NNN --to FEAT-NNN --layer feature|tasks|plan [--plan FILE]
@@ -198,11 +202,13 @@ def main(argv=None):
     dr.add_argument("feat")
     dr.add_argument("--cr", required=True)
     dr.add_argument("--layer", choices=["tasks", "plan"], default="tasks")
+    ts = sub.add_parser("tasks-stamp")
+    ts.add_argument("feat")
     sp = sub.add_parser("stamp")
     sp.add_argument("feat")
     sp.add_argument("--cr", required=True)
     sp.add_argument("--plan", help="one plan file name (default: every plan of the CR)")
-    for p in (st, cf, gt, ap, ch, ck, dr, sp):
+    for p in (st, cf, gt, ap, ch, ck, dr, sp, ts):
         p.add_argument("--cwd", default=".")
         p.add_argument("--scope")
     args = parser.parse_args(argv)
@@ -219,6 +225,10 @@ def main(argv=None):
             return 0
         if args.action in NESTED:
             return _nested(args, base)
+        if args.action == "tasks-stamp":
+            feat = args.feat.split(":")[-1]
+            print(json.dumps(chain.stamp_tasks(base, feat)))
+            return 0
         if args.action == "confirm" and args.cr:
             item = args.item.split(":")[-1]
             if not (item.startswith("FEAT-") and args.tasks):

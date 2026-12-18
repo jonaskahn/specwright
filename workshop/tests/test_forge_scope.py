@@ -1,6 +1,6 @@
 """sw-forge scope detection: state detection, gates, waves, frozen work."""
 
-from kitlib import forge_scope, frontmatter, hashing
+from kitlib import forge_scope, frontmatter, hashing, taskdoc
 from tests.support import VERIFY, put
 from tests.test_workflow import WorkflowTestCase
 
@@ -43,18 +43,19 @@ class ForgeScopeTests(WorkflowTestCase):
 
     def tasks(self, feat="FEAT-001", one="not-started", two="not-started", evidence_one=""):
         body = TASKS.format(one=one, two=two, evidence_one=evidence_one, evidence_two="")
+        text = frontmatter.render(
+            {
+                "feat": feat,
+                "status": "ready",
+                "spec_hash": hashing.draft_hash(self.draft.read_text()),
+            },
+            body,
+        )
+        if getattr(self, "tasks_in_feature", False):
+            return taskdoc.write(self.base, feat, text)
         path = self.base / "work" / "general" / feat / f"{feat}.tasks.md"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            frontmatter.render(
-                {
-                    "feat": feat,
-                    "status": "ready",
-                    "spec_hash": hashing.draft_hash(self.draft.read_text()),
-                },
-                body,
-            )
-        )
+        path.write_text(text)
         return path
 
     def accepted(self, status="ready-to-publish"):
@@ -421,3 +422,9 @@ class ForgeScopeTests(WorkflowTestCase):
         states = {t["path"]: t["state"] for t in answer["items"][0]["tasks"][0]["touches"]}
         self.assertEqual(states, {"src/existing.py": "exists", "new:src/new.py": "new-ok"})
         self.assertTrue(answer["code_roots"])
+
+
+class ForgeScopeTasksInFeatureTests(ForgeScopeTests):
+    """The same, with the tasks in the feature's Tasks section rather than a tasks file."""
+
+    tasks_in_feature = True

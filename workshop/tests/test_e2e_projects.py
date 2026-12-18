@@ -156,13 +156,25 @@ def tasks(base, scope, feat, root, extra_scope=()):
         f"Done when: observable criterion verified\n"
         for k in (1, 2)
     )
-    path = draft.parent / f"{feat}.tasks.md"
-    path.write_text(
-        frontmatter.render(
-            {"feat": feat, "status": "ready", "spec_hash": hashing.draft_hash(draft.read_text())},
-            blocks,
+    if TASKS_IN_FEATURE:
+        # The tasks go in the feature's own Tasks section; tasks-stamp links them to it.
+        draft.write_text(draft.read_text().rstrip("\n") + "\n\n## Tasks\n" + blocks)
+        run("sw-start/_shared/scripts/chain.py", "tasks-stamp", feat, "--cwd", root, *extra_scope)
+        text = draft.read_text()
+        meta = dict(frontmatter.parse(text).fm["tasks_meta"], status="ready")
+        draft.write_text(frontmatter.update(text, {"tasks_meta": meta}))
+    else:
+        path = draft.parent / f"{feat}.tasks.md"
+        path.write_text(
+            frontmatter.render(
+                {
+                    "feat": feat,
+                    "status": "ready",
+                    "spec_hash": hashing.draft_hash(draft.read_text()),
+                },
+                blocks,
+            )
         )
-    )
     run(
         "sw-start/_shared/scripts/chain.py",
         "confirm",
@@ -766,15 +778,26 @@ def convert(root):
     step("converted: REF keeps FEAT-001 done and FEAT-002 eligible; WEB added; graph and data fine")
 
 
+TASKS_IN_FEATURE = False
+
+
 class EndToEndTests(unittest.TestCase):
     def setUp(self):
-        global HERE
+        global HERE, TASKS_IN_FEATURE
+        TASKS_IN_FEATURE = False
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         HERE = Path(temp.name)
         STEPS.clear()
 
     def test_one_project_from_setup_to_a_verified_feature_then_grows_into_a_program(self):
+        root = single()
+        convert(root)
+        self.assertEqual(len(STEPS), 14)
+
+    def test_one_project_with_each_features_tasks_in_the_feature_itself(self):
+        global TASKS_IN_FEATURE
+        TASKS_IN_FEATURE = True
         root = single()
         convert(root)
         self.assertEqual(len(STEPS), 14)

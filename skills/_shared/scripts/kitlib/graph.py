@@ -27,6 +27,7 @@ from kitlib import (
     rtm,
     schema,
     tables,
+    taskdoc,
     workspace,
 )
 
@@ -502,14 +503,16 @@ def _scope_artifacts(graph: Graph, root: Path, scope: str, entities: dict[str, A
                 graph.edges.append(
                     Edge(key, "exercises", f"{scope}:{tag}", "declared", rel, number)
                 )
-    for path in [*paths.tasks_files(base), *paths.plan_files(base)]:
-        if path.is_symlink():
+    docs = [(taskdoc.source(base, f), "tasks-file", f) for f in taskdoc.features(base)]
+    docs += [(p, "plan", p.name.split(".")[0]) for p in paths.plan_files(base)]
+    for path, kind, name in docs:
+        if path is None or path.is_symlink():
             continue
         rel = _rel(path, root)
-        text = path.read_text(encoding="utf-8")
+        text = (
+            taskdoc.read(base, name) if kind == "tasks-file" else path.read_text(encoding="utf-8")
+        )
         parsed = frontmatter.parse(text)
-        name = path.name.split(".")[0]
-        kind = "tasks-file" if path.name.endswith(".tasks.md") else "plan"
         feat = feat_key(str((parsed.fm or {}).get("feat", name)).split(":")[-1])
         key = f"{scope}:{'tasks' if kind == 'tasks-file' else 'plan'}/{name}"
         node = Node(

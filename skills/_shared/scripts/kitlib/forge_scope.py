@@ -25,6 +25,7 @@ from kitlib import (
     stack,
     stack_advisor,
     task_validation,
+    taskdoc,
     waves,
     workspace,
 )
@@ -65,10 +66,10 @@ def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
     Tasks name no files, so a task already planned weighs its plan's Files, and one not planned
     yet weighs one file per Do step (at least one): an estimate the plan then corrects.
     """
-    path = paths.tasks_file(base, feat)
-    if not path.is_file():
+    text = taskdoc.text(base, feat)
+    if text is None:
         return {"mode": "none", "why": "no tasks yet"}
-    blocks = markdown.task_blocks(frontmatter.parse(path.read_text(encoding="utf-8")).body)
+    blocks = markdown.task_blocks(frontmatter.parse(text).body)
     planned_files = plan_doc.task_files(base, feat)
     files: set[str] = set()
     weights: dict[str, int] = {}
@@ -103,7 +104,7 @@ def plan_size(base: Path, feat: str, budget: int) -> dict[str, Any]:
         }
     # Too much for one session: bundle tasks in wave order, each bundle within the budget. A
     # bundle of one task is a task plan, a larger one a task-group plan.
-    wave = waves.tasks(frontmatter.parse(path.read_text(encoding="utf-8")).body)
+    wave = waves.tasks(frontmatter.parse(text).body)
     bundles: list[list[str]] = []
     load = 0
     for tid in sorted(weights, key=lambda t: (wave.get(t, 0), t)):
@@ -161,12 +162,8 @@ class ScopeGate:
     def skeleton_deps(self, feat: str) -> set[str]:
         """The unbuilt skeletons this feature is built on: those of the app layers its tasks
         touch, or every one while it has no tasks."""
-        path = paths.tasks_file(self.base, feat)
-        layers = (
-            skeleton_lib.layers_of_tasks(path.read_text(encoding="utf-8"))
-            if (path.is_file())
-            else set()
-        )
+        text = taskdoc.text(self.base, feat)
+        layers = skeleton_lib.layers_of_tasks(text) if text is not None else set()
         return {
             sk
             for sk, row in self.skeletons.items()
@@ -178,11 +175,10 @@ class ScopeGate:
         return path.read_text(encoding="utf-8") if path.is_file() else ""
 
     def tasks(self, feat: str) -> dict:
-        path = paths.tasks_file(self.base, feat)
-        if not path.is_file():
+        text = taskdoc.text(self.base, feat)
+        if text is None:
             return {}
-        parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
-        return markdown.task_blocks(parsed.body)
+        return markdown.task_blocks(frontmatter.parse(text).body)
 
     def eligible(self, feat: str) -> tuple[bool, list[str]]:
         """Whether forge may plan this feature now, and the reasons when it may not."""
@@ -201,16 +197,16 @@ class ScopeGate:
             why.append(f"active approval is {approval}")
         if blockers.blocking_questions(self.base, self.scope, feat):
             why.append("an open blocking question names this feature")
-        tasks_path = paths.tasks_file(self.base, feat)
-        if not tasks_path.is_file():
-            return False, ["no tasks file"]
-        tp = frontmatter.parse(tasks_path.read_text(encoding="utf-8"))
+        tasks_text = taskdoc.text(self.base, feat)
+        if tasks_text is None:
+            return False, ["no tasks yet"]
+        tp = frontmatter.parse(tasks_text)
         if tp.error or not tp.fm:
             return False, ["invalid tasks front matter"]
         if str(tp.fm.get("spec_hash")) != hashing.draft_hash(text):
             why.append("tasks are stale against the feature; regenerate tasks first")
         if not self.tasks(feat):
-            why.append("tasks file has no active tasks")
+            why.append("the feature has no active tasks")
         return not why, why
 
     def in_flight(self, feat: str) -> dict[str, Any]:
@@ -572,9 +568,9 @@ def open_plan_tasks(base: Path) -> dict[str, list]:
         for feat in groups.features(base, group):
             open_tasks = []
             if paths.plans_of(base, feat):
-                path = paths.tasks_file(base, feat)
-                if path.is_file():
-                    body = frontmatter.parse(path.read_text(encoding="utf-8")).body
+                text = taskdoc.text(base, feat)
+                if text is not None:
+                    body = frontmatter.parse(text).body
                     open_tasks = [
                         tid
                         for tid, block in markdown.task_blocks(body).items()

@@ -23,7 +23,16 @@ import argparse  # noqa: E402
 import json  # noqa: E402
 import subprocess  # noqa: E402
 
-from kitlib import activity, concerns, live, paths, recap, recordops, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    activity,
+    concerns,
+    live,
+    paths,
+    recap,
+    recordops,
+    taskdoc,
+    workspace,
+)
 
 # One row per public skill. sw-craft runs the BA line, so it takes the union of every phase
 # gate: the narrowest gate that still lets its automatic review pass. Its `analyze` flag runs
@@ -266,9 +275,7 @@ def main(argv=None):
 
     # Plan: stack check and agent prompts per feature with a tasks file.
     if conf.get("plan"):
-        feats = [i.split(":")[-1] for i in a.item] or sorted(
-            p.name.split(".")[0] for p in paths.tasks_files(base)
-        )
+        feats = [i.split(":")[-1] for i in a.item] or taskdoc.features(base)
         scripts = _skill_scripts(a.skill)
         report["stack"], report["prompts"] = {}, {}
         for feat in feats:

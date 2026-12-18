@@ -4,7 +4,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from kitlib import chain, frontmatter, groups, hashing, identity, paths, waves
+from kitlib import chain, frontmatter, groups, hashing, identity, taskdoc, waves
 from tests import test_forge_scope as _forge
 from tests.support import put
 from tests.test_workflow import WorkflowTestCase
@@ -40,6 +40,10 @@ class ChainTests(WorkflowTestCase):
             FEATURE.format(feat=feat, extra=extra),
         )
 
+    def edit_tasks(self, old, new):
+        text = taskdoc.read(self.base, "FEAT-001")
+        taskdoc.write(self.base, "FEAT-001", text.replace(old, new))
+
     def whole(self):
         self.accept_feature()
         self.tasks()
@@ -72,19 +76,16 @@ class ChainTests(WorkflowTestCase):
         head += f"\nsignoffs:\n  - self | accept | sha256:{digest} | 2026-01-01"
         path.write_text(head + sep + body)
 
-    def test_every_feature_of_the_group_is_accepted_before_any_feature_goes_deeper(self):
-        self.accept_feature()
+    def test_tasks_are_written_with_their_feature_and_confirmed_with_its_accept(self):
+        """One layer before code: the tasks wait for neither the review nor a sibling."""
         self.feature_doc("FEAT-002")
-        self.assertEqual(chain.gate(self.base, "tasks"), ["FEAT-002: feature is unconfirmed"])
-        held = chain.tasks_gate(self.base, "FEAT-001")
-        self.assertEqual(len(held), 1)
-        self.assertIn("FEAT-002 (group general): feature is not accepted yet", held[0])
-        self.tasks()
-        with self.assertRaisesRegex(ValueError, "every feature of its group is accepted"):
-            chain.confirm_tasks(self.base, "FEAT-001")
-        self.accept("FEAT-002")
         self.assertEqual(chain.tasks_gate(self.base, "FEAT-001"), [])
+        self.tasks()
+        self.accept_feature()
+        self.assertEqual(chain.tasks_freshness(self.base, "FEAT-001"), "fresh")
         chain.confirm_tasks(self.base, "FEAT-001")
+        self.assertEqual(chain.plan_gate(self.base, "FEAT-001"), [])
+        self.assertEqual(chain.gate(self.base, "tasks"), ["FEAT-002: feature is unconfirmed"])
 
     def test_a_feature_is_planned_as_soon_as_its_own_tasks_are_confirmed(self):
         self.accept_feature()
@@ -99,11 +100,11 @@ class ChainTests(WorkflowTestCase):
         self.assertIn("FEAT-002: tasks are missing", chain.gate(self.base, "plans"))
 
     def test_an_open_sibling_feature_never_holds_a_plan(self):
-        """A new increment drafted in the group holds sibling tasks, not sibling plans."""
+        """A new increment drafted in the group holds neither sibling tasks nor sibling plans."""
         self.whole()
         self.feature_doc("FEAT-002")
         self.assertEqual(chain.plan_gate(self.base, "FEAT-001"), [])
-        self.assertTrue(chain.tasks_gate(self.base, "FEAT-001"))
+        self.assertEqual(chain.tasks_gate(self.base, "FEAT-001"), [])
 
     def test_tasks_follow_the_order_of_depends_on(self):
         self.accept_feature()
@@ -219,8 +220,7 @@ class ChainTests(WorkflowTestCase):
         self.assertEqual((row["plan"]["covered"], row["plan"]["state"]), (2, "present"))
         self.assertEqual(chain.coverage_problems(self.base, "FEAT-001"), [])
         # only the plan whose own tasks changed goes stale
-        tasks = paths.tasks_file(self.base, "FEAT-001")
-        tasks.write_text(tasks.read_text().replace("Refuse a request after", "Reject after"))
+        self.edit_tasks("Refuse a request after", "Reject after")
         states = {
             p["file"]: p["state"] for p in chain.feature_state(self.base, "FEAT-001")["plans"]
         }
@@ -237,10 +237,9 @@ class ChainTests(WorkflowTestCase):
         self.whole()
         self.plan()
         chain.stamp_plan(self.base, "FEAT-001")
-        tasks = paths.tasks_file(self.base, "FEAT-001")
-        tasks.write_text(tasks.read_text().replace("Status: not-started", "Status: planned"))
+        self.edit_tasks("Status: not-started", "Status: planned")
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["plan"]["state"], "present")
-        tasks.write_text(tasks.read_text().replace("one pending request exists", "two exist"))
+        self.edit_tasks("one pending request exists", "two exist")
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["plan"]["state"], "stale-tasks")
 
     def test_forge_refuses_tasks_nobody_confirmed(self):
@@ -271,21 +270,20 @@ class ChainTests(WorkflowTestCase):
         no status of a correctly built feature could ever read as confirmed.
         """
         self.whole()
-        tasks_path = paths.tasks_file(self.base, "FEAT-001")
         before = chain.feature_state(self.base, "FEAT-001")["tasks"]["state"]
         self.assertEqual(before, "confirmed")
 
         # Exactly what `forge.py status TASK-001-1 done --evidence ...` writes into the body.
-        text = tasks_path.read_text().replace(
+        text = taskdoc.read(self.base, "FEAT-001").replace(
             "Status: not-started",
             "Status: done\nEvidence: make test -> 7 passed\nChecks: format 0 · lint 0 · test 0",
             1,
         )
-        tasks_path.write_text(text)
+        taskdoc.write(self.base, "FEAT-001", text)
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "confirmed")
 
         # A real content change still reads stale, so the progress exemption is not a hole.
-        tasks_path.write_text(text.replace("one pending request exists", "two exist"))
+        self.edit_tasks("one pending request exists", "two exist")
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "stale")
 
     def test_a_tasks_file_sealed_before_the_progress_rule_still_confirms(self):
@@ -294,13 +292,12 @@ class ChainTests(WorkflowTestCase):
         stored hash naming either text confirms. Only a file untouched since its seal matches the
         older text, and any real edit still reads stale."""
         self.whole()
-        tasks_path = paths.tasks_file(self.base, "FEAT-001")
-        text = tasks_path.read_text()
+        text = taskdoc.read(self.base, "FEAT-001")
         old_form = hashing.draft_hash(text)
-        tasks_path.write_text(frontmatter.update(text, {"confirmed_hash": old_form}))
+        taskdoc.write(self.base, "FEAT-001", frontmatter.update(text, {"confirmed_hash": old_form}))
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "confirmed")
 
-        tasks_path.write_text(text.replace("one pending request exists", "two exist"))
+        self.edit_tasks("one pending request exists", "two exist")
         self.assertEqual(chain.feature_state(self.base, "FEAT-001")["tasks"]["state"], "stale")
 
 
@@ -370,3 +367,9 @@ class PlanSizeTests(WorkflowTestCase):
         self.write(("TASK-001-1", ", ".join(f"a{n}.py" for n in range(9))))
         size = self.size()
         self.assertEqual((size["mode"], size["too_big"]), ("split", ["TASK-001-1"]))
+
+
+class ChainTasksInFeatureTests(ChainTests):
+    """The same chain, with the tasks in the feature's Tasks section rather than a tasks file."""
+
+    tasks_in_feature = True

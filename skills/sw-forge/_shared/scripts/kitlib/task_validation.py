@@ -12,6 +12,7 @@ from kitlib import (
     plan_doc,
     rtm,
     schema,
+    taskdoc,
     workspace,
 )
 
@@ -209,7 +210,7 @@ def check(base: Path, feat: str):
     """Keep the CLI's (path, findings, parsed) contract without writing files."""
     findings = []
     feature_doc = paths.feature_doc(base, feat)
-    tasks_path = paths.tasks_file(base, feat)
+    tasks_path = taskdoc.source(base, feat) or feature_doc
     if not feature_doc.is_file():
         return None, [f"{feat}: feature draft not found"], None
     text = feature_doc.read_text(encoding="utf-8")
@@ -224,12 +225,13 @@ def check(base: Path, feat: str):
 
     if approval_state(base, feat, text) != "fresh":
         findings.append(f"{feat}: active approval is absent, stale or invalidated")
-    if not tasks_path.is_file():
-        missing = f"{feat}: no tasks file at tasks/{feat}/{feat}.tasks.md"
+    tasks_text = taskdoc.text(base, feat)
+    if tasks_text is None:
+        missing = f"{feat}: no tasks yet; write them in the feature's Tasks section"
         return tasks_path, [*findings, missing], None
-    tp = frontmatter.parse(tasks_path.read_text(encoding="utf-8"))
+    tp = frontmatter.parse(tasks_text)
     if tp.error or not tp.fm:
-        return tasks_path, [*findings, f"tasks file front matter: {tp.error or 'missing'}"], None
+        return tasks_path, [*findings, f"tasks front matter: {tp.error or 'missing'}"], None
     if tp.fm.get("feat") not in (feat, f"{parsed.fm.get('scope')}:{feat}"):
         findings.append("tasks file belongs to another feature")
     if tp.fm.get("spec_hash") != hashing.draft_hash(text):
@@ -331,10 +333,10 @@ def planning(base: Path, feat: str) -> dict:
 
 
 def _task_blocks(base: Path, feat: str) -> dict:
-    path = paths.tasks_file(base, feat)
-    if not path.is_file():
+    text = taskdoc.text(base, feat)
+    if text is None:
         return {}
-    return markdown.task_blocks(frontmatter.parse(path.read_text(encoding="utf-8")).body)
+    return markdown.task_blocks(frontmatter.parse(text).body)
 
 
 def task_sections(body: str) -> dict[str, markdown.Section]:

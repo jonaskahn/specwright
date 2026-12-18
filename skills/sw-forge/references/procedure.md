@@ -32,7 +32,7 @@ rules SKILL.md reads first (`_shared/references/kernel.md` and the others its Re
    `tasks:` front-matter list of every section. Fix findings and rerun. When it passes, run it
    again with `--mark-ready`. That records coverage and stamps the plan's `tasks_hash`; the
    prompts that finish.py writes need it.
-6. Change nothing in the tasks file except the progress lines forge.py writes (`Status:`,
+6. Change nothing in the feature's tasks except the progress lines forge.py writes (`Status:`,
    `Status by:`, `Evidence:`, `Checks:`, `Blocked because:`); the BA's text is the contract.
    Withdraw a task only with the user's word, as a `~~TASK-001-3~~` tombstone.
 7. `_shared/scripts/finish.py --skill sw-forge` regenerates

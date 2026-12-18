@@ -7,6 +7,7 @@ import re
 
 from kitlib import frontmatter, markdown
 
+TASKS_SECTION = "Tasks"
 IDENTITY_SECTION = "Identity"
 _DRAFT_HASH = re.compile(r"Draft hash:\s*\S+")
 
@@ -31,8 +32,16 @@ def body_hash(body: str) -> str:
 
 
 def draft_hash(text: str) -> str:
-    """Hash of a draft file; front matter changes such as status do not affect it."""
-    return body_hash(frontmatter.parse(text).body)
+    """Hash of a draft file; front matter changes such as status do not affect it.
+
+    A feature's Tasks section is left out too: the tasks are written, confirmed and progressed
+    after the feature is accepted, and none of that makes the feature itself stale.
+    """
+    parsed = frontmatter.parse(text)
+    body = parsed.body
+    if (parsed.fm or {}).get("type") == "feature":
+        body = markdown.drop_section(body, TASKS_SECTION)
+    return body_hash(body)
 
 
 def short(value: str, length: int = 12) -> str:

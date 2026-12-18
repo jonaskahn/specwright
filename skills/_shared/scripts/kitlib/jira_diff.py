@@ -29,7 +29,8 @@ def action(base, theirs, ours):
 
 
 def by_section(md):
-    body = frontmatter.parse(md).body
+    # The tasks are published as their own items, never as part of the feature's description.
+    body = markdown.drop_section(frontmatter.parse(md).body, "Tasks")
     return {
         name: markdown.normalise(section.text) for name, section in markdown.sections(body).items()
     }

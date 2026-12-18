@@ -116,8 +116,9 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
     writes ready-for-dev and nobody writes it by hand. It is only read when a feature already
     carries it (`_shared/references/status-map.md`).
 12. Gherkin export, when requested: scripts/export_feature.py <feature>.
-13. Tasks (per feature, after every feature of the group is accepted): write
-    `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`; format in `references/task-format.md`. Every new
+13. Tasks (per feature, written with it): the feature's `## Tasks` section, outside its hash;
+    format in `references/task-format.md`; `chain.py tasks-stamp FEAT-NNN` stamps it and the
+    feature's accept confirms it. Every new
     task carries `Status: not-started`. Only sw-forge writes `Evidence:`, when the code
     elsewhere proves a task done. sw-forge checks coverage, never by an edit of the feature's status.
 14. Accepted or published feature: change it only through `record.py change` (rule:

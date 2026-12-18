@@ -2,7 +2,7 @@
 
 Every feature, task and plan has one closed set of states (`kitlib/schema.py`
 `STATUSES`). People and skills set the early states. The late states follow the tasks
-(`kitlib/progress.py`), so nobody types them and they never disagree with the tasks file.
+(`kitlib/progress.py`), so nobody types them and they never disagree with the tasks.
 Each board (`<folder>/INDEX.md`) shows every item's state and progress
 (`in-progress · 2/5 done`). A group has no status of its own: its **round** (features, tasks,
 done) is computed from its features (`chain.md`).
@@ -32,7 +32,7 @@ and GitLab are in `tracker.md` (Status).
 | Delivery state | From the files | Jira |
 | --- | --- | --- |
 | accepted | `ready-to-publish`, `published` or `ready-for-dev`; tasks not ready yet | To Do |
-| planned | accepted, and the tasks file is `ready` | Ready for Dev |
+| planned | accepted, and its tasks are `ready` | Ready for Dev |
 | in-development | feature `in-development` | In Progress |
 | done | feature `done` | Done |
 | shipped | a merged change, or version 1 of a live feature (`origin: as-is`) | Done |
@@ -41,7 +41,7 @@ and GitLab are in `tracker.md` (Status).
 
 ## Task statuses
 
-Every task carries `Status:` in its tasks file (`work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`):
+Every task carries `Status:` in its feature's `## Tasks` section (or an older `FEAT-NNN.tasks.md`):
 `not-started` (the default when the line is absent), `planned` (sw-forge wrote its detailed
 plan section), `in-progress`, `done` (with an `Evidence:` line saying how it was proven) or
 `blocked` (with `Blocked because:`). A withdrawn task stays as a `~~TASK-001-3~~` tombstone. Set

@@ -19,6 +19,7 @@ from kitlib import (
     miniyaml,
     paths,
     tables,
+    taskdoc,
     workspace,
 )
 
@@ -322,8 +323,7 @@ def content(base: Path, row: dict) -> tuple[str, str]:
     scope, _, ident = row["id"].partition(":")
     if row["level"] == "task":
         feat = "FEAT-" + ident.split("-")[1]
-        tasks_file = paths.tasks_file(base, feat)
-        body = frontmatter.parse(tasks_file.read_text(encoding="utf-8")).body
+        body = frontmatter.parse(taskdoc.read(base, feat)).body
         block = markdown.task_blocks(body)[ident]
         lines = body.splitlines()[block.line : block.end] if hasattr(block, "end") else []
         text = "\n".join(lines).strip() or "\n".join(
@@ -336,7 +336,7 @@ def content(base: Path, row: dict) -> tuple[str, str]:
             raise PublishError(f"{row['id']}: no file to publish")
         parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
         title = str((parsed.fm or {}).get("title") or ident)
-        text = parsed.body.strip()
+        text = taskdoc.drop(parsed.body).strip()
     waits = ""
     if row.get("blocked_by"):
         # Plain text too, so every tier shows it: GitLab Free has no blocking link.
@@ -391,14 +391,12 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
             row["priority"] = priority
         rows.append(row)
     else:
-        tasks_file = paths.tasks_file(base, key.split(":")[-1])
-        if not tasks_file.is_file():
-            raise PublishError(f"{key} has no tasks file to publish")
+        tasks_text = taskdoc.text(base, key.split(":")[-1])
+        if tasks_text is None:
+            raise PublishError(f"{key} has no tasks to publish")
         from kitlib import markdown
 
-        blocks = markdown.task_blocks(
-            frontmatter.parse(tasks_file.read_text(encoding="utf-8")).body
-        )
+        blocks = markdown.task_blocks(frontmatter.parse(tasks_text).body)
         feature_key = _registry_cell(base, key, column)
         for tid in sorted(blocks):
             task_key = f"{key.split(':')[0]}:{tid}"
@@ -461,10 +459,10 @@ def level_options(base: Path, key: str, manifest: dict) -> dict:
     found = tracker_lib.of(manifest)
     column = tracker_lib.KEY_COLUMN
     feat = key.split(":")[-1]
-    tasks_file = paths.tasks_file(base, feat)
+    tasks_text = taskdoc.text(base, feat)
     tasks = (
-        sorted(markdown.task_blocks(frontmatter.parse(tasks_file.read_text(encoding="utf-8")).body))
-        if tasks_file.is_file()
+        sorted(markdown.task_blocks(frontmatter.parse(tasks_text).body))
+        if tasks_text is not None
         else []
     )
     scope = key.split(":")[0]

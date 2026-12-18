@@ -193,8 +193,8 @@ class LifecycleTests(WorkflowTestCase):
         self.assertEqual(report["scopes_state"][0]["next"][0], "choose item")
         before = other.read_bytes()
         report = module.report(self.root, "REF:FEAT-001")
-        # Its tasks wait for the sibling feature (BA work): sw-craft, never forge.
-        self.assertEqual(report["scopes_state"][0]["next"][0], "sw-craft")
+        # Its tasks no longer wait for the sibling feature, so it goes on to forge.
+        self.assertEqual(report["scopes_state"][0]["next"][0], "sw-forge")
         self.assertEqual(other.read_bytes(), before)
         self.assertEqual(
             module.report(self.root, "FEAT-002")["scopes_state"][0]["next"][0], "sw-craft"

@@ -6,12 +6,12 @@ only when its gate passes:
 
 - **Features round**: `chain.py gate features` passes (every feature of every earlier business
   group is accepted; the foundation, skeleton and `technical` groups never count, and no plan,
-  build, Dev question or pending DEC is read). Workers write the features only, never tasks.
-- **Tasks**: per feature, `chain.py gate tasks --feat FEAT-NNN` passes (every feature of the
-  group is accepted; the features it depends on have tasks). Workers write the tasks only,
-  never the feature. Tasks are not a round the whole group must finish: write them for the
-  feature that is built next, or for several ready features at once. A feature whose tasks
-  are confirmed can be planned at once.
+  build, Dev question or pending DEC is read). Each worker writes one feature with its
+  `## Tasks` section; the feature's accept confirms both.
+- **Tasks round**: only for tasks added or changed after an accept. Per feature,
+  `chain.py gate tasks --feat FEAT-NNN` passes (the features it depends on have tasks).
+  Workers edit only the feature's `## Tasks` section. A feature whose tasks are confirmed can
+  be planned at once.
 Run each round as one `_shared/scripts/batch.py` run: at most `workers` at a time (5 by
 default). The rest start when a slot frees and their dependencies are settled.
 
@@ -50,12 +50,12 @@ Amendments of published content stay serial.
    generated coverage and Q records. Then `batch.py start --round features --items ...` (or
    `--round tasks`). It records each item's allow-list: feature round
    `work/<group>/FEAT-NNN/FEAT-NNN.*`, `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.*`,
-   `.metadata/run/work/illustration-FEAT-NNN.json`; tasks round
-   `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`.
+   `.metadata/run/work/illustration-FEAT-NNN.json`; tasks round the feature (its `## Tasks`
+   section only) and a legacy `FEAT-NNN.tasks.md`.
 4. Run `batch.py next` and launch one worker per claimed item in a single message (no sub-agents:
    `next --max 1` and write the item yourself). As each worker returns, check that item alone
-   (feature round: `spec_hash.py --check FEAT-NNN`; tasks round: the file's `spec_hash` is the
-   feature's `draft_hash` and every task traces to a criterion, `references/task-format.md`) and
+   (feature round: `spec_hash.py --check FEAT-NNN`; tasks round: `chain.py tasks-stamp FEAT-NNN`, then
+   every task traces to a criterion, `references/task-format.md`) and
    `batch.py settle FEAT-NNN` (`--failed "why"` when the check fails). The console shows the
    item at once. Repeat `batch.py next` until `done` is true, then run `batch.py finish`.
 5. Reconcile once, after `finish`. Save each worker's proposed questions with `record.py q new`,
@@ -80,9 +80,10 @@ Give each worker only this, with its FEAT filled in:
 > or new_feature.py before delegation, because those commands may update registry state or
 > create Q records. Write the criteria, run
 > `illustration_check.py FEAT-NNN --json` and draw only when it says so (name files
-> `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.*`), then `spec_hash.py --stamp` and `card_gen.py`.
+> `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.*`), end the feature with its `## Tasks` section (`references/task-format.md`), then
+> `spec_hash.py --stamp`, `chain.py tasks-stamp FEAT-NNN` and `card_gen.py`.
 > Write only `work/<group>/FEAT-NNN/FEAT-NNN.*`, `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.*` and
-> `.metadata/run/work/illustration-FEAT-NNN.json`; no tasks in this round. Do not write records, the registry, the RTM, the
+> `.metadata/run/work/illustration-FEAT-NNN.json`. Do not write records, the registry, the RTM, the
 > graph or any other feature's files, and do not run lint, graph build or data export.
 > You may report progress with `_shared/scripts/batch.py beat FEAT-NNN --note "<what now>"`.
 > Return: the files written, the illustration chip, and up to five ranked proposed
@@ -91,12 +92,12 @@ Give each worker only this, with its FEAT filled in:
 
 ## Tasks-round worker brief
 
-> You write the tasks of one accepted feature: FEAT-NNN in scope-root <path>. Read its feature
-> (do not edit it) and follow sw-craft `references/task-format.md`: `TASK-<n>-<k>`, one
+> You change the tasks of one accepted feature: FEAT-NNN in scope-root <path>. Edit only its
+> `## Tasks` section (never the rest of the feature) and follow sw-craft `references/task-format.md`: `TASK-<n>-<k>`, one
 > `[layer]` prefix, one outcome, `Traces to`, `Depends on`, a one-line `Do:`, and no file or
-> code names (they belong to the plan), the feature's `draft_hash` as `spec_hash`. Every task
+> code names (they belong to the plan); then run `chain.py tasks-stamp FEAT-NNN`. Every task
 > traces to acceptance criteria; never add scope the feature lacks.
-> Write only `work/<group>/FEAT-NNN/FEAT-NNN.tasks.md`. Return the file and up to five proposed
+> Write only that section. Return the tasks and up to five proposed
 > questions with options and a default. Return a question that would change the feature; do
 > not answer it. The lead updates the feature first (`_shared/references/chain.md`).
 

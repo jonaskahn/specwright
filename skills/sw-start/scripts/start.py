@@ -49,6 +49,7 @@ from kitlib import (  # noqa: E402
     specrepo,
     stack,
     stack_advisor,
+    taskdoc,
     workspace,
 )
 
@@ -133,7 +134,7 @@ def scope_state(root, scope):
         if raw.is_dir()
         else 0
     )
-    tasks = paths.tasks_ids(base)
+    tasks = set(taskdoc.features(base))
     feats = _status_counts(base / paths.WORK, "*/FEAT-*/*.feature.md")
     drafts = paths.feature_ids(base)
     open_q = sum(

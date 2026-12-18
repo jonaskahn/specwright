@@ -48,6 +48,7 @@ from kitlib import (  # noqa: E402
     schema,
     stack,
     task_validation,
+    taskdoc,
     verify,
     workspace,
 )
@@ -143,11 +144,10 @@ def _rule_lines(body: str, refs: list[str]) -> list[str]:
 
 def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], list[str]]:
     feature_path = paths.feature_doc(base, feat)
-    tasks_path = paths.tasks_file(base, feat)
-    if not feature_path.is_file() or not tasks_path.is_file():
-        return [], [f"{feat}: feature or tasks file missing"]
+    tasks_text = taskdoc.text(base, feat)
+    if not feature_path.is_file() or tasks_text is None:
+        return [], [f"{feat}: feature or tasks missing"]
     feature_doc = feature_path.read_text(encoding="utf-8")
-    tasks_text = tasks_path.read_text(encoding="utf-8")
     sp, tp = frontmatter.parse(feature_doc), frontmatter.parse(tasks_text)
     if sp.error or tp.error or not sp.fm or not tp.fm:
         return [], [f"{feat}: invalid front matter"]

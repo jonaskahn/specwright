@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from kitlib import frontmatter, fsio, ids, markdown, paths, workspace
+from kitlib import frontmatter, fsio, ids, markdown, paths, taskdoc, workspace
 
 ACCEPTED = ("ready-to-publish", "published", "ready-for-dev")
 FEATURE_FOLLOWS = (*ACCEPTED, "in-development", "done")
@@ -76,10 +76,10 @@ def set_status(path: Path, new: str) -> bool:
 
 
 def task_blocks(base: Path, feat: str) -> dict:
-    path = paths.tasks_file(base, feat)
-    if not path.is_file():
+    text = taskdoc.text(base, feat)
+    if text is None:
         return {}
-    return markdown.task_blocks(frontmatter.parse(path.read_text(encoding="utf-8")).body)
+    return markdown.task_blocks(frontmatter.parse(text).body)
 
 
 def criterion_evidence(feature_body: str, blocks: dict) -> list[str]:
@@ -199,10 +199,8 @@ def feature_delivery_state(base: Path, feat: str) -> str:
     if not feature_doc.is_file():
         return "unknown"
     fm = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}
-    tasks = paths.tasks_file(base, feat)
-    ready = tasks.is_file() and (
-        (frontmatter.parse(tasks.read_text(encoding="utf-8")).fm or {}).get("status") == "ready"
-    )
+    tasks = taskdoc.text(base, feat)
+    ready = tasks is not None and ((frontmatter.parse(tasks).fm or {}).get("status") == "ready")
     return delivery_state(
         str(fm.get("status", "draft")),
         planned=ready,

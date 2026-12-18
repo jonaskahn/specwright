@@ -9,7 +9,7 @@ import os
 import re
 from pathlib import Path
 
-from kitlib import ids, paths, rtm, schema, tables
+from kitlib import ids, paths, rtm, schema, tables, taskdoc
 
 _SKIP = {".git", ".metadata", "raw", "node_modules", "__pycache__"}
 
@@ -62,8 +62,8 @@ def resolve(spec_id: str, base: Path) -> tuple[Path, str] | None:
     task = ids.parse_task(spec_id)
     if task:
         feat = f"FEAT-{task[0]:03d}"
-        path = paths.tasks_file(base, feat)
-        return (path, spec_id.lower()) if path.is_file() else None
+        path = taskdoc.source(base, feat)
+        return (path, spec_id.lower()) if path is not None else None
     if ids.matches_type("feature", spec_id):
         path = paths.feature_doc(base, spec_id)
         return (path, "") if path.is_file() else None

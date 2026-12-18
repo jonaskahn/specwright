@@ -45,6 +45,7 @@ from kitlib import (
     markdown,
     paths,
     progress,
+    taskdoc,
     workspace,
 )
 
@@ -330,13 +331,19 @@ def check(base: Path, feat: str, cr: str) -> dict[str, Any]:
 def _task_ids_in(path: Path) -> set[str]:
     if not path.is_file():
         return set()
-    body = frontmatter.parse(path.read_text(encoding="utf-8")).body
+    return _task_ids_of(path.read_text(encoding="utf-8"))
+
+
+def _task_ids_of(text: str | None) -> set[str]:
+    if text is None:
+        return set()
+    body = frontmatter.parse(text).body
     return set(markdown.task_blocks(body)) | set(markdown.task_tombstones(body))
 
 
 def feature_task_ids(base: Path, feat: str, skip: str | None = None) -> dict[str, str]:
     """Every task ID the feature holds: its own tasks and those of its other CRs, with owner."""
-    owners = {tid: feat for tid in _task_ids_in(paths.tasks_file(base, feat))}
+    owners = {tid: feat for tid in _task_ids_of(taskdoc.text(base, feat))}
     for other in paths.crs_of(base, feat):
         if other != skip:
             for tid in _task_ids_in(paths.cr_tasks_file(base, feat, other)):

@@ -204,12 +204,11 @@ class GroupOrderIsolationTests(IsolationCase):
         self.assertEqual(chain.group_state(self.base, "general")["round"], "done")
         self.assertEqual(chain.current_group(self.base), paths.FOUNDATION_GROUP)
 
-    def test_sibling_approval_and_dependency_waits_are_kept(self):
+    def test_tasks_skip_the_sibling_wait_but_keep_the_dependency_wait(self):
         self.accept_feature()
         self.feature_doc("FEAT-002", extra="depends_on: [FEAT-001]\n")
-        held = chain.tasks_gate(self.base, "FEAT-001")
-        self.assertEqual(len(held), 1)
-        self.assertIn("FEAT-002 (group general): feature is not accepted yet", held[0])
+        # Tasks are written with their feature, so a sibling still in review holds nothing.
+        self.assertEqual(chain.tasks_gate(self.base, "FEAT-001"), [])
         self.accept("FEAT-002")
         self.assertEqual(
             chain.tasks_gate(self.base, "FEAT-002"),

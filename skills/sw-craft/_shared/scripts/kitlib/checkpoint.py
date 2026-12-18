@@ -270,14 +270,14 @@ def _progress_marks(text: str) -> dict[str, list[str]]:
 
 
 def _dev_progress_inside(top: Path, name: str, absolute: Path) -> bool:
-    """True when a tasks file's progress lines differ from the last commit's, task by task.
+    """True when the progress lines of a feature's tasks differ from the last commit's.
 
     The write log hashes the file after the BA's write, so Dev progress recorded by hand before
     that write is inside the hash. The BA never writes a task's progress lines (chain.py leaves
     them out of its hashes), so a difference from the committed text on a task both hold is
     another role's work in the same file.
     """
-    if not name.endswith(".tasks.md"):
+    if not name.endswith((".tasks.md", ".feature.md")) or not absolute.is_file():
         return False
     old = _head_bytes(top, name)
     if old is None:

@@ -30,6 +30,7 @@ from kitlib import (
     paths,
     progress,
     recap,
+    taskdoc,
     waves,
 )
 
@@ -107,10 +108,10 @@ def _ids(value: object) -> str:
 
 
 def _task_rows(base: Path, feat: str) -> tuple[list[list[object]], dict[str, str]]:
-    path = paths.tasks_file(base, feat)
-    if not path.is_file():
+    text = taskdoc.text(base, feat)
+    if text is None:
         return [], {}
-    body = frontmatter.parse(path.read_text(encoding="utf-8")).body
+    body = frontmatter.parse(text).body
     blocks = markdown.task_blocks(body)
     wave = waves.tasks(body)
     states = {tid: markdown.task_progress(block) for tid, block in blocks.items()}
