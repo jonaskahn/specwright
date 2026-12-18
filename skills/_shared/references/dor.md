@@ -1,6 +1,6 @@
 # Ready for a human review
 
-Keep every heading of the feature template, even when it holds "None — reason".
+A feature needs Goal and Acceptance criteria; any other section is there only when it has content (absent reads as None).
 `review.py` writes the checklist to `work/<group>/FEAT-NNN/review/dor.md` and refuses the accept
 while a check fails. Before asking for review, check:
 

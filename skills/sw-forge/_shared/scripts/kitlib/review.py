@@ -143,7 +143,8 @@ def _write_dor(draft_path: Path, text: str) -> None:
     sections = markdown.sections(body)
 
     def section(name: str) -> str:
-        return sections[name].text if name in sections else ""
+        # Only Goal and Acceptance criteria are required; an absent section reads as None.
+        return sections[name].text if name in sections else "None — not written"
 
     goal, rules, nfr = section("Goal"), section("Business rules"), section("Non-functional")
     ui, questions = section("UI/UX"), section("Open questions")

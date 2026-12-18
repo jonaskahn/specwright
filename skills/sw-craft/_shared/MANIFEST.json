@@ -1,6 +1,6 @@
 {
  "files": {
-  "references/agent-style.md": "49970ce4d893",
+  "references/agent-style.md": "2560cf3c7c15",
   "references/analysis.md": "ec3b01a65c12",
   "references/asset-kind.md": "5eb04f0c75bb",
   "references/capabilities/assets.md": "f064d764cb05",
@@ -17,7 +17,7 @@
   "references/context.md": "028aae62dfd5",
   "references/data-format.md": "ff9e1ed31b0d",
   "references/design-docs.md": "56a04aab7d60",
-  "references/dor.md": "3511bbddb45f",
+  "references/dor.md": "d46e998c4a33",
   "references/foundation.md": "7d414591aa80",
   "references/governance.md": "a4a49fc8ebd3",
   "references/graph-model.md": "5f46ccb00f9f",
@@ -69,7 +69,7 @@
   "scripts/kitlib/deps.py": "5107c53a5770",
   "scripts/kitlib/design.py": "c2f2dc891793",
   "scripts/kitlib/discovery.py": "c1b801385102",
-  "scripts/kitlib/feature_lint.py": "43c7b6070d07",
+  "scripts/kitlib/feature_lint.py": "8966b6cdb4eb",
   "scripts/kitlib/foundation.py": "3059bc970c5a",
   "scripts/kitlib/frontmatter.py": "8f5e22fd72e7",
   "scripts/kitlib/fsio.py": "ab1846444c3c",
@@ -107,11 +107,11 @@
   "scripts/kitlib/readiness.py": "886cc8cfff71",
   "scripts/kitlib/recap.py": "76ce28a1b9ba",
   "scripts/kitlib/recordops.py": "0f55a9f0cb6f",
-  "scripts/kitlib/review.py": "819632a959cf",
+  "scripts/kitlib/review.py": "82b1b4d46d27",
   "scripts/kitlib/rtm.py": "63f7f4e6acdb",
   "scripts/kitlib/runapp.py": "43f7c2eff483",
   "scripts/kitlib/scanlog.py": "29f8a9ecdd77",
-  "scripts/kitlib/schema.py": "ec18227eb25e",
+  "scripts/kitlib/schema.py": "f435b57edbb8",
   "scripts/kitlib/skeleton.py": "b1d94ac63ae8",
   "scripts/kitlib/snapshots.py": "8349e6a5f1ea",
   "scripts/kitlib/specrepo.py": "8cef068013bb",
@@ -138,7 +138,7 @@
   "scripts/store.py": "7e4f12407563",
   "scripts/style_check.py": "6d3825f9f2e2",
   "scripts/sw_links.py": "5afd27661cd1",
-  "scripts/sw_lint.py": "99b2a3478117",
+  "scripts/sw_lint.py": "1ca43772a9e8",
   "scripts/trace.py": "48a7a9892a3f"
  },
  "kit_version": "1.2.1"

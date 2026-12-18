@@ -127,7 +127,7 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    - **Catalogue feature: compiled, not transcribed.** `scripts/compile_feature.py split`,
      `record.py accept-split --proposal`, then `compile_feature.py compile`; never add a
      criterion, rule or NFR without a row in `FEAT-NNN.coverage.json`.
-   - **Content.** Canonical sections in order; an empty one is `None — reason`. Open with the
+   - **Content.** Goal and Acceptance criteria always; any other section only when it has content, in canonical order (drop one that would say None). Open with the
      one-sentence purpose. Derive each Given, When and Then from the agreed Purpose and your
      analysis. Every fact in it cites a source (`cite.py stamp`), an answered Q or a DEC. A
      source's proposed solution or NFR is not a requirement until the owner confirms it. A

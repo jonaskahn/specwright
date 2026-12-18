@@ -19,7 +19,11 @@ purpose the owner agrees with, and Q/DEC records for every choice made.
 - Write the brief as you go and show it when it changes shape. The user corrects a
   document faster than they answer abstract questions.
 - Say "unknown" when something is unknown. Never invent a number, a date, a user group or a
-  non-goal to fill a section. An empty section is `None — reason` or `Unknown — open question` (write the real Q ID only after `record.py q new` returns it).
+  non-goal to fill a section. The brief needs Purpose card, People, Problem, Success, Out of
+  scope and Proposed slices (and Mockup map when there are mockups). Today, Constraints,
+  Options considered, Riskiest assumptions and Open questions are written only when they have
+  content: delete one that would say None. An unknown in a kept section is
+  `Unknown — open question` (write the real Q ID only after `record.py q new` returns it).
 - Save every real choice as a Q record (`record.py q new --affects IDEA-<slug>`), and its
   answer with `q answer`, which writes its DEC. Use `record.py dec new` only for a choice that
   had no question.

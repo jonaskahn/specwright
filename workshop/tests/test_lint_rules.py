@@ -134,6 +134,32 @@ class RuleTests(unittest.TestCase):
     def test_l013(self):
         self.check_rule("L-013", doc(GOOD.replace("reason:", "because")))
 
+    def test_a_lean_feature_needs_only_goal_and_criteria(self):
+        """Optional sections are left out, not written as None; their checks skip them."""
+        from kitlib import markdown, schema
+
+        sections = markdown.sections(lint.Doc.from_text("x.md", GOOD).body)
+        lean = GOOD
+        for name in (
+            "Context",
+            "Business rules",
+            "Edge cases and error behavior",
+            "Non-functional",
+            "UI/UX",
+            "Out of scope",
+            "Dependencies and relations",
+            "Open questions",
+        ):
+            if name in sections:
+                lean = markdown.drop_section(lean, name)
+        rules = {f.rule for f in self.findings(doc(lean))}
+        self.assertFalse({"L-010", "L-011", "L-012", "L-013", "L-018", "L-038"} & rules, rules)
+        self.assertTrue(schema.feature_section_names(["Goal", "Acceptance criteria", "Tasks"]))
+        self.assertTrue(schema.feature_section_names(["Goal", "Acceptance criteria", "UI/UX"]))
+        self.assertFalse(schema.feature_section_names(["Acceptance criteria", "Goal"]))
+        self.assertFalse(schema.feature_section_names(["Goal", "UI/UX"]))
+        self.assertFalse(schema.feature_section_names(["Goal", "Acceptance criteria", "Notes"]))
+
     def test_l014(self):
         self.check_rule("L-014", doc(GOOD + "\n[NEEDS CLARIFICATION]\n"))
 
@@ -1087,7 +1113,8 @@ class CommandTests(unittest.TestCase):
         code, text, _ = self.cli("--format", "json")
         self.assertEqual(code, 20)
         rules = {f["rule"] for f in json.loads(text)["findings"]}
-        self.assertTrue({"L-008", "L-009", "L-013"} <= rules)
+        self.assertTrue({"L-008", "L-009"} <= rules)
+        self.assertNotIn("L-013", rules, "an absent Out of scope is no exclusion to check")
         put(self.root / "work/general/FEAT-001/FEAT-001.feature.md", "---\nid: [\n---\n")
         for gate, expected in lint.GATES.items():
             self.assertEqual(self.cli("--gate", gate)[0], expected)

@@ -23,7 +23,7 @@ sources: []
 
 ## Today
 
-<What they do now (tools, workarounds) and what it costs. Existing systems go here.>
+<Optional: what they do now (tools, workarounds) and what it costs; else delete this section.>
 
 ## Problem
 
@@ -35,15 +35,19 @@ sources: []
 
 ## Constraints
 
-<Existing systems to live with, rules, data limits, dates, budget. None — reason if none.>
+<Optional: existing systems to live with, rules, data limits, dates, budget; else delete this section.>
 
 ## Options considered
+
+<Optional: only when the owner weighed real options; else delete this section.>
 
 | Option | Good | Costs or risks | Chosen |
 |---|---|---|---|
 | <option> | <benefit> | <trade-off> | <yes / no — reason> |
 
 ## Riskiest assumptions
+
+<Optional: only the assumptions the owner wants to test; else delete this section.>
 
 - <We believe ...> — how we will know: <signal>. <threshold> — <owner-stated | analyst-recommended, accepted by the owner> (Q-NNN).
 
@@ -53,7 +57,7 @@ sources: []
 
 ## Open questions
 
-<Q records still open, blocking first. The split waits until no blocking one remains.>
+<Optional: Q records still open, blocking first; delete this section when none is open.>
 
 ## Proposed slices
 
@@ -66,4 +70,4 @@ sources: []
 <Screens of a mockup, or sections of a pasted spec; both are evidence, not the split.>
 
 <One line per screen: `- <screen> → <pain it removes> → <slice>` or `- <screen> → not needed —
-reason`. With no mockups: None — no mockups.>
+reason`. With no mockups: delete this section.>

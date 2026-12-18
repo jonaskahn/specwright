@@ -28,7 +28,7 @@ As a <role>, I want <capability>, so that <outcome>. Business objective: <BO-ID>
 
 ## Context
 
-<Required content or None — reason, with a source citation when the feature was compiled.>
+<Optional: write it only when it adds something, with a source citation when compiled; else delete this section.>
 
 ## Acceptance criteria
 
@@ -46,29 +46,33 @@ As a <role>, I want <capability>, so that <outcome>. Business objective: <BO-ID>
 
 ## Business rules
 
+<Optional: delete this section when the feature has no rule.>
+
 - <BR-ID> <rule with key numbers>. Example: <worked calculation>.
 
 ## Edge cases and error behavior
 
-<Required content or None — reason.>
+<Optional: write it only when it has content; else delete this section.>
 
 ## Non-functional
+
+<Optional: delete this section when the feature has no NFR.>
 
 - <NFR-ID>: <metric, threshold, conditions and method>.
 
 ## UI/UX
 
-<Four UI states (default, empty, loading, error) or None — reason.>
+<Optional: four UI states (default, empty, loading, error); delete this section when there is no UI.>
 
 Visuals: <one line per mockup, Figma link, screenshot or diagram, or None — no visual supplied>
 
 ## Out of scope
 
-<Required content or None — reason.>
+<Optional: exclusions with `reason:`; else delete this section.>
 
 ## Dependencies and relations
 
-<Required content or None — reason.>
+<Optional: write it only when it has content; else delete this section.>
 
 ## Open questions
 

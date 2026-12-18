@@ -39,8 +39,8 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    An unclear or missing state becomes a Q record, not an invented state. Quote a link, never
    fetch it. Lint rules L-066 and L-067 check this. Edit the compiler's wording and answer
    its Q records. Do not add an acceptance criterion, rule or NFR that has no coverage row.
-   Fill a feature with no catalogue id from the template, in section order. Write
-   "None — reason" for an intentionally empty section. Write ACs per references/ac-writing.md:
+   Fill a feature with no catalogue id from the template, in section order. Goal and
+   Acceptance criteria are required; delete any other section that would only say None. Write ACs per references/ac-writing.md:
    as many as the purpose needs, with concrete inputs and observable outputs: happy path,
    every rule branch, boundaries, enumerated errors. Write each as a
    bulleted list with the keywords in bold (`- **Given** …`, `- **When** …`, `- **Then** …`;

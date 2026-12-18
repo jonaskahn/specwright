@@ -19,18 +19,25 @@ FEATURE_SECTIONS = [
     "Dependencies and relations",
     "Open questions",
 ]
+# Every feature states these two. The other sections are written only when they have
+# something to say: an absent section reads as `None` (no rule, no NFR, no UI, …).
+FEATURE_REQUIRED = ["Goal", "Acceptance criteria"]
 # Older features and imported Jira snapshots may still carry these after the content sections;
 # the Tasks section (kitlib/taskdoc.py) comes last once the tasks are written.
 FEATURE_OPTIONAL_TAIL = ["DoR checklist", "Identity", "Tasks"]
 
 
 def feature_section_names(names: list[str]) -> bool:
-    """True when headings are the content sections, plus an optional DoR, Identity, Tasks tail."""
-    if names == list(FEATURE_SECTIONS):
-        return True
-    head = names[: len(FEATURE_SECTIONS)]
-    tail = names[len(FEATURE_SECTIONS) :]
-    return head == list(FEATURE_SECTIONS) and all(name in FEATURE_OPTIONAL_TAIL for name in tail)
+    """True when headings are content sections in canonical order, the required ones among
+    them, plus an optional DoR, Identity, Tasks tail."""
+    split = next((i for i, name in enumerate(names) if name in FEATURE_OPTIONAL_TAIL), len(names))
+    head, tail = names[:split], names[split:]
+    if not all(name in FEATURE_OPTIONAL_TAIL for name in tail):
+        return False
+    if any(name not in FEATURE_SECTIONS for name in head) or len(set(head)) != len(head):
+        return False
+    order = [FEATURE_SECTIONS.index(name) for name in head]
+    return order == sorted(order) and all(name in head for name in FEATURE_REQUIRED)
 
 
 # Stored copies of fields publish derives, or a second name for a value that already has a home.
