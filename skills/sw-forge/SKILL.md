@@ -169,7 +169,8 @@ tests (and the gate) again; anything larger is a change request or a Q record.
 Feature not accepted; tasks stale or unconfirmed; the foundation or a skeleton its layers need
 not built; a pending DEC or Dev question that names the feature; a planned task with no plan
 section; a plan/feature conflict; tasks that break the locked stack; a change request to apply
-first; in-flight work or an existing plan until the person confirms what to plan; "see it now"
+first; a design gate whose design is not confirmed (`_shared/references/design-handoff.md`);
+in-flight work or an existing plan until the person confirms what to plan; "see it now"
 or the review offer until the person answers.
 
 ## Finish

@@ -142,6 +142,9 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      set, the draft builds the UI skeleton close to them (shared components, catalogue, layout
      and screens from the design set, a mockup comparison). When it asks for component files
      first, write them (`foundation.py design-new --component`) and draft again.
+   - **Design handoff** (`_shared/references/design-handoff.md`). UI feature: suggest what
+     waits for its pictures, the owner decides (`_shared/scripts/design_handoff.py gate`);
+     a design subagent draws from the `brief`; check its `result`; `confirm` or `redesign`.
    - **Tasks, same pass.** End the feature with `## Tasks` (`references/task-format.md`);
      it is outside the feature's hash.
    - **Seal.** `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN`,
@@ -243,6 +246,7 @@ around it (`handoff.md`, "Hand back").
 | Foundation feature (structure, lint, format, coverage, e2e, `make dev`, CI, AGENTS.md) | _shared/references/foundation.md; _shared/scripts/foundation.py --help |
 | Skeleton per app (layout, navigation, shared parts; screen map; sign-in boundary) | _shared/references/skeleton.md; _shared/scripts/skeleton.py --help |
 | Design set for a UI codebase with mockups (DESIGN.md, docs/design/) | _shared/references/design-docs.md; `foundation.py design-check` |
+| Design subagent: who draws, modes, brief, result, design gate | _shared/references/design-handoff.md; _shared/scripts/design_handoff.py --help |
 | Debate roles, lenses and personas picked per feature, replies, severity, independence | references/debate.md |
 | Formal sign-off evidence | references/approval-evidence.md |
 | Gate table | _shared/references/governance.md |

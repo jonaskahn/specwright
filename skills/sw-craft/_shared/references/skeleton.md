@@ -64,6 +64,10 @@ it is built, then in the repo) and the mockups registered as assets (`status` sh
   beside it. The evidence lists every difference with its reason, and the owner accepts each.
 - The feature's `assets:` lists the mockups and its UI/UX cites each, so review sees them.
 
+**A UI skeleton draws its frame only.** With a design skill chosen, a design subagent draws
+the shell from the screen map (`design_handoff.py brief --mode shell`): navigation, header,
+empty page slots. Business screens wait for the feature that owns them (`design-handoff.md`).
+
 The words decide where a picture differs. **Mockups but no component files yet**: `status`
 and `draft` say to first document the parts the mockups repeat (app bar, navigation, page
 header, buttons, fields, cards, lists or tables, dialogs, notices, empty and error states) with

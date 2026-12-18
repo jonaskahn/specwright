@@ -39,6 +39,12 @@ UNKNOWN = "UNKNOWN"
 SCREEN_MODES = ("foundation", "per-feature")
 MODES = ("none", *SCREEN_MODES)
 
+# Who draws the pictures (`tooling.design_skill`): an installed design skill by name, or `self`,
+# the design subagent with the model's own skill. A named skill keeps its own library format,
+# so `check` is replaced by `check_external` for it (design-handoff.md).
+SELF = "self"
+_SKILL_NAME = re.compile(r"^[a-z0-9][a-z0-9._:-]{0,63}$")
+
 # Canonical section order of the DESIGN.md format; Specwright's Map comes last.
 SECTIONS = (
     "Overview",
@@ -199,6 +205,25 @@ def undecided(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) ->
     """The stack draws a UI and the foundation answers hold no design decision yet."""
     answers = set(tooling or {}) - {"deferred", "declined"}
     return offered(profile) and bool(answers) and "design" not in (tooling or {})
+
+
+def skill_problem(name: str) -> str | None:
+    """Why `name` cannot be saved as the design skill, or None."""
+    if not _SKILL_NAME.match(name or ""):
+        return "--design-skill is `self` or a skill name (lower case letters, digits, . _ : -)"
+    return None
+
+
+def skill_of(tooling: dict[str, Any] | None) -> str | None:
+    """The design skill saved for the foundation, `self`, or None when not chosen yet."""
+    value = (tooling or {}).get("design_skill")
+    return str(value) if value else None
+
+
+def external(tooling: dict[str, Any] | None) -> bool:
+    """A named design skill owns the design set and keeps it in its own format."""
+    skill = skill_of(tooling)
+    return bool(skill) and skill != SELF
 
 
 def design_md(name: str, assets: list[tuple[str, str, Path]], screens: str) -> str:
@@ -559,4 +584,72 @@ def check(root: Path, screens: str = "foundation") -> list[str]:
             local = not re.match(r"^[a-z]+:", target, re.I) and not target.startswith("images/")
             if local and (root / IMAGES).resolve() not in (path.parent / target).resolve().parents:
                 found.append(f"{rel}: image {target} must be a copy in {IMAGES}/")
+    return found
+
+
+def library_of(root: Path) -> str:
+    """Where a named design skill keeps its files: `settings.library`, or docs/design."""
+    design = root / DESIGN_FILE
+    fm = frontmatter.parse(design.read_text(encoding="utf-8")).fm if design.is_file() else None
+    value = str(((fm or {}).get("settings") or {}).get("library") or DOCS)
+    return value.strip().strip("/") or DOCS
+
+
+def _slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def check_external(root: Path, screens: list[str] | None = None) -> list[str]:
+    """Findings for a design set that a named design skill owns (design-handoff.md).
+
+    The skill keeps its own library layout and sections, so only what specwright relies on is
+    checked: DESIGN.md has its tokens and is confirmed, nothing is UNKNOWN or TBD, no design file
+    names a specification item, the library stays inside the folder, and every screen asked for
+    is in the Screens index or has its own file.
+    """
+    found: list[str] = []
+    design = root / DESIGN_FILE
+    if not design.is_file():
+        return [f"{DESIGN_FILE} is missing"]
+    text = design.read_text(encoding="utf-8")
+    parsed = frontmatter.parse(text)
+    fm = parsed.fm or {}
+    if parsed.error or not fm:
+        found.append(f"{DESIGN_FILE}: front matter tokens are missing or invalid")
+    if not fm.get("name"):
+        found.append(f"{DESIGN_FILE}: front matter needs a name")
+    if not (fm.get("colors") or {}).get("primary"):
+        found.append(f"{DESIGN_FILE}: colors.primary is missing")
+    for token in _unknown_tokens({k: v for k, v in fm.items() if k != "settings"}, ""):
+        found.append(f"{DESIGN_FILE}: token {token} is UNKNOWN; confirm it with the owner")
+    settings = fm.get("settings") or {}
+    status = str(settings.get("status") or "")
+    if settings and not status.startswith("confirmed"):
+        found.append(f"{DESIGN_FILE}: settings.status is {status or 'empty'}; confirm the design")
+    library = library_of(root)
+    folder = (root / library).resolve()
+    if folder != root.resolve() and root.resolve() not in folder.parents:
+        found.append(f"{DESIGN_FILE}: settings.library {library} leaves the folder")
+        folder = None
+    elif not folder.is_dir():
+        found.append(f"{library}/ is missing")
+        folder = None
+    files = [design] + (sorted(p for p in folder.rglob("*.md") if p.is_file()) if folder else [])
+    for path in files:
+        rel = path.relative_to(root).as_posix()
+        body = path.read_text(encoding="utf-8")
+        item = _ITEM_ID.search(body)
+        if item:
+            found.append(
+                f"{rel}: names a specification item ({item.group(0)}); the design stands alone"
+            )
+        if re.search(r"\bTBD\b", body):
+            found.append(f"{rel}: still says TBD")
+    if screens:
+        index = _section_body(parsed.body if fm else text, "Screens").lower()
+        names = {p.stem for p in (folder / "screens").glob("*.md")} if folder else set()
+        for screen in screens:
+            slug = _slug(screen)
+            if slug not in names and screen.lower() not in index and slug not in index:
+                found.append(f"screen {screen} is neither in the Screens index nor in screens/")
     return found

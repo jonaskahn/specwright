@@ -14,6 +14,7 @@ from kitlib import (
     claims,
     coderoots,
     deps,
+    designflow,
     frontmatter,
     hashing,
     ids,
@@ -269,6 +270,9 @@ class ScopeGate:
             why.append(f"active approval is {approval}")
         if blockers.blocking_questions(self.base, self.scope, feat):
             why.append("an open blocking question names this feature")
+        design_wait = designflow.waits(self.base, feat, "plan")
+        if design_wait:
+            why.append(design_wait)
         tasks_text = taskdoc.text(self.base, feat)
         if tasks_text is None:
             return False, ["no tasks yet"]

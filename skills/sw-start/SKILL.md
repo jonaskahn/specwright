@@ -63,7 +63,10 @@ Never a product feature, task, plan or tracker issue.
    tradeoffs (`_shared/references/stack-advisor.md`). "Decide later" → `stack.py advise defer`;
    sw-forge asks before the first plan that writes code. `deferred` → do not ask again. A
    `foundation:` line from `lock`, or `foundation.design: undecided`, means the stack gained a UI
-   layer: ask the design question and save it (`_shared/references/foundation.md`).
+   layer: ask the design question and save it (`_shared/references/foundation.md`). With a
+   UI layer, also ask who draws: an installed design skill, design-engine suggested once when
+   none is installed, or `self`; save `foundation.py set --design-skill <name>|self`
+   (`_shared/references/design-handoff.md`).
    A technical issue seen while locking (a service the stack lacks, a known limit, a load
    the material states) → `_shared/scripts/record.py concern new --raised-by sw-start`
    (`_shared/references/concern.md`); sw-craft discusses it with the person.

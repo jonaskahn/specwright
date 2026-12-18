@@ -6,7 +6,7 @@ with them takes every item that may start and gives each to a worker (`--max N` 
 Either way each item is settled the moment it is done, so its status reaches the console
 (sw-view) at once.
 
-    batch.py start --round features|tasks|review [--group G] [--items FEAT-001 ...]
+    batch.py start --round features|tasks|review|design [--group G] [--items FEAT-001 ...]
     batch.py next   [--max N]            claim the items that may start now
     batch.py beat   ITEM --note TEXT     a worker says what it is doing (its own file only)
     batch.py settle ITEM [--failed WHY]  write guard for this item, then refresh the data
@@ -48,10 +48,11 @@ import shutil
 
 import parallel_guard
 
-from kitlib import activity, chain, deps, groups, history, live, paths, recap, workspace
+from kitlib import activity, chain, deps, designflow, groups, history, live, paths, recap, workspace
 
 # No plans round: each person's sw-forge plans the free tasks it claims (kitlib/claims.py).
-ROUNDS = ("features", "tasks", "review")
+# design: one design subagent per feature draws its pictures (references/design-handoff.md).
+ROUNDS = ("features", "tasks", "review", "design")
 SNAPSHOT = "_snapshot.json"
 # Rebuilt while workers run, never hand-written: the guard leaves them out.
 # Generated data, the run's heartbeats, the activity notes every writing script appends, and
@@ -87,6 +88,13 @@ def allow_patterns(base: Path, feat: str, round_: str) -> list[str]:
     if round_ == "tasks":
         # Tasks are written in the feature's Tasks section.
         return [f"{rel}/{feat}.feature.md"]
+    if round_ == "design":
+        # The feature's own pictures, and its result file. The foundation feature owns the
+        # design system itself (DESIGN.md and the library beside it).
+        allowed = [f"{rel}/{designflow.FOLDER}/**", f"{paths.RUN}/work/design-{feat}.json"]
+        if (paths.feature_dir(base, feat) / paths.FOUNDATION).is_dir():
+            allowed += [f"{rel}/{paths.FOUNDATION}/DESIGN.md", f"{rel}/{paths.FOUNDATION}/docs/**"]
+        return allowed
     return [f"{rel}/{paths.REVIEW}/**"]
 
 
@@ -102,12 +110,14 @@ def default_items(base: Path, round_: str, group: str) -> list[str]:
             if row["tasks"]["state"] in ("missing", "stale-feature")
             and not chain.tasks_gate(base, f)
         ]
+    if round_ == "design":
+        return designflow.to_draw(base, list(state))
     return []
 
 
 def depends(base: Path, run: dict, item: str) -> list[str]:
     """Items of this run that must be settled before `item` starts."""
-    if run["round"] == "review":
+    if run["round"] in ("review", "design"):
         return []
     # Both kinds order the writing. Another project's feature is never part of a run.
     scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")

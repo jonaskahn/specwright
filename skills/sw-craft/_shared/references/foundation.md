@@ -186,7 +186,16 @@ falls back to the parent folder, which would put one project's rules on all of t
 ## Design documents (UI codebases)
 
 `foundation.py questions` widens its last question when the stack has a frontend, mobile or
-design layer. Its output then carries `design` (`ui_layers`, `mockups`, `saved`, `undecided`).
+design layer. Its output then carries `design` (`ui_layers`, `mockups`, `saved`, `undecided`,
+`skill`).
+
+**Who draws.** With a UI layer, also settle who draws the design system and the mockups
+(`design-handoff.md`, Who draws): an installed design skill, design-engine suggested once when
+none is installed, or `self`. Save it with `--design-skill <name>|self`. The foundation's
+design system is then drawn by a design subagent (`design_handoff.py brief --mode system`).
+A named skill keeps its library in its own format, so `design-check` checks only what
+specwright relies on (`check_external`: tokens, confirmed, no spec IDs, the library inside
+the folder).
 
 - With at least one mockup or image (an asset, or an image file under `inputs/sources/`):
   AGENTS.md + DESIGN.md with screens written now, AGENTS.md + DESIGN.md with screens written

@@ -11,7 +11,7 @@
                       [--coverage N] [--ci C] [--hooks H] [--ai-workflow W]
                       [--e2e yes|<tool>|none] [--e2e-command CMD]
                       [--dev CMD] [--dev-url URL]
-                      [--design none|foundation|per-feature]
+                      [--design none|foundation|per-feature] [--design-skill NAME|self]
                       [--guidelines URL|none] [--conventions docs|none]
     foundation.py analyze                        what each code folder already has (names only)
     foundation.py scan [--write]                 existing code: read each code folder and say, per
@@ -164,6 +164,11 @@ def main(argv=None):
         help="DESIGN.md + docs/design/: screens now from the mockups, later per feature, or none",
     )
     parser.add_argument(
+        "--design-skill",
+        help="who draws the mockups: an installed design skill by name (e.g. design-engine), "
+        "or `self` (references/design-handoff.md)",
+    )
+    parser.add_argument(
         "--guidelines",
         help="address of the working guidelines AGENTS.md opens with, read when the feature is "
         "implemented; `none` drops them",
@@ -204,6 +209,7 @@ def main(argv=None):
                     "mockups": len([1 for _, k, _ in design.visual_assets(base) if k != "figma"]),
                     "saved": saved.get("design"),
                     "undecided": "design" not in saved,
+                    "skill": design.skill_of(saved),
                 }
             shown = dict(saved if saved.get("layers") else foundation.default_tooling(profile))
             if "conventions" in saved:
@@ -368,6 +374,11 @@ def main(argv=None):
                 if problem:
                     raise ValueError(problem)
                 tooling["design"] = a.design
+            if a.design_skill:
+                problem = design.skill_problem(a.design_skill)
+                if problem:
+                    raise ValueError(problem)
+                tooling["design_skill"] = a.design_skill
             data["tooling"] = tooling
             stack.save(path, data)
             print(json.dumps({"saved": str(path.relative_to(root)), "tooling": tooling}, indent=2))
@@ -649,16 +660,26 @@ def _design_check(a, base, data, ui=False) -> int:
     mode = tooling.get("design", "foundation")
     mode = mode if mode in design.SCREEN_MODES else "foundation"
     ui = [k for k in foundation.sub_projects(tooling) if k in schema.UI_TASK_LAYERS]
+
+    def run(where: Path) -> list[str]:
+        # A named design skill keeps its own library format: check only what specwright needs.
+        if design.external(tooling):
+            return design.check_external(where)
+        return design.check(where, mode)
+
     if a.dir or not ui:
-        findings = design.check(folder, mode)
+        findings = run(folder)
     else:
         # Several apps: each app that draws a user interface owns its design set.
         findings = []
         for layer in ui:
             at = foundation.layer_folder(tooling, layer)
-            found = design.check(folder if at == "." else folder / at, mode)
+            found = run(folder if at == "." else folder / at)
             findings += found if at == "." else [f"{at}/{f}" for f in found]
-    print(json.dumps({"dir": str(folder), "findings": findings}, indent=2))
+    out = {"dir": str(folder), "findings": findings}
+    if design.external(tooling):
+        out["skill"] = design.skill_of(tooling)
+    print(json.dumps(out, indent=2))
     return 1 if findings else 0
 
 

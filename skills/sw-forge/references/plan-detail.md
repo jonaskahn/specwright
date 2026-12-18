@@ -86,6 +86,8 @@ plan.
   variant and state. The catalogue task shows them. The screen tasks lay out each placeholder
   as its screen file says. The task that completes the screens carries the mockup comparison
   in its `Evidence:` (one capture per screen with a mockup, differences with their reasons).
+  A feature whose design was drawn by a design subagent lists its pictures in `mockups:`;
+  the screen tasks read them as references (`_shared/references/design-handoff.md`).
 - `## Open Dev questions` — `None`, or Q records (`--stage dev`); a blocking one stops forge
   from marking its tasks planned. An answered one becomes `- Q-001 → DEC-004: <answer>`.
 - One `### TASK-…` section per task that is `planned` or beyond, in dependency order, with:

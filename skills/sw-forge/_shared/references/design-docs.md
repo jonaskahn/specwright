@@ -13,6 +13,10 @@ docs/design/screens/<name>.md    one file per screen: its components in order, h
 docs/design/screens/images/      copies of the mockups, as reference pictures only
 ```
 
+When a design skill is chosen (`foundation.py set --design-skill`), a design subagent draws
+the set and each feature's screens (`design-handoff.md`). A named skill keeps its own library
+layout; `self` writes the layout below.
+
 **The words are the design.** A coding agent builds from the text and the tokens. A mockup is a
 picture drawn before the feature was confirmed. It sits at the end of a screen file as a
 reference. Where it and the text disagree, the text is right.
