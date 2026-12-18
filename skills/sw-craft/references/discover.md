@@ -21,12 +21,13 @@ purpose the owner agrees with, and Q/DEC records for every choice made.
 - Say "unknown" when something is unknown. Never invent a number, a date, a user group or a
   non-goal to fill a section. The brief needs Purpose card, People, Problem, Success, Out of
   scope and Proposed slices (and Mockup map when there are mockups). Today, Constraints,
-  Options considered, Riskiest assumptions and Open questions are written only when they have
-  content: delete one that would say None. An unknown in a kept section is
+  Options considered, Riskiest assumptions, Open questions and Decisions are written only
+  when they have content: delete one that would say None. An unknown in a kept section is
   `Unknown — open question` (write the real Q ID only after `record.py q new` returns it).
-- Save every real choice as a Q record (`record.py q new --affects IDEA-<slug>`), and its
-  answer with `q answer`, which writes its DEC. Use `record.py dec new` only for a choice that
-  had no question.
+- Write each answer the owner gives in the talk as one row of the brief's `## Decisions`
+  table (question, answer, who decided, date). Save a Q record (`record.py q new --affects
+  IDEA-<slug>`) only for a question left open or one that waits for someone not here; its
+  answer with `q answer` writes the DEC (`_shared/references/stop-and-ask.md`).
 
 ## Talk in features and groups
 

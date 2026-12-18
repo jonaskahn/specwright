@@ -48,7 +48,7 @@ def _splice(text: str, sections: dict[str, str]) -> str:
         if not pattern.search(text):
             raise ValueError(f"feature has no '## {name}' section")
         text = pattern.sub(lambda m, b=body: m.group(1) + "\n" + b.strip() + "\n\n", text, 1)
-    return text
+    return foundation.drop_empty_decisions(text)
 
 
 def _create_feature(base: Path, scope: str, feat: str, title: str) -> None:

@@ -15,12 +15,14 @@ Recommended: A — one-line reason
 
 Blocking = the answer changes scope, behaviour, data, money or who is involved.
 Non-blocking = a detail that does not change the shape (wording, a default value, timing).
-Save it with `record.py q new` before asking: blocking by default, `--non-blocking` for a
-detail; `--affects IDEA-<slug>` during Discover, `--affects FEAT-NNN` after the split. Owner
-and due date are optional. Save the options too, one `--option "<option> -> <what it changes>"`
-each, and the recommended one with `--default <letter> --default-why "<one-line reason>"`.
-The console's answer form offers the same choices, marks the recommended one and shows why.
-It is a suggestion, never applied.
+Ask it in the conversation. If the owner answers there, that answer is one row of the
+document's `## Decisions` table. Save a Q record with `record.py q new` only when the question
+stays open or waits for someone not here: blocking by default, `--non-blocking` for a detail;
+`--affects IDEA-<slug>` during Discover, `--affects FEAT-NNN` after the split. Owner and due
+date are optional. Save the options too, one `--option "<option> -> <what it changes>"` each,
+and the recommended one with `--default <letter> --default-why "<one-line reason>"`. The
+console's answer form offers the same choices, marks the recommended one and shows why. It is
+a suggestion, never applied.
 
 ## Purpose and people
 
@@ -77,7 +79,8 @@ It is a suggestion, never applied.
 
 ## Recording answers
 
-Append the answer, who gave it and the date to the same Q record (`record.py q answer`); it
-writes the DEC. Use `record.py dec new` only for a choice that had no question. An answer is
+An answer in the conversation: one row of the `## Decisions` table (question, answer, who
+decided, date). An answer to a Q record: `record.py q answer`, which writes the DEC. Use
+`record.py dec new` only for a choice that changes a feature in review or later. An answer is
 not a sign-off of the feature. Do not ask for personal or confidential details just to fill
 a section.

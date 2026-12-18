@@ -18,9 +18,11 @@ FEATURE_SECTIONS = [
     "Out of scope",
     "Dependencies and relations",
     "Open questions",
+    "Decisions",
 ]
 # Every feature states these two. The other sections are written only when they have
 # something to say: an absent section reads as `None` (no rule, no NFR, no UI, …).
+# Decisions holds questions answered in the conversation, one table row each (no Q/DEC file).
 FEATURE_REQUIRED = ["Goal", "Acceptance criteria"]
 # Older features and imported Jira snapshots may still carry these after the content sections;
 # the Tasks section (kitlib/taskdoc.py) comes last once the tasks are written.

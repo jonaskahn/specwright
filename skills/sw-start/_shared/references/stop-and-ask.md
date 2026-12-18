@@ -4,8 +4,17 @@ Read relevant artifacts before asking, and cite what you checked. Ask only about
 conflict or preference the artifacts cannot settle. The current user message and a filename
 glance count as checked context. Never ask a question whose only answer is free text: give
 options grounded in that context. If the user already described the change, do not ask them to
-type it again. Record answers in question and decision records so the next session does not
-ask again.
+type it again. Write every answer down so the next session does not ask again.
+
+Where an answer goes:
+
+- **Answered in the conversation** (the usual case while writing a brief or a draft feature):
+  one row in that document's `## Decisions` table, `| Question | Answer | Decided by | Date |`,
+  and the document's text changed to match. No question or decision file.
+- **A question record** (`record.py q new`) only when the answer has to wait or travel: the
+  owner is not here, the question stays open (blocking or not), it is a Dev question
+  (`--stage dev`), it quotes a source conflict, or it is raised once the feature is in review
+  or later. Its answer (`record.py q answer`) writes the decision record, as below.
 
 Question limits (the one rule; other files point here): at most five at once; in Discover one
 or two per turn; at routing at most two. Rank by blocking impact, then uncertainty, then rework

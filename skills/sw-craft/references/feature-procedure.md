@@ -82,7 +82,9 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
      the hash, so it goes through a change request".
    The picture restates the criteria and rules and adds none: a fact only the drawing shows is
    a defect.
-8. Unknowns become Q records (limits and command: `_shared/references/stop-and-ask.md`). A blocking
+8. Ask about unknowns (limits: `_shared/references/stop-and-ask.md`). An answer given now is
+   one row of the feature's `## Decisions` table plus the text it changes; an unknown that
+   stays open becomes a Q record. A blocking
    question found before drafting sends the feature back to Discover. A draft may hold up to
    three `[NEEDS CLARIFICATION: Q-NNN]` markers, only for non-blocking unknowns found while
    writing, each linked to a real Q. Review accepts none (`references/clarity-gate.md`). If
@@ -91,7 +93,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    is written as a rule. Hold dependent work and continue independent items. List unresolved
    Q references in Open questions, non-blocking ones included. Answer every business question
    (blocking or not) before review. Only a question a developer must settle is
-   recorded with `--stage dev` and left for sw-forge. Answer with `record.py q answer`. It
+   recorded with `--stage dev` and left for sw-forge. Answer a Q record with `record.py q answer`. It
    needs `--amend` or `--no-change` per affected feature and writes the decision back into the
    draft feature (`_shared/references/stop-and-ask.md`).
 9. Dev and QA readiness is written to `work/<group>/FEAT-NNN/review/dor.md` when the feature is

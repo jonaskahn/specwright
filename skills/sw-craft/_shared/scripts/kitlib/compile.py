@@ -370,7 +370,11 @@ def render(
         "Dependencies and relations": "\n".join(dep_lines),
         "Open questions": open_q,
     }
-    body = "".join(f"## {name}\n\n{sections[name].strip()}\n\n" for name in schema.FEATURE_SECTIONS)
+    body = "".join(
+        f"## {name}\n\n{sections[name].strip()}\n\n"
+        for name in schema.FEATURE_SECTIONS
+        if name in sections
+    )
     priority = min((feature.priority for feature in features), key=lambda item: _RANK.get(item, 9))
     releases = [feature.release for feature in features if feature.release]
     fm: dict[str, Any] = {

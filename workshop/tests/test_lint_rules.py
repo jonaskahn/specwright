@@ -160,6 +160,22 @@ class RuleTests(unittest.TestCase):
         self.assertFalse(schema.feature_section_names(["Goal", "UI/UX"]))
         self.assertFalse(schema.feature_section_names(["Goal", "Acceptance criteria", "Notes"]))
 
+    def test_answered_questions_live_in_a_decisions_table(self):
+        """A question answered in the talk is a Decisions row, not a Q or DEC file."""
+        from kitlib import markdown, schema
+
+        table = (
+            "\n## Decisions\n\n| Question | Answer | Decided by | Date |\n|---|---|---|---|\n"
+            "| Refund window? | 30 days | PO | 2026-12-18 |\n"
+        )
+        with_decisions = markdown.drop_section(GOOD, "Open questions").rstrip() + "\n" + table
+        rules = {f.rule for f in self.findings(doc(with_decisions))}
+        self.assertFalse({"L-001", "L-018", "L-038"} & rules, rules)
+        self.assertTrue(
+            schema.feature_section_names(["Goal", "Acceptance criteria", "Decisions", "Tasks"])
+        )
+        self.assertFalse(schema.feature_section_names(["Goal", "Decisions", "Acceptance criteria"]))
+
     def test_l014(self):
         self.check_rule("L-014", doc(GOOD + "\n[NEEDS CLARIFICATION]\n"))
 

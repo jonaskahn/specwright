@@ -61,7 +61,8 @@ published). Never reuse an ID for different behaviour.
 
 QA: amount basis, rounding, calendar and time-zone convention, ownership, prior requests,
 refusal messages. Dev: dependencies, observable state changes, the approval boundary (accepting
-a request never means money was paid). A missing decision becomes a Q record, not a guess.
+a request never means money was paid). A missing decision is asked, never guessed: a Decisions
+row when answered now, a Q record when it stays open.
 Reviewers run these checks (`references/debate.md`); they are not written into the feature.
 
 Reference: https://cucumber.io/docs/gherkin/reference/

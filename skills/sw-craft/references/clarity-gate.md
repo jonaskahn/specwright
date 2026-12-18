@@ -30,8 +30,9 @@ for non-blocking items and always shows as `agent`. A blocking question needs `h
   with nothing else. If not, merge it with its partner or reslice.
 - **Zero open questions** on it, and zero unresolved source conflicts (`divergent` rows in an
   as-is analysis have a DEC).
-- **Every assumption is labelled** with its Q record and the owner's acceptance.
-- **Every acceptance criterion is testable** and traces to a source, an answered Q or a DEC.
+- **Every assumption is labelled** with its Decisions row or Q record and the owner's acceptance.
+- **Every acceptance criterion is testable** and traces to a source, a Decisions row, an
+  answered Q or a DEC.
 
 ## Conflicts
 

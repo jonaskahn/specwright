@@ -96,7 +96,7 @@ def _splice(text: str, sections: dict[str, str]) -> str:
             raise ValueError(f"feature has no '## {name}' section")
         replacement = "\n" + body.strip() + "\n\n"
         text = pattern.sub(lambda m, rep=replacement: m.group(1) + rep, text, count=1)
-    return text
+    return foundation.drop_empty_decisions(text)
 
 
 def _set_fm(text: str, key: str, value: str) -> str:

@@ -59,6 +59,13 @@ sources: []
 
 <Optional: Q records still open, blocking first; delete this section when none is open.>
 
+## Decisions
+
+<Optional: each question answered in the conversation, one row; else delete this section.>
+
+| Question | Answer | Decided by | Date |
+|---|---|---|---|
+
 ## Proposed slices
 
 | Slice | Actor | Outcome | Ships alone | Depends on | Milestone |

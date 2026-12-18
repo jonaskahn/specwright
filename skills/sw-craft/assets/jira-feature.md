@@ -77,3 +77,10 @@ Visuals: <one line per mockup, Figma link, screenshot or diagram, or None — no
 ## Open questions
 
 None — no gap recorded.
+
+## Decisions
+
+<Optional: each question answered in the conversation, one row; else delete this section.>
+
+| Question | Answer | Decided by | Date |
+|---|---|---|---|

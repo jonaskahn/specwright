@@ -1791,6 +1791,14 @@ def feature_sections(
     }
 
 
+def drop_empty_decisions(text: str) -> str:
+    """A generated feature has no conversation: drop the template's empty Decisions table."""
+    found = re.search(r"^## Decisions\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    if found and "<Optional:" in found.group(1):
+        text = text[: found.start()] + text[found.end() :]
+    return text
+
+
 def _new_feature_script(shared_scripts: Path) -> Path:
     """sw-craft's new_feature.py, from the source tree or from an installed skills folder."""
     skill = shared_scripts.parent.parent  # skills/_shared (source) or skills/<skill>/_shared
