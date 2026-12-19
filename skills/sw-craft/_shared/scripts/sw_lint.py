@@ -20,6 +20,7 @@ if str(_here) not in sys.path:
 from urllib.parse import urlsplit
 
 from kitlib import (  # noqa: E402
+    audience,
     blockers,
     borders,
     changes,
@@ -1019,7 +1020,9 @@ def lint_document(doc, ctx):
             picture = illustration.assess(doc.raw, ctx.base, ctx.scope)
         except ValueError:
             picture = None
-        if picture and picture["chip"] == illustration.NEEDS:
+        # The agents audience draws on request only: no L-064 warning (audience.md).
+        wants_picture = audience.profile(ctx.base)["illustration_warning"] if ctx.base else True
+        if picture and picture["chip"] == illustration.NEEDS and wants_picture:
             emit(
                 "L-064",
                 "feature needs an illustration and has no recorded dismissal",

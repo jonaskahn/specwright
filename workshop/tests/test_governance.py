@@ -52,6 +52,8 @@ SNAPSHOT = (
 
 # A run of several features: fan out when the host can, five at a time (parallel-writers.md).
 RUNS = {"parallel": "auto"}
+# Who the spec is presented for: fusion unless the project says agents (audience.md).
+AUDIENCE = {"audience": "fusion"}
 
 
 class SoloTestCase(WorkflowTestCase):
@@ -89,7 +91,7 @@ class ManifestTests(unittest.TestCase):
         workspace.init(self.root, "flat", "REF", "Refunds")
         self.assertEqual(
             workspace.governance(self.root, "REF"),
-            {"flow": "auto", "depth": "full", "session": "medium", **RUNS},
+            {"flow": "auto", "depth": "full", "session": "medium", **RUNS, **AUDIENCE},
         )
         self.assertEqual(workspace.output_default(self.root, "REF"), "markdown")
         self.assertEqual(workspace.approver_list(self.root, "REF"), [])
@@ -98,7 +100,7 @@ class ManifestTests(unittest.TestCase):
         workspace.init(self.root, "flat", "REF", "Refunds", governance={"flow": "step"})
         self.assertEqual(
             workspace.governance(self.root, "REF"),
-            {"flow": "step", "depth": "full", "session": "medium", **RUNS},
+            {"flow": "step", "depth": "full", "session": "medium", **RUNS, **AUDIENCE},
         )
 
     def test_there_is_no_signoff_setting(self):
@@ -144,11 +146,11 @@ class ManifestTests(unittest.TestCase):
     def test_a_manifest_without_the_block_reads_as_the_defaults(self):
         self.assertEqual(
             workspace.governance_of({"scope": "REF"}),
-            {"flow": "auto", "depth": "full", "session": "medium", **RUNS},
+            {"flow": "auto", "depth": "full", "session": "medium", **RUNS, **AUDIENCE},
         )
         self.assertEqual(
             workspace.governance_of({"governance": {"depth": "bogus", "flow": "step"}}),
-            {"flow": "step", "depth": "full", "session": "medium", **RUNS},
+            {"flow": "step", "depth": "full", "session": "medium", **RUNS, **AUDIENCE},
         )
 
     def test_the_cli_reads_and_switches_the_mode(self):

@@ -158,6 +158,7 @@ def scope_state(root, scope):
         "graph_cmd": graph_command(root, scope),
         "output_default": workspace.output_default(root, scope),
         "flow": rules["flow"],
+        "audience": rules["audience"],
         "work": work_state(root, scope),
         "agents": activity.agents(activity.read(base, 2 * activity.KEEP)),
         "board": graph_query.board(graph_query.Store(root, scope)) if freshness == "fresh" else [],
@@ -780,6 +781,21 @@ def intake_questions(detected, surface=None):
         },
         REPO_QUESTION,
         {
+            "q": "Who is the spec presented for?",
+            "options": [
+                "fusion: you, your team and the coding agent (personas, diagrams, test cases)",
+                "agents: the coding agent; you still agree, accept and decide every step, with "
+                "less written for people",
+            ],
+            "default": "fusion: you, your team and the coding agent (personas, diagrams, test "
+            "cases)",
+            "recommend_from": (
+                "the message. Recommend agents when the owner says coding agents build it and no "
+                "one else reads the spec; otherwise fusion."
+            ),
+            "sets": "workspace.py governance set audience fusion|agents",
+        },
+        {
             "q": "How much work can your coding agent take in one session?",
             "options": [
                 "small (about 4 files)",
@@ -833,6 +849,10 @@ def brief(data):
         "- proof: manual test cases for QA as CSV or JSON, only when you call /sw-proof",
         "Runs on its own between steps; stops only for your decisions.",
     ]
+    states = data.get("scopes_state") or []
+    if states and all(item.get("audience") == "agents" for item in states):
+        # The agents audience presents less for people: no manual-test offer (audience.md).
+        lines = [line for line in lines if not line.startswith("- proof:")]
     lines += identity_lines(data) + history_lines(data)
     if data.get("fresh_setup"):
         lines.append("Here: no workspace yet; it is created under .specwright/.")

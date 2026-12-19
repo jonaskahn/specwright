@@ -52,7 +52,9 @@ No need means no lens: the roles are the review.
 
 ## Personas: the people who will use it
 A persona is one more reviewer who reads the feature as a real person from the agreed idea
-brief. Write it `persona:<role>`, for example `persona:ward-nurse`.
+brief. Write it `persona:<role>`, for example `persona:ward-nurse`. The `agents` audience
+reviews without personas and never suggests the `experience` lens
+(`_shared/references/audience.md`).
 
 - Personas come only from the People section of the idea brief the owner agreed. `debate.py
   lenses` lists them under `personas`. A name the brief does not hold is refused, and so is

@@ -48,6 +48,7 @@ if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
 from kitlib import (  # noqa: E402
+    audience,
     frontmatter,
     fsio,
     hashing,
@@ -377,10 +378,13 @@ def people(base: Path, fm: dict) -> dict[str, str]:
     Read from the People section of the brief the feature was shaped from (bullets, or the
     first column of a table). Empty when there is no brief or the owner has not agreed to the
     current one: a persona stands for a person the owner confirmed, never one the agent made up.
+    Empty too for the agents audience, which keeps the critic and lenses but no personas.
     """
     idea = _idea_file(base, fm)
     if idea is None or purpose.status(base, idea.stem) != "fresh":
         return {}
+    if not audience.profile(base)["personas"]:
+        return {}  # the agents audience reviews without personas (audience.md)
     body = frontmatter.parse(idea.read_text(encoding="utf-8")).body
     section = markdown.sections(body).get("People")
     found: dict[str, str] = {}
@@ -428,7 +432,10 @@ def check_lenses(names: list[str] | None, persons: dict[str, str] | None = None)
         if name.startswith(PERSONA):
             name = PERSONA + _slug(name[len(PERSONA) :])
             if name not in (persons or {}):
-                named = ", ".join(persons or {}) or "nobody (no agreed idea brief with People)"
+                named = ", ".join(persons or {}) or (
+                    "nobody (no agreed idea brief with People, or the agents audience, "
+                    "which reviews without personas)"
+                )
                 raise ValueError(f"unknown persona '{raw}': the agreed idea brief names {named}")
         elif name not in LENSES and not DOMAIN_LENS.match(name):
             raise ValueError(
@@ -494,7 +501,10 @@ def lenses(base: Path, feat: str) -> dict:
             for name, (_, words) in LENSES.items():
                 if any(re.search(rf"(?<![a-z]){re.escape(w)}", low) for w in words):
                     hits.setdefault(name, []).append(f"{rel}:{number}: {line.strip()[:110]}")
-    ranked = sorted(hits, key=lambda n: (-len(hits[n]), list(LENSES).index(n)))
+    hidden = set(audience.profile(base)["lenses_not_suggested"])
+    ranked = sorted(
+        (n for n in hits if n not in hidden), key=lambda n: (-len(hits[n]), list(LENSES).index(n))
+    )
     suggested = [
         {"lens": name, "lines": len(hits[name]), "evidence": hits[name][:3]}
         for name in ranked[:MAX_LENSES]

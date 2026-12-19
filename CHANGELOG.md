@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Audience
+- New setting `governance.audience`: `fusion` (the default, today's behaviour) or `agents`.
+  `agents` keeps every human gate, the whole Discover conversation and the hashed feature, and
+  presents less for people (`_shared/references/audience.md`). A project without the key is
+  `fusion`; a switch changes no hash and no accept.
+- `agents` so far: no persona reviewers, no `experience` lens suggestion, no illustration
+  warning (L-064), no sw-proof line in the capability card. `kitlib/audience.py` holds the
+  table; scripts ask it, never the manifest.
+- `workspace.py init --audience fusion|agents`, and sw-start intake asks it with the other
+  setup questions.
+- `workspace.py governance set` now keeps governance keys it does not know, so a later kit's
+  setting survives a change made with this one.
+
 ## 2.1.0
 
 ### Design handoff

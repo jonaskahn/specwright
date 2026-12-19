@@ -621,7 +621,14 @@ def set_governance(root: Path, scope: str, key: str, value: str) -> dict[str, st
     _check_governance(key, value)
     path = scope_dir(root, scope) / FLAT_MANIFEST
     data = load(path)
-    data["governance"] = {**governance_of(data), key: value}
+    stored = data.get("governance")
+    # Keep keys this kit does not know (a newer kit's setting) instead of dropping them.
+    kept = (
+        {k: v for k, v in stored.items() if k not in schema.GOVERNANCE_CHOICES}
+        if isinstance(stored, dict)
+        else {}
+    )
+    data["governance"] = {**governance_of(data), **kept, key: value}
     fsio.atomic_write(path, miniyaml.dumps(data))
     return governance_of(data)
 
@@ -878,6 +885,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="work one coding-agent prompt may carry",
     )
     init_cmd.add_argument(
+        "--audience",
+        default="fusion",
+        choices=list(schema.AUDIENCES),
+        help="fusion: presented for people and agents; agents: same gates, less for people",
+    )
+    init_cmd.add_argument(
         "--repo",
         default="shared",
         choices=["shared", "local"],
@@ -988,6 +1001,7 @@ def main(argv: list[str] | None = None) -> int:
                     "flow": args.flow,
                     "depth": args.depth,
                     "session": args.session,
+                    "audience": args.audience,
                 },
                 args.repo,
             )

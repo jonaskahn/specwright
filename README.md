@@ -113,6 +113,8 @@ or run `workspace.py governance set <key> <value>`:
 - `flow`: `auto`, `guided` or `step` hand-offs.
 - `session`: `small`, `medium` or `large` coding prompts.
 - `parallel`: `auto`, `on` or `off`.
+- `audience`: `fusion` (for you, your team and the coding agent) or `agents` (same
+  approvals, less written for people).
 
 Sign-off is always optional. Spec checkpoints: `checkpoint.py mode --set push|commit|off`
 (default `push`).

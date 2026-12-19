@@ -47,7 +47,8 @@ Never a product feature, task, plan or tracker issue.
    surface left open, each with options and a recommendation (`references/intake.md`): the
    material they have (always asked; an empty surface drops the document and live-system
    options), how far (`--until`), how heavy (`--depth`, recommended from the idea, saying what
-   you saw), where the spec history lives (`--repo`), session size (`--session`). In the same
+   you saw), where the spec history lives (`--repo`), who it is presented for (`--audience`,
+   `_shared/references/audience.md`), session size (`--session`). In the same
    turn, propose the project name and a 2–5 letter scope. Read back one line ("I will: …"),
    then `scripts/workspace.py init`. Do not ask for groups or milestones here: sw-craft
    proposes them with the first split. A raw idea or mockup goes to sw-craft Discover first.

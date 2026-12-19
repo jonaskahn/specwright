@@ -44,6 +44,11 @@ Defaults are recommendations only.
    inside `.specwright/`, hidden from the code repository, nothing pushed). Recommend shared
    unless the user says the spec must not go to the remote with the code. Publishing to a
    tracker works in both. Switchable later (`workspace.py repo set`).
+2b'. Audience (`--audience`): who the spec is presented for. `fusion` (the default) presents it
+   for the owner, the team and the coding agent; `agents` keeps every gate and the whole
+   Discover conversation, and presents less for people (`_shared/references/audience.md`).
+   Recommend agents only when the user says coding agents build it and no one else reads the
+   spec; otherwise fusion. Switchable later (`workspace.py governance set audience`).
 2c. Session size (`--session`): how much one coding-agent prompt may carry (small ≈ 4 files,
    medium ≈ 8, large ≈ 15). Recommend medium. Skip when the user stops at review.
 2d. Name and scope: propose both from the message ("Coffee pre-order", `CPO`); the user may

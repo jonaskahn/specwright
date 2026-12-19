@@ -9,12 +9,14 @@ governance:
   depth: full         # full | light. sw-start intake asks and recommends one from the idea
   session: medium     # small | medium (default) | large: files one coding-agent prompt may carry (4 / 8 / 15)
   parallel: auto      # auto (default): fan out when the host has sub-agents | on | off (one item at a time)
+  audience: fusion    # fusion (default) | agents: same gates, less presented for people (audience.md)
 output:
   default: markdown   # tracker or both only when a tracker is configured or the user asks to push
 ```
 
 Read it with `workspace.py governance get`. Change it with
 `workspace.py governance set depth light` (or `session small`, `parallel off`).
+`audience` changes what is presented for people, never a gate or a hash (`audience.md`).
 `parallel` changes speed only, never a gate: every item is checked and settled one by one
 either way. Nothing caps how many items or plans run at once (an old `workers` key is ignored). `start.py` reports the values.
 

@@ -192,17 +192,22 @@ CONFIRMERS = ("human", "agent", "both")
 # Nothing caps how many run at once; either way one item is settled at a time (batch.py), so
 # status reaches the console per item.
 PARALLEL_MODES = ("auto", "on", "off")
+# audience: who the spec is presented for. fusion (default) serves the owner, the team and the
+# coding agent; agents keeps every human gate but presents less for people (kitlib/audience.py).
+AUDIENCES = ("fusion", "agents")
 DEFAULT_GOVERNANCE = {
     "flow": "auto",
     "depth": "full",
     "session": "medium",
     "parallel": "auto",
+    "audience": "fusion",
 }
 GOVERNANCE_CHOICES = {
     "flow": FLOW_MODES,
     "depth": DEPTH_MODES,
     "session": SESSION_SIZES,
     "parallel": PARALLEL_MODES,
+    "audience": AUDIENCES,
 }
 
 # The stored status keeps its name so no data migrates; readers see the plain word.
