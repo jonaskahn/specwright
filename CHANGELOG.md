@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (2.1.0)
+## 2.1.0
 
 ### Design handoff
 - A design subagent draws, the lead checks. `design_handoff.py brief` prints what one design
