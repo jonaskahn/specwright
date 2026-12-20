@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Hand a feature's design to a design subagent, then check what it brings back.
+"""Hand a feature's design to the named design skill, then check what it brings back.
 
-The lead never draws. It prints a brief, gives it whole to one design subagent (which may start
-its own), and checks the result file the subagent writes (references/design-handoff.md).
+The lead never draws without the skill. It prints a brief, gives it whole to one design
+subagent (which may start its own), or, when no subagent is available or allowed, runs the
+named skill in its own conversation; then it checks the result file
+(references/design-handoff.md).
 
     design_handoff.py brief --mode system|shell|screens|redesign|review [--feat FEAT-NNN]
                             [--notes TEXT]             the brief, as JSON
@@ -69,6 +71,21 @@ RULES = (
     "Put a question under questions rather than guess at something the owner must decide.",
     "You may start your own subagents. Finish with the result JSON and nothing else.",
 )
+# When `skill` names an installed skill: it draws, nobody draws by hand.
+SKILL_RULE = (
+    "Load the skill {skill} (Skill tool) and run it; every design file and picture comes from "
+    "that run. Never write DESIGN.md, a library file or a preview by hand, and never fall back "
+    "to drawing without the skill. If {skill} cannot be loaded, stop with status failed."
+)
+# Said to whoever runs the brief: a design subagent, or the lead itself when subagents are off.
+SAY = (
+    "You are the design subagent. Do the brief. You may start your own subagents. "
+    "Write only inside `allowed`. Finish with the result JSON, and nothing else."
+)
+SAY_INLINE = (
+    "No subagent is available or allowed: do the brief yourself in this conversation, under "
+    "the same rules. Write only inside `allowed`, then write the result JSON and check it."
+)
 
 
 class Refused(ValueError):
@@ -118,9 +135,47 @@ def _scope(base: Path, feat: str, kind: str) -> list[str]:
     return found
 
 
+def _tooling(root: Path, scope: str) -> dict:
+    return (stack.load(stack.path_for(root, scope)) or {}).get("tooling") or {}
+
+
 def _skill(root: Path, scope: str) -> str | None:
-    tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling") or {}
-    return design.skill_of(tooling)
+    return design.skill_of(_tooling(root, scope))
+
+
+def _design_set(base: Path, skill: str | None) -> dict | None:
+    """Where a named skill's design set lives: the foundation folder holds DESIGN.md and the
+    library beside it (settings.library). None with no foundation or for `self`."""
+    lead = _foundation(base)
+    if not lead or not skill or skill == design.SELF:
+        return None
+    folder = paths.feature_dir(base, lead) / paths.FOUNDATION
+    library = (
+        design.library_of(folder)
+        if (folder / design.DESIGN_FILE).is_file()
+        else (design.ENGINE_LIBRARY if skill == "design-engine" else design.DOCS)
+    )
+    rel = folder.relative_to(base).as_posix()
+    return {
+        "root": rel,
+        "design_md": f"{rel}/{design.DESIGN_FILE}",
+        "library": f"{rel}/{library}",
+        "feature": lead,
+        "folder": folder,
+    }
+
+
+def allowed(base: Path, feat: str, skill: str | None) -> list[str]:
+    """The paths a design run may write: the feature's own design folder and result file, and,
+    for a named skill, DESIGN.md and the skill's library, since the skill keeps its screens and
+    previews there (design-engine: `settings.library`, default docs/designs/)."""
+    out = batch.allow_patterns(base, feat, "design")
+    found = _design_set(base, skill)
+    if found:
+        for extra in (found["design_md"], f"{found['library']}/**"):
+            if extra not in out:
+                out.append(extra)
+    return out
 
 
 def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes: str | None):
@@ -137,6 +192,19 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
     kind = _kind(base, feat)
     if mode in ("system", "shell", "screens") and mode != kind:
         raise Refused(f"{feat} draws in {kind} mode, not {mode}")
+    found = _design_set(base, skill)
+    if found and kind != "system" and mode != "review":
+        # Screens build on the skill's own design system; a hand-made one is not a base.
+        problems = [
+            f
+            for f in design.check_external(found["folder"], skill=skill)
+            if "settings block" in f or "'## Map'" in f or "is missing" in f
+        ]
+        if problems:
+            raise Refused(
+                f"the design system is not {skill}'s yet ({problems[0]}); run "
+                f"design_handoff.py brief --mode system --feat {found['feature']} first"
+            )
     if mode == "redesign" and not notes:
         saved = designflow.folder(base, feat) / NOTES
         notes = saved.read_text(encoding="utf-8").strip() if saved.is_file() else None
@@ -156,6 +224,9 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
         if p.is_file()
     ]
     result = f"{paths.RUN}/work/design-{feat}.json"
+    rules = list(RULES)
+    if skill != design.SELF:
+        rules.insert(0, SKILL_RULE.format(skill=skill))
     return {
         "mode": mode,
         "skill": skill,
@@ -169,13 +240,27 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
         "context": context,
         "scope": _scope(base, feat, kind),
         "notes": notes,
-        "rules": list(RULES),
-        "allowed": batch.allow_patterns(base, feat, "design"),
+        "rules": rules,
+        "design_set": (
+            None
+            if not found
+            else {
+                "root": found["root"],
+                "design_md": found["design_md"],
+                "library": found["library"],
+                "note": (
+                    "Treat root as the project root for the skill: DESIGN.md and the library "
+                    "live there, not at the repository root."
+                ),
+            }
+        ),
+        "allowed": allowed(base, feat, skill),
         "result": {
             "path": result,
             "paths_relative_to": "the project folder",
             "shape": {
                 "status": "|".join(RESULT_STATES),
+                "skill": skill,
                 "mode": mode,
                 "feature": feat,
                 "files": ["<path>"],
@@ -186,10 +271,8 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
                 "checks": "<what was checked, or why it failed>",
             },
         },
-        "say": (
-            "You are the design subagent. Do the brief. You may start your own subagents. "
-            "Write only inside `allowed`. Finish with the result JSON, and nothing else."
-        ),
+        "say": SAY,
+        "say_without_subagent": SAY_INLINE,
     }
 
 
@@ -211,12 +294,23 @@ def result(root: Path, scope: str, base: Path, feat: str, file: Path) -> tuple[i
         findings.append(f"status is {status!r}, not one of {', '.join(RESULT_STATES)}")
     if data.get("feature") not in (None, feat):
         findings.append(f"the result is for {data.get('feature')}, not {feat}")
-    allowed = batch.allow_patterns(base, feat, "design")
+    tooling = _tooling(root, scope)
+    skill = design.skill_of(tooling)
+    if not skill:
+        findings.append("no design skill is chosen: foundation.py set --design-skill <name>|self")
+    elif data.get("skill") != skill:
+        findings.append(
+            f"the result names skill {data.get('skill')!r}, but {skill} must draw this project; "
+            "run the brief through it"
+        )
+    allowed_paths = allowed(base, feat, skill)
     pictures = [p for p in data.get("pictures") or [] if isinstance(p, dict)]
     written = [str(f) for f in data.get("files") or []] + [str(p.get("path")) for p in pictures]
     for rel in written:
         clean = rel.strip("/")
-        if ".." in clean.split("/") or not any(parallel_guard._matches(clean, a) for a in allowed):
+        if ".." in clean.split("/") or not any(
+            parallel_guard._matches(clean, a) for a in allowed_paths
+        ):
             findings.append(f"{rel} is outside the allowed paths")
         elif not (base / clean).is_file():
             findings.append(f"{rel} does not exist")
@@ -226,16 +320,15 @@ def result(root: Path, scope: str, base: Path, feat: str, file: Path) -> tuple[i
         for screen in _scope(base, feat, kind):
             if _slug(screen) not in drawn:
                 findings.append(f"no picture for the screen {screen}")
-        if kind == "system":
-            tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling") or {}
+        found = _design_set(base, skill)
+        if design.external(tooling) and found:
+            # Every mode: the skill's set stays sound, and the screens asked for are indexed.
+            screens = None if kind == "system" else _scope(base, feat, kind)
+            findings += design.check_external(found["folder"], screens, skill)
+        elif kind == "system" and not design.external(tooling):
             folder = paths.feature_dir(base, feat) / paths.FOUNDATION
-            if design.external(tooling):
-                findings += design.check_external(folder)
-            else:
-                mode = tooling.get("design", "foundation")
-                findings += design.check(
-                    folder, mode if mode in design.SCREEN_MODES else "foundation"
-                )
+            mode = tooling.get("design", "foundation")
+            findings += design.check(folder, mode if mode in design.SCREEN_MODES else "foundation")
     out = {
         "feature": feat,
         "status": status,

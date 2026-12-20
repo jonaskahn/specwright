@@ -141,10 +141,14 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      `draft` again. The owner accepts the screen map with the feature. With mockups or a design
      set, the draft builds the UI skeleton close to them (shared components, catalogue, layout
      and screens from the design set, a mockup comparison). When it asks for component files
-     first, write them (`foundation.py design-new --component`) and draft again.
+     first: with a named design skill, have the skill draw them (`design_handoff.py brief
+     --mode system`); with `self`, write them (`foundation.py design-new --component`). Then
+     draft again.
    - **Design handoff** (`_shared/references/design-handoff.md`). UI feature: suggest what
      waits for its pictures, the owner decides (`_shared/scripts/design_handoff.py gate`);
-     a design subagent draws from the `brief`; check its `result`; `confirm` or `redesign`.
+     a design subagent draws from the `brief`, through the named design skill (no subagent:
+     run the skill yourself on the same brief, never draw without it); check its `result`;
+     `confirm` or `redesign`.
    - **Tasks, same pass.** End the feature with `## Tasks` (`references/task-format.md`);
      it is outside the feature's hash.
    - **Seal.** `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN`,

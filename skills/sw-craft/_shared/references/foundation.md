@@ -252,8 +252,10 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted feature goes
    (see "Agent files are written when the feature is implemented"). It does not write `CLAUDE.md` or `GEMINI.md`. With a design mode set, it
    also writes the `DESIGN.md` skeleton and copies the mockups (assets and source images) into
    `docs/design/screens/images/`; with a UI stack and no saved design decision it refuses.
-   Fill the set by `_shared/references/design-docs.md` until
-   `foundation.py design-check --feat FEAT-000` prints no findings.
+   With `design_skill: self`, fill the set by `_shared/references/design-docs.md`. With a
+   named design skill the draft writes no DESIGN.md: the skill makes the set
+   (`design_handoff.py brief --mode system`, `_shared/references/design-handoff.md`). Either
+   way, until `foundation.py design-check --feat FEAT-000` prints no findings.
 4. Continue as any feature: consumer checks, illustration check, hash, card, finish → review.
 
 ## Rust tooling

@@ -1,6 +1,6 @@
 """Per-feature design state: does the feature wait for its pictures, and where are they.
 
-Two front matter keys on a feature with UI (references/design-handoff.md):
+Two front matter keys on a feature with UI (design-handoff.md):
 
     design_gate: accept | plan | none   what waits for a confirmed design (the user decides)
     design: pending | drawn | confirmed | redesign
@@ -61,7 +61,7 @@ def waits(base: Path, feat: str, stage: str) -> str | None:
     shown = row["design"] or "not asked for yet"
     return (
         f"the design for {feat} is not confirmed yet ({shown}); "
-        "draw it with a design subagent and confirm it (references/design-handoff.md)"
+        "have the named design skill draw it, then confirm it (design-handoff.md)"
     )
 
 
@@ -73,3 +73,44 @@ def to_draw(base: Path, feats: list[str]) -> list[str]:
 def folder(base: Path, feat: str) -> Path:
     """Where a feature's own design files and pictures go before any code exists."""
     return paths.feature_dir(base, feat) / FOLDER
+
+
+def draws_ui(base: Path, feat: str) -> bool:
+    """The feature has screens: design keys or a design folder, a foundation or screen map of
+    its own, or a screen-map row that names it (design-handoff.md, Where it runs)."""
+    from kitlib import skeleton
+
+    if any(k in state(base, feat) and state(base, feat)[k] for k in ("design", "mockups")):
+        return True
+    here = paths.feature_dir(base, feat)
+    if (here / FOLDER).is_dir() or (here / paths.FOUNDATION).is_dir():
+        return True
+    if (here / skeleton.SCREEN_MAP).is_file():
+        return True
+    for path in sorted(base.glob(f"work/*/*/{skeleton.SCREEN_MAP}")):
+        for row in skeleton.read_screen_map(path):
+            if feat in (row.get("Features") or ""):
+                return True
+    return False
+
+
+def change_step(base: Path, feat: str, cr: str, skill: str | None) -> str | None:
+    """The design step a change request on a UI feature needs before its tasks, or None.
+
+    A named design skill draws the changed screens; the CR's tasks then build what was
+    confirmed. Nobody writes the design as a task of the CR."""
+    if not skill or not draws_ui(base, feat):
+        return None
+    if skill == "self":
+        return (
+            f"{cr} changes a feature with screens: draw the change first "
+            f"(design_handoff.py gate --feat {feat} --set plan, then brief --mode redesign "
+            f'--feat {feat} --notes "<the change>"), confirm it, then write the tasks'
+        )
+    return (
+        f"{cr} changes a feature with screens and {skill} draws them: before the tasks, run "
+        f"design_handoff.py gate --feat {feat} --set plan, design_handoff.py redesign --feat "
+        f'{feat} --notes "<the change, in the owner\'s words>", then brief --mode redesign '
+        f"--feat {feat} through {skill}, check the result and confirm; the CR's tasks build "
+        "the confirmed design and never draw it"
+    )

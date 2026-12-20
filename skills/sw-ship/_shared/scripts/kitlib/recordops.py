@@ -1162,6 +1162,12 @@ def nested_change(
         f"then complete {cr}'s delta criteria, accept it (record.py accept-change --of {feat} "
         f"--cr {cr}), and write its tasks and plan; {feat} stays as it is"
     )
+    from kitlib import design, designflow, stack
+
+    tooling = (stack.load(stack.path_for(ctx.root, ctx.scope)) or {}).get("tooling") or {}
+    step = designflow.change_step(ctx.base, feat, cr, design.skill_of(tooling))
+    if step:
+        plan.summary.append(step)
     return plan
 
 

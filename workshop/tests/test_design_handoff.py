@@ -82,6 +82,7 @@ class HandoffTests(unittest.TestCase):
         self.assertIsNone(data["skill_mode"])
 
     def test_a_good_result_registers_the_pictures_and_keeps_the_accept_fresh(self):
+        self.choose("self")
         before = hashing.draft_hash(self.doc.read_text())
         self.assertEqual(self.run_cli("gate", "--feat", "FEAT-001", "--set", "plan")[0], 0)
         self.assertEqual(designflow.state(self.root, "FEAT-001")["design"], "pending")
@@ -91,6 +92,7 @@ class HandoffTests(unittest.TestCase):
             json.dumps(
                 {
                     "status": "done",
+                    "skill": "self",
                     "feature": "FEAT-001",
                     "pictures": [
                         {
@@ -133,6 +135,77 @@ class HandoffTests(unittest.TestCase):
         self.assertTrue(any("outside the allowed" in f for f in data["findings"]), data)
         self.assertTrue(any("Refund form" in f for f in data["findings"]), data)
         self.assertIsNone(designflow.state(self.root, "FEAT-001")["design"])
+
+    def test_a_result_the_named_skill_did_not_make_is_refused(self):
+        self.choose("design-engine")
+        self.write("work/general/FEAT-001/design/refund-form.png", "png")
+        picture = {"screen": "Refund form", "path": "work/general/FEAT-001/design/refund-form.png"}
+        for skill in (None, "self"):
+            body = {"status": "done", "feature": "FEAT-001", "pictures": [picture]}
+            if skill:
+                body["skill"] = skill
+            self.write("res.json", json.dumps(body))
+            code, data, _ = self.run_cli(
+                "result", "--feat", "FEAT-001", "--file", str(self.root / "res.json")
+            )
+            self.assertEqual(code, 1)
+            self.assertTrue(any("design-engine must draw" in f for f in data["findings"]), data)
+        self.assertIsNone(designflow.state(self.root, "FEAT-001")["design"])
+
+    def test_a_named_skill_writes_its_library_and_builds_on_its_own_system(self):
+        self.choose("design-engine")
+        found = self.root / "work/foundation/FEAT-000/foundation"
+        self.write(
+            "work/foundation/FEAT-000/FEAT-000.feature.md",
+            "---\nid: FEAT-000\ntype: feature\nscope: REF\ntitle: Foundation\n---\n# F\n",
+        )
+        # A hand-written DESIGN.md (no settings block) is no base for screens.
+        self.write(
+            "work/foundation/FEAT-000/foundation/DESIGN.md",
+            "---\nname: Shop\ncolors:\n  primary: '#000'\n---\n## Overview\n",
+        )
+        code, _, err = self.run_cli("brief", "--mode", "shell", "--feat", "FEAT-002")
+        self.assertEqual(code, 1)
+        self.assertIn("--mode system --feat FEAT-000", err)
+        # The skill's own set: the brief opens its library and DESIGN.md to the run.
+        (found / "DESIGN.md").write_text(
+            "---\nname: Shop\ncolors:\n  primary: '#000'\nsettings:\n"
+            "  status: confirmed 2026-12-20\n  library: docs/designs/\n---\n## Overview\n"
+        )
+        (found / "docs/designs/screens").mkdir(parents=True)
+        code, data, _ = self.run_cli("brief", "--mode", "shell", "--feat", "FEAT-002")
+        self.assertEqual(code, 0)
+        rel = "work/foundation/FEAT-000/foundation"
+        self.assertIn(f"{rel}/DESIGN.md", data["allowed"])
+        self.assertIn(f"{rel}/docs/designs/**", data["allowed"])
+        self.assertEqual(data["design_set"]["root"], rel)
+        self.assertIn("design-engine", data["rules"][0])
+        self.assertIn("say_without_subagent", data)
+        self.assertEqual(data["result"]["shape"]["skill"], "design-engine")
+
+    def test_design_new_refuses_when_a_skill_draws(self):
+        spec = importlib.util.spec_from_file_location(
+            "foundation_cli", ROOT / "skills/_shared/scripts/foundation.py"
+        )
+        cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cli)
+        self.choose("design-engine")
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = cli.main(
+                [
+                    "design-new",
+                    "--component",
+                    "button",
+                    "--dir",
+                    str(self.root / "x"),
+                    "--cwd",
+                    str(self.root),
+                ]
+            )
+        self.assertEqual(code, 1, err.getvalue())
+        self.assertIn("design_handoff.py brief", json.loads(out.getvalue())["next"])
+        self.assertFalse((self.root / "x").exists())
 
     def test_a_redesign_keeps_the_owner_words_for_the_next_brief(self):
         self.choose("design-engine")

@@ -215,7 +215,9 @@ def main(argv=None):
         root = workspace.find_root(cwd)
         if root is None:
             raise ValueError("no workspace")
-        ref = args.affects or args.cr
+        # Each sub-command defines only its own options: `open` and `list` take --affects,
+        # `base` and `check` take --cr.
+        ref = getattr(args, "affects", None) or getattr(args, "cr", None)
         scope = workspace.resolve(root, args.scope, ref, cwd, args.command in ("open", "base"))
         base = workspace.scope_dir(root, scope)
         if args.command == "open":

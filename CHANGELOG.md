@@ -15,6 +15,25 @@
 - `workspace.py governance set` now keeps governance keys it does not know, so a later kit's
   setting survives a change made with this one.
 
+### Design handoff: the named skill always draws
+- With `tooling.design_skill` set to a skill, nothing draws without it. No subagent available
+  or allowed: the lead runs the skill itself on the same brief (`say_without_subagent`).
+- The result names its `skill`, and `design_handoff.py result` refuses one that does not match.
+  It runs `check_external` in every mode, not only `system`.
+- `check_external` refuses a DESIGN.md with no `settings:` block or with specwright's own
+  `## Map`: both mean it was written by hand. `library_of` falls back to design-engine's
+  `docs/designs/` when that folder exists.
+- The brief carries `design_set` (DESIGN.md and the library in FEAT-000's `foundation/`) and
+  opens both to `allowed`. `shell` and `screens` are refused until `system` gave FEAT-000 the
+  skill's own DESIGN.md.
+- `foundation.py design-new` refuses with a named skill; `foundation.py draft` writes no
+  DESIGN.md skeleton for it; `skeleton.py` reads the skill's library and points to the brief
+  instead of hand-written component files.
+- A nested CR on a feature with screens: `record.py change` and `chain.py draft --cr` print
+  the design step, and the CR's plan waits for a design the change reopened.
+- `design_handoff.py` now ships with sw-start and sw-forge too (new `design` capability).
+- `cr.py check`, `base` and `list` no longer crash on the option they lack.
+
 ## 2.1.0
 
 ### Design handoff

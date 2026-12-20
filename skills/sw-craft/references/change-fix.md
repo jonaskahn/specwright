@@ -11,6 +11,18 @@ One command starts every change. It reads the feature's state and picks the path
 | accepted or published, untouched (no task started) | **In place**, below. |
 | touched (a task started, or `in-development`), built (`done`, `shipped`), or version 1 of a feature live before the kit (`origin: as-is`) | **Nested CR**, below. |
 
+**A change to a feature with screens** (it has a `design/` folder, design keys, or a
+screen-map row) is design work first when `tooling.design_skill` is set. Both commands print
+the step; follow it before you write any task:
+
+| The change touches | First |
+| --- | --- |
+| screens, layout, look or a component | `design_handoff.py gate --feat FEAT-NNN --set plan`, `redesign --feat FEAT-NNN --notes "<the change>"`, then `brief --mode redesign` through the named skill, `result`, `confirm` (`_shared/references/design-handoff.md`) |
+| rules or data only | nothing: no design step |
+
+The CR's tasks build the confirmed design. No task of a CR draws a screen, writes DESIGN.md or
+a static preview; the plan waits for the confirm.
+
 A change keeps the FEAT ID. It never reserves a new feature, never sets the group's round back,
 and never holds a sibling or a later group.
 
@@ -18,7 +30,8 @@ and never holds a sibling or a later group.
 
 The CR (`records/changes/CR-NNN--*.md`, `subtype: in-place`) holds Why, Delta, Must not change
 and the proposed wording. Fill those first. `cr.py check --cr CR-NNN` keeps the Delta valid and
-the base hash current. Then, top down, in one run:
+the base hash current. (`cr.py` is for these in-place records; a nested CR is checked with
+`_shared/scripts/chain.py check FEAT-NNN --cr CR-NNN`.) Then, top down, in one run:
 
 1. `record.py backup work/<group>/FEAT-NNN/FEAT-NNN.feature.md`, then edit the feature by the
    Delta. Its approval goes stale (the hash moved).

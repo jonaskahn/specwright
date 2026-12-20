@@ -98,6 +98,17 @@
     "references/capabilities/visuals.md"
    ]
   },
+  "design": {
+   "why": "Hand a feature's design to the named design skill and check what it brings back (sw-craft, sw-start for the foundation, sw-forge for a change).",
+   "roots": [
+    "references/design-docs.md",
+    "references/design-handoff.md",
+    "scripts/batch.py",
+    "scripts/design_handoff.py",
+    "scripts/parallel_guard.py",
+    "scripts/store.py"
+   ]
+  },
   "completion": {
    "why": "Bounded completion maintenance run by the entry skill after each action.",
    "roots": [
@@ -145,7 +156,8 @@
     "completion",
     "data",
     "runtime",
-    "parallel"
+    "parallel",
+    "design"
    ],
    "shared": [
     "references/agent-style.md",
@@ -320,7 +332,8 @@
     "runtime",
     "parallel",
     "records",
-    "status"
+    "status",
+    "design"
    ],
    "shared": [
     "references/agent-style.md",
@@ -358,6 +371,7 @@
     "scripts/chain.py",
     "scripts/checkpoint.py",
     "scripts/data.py",
+    "scripts/design_handoff.py",
     "scripts/finish.py",
     "scripts/foundation.py",
     "scripts/graph.py",
@@ -449,6 +463,7 @@
     "scripts/skeleton.py",
     "scripts/stack.py",
     "scripts/status.py",
+    "scripts/store.py",
     "scripts/style_check.py",
     "scripts/sw_lint.py",
     "scripts/trace.py"
@@ -515,6 +530,7 @@
     "scripts/kitlib/dataformat.py",
     "scripts/kitlib/deps.py",
     "scripts/kitlib/design.py",
+    "scripts/kitlib/designflow.py",
     "scripts/kitlib/feature_lint.py",
     "scripts/kitlib/foundation.py",
     "scripts/kitlib/frontmatter.py",
@@ -556,6 +572,7 @@
     "scripts/kitlib/rtm.py",
     "scripts/kitlib/runapp.py",
     "scripts/kitlib/schema.py",
+    "scripts/kitlib/skeleton.py",
     "scripts/kitlib/specrepo.py",
     "scripts/kitlib/stack.py",
     "scripts/kitlib/tables.py",
@@ -591,7 +608,8 @@
     "data",
     "runtime",
     "parallel",
-    "records"
+    "records",
+    "design"
    ],
    "shared": [
     "references/agent-style.md",
@@ -635,6 +653,7 @@
     "scripts/chain.py",
     "scripts/checkpoint.py",
     "scripts/data.py",
+    "scripts/design_handoff.py",
     "scripts/finish.py",
     "scripts/foundation.py",
     "scripts/graph.py",
@@ -770,6 +789,8 @@
     "scripts/kitlib/data_export.py",
     "scripts/kitlib/dataformat.py",
     "scripts/kitlib/deps.py",
+    "scripts/kitlib/design.py",
+    "scripts/kitlib/designflow.py",
     "scripts/kitlib/foundation.py",
     "scripts/kitlib/frontmatter.py",
     "scripts/kitlib/fsio.py",
@@ -805,6 +826,7 @@
     "scripts/kitlib/runapp.py",
     "scripts/kitlib/runtime.py",
     "scripts/kitlib/schema.py",
+    "scripts/kitlib/skeleton.py",
     "scripts/kitlib/specrepo.py",
     "scripts/kitlib/stack.py",
     "scripts/kitlib/tables.py",
@@ -861,6 +883,8 @@
     "scripts/kitlib/data_export.py",
     "scripts/kitlib/dataformat.py",
     "scripts/kitlib/deps.py",
+    "scripts/kitlib/design.py",
+    "scripts/kitlib/designflow.py",
     "scripts/kitlib/foundation.py",
     "scripts/kitlib/frontmatter.py",
     "scripts/kitlib/fsio.py",
@@ -894,6 +918,7 @@
     "scripts/kitlib/rtm.py",
     "scripts/kitlib/runapp.py",
     "scripts/kitlib/schema.py",
+    "scripts/kitlib/skeleton.py",
     "scripts/kitlib/specrepo.py",
     "scripts/kitlib/stack.py",
     "scripts/kitlib/tables.py",

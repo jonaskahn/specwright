@@ -335,6 +335,25 @@ class ExternalCheckTests(unittest.TestCase):
         found = design.check_external(self.root)
         self.assertTrue(any("leaves the folder" in f for f in found), found)
 
+    def test_a_hand_written_set_is_not_the_skills(self):
+        # No settings block: the skill always writes one, so the set was made by hand.
+        bare = ENGINE.split("settings:")[0] + "---\n\n## Overview\n\nShop.\n"
+        put(self.root / "DESIGN.md", bare)
+        found = design.check_external(self.root, skill="design-engine")
+        self.assertTrue(any("no settings block" in f for f in found), found)
+        self.assertTrue(any("design-engine" in f for f in found), found)
+        # Specwright's own Map is the self route's layout, not the skill's.
+        put(self.root / "DESIGN.md", ENGINE + "\n## Map\n\n- docs/design/screens/a.md\n")
+        found = design.check_external(self.root)
+        self.assertTrue(any("'## Map'" in f for f in found), found)
+
+    def test_the_library_defaults_to_the_engines_folder_when_it_exists(self):
+        put(self.root / "DESIGN.md", ENGINE.replace("  library: docs/designs/\n", ""))
+        self.assertEqual(design.library_of(self.root), "docs/designs")
+        empty = self.root / "other"
+        empty.mkdir()
+        self.assertEqual(design.library_of(empty), "docs/design")
+
     def test_the_skill_setting_names_who_draws(self):
         self.assertFalse(design.external({}))
         self.assertFalse(design.external({"design_skill": design.SELF}))

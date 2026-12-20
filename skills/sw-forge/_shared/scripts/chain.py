@@ -52,7 +52,18 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import chain, changes, identity, live, paths, recap, workspace  # noqa: E402
+from kitlib import (  # noqa: E402
+    chain,
+    changes,
+    design,
+    designflow,
+    identity,
+    live,
+    paths,
+    recap,
+    stack,
+    workspace,
+)
 
 MARK = {
     "confirmed": "ok",
@@ -114,7 +125,7 @@ READ_ONLY = ("status", "changes", "check")
 NESTED = ("changes", "check", "draft", "stamp")
 
 
-def _nested(args, base) -> int:
+def _nested(args, base, tooling: dict | None = None) -> int:
     """The nested change request commands: every path starts from the feature."""
     if args.action == "changes":
         if args.cr:
@@ -140,11 +151,12 @@ def _nested(args, base) -> int:
     if args.action == "draft":
         made = changes.draft_tasks if args.layer == "tasks" else changes.draft_plan
         path = made(base, feat, args.cr)
-        print(
-            json.dumps(
-                {"cr": args.cr, "layer": args.layer, "wrote": path.relative_to(base).as_posix()}
-            )
-        )
+        out = {"cr": args.cr, "layer": args.layer, "wrote": path.relative_to(base).as_posix()}
+        if args.layer == "tasks":
+            step = designflow.change_step(base, feat, args.cr, design.skill_of(tooling))
+            if step:
+                out["design"] = step
+        print(json.dumps(out))
         return 0
     if args.action == "stamp":
         plan = None
@@ -224,7 +236,8 @@ def main(argv=None):
             print(json.dumps(report, indent=1)) if args.json else _print(report)
             return 0
         if args.action in NESTED:
-            return _nested(args, base)
+            tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling") or {}
+            return _nested(args, base, tooling)
         if args.action == "tasks-stamp":
             feat = args.feat.split(":")[-1]
             print(json.dumps(chain.stamp_tasks(base, feat)))

@@ -68,6 +68,13 @@ def _design_step(design: dict) -> str:
     """What to do before a UI skeleton is drafted from mockups that have no component files."""
     if not design.get("pictures") or design.get("components"):
         return ""
+    if design.get("skill"):
+        # A named skill draws the shared components; nobody writes them by hand.
+        return (
+            f"have {design['skill']} draw the design system and its shared components "
+            f"(design_handoff.py brief --mode system --feat {ids.FOUNDATION_FEAT}, then "
+            "result and confirm), then draft again so the skeleton builds them"
+        )
     return (
         "document the parts the mockups repeat (app bar, navigation, page header, buttons, "
         "fields, cards, lists or tables, dialogs, notices, empty and error states) with "
@@ -172,7 +179,7 @@ def main(argv=None) -> int:
         base = workspace.scope_dir(root, scope)
         path = stack.path_for(root, scope)
         data = stack.load(path) or stack.empty()
-        design = skeleton.design_of(base, [root])
+        design = skeleton.design_of(base, [root], data.get("tooling"))
         if a.command == "status":
             print(json.dumps(_status(base, data, design), indent=2))
             return 0

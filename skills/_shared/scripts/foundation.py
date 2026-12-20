@@ -257,6 +257,23 @@ def main(argv=None):
         if a.command == "design-new":
             if bool(a.component) == bool(a.screen):
                 raise ValueError("design-new needs --component NAME or --screen NAME")
+            saved = (stack.load(_profile_path(root, scope)) or {}).get("tooling") or {}
+            if design.external(saved):
+                # A named skill owns the set and its layout: nothing is written by hand.
+                skill = design.skill_of(saved)
+                print(
+                    json.dumps(
+                        {
+                            "refused": f"{skill} draws this project's design; design-new is "
+                            "the self route",
+                            "next": f"design_handoff.py brief --mode system|shell|screens "
+                            f"--feat FEAT-NNN, then run {skill} on the brief "
+                            "(references/design-handoff.md)",
+                        },
+                        indent=2,
+                    )
+                )
+                return 1
             if a.dir:
                 folder = Path(a.dir).resolve()
             elif a.feat:
@@ -495,7 +512,7 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
         if spot:
             kind = next(iter(tooling.get("layers") or {}), "app")
             write(layout.ARCHITECTURE_FILE, layout.architecture_md(name, kind), keep=True)
-        if mode != "none":
+        if mode != "none" and not design.external(tooling):
             written += design.write_skeleton(out, name, design.visual_assets(base), mode)
         return written
 
@@ -551,7 +568,7 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
             f"{folder}/{layout.ARCHITECTURE_FILE}", layout.architecture_md(title, layer), keep=True
         )
         conventions(folder, items)
-        if draws:
+        if draws and not design.external(tooling):
             written += [
                 f"{folder}/{w}"
                 for w in design.write_skeleton(
@@ -585,7 +602,7 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
         conventions(
             ".", foundation.convention_targets(profile, foundation.sub_tooling(tooling, root_layer))
         )
-        if mode != "none" and root_layer in ui:
+        if mode != "none" and root_layer in ui and not design.external(tooling):
             written += design.write_skeleton(out, name, design.visual_assets(base), mode)
     if not spot:
         for rel, text in layout_shared(name).items():

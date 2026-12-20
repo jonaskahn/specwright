@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Any
 
 from kitlib import (
+    designflow,
     frontmatter,
     fsio,
     hashing,
@@ -508,7 +509,9 @@ def plan_gate(base: Path, feat: str, cr: str) -> list[str]:
             f"{cr}: tasks are {state}; confirm them "
             f"(chain.py confirm {feat} --tasks --cr {cr} --by …)"
         ]
-    return []
+    # A change that reopened the feature's design waits for it, like the feature's own plan.
+    wait = designflow.waits(base, feat, "plan")
+    return [f"{cr}: {wait}"] if wait else []
 
 
 def confirm_tasks(base: Path, feat: str, cr: str, by: str = "human") -> str:

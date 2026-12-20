@@ -742,18 +742,28 @@ for _kind in UI_KINDS:
 DESIGN_CORE = ("theme", "components", "catalogue")
 
 
-def design_of(base: Path, roots: list[Path] | None = None) -> dict[str, Any]:
+def design_of(
+    base: Path, roots: list[Path] | None = None, tooling: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """What the project's design gives a UI skeleton: the design set (`DESIGN.md` with
     `docs/design/`, in FEAT-000's folder until it is built, else in a code root) and the
-    mockups registered as assets. `has` is true when either exists."""
+    mockups registered as assets. `has` is true when either exists. With a named design
+    skill (`tooling.design_skill`), the components and screens are read from the skill's own
+    library (`settings.library`), and `skill` names it."""
     folders = [paths.foundation_dir(base, ids.FOUNDATION_FEAT), *(roots or [])]
     found = next((f for f in folders if (f / design_lib.DESIGN_FILE).is_file()), None)
     components: list[str] = []
     screens: list[str] = []
     tokens = False
+    skill = design_lib.skill_of(tooling) if design_lib.external(tooling) else None
     if found is not None:
-        components = sorted(p.stem for p in (found / design_lib.COMPONENTS).glob("*.md"))
-        screens = sorted(p.stem for p in (found / design_lib.SCREENS).glob("*.md"))
+        if skill:
+            library = found / design_lib.library_of(found)
+            comp_dir, screen_dir = library / "components", library / "screens"
+        else:
+            comp_dir, screen_dir = found / design_lib.COMPONENTS, found / design_lib.SCREENS
+        components = sorted(p.stem for p in comp_dir.glob("*.md"))
+        screens = sorted(p.stem for p in screen_dir.glob("*.md"))
         fm = frontmatter.parse((found / design_lib.DESIGN_FILE).read_text(encoding="utf-8")).fm
         tokens = bool(fm) and "UNKNOWN" not in str(fm)
     mockups = [a for a, _k, _p in design_lib.visual_assets(base) if a.startswith("ASSET-")]
@@ -767,6 +777,7 @@ def design_of(base: Path, roots: list[Path] | None = None) -> dict[str, Any]:
         "mockups": mockups,
         "pictures": pictures,
         "has": bool(components) or pictures,
+        "skill": skill,
     }
 
 

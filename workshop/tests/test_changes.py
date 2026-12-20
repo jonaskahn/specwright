@@ -605,5 +605,59 @@ class AnswerRoutingTests(Nested):
         self.assertIn("decision: DEC-001", path)
 
 
+class DesignTests(Nested):
+    """A change to a feature with screens is design work first, through the named skill."""
+
+    def choose(self, skill):
+        from kitlib import stack, workspace
+
+        path = stack.path_for(workspace.find_root(self.root), "REF")
+        data = stack.load(path) or {}
+        data.setdefault("tooling", {})["design_skill"] = skill
+        stack.save(path, data)
+
+    def test_a_ui_change_names_the_design_step_and_its_plan_waits(self):
+        from kitlib import designflow
+
+        self.choose("design-engine")
+        designflow.folder(self.base, "FEAT-001").mkdir(parents=True)
+        plan, _ = recordops.change_of(self.ctx(), "FEAT-001", "Bigger total", "asked", {})
+        step = next((s for s in plan.summary if "design-engine draws" in s), None)
+        self.assertIsNotNone(step, plan.summary)
+        self.assertIn("brief --mode redesign", step)
+        recordops.execute(self.ctx(), plan, "change-nested", ", ".join(plan.made))
+        cr = plan.made[0]
+        designflow.update(self.base, "FEAT-001", {"design_gate": "plan", "design": "redesign"})
+        self.write(cr)
+        self.accept(cr)
+        changes.draft_tasks(self.base, "FEAT-001", cr)
+        changes.confirm_tasks(self.base, "FEAT-001", cr)
+        held = changes.plan_gate(self.base, "FEAT-001", cr)
+        self.assertTrue(any("design for FEAT-001" in h for h in held), held)
+        designflow.update(self.base, "FEAT-001", {"design": "confirmed"})
+        self.assertEqual(changes.plan_gate(self.base, "FEAT-001", cr), [])
+
+    def test_a_change_with_no_screens_has_no_design_step(self):
+        self.choose("design-engine")
+        plan, _ = recordops.change_of(self.ctx(), "FEAT-001", "New rule", "asked", {})
+        self.assertFalse(any("draws" in s for s in plan.summary), plan.summary)
+
+
+class CrScriptTests(Nested):
+    def test_check_and_list_do_not_crash_on_options_they_lack(self):
+        import subprocess
+        import sys
+
+        script = test_increment.ROOT / "skills/sw-craft/scripts/cr.py"
+        for argv in (["check", "--cr", "CR-009"], ["list"]):
+            run = subprocess.run(
+                [sys.executable, str(script), *argv, "--cwd", str(self.root)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotIn("AttributeError", run.stderr, run.stderr)
+            self.assertNotIn("Traceback", run.stderr, run.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

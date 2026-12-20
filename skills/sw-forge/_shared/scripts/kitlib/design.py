@@ -587,26 +587,37 @@ def check(root: Path, screens: str = "foundation") -> list[str]:
     return found
 
 
+# design-engine's default library folder. Its DESIGN.md names the folder in `settings.library`;
+# this default is only read when that key is missing.
+ENGINE_LIBRARY = "docs/designs"
+
+
 def library_of(root: Path) -> str:
-    """Where a named design skill keeps its files: `settings.library`, or docs/design."""
+    """Where a named design skill keeps its files: `settings.library`, else design-engine's
+    `docs/designs` when that folder exists, else docs/design."""
     design = root / DESIGN_FILE
     fm = frontmatter.parse(design.read_text(encoding="utf-8")).fm if design.is_file() else None
-    value = str(((fm or {}).get("settings") or {}).get("library") or DOCS)
-    return value.strip().strip("/") or DOCS
+    fallback = ENGINE_LIBRARY if (root / ENGINE_LIBRARY).is_dir() else DOCS
+    value = str(((fm or {}).get("settings") or {}).get("library") or fallback)
+    return value.strip().strip("/") or fallback
 
 
 def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
-def check_external(root: Path, screens: list[str] | None = None) -> list[str]:
+def check_external(
+    root: Path, screens: list[str] | None = None, skill: str | None = None
+) -> list[str]:
     """Findings for a design set that a named design skill owns (design-handoff.md).
 
     The skill keeps its own library layout and sections, so only what specwright relies on is
-    checked: DESIGN.md has its tokens and is confirmed, nothing is UNKNOWN or TBD, no design file
-    names a specification item, the library stays inside the folder, and every screen asked for
-    is in the Screens index or has its own file.
+    checked: DESIGN.md was made by the skill (it carries the skill's `settings:` block and not
+    specwright's own `## Map`), has its tokens and is confirmed, nothing is UNKNOWN or TBD, no
+    design file names a specification item, the library stays inside the folder, and every
+    screen asked for is in the Screens index or has its own file.
     """
+    who = skill or "the named design skill"
     found: list[str] = []
     design = root / DESIGN_FILE
     if not design.is_file():
@@ -624,8 +635,19 @@ def check_external(root: Path, screens: list[str] | None = None) -> list[str]:
         found.append(f"{DESIGN_FILE}: token {token} is UNKNOWN; confirm it with the owner")
     settings = fm.get("settings") or {}
     status = str(settings.get("status") or "")
-    if settings and not status.startswith("confirmed"):
+    if not isinstance(settings, dict) or not settings:
+        # A set the skill made always carries its settings block; a hand-written one does not.
+        found.append(
+            f"{DESIGN_FILE}: has no settings block, so {who} did not make it; run {who} "
+            "(design_handoff.py brief --mode system), never write the set by hand"
+        )
+    elif not status.startswith("confirmed"):
         found.append(f"{DESIGN_FILE}: settings.status is {status or 'empty'}; confirm the design")
+    if MAP in _headings(parsed.body if fm else text):
+        found.append(
+            f"{DESIGN_FILE}: has specwright's own '## {MAP}' section, the self route's layout; "
+            f"{who} keeps its own indexes"
+        )
     library = library_of(root)
     folder = (root / library).resolve()
     if folder != root.resolve() and root.resolve() not in folder.parents:
