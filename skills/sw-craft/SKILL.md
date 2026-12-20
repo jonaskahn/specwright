@@ -5,18 +5,19 @@ description: Discovers what the user really needs through conversation, then cre
 
 # sw-craft
 
-Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md. `_shared/…` means `<skill folder>/_shared/…`; there is no `skills/_shared/`. Never resolve these paths from the project's working directory.
+Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md.
+`_shared/…` means `<skill folder>/_shared/…`; there is no `skills/_shared/`. Never resolve
+these paths from the project's working directory.
 
 The BA role. Phases: intake → as-is → **discover** → shape → features → review → tasks.
 Most effort goes into Discover: understand the problem, offer perspectives, push back, and
-settle every open question before anything is split. Quality first: nothing is split with a
-blocking question open, nothing is accepted with an open question, nothing is built on a
-feature that is not accepted. The role ends when the tasks of the features to build are
-confirmed. sw-forge starts only when the person asks.
+settle every open question before splitting anything. Quality first: nothing is split with a
+blocking question open, nothing accepted with one open, nothing built on an unaccepted feature.
+The role ends when the features' tasks are confirmed. sw-forge starts only when the person asks.
 
 Depth (`../sw-start/scripts/workspace.py governance get`): `light` = discover, clear features,
 one critic reviewer, the owner's accept; `full` = the same critic plus the lenses and personas
-each feature calls for. Sign-off is optional. No feature skips review without a recorded reason.
+each feature calls for. Sign-off optional; no feature skips review without a recorded reason.
 
 Work model (`_shared/references/chain.md`): feature → tasks → plans. Write features one
 **group** at a time (the folder `work/<group>/`). Deliver them by **milestone** (when it ships:
@@ -25,8 +26,9 @@ round comes from `depends_on` (features) and `Depends on:` (tasks), never from w
 first. `_shared/scripts/chain.py status` shows every group, round and feature.
 **The BA line never waits for the Dev role** (`_shared/references/kernel.md`, Gates).
 
-Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`, `_shared/references/analysis.md`. Artifacts follow `_shared/references/agent-style.md`.
-Every other file only when a step or a table below names it.
+Read first, once per session: `_shared/references/kernel.md`, `station.md`, `analysis.md` (in
+`_shared/references/`). Artifacts follow `_shared/references/agent-style.md`. Other files only
+when a step or table below names it.
 
 ## Writes
 
@@ -39,15 +41,15 @@ rows and RTM columns via scripts. Never an `INDEX.md`: `finish.py` generates eve
 
 ## Steps
 
-Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`. After you write or change a feature or a plan, write its brief in your own words (tasks, records and snapshots need none): `_shared/scripts/recap.py brief <file> --text "…"`.
+Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); see `_shared/references/capabilities/knowledge.md`. After writing or changing a feature or plan, write its brief in your own words (not tasks, records, snapshots): `_shared/scripts/recap.py brief <file> --text "…"`.
 
-Status first and last (kernel.md): the first command on each item is `_shared/scripts/agents.py working <ITEM>... --skill sw-craft --doing "<a few words>"`; the last is Finish, with `--item` for each item.
+Status first and last (kernel.md): first command per item is `_shared/scripts/agents.py working <ITEM>... --skill sw-craft --doing "<words>"`; last is Finish, with `--item` per item.
 
 0. **Existing project.** Before a new feature, changed scope or new source, follow
    `references/repository-context.md`: offer scan / selected material / describe; ask before
    the first scan; reconcile with current items before reserving IDs. When a phase needs
-   code, run `scripts/analyze.py roots`; list detected unregistered roots, ask once, then
-   `roots --add <path> ...`. No code anywhere is fine. The stack belongs to sw-start: when
+   code, run `scripts/analyze.py roots`; list unregistered roots, ask once, then `roots --add
+   <path> ...`. No code is fine. The stack belongs to sw-start: when
    `_shared/scripts/stack.py show` says `missing` and code exists, run sw-start step 5 first.
 1. **Intake** (idea text, files, tracker issues, email). Before Discover, import everything the
    user gave or pointed to. When sw-start did not ask, ask once "What material do you have
@@ -70,7 +72,7 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      `scripts/candidates.py assign` only for snapshots no batch covered. A conflict becomes a Q record
      quoting both sources (`record.py q new --raised-from SRC-…`), never a winner. Changed
      logic in an accepted feature → `scripts/impact.py` saves a proposed impact; the change
-     itself goes through Changes, below.
+     goes through Changes, below.
 2. **As-is** (code exists, or the request changes, fixes or completes existing behaviour).
    No `inventory.md`, or the user wants an overview → `scripts/analyze.py inventory`; show the
    top candidates and let the user pick. Then `scripts/analyze.py area <keywords>`, read only the
@@ -111,8 +113,8 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    after the first product split**, draft each UI skeleton still waiting
    (`_shared/scripts/skeleton.py status` names them): its screen map comes from this split
    (`_shared/references/skeleton.md`). They never hold business features; only
-   business **plans** wait for them (sw-forge). A feature in the wrong group: `record.py regroup FEAT-NNN
-   --group '<name>'`; in the wrong milestone: `record.py label FEAT-NNN --milestone <m>`.
+   business **plans** wait for them (sw-forge). Wrong group: `record.py regroup FEAT-NNN
+   --group '<name>'`; wrong milestone: `record.py label FEAT-NNN --milestone <m>`.
 5. **Features round (parallel).** `_shared/scripts/chain.py gate features` (exit 1 while an
    earlier business group's features are not all accepted; the foundation, skeleton and
    `technical` groups never count). Write every feature of the group in one
@@ -125,8 +127,8 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    - **Catalogue feature: compiled, not transcribed.** `scripts/compile_feature.py split`,
      `record.py accept-split --proposal`, then `compile_feature.py compile`; never add a
      criterion, rule or NFR without a row in `FEAT-NNN.coverage.json`.
-   - **Content.** Goal and Acceptance criteria always; any other section only when it has content, in canonical order (drop one that would say None). Open with the
-     one-sentence purpose. Derive each Given, When and Then from the agreed Purpose and your
+   - **Content.** Goal and Acceptance criteria always; any other section only with content,
+     in canonical order (drop one that would say None). Open with the one-sentence purpose. Derive each Given, When and Then from the agreed Purpose and your
      analysis. Every fact in it cites a source (`cite.py stamp`), an answered Q or a DEC. A
      source's proposed solution or NFR is not a requirement until the owner confirms it. A
      rule has one worked example or a Q.
@@ -141,14 +143,13 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      `draft` again. The owner accepts the screen map with the feature. With mockups or a design
      set, the draft builds the UI skeleton close to them (shared components, catalogue, layout
      and screens from the design set, a mockup comparison). When it asks for component files
-     first: with a named design skill, have the skill draw them (`design_handoff.py brief
-     --mode system`); with `self`, write them (`foundation.py design-new --component`). Then
-     draft again.
+     first: with a named design skill, it draws them (`design_handoff.py brief --mode
+     system`); with `self`, write them (`foundation.py design-new --component`). Then draft
+     again.
    - **Design handoff** (`_shared/references/design-handoff.md`). UI feature: suggest what
      waits for its pictures, the owner decides (`_shared/scripts/design_handoff.py gate`);
-     a design subagent draws from the `brief`, through the named design skill (no subagent:
-     run the skill yourself on the same brief, never draw without it); check its `result`;
-     `confirm` or `redesign`.
+     a subagent draws from the `brief` through the named design skill (none: run it yourself
+     on the same brief, never draw without it); check its `result`; `confirm` or `redesign`.
    - **Tasks, same pass.** End the feature with `## Tasks` (`references/task-format.md`);
      it is outside the feature's hash.
    - **Seal.** `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN`,
@@ -209,17 +210,18 @@ then `record.py concern decide TC-NNN --outcome <o>`. A builder's concern is inf
 ## Stop when
 
 The Purpose card, the split and its milestones, the finalize, the tasks confirm, a blocking
-question, an open technical concern's outcome (one this station raised), a scope-changing choice, ambiguous scope, registration of code roots, sensitive
-retention, leakage that needs the owner's wording, a change request whose base hash is stale.
+question, an open technical concern's outcome (one this station raised), a scope-changing
+choice, ambiguous scope, code-root registration, sensitive retention, leakage wording, a
+change request whose base hash is stale.
 
 ## Finish
 
 Run `_shared/scripts/finish.py --skill sw-craft --subject "<what changed>" --item FEAT-NNN... --cwd <project>`
 and act on its `handoff.mode` (`_shared/references/handoff.md`).
-On `done`: report accepted features and confirmed tasks, by milestone. Ask `handoff.ask` with its
-`menu` (plan with sw-forge, craft the next feature, or later). Load sw-forge only when the person
-picks it. Hand back a problem an earlier step owns (the Purpose card, the split); never work
-around it (`handoff.md`, "Hand back").
+On `done`: report accepted features and confirmed tasks by milestone. Ask `handoff.ask` with
+its `menu` (plan with sw-forge, craft the next feature, or later); load sw-forge only when
+picked. Hand back a problem an earlier step owns (Purpose card, split); never work around it
+(`handoff.md`, "Hand back").
 
 ## Load only when
 
