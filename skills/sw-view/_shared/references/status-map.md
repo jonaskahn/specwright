@@ -49,7 +49,7 @@ state: `In progress`, `building`, `WIP` read as `in-progress`. Any other word re
 `not-started`, and lint names it (L-082).
 
 A plan may be partial: planned tasks have a section, the remaining tasks stay `not-started`
-and are planned just-in-time after the earlier wave. The board shows such a feature at
+and are planned just-in-time, before their own coding session. The board shows such a feature at
 `plan/in-progress`, not `complete` or `blocked`.
 
 sw-forge is the only writer of these lines (`forge.py status` and `forge.py plan` in its own

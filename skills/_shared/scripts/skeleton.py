@@ -7,7 +7,7 @@
     skeleton.py set --yes | --later | --no      the decision (with the foundation's)
     skeleton.py set --app LAYER [--kind K] [--items a,b,...]
     skeleton.py reserve                         the accept-split command that reserves one
-                                                feature per app in the group `skeleton`
+                                                feature per app in the group `foundation`
     skeleton.py draft --app LAYER --feat FEAT-NNN
                                                 write the feature; a UI app gets its screen map
     skeleton.py screens-check FEAT-NNN          the screen map is whole and reachable

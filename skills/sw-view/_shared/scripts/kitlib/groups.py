@@ -69,8 +69,8 @@ def _text(base: Path, groups: list[dict[str, str]]) -> str:
 def with_group(base: Path, name: str, goal: str = "") -> tuple[str, str | None]:
     """`(folder name, new manifest text or None)` for a group that must be in the work order.
 
-    A new group goes to the end; the foundation group always leads and the skeleton group
-    (one skeleton per app) always comes second, because everything else is built on them.
+    A new group goes to the end; the foundation group (FEAT-000 and one skeleton per app)
+    always leads, because everything else is built on it.
     None means the manifest already says it.
     """
     if not str(name).strip():

@@ -129,7 +129,7 @@ still to take in, or a blocking Dev question, holds only the plans of the featur
 
 `blocked` needs a reason from outside the work: a missing remote, credential, decision or
 answer (a question goes to sw-craft as a Q), or an open technical concern (`concern --block`).
-It frees the plan slot and lets dependants build on the rest. But the feature is not done, and
+It frees its claim and lets dependants build on the rest. But the feature is not done, and
 cannot be verified, until the task is: unblock it with `status TASK-… in-progress` once the
 reason is gone. A task's own `Depends on` stays strict: a task never starts on a blocked one.
 

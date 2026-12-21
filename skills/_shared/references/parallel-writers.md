@@ -8,7 +8,7 @@ runs more items at once. Each item is checked and shown the moment it finishes. 
 ## When
 
 - Use a run for 2+ items: reserved features to specify, accepted features to write tasks
-  for, submitted features to prepare for review. Plans run in parallel too, but outside a
+  for, submitted features to prepare for review, features whose design is to be drawn. Plans run in parallel too, but outside a
   run: each person, session or sub-agent's sw-forge claims the free tasks it plans and pushes
   the claim (`sw-forge/references/scope-gate.md`, Claims and take-over). For review the
   workers only check; accepts stay with the lead (sw-craft "Several features").
@@ -34,7 +34,7 @@ A host without sub-agents calls `batch.py next --max 1`: the same loop, one item
 ## The loop
 
 1. **Prepare** what workers must not do: reserve IDs, record shared decisions, create
-   skeletons (each skill says which). Then `batch.py start --round features|tasks|review`
+   skeletons (each skill says which). Then `batch.py start --round features|tasks|review|design`
    (`--items FEAT-001 ...` to name them; else the round's default for the current group). It
    refreshes the data, then takes the write-guard snapshot.
 2. **Claim** with `batch.py next`. It returns the items that may start now, each with the

@@ -425,7 +425,7 @@ def status(base: Path) -> dict[str, Any]:
         rows.append({**group_state(base, item["name"], decs), "goal": item["goal"]})
     # Features come first: the group whose features are still open is the one to work on. With
     # every feature accepted, it is the first group that still has a feature without its tasks.
-    # Business groups are offered before the foundation, skeleton and technical groups, even
+    # Business groups are offered before the foundation and technical groups, even
     # when a foundation feature was added late and leads the work order.
     business = [r for r in rows if r["group"] not in NON_BUSINESS]
     other = [r for r in rows if r["group"] in NON_BUSINESS]
@@ -441,7 +441,7 @@ def status(base: Path) -> dict[str, Any]:
 
 def current_group(base: Path) -> str | None:
     """The first business group whose features are still open; else the first with tasks to write;
-    then the same among the foundation, skeleton and technical groups."""
+    then the same among the foundation and technical groups."""
     return status(base)["current"]
 
 

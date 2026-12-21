@@ -1,8 +1,8 @@
 # Parallel spec writing
 
 Default way to write features and tasks when a group holds two or more features
-(`_shared/references/chain.md`). Work one group at a time, in two rounds. Start each round
-only when its gate passes:
+(`_shared/references/chain.md`). Work one group at a time. Start each round only when its gate
+passes:
 
 - **Features round**: `chain.py gate features` passes (every feature of every earlier business
   group is accepted; the foundation, skeleton and `technical` groups never count, and no plan,
@@ -12,6 +12,9 @@ only when its gate passes:
   `chain.py gate tasks --feat FEAT-NNN` passes (the features it depends on have tasks).
   Workers edit only the feature's `## Tasks` section. A feature whose tasks are confirmed can
   be planned at once.
+- **Design round** (`--round design`): one design subagent per feature that waits for its
+  design, held to its own paths (`_shared/references/design-handoff.md`, Several features at
+  once).
 Run each round as one `_shared/scripts/batch.py` run: every item whose dependencies are
 settled starts at once (`--max N` when the host runs fewer). The rest start as those settle.
 
