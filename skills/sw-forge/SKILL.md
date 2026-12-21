@@ -47,8 +47,9 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      that change one file only warn (`warnings`). **Nothing ready** (`gate: stop`,
      `nothing_ready`: everything built, taken or waiting) → say who builds what and what waits,
      and stop: write no plan and no code. A pending DEC or open Dev question holds only the
-     features it names. A **blocked** task holds nothing: it carries its reason and stays
-     listed (`blocked_tasks`). **Depends on means complete first**: a feature waits until every
+     features it names. A **blocked** task holds no claim and no feature-level wait; a task
+     that names it in `Depends on` still waits. It carries its reason and stays listed
+     (`blocked_tasks`). **Depends on means complete first**: a feature waits until every
      feature it depends on is done or **settled** (every task done or blocked, at least one
      done), the foundation included; a task waits for each task it names, in any feature.
      Building on a settled feature, its item names the tasks still blocked there (`notes`):

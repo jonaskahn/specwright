@@ -88,8 +88,9 @@ contracts ready, concerns decided, no pending DEC or Dev question that names it,
 and its skeletons built. Other plans never hold it: plans run in parallel across people and
 sessions, and each `planned` or `in-progress` task is held only by the person its `Status by:`
 names, shared at once by commit and push (`sw-forge/references/scope-gate.md`, Claims and
-take-over). A blocked task holds nothing. A sibling's feature still open (a change in flight,
-say) holds no plan either (`sw-forge/SKILL.md`).
+take-over). A blocked task holds no claim and no feature-level wait; a task that names it in
+`Depends on` still waits. A sibling's feature still open (a change in flight, say) holds no
+plan either (`sw-forge/SKILL.md`).
 
 A group's **round** is a summary, not a gate: `features` (a feature is still open), `tasks` (all
 features accepted; some feature has no confirmed tasks yet), `done` (every feature has

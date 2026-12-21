@@ -110,9 +110,9 @@ Never re-number, re-scope or re-layer a BA task.
 - Plan a feature only when every feature it depends on is **done** (all its tasks done with
   evidence) or **settled** (every task done or blocked, at least one done). Other plans, open
   or not, never hold it: plans run in parallel (Claims and take-over). A blocked task holds
-  nothing: nobody can work on it, so it never freezes the project. The scope output
-  lists it (`blocked_tasks`) and tells each dependant which blocked tasks it builds over
-  (`notes`). The foundation feature counts like any other: the **plans** of coding features
+  no claim and no feature-level wait, so it never freezes the project; a task that names it
+  in `Depends on` still waits. The scope output lists it (`blocked_tasks`) and tells each
+  dependant which blocked tasks it builds over (`notes`). The foundation feature counts like any other: the **plans** of coding features
   wait for it until it is done or settled (it never held their features or tasks).
   Documentation-only features (`code: false`) do not wait.
 - A pending DEC or an open Dev question holds only the plan of each feature it names; a
