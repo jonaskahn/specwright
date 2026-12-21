@@ -1,8 +1,9 @@
 # Shared context
 
-Specwright turns a software idea into implementation-ready work through six public skills
+Specwright turns a software idea into implementation-ready work through seven public skills
 in two roles: sw-craft (BA) and sw-forge (Dev), with sw-start routing, sw-ship publishing,
-sw-view showing the state and sw-proof writing manual test cases on request.
+sw-view showing the state, sw-proof writing manual test cases on request and sw-explain
+answering questions about any item.
 Each work item is a feature, written FEAT-NNN; never create a FEATURE identifier.
 
 ## Skills and owners
@@ -15,6 +16,7 @@ Each work item is a feature, written FEAT-NNN; never create a FEATURE identifier
 | sw-ship | — | The only writer to the tracker (Jira, GitHub or GitLab), at the level the user chooses. |
 | sw-view | — | The local web console over the workspace data. The agent never advances an item there; the person can, through the kit's own scripts. |
 | sw-proof | QA | Manual test cases from accepted features, only when called by name. |
+| sw-explain | — | Read-only answers about one item: what is asked, where it stands, the next step and its skill, what helps, what a change reaches, what is missing. Writes nothing. |
 
 Knowledge, trace, lint, status, assets, visuals, data, citations and records are shared
 capabilities, not stations.

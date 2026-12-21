@@ -2,6 +2,18 @@
 
 ## Unreleased (2.2.1)
 
+### sw-explain
+- New read-only skill and `/sw-explain` command: answers what, why, how and what if about any
+  item (feature, criterion, task, rule, question, decision, group) in six parts: what is asked,
+  where it stands, the next step and its skill, what helps, what a change reaches, what is
+  missing. It writes no spec, record or tracker and saves no file.
+- `explain.py pack <ref>` gathers the graph, recaps, lifecycle, concerns, design set,
+  conventions and code paths in one answer, with a gap list (open questions, a stale accept,
+  no tasks or plan, unresolved links, missing code paths, a missing brief). `explain.py search`
+  finds the item by words in the spec text when no ID, alias or title names it; several hits
+  are listed, never picked.
+- sw-start routes a question that asks for no write to sw-explain.
+
 ## 2.2.0
 
 ### Rule conflicts resolved

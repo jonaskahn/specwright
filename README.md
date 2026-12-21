@@ -83,6 +83,7 @@ and plan; your agent writes the code.
 | `sw-ship` | Publishes to Jira, GitHub or GitLab, only on request, after a dry run you confirm. |
 | `sw-view` | Local console at `http://127.0.0.1:4173`: browse, answer questions, accept, confirm tasks. |
 | `sw-proof` | Manual test cases (CSV or JSON) from accepted features, only on request. |
+| `sw-explain` | Read-only answers to what, why and what if about any item: state, next step, what helps, what is missing. |
 
 ## Workspace
 
