@@ -81,7 +81,7 @@ On `done`: report what was created or updated per level and what stayed local.
 
 | Need | File |
 | --- | --- |
-| Dry-run sections, levels, exit codes | references/dry-run-format.md |
+| Dry-run levels, exit codes | references/dry-run-format.md |
 | Owned fields, local updates, issue types | references/field-ownership.md |
 | Publish protocol, the remote read before a write | references/publish-protocol.md |
 | Tool capabilities | references/capabilities.md |

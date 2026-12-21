@@ -32,15 +32,14 @@ and stop.
 ## What the plan command reads
 
 `scripts/publish.py plan` reads the accepted draft, the registry and the manifest only. It does
-not contact the tracker: every section reads as a change to the draft. The files are the source
-of truth; the tracker mirrors them. A remote edit is drift, reported and never pulled back
-(`_shared/references/tracker.md`).
+not contact the tracker. The files are the source of truth; the tracker mirrors them. A remote
+edit is drift, reported and never pulled back (`_shared/references/tracker.md`).
 
 Before showing the plan of an item that already has a tracker key, read the remote item with
 tracker-read and compare its text and update timestamp with what the last publish wrote
 (registry `Last published draft hash`, the write log). If it changed since then, show the
 change and stop. The person decides: change the files through a change request, or publish the
-files over the remote edit with a new yes. Never present the printed sections as a comparison
+files over the remote edit with a new yes. Never present the printed plan as a comparison
 with the remote unless that read happened.
 
 ## Execution

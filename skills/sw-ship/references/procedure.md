@@ -17,9 +17,9 @@ case is an edge case named below. SKILL.md is the default path. The rules it rea
 3. Read references/publish-protocol.md and the accepted draft. Run
    scripts/publish.py plan --feat <ID> --root <project> --scope <SCOPE> --level <feature|task>. It checks preconditions and prints
    the per-level dry-run for the draft (references/dry-run-format.md). It does not read the
-   tracker: do the remote read in references/publish-protocol.md first. Exit 0: preconditions
-   pass and the plan is printed. Exit 2: blocked plan or usage error. The plan's own
-   `exit_code` (1 apply, 3 drift) is explained in references/dry-run-format.md.
+   tracker: do the remote read in references/publish-protocol.md first; drift comes only
+   from that read. Exit 0: preconditions pass and the plan is printed. Exit 2: blocked plan
+   or usage error.
 4. Stop on any failed precondition: draft not accepted (ready-to-publish); approval absent, stale or
    unverifiable; publish lint report not clean; manifest still enabling workflow
    transitions. Fix it through the owning skill (sw-craft, shared lint); never weaken a gate.
