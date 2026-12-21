@@ -219,6 +219,161 @@ class HandoffTests(unittest.TestCase):
         _, data, _ = self.run_cli("status")
         self.assertEqual(data["features"][0]["design"], "redesign")
 
+    def foundation_set(self, status="confirmed 2026-12-20"):
+        """FEAT-000 with design-engine's own set, as the skill writes it."""
+        self.write(
+            "work/foundation/FEAT-000/FEAT-000.feature.md",
+            "---\nid: FEAT-000\ntype: feature\nscope: REF\ntitle: Foundation\n---\n# F\n",
+        )
+        self.write(
+            "work/foundation/FEAT-000/foundation/DESIGN.md",
+            "---\nname: Shop\ncolors:\n  primary: '#000'\nsettings:\n"
+            f"  status: {status}\n  library: docs/designs/\n---\n## Overview\n\n"
+            "## Screens\n\n| Screen | Status |\n| --- | --- |\n| refund-form | designed |\n",
+        )
+        (self.root / "work/foundation/FEAT-000/foundation/docs/designs/screens").mkdir(
+            parents=True, exist_ok=True
+        )
+        return "work/foundation/FEAT-000/foundation/docs/designs"
+
+    def agents(self):
+        workspace.set_governance(workspace.find_root(self.root), "REF", "audience", "agents")
+
+    def test_the_brief_hands_the_skill_what_the_spec_already_decided(self):
+        self.choose("design-engine")
+        code, data, _ = self.run_cli("brief", "--mode", "screens", "--feat", "FEAT-001")
+        self.assertEqual(code, 0)
+        self.assertEqual(data["audience"], "fusion")
+        self.assertIn("Refund form", data["request"])
+        intent = data["intent"]
+        self.assertEqual([c["id"] for c in intent["criteria"]], ["AC-001-1", "AC-001-2"])
+        self.assertIn("Given order R100", intent["criteria"][0]["text"])
+        self.assertEqual(intent["screens"][0]["route"], "/refund")
+        self.assertIn("Out of scope", intent["sections"])
+        self.assertNotIn("Non-functional", intent["sections"])  # it says None
+        # A design-only run writes nothing unless asked: the brief asks, and names the handoff.
+        self.assertIn("write every file", data["save"])
+        self.assertEqual(
+            data["result"]["shape"]["handoff"], "work/general/FEAT-001/design/handoff.md"
+        )
+        self.assertTrue(any("needs_input" in r for r in data["rules"]))
+        self.assertIn("No spec IDs, story numbers or source paths in design files.", data["rules"])
+        self.assertTrue(any("Keep the library by design-engine" in r for r in data["rules"]))
+
+    def test_agents_screen_files_name_what_they_serve(self):
+        self.choose("design-engine")
+        library = self.foundation_set()
+        self.agents()
+        code, data, _ = self.run_cli("brief", "--mode", "screens", "--feat", "FEAT-001")
+        self.assertEqual((code, data["audience"]), (0, "agents"))
+        self.assertNotIn(
+            "No spec IDs, story numbers or source paths in design files.", data["rules"]
+        )
+        self.assertTrue(any("Each screen file lists" in r for r in data["rules"]))
+        self.write(f"{library}/screens/refund-form.md", "# Refund form\n\nServes AC-001-1.\n")
+        self.write("work/general/FEAT-001/design/refund-form.png", "png")
+        picture = {"screen": "Refund form", "path": "work/general/FEAT-001/design/refund-form.png"}
+        body = {"status": "done", "skill": "design-engine", "pictures": [picture]}
+        self.write("res.json", json.dumps(body))
+        code, out, _ = self.run_cli(
+            "result", "--feat", "FEAT-001", "--file", str(self.root / "res.json")
+        )
+        self.assertEqual(code, 0, out)
+        # Fusion keeps design files free of IDs, screen files included.
+        workspace.set_governance(workspace.find_root(self.root), "REF", "audience", "fusion")
+        designflow.update(self.root, "FEAT-001", {"design": "pending"})
+        code, out, _ = self.run_cli(
+            "result", "--feat", "FEAT-001", "--file", str(self.root / "res.json")
+        )
+        self.assertEqual(code, 1)
+        self.assertTrue(any("specification item" in f for f in out["findings"]), out)
+
+    def test_the_skill_turn_goes_to_the_owner_and_one_confirmation_is_enough(self):
+        self.choose("design-engine")
+        library = self.foundation_set(status="draft")
+        self.run_cli("gate", "--feat", "FEAT-000", "--set", "accept")
+        _, data, _ = self.run_cli("brief", "--mode", "system")
+        self.assertEqual(data["skill_mode"], "continue (resume at the open turn)")
+        # The skill stops at its pilot confirmation and hands the turn up.
+        self.write(f"{library}/previews/refund-form.html", "<html></html>")
+        preview = {"screen": "Refund form", "path": f"{library}/previews/refund-form.html"}
+        ask = {
+            "status": "needs_input",
+            "skill": "design-engine",
+            "mode": "system",
+            "pictures": [preview],
+            "questions": ["Confirm the pilot? Recommended: yes"],
+        }
+        self.write("res.json", json.dumps(ask))
+        code, out, _ = self.run_cli(
+            "result", "--feat", "FEAT-000", "--file", str(self.root / "res.json")
+        )
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["previews"], [preview["path"]])
+        self.assertIn("design_handoff.py answer", out["next"])
+        code, out, _ = self.run_cli(
+            "answer", "--feat", "FEAT-000", "--text", "Yes, keep the warm palette", "--confirms"
+        )
+        self.assertEqual(code, 0)
+        _, data, _ = self.run_cli("brief", "--mode", "system")
+        self.assertEqual(data["answers"][0]["text"], "Yes, keep the warm palette")
+        self.assertTrue(data["answers"][0]["confirms"])
+        # The skill locks its set; the result needs no second confirmation.
+        self.foundation_set()
+        self.write("work/foundation/FEAT-000/design/handoff.md", "# Handoff\n")
+        done = {
+            "status": "done",
+            "skill": "design-engine",
+            "mode": "system",
+            "pictures": [preview],
+            "handoff": "work/foundation/FEAT-000/design/handoff.md",
+            "checks": "gate 92/100, no open findings",
+        }
+        self.write("res.json", json.dumps(done))
+        code, out, _ = self.run_cli(
+            "result", "--feat", "FEAT-000", "--file", str(self.root / "res.json")
+        )
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["design"], "confirmed")
+        self.assertEqual(out["checks"], "gate 92/100, no open findings")
+        self.assertEqual(designflow.state(self.root, "FEAT-000")["design"], "confirmed")
+        self.assertEqual(designflow.answers(self.root, "FEAT-000"), [])
+        log = self.root / "work/foundation/FEAT-000/design/answers-log.md"
+        self.assertIn("warm palette", log.read_text())
+
+    def test_without_a_confirming_answer_the_owner_still_confirms(self):
+        self.choose("design-engine")
+        self.foundation_set()
+        self.run_cli("answer", "--feat", "FEAT-001", "--text", "Cards, not a table")
+        self.write("work/general/FEAT-001/design/refund-form.png", "png")
+        picture = {"screen": "Refund form", "path": "work/general/FEAT-001/design/refund-form.png"}
+        self.write(
+            "res.json",
+            json.dumps({"status": "done", "skill": "design-engine", "pictures": [picture]}),
+        )
+        code, out, _ = self.run_cli(
+            "result", "--feat", "FEAT-001", "--file", str(self.root / "res.json")
+        )
+        self.assertEqual((code, out["design"]), (0, "drawn"), out)
+
+    def test_a_review_needs_no_pictures_and_changes_no_state(self):
+        self.choose("design-engine")
+        self.foundation_set()
+        designflow.update(self.root, "FEAT-001", {"design": "confirmed"})
+        body = {"status": "done", "skill": "design-engine", "mode": "review", "checks": "88/100"}
+        self.write("res.json", json.dumps(body))
+        code, out, _ = self.run_cli(
+            "result", "--feat", "FEAT-001", "--file", str(self.root / "res.json")
+        )
+        self.assertEqual(code, 0, out)
+        self.assertIn("Evidence", out["next"])
+        self.assertEqual(designflow.state(self.root, "FEAT-001")["design"], "confirmed")
+
+    def test_a_gate_that_waits_says_to_draw_now(self):
+        self.choose("design-engine")
+        _, out, _ = self.run_cli("gate", "--feat", "FEAT-001", "--set", "plan")
+        self.assertEqual(out["next"], "design_handoff.py brief --mode screens --feat FEAT-001")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -607,7 +607,7 @@ def _slug(name: str) -> str:
 
 
 def check_external(
-    root: Path, screens: list[str] | None = None, skill: str | None = None
+    root: Path, screens: list[str] | None = None, skill: str | None = None, trace: bool = False
 ) -> list[str]:
     """Findings for a design set that a named design skill owns (design-handoff.md).
 
@@ -616,6 +616,9 @@ def check_external(
     specwright's own `## Map`), has its tokens and is confirmed, nothing is UNKNOWN or TBD, no
     design file names a specification item, the library stays inside the folder, and every
     screen asked for is in the Screens index or has its own file.
+
+    `trace` (the agents audience): a screen file in the library's screens/ folder may name the
+    stories and criteria it serves; every other design file stays free of specification IDs.
     """
     who = skill or "the named design skill"
     found: list[str] = []
@@ -661,7 +664,8 @@ def check_external(
         rel = path.relative_to(root).as_posix()
         body = path.read_text(encoding="utf-8")
         item = _ITEM_ID.search(body)
-        if item:
+        traced = trace and folder is not None and path.parent == folder / "screens"
+        if item and not traced:
             found.append(
                 f"{rel}: names a specification item ({item.group(0)}); the design stands alone"
             )

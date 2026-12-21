@@ -31,6 +31,7 @@ Record why with a DEC (`record.py dec new`).
 | Lens suggestions (`debate.py lenses`) | Every lens the words call for | `experience` is not suggested; name it to add it |
 | Illustration warning (lint L-064) | Warns when a feature needs a picture | No warning; draw on request |
 | Manual test cases (sw-proof) | Listed in the capability card | Not listed; runs when asked |
+| Design files of a named design skill (`design_handoff.py`) | No spec IDs anywhere | Each screen file lists the stories and criteria it serves by ID; DESIGN.md and shared files stay ID-free |
 
 The table is `kitlib/audience.py`; scripts ask it, never the manifest. Each key has a value
 for both audiences.

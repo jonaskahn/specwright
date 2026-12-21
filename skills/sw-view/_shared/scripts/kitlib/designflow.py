@@ -6,12 +6,18 @@ Two front matter keys on a feature with UI (design-handoff.md):
     design: pending | drawn | confirmed | redesign
     mockups: [ASSET-NNN, ...]          the pictures the last design result registered
 
+The owner's answers to the design skill's own questions (its routing question, direction pick
+and pilot confirmation) are kept in the feature's design/answers.md, one line each, and ride
+every brief until the run ends (`answers`, `add_answer`, `close_answers`).
+
 They live in front matter, so setting them never makes an accepted feature stale
 (kitlib/hashing.py hashes the body only).
 """
 
 from __future__ import annotations
 
+import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -22,6 +28,10 @@ STATES = ("pending", "drawn", "confirmed", "redesign")
 # A design subagent works on a feature in one of these states.
 TO_DRAW = ("pending", "redesign")
 FOLDER = "design"
+ANSWERS = "answers.md"
+ANSWERS_LOG = "answers-log.md"
+HANDOFF = "handoff.md"
+_ANSWER = re.compile(r"^- (\S+)( \[confirms\])?: (.*)$")
 
 
 def state(base: Path, feat: str) -> dict[str, Any]:
@@ -114,3 +124,49 @@ def change_step(base: Path, feat: str, cr: str, skill: str | None) -> str | None
         f"--feat {feat} through {skill}, check the result and confirm; the CR's tasks build "
         "the confirmed design and never draw it"
     )
+
+
+def answers(base: Path, feat: str) -> list[dict[str, Any]]:
+    """The owner's answers to the design skill's questions in this run, oldest first.
+
+    `confirms` marks an answer that confirmed what the skill showed (its pilot or a redesign),
+    so the result needs no second confirmation (design-handoff.md, One confirmation)."""
+    path = folder(base, feat) / ANSWERS
+    if not path.is_file():
+        return []
+    found = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        match = _ANSWER.match(line.strip())
+        if match:
+            found.append(
+                {"at": match.group(1), "confirms": bool(match.group(2)), "text": match.group(3)}
+            )
+    return found
+
+
+def add_answer(base: Path, feat: str, text: str, confirms: bool = False) -> dict[str, Any]:
+    """Keep one answer of the owner, in their words, for the next brief."""
+    clean = " ".join(text.split())
+    if not clean:
+        raise ValueError("an answer needs the owner's words")
+    path = folder(base, feat) / ANSWERS
+    path.parent.mkdir(parents=True, exist_ok=True)
+    head = "" if path.is_file() else "# Owner answers for this design run\n\n"
+    at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+    line = f"- {at}{' [confirms]' if confirms else ''}: {clean}\n"
+    old = path.read_text(encoding="utf-8") if path.is_file() else ""
+    fsio.atomic_write(path, old + head + line if not old else old + line)
+    return {"at": at, "confirms": confirms, "text": clean}
+
+
+def close_answers(base: Path, feat: str) -> None:
+    """End a run: move its answers to answers-log.md, so the next run starts clean and the
+    owner's words are kept."""
+    path = folder(base, feat) / ANSWERS
+    if not path.is_file():
+        return
+    log = folder(base, feat) / ANSWERS_LOG
+    old = log.read_text(encoding="utf-8") if log.is_file() else "# Earlier design runs\n"
+    body = path.read_text(encoding="utf-8").split("\n", 2)[-1].strip()
+    fsio.atomic_write(log, old.rstrip("\n") + "\n\n" + body + "\n")
+    path.unlink()

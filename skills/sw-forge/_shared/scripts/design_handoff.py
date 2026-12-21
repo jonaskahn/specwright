@@ -16,10 +16,15 @@ named skill in its own conversation; then it checks the result file
     design_handoff.py confirm --feat FEAT-NNN          the owner confirmed the pictures
     design_handoff.py redesign --feat FEAT-NNN --notes TEXT
                                                        the owner asked for changes
+    design_handoff.py answer --feat FEAT-NNN --text TEXT [--confirms]
+                                                       the owner's answer to the skill's own
+                                                       question; --confirms when it confirms
+                                                       what the skill showed
     design_handoff.py status                           every feature with design keys
 
 Writes: the feature's front matter (`design_gate`, `design`, `mockups`), the asset registry and
-inputs/assets/ (result), the feature's design/ folder (redesign notes). Never the feature body.
+inputs/assets/ (result), the feature's design/ folder (redesign notes, owner answers). Never the
+feature body.
 Exit codes: 0 done, 1 refused or the result has findings, 2 usage or unreadable workspace.
 """
 
@@ -34,16 +39,20 @@ if str(_here) not in sys.path:
 
 import argparse  # noqa: E402
 import json  # noqa: E402
+import os  # noqa: E402
 
 import batch  # noqa: E402
 import parallel_guard  # noqa: E402
 import store  # noqa: E402
 
 from kitlib import (  # noqa: E402
+    audience,
+    coderoots,
     design,
     designflow,
     frontmatter,
     live,
+    markdown,
     paths,
     skeleton,
     stack,
@@ -71,6 +80,23 @@ RULES = (
     "Put a question under questions rather than guess at something the owner must decide.",
     "You may start your own subagents. Finish with the result JSON and nothing else.",
 )
+# A named skill keeps its own library: it adds components and screens by its own rules, and
+# only a token change outside `system` needs the owner (it reaches every screen).
+SKILL_LIBRARY_RULE = (
+    "Keep the library by {skill}'s own rules: reuse before create, and add the components and "
+    "screen files this scope needs, listing each under library. A change to a DESIGN.md token "
+    "or setting goes under asks, unless the mode is system."
+)
+# The agents audience: screen files name what they serve, so a coding agent can trace them.
+TRACE_RULE = (
+    "No spec IDs or source paths in DESIGN.md or shared library files. Each screen file lists "
+    "the stories and acceptance criteria it serves, by ID, in its own section."
+)
+# A named skill's checks are the checks: report them, never rerun them by other means.
+SKILL_CHECKS_RULE = (
+    "Run {skill}'s own gate and verify steps on what you drew; put their score line and open "
+    "findings in checks. The lead trusts them and does not redo them."
+)
 # When `skill` names an installed skill: it draws, nobody draws by hand.
 SKILL_RULE = (
     "Load the skill {skill} (Skill tool) and run it; every design file and picture comes from "
@@ -85,6 +111,32 @@ SAY = (
 SAY_INLINE = (
     "No subagent is available or allowed: do the brief yourself in this conversation, under "
     "the same rules. Write only inside `allowed`, then write the result JSON and check it."
+)
+# The skill's own human turns (a routing question, a direction pick, a pilot confirmation) stay
+# with the owner. A subagent cannot ask, so it stops and hands them up; the lead asks and passes
+# the answers into the next brief.
+TURNS = (
+    "Ask nothing the intent block or the answers settle; take them as the owner's decisions "
+    "(intent from the agreed spec, answers in the owner's words). When the skill reaches a turn "
+    "that only the owner can settle (its routing question, direction pick or pilot "
+    "confirmation), do not guess and do not lock: draw what the turn needs (draft DESIGN.md, "
+    "option previews, the pilot), then finish with status needs_input, each question in "
+    "questions with its options and the Recommended one, and the previews under pictures. The "
+    "lead asks the owner and runs a new brief with the answers; resume at that turn."
+)
+# Said in the skill's own words, so it routes without a routing question.
+REQUEST = {
+    "system": "Design the design system for {title}: direction, DESIGN.md and the library.",
+    "shell": "Design the app shell for {title}: navigation, header, empty screens {screens}.",
+    "screens": 'Design the screens {screens} for the feature "{title}".',
+    "redesign": 'Change the design of {target} for "{title}" as the owner\'s notes say.',
+    "review": 'Review the design of {target} for "{title}" against DESIGN.md; no new screens.',
+}
+SAVE = (
+    "Design only: no application code. This brief is the owner's ask to save, so write every "
+    "file this run makes or changes to disk inside `allowed`: DESIGN.md and the library "
+    "(screen files, component files, previews), and the handoff (direction or change "
+    "summary, Final Prompt, Build Notes) to {handoff}."
 )
 
 
@@ -143,6 +195,93 @@ def _skill(root: Path, scope: str) -> str | None:
     return design.skill_of(_tooling(root, scope))
 
 
+# Feature sections a design reads, in the feature's order; any one may be absent.
+INTENT_SECTIONS = (
+    "Goal",
+    "Context",
+    "Business rules",
+    "Edge cases and error behavior",
+    "Non-functional",
+    "UI/UX",
+    "Out of scope",
+    "Decisions",
+)
+
+
+def _targets(root: Path, scope: str) -> list[dict]:
+    """The UI layers of the locked stack, with their frameworks: what the design is for."""
+    profile = stack.load(stack.path_for(root, scope)) or {}
+    layers = profile.get("layers") or {}
+    out = []
+    for layer in design.ui_layers(profile):
+        info = layers.get(layer) or {}
+        row = {"layer": layer}
+        for key in ("framework", "language"):
+            if info.get(key):
+                row[key] = info[key]
+        out.append(row)
+    return out
+
+
+def _code_roots(root: Path, scope: str, base: Path) -> list[str]:
+    """Where the app's code lives, relative to the project folder, for the skill to read."""
+    try:
+        found = coderoots.all_roots(root, scope)
+    except Exception:  # noqa: BLE001 - a missing or odd manifest only means no roots
+        return []
+    out = []
+    for folder in found:
+        try:
+            out.append(Path(os.path.relpath(folder, base)).as_posix())
+        except ValueError:
+            continue
+    return out
+
+
+def _intent(root: Path, scope: str, base: Path, feat: str, kind: str, scope_rows: list[str]):
+    """What the agreed spec already decides, each with its source: the skill takes these as the
+    owner's intent and does not ask them again (design-handoff.md, The brief)."""
+    doc = paths.feature_doc(base, feat)
+    body = frontmatter.parse(doc.read_text(encoding="utf-8")).body
+    parts = markdown.sections(body)
+    sections = {}
+    for name in INTENT_SECTIONS:
+        part = parts.get(name)
+        text = part.text.strip() if part else ""
+        if text and text.lower() not in ("none", "none."):
+            sections[name] = text
+    criteria = [
+        {"id": c.id, "title": c.title, "text": " ".join(c.text.split())}
+        for c in markdown.ac_blocks(parts.get("Acceptance criteria")).values()
+    ]
+    wanted = {_slug(s) for s in scope_rows}
+    screens = []
+    for path in _screen_maps(base):
+        for row in skeleton.read_screen_map(path):
+            name = row.get("Screen") or ""
+            if name and _slug(name) in wanted:
+                screens.append(
+                    {
+                        "screen": name,
+                        "route": row.get("Route", ""),
+                        "reached_from": row.get("Reached from", ""),
+                        "signed_in": row.get("Signed in", ""),
+                        "milestone": row.get("Milestone", ""),
+                        "features": row.get("Features", ""),
+                        "mockup": row.get("Mockup", ""),
+                    }
+                )
+    return {
+        "source": f"the agreed spec ({doc.relative_to(base).as_posix()})",
+        "targets": _targets(root, scope),
+        "screens": screens,
+        "criteria": criteria if kind != "system" else [],
+        "sections": sections
+        if kind != "system"
+        else {k: v for k, v in sections.items() if k in ("Goal", "Context", "Non-functional")},
+    }
+
+
 def _design_set(base: Path, skill: str | None) -> dict | None:
     """Where a named skill's design set lives: the foundation folder holds DESIGN.md and the
     library beside it (settings.library). None with no foundation or for `self`."""
@@ -178,6 +317,15 @@ def allowed(base: Path, feat: str, skill: str | None) -> list[str]:
     return out
 
 
+def _draft(found: dict | None) -> bool:
+    """The skill's DESIGN.md exists but is not confirmed yet: a pilot waits for the owner."""
+    if not found or not (found["folder"] / design.DESIGN_FILE).is_file():
+        return False
+    text = (found["folder"] / design.DESIGN_FILE).read_text(encoding="utf-8")
+    settings = (frontmatter.parse(text).fm or {}).get("settings") or {}
+    return isinstance(settings, dict) and str(settings.get("status") or "") == "draft"
+
+
 def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes: str | None):
     skill = _skill(root, scope)
     if not skill:
@@ -211,6 +359,8 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
         if not notes:
             raise Refused("a redesign needs the owner's notes: --notes TEXT")
     context = ["project.yaml"]
+    # The agreed idea briefs hold the People and the Purpose: who the design is for.
+    context += [p.relative_to(base).as_posix() for p in sorted(base.glob(f"{paths.IDEAS}/*.md"))]
     lead = _foundation(base)
     if lead:
         ref = paths.feature_dir(base, lead) / paths.FOUNDATION / design.DESIGN_FILE
@@ -224,13 +374,42 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
         if p.is_file()
     ]
     result = f"{paths.RUN}/work/design-{feat}.json"
+    who = audience.profile(base)
     rules = list(RULES)
     if skill != design.SELF:
+        rules[1] = SKILL_LIBRARY_RULE.format(skill=skill)
         rules.insert(0, SKILL_RULE.format(skill=skill))
+        rules.append(SKILL_CHECKS_RULE.format(skill=skill))
+        if who["design_trace"]:
+            rules[rules.index(RULES[2])] = TRACE_RULE
+    rules.append(TURNS)
+    scope_rows = _scope(base, feat, kind)
+    owner = (
+        designflow.answers(base, feat)
+        if designflow.state(base, feat)["design"]
+        in (
+            None,
+            *designflow.TO_DRAW,
+        )
+        else []
+    )
+    skill_mode = ENGINE_MODES[mode] if skill == "design-engine" else None
+    if skill == "design-engine" and mode == "system" and (owner or _draft(found)):
+        # A run that stopped at the owner's turn picks up there (design-engine: Continue).
+        skill_mode = "continue (resume at the open turn)"
+    handoff = (designflow.folder(base, feat) / designflow.HANDOFF).relative_to(base).as_posix()
+    listed = ", ".join(scope_rows) or "in scope"
+    request = REQUEST[mode].format(
+        title=fm.get("title") or feat,
+        screens=listed,
+        target=listed if kind != "system" else "the design system",
+    )
     return {
         "mode": mode,
         "skill": skill,
-        "skill_mode": ENGINE_MODES[mode] if skill == "design-engine" else None,
+        "skill_mode": skill_mode,
+        "audience": who["audience"],
+        "request": request,
         "feature": {
             "id": feat,
             "title": fm.get("title"),
@@ -238,9 +417,13 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
             "kind": kind,
         },
         "context": context,
-        "scope": _scope(base, feat, kind),
+        "code_roots": _code_roots(root, scope, base),
+        "scope": scope_rows,
+        "intent": _intent(root, scope, base, feat, kind, scope_rows),
         "notes": notes,
+        "answers": owner,
         "rules": rules,
+        "save": SAVE.format(handoff=handoff) if skill != design.SELF else None,
         "design_set": (
             None
             if not found
@@ -265,10 +448,12 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
                 "feature": feat,
                 "files": ["<path>"],
                 "pictures": [{"screen": "<name>", "path": "<path>"}],
+                "library": [{"path": "<path>", "status": "<the skill's status for it>"}],
+                "handoff": handoff,
                 "asks": [{"kind": "token|component", "what": "<name>", "why": "<reason>"}],
-                "questions": ["<question>"],
+                "questions": ["<question, its options, the Recommended one>"],
                 "assumptions": ["<choice made where the spec is silent>"],
-                "checks": "<what was checked, or why it failed>",
+                "checks": "<the skill's score line and open findings, or why it failed>",
             },
         },
         "say": SAY,
@@ -315,20 +500,30 @@ def result(root: Path, scope: str, base: Path, feat: str, file: Path) -> tuple[i
         elif not (base / clean).is_file():
             findings.append(f"{rel} does not exist")
     kind = _kind(base, feat)
+    review = data.get("mode") == "review"
     if status == "done":
         drawn = {_slug(str(p.get("screen") or "")) for p in pictures}
-        for screen in _scope(base, feat, kind):
+        for screen in [] if review else _scope(base, feat, kind):
             if _slug(screen) not in drawn:
                 findings.append(f"no picture for the screen {screen}")
         found = _design_set(base, skill)
         if design.external(tooling) and found:
             # Every mode: the skill's set stays sound, and the screens asked for are indexed.
             screens = None if kind == "system" else _scope(base, feat, kind)
-            findings += design.check_external(found["folder"], screens, skill)
+            trace = audience.profile(base)["design_trace"]
+            findings += design.check_external(found["folder"], screens, skill, trace)
         elif kind == "system" and not design.external(tooling):
             folder = paths.feature_dir(base, feat) / paths.FOUNDATION
             mode = tooling.get("design", "foundation")
             findings += design.check(folder, mode if mode in design.SCREEN_MODES else "foundation")
+    handoff = str(data.get("handoff") or "").strip("/")
+    if handoff:
+        if ".." in handoff.split("/") or not any(
+            parallel_guard._matches(handoff, a) for a in allowed_paths
+        ):
+            findings.append(f"{handoff} is outside the allowed paths")
+        elif not (base / handoff).is_file():
+            findings.append(f"{handoff} does not exist")
     out = {
         "feature": feat,
         "status": status,
@@ -336,27 +531,53 @@ def result(root: Path, scope: str, base: Path, feat: str, file: Path) -> tuple[i
         "questions": list(data.get("questions") or []),
         "asks": list(data.get("asks") or []),
         "assumptions": list(data.get("assumptions") or []),
+        "library": list(data.get("library") or []),
+        "checks": data.get("checks"),
+        "handoff": handoff or None,
     }
     if findings:
         out["next"] = "send the findings back to the design subagent, or tell the owner"
         return 1, out
     if status != "done":
+        if status == "needs_input":
+            # The skill's own turn: show what it drew for the question, ask, pass the answer on.
+            out["previews"] = [p.get("path") for p in pictures]
+            out["next"] = (
+                "show the owner the previews and ask the questions; keep each answer with "
+                "design_handoff.py answer (--confirms when it confirms what was shown), then "
+                "run a new brief, which resumes at that turn"
+            )
+        else:
+            out["next"] = "tell the owner the design failed, with the checks"
+        return 0, out
+    if review:
+        # A review checks what was drawn or built; it draws nothing and confirms nothing.
         out["next"] = (
-            "ask the owner the questions, then a new brief"
-            if status == "needs_input"
-            else "tell the owner the design failed, with the checks"
+            "trust the skill's score line: put it in the task's Evidence; each open finding "
+            "becomes a fix in the task, or a redesign the owner asks for"
         )
         return 0, out
     assets = [
         store.store(base, "mockup", str(base / str(p["path"]).strip("/")), refs=feat)[0]
         for p in pictures
     ]
-    designflow.update(base, feat, {"design": "drawn", "mockups": assets})
+    confirmed = [a for a in designflow.answers(base, feat) if a["confirms"]]
+    state = "confirmed" if confirmed and not out["asks"] else "drawn"
+    designflow.update(base, feat, {"design": state, "mockups": assets})
+    designflow.close_answers(base, feat)
     out["mockups"] = assets
-    out["next"] = (
-        "show the owner the pictures; confirm with design_handoff.py confirm, or ask for "
-        "changes with design_handoff.py redesign --notes"
-    )
+    out["design"] = state
+    if state == "confirmed":
+        # One confirmation: the owner already confirmed this inside the skill's own turn.
+        out["confirmed_by_owner"] = confirmed[-1]["text"]
+        out["next"] = (
+            "tell the owner the design is saved as they confirmed it; the work it held goes on"
+        )
+    else:
+        out["next"] = (
+            "show the owner the pictures; confirm with design_handoff.py confirm, or ask for "
+            "changes with design_handoff.py redesign --notes"
+        )
     return 0, out
 
 
@@ -376,7 +597,8 @@ def main(argv=None):
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     parser.add_argument(
-        "command", choices=["brief", "result", "gate", "confirm", "redesign", "status"]
+        "command",
+        choices=["brief", "result", "gate", "confirm", "redesign", "answer", "status"],
     )
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--scope")
@@ -386,6 +608,8 @@ def main(argv=None):
     parser.add_argument("--file")
     parser.add_argument("--set", dest="gate", choices=designflow.GATES)
     parser.add_argument("--reason")
+    parser.add_argument("--text")
+    parser.add_argument("--confirms", action="store_true")
     a = parser.parse_args(argv)
     try:
         cwd = Path(a.cwd).resolve()
@@ -419,7 +643,11 @@ def main(argv=None):
             if a.gate != "none" and not designflow.state(base, feat)["design"]:
                 changes["design"] = "pending"
             designflow.update(base, feat, changes)
-            print(json.dumps({"feature": feat, **designflow.state(base, feat), "reason": a.reason}))
+            row = {"feature": feat, **designflow.state(base, feat), "reason": a.reason}
+            if a.gate != "none" and row["design"] in designflow.TO_DRAW:
+                # Draw now, while the owner is here: the skill's questions reach them in time.
+                row["next"] = f"design_handoff.py brief --mode {_kind(base, feat)} --feat {feat}"
+            print(json.dumps(row))
             return 0
         if a.command == "confirm":
             if designflow.state(base, feat)["design"] != "drawn":
@@ -427,12 +655,23 @@ def main(argv=None):
             designflow.update(base, feat, {"design": "confirmed"})
             print(json.dumps({"feature": feat, **designflow.state(base, feat)}))
             return 0
+        if a.command == "answer":
+            if not a.text:
+                raise ValueError("answer needs --text, the owner's words")
+            row = designflow.add_answer(base, feat, a.text, a.confirms)
+            print(
+                json.dumps(
+                    {"feature": feat, "answer": row, "answers": len(designflow.answers(base, feat))}
+                )
+            )
+            return 0
         # redesign
         if not a.notes:
             raise ValueError("redesign needs --notes TEXT, the owner's words")
         folder = designflow.folder(base, feat)
         folder.mkdir(parents=True, exist_ok=True)
         (folder / NOTES).write_text(a.notes.strip() + "\n", encoding="utf-8")
+        designflow.close_answers(base, feat)
         designflow.update(base, feat, {"design": "redesign"})
         print(json.dumps({"feature": feat, **designflow.state(base, feat)}))
         return 0

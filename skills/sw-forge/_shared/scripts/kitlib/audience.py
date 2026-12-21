@@ -3,7 +3,8 @@
 `fusion` (the default) presents the work for the owner, the team and the coding agent.
 `agents` keeps every human gate (Purpose agreement, split, accept, tasks confirm, decisions)
 and every hashed section, and presents less for people: no persona reviewers, no
-`experience` lens suggestion, no illustration warning, no manual-test offer.
+`experience` lens suggestion, no illustration warning, no manual-test offer; a named design
+skill's screen files name the stories and criteria they serve.
 
 Scripts ask `profile(base)` or `profile_of(name)`; none reads `governance.audience` itself
 (the shared reference audience.md says the same in words). Both audiences share one
@@ -31,12 +32,16 @@ PROFILES: dict[str, dict[str, Any]] = {
         "illustration_warning": True,
         # sw-start capability card: offer manual test cases (sw-proof).
         "proof_offer": True,
+        # Design handoff: screen files of a named design skill list the stories and criteria
+        # they serve by ID (design-handoff.md, Audience). Fusion keeps design files ID-free.
+        "design_trace": False,
     },
     "agents": {
         "personas": False,
         "lenses_not_suggested": ("experience",),
         "illustration_warning": False,
         "proof_offer": False,
+        "design_trace": True,
     },
 }
 

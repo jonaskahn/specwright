@@ -88,6 +88,12 @@ plan.
   in its `Evidence:` (one capture per screen with a mockup, differences with their reasons).
   A feature whose design was drawn by a design subagent lists its pictures in `mockups:`;
   the screen tasks read them as references (`_shared/references/design-handoff.md`).
+  With a named design skill, the screen tasks build from the skill's own record: the
+  feature's `design/handoff.md` (Final Prompt and Build Notes), the library's screen file for
+  each screen, the component files it lists, and DESIGN.md's tokens; name them in `Change:` and
+  write no design file. The task that completes the screens runs `design_handoff.py brief
+  --mode review` through the skill on the built screens and carries the skill's score line in
+  its `Evidence:`; the skill marks its screens `built` or `verified` itself.
 - `## Open Dev questions` — `None`, or Q records (`--stage dev`); a blocking one stops forge
   from marking its tasks planned. An answered one becomes `- Q-001 → DEC-004: <answer>`.
 - One `### TASK-…` section per task that is `planned` or beyond, in dependency order, with:

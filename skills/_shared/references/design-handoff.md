@@ -82,11 +82,17 @@ JSON, and nothing else." With no subagent, follow `say_without_subagent` yoursel
 | `mode` | one of the modes above |
 | `skill` | the design skill to use, or `self` |
 | `skill_mode` | the mode to run the skill in, when it has modes (see below) |
+| `audience` | `fusion` or `agents` ([audience.md](audience.md)) |
+| `request` | the ask in one plain line, in the skill's own terms, so it routes without a routing question |
 | `feature` | id, title, and the feature file's path to read (none for `system`) |
-| `context` | paths to read first: the vision, DESIGN.md, the screen map, the feature's stories and rules, existing mockups |
+| `context` | paths to read first: the project, the agreed idea briefs (People, Purpose), DESIGN.md, the screen map, the feature, its design folder |
+| `code_roots` | where the app's code lives, for a skill that reads code (design-engine's detection) |
 | `scope` | the screens to draw (names from the screen map or the feature), or the components |
+| `intent` | what the agreed spec already decides, with its source: the UI `targets` from the locked stack, the scoped `screens` with route, entry, sign-in and milestone, the feature's acceptance `criteria` (Given/When/Then), and its Goal, Context, rules, edge cases, NFRs, UI/UX, out of scope and Decisions |
 | `notes` | the user's words for a redesign, verbatim |
+| `answers` | the owner's answers to the skill's own questions in this run, in their words ([The skill's own turns](#the-skills-own-turns)) |
 | `rules` | the hard rules below; with a named skill, first "load and run the skill, draw nothing by hand" |
+| `save` | named skill only: design only, no code, and this brief is the owner's ask to write every file the run makes to disk, with the handoff in the feature's `design/handoff.md` |
 | `design_set` | named skill only: where DESIGN.md and the library live (FEAT-000's `foundation/`). Treat that folder as the project root for the skill; design-engine looks for DESIGN.md only at the repository root, `docs/` and `design/` |
 | `allowed` | the only paths the subagent may write: the feature's `design/` folder and, for a named skill, `design_set`'s DESIGN.md and library |
 | `result` | where to write the result JSON, and its shape |
@@ -96,15 +102,50 @@ JSON, and nothing else." With no subagent, follow `say_without_subagent` yoursel
 - Draw what the spec says. Do not add features, steps or fields the spec does not have. When
   the spec is silent, choose, and list the choice under `assumptions`.
 - Use the tokens and components in DESIGN.md. A new token or component goes under `asks`,
-  not straight into DESIGN.md, unless the mode is `system`.
-- No spec IDs, story numbers or source paths in design files.
+  not straight into DESIGN.md, unless the mode is `system`. **With a named skill**, the skill
+  keeps its library by its own rules: it reuses before it creates, adds the component and
+  screen files the scope needs and lists them under `library`. Only a change to a DESIGN.md
+  token or setting goes under `asks`, since it reaches every screen.
+- No spec IDs, story numbers or source paths in design files. **Agents audience, named skill:**
+  each screen file lists the stories and criteria it serves by ID, in its own section; DESIGN.md
+  and shared library files stay free of IDs.
 - Pictures (PNG, or a static HTML preview) go in the library's screens or previews folder.
 - Stop and put a question under `questions` rather than guess at something the user must decide.
+- **Named skill:** run its own gate and verify steps and put the score line and open findings in
+  `checks`. The lead trusts them: it never redoes the skill's checks another way.
+- Ask nothing `intent` or `answers` settles: they are the owner's decisions. A turn only the
+  owner can settle stops the run with `needs_input` (below).
+
+**Why the brief says this much.** design-engine asks only what the request, the codebase and
+the library leave open, and takes intent from the request with its source. `intent` is that
+request, so the routing question shrinks to what the spec really leaves open (usually the
+look and the market). And a design-only run on a confirmed library writes nothing to disk
+unless asked; `save` is the ask, so the screens, previews and handoff are there for the check.
 
 **Skill modes.** For design-engine: `system` runs `sketch` (design only, no code), `shell` and
 `screens` run `continue`, `redesign` runs `tune` with the notes, `review` runs `review`. For any
 other skill, name the goal in plain words and let the skill choose. For `self`, follow
 [design-docs.md](design-docs.md) and draw each screen as a static HTML preview.
+
+## The skill's own turns
+
+A design skill keeps the owner in the loop with turns of its own: design-engine asks a routing
+question, offers a direction pick and confirms a pilot before it locks anything. A subagent
+cannot ask, so it never guesses and never locks. It draws what the turn needs (a draft
+DESIGN.md, option previews, the pilot) and ends with `status: needs_input`, each question with
+its options and the Recommended one, the previews under `pictures`.
+
+The lead shows the owner the previews and asks the questions as they are. It keeps each answer
+in the owner's words: `design_handoff.py answer --feat FEAT-NNN --text "..."`. The next `brief`
+carries them under `answers`, and the skill resumes at that turn (design-engine: `continue`,
+or `system` resumes a draft). Answers that only the owner's own message gives; a guess or a
+default is not an answer.
+
+**One confirmation.** When the owner confirms what the skill showed (its pilot, or a redesign),
+keep that answer with `--confirms`. A `done` result that passes its check is then saved as
+`design: confirmed`, with no second confirmation; the owner already said yes to those
+pictures. Without such an answer, or when the result carries `asks`, it stays `drawn` and the
+owner confirms as before. Either way the run's answers move to `design/answers-log.md`.
 
 ## The result
 
@@ -118,10 +159,12 @@ The subagent writes one JSON file at the path the brief names:
   "feature": "FEAT-004",
   "files": ["work/shop/FEAT-004/design/checkout.md"],
   "pictures": [{"screen": "Checkout", "path": "work/shop/FEAT-004/design/checkout.png"}],
+  "library": [{"path": "work/foundation/FEAT-000/foundation/docs/designs/screens/checkout.md", "status": "designed"}],
+  "handoff": "work/shop/FEAT-004/design/handoff.md",
   "asks": [{"kind": "token", "what": "colors.warning", "why": "late payment banner"}],
   "questions": ["Should a guest see saved cards?"],
   "assumptions": ["Coupon field is collapsed by default"],
-  "checks": "design-check passed"
+  "checks": "gate 91/100, no open findings"
 }
 ```
 
@@ -131,6 +174,9 @@ folder (DESIGN.md and the library beside it). `status` is `done`, `needs_input` 
 block the rest) or `failed` (say why in `checks`).
 
 `skill` names the skill that made the files, and must match `tooling.design_skill`.
+`handoff` (named skill) is the skill's own handoff, saved inside `allowed`: for design-engine
+the direction or change summary, the Final Prompt and the Build Notes. `library` lists the
+library files the run wrote, each with the skill's status. `checks` is the skill's own score.
 
 `design_handoff.py result --feat FEAT-NNN --file <result.json>` checks it: `skill` matches,
 every path inside `allowed`, every picture present, every scoped screen covered. With a named
@@ -144,6 +190,28 @@ confirm, or redesign with notes.
 - Confirm: `design_handoff.py confirm --feat FEAT-NNN`.
 - Redesign: `design_handoff.py redesign --feat FEAT-NNN --notes "..."` keeps the user's words
   in the feature's `design/` folder; the next `brief --mode redesign` carries them.
+
+A `review` result draws nothing: it needs no picture, registers none and changes no design
+state. Its `checks` go in the task's Evidence.
+
+## When to draw
+
+- The foundation's `system` run as soon as the stack is locked with a UI layer and the skill is
+  chosen, so the direction pick and the pilot reach the owner early.
+- A feature's `screens` run as soon as its gate is set to `accept` or `plan`: `gate` prints the
+  brief to run. Draw while the owner is in the conversation, since the skill's turns need them.
+- A change request's `redesign` before its tasks (above).
+- After the build: the task that completes a feature's screens runs `brief --mode review`
+  through the skill on the built screens. The skill marks its screens `built` or `verified`
+  with their source paths in its own library, and the score line goes in the task's Evidence.
+
+## What the code builds from
+
+With a named skill, a feature's screen tasks build from the skill's own record, not from the
+pictures alone: the feature's `design/handoff.md` (its Final Prompt holds the content, states,
+motion, acceptance and Avoid list), the library's screen file for each screen and the
+component files it lists, and DESIGN.md's tokens. The coding plan names them
+(sw-forge `plan-detail.md`, Design docs).
 
 ## Several features at once
 
