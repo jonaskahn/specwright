@@ -1,6 +1,7 @@
 # Layouts
 
-The **shape** of a workspace is one project or a program of several. Every project has the
+The **shape** of a workspace (`workspace.py detect`: `flat` or `program`) is one project or a
+program of several. Every project has the
 same folders, and they follow the work: what came in, what was understood, what is being
 built, what was decided. There is one work model, feature → tasks → plans, worked one group at
 a time (`_shared/references/chain.md`).
@@ -10,7 +11,7 @@ project) or `workspace.yaml` (program). All spec paths are relative to it.
 
 | Shape | Manifest | Use when |
 | --- | --- | --- |
-| project | `.specwright/project.yaml` with `code: "."` | One project in the repository. |
+| flat | `.specwright/project.yaml` with `code: "."` | One project in the repository. |
 | program | `.specwright/workspace.yaml` + `projects/<SCOPE>/project.yaml` | Several projects share one spec root; each project may set its own `code` folder (e.g. `services/orders`). `workspace.py program --apply` turns a one-project workspace into a program, IDs unchanged; features of two projects link with `depends_on` or `needs_contract` (`_shared/references/projects.md`). |
 
 ## One project
@@ -30,19 +31,23 @@ project) or `workspace.yaml` (program). All spec paths are relative to it.
     │  ├─ candidates/    worker files, assignment.tsv
     │  └─ diagrams/      pictures that belong to no single feature
     ├─ work/             stage 3 · what we build
+    │  ├─ foundation/
+    │  │  └─ FEAT-000/  the foundation; foundation/ holds its documents (README, design system, ...)
     │  └─ <group>/
     │     └─ FEAT-001/
     │        ├─ FEAT-001.feature.md   its tasks in its ## Tasks section
     │        ├─ FEAT-001.card.md
-    │        ├─ plans/      FEAT-001.plan.md or one file per task or task group; prompts/ (derived)
+    │        ├─ plans/      FEAT-001.plan.md, FEAT-001--session-N.plan.md, or one file per task or task group; prompts/SESSION-N.md (derived)
     │        ├─ review/     debate, pack, brief
+    │        ├─ design/     the design handoff: answers, handoff, the drawn design
     │        ├─ changes/    CR-NNN/: a nested change to this touched feature (delta criteria, delta tasks, its plan)
     │        └─ diagrams/   this feature's pictures; the feature embeds `diagrams/<file>`
     ├─ records/          stage 4 · what was decided
     │  ├─ questions/     Q-NNN.md
     │  ├─ decisions/     DEC-NNN.md
+    │  ├─ concerns/      TC-NNN.md
     │  └─ changes/       CR-NNN.md, amendments
-    └─ .metadata/        machine truth; no board
+    └─ .metadata/        machine truth; no board (`_shared/references/graph-model.md`)
 
 Nothing outside these folders is read as evidence; `graph build` and the quality gate report
 any other top-level folder (list extras in the manifest `ignore_folders`).
@@ -54,7 +59,7 @@ any other top-level folder (list extras in the manifest `ignore_folders`).
 | `work/<group>/FEAT-NNN/` feature, card, tasks, `review/`, `diagrams/` | sw-craft |
 | `work/<group>/FEAT-NNN/plans/` | sw-forge |
 | `records/` | `record.py`, sw-craft |
-| `.metadata/` | shared scripts. Tracked: registry, asset registry, write log, scan decisions, provenance, `READ-FIRST.md`. `generated/` and `run/` are git-ignored (`_shared/references/graph-model.md`) |
+| `.metadata/` | shared scripts; what is tracked and what is ignored: `_shared/references/graph-model.md` |
 
 A group is a folder under `work/` and a line under `groups:` in `project.yaml`; the list is the
 work order. The foundation is `work/foundation/FEAT-000/`, always first for the Dev line (it
@@ -93,9 +98,8 @@ Across: `used by` (source → idea, feature), `became` (idea → features), `aff
 
 ## What git tracks
 
-Authored files and the truth flat in `.metadata/` are tracked. Generated files, run-time
-files, boards (`INDEX.md`), session prompts, and the review pack and brief are git-ignored and
-rebuilt on demand (`_shared/references/checkpoint.md`). The spec folder is either part of the
+Authored files and the truth flat in `.metadata/` are tracked; what scripts rebuild is
+git-ignored (the list: `_shared/references/kernel.md`, Runtime root). The spec folder is either part of the
 code repository (`shared`) or its own local repository that the code repository does not see
 (`local`); `scripts/workspace.py repo get|set` shows and switches it.
 

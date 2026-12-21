@@ -30,10 +30,9 @@ command ends. The final checkpoint still runs last.
    command's own write to it is known. When a shared file's ownership is unclear, the
    checkpoint **fails safely**: `blocked`, nothing staged, nothing committed, the reason
    naming the file. The files stay as written; the next checkpoint, or the person, settles
-   them. Left out, even when the spec `.gitignore` lines that ignore them were removed:
-   everything in `.metadata/generated/` and `.metadata/run/`, every `INDEX.md` board, and the
-   hand-off files a script writes again (session prompts in `work/*/FEAT-*/plans/prompts/`,
-   the review `*.pack.md` and `*.brief.md`). A file git already tracks
+   them. Left out, even when the spec `.gitignore` lines that ignore them were removed: every
+   file `kernel.md` (Runtime root) lists as ignored, such as the session prompts in
+   `work/*/FEAT-*/plans/prompts/`. A file git already tracks
    stays tracked; the kit never untracks anything. Other work in the same repository, staged
    or not, is neither committed nor unstaged.
 2. Commits them as `docs(<skill>): <subject>` (Conventional Commits), at most 72 characters,

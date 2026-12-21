@@ -47,9 +47,9 @@ in `kitlib/activity.py` and the material profile in `kitlib/material.py`):
 | Generated | `.metadata/generated/` | ignored | the graph, the master index, `data/`, `status.md`, lint and inventory reports |
 | Run-time | `.metadata/run/` | ignored | `work/`, `history/` backups, the lifecycle lock and pending file, the publish plan |
 
-The spec base's own `.gitignore` lists `generated/`, `run/` and every `INDEX.md` board; the checkpoint
-skips the same paths even when those lines are gone. Nothing under `generated/` or `run/` is
-evidence: rebuild it, never edit it.
+What git ignores is listed once, in `kernel.md` (Runtime root); the spec base's own
+`.gitignore` holds those lines and the checkpoint skips the same paths even when they are gone.
+Nothing under `generated/` or `run/` is evidence: rebuild it, never edit it.
 
 .metadata/generated/graph/ holds manifest.json, KNOWLEDGE-MAP.md, maps/, index.tsv (key, kind,
 status, title, shard, path:line, aliases), edges-out.tsv, edges-in.tsv and shards/. A program root
