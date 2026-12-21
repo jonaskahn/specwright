@@ -26,6 +26,9 @@ task.
     Stop and ask if: the order has two partial payments.
     Status: not-started
 
+Field order: Traces to, Depends on, Do, Done when, Visuals, Stop and ask if, Status. Leave out
+an optional field with nothing to say. This Shape is the template; there is no asset file.
+
 The cited criteria are the test. The session prompt carries their text once.
 
 ## Fields
