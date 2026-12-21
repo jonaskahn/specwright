@@ -11,23 +11,25 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 | Runtime root, untrusted input, stable identity | shared kernel; untrusted-content; citation capability | Every SKILL reads kernel first (V140); runtime-root, source and citation validation stay intact |
 | Authority, station flow, artifact output | shared station | Station skills (start, craft, forge, ship) read it first; view and proof neither ship nor read it |
 | Analysis first, stated intent, discovery offer | shared analysis | craft reads it first; start reads it when intake begins |
-| Sign-off modes and current approval | shared governance | craft review/debate and ship preconditions; imported or remembered approval never counts |
+| Sign-off modes and current approval | shared governance | craft review/debate and ship preconditions; imported or remembered approval never counts; `agent` confirms only a decision the owner handed over in this session, never a blocking question; `--by` is always given |
 | Independent review | craft debate; review scripts | Entry point and checklist point to current pack/hash; explicit recorded skip only |
-| BA-only gates: what may hold a feature, an accept or tasks | shared kernel (Gates); chain | Craft gates read BA state only; the foundation, skeletons, plans, builds, technical concerns, Dev questions and pending DECs hold the plans of the features they affect, nothing else |
+| BA-only gates: what may hold a feature, an accept or tasks | shared kernel (Gates); chain | Craft gates read BA state only (design work included); the foundation, skeletons, plans, builds, technical concerns, blocking Dev questions and pending DECs hold the plans of the features they affect, nothing else |
+| Design (project design set, screens) | shared design-handoff | BA work drawn in sw-craft at `design/`; never waits for FEAT-000 or the stack lock; FEAT-000 brings the confirmed set into the repo and its plan waits for it |
 | Role boundary and automatic flow | shared handoff | start routing and craft completion; acceptance ends BA, explicit forge starts Dev; at the Dev boundary start offers a cross-skill menu and the user's choice starts forge |
 | Lifecycle and status | shared lifecycle/status-map; schema constants | Transition scripts, board and task progress; eligibility is not authorization; an incomplete transaction blocks its target only |
-| Questions and unanswered decisions | shared stop-and-ask | Craft methods supply examples, not alternate defaults; a business question holds its feature, a Dev question or pending DEC only the Dev plans of the features it names |
+| Questions and unanswered decisions | shared stop-and-ask | Craft methods supply examples, not alternate defaults; a business question holds its feature, a blocking Dev question or pending DEC only the Dev plans of the features it names |
 | Changing a feature (in place, nested CR, version 1) | shared chain (Changes); craft change-fix | `record.py change` is the only path for content; lifecycle `return-*` serves untouched features and never edits content; a touched feature keeps its FEAT ID and takes a nested CR; a change never sets a group's round back |
-| Technical concerns | shared concern | Discussed where raised; the BA sees a builder's concern as information only; holds the Dev plans of the features it touches |
+| Technical concerns | shared concern | Discussed where raised; the BA sees a builder's concern as information only; a station's concern holds the Dev plans of the features it touches, a builder's only its task |
 | Tasks, field ownership and evidence | shared task-format | craft/forge references are pointers; coverage and progress checks enforce the contract |
 | Completion, bounded repair, checkpoint | shared completion/checkpoint | finish.py owns orchestration; no per-worker checkpoint or silently waived gate; a checkpoint stages only what its command wrote and fails safely (nothing committed) when a shared file's owner is unclear |
-| Trace/registry/data ownership | shared RTM/data contracts; runtime owner tables | Script-enforced columns remain separate from input writers; console never writes data |
+| Trace/registry/data ownership | shared RTM/data contracts; runtime owner tables | Script-enforced columns remain separate from input writers; `rtm.md` is tracked truth in `.metadata/`; console never writes data |
 | Source-backed ACs, rules and thresholds | craft ac-writing/business-rules/nfr-defaults | Feature template and compiler coverage preserve unknowns, examples and stable IDs |
 | Parallel writers | shared parallel-writers; craft parallel-spec/extraction contracts | Named substeps, exact allowed files, lead-owned records and guarded writes; the guard is progress-aware (a builder's progress writes are not strays); a crash invalidates its target only |
 | Illustrations | craft illustration-need/style and selected type schema | Advisory chip never becomes approval permission or a new blocking gate |
 | Diagram distribution | bundle map and roster | 10 core, 20 full, 25 parked; package inventories tested, parked content preserved |
-| Remote operations | ship publish-protocol/status-sync; shared remote capability | Explicit request, selected levels, current state, exact-plan confirmation, no deletes/forced transitions |
-| Console | view procedure | Metadata plus selected local document previews; person-run actions (answer a question, accept, confirm tasks, set task status, move a feature), each checked by the kit's scripts; the agent never advances a stage through it |
+| Remote operations | ship publish-protocol/status-sync; shared remote capability | Explicit request, selected levels, any accepted state, exact-plan confirmation, INTENT/RESULT around every call, no deletes/forced transitions |
+| Console | view procedure | Metadata plus selected local document previews; the person-run actions listed in sw-view SKILL.md, each checked by the kit's scripts; the agent never advances a stage or accepts through it |
+| Product repo conventions | shared foundation (Conventions follow the project) | Project rules first, at most three trusted sources, 10 to 20 checkable rules with examples; `repo-check` enforces size and format |
 | Authoring and verification | conventions; Makefile | Compact entry points, conditional specialist loads, format/lint then both suites in Docker |
 
 ## Consolidation disposition
