@@ -3,8 +3,10 @@
 ## First run (no workspace)
 `start.py` returns `surface` and `intake`. Read the surface before asking. When the current
 user message names the work, it is the change; do not ask them to type it again. Ask only the
-questions the message and the surface left open, in one message, with options and a default.
-Defaults are recommendations only.
+questions the message and the surface left open, at most five per message in the order
+`intake` lists them (the most needed first; the rest in the next message), with options and a
+default. Defaults are recommendations only. `intake_defaults` (2b', 2c) are not asked: the
+read-back states them and the user may change them there.
 
 0. No question about how the work is broken down: there is one model. Features are worked in
    groups; each feature carries its own tasks, written with it. Each feature is
@@ -44,13 +46,13 @@ Defaults are recommendations only.
    inside `.specwright/`, hidden from the code repository, nothing pushed). Recommend shared
    unless the user says the spec must not go to the remote with the code. Publishing to a
    tracker works in both. Switchable later (`workspace.py repo set`).
-2b'. Audience (`--audience`): who the spec is presented for. `fusion` (the default) presents it
+2b'. Audience (`--audience`, read-back default): who the spec is presented for. `fusion` (the default) presents it
    for the owner, the team and the coding agent; `agents` keeps every gate and the whole
    Discover conversation, and presents less for people (`_shared/references/audience.md`).
-   Recommend agents only when the user says coding agents build it and no one else reads the
+   Default agents only when the user says coding agents build it and no one else reads the
    spec; otherwise fusion. Switchable later (`workspace.py governance set audience`).
-2c. Session size (`--session`): how much one coding-agent prompt may carry (small ≈ 4 files,
-   medium ≈ 8, large ≈ 15). Recommend medium. Skip when the user stops at review.
+2c. Session size (`--session`, read-back default): how much one coding-agent prompt may carry
+   (small ≈ 4 files, medium ≈ 8, large ≈ 15). Default medium.
 2d. Name and scope: propose both from the message ("Coffee pre-order", `CPO`); the user may
    correct them. `workspace.py init` needs `--name`, `--scope` and `--mode` (`flat` for one
    project; `program` only when the user names several, or picks one project per app in 2e).
@@ -71,14 +73,14 @@ Continue only independent work, including shaping a change the user already desc
 
 ## Read-back
 Before a run that writes more than one file, print one line:
-`I will: shape the refund idea → group `refunds`, ~3 features: features, then tasks → stop at review for your accept.`
-It restates explicit choices and never invents missing ones. The user may correct it at any
+`I will: shape the refund idea → group `refunds`, ~3 features with their tasks → stop at review for your accept (audience fusion, session medium; say to change).`
+It restates explicit choices and the `intake_defaults`, and never invents missing ones. The user may correct it at any
 state.
 
 ## Questions at a stop
 - Lead with the blocking ones. Each: options, consequence per option, default.
 - End with 2–3 ready replies the user can send as-is, e.g.
-`I will: shape the refund idea → group `refunds`, ~3 features: features, then tasks → stop at review for your accept.`
+`I will: shape the refund idea → group `refunds`, ~3 features with their tasks → stop at review for your accept.`
 
 ## "help" / "what can you do"
 Print `start.py --brief`. Then one line: the next step from `handoff.say`.

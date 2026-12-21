@@ -186,10 +186,14 @@ class LintTests(unittest.TestCase):
 
 
 class StartTests(unittest.TestCase):
-    def test_intake_asks_the_audience(self):
-        source = (ROOT / "skills/sw-start/scripts/start.py").read_text()
-        self.assertIn("Who is the spec presented for?", source)
-        self.assertIn("workspace.py governance set audience fusion|agents", source)
+    def test_the_audience_and_session_are_read_back_defaults_not_questions(self):
+        asked = [q["q"] for q in start.intake_questions({}, {"empty": True})]
+        shown = [q["q"] for q in start.INTAKE_DEFAULTS]
+        self.assertIn("Who is the spec presented for?", shown)
+        self.assertTrue(any("one session" in q for q in shown))
+        self.assertFalse(set(asked) & set(shown))
+        sets = " ".join(q["sets"] for q in start.INTAKE_DEFAULTS)
+        self.assertIn("workspace.py governance set audience fusion|agents", sets)
 
     def test_the_capability_card_drops_proof_only_when_every_project_is_agents(self):
         data = {"kit_version": "x", "scopes_state": []}

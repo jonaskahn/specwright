@@ -490,6 +490,7 @@ def report(cwd, target=None, pack=False):
             "code_detected": bool(seen["code"]),
             "detected_stack": detected,
             "intake": intake_questions(detected, seen),
+            "intake_defaults": INTAKE_DEFAULTS,
             "next": ["sw-start", "set up .specwright/ and then ingest, shape or supply a baseline"],
             "scopes_state": [],
         }
@@ -686,8 +687,41 @@ REPO_QUESTION = {
 }
 
 
+# Not asked at setup: the read-back states each default and the user may change it there.
+INTAKE_DEFAULTS = [
+    {
+        "q": "Who is the spec presented for?",
+        "options": [
+            "fusion: you, your team and the coding agent (personas, diagrams, test cases)",
+            "agents: the coding agent; you still agree, accept and decide every step, with "
+            "less written for people",
+        ],
+        "default": "fusion: you, your team and the coding agent (personas, diagrams, test "
+        "cases)",
+        "recommend_from": (
+            "the message. Recommend agents when the owner says coding agents build it and no "
+            "one else reads the spec; otherwise fusion."
+        ),
+        "sets": "workspace.py governance set audience fusion|agents",
+    },
+    {
+        "q": "How much work can your coding agent take in one session?",
+        "options": [
+            "small (about 4 files)",
+            "medium (about 8 files)",
+            "large (about 15 files)",
+        ],
+        "default": "medium (about 8 files)",
+        "sets": "workspace.py governance set session small|medium|large",
+    },
+]
+
+
 def intake_questions(detected, surface=None):
-    """First-run questions; defaults are suggestions, never applied silently.
+    """First-run questions, most needed first; ask at most five per message, in this order.
+
+    Defaults are suggestions, never applied silently (`INTAKE_DEFAULTS` are shown in the
+    read-back instead of asked).
 
     An empty glance drops discover-docs and existing-system options. The user's message, when it
     already names the change, answers the starting-point question and must not be asked again.
@@ -780,31 +814,6 @@ def intake_questions(detected, surface=None):
             "sets": "workspace.py governance set depth light|full",
         },
         REPO_QUESTION,
-        {
-            "q": "Who is the spec presented for?",
-            "options": [
-                "fusion: you, your team and the coding agent (personas, diagrams, test cases)",
-                "agents: the coding agent; you still agree, accept and decide every step, with "
-                "less written for people",
-            ],
-            "default": "fusion: you, your team and the coding agent (personas, diagrams, test "
-            "cases)",
-            "recommend_from": (
-                "the message. Recommend agents when the owner says coding agents build it and no "
-                "one else reads the spec; otherwise fusion."
-            ),
-            "sets": "workspace.py governance set audience fusion|agents",
-        },
-        {
-            "q": "How much work can your coding agent take in one session?",
-            "options": [
-                "small (about 4 files)",
-                "medium (about 8 files)",
-                "large (about 15 files)",
-            ],
-            "default": "medium (about 8 files)",
-            "sets": "workspace.py governance set session small|medium|large",
-        },
     ]
     if detected:
         summary = "; ".join(
