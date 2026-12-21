@@ -148,8 +148,8 @@ copied and checked rather than evaluated.
 
 `sw-view` is the one exception to "no JavaScript at skill runtime". It is a user-opened
 web console (source in `console/`, packed into the skill by `workshop/tools/console_pack.py`).
-It shows `.metadata/generated/data/` and offers a few person-run actions: answer a question,
-accept, confirm tasks, set a task's status, move a feature. Each runs the kit's own script,
+It shows `.metadata/generated/data/` and offers the person-run actions listed in
+`skills/sw-view/SKILL.md`. Each runs the kit's own script,
 which checks it (`kitlib/console_act.py`); `--read-only` turns them off, and the agent never
 advances a stage through the console. It runs on 127.0.0.1 behind a strict Content-Security-Policy
 (its own address only), renders every imported string as text (never `{@html}`), and keeps
