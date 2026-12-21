@@ -15,6 +15,33 @@
 - `workspace.py governance set` now keeps governance keys it does not know, so a later kit's
   setting survives a change made with this one.
 
+### Design handoff: the skill gets the spec, the owner keeps its turns
+- The brief carries what the agreed spec already decides, under `intent`: the UI targets from
+  the locked stack, the scoped screens with route, entry and sign-in, the feature's
+  Given/When/Then criteria, its Goal, rules, edge cases, NFRs, UI/UX, out of scope and
+  Decisions. Also `request` (one line in the skill's terms), `audience`, `code_roots` and the
+  agreed idea briefs in `context`. design-engine takes these as intent and asks only what is
+  still open.
+- `save`: the brief asks a named skill to write its files to disk, with its handoff (Final
+  Prompt, Build Notes) in the feature's `design/handoff.md`. A design-only run on a confirmed
+  design-engine library otherwise writes nothing, and the result check failed.
+- The skill's own turns reach the owner. A run that needs the owner (routing question,
+  direction pick, pilot confirmation) ends `needs_input` with previews; the lead asks and keeps
+  each answer with `design_handoff.py answer`; the next brief carries `answers` and resumes
+  there (`system` with a draft DESIGN.md runs design-engine's `continue`).
+- One confirmation: an answer kept with `--confirms` saves a passing `done` result as
+  `design: confirmed`, without asking the owner twice. Answers then move to
+  `design/answers-log.md`.
+- More trust in the skill: it keeps its library by its own rules (new components and screen
+  files are listed under `library`, only token changes are asks), its own gate score goes in
+  `checks` and is not redone, a `review` result needs no pictures and changes no state.
+- `gate` prints the brief to run when a feature waits for its design. After the build, the
+  task that completes the screens runs a `review` brief and carries the score; screen tasks
+  build from `design/handoff.md` and the skill's screen files (sw-forge `plan-detail.md`).
+- Agents audience: a named skill's screen files list the stories and criteria they serve by
+  ID; `check_external` allows IDs there only (`design_trace` in `kitlib/audience.py`). Fusion
+  is unchanged.
+
 ### Design handoff: the named skill always draws
 - With `tooling.design_skill` set to a skill, nothing draws without it. No subagent available
   or allowed: the lead runs the skill itself on the same brief (`say_without_subagent`).
