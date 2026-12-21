@@ -235,13 +235,7 @@ class ScopeGate:
     def skeleton_deps(self, feat: str) -> set[str]:
         """The unbuilt skeletons this feature is built on: those of the app layers its tasks
         touch, or every one while it has no tasks."""
-        text = taskdoc.text(self.base, feat)
-        layers = skeleton_lib.layers_of_tasks(text) if text is not None else set()
-        return {
-            sk
-            for sk, row in self.skeletons.items()
-            if row["status"] not in ("done", "shipped") and (not layers or row["app"] in layers)
-        }
+        return skeleton_lib.unbuilt_for(self.base, feat, self.skeletons)
 
     def feature_doc(self, feat: str) -> str:
         path = paths.feature_doc(self.base, feat)

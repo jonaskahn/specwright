@@ -4,7 +4,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from kitlib import chain, frontmatter, groups, hashing, identity, taskdoc, waves
+from kitlib import chain, designflow, frontmatter, groups, hashing, identity, taskdoc, waves
 from tests import test_forge_scope as _forge
 from tests.support import put, put_tasks
 from tests.test_workflow import WorkflowTestCase
@@ -146,6 +146,31 @@ class ChainTests(WorkflowTestCase):
         self.assertEqual(chain.group_state(self.base, "general")["round"], "done")
         self.assertEqual(chain.gate(self.base, "features", "reports"), [])
         self.assertIn("FEAT-001: feature is stale", chain.plan_gate(self.base, "FEAT-001"))
+
+    def test_a_plan_waits_for_the_foundation_its_skeletons_and_its_design(self):
+        self.whole()
+        self.feature_doc("FEAT-000", "foundation", "kind: foundation\n")
+        self.feature_doc("FEAT-005", "foundation", "kind: skeleton\napp: backend\n")
+        self.feature_doc("FEAT-006", "foundation", "kind: skeleton\napp: frontend\n")
+        designflow.update(self.base, "FEAT-001", {"design_gate": "plan", "design": "drawn"})
+        held = chain.plan_gate(self.base, "FEAT-001")
+        self.assertIn("FEAT-001: waits for the foundation FEAT-000 to be built", held)
+        self.assertIn("FEAT-001: waits for the skeleton FEAT-005 to be built", held)
+        self.assertNotIn("FEAT-001: waits for the skeleton FEAT-006 to be built", held)
+        self.assertTrue(any("design for FEAT-001" in p for p in held), held)
+        self.assertEqual(chain.gate(self.base, "plans", "general"), held)
+        frame_held = chain.plan_gate(self.base, "FEAT-005")
+        self.assertIn("FEAT-005: waits for the foundation FEAT-000 to be built", frame_held)
+        self.assertFalse(any("skeleton" in p for p in frame_held), frame_held)
+        taskdoc.write(
+            self.base,
+            "FEAT-000",
+            "---\nfeat: FEAT-000\n---\n### TASK-000-1 — [backend] Set up\nStatus: done\n",
+        )
+        frame = self.base / "work/foundation/FEAT-005/FEAT-005.feature.md"
+        frame.write_text(frame.read_text().replace("status: draft", "status: done"))
+        designflow.update(self.base, "FEAT-001", {"design": "confirmed"})
+        self.assertEqual(chain.plan_gate(self.base, "FEAT-001"), [])
 
     def test_foundation_and_technical_features_do_not_hold_business_features(self):
         for number, name in enumerate(("foundation", "technical"), start=7):

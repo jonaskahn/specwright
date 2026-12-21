@@ -1276,6 +1276,23 @@ def features(base: Path) -> dict[str, dict[str, Any]]:
     return out
 
 
+def unbuilt_for(
+    base: Path, feat: str, skeletons: dict[str, dict[str, Any]] | None = None
+) -> set[str]:
+    """The unbuilt skeletons a feature is built on: those of the app layers its tasks touch, or
+    every one while it has no tasks (skeleton.md, Built first)."""
+    from kitlib import taskdoc
+
+    text = taskdoc.text(base, feat)
+    layers = layers_of_tasks(text) if text is not None else set()
+    found = features(base) if skeletons is None else skeletons
+    return {
+        sk
+        for sk, row in found.items()
+        if row["status"] not in ("done", "shipped") and (not layers or row["app"] in layers)
+    }
+
+
 LAYER_TAG = re.compile(r"\[(backend|frontend|mobile|data|devops)\]")
 
 

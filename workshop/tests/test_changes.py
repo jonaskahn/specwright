@@ -321,6 +321,60 @@ class FlowTests(Nested):
             self.assertEqual(code, 0)
         self.assertEqual(changes.state_of(self.base, "FEAT-001", cr)["stage"], "done")
 
+    def test_forge_plans_cr_tasks_like_any_tasks(self):
+        """A station concern, a blocking question and someone else's claim hold a CR task."""
+        import importlib.util
+        from pathlib import Path
+
+        script = Path(__file__).resolve().parents[2] / "skills/sw-forge/scripts/forge.py"
+        spec = importlib.util.spec_from_file_location("forge_for_cr_gate", script)
+        forge = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(forge)
+        cr = self.open()
+        self.run_to_plan(cr)
+
+        def plan(*more):
+            err = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                code = forge.main(
+                    ["plan", "--feat", "FEAT-001", "--cr", cr, *more, "--cwd", str(self.root)]
+                )
+            return code, err.getvalue()
+
+        records = self.base / "records"
+        concern = records / "concerns/TC-001.md"
+        concern.parent.mkdir(parents=True, exist_ok=True)
+        concern.write_text(
+            "---\nid: TC-001\ntype: concern\ntitle: Slow list\nstatus: open\n"
+            "raised_by: sw-craft\ntouches: [REF:FEAT-001]\n---\n\nSlow.\n"
+        )
+        code, err = plan()
+        self.assertNotEqual(code, 0)
+        self.assertIn("TC-001", err)
+        concern.unlink()
+        question = records / "questions/Q-001.md"
+        question.parent.mkdir(parents=True, exist_ok=True)
+        question.write_text(
+            "---\nid: Q-001\ntype: q\nscope: REF\ntitle: Which queue\nstatus: open\n"
+            "stage: dev\nblocking: true\naffects: [REF:TASK-001-3]\n---\n\nWhich queue?\n"
+        )
+        code, err = plan()
+        self.assertNotEqual(code, 0)
+        self.assertIn("Q-001", err)
+        question.unlink()
+        tasks = paths.cr_tasks_file(self.base, "FEAT-001", cr)
+        tasks.write_text(
+            tasks.read_text().replace(
+                "Do: as CR-001-AC-1\n",
+                "Do: as CR-001-AC-1\nStatus: planned\nStatus by: lan via codex, 2026-12-18\n",
+            )
+        )
+        code, err = plan("--tasks", "TASK-001-3")
+        self.assertNotEqual(code, 0)
+        self.assertIn("taken: TASK-001-3 by lan via", err)
+        code, err = plan("--tasks", "TASK-001-4")
+        self.assertEqual(code, 0, err)
+
     def test_a_task_is_done_only_with_evidence_and_after_its_dependencies(self):
         cr = self.open()
         self.run_to_plan(cr)

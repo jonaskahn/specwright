@@ -219,6 +219,16 @@ def cr_tasks(root: Path, args) -> dict:
     targets = wanted or sorted(
         tid for tid, block in blocks.items() if markdown.task_progress(block) == "not-started"
     )
+    # Planned like any tasks: no open station concern, nobody else's claim, no blocking question.
+    held_by = chain.concern_problems(base, feat)
+    if held_by:
+        raise ValueError("; ".join(held_by))
+    _not_taken(base, feat, targets, blocks)
+    for tid in targets:
+        held = blockers.blocking_task_questions(base, scope, feat, tid)
+        if held:
+            names = ", ".join(q for q, _ in held)
+            raise ValueError(f"{tid}: open blocking question(s) {names}; answer them first")
     result = {}
     for tid in targets:
         result = changes.set_task_status(base, feat, args.cr, tid, "planned")
@@ -245,8 +255,13 @@ def _session_budget(root: Path, scope: str | None) -> int:
 
 def _not_taken(base: Path, feat: str, targets: list[str], blocks: dict) -> None:
     """Plans run in parallel; a task someone else holds is theirs until they let it go."""
-    taken = claims.others(base, feat)
-    held = [t for t in targets if t in taken]
+    user = claims.me(base)
+    taken = {
+        t: c
+        for t in targets
+        if t in blocks and (c := claims.of_block(blocks[t])) and c.get("user") and c["user"] != user
+    }
+    held = list(taken)
     if held:
         names = "; ".join(f"{t} by {claims.words(taken[t])}" for t in held)
         raise ValueError(

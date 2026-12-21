@@ -502,16 +502,53 @@ def tasks_gate(base: Path, feat: str) -> list[str]:
 def plan_gate(base: Path, feat: str) -> list[str]:
     """What holds the plans of ONE feature back: its own accepted feature and confirmed tasks,
     and what its feature needs in this or another project (kitlib/deps.py): a `depends_on`
-    feature done or settled, a `needs_contract` feature's contract ready. It never waits for the
-    BA line: a sibling's feature still open (a new change request, say) or a sibling's tasks
-    hold no plan."""
+    feature done or settled, a `needs_contract` feature's contract ready; the foundation and
+    the skeletons of its layers built; its design confirmed. It never waits for the BA line: a
+    sibling's feature still open (a new change request, say) or a sibling's tasks hold no plan."""
+    from kitlib import designflow
+
     decs = decisions(base)
     problems = feature_problems(base, feat, decs)
     root = workspace.find_root(base)
     if root is not None:
         scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
         problems += [f"{feat}: {line}" for line in deps.waits(root, scope, feat)]
+        problems += frame_problems(root, scope, base, feat)
+    design = designflow.waits(base, feat, "plan")
+    if design:
+        problems.append(f"{feat}: {design}")
     return problems + concern_problems(base, feat) + dev_question_problems(base, feat)
+
+
+def _front(path: Path) -> dict[str, Any]:
+    return frontmatter.parse(path.read_text(encoding="utf-8")).fm or {} if path.is_file() else {}
+
+
+def frame_problems(root: Path, scope: str, base: Path, feat: str) -> list[str]:
+    """The foundation, then the skeletons of the feature's app layers, are built before its plan
+    (skeleton.md, Built first). The foundation counts as built once settled, as in
+    kitlib/readiness.py; a feature with `code: false` waits for neither, and nothing of the
+    foundation group waits for a skeleton."""
+    from kitlib import skeleton
+
+    fm = _front(paths.feature_doc(base, feat))
+    if str(fm.get("code", "true")).lower() in ("false", "no", "0"):
+        return []
+    out = []
+    gate = next(
+        (p.parent.name for p in paths.feature_docs(base) if _front(p).get("kind") == "foundation"),
+        None,
+    )
+    if gate and gate != feat and not (
+        deps.tasks_done(root, scope, gate) or deps.tasks_settled(root, scope, gate)
+    ):
+        out.append(f"{feat}: waits for the foundation {gate} to be built")
+    if fm.get("kind") != "skeleton" and paths.group_of(base, feat) != paths.FOUNDATION_GROUP:
+        out += [
+            f"{feat}: waits for the skeleton {sk} to be built"
+            for sk in sorted(skeleton.unbuilt_for(base, feat))
+        ]
+    return out
 
 
 def dev_question_problems(base: Path, feat: str) -> list[str]:
@@ -561,9 +598,7 @@ def gate(base: Path, layer: str, group: str | None = None) -> list[str]:
     features: every feature of every earlier business group is accepted.
     tasks:   the same, and every feature of the group is accepted (a pending decision or an open
              developer question holds no tasks; one feature alone: `tasks_gate`).
-    plans:   every feature of the group has an accepted feature and confirmed tasks that have taken
-             in its decisions, and no open technical concern or developer question touches it
-             (one feature alone: `plan_gate`; a feature never waits for a sibling).
+    plans:   `plan_gate` for every feature of the group (a feature never waits for a sibling).
     """
     if layer not in LAYERS:
         raise ValueError("layer must be features, tasks or plans")
@@ -578,11 +613,7 @@ def gate(base: Path, layer: str, group: str | None = None) -> list[str]:
     if layer == "plans":
         problems: list[str] = []
         for feat in groups.features(base, group):
-            problems += (
-                feature_problems(base, feat, decs)
-                + concern_problems(base, feat)
-                + dev_question_problems(base, feat)
-            )
+            problems += plan_gate(base, feat)
         return problems
     problems = _earlier(base, group, decs)
     if layer == "features":
