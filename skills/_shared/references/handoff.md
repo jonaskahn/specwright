@@ -43,8 +43,9 @@ Each stop asks one batch of questions, never a bare "continue?".
 
 `submit-review` moves a draft to review; it is not approval. The transition refuses on its own
 while any business question of the feature is open, blocking or not, or the review lint fails,
-so under `flow: auto` the agent may pass the token without asking. Only sw-craft records approval, from the owner's answer to
-the table it just showed; who may confirm: `governance.md` (Who confirmed).
+so under `flow: auto` the agent may pass the token without asking. Approval is recorded only by `review.py accept`: from sw-craft on
+the owner's answer to the table it just showed, or by the person in the console (`station.md`,
+Authority).
 
 ## The role boundary
 
