@@ -5,7 +5,9 @@ confirmation of the exact plan shown.
 
 ## Preconditions (all must hold)
 
-- Draft front matter `status` is exactly `ready-to-publish` (shown as accepted).
+- Feature front matter `status` is accepted (`ready-to-publish`, `published`,
+  `ready-for-dev`) or later (`in-development`, `done`): a published item keeps updating while
+  it is built.
 - Approval is current: a fresh accept line or sign-off for the current draft hash
   (`sha256:` short form). A plan or tasks are not a precondition.
 - The publish lint report exists and shows `0 blocking error(s)`. Produce it with

@@ -262,6 +262,14 @@ class PublishTests(WorkflowTestCase):
         self.assertFalse(publish.confirmed("PUBLISH REF:FEAT-001 deadbeef", report))
         self.assertFalse(publish.confirmed("yes", report))
 
+    def test_every_accepted_and_build_state_publishes(self):
+        self.promote()
+        for status in publish.PUBLISHABLE:
+            self.draft.write_text(frontmatter.update(self.draft.read_text(), {"status": status}))
+            self.assertEqual(publish.preconditions(self.ctx()), [], status)
+        self.draft.write_text(frontmatter.update(self.draft.read_text(), {"status": "in-review"}))
+        self.assertIn("in-review, not accepted", publish.preconditions(self.ctx())[-1])
+
     def test_registry_is_not_updated_while_preconditions_fail(self):
         before = self.ctx().registry.read_bytes()
         self.assertTrue(publish.preconditions(self.ctx()))

@@ -33,7 +33,8 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    CLI will write (Jira, GitHub or GitLab MCP server; `gh`; `glab`). None, or no tracker set →
    deliver Markdown and offer setup (`workspace.py tracker set --kind ...`). A stored
    preference is never permission.
-2. **Scope.** Require an explicit publish request and accepted items with a current approval;
+2. **Scope.** Require an explicit publish request and items accepted or later
+   (`references/publish-protocol.md`) with a current approval;
    then ask one question: feature only · tasks only · feature + tasks · nothing. No default
    level: wait for the answer; never assume every level.
    Tasks need the feature published first. No parent item sits above a feature: its group,

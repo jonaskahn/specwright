@@ -25,6 +25,10 @@ from kitlib import (
 CONFIRM = re.compile(r"^PUBLISH ([A-Z]{2,5}:FEAT-\d{3}) ([0-9a-f]{8})$")
 
 
+# Every accepted state publishes, and so do the build states: a published item keeps updating.
+PUBLISHABLE = ("ready-to-publish", "published", "ready-for-dev", "in-development", "done")
+
+
 class PublishError(ValueError):
     """A precondition failed; no external write is allowed."""
 
@@ -70,8 +74,8 @@ def preconditions(ctx: Context, lint_report: str = "") -> list[str]:
     if lifecycle.approval_state(ctx.base, ctx.scope_id.split(":")[-1], draft) != "fresh":
         errors.append("active approval is absent, stale or invalidated")
     fm, _ = frontmatter.split(draft)
-    if fm.get("status") != "ready-to-publish":
-        errors.append("draft is not accepted (ready-to-publish)")
+    if fm.get("status") not in PUBLISHABLE:
+        errors.append(f"the feature is {fm.get('status')}, not accepted")
     report = ctx.base / ".metadata/generated/lint-report.md"
     if lint_report:
         if "0 blocking error(s)" not in lint_report:
