@@ -27,7 +27,7 @@
   "references/projects.md": "b811623e46d8",
   "references/query-cookbook.md": "fe58324c23ec",
   "references/rtm-contract.md": "10258a9aa762",
-  "references/rule-catalog.md": "62dbb9f5f4f3",
+  "references/rule-catalog.md": "94286304b66b",
   "references/runtime.md": "57d83074f456",
   "references/skeleton.md": "6c4e24df5473",
   "references/stack-advisor.md": "7dfc057f7508",
@@ -137,7 +137,7 @@
   "scripts/status.py": "f3f7cd1afade",
   "scripts/store.py": "7e4f12407563",
   "scripts/style_check.py": "6d3825f9f2e2",
-  "scripts/sw_lint.py": "6896ad5d708d",
+  "scripts/sw_lint.py": "b7e3713ec1be",
   "scripts/trace.py": "48a7a9892a3f"
  },
  "kit_version": "2.1.0"

@@ -867,8 +867,19 @@ class RuleTests(unittest.TestCase):
             )
 
     def test_l009_still_flags_a_bare_count_word(self):
-        text = GOOD.replace("Then the request has status", "Then most requests are shown.")
-        self.assertIn("L-009", {f.rule for f in self.findings(doc(text))})
+        for phrase in ("Then most requests are shown.", "Then in most cases the request has status"):
+            text = GOOD.replace("Then the request has status", phrase)
+            self.assertIn("L-009", {f.rule for f in self.findings(doc(text))}, phrase)
+
+    def test_l009_exact_limits_and_role_nouns_are_not_hedges(self):
+        for phrase in (
+            "Then every request is never refunded twice and always keeps all 100% of",
+            "Then the support agent role is recorded and the request has status",
+        ):
+            text = GOOD.replace("Then the request has status", phrase)
+            self.assertNotIn("L-009", {f.rule for f in self.findings(doc(text))}, phrase)
+        verb = GOOD.replace("Then the request has status", "Then the service will support status")
+        self.assertIn("L-009", {f.rule for f in self.findings(doc(verb))})
 
     def test_l074(self):
         self.check_rule("L-074", doc(GOOD.replace("phone call.", "phone call is exercised.")))

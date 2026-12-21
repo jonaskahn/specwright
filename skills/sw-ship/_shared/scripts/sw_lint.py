@@ -269,13 +269,7 @@ BANNED = (
     "state of the art",
     "compliant",
     "handle errors gracefully",
-    "all",
-    "always",
-    "never",
-    "every",
-    "any",
     "ensure",
-    "100%",
     "support",
     "handle",
     "manage",
@@ -300,14 +294,11 @@ IMPL = (
     "json",
     "http 500",
 )
-# A banned word that carries a number is a threshold or a count, not a hedge: "at most 150 ms"
-# already names the condition and the bound the rule asks for, and "all 4 steps" is a count.
-# Matching one of these phrases means the rule's own remedy is present, so it is not a hit.
-COUNTED_PHRASE = re.compile(
-    r"\b(?:at|in|on|for|of)\s+(?:most|least|any|all)\b"
-    r"|\b(?:all|every|any|each)\s+\d+\b"
-    r"|\b(?:exactly|only|no more than|no fewer than)\s+(?:one|two|three|four|five|\d+)\b",
-    re.I,
+# Exact limits (all, always, never, every, any, 100%) are not in BANNED: they state a bound.
+# Two phrases hold a banned word without its vague sense: "at most" is a limit and
+# "support agent" names a role, not a verb.
+PRECISE_PHRASE = re.compile(
+    r"\bat\s+most\b|\bsupport\s+(?:agent|team|staff|role|desk|ticket)s?\b", re.I
 )
 REQUIREMENTS = {
     "Goal",
@@ -864,7 +855,7 @@ def lint_document(doc, ctx):
             r'"[^"\n]*"|“[^”\n]*”|(?<!\w)\x27[^\x27\n]*\x27|\x60[^\x60\n]*\x60', "", text
         )
         prose = re.sub(r"\b(?:Must|Should|Could|Won't) have\b", "", prose, flags=re.I)
-        scanned = COUNTED_PHRASE.sub("", prose)
+        scanned = PRECISE_PHRASE.sub("", prose)
         for word in BANNED:
             if re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", scanned, re.I):
                 emit(
