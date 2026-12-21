@@ -23,7 +23,8 @@ from kitlib import schema, workspace
 DEFAULT = schema.DEFAULT_GOVERNANCE["audience"]
 
 # One row per key, one value per audience. A key added for one audience only is a bug
-# (workshop/tests/test_audience.py checks every key has both).
+# (workshop/tests/test_audience.py checks every key has both). audience.md's Spec wording row
+# has no key: no script reads it (agent-style.md, Terse lines).
 PROFILES: dict[str, dict[str, Any]] = {
     "fusion": {
         # Lint: warn when a feature needs a picture and has none (L-064).

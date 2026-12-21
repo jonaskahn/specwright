@@ -1,10 +1,10 @@
 {
  "files": {
-  "references/audience.md": "7a43c529287d",
-  "references/capabilities/knowledge.md": "61df7a99a3b5",
+  "references/audience.md": "6fbeaca4f60a",
+  "references/capabilities/knowledge.md": "4e4bbd686366",
   "references/data-format.md": "ff9e1ed31b0d",
   "references/graph-model.md": "5f46ccb00f9f",
-  "references/kernel.md": "7239653d6ec5",
+  "references/kernel.md": "3bc78202e96a",
   "references/query-cookbook.md": "fe58324c23ec",
   "references/runtime.md": "57d83074f456",
   "references/status-map.md": "37fd03507fa0",
@@ -18,7 +18,7 @@
   "scripts/identity.py": "fab9124ec722",
   "scripts/kitlib/__init__.py": "bff2f23bd7d1",
   "scripts/kitlib/activity.py": "1aea9767014a",
-  "scripts/kitlib/audience.py": "14a69c8a31c7",
+  "scripts/kitlib/audience.py": "2adea850176d",
   "scripts/kitlib/blockers.py": "30603713cdd3",
   "scripts/kitlib/boards.py": "939c6468343d",
   "scripts/kitlib/chain.py": "428da732af9a",

@@ -53,7 +53,8 @@ No skill repeats these rules.
 - Cite evidence as `SRC-NNNN:Lnn#hash`, copied by script, never retyped.
 - Read a recap before a file (`recap.py feature|task|group`). Open a feature, tasks file or
   plan only to edit or quote it. After writing a feature or a plan, write its brief in your
-  own words (`recap.py brief <file> --text "…"`, `capabilities/knowledge.md`). To find anything else, start at the root `INDEX.md` and
+  own words (`recap.py brief <file> --text "…"`, `capabilities/knowledge.md`). In `agents`: no
+  task recap, no plan brief (`audience.md`). To find anything else, start at the root `INDEX.md` and
   follow `Next:` down. A folder's `INDEX.md` replaces opening the folder. Rebuild with
   `graph.py build` when it is missing or `graph.py check` says stale.
 - Never edit a view or anything in `.metadata/generated/` or `.metadata/run/`.

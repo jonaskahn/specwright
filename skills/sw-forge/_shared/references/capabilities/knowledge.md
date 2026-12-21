@@ -37,7 +37,7 @@ Read a recap before a file. Open the file only to edit or quote it:
 | Need | Command |
 | --- | --- |
 | Where a feature stands: feature counts, each task and its status, each plan, open questions | `_shared/scripts/recap.py feature FEAT-NNN` |
-| One task to build or review: its block and its plan section only | `_shared/scripts/recap.py task TASK-NNN-N` |
+| One task to build or review: its block and its plan section only (not in `agents`: `audience.md`) | `_shared/scripts/recap.py task TASK-NNN-N` |
 | A group at a glance | `_shared/scripts/recap.py group <name>` |
 | One file (feature, tasks, plan, source snapshot, record) | `_shared/scripts/recap.py file <path>` |
 | Files whose brief is missing or stale | `_shared/scripts/recap.py briefs` |

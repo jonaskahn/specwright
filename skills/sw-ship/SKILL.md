@@ -25,7 +25,7 @@ The tracker, through a session tool (`tracker-write`) or, for GitHub and GitLab,
 
 ## Steps
 
-Recap before you open a file (kernel.md, Data): `_shared/scripts/recap.py feature FEAT-NNN` (or `task TASK-NNN-N`, `group <name>`); details in `_shared/references/capabilities/knowledge.md`.
+Recap before you open a file (kernel.md, Data).
 
 Status first and last (kernel.md): the first command on each item is `_shared/scripts/agents.py working <ITEM>... --skill sw-ship --doing "<a few words>"`; the last is Finish, with `--item` for each item.
 

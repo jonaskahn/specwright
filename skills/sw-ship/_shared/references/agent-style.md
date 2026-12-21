@@ -27,9 +27,8 @@ guessing or spending tokens on filler. Both want the same thing: one meaning per
 Every word in a spec file is read by an agent, often many times, and paid for each time. Write
 the shortest line that keeps its full meaning.
 
-Where: tasks and plans in both audiences; features too in the `agents` audience. In `fusion`
-a feature keeps whole sentences, because people read and accept it (`audience.md`). Briefs,
-Purpose cards, questions and anything put to the owner keep whole sentences in both.
+Where: `audience.md`, Spec wording. Briefs, Purpose cards, questions and anything put to the
+owner keep whole sentences in both audiences.
 
 - Lead with the point: the outcome first, then the condition, then the reason.
 - Short words: "add", not "implement support for". Known acronyms are fine (API, DB, UI);
