@@ -314,9 +314,11 @@ fixture it breaks; a bug fixed once at its cause after finding every caller; mov
 its checks; the edge-case-safe option between equals; one small test for new non-trivial
 logic; delete before you add; nothing speculative), what is never cut (validation at trust
 boundaries, error and data-loss handling, security, accessibility), and the closing one or two
-lines on what was skipped and any risk. Then **Code describes itself**: no code comments, only
-a doc comment the linter or a published API requires, and a deliberate shortcut's limit in the
-commit body. Then **Replies**: result first, no ceremony, payload copied exactly, never a
+lines on what was skipped and any risk. Then **Code describes itself**: no comment that explains
+what the code does. Allowed are only a doc comment the linter or a published API requires, a
+tool directive with its reason (`# noqa: E501 long URL`), a required safety note (`// SAFETY:` on
+Rust `unsafe`, as clippy's `undocumented_unsafe_blocks` asks) and a license header; a deliberate
+shortcut's limit goes in the commit body. Then **Replies**: result first, no ceremony, payload copied exactly, never a
 dropped negation, full sentences for warnings, irreversible actions and questions; persisted
 text keeps complete wording. Then the shared
 rules: stack (no lock hash, no credit line), commands, **Commits** (Conventional Commits, why

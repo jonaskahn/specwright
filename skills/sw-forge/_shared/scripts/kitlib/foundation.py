@@ -349,11 +349,15 @@ CHANGE_RULES = (
     "No wrapper, option, config or 'for later' code nobody asked for. Keep values in the form "
     "the platform gives them.",
 )
-# Code carries its own meaning; a comment is a sign the name or the shape is not clear yet.
+# Code carries its own meaning; a comment that explains it is a sign the name or the shape is
+# not clear yet. Only comments a tool, an API, a safety rule or the license needs stay.
 CODE_SPEAKS = (
-    "Write no code comments. Names, types and small functions say what the code does; a test "
-    "says why it matters.",
-    "Only exception: a doc comment the linter or a published API requires.",
+    "Write no comment that explains what the code does. Names, types and small functions say "
+    "that; a test says why it matters.",
+    "Allowed: a doc comment the linter or a published API requires; a tool directive with its "
+    "reason (`# noqa: E501 long URL`, `// eslint-disable-next-line no-console -- CLI output`); "
+    "a required safety note (`// SAFETY:` on each Rust `unsafe` block, as clippy's "
+    "`undocumented_unsafe_blocks` asks); a license header.",
     "A deliberate shortcut and its limit go in the commit message body, never in a comment.",
 )
 # How a coding agent talks in chat: result first, nothing that is not information, and the
@@ -430,7 +434,7 @@ CLEAN_CODE: dict[str, list[str]] = {
     ],
     "rust": [
         "Return Result and use `?`; no unwrap or expect outside tests.",
-        "Prefer borrowing over cloning; keep unsafe out unless a comment proves it sound.",
+        "Prefer borrowing over cloning; avoid `unsafe`, and give each block a `// SAFETY:` note.",
         "Derive and implement standard traits instead of ad hoc helpers.",
     ],
     "c": [
@@ -464,7 +468,7 @@ SHARED_CLEAN_CODE = [
     "No duplicated logic: extract it the second time it is needed, not before.",
     "No dead code, commented-out code or unused dependencies.",
     "Handle errors at the boundary with a clear message; never swallow them.",
-    "No comments: the code says what it does (see Code describes itself).",
+    "No comment that says what the code does (see Code describes itself).",
 ]
 
 
@@ -1591,7 +1595,8 @@ def feature_sections(
                 "conventions first, then the six-step ladder that stops at the first option "
                 "that works, the rules that make a change complete, what is never cut, the "
                 "closing lines on "
-                "what was skipped), code that describes itself with no comments, how to reply "
+                "what was skipped), code that describes itself with no comment that explains it "
+                "(only tool, API, safety and license comments), how to reply "
                 "in chat, the fixed stack, the `make` commands, "
                 "the commit message rules, the structure, the coding conventions and the "
                 "definition of done; the file "

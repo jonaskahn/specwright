@@ -177,6 +177,10 @@ class Foundation(unittest.TestCase):
             self.assertIn(rule, root)
         self.assertNotIn("comment that states its limit", root)
         self.assertNotIn("Comments say why", root)
+        self.assertIn("Write no comment that explains what the code does", root)
+        for allowed in ("doc comment the linter", "# noqa: E501", "// SAFETY:", "license header"):
+            self.assertIn(allowed, root)
+        self.assertNotIn("unless a comment proves", "\n".join(foundation.clean_code("rust")))
         self.assertIn("what you skipped or did not check", root)
         several = {"layers": {"desktop": {"language": "rust", "framework": "GPUI, gpui-kit"}}}
         self.assertEqual(
