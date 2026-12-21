@@ -2,13 +2,48 @@
 
 ## Unreleased
 
+### Rule conflicts resolved
+- **Who confirms.** An `agent` confirm only for a decision the owner handed over in this
+  session, never a blocking question. `--by` is required on every accept and agree.
+- **Tasks** are written with their feature and confirmed by its accept everywhere; the old
+  "after the whole group" text is gone.
+- **Gates.** An in-place change keeps its group's round. Dev writes (plans, prompts, forge
+  concerns) never fail a BA batch run. Plan gates check the foundation, skeletons and design;
+  CR plans check claims, concerns and blocking questions. Only a blocking Dev question holds a
+  plan. Waves are display order only. A blocked task holds no claim; its dependants still wait.
+- **Design is BA work.** The project design set lives in `design/`, drawn by sw-craft, and
+  needs only the platform before the stack is locked. It never waits for FEAT-000; FEAT-000
+  brings the confirmed set into the repo and its plan waits for it. sw-craft asks once whether
+  to write reserved foundation items now or later; business features never wait.
+- **Lint and style.** L-006 needs two criteria and L-012 the DoR's test. L-009 no longer flags
+  exact limits (never, always, all, every, any, 100%). One unknown marker in features:
+  `[NEEDS CLARIFICATION: Q-NNN]`. Plans use words, not arrows; ` · ` separates list items. The
+  style words live only in `agent-style.md`; `style_check.py` reads them.
+- **Tracker.** INTENT/RESULT lines around every session-tool call; labels and the parent check
+  for every tracker; the dead Jira REST path removed; publishing from every accepted state;
+  dry-run rows that could not happen cut.
+- **Files.** `rtm.md` is tracked truth in `.metadata/`. Checkpoint, layout and manifest docs
+  match the code; one ignore list in the kernel. Stale record templates and the unused forge
+  tasks template removed.
+- **Intake** asks at most five questions per message; audience and session are read-back
+  defaults. Depth sets Discover and Value, not lenses or personas.
+
+### Conventions follow the project
+- Generated `docs/conventions/` files start from what the project already does (linter and
+  formatter config, CONTRIBUTING, existing docs, the code), then at most three trusted pages per
+  language or framework. 10 to 20 checkable rules, one line each with a Good/Bad example and a
+  source tag, about 120 lines at most. No fixed SOLID section. `repo-check` enforces size and
+  format.
+- The generated AGENTS.md allows no comment that explains what code does; only a required doc
+  comment, a tool directive with its reason, a required safety note (`// SAFETY:`) or a
+  license header.
+
 ### Audience
 - New setting `governance.audience`: `fusion` (the default, today's behaviour) or `agents`.
   `agents` keeps every human gate, the whole Discover conversation and the hashed feature, and
   presents less for people (`_shared/references/audience.md`). A project without the key is
   `fusion`; a switch changes no hash and no accept.
-- `agents` so far: no persona reviewers, no `experience` lens suggestion, no illustration
-  warning (L-064), no sw-proof line in the capability card. `kitlib/audience.py` holds the
+- `agents` so far: no illustration warning (L-064), no sw-proof line in the capability card. `kitlib/audience.py` holds the
   table; scripts ask it, never the manifest.
 - `workspace.py init --audience fusion|agents`, and sw-start intake asks it with the other
   setup questions.
@@ -174,7 +209,7 @@
   `debate.py lenses` lists them. At most two, and they do not count against the three lenses;
   both caps are enforced by the scripts.
 - One reply on a rebuttal: the Findings table has a Reply column. When the author rebuts a
-  blocker or major, the reviewer answers once: `withdrawn`, or `holds` with evidence.
+  blocker, the reviewer answers once: `withdrawn`, or `holds` with evidence.
   `debate.py rebuttals` lists the ones still waiting, `check` fails until they are answered,
   and the pack shows both sides of each finding that holds for the owner to decide.
 - No feature skips review: at light depth one critic reviews each feature, and
