@@ -389,7 +389,9 @@ COMMIT_RULES = (
     "footer), a security fix, a data migration or a revert.",
     "No tool or AI attribution and no emoji, unless this project's own rules ask for them.",
 )
-PRINCIPLES = ("SOLID", "KISS", "DRY", "YAGNI")
+# A conventions file stays short enough to read before every change.
+CONVENTION_MAX_RULES = 20
+CONVENTION_MAX_LINES = 120
 # Words no file written for the product repository may contain: those files stand alone.
 TOOL_WORDS = re.compile(r"specwright|\bsw-(?:start|craft|forge|ship|view)\b", re.I)
 
@@ -924,55 +926,59 @@ def convention_targets(
 
 
 def convention_md(target: dict[str, str]) -> str:
-    """The skeleton of one conventions file. The coding agent fills it from the current
-    official guides when it implements the foundation; nothing here names the spec tool."""
+    """The skeleton of one conventions file. The coding agent fills it when it implements the
+    foundation: the project's own rules first, then a few trusted pages for the locked
+    versions. Each rule is one line with a source tag and a Good/Bad example; nothing here
+    names the spec tool."""
     name, kind, lang = target["name"], target["kind"], target["language"]
     seed = [f"- {rule}" for rule in clean_code(lang)] if kind == "language" else []
     if kind == "language":
         sections = [
-            ("Naming", "Files, types, functions, variables, constants, tests."),
-            ("Structure", "How code is split into modules and where each kind of code lives."),
-            ("Errors", "How failure is raised, wrapped, logged and shown."),
-            ("Tests", "What a unit test looks like here, naming, what to fake and what not."),
+            ("Naming", "Files, types, functions, tests: only what the linter does not check."),
+            ("Structure", "Where each kind of code lives."),
+            ("Errors", "How failure is raised, wrapped and shown."),
+            ("Tests", "What a unit test looks like here and what to fake."),
             (
-                f"Principles in {name}",
-                "One short rule and one short example each, in this language: "
-                + ", ".join(PRINCIPLES)
-                + " (for SOLID, one line per letter).",
+                "Idioms",
+                "Keep a rule above only where a source backs it. Add the idioms this project "
+                "needs; a principle such as DRY or YAGNI only as a concrete rule.",
             ),
-            ("Do not", "The mistakes this language makes easy."),
         ]
     else:
         sections = [
             ("How we use it", "Which parts of the framework are used and which are not."),
             ("Structure", "Where routes, components, services, models and configuration live."),
-            ("Idioms", "The framework's own way to do the common things: state, data, errors."),
+            ("Idioms", "The framework's own way to do state, data and errors."),
             ("Tests", "How framework code is tested here."),
-            (
-                f"Principles in {name}",
-                "Where " + ", ".join(PRINCIPLES) + " meet this framework, with one example each.",
-            ),
-            ("Do not", "Patterns the framework's own guide warns against."),
         ]
     lines = [
         f"# {name} conventions",
         "",
         f"How we write {name} in this repository"
-        + (f" ({lang})." if kind == "framework" and lang else "."),
-        "Short rules a reviewer can check. A rule the formatter or linter already enforces is "
-        "not repeated here.",
+        + (f" ({lang})." if kind == "framework" and lang else ".")
+        + " A rule that differs from a cited guide says so.",
         "",
-        "## Sources",
+        "Tooling: UNKNOWN — the formatter and linter and their config files. What they enforce "
+        "is not repeated here.",
         "",
-        "UNKNOWN — list each official guide these rules come from: title, address, date read.",
+        "Each rule: one imperative line with a source tag, then a Good and a Bad example of at "
+        f"most three lines each. At most {CONVENTION_MAX_RULES} rules.",
         "",
     ]
-    if seed:
-        lines += ["## Rules", "", *seed, ""]
     for title, hint in sections:
-        lines += [f"## {title}", "", f"UNKNOWN — {hint}", ""]
+        body = [f"UNKNOWN — {hint}"]
         if title == "Structure" and kind == "language" and lang in CATALOG:
-            lines[-2:] = [f"- {CATALOG[lang]['structure']}", ""]
+            body = [f"- Keep this layout: {CATALOG[lang]['structure']}."]
+        if title == "Idioms" and seed:
+            body = [*seed, "", *body]
+        lines += [f"## {title}", "", *body, ""]
+    lines += [
+        "## Sources",
+        "",
+        "UNKNOWN — number each page and project file the tags cite: `1. <title>, <address or "
+        "path>, read <date>`.",
+        "",
+    ]
     return "\n".join(lines)
 
 
@@ -1181,9 +1187,6 @@ def repo_findings(
         left = len(re.findall(r"\bUNKNOWN\b", text))
         if left:
             findings.append(f"{rel}: {left} section(s) still UNKNOWN")
-        for word in PRINCIPLES:
-            if word not in text:
-                findings.append(f"{rel}: {word} is not covered")
     for extra in ("Makefile", "DESIGN.md", "README.md"):
         if (folder / extra).is_file():
             checked.append(folder / extra)
@@ -1486,8 +1489,10 @@ def _adoption_acs(existing: dict[str, Any] | None, ac) -> list[str]:
                 "the rules the team already wrote in " + ", ".join(existing["convention_docs"]),
                 "the conventions files are written",
                 "each of those rules appears in the file of its language or framework with "
-                "its origin named; the official guides only fill what is missing; where the "
-                "two disagree the team's rule stays and the owner is told",
+                "its origin as source; trusted guides only fill what is missing; where a "
+                "team rule differs from a guide the team's rule stays and says so; only two "
+                "team sources that disagree, or a team rule that is unsafe or deprecated, go "
+                "to the owner",
             )
         )
     return out
@@ -1631,14 +1636,18 @@ def feature_sections(
         acs.append(
             ac(
                 "Conventions per language and framework",
-                "the current official style guide and best-practice pages of each language "
-                "and framework in the stack, searched and read while this feature is implemented",
+                "the project's formatter and linter config, its written rules and a few typical "
+                "files, and after them at most three trusted pages per language and framework "
+                "for the locked versions (official guide, a widely used guide or a known "
+                "book), read while this feature is implemented",
                 f"a developer opens `{CONVENTIONS_DIR}/`",
-                f"it holds {files}; each file has naming or usage, structure, errors or "
-                f"idioms, tests, {', '.join(PRINCIPLES)} with one short example each, and a "
-                "Sources section listing the pages it was written from with the date read; "
-                "no section is left UNKNOWN, no file names a specification tool, and an "
-                "existing conventions file is merged the same way as `AGENTS.md`",
+                f"it holds {files}; each names its formatter and linter once and holds 10 to "
+                f"{CONVENTION_MAX_RULES} rules a reviewer can check and no tool enforces, each "
+                "one imperative line with a source tag and a Good and a Bad example, in at most "
+                f"{CONVENTION_MAX_LINES} lines; Sources numbers every page and project file used "
+                "with the date read; a project rule wins over a guide and says so; no section "
+                "is left UNKNOWN, no file names a specification tool, and an existing "
+                "conventions file keeps every rule",
             )
         )
     design = tooling.get("design", "none")

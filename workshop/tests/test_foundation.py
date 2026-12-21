@@ -194,12 +194,17 @@ class Foundation(unittest.TestCase):
         )
         self.assertNotIn("Per-language rules live", root)
         skeleton = foundation.convention_md(targets[0])
-        for part in ("## Sources", "## Naming", "## Principles in python", "SOLID", "KISS", "DRY"):
+        for part in ("## Sources", "## Naming", "## Idioms", "Tooling: UNKNOWN", "source tag"):
             self.assertIn(part, skeleton)
+        self.assertNotIn("Principles in", skeleton)
+        self.assertNotIn("SOLID", skeleton)
+        self.assertLess(skeleton.index("## Idioms"), skeleton.index("## Sources"))
         self.assertIn("## Idioms", foundation.convention_md(targets[1]))
         feature_doc = foundation.feature_sections(t, None, "000", targets)
         self.assertIn("Conventions per language and framework", feature_doc["Acceptance criteria"])
-        self.assertIn("official style guide", feature_doc["Acceptance criteria"])
+        self.assertIn("at most three trusted pages", feature_doc["Acceptance criteria"])
+        self.assertIn("a project rule wins over a guide", feature_doc["Acceptance criteria"])
+        self.assertNotIn("SOLID", feature_doc["Acceptance criteria"])
         self.assertIn("Working guidelines are current", feature_doc["Acceptance criteria"])
         self.assertIn(foundation.GUIDELINES_URL, feature_doc["Acceptance criteria"])
         self.assertEqual(foundation.convention_targets(profile, {**t, "conventions": "none"}), [])
@@ -231,8 +236,10 @@ class Foundation(unittest.TestCase):
             self.assertTrue(any("Sources lists no address" in x for x in found), found)
             self.assertTrue(any("still UNKNOWN" in x for x in found), found)
             page.write_text(
-                "# python\n\n## Sources\n\n- PEP 8, https://peps.python.org/pep-0008/\n\n"
-                "## Principles in python\n\nSOLID KISS DRY YAGNI\n"
+                "# python\n\nTooling: ruff\n\n## Errors\n\n"
+                "- Raise a specific exception; never a bare except. [1]\n"
+                "  - Good: `except KeyError:`\n  - Bad: `except:`\n\n"
+                "## Sources\n\n1. PEP 8, https://peps.python.org/pep-0008/, read 2026-12-21\n"
             )
             self.assertEqual(foundation.repo_findings(folder, t, targets), [])
             hidden = ".spec" + "wright/GUIDE.md"

@@ -70,7 +70,7 @@ or `none` (does not apply):
 | stack | build and pin files (`Cargo.toml` + `rust-toolchain.toml`, `package.json`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, …) against `stack.yaml` | record the stack the code uses (`stack.py detect --write`); settle any difference with the owner; lock it |
 | agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | add the Before writing code section and the guidelines source; remove an old lock hash, credit line or a pointer to the spec folder; link the conventions; carry over rules that only another file has |
 | design | `DESIGN.md` and `docs/design/` through the design check; design facts in the code (Tailwind config, token files, Featurebook) | bring old component and screen files to the current sections, keeping every token, component and screen; or write the set from the values the code already defines |
-| conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files; carry over the team's own rules first, official guides fill the gaps |
+| conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files from the project's own rules first, then trusted guides (see Conventions follow the project); the project's rule wins |
 | tooling | Makefile, formatter, linter, tests, CI, hooks | add only what is missing; `make check` calls the commands that already exist |
 
 `--write` keeps one line per concern under `foundation:` in `project.yaml` (`mode: adopt`,
@@ -346,19 +346,48 @@ feature, so the tasks trace to them and the session prompt carries them:
 2. **An existing `AGENTS.md` is merged, never replaced.** Read it first. Keep every rule it
    has; add only the sections it lacks; do not write the same rule twice. Where an existing
    rule and a new one disagree, change neither: show both to the owner and ask
-   (`_shared/references/stop-and-ask.md`). The same holds for an existing file under
-   `docs/conventions/`.
-3. **Conventions are researched at that moment.** One file per language and per framework of
-   the stack: `docs/conventions/<language>.md`, `docs/conventions/<framework>.md`
-   (`foundation.py questions` lists them under `agent_files`). The agent finds and reads the
-   current official style guide and best-practice pages of each, then fills the skeleton:
-   naming, structure, errors or idioms, tests, the principles SOLID, KISS, DRY and
-   YAGNI with one short example each in that language, and what not to do. `## Sources` lists
-   every page used with the date read. Short rules a reviewer can check; nothing the
-   formatter or linter already enforces. `foundation.py set --conventions none` drops them.
+   (`_shared/references/stop-and-ask.md`). An existing file under `docs/conventions/` keeps
+   every rule too; rule 3 says when it wins and when to ask.
+3. **Conventions follow the project, then trusted sources.** One file per language and per
+   framework of the stack: `docs/conventions/<language>.md`, `docs/conventions/<framework>.md`
+   (`foundation.py questions` lists them under `agent_files`). The basis is *Software
+   Engineering at Google*, ch. 8 "Style Guides and Rules": a rule must pull its weight,
+   optimize for the reader, stay consistent with the code, and leave to a tool what a tool
+   can enforce.
+   1. **Read the project first**: formatter and linter config, `.editorconfig`,
+      `CONTRIBUTING.md`, existing `docs/conventions/` and a few typical code files. The
+      project's rule wins over a guide; the rule then says `differs from <guide>`.
+   2. **Light research for the locked versions**: at most three trusted pages per language or
+      framework: the official guide (PEP 8, Effective Go and Go Code Review Comments, Rust API
+      Guidelines, Kotlin coding conventions, Effective Dart, the framework's own docs), a widely
+      used guide (Google style guides) or a known book for a principle. No blogs, no AI
+      summaries.
+   3. **Keep a rule only if it pulls its weight**: a reviewer can check it, no tool enforces it,
+      and it can happen in this project. Name the formatter and linter once on the `Tooling:`
+      line instead of copying their rules. A principle (SOLID, KISS, DRY, YAGNI) appears only as
+      a concrete rule where it changes code in this stack, never as its own section.
+   4. **One rule is one imperative line** of at most about 15 words with a source tag, then a
+      Good and a Bad example of at most three lines each. A tag points to `## Sources`, which
+      numbers every page and project file used, each with the date read.
+   5. **Short**: 10 to 20 rules and at most 120 lines per file.
+   6. **Ask the owner only** when two project sources disagree, or a project rule is unsafe or
+      deprecated (`_shared/references/stop-and-ask.md`).
+
+   ```markdown
+   ## Errors
+   - Wrap an error with context; never drop it. [1]
+     - Good: `return fmt.Errorf("load user %d: %w", id, err)`
+     - Bad: `if err != nil { return nil }`
+
+   ## Sources
+   1. Go Code Review Comments, https://go.dev/wiki/CodeReviewComments, read 2026-12-21
+   ```
+
+   `foundation.py set --conventions none` drops the files.
 
 `foundation.py repo-check --dir <repo>` passes before the task is done: `AGENTS.md` names its
-guidelines source, every conventions file has sources and no `UNKNOWN`, and no file names the
+guidelines source, every conventions file has sources and no `UNKNOWN`, holds at most 20 rules
+in at most 120 lines, every rule has a source tag or an example, and no file names the
 specification tool.
 
 Tell the owner in the read-back which guidelines address and which conventions files the

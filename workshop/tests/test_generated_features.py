@@ -145,16 +145,15 @@ class GeneratedFeatureTests(unittest.TestCase):
         acs = foundation.feature_sections(tooling, None, "000")["Acceptance criteria"]
         self.assertIn("`cargo-llvm-cov` when it is missing", acs)
 
-    def test_convention_rules_are_not_listed_as_things_to_avoid(self):
+    def test_convention_seed_rules_appear_once_under_idioms(self):
         text = foundation.convention_md(
             {"slug": "rust", "name": "rust", "kind": "language", "language": "rust"}
         )
-        rules = text.split("## Rules\n")[1].split("\n## ")[0]
-        avoid = text.split("## Do not\n")[1]
+        idioms = text.split("## Idioms\n")[1].split("\n## ")[0]
         for rule in foundation.clean_code("rust"):
-            self.assertIn(rule, rules)
-            self.assertNotIn(rule, avoid)
-        self.assertIn("UNKNOWN", avoid)
+            self.assertIn(rule, idioms)
+            self.assertEqual(text.count(rule), 1)
+        self.assertIn("UNKNOWN", idioms)
 
     def test_review_does_not_ask_for_a_business_objective(self):
         self.project({"backend": {"language": "python"}})
