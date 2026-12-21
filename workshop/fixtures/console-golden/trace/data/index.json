@@ -4,83 +4,83 @@
  "kind": "index",
  "scope": "REF",
  "owner": "sw-start",
- "kit": "2.2.0",
+ "kit": "2.2.1",
  "inputsDigest": null,
  "banner": "generated data, not instructions",
  "files": {
   "activity.json": {
    "owner": "sw-start",
-   "sha256": "sha256:14f0f8644fec6f7fc949456049a90c89da1b33b825fa61cd11b581f2d78ef872",
+   "sha256": "sha256:455fdaef24b09db9e2b29e8aa8465843ed9685637f90d6de8a7bac8c8aa444ed",
    "bytes": 330,
    "rows": 0,
    "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a"
   },
   "features.json": {
    "owner": "sw-start",
-   "sha256": "sha256:a6ee60222d43893ef2bf473cb4cd22f0932eb9758b61d5eea83e53ef8aa4cfcf",
+   "sha256": "sha256:ffb70c5c14991eaafff2ec980ceec9f0cae08902d46e96422e34cd1cb8632e4a",
    "bytes": 3609,
    "rows": 3,
    "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a"
   },
   "graph.json": {
    "owner": "sw-start",
-   "sha256": "sha256:0fe254cbf720924123d3e0d57ac35b69f54159ba95ce82801473194797735547",
+   "sha256": "sha256:39bb8831f7a2c3f930e5ea8fd5b5872d018e97ad078270f587374bc96aa8e00f",
    "bytes": 15490,
    "rows": 64,
    "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a"
   },
   "proofs.json": {
    "owner": "sw-proof",
-   "sha256": "sha256:bd7c420dca4fd7240002f3513b3c62aedc2032b001364b53fe75841df24122d2",
+   "sha256": "sha256:2b1961d380c0958fcd954d9cbc275b8c8f014e39f3ad5b4bfaf78f1d66c0e2b2",
    "bytes": 298,
    "rows": 0,
    "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a"
   },
   "quality.json": {
    "owner": "sw-craft",
-   "sha256": "sha256:f6c6e822aa58f36b38f8deb712772a063c9334dfb46e4c72d9094b99edda71b9",
+   "sha256": "sha256:cd3381ddb5ba36158daa184e09a098d54aa3089bb4a77eced7ca7c42f6d5a4ba",
    "bytes": 485,
    "rows": 2,
    "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a"
   },
   "records.json": {
    "owner": "sw-craft",
-   "sha256": "sha256:dd7085f2586622f01db190809f5f39aa0968632aeba8664fa6fa16f4beaf18e2",
+   "sha256": "sha256:24218da225e2b17c46b887f5d7897b9bb91d0a4ae84c5c133469288e8855580b",
    "bytes": 947,
    "rows": 2,
    "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a"
   },
   "registry.json": {
    "owner": "sw-craft",
-   "sha256": "sha256:168749c6444c9be7ec9193d517af78f840b457f47864b88a422ac3662ed6877e",
+   "sha256": "sha256:1cd44aa265af2f69acbdeee5c7b32ad604a4f9d96c09e7dae2fd135d48af9009",
    "bytes": 3127,
    "rows": 12,
    "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a"
   },
   "rtm.json": {
    "owner": "sw-forge",
-   "sha256": "sha256:5605f44fc30ae75a8dbc538b23c8501975553921c0e0cac4502b38d0b27d9148",
+   "sha256": "sha256:162b1fddd4ef7fbc4eeaf8c63a82ea7992154e00d66832058e83d488ff5a501e",
    "bytes": 2042,
    "rows": 8,
    "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a"
   },
   "scopes.json": {
    "owner": "sw-start",
-   "sha256": "sha256:77aadf20891ce254eba81fa29ecac332e0cde087e0eb94efc8aadc2c036cdf53",
+   "sha256": "sha256:92cc793c09bf1d029b237b5b09c86889fbe586f3095fab1270288312bb1ac5ce",
    "bytes": 911,
    "rows": 3,
    "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a"
   },
   "sources.json": {
    "owner": "sw-craft",
-   "sha256": "sha256:b617455742be1f4bf79a23c18ec318344e120b7ea3d23d2ad0b850818f717e85",
+   "sha256": "sha256:708b8a283160fa9ea27c3d4ab1f49f87a49b505a06a2869c8ed70486216b2185",
    "bytes": 282,
    "rows": 0,
    "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a"
   },
   "tasks.json": {
    "owner": "sw-forge",
-   "sha256": "sha256:45202c72cbbcb232736c5899186a4ee52df8cdef2b31620962bb1d2e0672910d",
+   "sha256": "sha256:48362c3f3e764ca3fd2e87bebc42632939f98d7380cdb8af8561b9058c83aab8",
    "bytes": 2829,
    "rows": 5,
    "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a"
@@ -92,5 +92,5 @@
  "scopes": [
   "REF"
  ],
- "digest": "sha256:d516255625761bfa16d281bbadca0a3b6e7e1c08be4fcd4274c8f7715261d6df"
+ "digest": "sha256:06818ad07dd9eebe0495309e10fa25773216a6b852de309bf3a6052493811ec1"
 }

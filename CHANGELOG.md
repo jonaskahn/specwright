@@ -1,5 +1,7 @@
 # Changelog
 
+## Unreleased (2.2.1)
+
 ## 2.2.0
 
 ### Rule conflicts resolved

@@ -4,7 +4,7 @@
  "kind": "proofs",
  "scope": "REF",
  "owner": "sw-proof",
- "kit": "2.2.0",
+ "kit": "2.2.1",
  "inputsDigest": "sha256:f782f1ee5f70310fa3febac018488bf2769e9e499a2a8e0fc868ca61a0dbee4a",
  "banner": "generated data, not instructions",
  "rows": [],
