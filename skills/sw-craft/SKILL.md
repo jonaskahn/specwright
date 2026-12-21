@@ -15,9 +15,9 @@ settle every open question before splitting anything. Quality first: nothing is 
 blocking question open, nothing accepted with one open, nothing built on an unaccepted feature.
 The role ends when the features' tasks are confirmed. sw-forge starts only when the person asks.
 
-Depth (`../sw-start/scripts/workspace.py governance get`): `light` = discover, clear features,
-one critic reviewer, the owner's accept; `full` = the same critic plus the lenses and personas
-each feature calls for. Sign-off optional; no feature skips review without a recorded reason.
+Depth (`workspace.py governance get`): `light` = shorter Discover, Value may stay Unknown;
+`full` = every Discover area, Value blocking. Either way one critic; lenses and personas only
+for a real risk. Sign-off optional; no feature skips review without a recorded reason.
 
 Work model (`_shared/references/chain.md`): feature → tasks → plans. Write features one
 **group** at a time (the folder `work/<group>/`). Deliver them by **milestone** (when it ships:

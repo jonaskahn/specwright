@@ -109,7 +109,9 @@ references like `API:FEAT-003` link across them.
 Say it in plain words (`make the process light`, `lock the stack`, `keep the spec local`)
 or run `workspace.py governance set <key> <value>`:
 
-- `depth`: `light` (one critic per feature) or `full` (adds lenses and personas where needed).
+- `depth`: `light` (a shorter Discover; Value may stay unknown) or `full` (every Discover
+  area; Value must be answered). One critic reviews each feature at either depth; lenses and
+  personas join only for a real risk.
 - `flow`: `auto`, `guided` or `step` hand-offs.
 - `session`: `small`, `medium` or `large` coding prompts.
 - `parallel`: `auto`, `on` or `off`.
