@@ -1,11 +1,9 @@
 """The delivery chain: feature → tasks → plans, worked one group at a time.
 
-A project's features lie in groups (`work/<group>/FEAT-NNN/`, order in project.yaml). Work
-goes group by group, and inside a group in two rounds:
-
-    features  every feature of the group is written (parallel, by wave) and accepted
-    tasks    the tasks of every feature of the group are written and confirmed
-    then the next group starts.
+A project's features lie in groups (`work/<group>/FEAT-NNN/`, order in project.yaml). A
+feature's tasks are written with it and confirmed by its accept; tasks changed after an accept
+are confirmed on their own. A group's round (empty, features, tasks, done) is a summary, never a
+gate. The next group's features may be written once this group's features are accepted.
 
 A feature's plans may be written as soon as its own feature is accepted and its own tasks are
 confirmed; no other feature holds them. A feature may have several plans, each covering the
