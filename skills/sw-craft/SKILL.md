@@ -34,7 +34,7 @@ when a step or table below names it.
 
 `inputs/sources/` snapshots and raw copies, `inputs/assets/`, the material profile
 (`.metadata/material/`) and its map (`analysis/material/MAP.md`) through `scripts/intake.py`,
-`analysis/` (ideas, as-is), `work/<group>/FEAT-NNN/`
+`analysis/` (ideas, as-is), `design/` (the design set), `work/<group>/FEAT-NNN/`
 (feature, card, tasks, `diagrams/`, `review/`), feature front matter labels (milestone, tags),
 `records/` and reservations only via `_shared/scripts/record.py` (`--dry-run` first), registry
 rows and RTM columns via scripts. Never an `INDEX.md`: `finish.py` generates every board.
@@ -45,7 +45,10 @@ Recap before you open a file, and brief a feature or plan you wrote (kernel.md, 
 
 Status first and last (kernel.md): first command per item is `_shared/scripts/agents.py working <ITEM>... --skill sw-craft --doing "<words>"`; last is Finish, with `--item` per item.
 
-0. **Existing project.** Before a new feature, changed scope or new source, follow
+0. **Pending foundation.** When `_shared/scripts/skeleton.py status` has `ask` (FEAT-000 or a
+   skeleton reserved, not accepted), ask once: write them now, or later? Business features
+   never wait for the answer.
+   **Existing project.** Before a new feature, changed scope or new source, follow
    `references/repository-context.md`: offer scan / selected material / describe; ask before
    the first scan; reconcile with current items before reserving IDs. When a phase needs
    code, run `scripts/analyze.py roots`; list unregistered roots, ask once, then `roots --add
@@ -112,8 +115,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    split (sw-start, foundation), nor are the skeletons (FEAT-001 …, reserved with it). **Right
    after the first product split**, draft each UI skeleton still waiting
    (`_shared/scripts/skeleton.py status` names them): its screen map comes from this split
-   (`_shared/references/skeleton.md`). They never hold business features; only
-   business **plans** wait for them (sw-forge). Wrong group: `record.py regroup FEAT-NNN
+   (`_shared/references/skeleton.md`). Wrong group: `record.py regroup FEAT-NNN
    --group '<name>'`; wrong milestone: `record.py label FEAT-NNN --milestone <m>`.
 5. **Features round (parallel).** `_shared/scripts/chain.py gate features` (exit 1 while an
    earlier business group's features are not all accepted; the foundation, skeleton and
@@ -141,15 +143,14 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
      FEAT-NNN`. For a UI app fill its `screen-map.md` from the brief, the split and the mockups
      (only screens a feature needs), run `skeleton.py screens-check FEAT-NNN` until clean, then
      `draft` again. The owner accepts the screen map with the feature. With mockups or a design
-     set, the draft builds the UI skeleton close to them (shared components, catalogue, layout
-     and screens from the design set, a mockup comparison). When it asks for component files
-     first: with a named design skill, it draws them (`design_handoff.py brief --mode
-     system`); with `self`, write them (`foundation.py design-new --component`). Then draft
-     again.
-   - **Design handoff** (`_shared/references/design-handoff.md`). UI feature: suggest what
-     waits for its pictures, the owner decides (`_shared/scripts/design_handoff.py gate`);
-     a subagent draws from the `brief` through the named design skill (none: run it yourself
-     on the same brief, never draw without it); check its `result`; `confirm` or `redesign`.
+     set, the draft builds the UI skeleton close to them. Component files it asks for are
+     drawn in the design set first (Design, below), then draft again.
+   - **Design** (`_shared/references/design-handoff.md`), BA work that never waits for FEAT-000.
+     The first UI feature, or mockups at intake, draws the project design set
+     (`_shared/scripts/design_handoff.py brief --mode system`). UI feature: suggest what waits
+     for its pictures, the owner decides (`gate`); a subagent draws from the `brief` through
+     the named skill (none: run it yourself, never without it); check its `result`;
+     `confirm` or `redesign`.
    - **Tasks, same pass.** End the feature with `## Tasks` (`references/task-format.md`);
      it is outside the feature's hash.
    - **Seal.** `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN`,
@@ -251,8 +252,7 @@ picked. Hand back a problem an earlier step owns (Purpose card, split); never wo
 | A technical concern: discussion, outcomes, technical tasks and features | _shared/references/concern.md |
 | Foundation feature (structure, lint, format, coverage, e2e, `make dev`, CI, AGENTS.md) | _shared/references/foundation.md; _shared/scripts/foundation.py --help |
 | Skeleton per app (layout, navigation, shared parts; screen map; sign-in boundary) | _shared/references/skeleton.md; _shared/scripts/skeleton.py --help |
-| Design set for a UI codebase with mockups (DESIGN.md, docs/design/) | _shared/references/design-docs.md; `foundation.py design-check` |
-| Design subagent: who draws, modes, brief, result, design gate | _shared/references/design-handoff.md; _shared/scripts/design_handoff.py --help |
+| Design: the project set, who draws, modes, brief, result, gate; `self` format | _shared/references/design-handoff.md; _shared/references/design-docs.md; _shared/scripts/design_handoff.py --help |
 | Debate roles, lenses and personas picked per feature, replies, severity, independence | references/debate.md |
 | Formal sign-off evidence | references/approval-evidence.md |
 | Gate table | _shared/references/governance.md |
