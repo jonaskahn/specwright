@@ -23,7 +23,7 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
     Read first: shop-api/src/orders/service.py:40 (service pattern) · shop-api/src/orders/test_service.py:12 (test fixtures)
     Commands: test `python -m unittest` · gate `make check`
     Shared shapes: RefundRequest(id, order_id, amount, status) · RefundWindowClosed(order_id)
-    Rules: BR-001, NFR-002
+    Rules: BR-001, NFR-PERF-001
 
     ## Feature DoD
 
@@ -42,7 +42,7 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
 
     None — all answered.
 
-    ### TASK-001-1 — [backend] Accept a refund request inside the window
+    ### TASK-001-1 — [backend] Accept refund request in window
 
     Files: shop-api/src/refunds/service.py (new) · shop-api/src/refunds/test_service.py (new)
     Change: RefundService.request(order, now) -> RefundRequest; raises RefundWindowClosed.

@@ -40,9 +40,9 @@ owner keep whole sentences in both audiences.
 - List IDs in full: `AC-001-1, AC-001-2`, never a range.
 - When short and clear pull apart, clear wins: write the full sentence.
 
-Before: "In order to make sure that the user is able to see their refund status, the system
-should display the current state of the request on the screen."
-After (task `Do:`): "Show request state and amount on the order screen."
+Before: "In order to make sure the refund window is right, the system should probably count the
+days using the time zone of the shop and not the one of the server."
+After (task `Do:`, a choice the AC leaves open): "Count days in the shop's time zone."
 
 ## Word lists
 
