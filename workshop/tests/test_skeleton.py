@@ -176,6 +176,18 @@ class ReserveTests(unittest.TestCase):
         )
         self.assertEqual(skeleton.reserve_items(data, self.base), [])
         self.assertEqual(paths.group_of(self.base, "FEAT-001"), "foundation")
+        # sw-craft asks whether to write them now or later; nothing waits for the answer.
+        pending = skeleton.foundation_pending(self.base)
+        self.assertEqual(
+            [(p["feature"], p["state"]) for p in pending],
+            [("FEAT-002", "reserved"), ("FEAT-001", "reserved")],
+        )
+        doc = paths.feature_doc(self.base, "FEAT-001")
+        doc.parent.mkdir(parents=True, exist_ok=True)
+        doc.write_text("---\nid: FEAT-001\nkind: skeleton\napp: frontend\nstatus: done\n---\n")
+        self.assertEqual(
+            [p["feature"] for p in skeleton.foundation_pending(self.base)], ["FEAT-002"]
+        )
 
 
 class DesignTests(unittest.TestCase):

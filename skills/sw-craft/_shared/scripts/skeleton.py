@@ -2,7 +2,9 @@
 """The skeleton per app: the frame every business feature lives in (kitlib/skeleton.py).
 
     skeleton.py status                          apps and kinds, the decision, each app's
-                                                items, feature and screen map, the next step
+                                                items, feature and screen map, the next step;
+                                                FEAT-000 and skeletons reserved but not yet
+                                                accepted (`foundation_pending`, `ask`)
     skeleton.py questions                       the owner's questions, in batches of five
     skeleton.py set --yes | --later | --no      the decision (with the foundation's)
     skeleton.py set --app LAYER [--kind K] [--items a,b,...]
@@ -140,6 +142,16 @@ def _status(base: Path, data: dict, design: dict | None = None) -> dict:
     else:
         step = f"nothing: the skeleton is {decision}"
     out = {"decision": decision, "apps": apps, "next": step}
+    pending = skeleton.foundation_pending(base)
+    if pending:
+        # A question, never a gate: business features go on whatever the answer.
+        names = ", ".join(p["feature"] for p in pending)
+        out["foundation_pending"] = pending
+        out["ask"] = (
+            f"{names} {'is' if len(pending) == 1 else 'are'} reserved but not written and "
+            "accepted yet: write them now, or leave them for later? Business features go on "
+            "either way."
+        )
     if design is not None and any(r["kind"] in skeleton.UI_KINDS for r in apps.values()):
         out["design"] = {
             k: design[k] for k in ("design_md", "tokens", "components", "screens", "mockups")

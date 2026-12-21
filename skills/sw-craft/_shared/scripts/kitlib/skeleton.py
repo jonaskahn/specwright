@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Any
 
 from kitlib import design as design_lib
-from kitlib import frontmatter, paths, runapp
+from kitlib import frontmatter, ids, paths, runapp
 
 # The skeletons are part of the foundation: FEAT-000 and one feature per app, reserved
 # together at setup, so they take FEAT-001, FEAT-002 … and every business feature comes later.
@@ -977,6 +977,41 @@ def reserved(base: Path) -> dict[str, str]:
                     if found:
                         out.setdefault(found.group(1), cells[0].split(":")[-1])
     return out
+
+
+def foundation_pending(base: Path) -> list[dict[str, str]]:
+    """FEAT-000 and each skeleton that is reserved but not written and accepted yet, with its
+    state (`reserved` while it has no feature file). sw-craft asks the person whether to write
+    them now or later; nothing waits for the answer (sw-craft, Steps)."""
+    from kitlib import task_validation
+
+    feats = {ids.FOUNDATION_FEAT: None} if _registered(base, ids.FOUNDATION_FEAT) else {}
+    feats.update({feat: layer for layer, feat in sorted(reserved(base).items())})
+    out = []
+    for feat, layer in feats.items():
+        doc = paths.feature_doc(base, feat)
+        fm = frontmatter.parse(doc.read_text(encoding="utf-8")).fm if doc.is_file() else None
+        status = str((fm or {}).get("status") or "") if doc.is_file() else "reserved"
+        if status not in task_validation.APPROVED:
+            row = {"feature": feat, "state": status or "draft"}
+            if layer:
+                row["app"] = layer
+            out.append(row)
+    return out
+
+
+def _registered(base: Path, feat: str) -> bool:
+    """The feature has a live registry row or a feature file."""
+    if paths.feature_doc(base, feat).is_file():
+        return True
+    registry = base / REGISTRY
+    if not registry.is_file():
+        return False
+    for line in registry.read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells and cells[0].split(":")[-1] == feat:
+            return not any(c in ("withdrawn", "superseded") for c in cells)
+    return False
 
 
 def reserve_items(data: dict[str, Any], base: Path | None = None) -> list[str]:
