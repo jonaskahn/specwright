@@ -240,7 +240,7 @@ def render(
                     item,
                 )
                 context.append(
-                    f"{sentence} ({item.citation(catalogue.source, lines)}) unanswered ({qid})"
+                    f"{sentence} ({item.citation(catalogue.source, lines)}) {schema.unknown(qid)}"
                 )
                 rows.append(_row(catalogue, feature.legacy_id, item, "q", qid, qid))
         for item in feature.item("rules"):
@@ -256,7 +256,7 @@ def render(
                     "The source rule has no worked example.",
                     item,
                 )
-                example = f" Example: unanswered ({qid})."
+                example = f" Example: {schema.unknown(qid)}."
             rule_lines.append(
                 f"- {br_id}: {sentence}{example} ({item.citation(catalogue.source, lines)})"
             )
@@ -288,7 +288,7 @@ def render(
             ui_lines.append(f"{item.text} ({item.citation(catalogue.source, lines)})")
             ui_lines.append(
                 "The source does not name the default, empty, loading or error copy. "
-                f"unanswered ({qid})."
+                f"{schema.unknown(qid)}."
             )
             rows.append(_row(catalogue, feature.legacy_id, item, "ui", qid, qid))
         for need in feature.needs:
@@ -310,7 +310,7 @@ def render(
                     "The source Needs link is not an alias of a reserved feature.",
                     probe[0],
                 )
-                dep_lines.append(f"{need} is not a reserved feature. unanswered ({qid}).")
+                dep_lines.append(f"{need} is not a reserved feature. {schema.unknown(qid)}.")
 
     legacy = [feature.legacy_id for feature in features]
     span = _span_cite(catalogue, features)
@@ -328,7 +328,7 @@ def render(
                 "The source user feature could not be read.",
                 features[0].items[0],
             )
-            goal += f" unanswered ({qid})."
+            goal += f" {schema.unknown(qid)}."
     if goal_bits:
         goal += " (" + "; ".join(goal_bits) + ")"
 
@@ -513,7 +513,7 @@ def write_reserved(
 def _write_rule(base: Path, scope: str, rule: dict[str, str]) -> None:
     from kitlib import fsio
 
-    example = f"unanswered ({rule['question']})." if rule.get("question") else "see the feature."
+    example = f"{schema.unknown(rule['question'])}." if rule.get("question") else "see the feature."
     fm = {
         "id": rule["id"],
         "type": "br",
@@ -681,15 +681,15 @@ def _ac_block(ac_id, given, when, then, item, catalogue, lines, gap, ac_no):
     qids = []
     if not given:
         qids.append(gap(f"What is given for {ac_id}", "The source criterion has no Given.", item))
-        given = f"unanswered ({qids[-1]})"
+        given = schema.unknown(qids[-1])
     if not when:
         qids.append(gap(f"What starts {ac_id}", "The source criterion has no When.", item))
-        when = f"unanswered ({qids[-1]})"
+        when = schema.unknown(qids[-1])
     if not then:
         qids.append(
             gap(f"What is the result of {ac_id}", "The source criterion has no Then.", item)
         )
-        then = f"unanswered ({qids[-1]})"
+        then = schema.unknown(qids[-1])
     elif not _observable(then):
         qids.append(
             gap(
@@ -698,9 +698,9 @@ def _ac_block(ac_id, given, when, then, item, catalogue, lines, gap, ac_no):
                 item,
             )
         )
-        then = f"{then}. unanswered ({qids[-1]})"
+        then = f"{then}. {schema.unknown(qids[-1])}"
     citation = item.citation(catalogue.source, lines)
-    title = _fit(then.replace("unanswered", "").strip(" ."), 80) or f"criterion {ac_no}"
+    title = _fit(schema.UNKNOWN_MARKER.sub("", then).strip(" ."), 80) or f"criterion {ac_no}"
     block = (
         f"### {ac_id} — {title}\n\n"
         f"- **Given** {given}\n- **When** {when}\n- **Then** {then}\n\n{citation}\n"

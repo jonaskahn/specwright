@@ -772,7 +772,7 @@ def lint_document(doc, ctx):
             positions = [
                 re.search(rf"\b{word}\b", ac.text, re.I) for word in ("Given", "When", "Then")
             ]
-            unanswered = re.search(r"unanswered \(Q-\d{3}\)", ac.text)
+            unanswered = schema.UNKNOWN_MARKER.search(ac.text)
             if unanswered and positions[1] is None:
                 positions[1] = unanswered
             if any(p is None for p in positions) or [p.start() for p in positions if p] != sorted(
@@ -813,6 +813,14 @@ def lint_document(doc, ctx):
         if fm["status"] in {"ready-to-publish", "published", "ready-for-dev"} and not resolved:
             emit("L-018", "resolve Open questions to None", doc.line("Open questions"))
     markers = doc.body.count("[NEEDS CLARIFICATION")
+    if doc.feature_doc or fm["type"] in {"br", "nfr"}:
+        # A feature writes an unknown one way; another spelling counts and is named.
+        body = re.sub(r"\x60[^\x60\n]*\x60", "", doc.body)
+        for match in schema.FOREIGN_UNKNOWN.finditer(body):
+            markers += 1
+            line = doc.parsed.body_line + body.count("\n", 0, match.start())
+            found = match.group(0).strip()
+            emit("L-014", f"write '{found}' as [NEEDS CLARIFICATION: Q-NNN]", line)
     # A draft may carry up to three while it is written; review and publish need none, so no
     # open question reaches the tasks or an implementing agent.
     if markers > 3 or (markers and ctx.gate in ("review", "publish")):

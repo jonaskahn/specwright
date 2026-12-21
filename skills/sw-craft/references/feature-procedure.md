@@ -44,7 +44,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    every rule branch, boundaries, enumerated errors. Write each as a
    bulleted list with the keywords in bold (`- **Given** …`, `- **When** …`, `- **Then** …`;
    layout in that file). Derive each clause from the agreed Purpose and your analysis. Its
-   facts cite a source, an answered Q or a DEC. A missing fact stays `unanswered (Q-NNN)` and
+   facts cite a source, an answered Q or a DEC. A missing fact stays `[NEEDS CLARIFICATION: Q-NNN]` and
    goes back to the owner before review. AC IDs stay stable. New
    numbers exceed every number used for this FEAT. Withdrawn IDs stay as tombstones, for
    example "~~AC-001-4~~ withdrawn — CR-001".

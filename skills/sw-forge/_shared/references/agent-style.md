@@ -13,7 +13,9 @@ guessing or spending tokens on filler. Both want the same thing: one meaning per
    "appropriate", "user-friendly", "etc.", "and so on", "various", "some".
 6. No filler: drop "In order to", "It is important to note", "Basically", "Please", "really",
    "actually".
-7. Unknowns are explicit: `UNKNOWN` or a Q-NNN link. Never a vague placeholder or "TBD".
+7. Unknowns are explicit, one marker per artifact: a feature or rule card
+   `[NEEDS CLARIFICATION: Q-NNN]` (lint L-014 counts it); an idea brief
+   `Unknown — open question`; a plan, task or prompt `UNKNOWN`. Never "TBD".
 8. Lists over paragraphs when items are parallel. Tables for decision logic.
 9. Keep required template sections (a feature: Goal, Acceptance criteria). Drop an optional one that would only say None.
 10. Do not repeat across sections. The card summarises; the feature holds the contract once.

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 SKILL_PREFIX = "sw-"
 KIT_NAME = "specwright"
 # Mirrors pyproject.toml (tools/validate.py checks it) so a running skill can name its version.
@@ -27,6 +29,15 @@ FEATURE_REQUIRED = ["Goal", "Acceptance criteria"]
 # After the content sections: a DoR checklist when one was kept, Identity once published
 # (sw-ship), and the Tasks section (kitlib/taskdoc.py) last once the tasks are written.
 FEATURE_OPTIONAL_TAIL = ["DoR checklist", "Identity", "Tasks"]
+# The one spelling of an unknown in a feature or a business rule (lint L-014 counts it).
+UNKNOWN_MARKER = re.compile(r"\[NEEDS CLARIFICATION: Q-\d{3}\]")
+# Other spellings that do not belong in a feature: L-014 names them.
+FOREIGN_UNKNOWN = re.compile(r"\bunanswered \(Q-\d{3}\)|\b(?:UNKNOWN|Unknown) —")
+
+
+def unknown(qid: str) -> str:
+    """The marker for a fact a feature cannot state until question `qid` is answered."""
+    return f"[NEEDS CLARIFICATION: {qid}]"
 
 
 def feature_section_names(names: list[str]) -> bool:

@@ -30,7 +30,7 @@ class CompileTests(unittest.TestCase):
         self.assertNotIn("SRC-0030", body)
         self.assertNotIn("2 repositories", body)
         self.assertRegex(body, r"BR-\d{3}:")
-        self.assertIn("**When** unanswered (Q-", body)
+        self.assertIn("**When** [NEEDS CLARIFICATION: Q-", body)
         self.assertRegex(body, r"SRC-0010:L\d+(?:-L\d+)?#[0-9a-f]{4}")
         self.assertEqual(compiled.fm["legacy_ids"], ["F04.06", "F04.07"])
         self.assertTrue(compiled.fm["br"])

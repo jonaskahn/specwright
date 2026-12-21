@@ -26,8 +26,8 @@ anything is split, accepted or tasked.
 - A group is a folder under `work/` and a line in `project.yaml`; add or reorder groups and
   move features only with the scripts (`workspace.py group`, `record.py regroup`), never by
   hand.
-- Never invent a number, user group, date or boundary to complete a section; unknown stays
-  `Unknown — Q-NNN`.
+- Never invent a number, user group, date or boundary to complete a section; an unknown takes
+  its artifact's marker (`agent-style.md` rule 7).
 - Nothing open reaches a task. Blocking questions close before the split. Every question and
   conflict closes before the feature is accepted (`sw-craft/references/clarity-gate.md`).
 

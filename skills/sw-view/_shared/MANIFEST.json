@@ -65,7 +65,7 @@
   "scripts/kitlib/rtm.py": "2c2a6c7208e4",
   "scripts/kitlib/runapp.py": "43f7c2eff483",
   "scripts/kitlib/runtime.py": "e835e3c99318",
-  "scripts/kitlib/schema.py": "844db4ecdd88",
+  "scripts/kitlib/schema.py": "3dcdf346e95d",
   "scripts/kitlib/skeleton.py": "0491df220c4a",
   "scripts/kitlib/specrepo.py": "8cef068013bb",
   "scripts/kitlib/stack.py": "abad1421e526",

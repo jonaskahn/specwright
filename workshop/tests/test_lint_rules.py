@@ -185,6 +185,13 @@ class RuleTests(unittest.TestCase):
 
     def test_l014(self):
         self.check_rule("L-014", doc(GOOD + "\n[NEEDS CLARIFICATION]\n"))
+        # A feature writes an unknown one way; another spelling is named and counted.
+        for other in ("unanswered (Q-001)", "UNKNOWN — the window"):
+            found = self.findings(doc(GOOD + f"\nThe window is {other}.\n"))
+            named = [f for f in found if f.rule == "L-014" and "NEEDS CLARIFICATION" in f.msg]
+            self.assertTrue(named, other)
+        quoted = self.findings(doc(GOOD + "\nNever write `UNKNOWN — x` here.\n"))
+        self.assertNotIn("L-014", {f.rule for f in quoted})
 
     def test_l015(self):
         self.check_rule(
@@ -873,7 +880,7 @@ class RuleTests(unittest.TestCase):
             )
 
     def test_l009_still_flags_a_bare_count_word(self):
-        for phrase in ("Then most requests are shown.", "Then in most cases the request has status"):
+        for phrase in ("Then most requests are shown.", "Then in most cases the request has"):
             text = GOOD.replace("Then the request has status", phrase)
             self.assertIn("L-009", {f.rule for f in self.findings(doc(text))}, phrase)
 
