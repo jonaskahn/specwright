@@ -63,8 +63,10 @@ _CR_AC_HEADING = re.compile(r"^### +(CR-\d{3}-AC-\d+)\b\s*(?:[—–-]+\s*(.*))?
 _AC = re.compile(r"\bAC-\d{3}-\d+\b")
 _TASK = re.compile(r"\bTASK-(\d{3})-(\d+)\b")
 _PLACEHOLDER = re.compile(r"<[^<>\n]+>")
-_GWT = re.compile(r"^\s*(?:[-*]\s+)?(Given|When|Then|And)\b\s*:?\s*(.*)$", re.I)
+_GWT = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?(Given|When|Then|And)\b(?:\*\*)?\s*:?\s*(.*)$", re.I)
 _CHANGES = re.compile(r"^\s*Changes\s*:\s*(.*)$", re.I)
+# A criterion's steps, one bold bullet each, as in a feature (ac-writing.md, Layout).
+_STEPS = "- **Given** <the context>\n- **When** <the action>\n- **Then** <the observable result>"
 
 
 # ---- locating ---------------------------------------------------------------------------------
@@ -994,10 +996,8 @@ def stub_delta(base: Path, feat: str, cr: str) -> tuple[str, str, str]:
         "| new | add | <the new criterion's source> |"
     )
     blocks = (
-        f"### {cr}-AC-1 — <what {first} now says>\nChanges: {first}\n"
-        "Given <the context>\nWhen <the action>\nThen <the observable result>\n\n"
-        f"### {cr}-AC-2 — <the added behaviour>\nChanges: new\n"
-        "Given <the context>\nWhen <the action>\nThen <the observable result>"
+        f"### {cr}-AC-1 — <what {first} now says>\n\nChanges: {first}\n\n{_STEPS}\n\n"
+        f"### {cr}-AC-2 — <the added behaviour>\n\nChanges: new\n\n{_STEPS}"
     )
     keep = "\n".join(f"- {ac} — keeps holding; its regression test stays green." for ac in acs[1:])
     return delta, blocks, keep or "- <a criterion of the feature that keeps holding>"

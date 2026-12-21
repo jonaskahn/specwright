@@ -222,6 +222,14 @@ class FlowTests(Nested):
         with self.assertRaisesRegex(recordops.RecordError, "not ready to accept"):
             recordops.accept_change(self.ctx(), "FEAT-001", cr)
 
+    def test_the_stub_writes_criteria_as_bold_steps_that_parse(self):
+        _, blocks, _ = changes.stub_delta(self.base, "FEAT-001", "CR-001")
+        self.assertIn("- **Given** <the context>", blocks)
+        found = changes.criteria("## Delta criteria\n\n" + blocks + "\n")
+        self.assertEqual(sorted(found), ["CR-001-AC-1", "CR-001-AC-2"])
+        self.assertEqual(found["CR-001-AC-2"].then, "<the observable result>")
+        self.assertEqual(found["CR-001-AC-2"].changes, "new")
+
     def test_tasks_wait_for_the_accept_and_the_plan_for_the_tasks(self):
         cr = self.open()
         self.write(cr)

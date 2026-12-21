@@ -31,6 +31,10 @@ amend one.
 criterion keeps a struck-through ID and a withdrawal reason (plus a CR reference once
 published). Never reuse an ID for different behaviour.
 
+A nested change request numbers its own criteria `CR-<cr number>-AC-<sequence>`, for example
+CR-001-AC-1, each under `### CR-001-AC-1 — title` with `Changes: AC-001-2` (or `Changes: new`)
+and the steps in the layout above (`change-fix.md`, Nested CR).
+
 ## Good examples
 
     - **Given** an age-8-day order worth 400,000 VND
