@@ -15,6 +15,19 @@
 - `workspace.py governance set` now keeps governance keys it does not know, so a later kit's
   setting survives a change made with this one.
 
+### Terse spec files and a lean AGENTS.md
+- `agent-style.md` has Terse lines: point first, short words, no made-up short forms, articles
+  dropped when a line still reads in one pass, one idea and at most 20 words per sentence, and
+  clear over short. Tasks and plans in both audiences; features too in `agents` (fusion
+  features keep whole sentences for the people who accept them). `task-format.md` and
+  sw-forge `plan-detail.md` point to it.
+- The generated AGENTS.md gains the rules that make a small change complete (every caller,
+  test and fixture it breaks; a bug fixed once at its cause; moved code keeps its checks; the
+  edge-case-safe option between equals; one small test for new non-trivial logic; delete
+  before you add; nothing speculative), and **Code describes itself**: no code comments, only
+  a doc comment the linter or a published API requires. A shortcut's limit goes in the commit
+  body; the `shortcut:` comment and "comments say why" are gone.
+
 ### Audience: agents makes only what agents work and track with
 - Reviews stay full in `agents`: persona reviewers and the `experience` lens come back, and
   the person discusses every finding. The review record is written as before (the accept reads
