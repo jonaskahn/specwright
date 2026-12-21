@@ -347,7 +347,7 @@ feature, so the tasks trace to them and the session prompt carries them:
    has; add only the sections it lacks; do not write the same rule twice. Where an existing
    rule and a new one disagree, change neither: show both to the owner and ask
    (`_shared/references/stop-and-ask.md`). An existing file under `docs/conventions/` keeps
-   every rule too; rule 3 says when it wins and when to ask.
+   every rule no tool enforces; rule 3 says when it wins and when to ask.
 3. **Conventions follow the project, then trusted sources.** One file per language and per
    framework of the stack: `docs/conventions/<language>.md`, `docs/conventions/<framework>.md`
    (`foundation.py questions` lists them under `agent_files`). The basis is *Software
@@ -370,8 +370,9 @@ feature, so the tasks trace to them and the session prompt carries them:
       Good and a Bad example of at most three lines each. A tag points to `## Sources`, which
       numbers every page and project file used, each with the date read.
    5. **Short**: 10 to 20 rules and at most 120 lines per file.
-   6. **Ask the owner only** when two project sources disagree, or a project rule is unsafe or
-      deprecated (`_shared/references/stop-and-ask.md`).
+   6. **Ask the owner only** when two project sources disagree, a project rule is unsafe or
+      deprecated, or the project's own rules alone pass 20
+      (`_shared/references/stop-and-ask.md`).
 
    ```markdown
    ## Errors

@@ -242,6 +242,23 @@ class Foundation(unittest.TestCase):
                 "## Sources\n\n1. PEP 8, https://peps.python.org/pep-0008/, read 2026-12-21\n"
             )
             self.assertEqual(foundation.repo_findings(folder, t, targets), [])
+            good = page.read_text()
+            page.write_text(good.replace("## Sources", "- Keep modules small.\n\n## Sources"))
+            self.assertEqual(
+                foundation.repo_findings(folder, t, targets),
+                [
+                    "docs/conventions/python.md: 1 rule(s) with neither a source tag nor a "
+                    "Good/Bad example"
+                ],
+            )
+            many = "".join(f"- Rule {n}. [1]\n" for n in range(20))
+            page.write_text(good.replace("## Sources", many + "\n## Sources"))
+            found = foundation.repo_findings(folder, t, targets)
+            self.assertTrue(any("21 rules, over 20" in x for x in found), found)
+            page.write_text(good + "\n" * 120)
+            found = foundation.repo_findings(folder, t, targets)
+            self.assertTrue(any("lines, over 120" in x for x in found), found)
+            page.write_text(good)
             hidden = ".spec" + "wright/GUIDE.md"
             (folder / "AGENTS.md").write_text(
                 (folder / "AGENTS.md").read_text() + f"\nRead {hidden}\n"

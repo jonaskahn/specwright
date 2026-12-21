@@ -1147,13 +1147,45 @@ def agents_md(
     )
 
 
+def convention_rule_findings(text: str) -> list[str]:
+    """Size and rule format of one conventions file. A rule is a top-level `- ` line outside
+    Sources; it needs a source tag (`[1]`) or an indented Good/Bad example under it."""
+    findings: list[str] = []
+    lines = text.splitlines()
+    if len(lines) > CONVENTION_MAX_LINES:
+        findings.append(
+            f"{len(lines)} lines, over {CONVENTION_MAX_LINES}; keep the rules that matter"
+        )
+    rules, bare, section = 0, 0, ""
+    for i, line in enumerate(lines):
+        if line.startswith("## "):
+            section = line[3:].strip()
+        if section == "Sources" or not line.startswith("- "):
+            continue
+        rules += 1
+        below = []
+        for nxt in lines[i + 1 :]:
+            if not nxt.startswith((" ", "\t")):
+                break
+            below.append(nxt)
+        example = any(re.match(r"\s+[-*]\s*(Good|Bad)\b", b) for b in below)
+        if not example and not re.search(r"\[\d+\]", line):
+            bare += 1
+    if rules > CONVENTION_MAX_RULES:
+        findings.append(f"{rules} rules, over {CONVENTION_MAX_RULES}; keep the rules that matter")
+    if bare:
+        findings.append(f"{bare} rule(s) with neither a source tag nor a Good/Bad example")
+    return findings
+
+
 def repo_findings(
     folder: Path, tooling: dict[str, Any], conventions: list[dict[str, str]]
 ) -> list[str]:
     """What is still wrong with the agent files of a folder (the reference set or the repo).
 
     AGENTS.md exists and names its guidelines source; every conventions file exists, lists at
-    least one source address and has no value left UNKNOWN; and no file names the spec tool.
+    least one source address, has no value left UNKNOWN, stays within the rule and line caps
+    and tags or illustrates every rule; and no file names the spec tool.
     """
     findings: list[str] = []
     checked: list[Path] = []
@@ -1187,6 +1219,7 @@ def repo_findings(
         left = len(re.findall(r"\bUNKNOWN\b", text))
         if left:
             findings.append(f"{rel}: {left} section(s) still UNKNOWN")
+        findings += [f"{rel}: {f}" for f in convention_rule_findings(text)]
     for extra in ("Makefile", "DESIGN.md", "README.md"):
         if (folder / extra).is_file():
             checked.append(folder / extra)
@@ -1647,7 +1680,7 @@ def feature_sections(
                 f"{CONVENTION_MAX_LINES} lines; Sources numbers every page and project file used "
                 "with the date read; a project rule wins over a guide and says so; no section "
                 "is left UNKNOWN, no file names a specification tool, and an existing "
-                "conventions file keeps every rule",
+                "conventions file keeps every rule no tool enforces",
             )
         )
     design = tooling.get("design", "none")
