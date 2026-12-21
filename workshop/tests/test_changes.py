@@ -697,6 +697,11 @@ class DesignTests(Nested):
         held = changes.plan_gate(self.base, "FEAT-001", cr)
         self.assertTrue(any("design for FEAT-001" in h for h in held), held)
         designflow.update(self.base, "FEAT-001", {"design": "confirmed"})
+        # The screens build on the project design set: the plan waits for it too.
+        self.assertTrue(
+            any("design set" in h for h in changes.plan_gate(self.base, "FEAT-001", cr))
+        )
+        designflow.update(self.base, None, {"design": "confirmed"})
         self.assertEqual(changes.plan_gate(self.base, "FEAT-001", cr), [])
 
     def test_a_change_with_no_screens_has_no_design_step(self):
