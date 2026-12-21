@@ -17,6 +17,7 @@ from kitlib import (
     tables,
     taskdoc,
     workspace,
+    writelog,
 )
 
 
@@ -192,7 +193,7 @@ def rebuild(root: Path, scope: str) -> list[str]:
     if any("duplicate" in finding for finding in findings):
         raise ValueError("; ".join(findings))
     base = workspace.scope_dir(root, scope)
-    matrix = read_table(base / ".metadata/generated/rtm.md", rtm_header())
+    matrix = read_table(base / paths.RTM, rtm_header())
     registry = read_table(base / ".metadata/id-registry.md", list(schema.REGISTRY_COLUMNS))
     for key, entity in sorted(entities.items()):
         if key.split(":")[0] != scope:
@@ -203,8 +204,8 @@ def rebuild(root: Path, scope: str) -> list[str]:
             registry.table.upsert(
                 key, {"Kind": "feature" if entity.kind == "feature" else entity.kind}
             )
-    fsio.atomic_write(base / ".metadata/generated/rtm.md", matrix.render())
-    fsio.atomic_write(base / ".metadata/id-registry.md", registry.render())
+    fsio.atomic_write(base / paths.RTM, matrix.render())
+    fsio.atomic_write(base / paths.ID_REGISTRY, registry.render())
     return findings
 
 
@@ -217,12 +218,15 @@ def set_cell(root: Path, scope: str, key: str, column: str, value: str, skill: s
     key = qualify(key, scope)
     if key.split(":")[0] != scope:
         raise ValueError("row scope differs from write scope")
-    path = workspace.scope_dir(root, scope) / ".metadata/generated/rtm.md"
+    base = workspace.scope_dir(root, scope)
+    path = base / paths.RTM
     doc = read_table(path, rtm_header())
     if doc.table.find(key) is None:
         raise ValueError(f"unknown row: {key}; rebuild first")
     doc.table.upsert(key, {f"{column} [{skill}]": value})
-    fsio.atomic_write(path, doc.render())
+    with writelog.operation(base / paths.WRITE_LOG, skill, "rtm-set", key) as op:
+        fsio.atomic_write(path, doc.render())
+        op.wrote(path)
 
 
 REGISTRY_OWNERS = {

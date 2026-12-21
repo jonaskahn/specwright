@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kitlib import frontmatter, rtm, schema, workspace
+from kitlib import frontmatter, gitignore, paths, publish, rtm, schema, workspace, writelog
 from tests.support import put
 
 FIXTURE = Path(__file__).resolve().parent.parent / "fixtures/refund/after-spec"
@@ -19,7 +19,7 @@ class RtmTests(unittest.TestCase):
     def test_orphan_and_empty_bo_survive_rebuild(self):
         rtm.rebuild(self.root, "REF")
         self.assertIn("REF:FEAT-002 orphan: no BO (L-005)", rtm.check(self.root))
-        doc = rtm.read_table(self.root / ".metadata/generated/rtm.md", rtm.rtm_header())
+        doc = rtm.read_table(self.root / ".metadata/rtm.md", rtm.rtm_header())
         self.assertEqual(doc.table.get("REF:FEAT-002", "BO [sw-craft]"), "—")
         self.assertIsNotNone(doc.table.find("REF:AC-002-1"))
 
@@ -29,14 +29,26 @@ class RtmTests(unittest.TestCase):
         rtm.registry_upsert(
             path, "REF:FEAT-001", {"Tracker key": "PROJ-14", "State": "published"}, "sw-ship"
         )
-        before = (self.root / ".metadata/generated/rtm.md").read_bytes(), path.read_bytes()
+        before = (self.root / ".metadata/rtm.md").read_bytes(), path.read_bytes()
         rtm.rebuild(self.root, "REF")
-        self.assertEqual(
-            before, ((self.root / ".metadata/generated/rtm.md").read_bytes(), path.read_bytes())
-        )
+        self.assertEqual(before, ((self.root / ".metadata/rtm.md").read_bytes(), path.read_bytes()))
+
+    def test_the_matrix_is_tracked_truth_and_a_set_is_logged(self):
+        self.assertEqual(paths.RTM, ".metadata/rtm.md")
+        self.assertFalse(any("rtm" in line for line in gitignore.spec_ignore_lines()))
+        rtm.set_cell(self.root, "REF", "FEAT-001", "Test ref", "TC-1", "sw-forge")
+        writes = writelog.writes(self.root / paths.WRITE_LOG)
+        self.assertEqual([w.skill for w in writes[paths.RTM]], ["sw-forge"])
+
+    def test_a_task_level_record_keeps_the_feature_tracker_cell(self):
+        rtm.set_cell(self.root, "REF", "FEAT-001", "Tracker", "PROJ-14", "sw-ship")
+        plan = {"scope_id": "REF:FEAT-001", "rows": [{"id": "REF:TASK-001-1"}]}
+        publish.record_levels(self.root, plan, {"REF:TASK-001-1": "PROJ-15"}, "sha256:1")
+        doc = rtm.read_table(self.root / paths.RTM, rtm.rtm_header())
+        self.assertEqual(doc.table.get("REF:FEAT-001", "Tracker [sw-ship]"), "PROJ-14")
 
     def test_reject_ownership_without_writes(self):
-        path = self.root / ".metadata/generated/rtm.md"
+        path = self.root / ".metadata/rtm.md"
         before = path.read_bytes()
         with self.assertRaises(rtm.OwnershipError):
             rtm.set_cell(self.root, "REF", "FEAT-001", "Tracker", "PROJ-14", "shared-trace")
@@ -72,7 +84,7 @@ class RtmTests(unittest.TestCase):
         self.assertIn("L-037", findings)
         self.assertIn("REF:AC-001-2 tombstone", findings)
         self.assertIsNotNone(
-            rtm.read_table(self.root / ".metadata/generated/rtm.md", rtm.rtm_header()).table.find(
+            rtm.read_table(self.root / ".metadata/rtm.md", rtm.rtm_header()).table.find(
                 "REF:AC-001-2"
             )
         )
@@ -96,11 +108,11 @@ class RtmTests(unittest.TestCase):
         source = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
         duplicate = source.with_name("duplicate.feature.md")
         duplicate.write_bytes(source.read_bytes())
-        before = (self.root / ".metadata/generated/rtm.md").read_bytes()
+        before = (self.root / ".metadata/rtm.md").read_bytes()
         self.assertIn("duplicate definition", "\n".join(rtm.check(self.root)))
         with self.assertRaises(ValueError):
             rtm.rebuild(self.root, "REF")
-        self.assertEqual(before, (self.root / ".metadata/generated/rtm.md").read_bytes())
+        self.assertEqual(before, (self.root / ".metadata/rtm.md").read_bytes())
         duplicate.write_text("---\nid: [broken\n---\n")
         with self.assertRaises(ValueError):
             rtm.scan(self.root)

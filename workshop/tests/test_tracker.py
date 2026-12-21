@@ -203,7 +203,8 @@ class PublishToGitHubTests(test_workflow.WorkflowTestCase):
         )
         self.assertEqual(code, 0)
         self.assertEqual(writelog.unfinished(log), [])
-        self.assertEqual(writelog.read(log)[-1].fields, ["ok", "acme/shop#3"])
+        closed = [e for e in writelog.read(log) if e.run == run and e.kind == "RESULT"]
+        self.assertEqual(closed[0].fields, ["ok", "acme/shop#3"])
 
     def test_apply_creates_logs_and_records_then_updates(self):
         ctx, levels = self.token()

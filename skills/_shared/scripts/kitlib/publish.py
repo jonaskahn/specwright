@@ -57,7 +57,7 @@ def context(root: Path, feat: str, scope: str | None = None) -> Context:
         selected,
         scope_id,
         draft,
-        base / ".metadata/id-registry.md",
+        base / paths.ID_REGISTRY,
         manifest,
     )
 
@@ -352,31 +352,35 @@ def confirmed_levels(ctx: Context, level: str) -> dict:
 
 
 def record_levels(base: Path, plan: dict, keys: dict[str, str], draft_hash: str) -> list[str]:
-    """Write the local index for every published level; the remote is already done."""
-    from kitlib import rtm
+    """Write the local index for every published level; the remote is already done. The write
+    is logged as sw-ship's, so its checkpoint commits the registry and the RTM."""
+    from kitlib import fsio, rtm, writelog
 
     written = []
-    for row in plan["rows"]:
-        key = keys.get(row["id"])
-        if not key:
-            continue
-        rtm.registry_upsert(
-            base / ".metadata/id-registry.md",
-            row["id"],
-            {
-                # Kind belongs to sw-craft; sw-ship writes only its own columns.
-                "Tracker key": key,
-                "Last published draft hash": draft_hash,
-                "State": "published",
-            },
-            "sw-ship",
-        )
-        written.append(f"{row['id']} → {key}")
-    matrix = rtm.read_table(base / ".metadata/generated/rtm.md", rtm.rtm_header())
-    matrix.table.upsert(plan["scope_id"], {"Tracker [sw-ship]": keys.get(plan["scope_id"], "")})
-    from kitlib import fsio
-
-    fsio.atomic_write(base / ".metadata/generated/rtm.md", matrix.render())
+    registry = base / paths.ID_REGISTRY
+    with writelog.operation(base / paths.WRITE_LOG, "sw-ship", "record", plan["scope_id"]) as op:
+        for row in plan["rows"]:
+            key = keys.get(row["id"])
+            if not key:
+                continue
+            rtm.registry_upsert(
+                registry,
+                row["id"],
+                {
+                    # Kind belongs to sw-craft; sw-ship writes only its own columns.
+                    "Tracker key": key,
+                    "Last published draft hash": draft_hash,
+                    "State": "published",
+                },
+                "sw-ship",
+            )
+            op.wrote(registry)
+            written.append(f"{row['id']} → {key}")
+        if plan["scope_id"] in keys:
+            matrix = rtm.read_table(base / paths.RTM, rtm.rtm_header())
+            matrix.table.upsert(plan["scope_id"], {"Tracker [sw-ship]": keys[plan["scope_id"]]})
+            fsio.atomic_write(base / paths.RTM, matrix.render())
+            op.wrote(base / paths.RTM)
     return written
 
 

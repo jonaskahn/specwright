@@ -1,7 +1,8 @@
 # RTM contract
 
-The traceability matrix has one owner per column. The trace capability owns rows.
-Enforced in kitlib/rtm.py.
+The traceability matrix, `.metadata/rtm.md`, is tracked truth: `rebuild` adds its rows from the
+spec, but the cells set by hand-run commands live only there. Never edit it by hand. It has one
+owner per column; the trace capability owns rows. Enforced in kitlib/rtm.py.
 
 ## RTM columns
 

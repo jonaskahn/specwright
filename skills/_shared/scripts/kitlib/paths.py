@@ -69,6 +69,9 @@ READ_FIRST = f"{META}/READ-FIRST.md"
 ID_REGISTRY = f"{META}/id-registry.md"
 ASSET_REGISTRY = f"{META}/asset-registry.md"
 WRITE_LOG = f"{META}/write-log.md"
+# The trace matrix: rows come from the spec, but sign-off, tracker, drift and test cells are set
+# by hand-run commands, so it is truth, not generated.
+RTM = f"{META}/rtm.md"
 SCAN_DECISIONS = f"{META}/scan-decisions.tsv"
 PROVENANCE = f"{META}/provenance"
 
@@ -79,7 +82,6 @@ MASTER_INDEX = f"{GENERATED}/INDEX.md"
 INDEX_TSV = f"{GENERATED}/index.tsv"
 READY_TSV = f"{GENERATED}/ready.tsv"
 CROSSWALK_TSV = f"{GENERATED}/CROSSWALK.tsv"
-RTM = f"{GENERATED}/rtm.md"
 STATUS = f"{GENERATED}/status.md"
 LINT_REPORT = f"{GENERATED}/lint-report.md"
 DRIFT_REPORT = f"{GENERATED}/drift-report.md"
