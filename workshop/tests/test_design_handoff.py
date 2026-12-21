@@ -40,6 +40,8 @@ class HandoffTests(unittest.TestCase):
         (self.root / ".metadata/asset-registry.md").write_text(
             "| " + " | ".join(cols) + " |\n|" + "---|" * len(cols) + "\n"
         )
+        # The stack is not locked: the platform from the idea is all a brief needs.
+        designflow.update(self.root, None, {"platforms": ["web"]})
 
     def run_cli(self, *argv):
         out, err = io.StringIO(), io.StringIO()
@@ -67,6 +69,7 @@ class HandoffTests(unittest.TestCase):
 
     def test_the_brief_names_the_scope_paths_and_the_skill_mode(self):
         self.choose("design-engine")
+        self.design_set()
         code, data, _ = self.run_cli("brief", "--mode", "screens", "--feat", "FEAT-001")
         self.assertEqual(code, 0)
         self.assertEqual(data["scope"], ["Refund form"])
@@ -154,19 +157,14 @@ class HandoffTests(unittest.TestCase):
 
     def test_a_named_skill_writes_its_library_and_builds_on_its_own_system(self):
         self.choose("design-engine")
-        found = self.root / "work/foundation/FEAT-000/foundation"
-        self.write(
-            "work/foundation/FEAT-000/FEAT-000.feature.md",
-            "---\nid: FEAT-000\ntype: feature\nscope: REF\ntitle: Foundation\n---\n# F\n",
-        )
+        found = self.root / "design"
         # A hand-written DESIGN.md (no settings block) is no base for screens.
         self.write(
-            "work/foundation/FEAT-000/foundation/DESIGN.md",
-            "---\nname: Shop\ncolors:\n  primary: '#000'\n---\n## Overview\n",
+            "design/DESIGN.md", "---\nname: Shop\ncolors:\n  primary: '#000'\n---\n## Overview\n"
         )
         code, _, err = self.run_cli("brief", "--mode", "shell", "--feat", "FEAT-002")
         self.assertEqual(code, 1)
-        self.assertIn("--mode system --feat FEAT-000", err)
+        self.assertIn("brief --mode system first", err)
         # The skill's own set: the brief opens its library and DESIGN.md to the run.
         (found / "DESIGN.md").write_text(
             "---\nname: Shop\ncolors:\n  primary: '#000'\nsettings:\n"
@@ -175,7 +173,7 @@ class HandoffTests(unittest.TestCase):
         (found / "docs/designs/screens").mkdir(parents=True)
         code, data, _ = self.run_cli("brief", "--mode", "shell", "--feat", "FEAT-002")
         self.assertEqual(code, 0)
-        rel = "work/foundation/FEAT-000/foundation"
+        rel = "design"
         self.assertIn(f"{rel}/DESIGN.md", data["allowed"])
         self.assertIn(f"{rel}/docs/designs/**", data["allowed"])
         self.assertEqual(data["design_set"]["root"], rel)
@@ -209,6 +207,7 @@ class HandoffTests(unittest.TestCase):
 
     def test_a_redesign_keeps_the_owner_words_for_the_next_brief(self):
         self.choose("design-engine")
+        self.design_set()
         self.assertEqual(self.run_cli("confirm", "--feat", "FEAT-001")[0], 1)
         self.assertEqual(
             self.run_cli("redesign", "--feat", "FEAT-001", "--notes", "Bigger total")[0], 0
@@ -217,30 +216,25 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual((data["notes"], data["skill_mode"]), ("Bigger total", "tune"))
         _, data, _ = self.run_cli("status")
-        self.assertEqual(data["features"][0]["design"], "redesign")
+        self.assertEqual(data["features"][-1]["design"], "redesign")
 
-    def foundation_set(self, status="confirmed 2026-12-20"):
-        """FEAT-000 with design-engine's own set, as the skill writes it."""
+    def design_set(self, status="confirmed 2026-12-20"):
+        """The project design set, as design-engine writes it; no FEAT-000 anywhere."""
         self.write(
-            "work/foundation/FEAT-000/FEAT-000.feature.md",
-            "---\nid: FEAT-000\ntype: feature\nscope: REF\ntitle: Foundation\n---\n# F\n",
-        )
-        self.write(
-            "work/foundation/FEAT-000/foundation/DESIGN.md",
+            "design/DESIGN.md",
             "---\nname: Shop\ncolors:\n  primary: '#000'\nsettings:\n"
             f"  status: {status}\n  library: docs/designs/\n---\n## Overview\n\n"
             "## Screens\n\n| Screen | Status |\n| --- | --- |\n| refund-form | designed |\n",
         )
-        (self.root / "work/foundation/FEAT-000/foundation/docs/designs/screens").mkdir(
-            parents=True, exist_ok=True
-        )
-        return "work/foundation/FEAT-000/foundation/docs/designs"
+        (self.root / "design/docs/designs/screens").mkdir(parents=True, exist_ok=True)
+        return "design/docs/designs"
 
     def agents(self):
         workspace.set_governance(workspace.find_root(self.root), "REF", "audience", "agents")
 
     def test_the_brief_hands_the_skill_what_the_spec_already_decided(self):
         self.choose("design-engine")
+        self.design_set()
         code, data, _ = self.run_cli("brief", "--mode", "screens", "--feat", "FEAT-001")
         self.assertEqual(code, 0)
         self.assertEqual(data["audience"], "fusion")
@@ -249,6 +243,7 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual([c["id"] for c in intent["criteria"]], ["AC-001-1", "AC-001-2"])
         self.assertIn("Given order R100", intent["criteria"][0]["text"])
         self.assertEqual(intent["screens"][0]["route"], "/refund")
+        self.assertEqual(intent["targets"], [{"platform": "web"}])
         self.assertIn("Out of scope", intent["sections"])
         self.assertNotIn("Non-functional", intent["sections"])  # it says None
         # A design-only run writes nothing unless asked: the brief asks, and names the handoff.
@@ -262,7 +257,7 @@ class HandoffTests(unittest.TestCase):
 
     def test_agents_screen_files_name_what_they_serve(self):
         self.choose("design-engine")
-        library = self.foundation_set()
+        library = self.design_set()
         self.agents()
         code, data, _ = self.run_cli("brief", "--mode", "screens", "--feat", "FEAT-001")
         self.assertEqual((code, data["audience"]), (0, "agents"))
@@ -290,9 +285,10 @@ class HandoffTests(unittest.TestCase):
 
     def test_the_skill_turn_goes_to_the_owner_and_one_confirmation_is_enough(self):
         self.choose("design-engine")
-        library = self.foundation_set(status="draft")
-        self.run_cli("gate", "--feat", "FEAT-000", "--set", "accept")
+        library = self.design_set(status="draft")
         _, data, _ = self.run_cli("brief", "--mode", "system")
+        self.assertIsNone(data["feature"])
+        self.assertIn("design/system/**", data["allowed"])
         self.assertEqual(data["skill_mode"], "continue (resume at the open turn)")
         # The skill stops at its pilot confirmation and hands the turn up.
         self.write(f"{library}/previews/refund-form.html", "<html></html>")
@@ -305,45 +301,40 @@ class HandoffTests(unittest.TestCase):
             "questions": ["Confirm the pilot? Recommended: yes"],
         }
         self.write("res.json", json.dumps(ask))
-        code, out, _ = self.run_cli(
-            "result", "--feat", "FEAT-000", "--file", str(self.root / "res.json")
-        )
+        code, out, _ = self.run_cli("result", "--file", str(self.root / "res.json"))
         self.assertEqual(code, 0, out)
         self.assertEqual(out["previews"], [preview["path"]])
         self.assertIn("design_handoff.py answer", out["next"])
-        code, out, _ = self.run_cli(
-            "answer", "--feat", "FEAT-000", "--text", "Yes, keep the warm palette", "--confirms"
-        )
+        code, out, _ = self.run_cli("answer", "--text", "Yes, keep the warm palette", "--confirms")
         self.assertEqual(code, 0)
         _, data, _ = self.run_cli("brief", "--mode", "system")
         self.assertEqual(data["answers"][0]["text"], "Yes, keep the warm palette")
         self.assertTrue(data["answers"][0]["confirms"])
         # The skill locks its set; the result needs no second confirmation.
-        self.foundation_set()
-        self.write("work/foundation/FEAT-000/design/handoff.md", "# Handoff\n")
+        self.design_set()
+        self.write("design/system/handoff.md", "# Handoff\n")
         done = {
             "status": "done",
             "skill": "design-engine",
             "mode": "system",
             "pictures": [preview],
-            "handoff": "work/foundation/FEAT-000/design/handoff.md",
+            "handoff": "design/system/handoff.md",
             "checks": "gate 92/100, no open findings",
         }
         self.write("res.json", json.dumps(done))
-        code, out, _ = self.run_cli(
-            "result", "--feat", "FEAT-000", "--file", str(self.root / "res.json")
-        )
+        code, out, _ = self.run_cli("result", "--file", str(self.root / "res.json"))
         self.assertEqual(code, 0, out)
         self.assertEqual(out["design"], "confirmed")
         self.assertEqual(out["checks"], "gate 92/100, no open findings")
-        self.assertEqual(designflow.state(self.root, "FEAT-000")["design"], "confirmed")
-        self.assertEqual(designflow.answers(self.root, "FEAT-000"), [])
-        log = self.root / "work/foundation/FEAT-000/design/answers-log.md"
+        self.assertEqual(designflow.state(self.root, None)["design"], "confirmed")
+        self.assertEqual(designflow.answers(self.root, None), [])
+        self.assertFalse((self.root / "work/foundation").exists())
+        log = self.root / "design/system/answers-log.md"
         self.assertIn("warm palette", log.read_text())
 
     def test_without_a_confirming_answer_the_owner_still_confirms(self):
         self.choose("design-engine")
-        self.foundation_set()
+        self.design_set()
         self.run_cli("answer", "--feat", "FEAT-001", "--text", "Cards, not a table")
         self.write("work/general/FEAT-001/design/refund-form.png", "png")
         picture = {"screen": "Refund form", "path": "work/general/FEAT-001/design/refund-form.png"}
@@ -358,7 +349,7 @@ class HandoffTests(unittest.TestCase):
 
     def test_a_review_needs_no_pictures_and_changes_no_state(self):
         self.choose("design-engine")
-        self.foundation_set()
+        self.design_set()
         designflow.update(self.root, "FEAT-001", {"design": "confirmed"})
         body = {"status": "done", "skill": "design-engine", "mode": "review", "checks": "88/100"}
         self.write("res.json", json.dumps(body))
@@ -372,7 +363,63 @@ class HandoffTests(unittest.TestCase):
     def test_a_gate_that_waits_says_to_draw_now(self):
         self.choose("design-engine")
         _, out, _ = self.run_cli("gate", "--feat", "FEAT-001", "--set", "plan")
+        self.assertEqual(
+            out["next"],
+            "design_handoff.py brief --mode system first, then "
+            "design_handoff.py brief --mode screens --feat FEAT-001",
+        )
+        self.design_set()
+        designflow.update(self.root, "FEAT-001", {"design": "pending"})
+        _, out, _ = self.run_cli("gate", "--feat", "FEAT-001", "--set", "plan")
         self.assertEqual(out["next"], "design_handoff.py brief --mode screens --feat FEAT-001")
+
+    def test_the_design_set_needs_no_foundation_and_only_the_platform(self):
+        self.choose("design-engine")
+        code, _, err = self.run_cli("brief", "--mode", "system", "--feat", "FEAT-001")
+        self.assertEqual(code, 1)
+        self.assertIn("takes no --feat", err)
+        designflow.update(self.root, None, {"platforms": []})
+        code, _, err = self.run_cli("brief", "--mode", "system")
+        self.assertEqual(code, 1)
+        self.assertIn("--platform", err)
+        code, data, _ = self.run_cli("brief", "--mode", "system", "--platform", "mobile")
+        self.assertEqual(code, 0)
+        self.assertEqual(data["intent"]["targets"], [{"platform": "mobile"}])
+        self.assertEqual(data["design_set"]["root"], "design")
+        self.assertEqual(data["result"]["path"], ".metadata/run/work/design-system.json")
+        self.assertFalse((self.root / "work/foundation").exists())
+        # Screens wait for the set, drawn and confirmed; a draft set is not enough.
+        self.design_set(status="draft")
+        code, _, err = self.run_cli("brief", "--mode", "screens", "--feat", "FEAT-001")
+        self.assertEqual(code, 1)
+        self.assertIn("not confirmed", err)
+
+    def test_self_starts_the_set_from_a_skeleton(self):
+        self.choose("self")
+        code, data, _ = self.run_cli("brief", "--mode", "system")
+        self.assertEqual(code, 0)
+        self.assertIn("design/DESIGN.md", data["prepared"])
+        self.assertIn("design/docs/design/**", data["allowed"])
+        self.assertTrue((self.root / "design/DESIGN.md").is_file())
+
+    def test_the_foundation_plan_waits_for_the_set_and_a_business_plan_does_not(self):
+        self.write(
+            "work/foundation/FEAT-000/FEAT-000.feature.md",
+            "---\nid: FEAT-000\ntype: feature\nkind: foundation\ntitle: Foundation\n---\n# F\n",
+        )
+        tooling = {"design_skill": "design-engine"}
+        self.assertIn("design set", designflow.build_waits(self.root, "FEAT-000", tooling))
+        self.assertIsNone(designflow.build_waits(self.root, "FEAT-001", tooling))
+        self.assertIsNone(designflow.build_waits(self.root, "FEAT-000", {"design": "none"}))
+        designflow.update(self.root, None, {"design": "confirmed"})
+        self.assertIsNone(designflow.build_waits(self.root, "FEAT-000", tooling))
+
+    def test_an_accept_waits_for_the_set_and_never_for_the_foundation(self):
+        designflow.update(self.root, "FEAT-001", {"design_gate": "accept", "design": "confirmed"})
+        self.assertIn("design set", designflow.waits(self.root, "FEAT-001", "accept"))
+        designflow.update(self.root, None, {"design": "confirmed"})
+        self.assertIsNone(designflow.waits(self.root, "FEAT-001", "accept"))
+        self.assertFalse((self.root / "work/foundation").exists())
 
 
 if __name__ == "__main__":

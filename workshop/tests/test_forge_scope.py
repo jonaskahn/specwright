@@ -186,6 +186,9 @@ class ForgeScopeTests(WorkflowTestCase):
         self.assertTrue(any("design" in w for w in answer["items"][0]["why_not"]))
         designflow.update(self.base, "FEAT-001", {"design": "confirmed"})
         answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        self.assertTrue(any("design set" in w for w in answer["items"][0]["why_not"]))
+        designflow.update(self.base, None, {"design": "confirmed"})
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
         self.assertTrue(answer["items"][0]["eligible"], answer["items"][0]["why_not"])
 
     def test_legacy_id_is_not_an_alias(self):

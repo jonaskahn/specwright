@@ -12,6 +12,7 @@
                                                                once building began (changes.py)
                                                    foundation/ (FEAT-000 only)
     records/    what was decided, and why        questions/  decisions/  changes/
+    design/     the project design set (BA)      DESIGN.md, the library, system/ (run files)
     .metadata/  machine truth, generated/, run/
 
 A feature's group is the folder it lies in; `groups:` in project.yaml keeps the work order.
@@ -47,6 +48,9 @@ PROMPTS = "prompts"
 REVIEW = "review"
 DIAGRAMS = "diagrams"
 FOUNDATION = "foundation"
+# The project design set: DESIGN.md and the library, drawn and confirmed on the BA line
+# (design-handoff.md). FEAT-000 only brings it into the repository.
+DESIGN_SET = "design"
 # The group a feature lands in when none was named, and the group of FEAT-000.
 DEFAULT_GROUP = "general"
 FOUNDATION_GROUP = "foundation"
@@ -177,8 +181,14 @@ def diagrams_dir(base: Path, feat: str) -> Path:
 
 
 def foundation_dir(base: Path, feat: str) -> Path:
-    """Supporting documents of the foundation feature (README, design system, ...)."""
+    """Reference files of the foundation feature (Makefile, AGENTS.md, conventions)."""
     return feature_dir(base, feat) / FOUNDATION
+
+
+def design_set_dir(base: Path) -> Path:
+    """The project design set: DESIGN.md and the library beside it, for a named skill and for
+    `self` alike."""
+    return base / DESIGN_SET
 
 
 def plan_dir(base: Path, feat: str) -> Path:

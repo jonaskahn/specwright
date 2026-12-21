@@ -7,24 +7,30 @@ named skill in its own conversation; then it checks the result file
 (references/design-handoff.md).
 
     design_handoff.py brief --mode system|shell|screens|redesign|review [--feat FEAT-NNN]
-                            [--notes TEXT]             the brief, as JSON
-    design_handoff.py result --feat FEAT-NNN --file RESULT.json
+                            [--notes TEXT] [--platform web|mobile|desktop ...]
+                                                       the brief, as JSON
+    design_handoff.py result [--feat FEAT-NNN] --file RESULT.json
                                                        check the result; register the pictures
                                                        as mockup assets; design: drawn
     design_handoff.py gate --feat FEAT-NNN --set accept|plan|none [--reason TEXT]
                                                        what waits for the design (owner decides)
-    design_handoff.py confirm --feat FEAT-NNN          the owner confirmed the pictures
-    design_handoff.py redesign --feat FEAT-NNN --notes TEXT
+    design_handoff.py confirm [--feat FEAT-NNN]        the owner confirmed the pictures
+    design_handoff.py redesign [--feat FEAT-NNN] --notes TEXT
                                                        the owner asked for changes
-    design_handoff.py answer --feat FEAT-NNN --text TEXT [--confirms]
+    design_handoff.py answer [--feat FEAT-NNN] --text TEXT [--confirms]
                                                        the owner's answer to the skill's own
                                                        question; --confirms when it confirms
                                                        what the skill showed
-    design_handoff.py status                           every feature with design keys
+    design_handoff.py status                           the design set and every feature with
+                                                       design keys
 
-Writes: the feature's front matter (`design_gate`, `design`, `mockups`), the asset registry and
-inputs/assets/ (result), the feature's design/ folder (redesign notes, owner answers). Never the
-feature body.
+No --feat means the project design set (`design/`: DESIGN.md and the library), drawn in
+`system` mode. It belongs to the BA line and needs no FEAT-000 and no locked stack: unlocked,
+the brief takes the platform from --platform (kept for later briefs).
+
+Writes: the feature's front matter (`design_gate`, `design`, `mockups`) or the design set's
+`system/state.json`, the asset registry and inputs/assets/ (result), the feature's design/
+folder or the set's system/ folder (redesign notes, owner answers). Never the feature body.
 Exit codes: 0 done, 1 refused or the result has findings, 2 usage or unreadable workspace.
 """
 
@@ -60,6 +66,7 @@ from kitlib import (  # noqa: E402
 )
 
 MODES = ("system", "shell", "screens", "redesign", "review")
+PLATFORMS = ("web", "mobile", "desktop")
 RESULT_STATES = ("done", "needs_input", "failed")
 # How each mode reads in design-engine's own words; any other skill gets the goal in plain words.
 ENGINE_MODES = {
@@ -144,37 +151,36 @@ class Refused(ValueError):
     """Understood, but not allowed now (exit 1)."""
 
 
-def _feature_fm(base: Path, feat: str) -> dict:
+def _feature_fm(base: Path, feat: str | None) -> dict:
+    if feat is None:
+        return {"title": _project_name(base)}
     doc = paths.feature_doc(base, feat)
     if not doc.is_file():
         raise Refused(f"{feat} has no feature file in this project")
     return frontmatter.parse(doc.read_text(encoding="utf-8")).fm or {}
 
 
-def _foundation(base: Path) -> str | None:
-    """The foundation feature, the one with a foundation/ reference folder."""
-    for folder in sorted(base.glob(f"work/*/*/{paths.FOUNDATION}")):
-        if folder.is_dir():
-            return folder.parent.name
-    return None
+def _project_name(base: Path) -> str:
+    return str(workspace.load(base / workspace.FLAT_MANIFEST).get("name") or "the product")
 
 
 def _screen_maps(base: Path) -> list[Path]:
     return sorted(base.glob(f"work/*/*/{skeleton.SCREEN_MAP}"))
 
 
-def _kind(base: Path, feat: str) -> str:
-    """The mode a feature's own drawing runs in: system, shell or screens."""
-    if (paths.feature_dir(base, feat) / paths.FOUNDATION).is_dir():
+def _kind(base: Path, feat: str | None) -> str:
+    """The mode a drawing runs in: system for the project design set (no feature), shell for a
+    feature with a screen map, screens otherwise."""
+    if feat is None:
         return "system"
     if (paths.feature_dir(base, feat) / skeleton.SCREEN_MAP).is_file():
         return "shell"
     return "screens"
 
 
-def _scope(base: Path, feat: str, kind: str) -> list[str]:
+def _scope(base: Path, feat: str | None, kind: str) -> list[str]:
     """The screens to draw: the whole map for the shell, the feature's own rows otherwise."""
-    if kind == "system":
+    if kind == "system" or feat is None:
         return []
     if kind == "shell":
         rows = skeleton.read_screen_map(paths.feature_dir(base, feat) / skeleton.SCREEN_MAP)
@@ -208,19 +214,41 @@ INTENT_SECTIONS = (
 )
 
 
-def _targets(root: Path, scope: str) -> list[dict]:
-    """The UI layers of the locked stack, with their frameworks: what the design is for."""
+def _targets(root: Path, scope: str, base: Path) -> list[dict]:
+    """What the design is for. A locked stack: its UI layers with their frameworks. Otherwise
+    only the platform (web, mobile, desktop): the one the owner named from the idea, else the
+    one each proposed UI layer implies."""
     profile = stack.load(stack.path_for(root, scope)) or {}
     layers = profile.get("layers") or {}
+    locked = profile.get("status") == "locked"
     out = []
     for layer in design.ui_layers(profile):
         info = layers.get(layer) or {}
-        row = {"layer": layer}
-        for key in ("framework", "language"):
+        kind = skeleton.kind_of(layer, info)
+        row = {"layer": layer, "platform": kind if kind in PLATFORMS else "web"}
+        for key in ("framework", "language") if locked else ():
             if info.get(key):
                 row[key] = info[key]
         out.append(row)
-    return out
+    named = designflow.state(base, None)["platforms"]
+    if named and not locked:
+        return [{"platform": p} for p in named]
+    return out or [{"platform": p} for p in named]
+
+
+def _platforms(root: Path, scope: str, base: Path, given: list[str] | None) -> None:
+    """Keep the platform the owner named; refuse a brief that knows none (design-handoff.md,
+    The brief: the platform alone is enough before the stack is locked)."""
+    if given:
+        bad = [p for p in given if p not in PLATFORMS]
+        if bad:
+            raise ValueError(f"--platform is one of {', '.join(PLATFORMS)}, not {bad[0]}")
+        designflow.update(base, None, {"platforms": sorted(set(given))})
+    if not _targets(root, scope, base):
+        raise Refused(
+            "the design needs its platform: the stack is not locked, so name it from the idea "
+            "with --platform web|mobile|desktop (repeat it for several)"
+        )
 
 
 def _code_roots(root: Path, scope: str, base: Path) -> list[str]:
@@ -238,9 +266,17 @@ def _code_roots(root: Path, scope: str, base: Path) -> list[str]:
     return out
 
 
-def _intent(root: Path, scope: str, base: Path, feat: str, kind: str, scope_rows: list[str]):
+def _intent(root: Path, scope: str, base: Path, feat: str | None, kind: str, scope_rows: list[str]):
     """What the agreed spec already decides, each with its source: the skill takes these as the
     owner's intent and does not ask them again (design-handoff.md, The brief)."""
+    if feat is None:
+        return {
+            "source": "the agreed idea briefs and the screen maps (context)",
+            "targets": _targets(root, scope, base),
+            "screens": [],
+            "criteria": [],
+            "sections": {},
+        }
     doc = paths.feature_doc(base, feat)
     body = frontmatter.parse(doc.read_text(encoding="utf-8")).body
     parts = markdown.sections(body)
@@ -273,42 +309,48 @@ def _intent(root: Path, scope: str, base: Path, feat: str, kind: str, scope_rows
                 )
     return {
         "source": f"the agreed spec ({doc.relative_to(base).as_posix()})",
-        "targets": _targets(root, scope),
+        "targets": _targets(root, scope, base),
         "screens": screens,
-        "criteria": criteria if kind != "system" else [],
-        "sections": sections
-        if kind != "system"
-        else {k: v for k, v in sections.items() if k in ("Goal", "Context", "Non-functional")},
+        "criteria": criteria,
+        "sections": sections,
     }
 
 
 def _design_set(base: Path, skill: str | None) -> dict | None:
-    """Where a named skill's design set lives: the foundation folder holds DESIGN.md and the
-    library beside it (settings.library). None with no foundation or for `self`."""
-    lead = _foundation(base)
-    if not lead or not skill or skill == design.SELF:
+    """The project design set: DESIGN.md and the library beside it, one place for a named
+    skill (settings.library) and for `self` (docs/design/). None while nobody draws."""
+    if not skill:
         return None
-    folder = paths.feature_dir(base, lead) / paths.FOUNDATION
-    library = (
-        design.library_of(folder)
-        if (folder / design.DESIGN_FILE).is_file()
-        else (design.ENGINE_LIBRARY if skill == "design-engine" else design.DOCS)
-    )
+    folder = paths.design_set_dir(base)
+    if skill == design.SELF:
+        library = design.DOCS
+    elif (folder / design.DESIGN_FILE).is_file():
+        library = design.library_of(folder)
+    else:
+        library = design.ENGINE_LIBRARY if skill == "design-engine" else design.DOCS
     rel = folder.relative_to(base).as_posix()
     return {
         "root": rel,
         "design_md": f"{rel}/{design.DESIGN_FILE}",
         "library": f"{rel}/{library}",
-        "feature": lead,
         "folder": folder,
     }
 
 
-def allowed(base: Path, feat: str, skill: str | None) -> list[str]:
-    """The paths a design run may write: the feature's own design folder and result file, and,
-    for a named skill, DESIGN.md and the skill's library, since the skill keeps its screens and
-    previews there (design-engine: `settings.library`, default docs/designs/)."""
-    out = batch.allow_patterns(base, feat, "design")
+def _result_path(feat: str | None) -> str:
+    return f"{paths.RUN}/work/design-{feat or designflow.SYSTEM}.json"
+
+
+def allowed(base: Path, feat: str | None, skill: str | None) -> list[str]:
+    """The paths a design run may write: the feature's own design folder (the set's system/
+    folder for the set itself) and result file, and DESIGN.md with the library, since the
+    skill keeps its screens and previews there (design-engine: `settings.library`, default
+    docs/designs/)."""
+    if feat is None:
+        rel = designflow.folder(base, None).relative_to(base).as_posix()
+        out = [f"{rel}/**", _result_path(None)]
+    else:
+        out = batch.allow_patterns(base, feat, "design")
     found = _design_set(base, skill)
     if found:
         for extra in (found["design_md"], f"{found['library']}/**"):
@@ -326,22 +368,10 @@ def _draft(found: dict | None) -> bool:
     return isinstance(settings, dict) and str(settings.get("status") or "") == "draft"
 
 
-def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes: str | None):
-    skill = _skill(root, scope)
-    if not skill:
-        raise Refused(
-            "no design skill is chosen: foundation.py set --design-skill <name>|self "
-            "(references/design-handoff.md, Who draws)"
-        )
-    feat = feat or (_foundation(base) if mode == "system" else None)
-    if not feat:
-        raise Refused(f"--mode {mode} needs --feat FEAT-NNN")
-    fm = _feature_fm(base, feat)
-    kind = _kind(base, feat)
-    if mode in ("system", "shell", "screens") and mode != kind:
-        raise Refused(f"{feat} draws in {kind} mode, not {mode}")
-    found = _design_set(base, skill)
-    if found and kind != "system" and mode != "review":
+def _set_problem(base: Path, skill: str, found: dict) -> str | None:
+    """Why shell and screens cannot build on the project design set yet, or None. They wait
+    for the set (BA work), never for FEAT-000."""
+    if skill != design.SELF:
         # Screens build on the skill's own design system; a hand-made one is not a base.
         problems = [
             f
@@ -349,10 +379,57 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
             if "settings block" in f or "'## Map'" in f or "is missing" in f
         ]
         if problems:
-            raise Refused(
-                f"the design system is not {skill}'s yet ({problems[0]}); run "
-                f"design_handoff.py brief --mode system --feat {found['feature']} first"
-            )
+            return f"the design set is not {skill}'s yet ({problems[0]})"
+    elif not (found["folder"] / design.DESIGN_FILE).is_file():
+        return f"{found['design_md']} is missing"
+    return designflow.set_waits(base)
+
+
+def _prepare_self(base: Path, root: Path, scope: str, found: dict) -> list[str]:
+    """`self` starts the set from the DESIGN.md skeleton with the mockups copied in
+    (design-docs.md, Fill it without guessing); a set already there is kept."""
+    mode = _tooling(root, scope).get("design")
+    screens = mode if mode in design.SCREEN_MODES else "per-feature"
+    if screens == "foundation" and not design.has_mockups(base):
+        screens = "per-feature"
+    written = design.write_skeleton(
+        found["folder"], _project_name(base), design.visual_assets(base), screens
+    )
+    return [f"{found['root']}/{w}" for w in written]
+
+
+def brief(
+    root: Path,
+    scope: str,
+    base: Path,
+    mode: str,
+    feat: str | None,
+    notes: str | None,
+    platforms: list[str] | None = None,
+):
+    skill = _skill(root, scope)
+    if not skill:
+        raise Refused(
+            "no design skill is chosen: foundation.py set --design-skill <name>|self "
+            "(references/design-handoff.md, Who draws)"
+        )
+    if mode == "system" and feat:
+        raise Refused("--mode system draws the project design set: it takes no --feat")
+    if mode in ("shell", "screens") and not feat:
+        raise Refused(f"--mode {mode} needs --feat FEAT-NNN")
+    fm = _feature_fm(base, feat)
+    kind = _kind(base, feat)
+    if mode in ("system", "shell", "screens") and mode != kind:
+        raise Refused(f"{feat} draws in {kind} mode, not {mode}")
+    _platforms(root, scope, base, platforms)
+    found = _design_set(base, skill)
+    if kind != "system" and mode != "review":
+        problem = _set_problem(base, skill, found)
+        if problem:
+            raise Refused(f"{problem}; run design_handoff.py brief --mode system first")
+    prepared = (
+        _prepare_self(base, root, scope, found) if skill == design.SELF and kind == "system" else []
+    )
     if mode == "redesign" and not notes:
         saved = designflow.folder(base, feat) / NOTES
         notes = saved.read_text(encoding="utf-8").strip() if saved.is_file() else None
@@ -361,19 +438,17 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
     context = ["project.yaml"]
     # The agreed idea briefs hold the People and the Purpose: who the design is for.
     context += [p.relative_to(base).as_posix() for p in sorted(base.glob(f"{paths.IDEAS}/*.md"))]
-    lead = _foundation(base)
-    if lead:
-        ref = paths.feature_dir(base, lead) / paths.FOUNDATION / design.DESIGN_FILE
-        if ref.is_file():
-            context.append(ref.relative_to(base).as_posix())
+    if (found["folder"] / design.DESIGN_FILE).is_file():
+        context.append(found["design_md"])
     context += [p.relative_to(base).as_posix() for p in _screen_maps(base)]
-    context.append(paths.feature_doc(base, feat).relative_to(base).as_posix())
+    if feat:
+        context.append(paths.feature_doc(base, feat).relative_to(base).as_posix())
     context += [
         p.relative_to(base).as_posix()
         for p in sorted(designflow.folder(base, feat).glob("*"))
-        if p.is_file()
+        if p.is_file() and p.name != designflow.SYSTEM_STATE
     ]
-    result = f"{paths.RUN}/work/design-{feat}.json"
+    result = _result_path(feat)
     who = audience.profile(base)
     rules = list(RULES)
     if skill != design.SELF:
@@ -410,12 +485,15 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
         "skill_mode": skill_mode,
         "audience": who["audience"],
         "request": request,
-        "feature": {
+        "feature": None
+        if feat is None
+        else {
             "id": feat,
             "title": fm.get("title"),
             "file": paths.feature_doc(base, feat).relative_to(base).as_posix(),
             "kind": kind,
         },
+        "prepared": prepared,
         "context": context,
         "code_roots": _code_roots(root, scope, base),
         "scope": scope_rows,
@@ -424,19 +502,17 @@ def brief(root: Path, scope: str, base: Path, mode: str, feat: str | None, notes
         "answers": owner,
         "rules": rules,
         "save": SAVE.format(handoff=handoff) if skill != design.SELF else None,
-        "design_set": (
-            None
-            if not found
-            else {
-                "root": found["root"],
-                "design_md": found["design_md"],
-                "library": found["library"],
-                "note": (
-                    "Treat root as the project root for the skill: DESIGN.md and the library "
-                    "live there, not at the repository root."
-                ),
-            }
-        ),
+        "design_set": {
+            "root": found["root"],
+            "design_md": found["design_md"],
+            "library": found["library"],
+            "note": (
+                "Treat root as the project root for the skill: DESIGN.md and the library "
+                "live there, not at the repository root."
+                if skill != design.SELF
+                else "Write DESIGN.md and docs/design/ here, as design-docs.md says."
+            ),
+        },
         "allowed": allowed(base, feat, skill),
         "result": {
             "path": result,
@@ -465,7 +541,7 @@ def _slug(name: str) -> str:
     return "".join(c if c.isalnum() else "-" for c in name.lower()).strip("-")
 
 
-def result(root: Path, scope: str, base: Path, feat: str, file: Path) -> tuple[int, dict]:
+def result(root: Path, scope: str, base: Path, feat: str | None, file: Path) -> tuple[int, dict]:
     _feature_fm(base, feat)
     try:
         data = json.loads(file.read_text(encoding="utf-8"))
@@ -478,7 +554,9 @@ def result(root: Path, scope: str, base: Path, feat: str, file: Path) -> tuple[i
     if status not in RESULT_STATES:
         findings.append(f"status is {status!r}, not one of {', '.join(RESULT_STATES)}")
     if data.get("feature") not in (None, feat):
-        findings.append(f"the result is for {data.get('feature')}, not {feat}")
+        findings.append(
+            f"the result is for {data.get('feature')}, not {feat or 'the project design set'}"
+        )
     tooling = _tooling(root, scope)
     skill = design.skill_of(tooling)
     if not skill:
@@ -512,10 +590,11 @@ def result(root: Path, scope: str, base: Path, feat: str, file: Path) -> tuple[i
             screens = None if kind == "system" else _scope(base, feat, kind)
             trace = audience.profile(base)["design_trace"]
             findings += design.check_external(found["folder"], screens, skill, trace)
-        elif kind == "system" and not design.external(tooling):
-            folder = paths.feature_dir(base, feat) / paths.FOUNDATION
+        elif kind == "system" and found:
             mode = tooling.get("design", "foundation")
-            findings += design.check(folder, mode if mode in design.SCREEN_MODES else "foundation")
+            findings += design.check(
+                found["folder"], mode if mode in design.SCREEN_MODES else "foundation"
+            )
     handoff = str(data.get("handoff") or "").strip("/")
     if handoff:
         if ".." in handoff.split("/") or not any(
@@ -558,7 +637,7 @@ def result(root: Path, scope: str, base: Path, feat: str, file: Path) -> tuple[i
         )
         return 0, out
     assets = [
-        store.store(base, "mockup", str(base / str(p["path"]).strip("/")), refs=feat)[0]
+        store.store(base, "mockup", str(base / str(p["path"]).strip("/")), refs=feat or "")[0]
         for p in pictures
     ]
     confirmed = [a for a in designflow.answers(base, feat) if a["confirms"]]
@@ -583,6 +662,9 @@ def result(root: Path, scope: str, base: Path, feat: str, file: Path) -> tuple[i
 
 def _status(base: Path) -> list[dict]:
     rows = []
+    row = designflow.state(base, None)
+    if row["design"] or row["platforms"]:
+        rows.append({"feature": None, "set": paths.DESIGN_SET, **row})
     for doc in sorted(base.glob("work/*/*/*.feature.md")):
         feat = doc.name.split(".")[0]
         fm = frontmatter.parse(doc.read_text(encoding="utf-8")).fm or {}
@@ -610,6 +692,7 @@ def main(argv=None):
     parser.add_argument("--reason")
     parser.add_argument("--text")
     parser.add_argument("--confirms", action="store_true")
+    parser.add_argument("--platform", action="append", choices=PLATFORMS)
     a = parser.parse_args(argv)
     try:
         cwd = Path(a.cwd).resolve()
@@ -625,10 +708,11 @@ def main(argv=None):
         if a.command == "brief":
             if not a.mode:
                 raise ValueError("brief needs --mode")
-            print(json.dumps(brief(root, scope, base, a.mode, feat, a.notes), indent=2))
+            out = brief(root, scope, base, a.mode, feat, a.notes, a.platform)
+            print(json.dumps(out, indent=2))
             return 0
-        if not feat:
-            raise ValueError(f"{a.command} needs --feat FEAT-NNN")
+        if a.command == "gate" and not feat:
+            raise ValueError("gate needs --feat FEAT-NNN: the design set has no gate")
         _feature_fm(base, feat)
         if a.command == "result":
             if not a.file:
@@ -646,12 +730,16 @@ def main(argv=None):
             row = {"feature": feat, **designflow.state(base, feat), "reason": a.reason}
             if a.gate != "none" and row["design"] in designflow.TO_DRAW:
                 # Draw now, while the owner is here: the skill's questions reach them in time.
-                row["next"] = f"design_handoff.py brief --mode {_kind(base, feat)} --feat {feat}"
+                step = f"design_handoff.py brief --mode {_kind(base, feat)} --feat {feat}"
+                if designflow.set_waits(base):
+                    step = f"design_handoff.py brief --mode system first, then {step}"
+                row["next"] = step
             print(json.dumps(row))
             return 0
         if a.command == "confirm":
             if designflow.state(base, feat)["design"] != "drawn":
-                raise Refused(f"{feat} has no drawn design to confirm; check a result first")
+                who = feat or "the design set"
+                raise Refused(f"{who} has no drawn design to confirm; check a result first")
             designflow.update(base, feat, {"design": "confirmed"})
             print(json.dumps({"feature": feat, **designflow.state(base, feat)}))
             return 0

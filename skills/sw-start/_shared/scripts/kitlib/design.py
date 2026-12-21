@@ -13,8 +13,9 @@ The set is isolated: it names no JavaScript, framework or utility class, no CSS 
 fenced block, every colour is a token, every image is copied into docs/design/screens/images/,
 and no link leaves the set. A reader needs nothing but these files. `check` enforces that.
 
-The foundation feature drafts the set from confirmed mockups. A value the mockups do not prove
-stays `UNKNOWN` and fails `check` until a person confirms it, so nothing unclear reaches code.
+The BA line draws the set in the project design set (paths.design_set_dir) from confirmed
+mockups; FEAT-000 only brings it into the repository. A value the mockups do not prove stays
+`UNKNOWN` and fails `check` until a person confirms it, so nothing unclear reaches code.
 """
 
 from __future__ import annotations
@@ -215,7 +216,7 @@ def skill_problem(name: str) -> str | None:
 
 
 def skill_of(tooling: dict[str, Any] | None) -> str | None:
-    """The design skill saved for the foundation, `self`, or None when not chosen yet."""
+    """The design skill that draws the project design set, `self`, or None when not chosen."""
     value = (tooling or {}).get("design_skill")
     return str(value) if value else None
 
@@ -500,7 +501,7 @@ def _map_files(text: str) -> list[str]:
 
 
 def check(root: Path, screens: str = "foundation") -> list[str]:
-    """Findings for a design set rooted at `root` (a repo, or the foundation reference folder)."""
+    """Findings for a design set rooted at `root` (a repo, or the project design set)."""
     found: list[str] = []
     design = root / DESIGN_FILE
     if not design.is_file():

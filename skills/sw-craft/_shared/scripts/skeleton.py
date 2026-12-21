@@ -71,15 +71,15 @@ def _design_step(design: dict) -> str:
     if design.get("skill"):
         # A named skill draws the shared components; nobody writes them by hand.
         return (
-            f"have {design['skill']} draw the design system and its shared components "
-            f"(design_handoff.py brief --mode system --feat {ids.FOUNDATION_FEAT}, then "
-            "result and confirm), then draft again so the skeleton builds them"
+            f"have {design['skill']} draw the project design set and its shared components "
+            "(design_handoff.py brief --mode system, then result and confirm), then draft "
+            "again so the skeleton builds them"
         )
     return (
         "document the parts the mockups repeat (app bar, navigation, page header, buttons, "
         "fields, cards, lists or tables, dialogs, notices, empty and error states) with "
-        f"foundation.py design-new --component <name> --feat {ids.FOUNDATION_FEAT}, run "
-        "foundation.py design-check, then draft again so the skeleton builds them"
+        "foundation.py design-new --component <name>, run foundation.py design-check, then "
+        "draft again so the skeleton builds them"
     )
 
 

@@ -191,7 +191,7 @@ class DesignTests(unittest.TestCase):
         self.assertNotIn("components", skeleton.core_items("web"))
 
     def test_component_files_make_theme_components_and_catalogue_core(self):
-        out = paths.foundation_dir(self.base, "FEAT-000")
+        out = paths.design_set_dir(self.base)
         (out / "docs/design/components").mkdir(parents=True)
         (out / "DESIGN.md").write_text("---\nname: Shop\n---\n# Shop\n")
         (out / "docs/design/components/button.md").write_text("# Button\n")

@@ -99,12 +99,9 @@ def allow_patterns(base: Path, feat: str, round_: str) -> list[str]:
         # Tasks are written in the feature's Tasks section.
         return [f"{rel}/{feat}.feature.md"]
     if round_ == "design":
-        # The feature's own pictures, and its result file. The foundation feature owns the
-        # design system itself (DESIGN.md and the library beside it).
-        allowed = [f"{rel}/{designflow.FOLDER}/**", f"{paths.RUN}/work/design-{feat}.json"]
-        if (paths.feature_dir(base, feat) / paths.FOUNDATION).is_dir():
-            allowed += [f"{rel}/{paths.FOUNDATION}/DESIGN.md", f"{rel}/{paths.FOUNDATION}/docs/**"]
-        return allowed
+        # The feature's own pictures, and its result file. The project design set is added by
+        # design_handoff.allowed, never owned by a feature.
+        return [f"{rel}/{designflow.FOLDER}/**", f"{paths.RUN}/work/design-{feat}.json"]
     return [f"{rel}/{paths.REVIEW}/**"]
 
 

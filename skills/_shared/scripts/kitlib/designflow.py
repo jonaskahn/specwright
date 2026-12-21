@@ -12,10 +12,14 @@ every brief until the run ends (`answers`, `add_answer`, `close_answers`).
 
 They live in front matter, so setting them never makes an accepted feature stale
 (kitlib/hashing.py hashes the body only).
+
+The project design set (`system` mode) belongs to no feature: `feat=None` names it. Its
+state, answers and run files live in the set's `system/` folder (paths.design_set_dir).
 """
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,11 +35,36 @@ FOLDER = "design"
 ANSWERS = "answers.md"
 ANSWERS_LOG = "answers-log.md"
 HANDOFF = "handoff.md"
+# The project design set's own run folder and state file (feat=None).
+SYSTEM = "system"
+SYSTEM_STATE = "state.json"
 _ANSWER = re.compile(r"^- (\S+)( \[confirms\])?: (.*)$")
 
 
-def state(base: Path, feat: str) -> dict[str, Any]:
-    """The design keys of one feature; missing keys read as no gate and nothing asked."""
+def _system_file(base: Path) -> Path:
+    return paths.design_set_dir(base) / SYSTEM / SYSTEM_STATE
+
+
+def _system_fm(base: Path) -> dict[str, Any]:
+    path = _system_file(base)
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except (OSError, json.JSONDecodeError):
+        data = {}
+    return data if isinstance(data, dict) else {}
+
+
+def state(base: Path, feat: str | None) -> dict[str, Any]:
+    """The design keys of one feature, or of the project design set (feat None); missing keys
+    read as no gate and nothing asked."""
+    if feat is None:
+        fm = _system_fm(base)
+        return {
+            "gate": "none",
+            "design": fm.get("design"),
+            "mockups": list(fm.get("mockups") or []),
+            "platforms": list(fm.get("platforms") or []),
+        }
     doc = paths.feature_doc(base, feat)
     fm = frontmatter.parse(doc.read_text(encoding="utf-8")).fm if doc.is_file() else None
     fm = fm or {}
@@ -46,33 +75,88 @@ def state(base: Path, feat: str) -> dict[str, Any]:
     }
 
 
-def update(base: Path, feat: str, changes: dict[str, Any]) -> None:
-    """Set design keys in the feature's front matter; the body is never touched."""
-    doc = paths.feature_doc(base, feat)
-    if not doc.is_file():
-        raise ValueError(f"{feat} has no feature file")
-    bad = {k for k in changes if k not in ("design_gate", "design", "mockups")}
+def update(base: Path, feat: str | None, changes: dict[str, Any]) -> None:
+    """Set design keys in the feature's front matter (the body is never touched), or in the
+    project design set's state file (feat None; it has no gate)."""
+    keys = ("design", "mockups") + (("platforms",) if feat is None else ("design_gate",))
+    bad = {k for k in changes if k not in keys}
     if bad:
         raise ValueError(f"not a design key: {', '.join(sorted(bad))}")
     if changes.get("design_gate") not in (None, *GATES):
         raise ValueError(f"design_gate is one of {', '.join(GATES)}")
     if changes.get("design") not in (None, *STATES):
         raise ValueError(f"design is one of {', '.join(STATES)}")
+    if feat is None:
+        path = _system_file(base)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        data = {**_system_fm(base), **changes}
+        fsio.atomic_write(path, json.dumps(data, indent=2) + "\n")
+        return
+    doc = paths.feature_doc(base, feat)
+    if not doc.is_file():
+        raise ValueError(f"{feat} has no feature file")
     fsio.atomic_write(doc, frontmatter.update(doc.read_text(encoding="utf-8"), changes))
 
 
-def waits(base: Path, feat: str, stage: str) -> str | None:
-    """Why `stage` (accept or plan) must wait for this feature's design, or None."""
-    row = state(base, feat)
-    if row["design"] == "confirmed" or row["gate"] == "none":
+def set_waits(base: Path) -> str | None:
+    """Why work that builds on the project design set must wait for it, or None.
+
+    The set is ready once the owner confirmed it: its state says so, or a named skill's own
+    DESIGN.md says `settings.status: confirmed` (a set the skill keeps across runs)."""
+    if state(base, None)["design"] == "confirmed":
         return None
-    if stage == "accept" and row["gate"] != "accept":
-        return None
-    shown = row["design"] or "not asked for yet"
+    found = paths.design_set_dir(base) / "DESIGN.md"
+    if found.is_file():
+        fm = frontmatter.parse(found.read_text(encoding="utf-8")).fm or {}
+        settings = fm.get("settings") if isinstance(fm.get("settings"), dict) else {}
+        if str((settings or {}).get("status") or "").startswith("confirmed"):
+            return None
+    shown = state(base, None)["design"] or "not drawn yet"
+    rel = paths.DESIGN_SET
     return (
-        f"the design for {feat} is not confirmed yet ({shown}); "
-        "have the named design skill draw it, then confirm it (design-handoff.md)"
+        f"the project design set ({rel}/) is not confirmed yet ({shown}); draw it with "
+        "design_handoff.py brief --mode system, then confirm it (design-handoff.md)"
     )
+
+
+# Skeleton kinds that draw a frame from the design set (kitlib/skeleton.py, UI_KINDS).
+_UI_KINDS = ("web", "mobile", "desktop")
+
+
+def build_waits(base: Path, feat: str, tooling: dict[str, Any] | None) -> str | None:
+    """Dev side: why FEAT-000 or a UI skeleton cannot be planned yet, or None. FEAT-000 brings
+    the confirmed project design set into the repository and turns its tokens into code; a UI
+    skeleton builds its frame from it. Business features never read this (kernel.md, Gates)."""
+    tooling = tooling or {}
+    mode = tooling.get("design")
+    if mode == "none" or not (mode or tooling.get("design_skill")):
+        return None
+    doc = paths.feature_doc(base, feat)
+    fm = frontmatter.parse(doc.read_text(encoding="utf-8")).fm if doc.is_file() else None
+    fm = fm or {}
+    kind = fm.get("kind")
+    if kind == "skeleton" and fm.get("app_kind") not in _UI_KINDS:
+        return None
+    if kind not in ("foundation", "skeleton"):
+        return None
+    return set_waits(base)
+
+
+def waits(base: Path, feat: str, stage: str) -> str | None:
+    """Why `stage` (accept or plan) must wait for this feature's design, or None.
+
+    BA design work only: the feature's own screens and the project design set they build on.
+    Never FEAT-000, a skeleton or the stack lock (kernel.md, Gates)."""
+    row = state(base, feat)
+    if row["gate"] == "none" or (stage == "accept" and row["gate"] != "accept"):
+        return None
+    if row["design"] != "confirmed":
+        shown = row["design"] or "not asked for yet"
+        return (
+            f"the design for {feat} is not confirmed yet ({shown}); "
+            "have the named design skill draw it, then confirm it (design-handoff.md)"
+        )
+    return set_waits(base)
 
 
 def to_draw(base: Path, feats: list[str]) -> list[str]:
@@ -80,20 +164,23 @@ def to_draw(base: Path, feats: list[str]) -> list[str]:
     return [f for f in feats if state(base, f)["design"] in TO_DRAW]
 
 
-def folder(base: Path, feat: str) -> Path:
-    """Where a feature's own design files and pictures go before any code exists."""
+def folder(base: Path, feat: str | None) -> Path:
+    """Where a feature's own design files and pictures go before any code exists; for the
+    project design set (feat None), its `system/` run folder."""
+    if feat is None:
+        return paths.design_set_dir(base) / SYSTEM
     return paths.feature_dir(base, feat) / FOLDER
 
 
 def draws_ui(base: Path, feat: str) -> bool:
-    """The feature has screens: design keys or a design folder, a foundation or screen map of
-    its own, or a screen-map row that names it (design-handoff.md, Where it runs)."""
+    """The feature has screens: design keys or a design folder, a screen map of its own, or a
+    screen-map row that names it (design-handoff.md, Where it runs)."""
     from kitlib import skeleton
 
     if any(k in state(base, feat) and state(base, feat)[k] for k in ("design", "mockups")):
         return True
     here = paths.feature_dir(base, feat)
-    if (here / FOLDER).is_dir() or (here / paths.FOUNDATION).is_dir():
+    if (here / FOLDER).is_dir():
         return True
     if (here / skeleton.SCREEN_MAP).is_file():
         return True
@@ -126,7 +213,7 @@ def change_step(base: Path, feat: str, cr: str, skill: str | None) -> str | None
     )
 
 
-def answers(base: Path, feat: str) -> list[dict[str, Any]]:
+def answers(base: Path, feat: str | None) -> list[dict[str, Any]]:
     """The owner's answers to the design skill's questions in this run, oldest first.
 
     `confirms` marks an answer that confirmed what the skill showed (its pilot or a redesign),
@@ -144,7 +231,7 @@ def answers(base: Path, feat: str) -> list[dict[str, Any]]:
     return found
 
 
-def add_answer(base: Path, feat: str, text: str, confirms: bool = False) -> dict[str, Any]:
+def add_answer(base: Path, feat: str | None, text: str, confirms: bool = False) -> dict[str, Any]:
     """Keep one answer of the owner, in their words, for the next brief."""
     clean = " ".join(text.split())
     if not clean:
@@ -159,7 +246,7 @@ def add_answer(base: Path, feat: str, text: str, confirms: bool = False) -> dict
     return {"at": at, "confirms": confirms, "text": clean}
 
 
-def close_answers(base: Path, feat: str) -> None:
+def close_answers(base: Path, feat: str | None) -> None:
     """End a run: move its answers to answers-log.md, so the next run starts clean and the
     owner's words are kept."""
     path = folder(base, feat) / ANSWERS

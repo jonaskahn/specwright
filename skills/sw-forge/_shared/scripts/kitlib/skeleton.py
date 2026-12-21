@@ -17,8 +17,8 @@ in its own screens, endpoints or commands.
   features need, its route, where it is reached from, its milestone, and whether it needs a
   signed-in user. The owner accepts it with the feature; `check_screen_map` keeps it whole.
 - **Close to the design.** When the project has mockups or a design set (`DESIGN.md` and
-  `docs/design/`, written by the foundation feature), a UI skeleton builds from it: the shared
-  components of the component files (every variant and state, styled only through the
+  its library, drawn on the BA line, brought in by FEAT-000), a UI skeleton builds from it:
+  the shared components of the component files (every variant and state, styled only through the
   tokens), a dev-only catalogue page that shows them, the layout of `DESIGN.md`, and each
   placeholder screen laid out as its screen file says (regions and components in order) with
   sample content. Each screen with a mockup is then compared with it side by side. Mockups
@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Any
 
 from kitlib import design as design_lib
-from kitlib import frontmatter, ids, paths, runapp
+from kitlib import frontmatter, paths, runapp
 
 # The skeletons are part of the foundation: FEAT-000 and one feature per app, reserved
 # together at setup, so they take FEAT-001, FEAT-002 … and every business feature comes later.
@@ -745,12 +745,12 @@ DESIGN_CORE = ("theme", "components", "catalogue")
 def design_of(
     base: Path, roots: list[Path] | None = None, tooling: dict[str, Any] | None = None
 ) -> dict[str, Any]:
-    """What the project's design gives a UI skeleton: the design set (`DESIGN.md` with
-    `docs/design/`, in FEAT-000's folder until it is built, else in a code root) and the
-    mockups registered as assets. `has` is true when either exists. With a named design
-    skill (`tooling.design_skill`), the components and screens are read from the skill's own
+    """What the project's design gives a UI skeleton: the design set (`DESIGN.md` with its
+    library, in the project design set, else in a code root) and the mockups registered as
+    assets. `has` is true when either exists. With a named design skill
+    (`tooling.design_skill`), the components and screens are read from the skill's own
     library (`settings.library`), and `skill` names it."""
-    folders = [paths.foundation_dir(base, ids.FOUNDATION_FEAT), *(roots or [])]
+    folders = [paths.design_set_dir(base), *(roots or [])]
     found = next((f for f in folders if (f / design_lib.DESIGN_FILE).is_file()), None)
     components: list[str] = []
     screens: list[str] = []
@@ -1211,7 +1211,7 @@ def feature_sections(
             + (
                 "Design source: `DESIGN.md` and `docs/design/` ("
                 f"{len(comps)} component files, {len((design or {}).get('screens') or [])} "
-                "screen files), in the foundation's folder until it is built"
+                "screen files), from the confirmed project design set that FEAT-000 brings in"
                 + (f"; mockups {', '.join(mocks)} are references" if mocks else "")
                 + ". The words decide where a picture differs. "
                 if styled
