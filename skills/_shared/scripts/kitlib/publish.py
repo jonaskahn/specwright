@@ -319,8 +319,8 @@ def dependencies(base: Path, row: dict) -> list[str]:
 
 
 def content(base: Path, row: dict) -> tuple[str, str]:
-    """Title and Markdown body a GitHub or GitLab issue gets for one plan row. The body ends
-    with the hidden identity marker; Jira bodies are converted by the Jira tool instead."""
+    """Title and Markdown body any tracker item gets for one plan row. The body ends with the
+    hidden identity marker; the Jira tool converts the Markdown itself."""
     from kitlib import markdown
     from kitlib import tracker as tracker_lib
 
@@ -423,18 +423,15 @@ def levels_plan(base: Path, key: str, level: str, manifest: dict) -> dict:
         unpublished = [d for d in waits if not _registry_cell(base, d, column)]
         if unpublished:
             row["blocked_by_unpublished"] = unpublished
-    if found.kind != "jira":
-        for row in rows:
-            if row["level"] == "task" and not row["parent"]:
-                raise PublishError(
-                    f"{row['id']}: publish the feature first (its key is the parent)"
-                )
-            title, body = content(base, row)
-            row.update(
-                title=title,
-                labels=[*tracker_lib.labels(found, row["id"], row["level"]), *extra],
-                body_hash=hashing.short(hashing.text_hash(body), 12),
-            )
+    for row in rows:
+        if row["level"] == "task" and not row["parent"]:
+            raise PublishError(f"{row['id']}: publish the feature first (its key is the parent)")
+        title, body = content(base, row)
+        row.update(
+            title=title,
+            labels=[*tracker_lib.labels(found, row["id"], row["level"]), *extra],
+            body_hash=hashing.short(hashing.text_hash(body), 12),
+        )
     # A published item keeps its place: only a create is filed under a parent. An update
     # changes title, body, labels and blocking links, whatever the layout says today.
     for row in rows:

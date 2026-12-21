@@ -46,8 +46,7 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    request.
 3. **Plan.** `scripts/publish.py plan --root <project> --feat FEAT-NNN --scope <S> --level feature|task` → a
    dry-run table per level: `FEAT-004 → update acme/shop#45 (Feature)`,
-   `TASK-004-1 → create (Sub-task of PROJ-123)`; GitHub and GitLab rows add
-   labels and a body hash. Exit 2 = blocked. Before showing it, read each listed item that
+   `TASK-004-1 → create (Sub-task of PROJ-123)`; every row adds labels and a body hash. Exit 2 = blocked. Before showing it, read each listed item that
    has a key with the tracker's read tool. If it changed since the last publish, show the
    change and stop (`references/publish-protocol.md`).
 4. **Confirm.** Show the full plan and `PUBLISH <S>:FEAT-NNN <hash>`. On the user's fresh yes to

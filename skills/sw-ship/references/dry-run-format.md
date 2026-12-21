@@ -37,7 +37,7 @@ the plan is printed; `2` blocked plan or usage error.
 ## Per-level plan (`--level feature|task`)
 
 One line per item: `ID → create|update [KEY] (Type [of PARENT])`. The header names the tracker
-and its place (`to github acme/shop`). GitHub and GitLab rows add `labels:` and the body hash.
+and its place (`to github acme/shop`). Every row adds `labels:` and the body hash.
 The token `PUBLISH <SCOPE>:FEAT-NNN <hash>` binds the table, every body and the feature's draft
 hash, so any edit after the yes needs a new dry-run. A task level is blocked until its feature
 has a tracker key (`_shared/references/tracker.md`).

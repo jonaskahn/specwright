@@ -313,6 +313,29 @@ class BlockedByTests(PublishToGitHubTests):
         self.assertFalse([c for c in runner.calls if "relates_to" in json.dumps(c[2] or {})])
 
 
+class PublishToJiraTests(test_workflow.WorkflowTestCase):
+    promote = test_workflow.PublishTests.promote
+
+    def setUp(self):
+        super().setUp()
+        self.promote()
+        workspace.set_tracker(
+            self.root, "REF", "jira", {"site": "https://acme.atlassian.net", "project_key": "SHOP"}
+        )
+
+    def test_jira_rows_get_labels_and_tasks_wait_for_the_feature_key(self):
+        from kitlib import publish
+
+        ctx = publish.context(self.root, "FEAT-001", "REF")
+        row = publish.confirmed_levels(ctx, "feature")["rows"][0]
+        self.assertEqual(row["type"], "Story")
+        self.assertEqual(
+            row["labels"], ["specwright", "proj:REF", "feat:FEAT-001", "group:general"]
+        )
+        with self.assertRaises(publish.PublishError):
+            publish.confirmed_levels(ctx, "task")
+
+
 class PublishToGitLabTests(PublishToGitHubTests):
     def setUp(self):
         test_workflow.WorkflowTestCase.setUp(self)
