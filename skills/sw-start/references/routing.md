@@ -38,6 +38,7 @@ own prerequisites. Two roles, plus publishing and viewing:
 | Explicit publication request, accepted feature | In `agents`: say publishing is off (`_shared/references/audience.md`). Tracker configured: sw-ship (asks the level, then a dry-run, then a fresh yes). Otherwise Markdown is delivered; offer `scripts/workspace.py tracker set --kind jira|github|gitlab ...`. |
 | Accepted or published feature, wording change | sw-craft: `record.py change` (in place while untouched, else a nested CR under the same feature). |
 | Task status or evidence requested | sw-forge (`forge.py status` in its own folder). |
+| A question about an item that asks for no write ("explain FEAT-004", "why does BR-002 exist", "what if the window is 30 days", "what is missing before we plan it") | sw-explain: `../sw-explain/scripts/explain.py pack <ref>`, answered in its six parts. It writes nothing; a write the answer names waits for the person's request. |
 | Dashboard, overview, console, a decisions inbox, the trace or missing links in a browser, metrics | sw-view. The agent never advances an item through it; the person may, from the page, through the kit's own scripts. |
 | Published-text amendment | `record.py change`; stop when the CR's base hash no longer matches the feature. |
 | Withdrawn or superseded item | Excluded from the active board; its trace tombstone stays. |

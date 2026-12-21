@@ -860,6 +860,7 @@ def brief(data):
         "- view: a local console that shows the work and lets you answer, accept and move it; "
         "publish: guarded write to Jira, GitHub or GitLab on request",
         "- proof: manual test cases for QA as CSV or JSON, only when you call /sw-proof",
+        "- explain: ask what, why or what if about any item; a read-only answer from the specs",
         "Runs on its own between steps; stops only for your decisions.",
     ]
     states = data.get("scopes_state") or []

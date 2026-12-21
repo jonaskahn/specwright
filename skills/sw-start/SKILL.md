@@ -1,6 +1,6 @@
 ---
 name: sw-start
-description: Routes Specwright work from saved workspace state. Use when starting, requesting help, continuing or resuming, setting the stack, naming or reordering work groups or milestones, labelling features, or naming no sw- skill. Handles setup and routes to sw-craft, sw-forge, sw-ship or sw-view; stops for decisions and blockers. Never crosses from BA to Dev without a request. Do NOT use for requirements, changes or approval (use sw-craft), implementation plans (use sw-forge), or writes to Jira, GitHub or GitLab (use sw-ship).
+description: Routes Specwright work from saved workspace state. Use when starting, requesting help, continuing or resuming, setting the stack, naming or reordering work groups or milestones, labelling features, or naming no sw- skill. Handles setup and routes to sw-craft, sw-forge, sw-ship, sw-view or sw-explain; stops for decisions and blockers. Never crosses from BA to Dev without a request. Do NOT use for requirements, changes or approval (use sw-craft), implementation plans (use sw-forge), or writes to Jira, GitHub or GitLab (use sw-ship).
 ---
 
 # sw-start
@@ -101,6 +101,8 @@ Never a product feature, task, plan or tracker issue.
    (`_shared/references/audience.md`); else sw-ship when `workspace.py tracker get` names a
    tracker; otherwise say Markdown is delivered and offer `workspace.py tracker set --kind
    jira|github|gitlab ...` (`_shared/references/tracker.md`). The console → sw-view.
+   A question about an item that asks for no write (what, why, how, what if, what is missing)
+   → load `../sw-explain/SKILL.md` and answer there; it changes no state.
 8. **Groups, milestones, labels** (`_shared/references/chain.md`). Groups: `workspace.py group
    list|add '<name>' --goal '<one line>'|order <first> <next> …`; moving a feature is
    `record.py regroup`, the owner's decision. Milestones: `workspace.py milestone
