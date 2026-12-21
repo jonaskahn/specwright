@@ -22,7 +22,7 @@
   "scripts/kitlib/audience.py": "14a69c8a31c7",
   "scripts/kitlib/blockers.py": "30603713cdd3",
   "scripts/kitlib/boards.py": "4e41732da4f0",
-  "scripts/kitlib/chain.py": "c3d478cfb159",
+  "scripts/kitlib/chain.py": "3d7a6fc8d7db",
   "scripts/kitlib/changes.py": "27a62ce1460c",
   "scripts/kitlib/checkpoint.py": "ba45b143d07c",
   "scripts/kitlib/coderoots.py": "95640a4cec83",

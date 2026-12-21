@@ -134,6 +134,19 @@ class ChainTests(WorkflowTestCase):
         with self.assertRaisesRegex(ValueError, "unknown group"):
             chain.gate(self.base, "tasks", "nowhere")
 
+    def test_an_in_place_change_keeps_the_round_and_holds_no_later_group(self):
+        self.whole()
+        groups.order(self.base, ["general"])
+        self.feature_doc("FEAT-003", "reports")
+        groups.ensure(self.base, "reports")
+        self.assertEqual(chain.group_state(self.base, "general")["round"], "done")
+        self.draft.write_text(self.draft.read_text().replace("traceable", "auditable"))
+        row = chain.feature_state(self.base, "FEAT-001")
+        self.assertEqual(row["feature"]["state"], "stale")
+        self.assertEqual(chain.group_state(self.base, "general")["round"], "done")
+        self.assertEqual(chain.gate(self.base, "features", "reports"), [])
+        self.assertIn("FEAT-001: feature is stale", chain.plan_gate(self.base, "FEAT-001"))
+
     def test_foundation_and_technical_features_do_not_hold_business_features(self):
         for number, name in enumerate(("foundation", "technical"), start=7):
             self.feature_doc(f"FEAT-00{number}", name)

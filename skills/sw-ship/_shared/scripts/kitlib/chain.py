@@ -390,14 +390,27 @@ def feature_state(base: Path, feat: str, decs=None) -> dict[str, Any]:
     return out
 
 
+def _changing(base: Path, feat: str, row: dict[str, Any]) -> bool:
+    """An accepted feature with an open in-place change: it still counts as accepted for its
+    group's round, so the change never sets the round back or holds a later group."""
+    return row["feature"]["state"] != "confirmed" and increment.status(base, feat) in (
+        *increment.ACCEPTED,
+        *increment.BUILDING,
+    )
+
+
 def group_state(base: Path, group: str, decs=None) -> dict[str, Any]:
     """The features of one group and the round the group is in."""
     feats = {f: feature_state(base, f, decs) for f in groups.features(base, group)}
+    changing = {f for f, r in feats.items() if _changing(base, f, r)}
     if not feats:
         round_ = "empty"
-    elif any(r["feature"]["state"] != "confirmed" for r in feats.values()):
+    elif any(r["feature"]["state"] != "confirmed" and f not in changing for f, r in feats.items()):
         round_ = "features"
-    elif any(r["tasks"]["state"] != "confirmed" for r in feats.values()):
+    elif any(
+        r["tasks"]["state"] != "confirmed" and not (f in changing and r["tasks"].get("by"))
+        for f, r in feats.items()
+    ):
         round_ = "tasks"
     else:
         round_ = "done"
