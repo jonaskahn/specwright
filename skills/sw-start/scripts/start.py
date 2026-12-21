@@ -692,12 +692,12 @@ INTAKE_DEFAULTS = [
     {
         "q": "Who is the spec presented for?",
         "options": [
-            "fusion: you, your team and the coding agent (personas, diagrams, test cases)",
+            "fusion: you, your team and the coding agent (cards, test cases, console, tracker)",
             "agents: the coding agent; you still agree, accept and decide every step, with "
             "less written for people",
         ],
-        "default": "fusion: you, your team and the coding agent (personas, diagrams, test "
-        "cases)",
+        "default": "fusion: you, your team and the coding agent (cards, test cases, console, "
+        "tracker)",
         "recommend_from": (
             "the message. Recommend agents when the owner says coding agents build it and no "
             "one else reads the spec; otherwise fusion."
@@ -792,18 +792,20 @@ def intake_questions(detected, surface=None):
             "options": [
                 "features (spec)",
                 "accepted features (review)",
-                "plan, tasks and agent prompts",
+                "plans and agent prompts (a Dev request)",
             ],
             "default": "accepted features (review)",
         },
         {
             "q": "How heavy should the process be?",
             "options": [
-                "light: discovery, clear features, one critic reviewer, your accept",
-                "full: builder and tester reviewers before your accept, plus the ones this "
-                "idea needs",
+                "light: a shorter Discover, Value may stay unknown, then one critic and your "
+                "accept",
+                "full: every Discover area, Value must be answered, then one critic and your "
+                "accept",
             ],
-            "default": "light: discovery, clear features, one critic reviewer, your accept",
+            "default": "light: a shorter Discover, Value may stay unknown, then one critic and "
+            "your accept",
             # No fixed list of project kinds: the agent reads the idea and says what it saw.
             "recommend_from": (
                 "the idea itself. Recommend full when a wrong feature would be costly here, and "
@@ -843,15 +845,16 @@ def intake_questions(detected, surface=None):
 def brief(data):
     """A short capability card fitted to what was detected; printed by --brief."""
     lines = [
-        f"Specwright {data['kit_version']}: idea -> discovery -> clear features -> accepted -> "
-        "plan, tasks and session-sized prompts for an implementing agent.",
+        f"Specwright {data['kit_version']}: idea -> discovery -> clear features with tasks -> "
+        "accepted -> plans and session-sized prompts for an implementing agent.",
         "- discover: talk the idea through: problem, users, today's workaround, value, risks, "
         "options",
         "- analyze: what an existing system or feature does today vs what it should do (gap table)",
         "- shape: problem-led brief and a feature split you accept",
-        "- spec: Given/When/Then criteria, rules with numbers, diagrams when they help",
+        "- spec: Given/When/Then criteria, rules with numbers, tasks by code layer traced to "
+        "criteria, diagrams when they help",
         "- review: your plain accept, bound to the content hash",
-        "- plan: tasks by code layer, traced to criteria, checked against a locked tech stack",
+        "- plan: a coding plan per feature, on request, checked against a locked tech stack",
         "- ingest: documents, Jira or Confluence exports as cited snapshots",
         "- view: a local console that shows the work and lets you answer, accept and move it; "
         "publish: guarded write to Jira, GitHub or GitLab on request",
