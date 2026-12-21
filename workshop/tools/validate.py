@@ -56,6 +56,7 @@ EXPECTED_SKILLS = {
     "sw-ship",
     "sw-view",
     "sw-proof",
+    "sw-explain",
 }
 
 
@@ -552,12 +553,13 @@ def _walk_parser(parser, words: list[str]):
 
 
 def _check_checkpoint(skill: Path, report: Report) -> None:
-    """Every skill that writes the spec ends with a checkpoint (V131); sw-view writes none.
+    """Every skill that writes the spec ends with a checkpoint (V131); sw-view and sw-explain
+    write none.
 
     A station now ends with `finish.py`, which runs the checkpoint itself; calling
     `checkpoint.py` directly is still accepted.
     """
-    if skill.name == "sw-view" or not (skill / "_shared").is_dir():
+    if skill.name in ("sw-view", "sw-explain") or not (skill / "_shared").is_dir():
         return
     path = skill / "SKILL.md"
     if not path.is_file():

@@ -23,7 +23,8 @@
         "./skills/sw-forge",
         "./skills/sw-ship",
         "./skills/sw-view",
-        "./skills/sw-proof"
+        "./skills/sw-proof",
+        "./skills/sw-explain"
       ],
       "commands": [
         "./commands/"
@@ -36,6 +37,7 @@
     "./skills/sw-forge",
     "./skills/sw-ship",
     "./skills/sw-view",
-    "./skills/sw-proof"
+    "./skills/sw-proof",
+    "./skills/sw-explain"
   ]
 }

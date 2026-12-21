@@ -1,0 +1,16 @@
+{"query": "/sw-explain FEAT-004", "should_trigger": true}
+{"query": "explain FEAT-001 to me: why is it not accepted yet?", "should_trigger": true}
+{"query": "what does AC-002-3 mean and what would it take to change it?", "should_trigger": true}
+{"query": "why does the refund window rule matter for the checkout features?", "should_trigger": true}
+{"query": "what if we allow refunds for 30 days instead of 14, what does that touch?", "should_trigger": true}
+{"query": "which decisions, sources and scripts help me understand TASK-003-2?", "should_trigger": true}
+{"query": "what is still missing before FEAT-007 can be planned?", "should_trigger": true}
+{"query": "help me understand what Q-005 is about and who has to answer it", "should_trigger": true}
+{"query": "change FEAT-004: the refund window is now 30 days", "should_trigger": false, "near_miss_of": "sw-craft"}
+{"query": "write the feature for the refund export", "should_trigger": false, "near_miss_of": "sw-craft"}
+{"query": "plan FEAT-002 for the developers", "should_trigger": false, "near_miss_of": "sw-forge"}
+{"query": "mark TASK-001-2 as done, tests pass", "should_trigger": false, "near_miss_of": "sw-forge"}
+{"query": "open the dashboard so I can see the board", "should_trigger": false, "near_miss_of": "sw-view"}
+{"query": "publish FEAT-003 to Jira", "should_trigger": false, "near_miss_of": "sw-ship"}
+{"query": "write manual test cases for FEAT-001 with sw-proof", "should_trigger": false, "near_miss_of": "sw-proof"}
+{"query": "continue where we stopped", "should_trigger": false, "near_miss_of": "sw-start"}

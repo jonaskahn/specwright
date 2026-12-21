@@ -10,7 +10,15 @@ from pathlib import Path
 from tests.support import put
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILLS = ("sw-start", "sw-craft", "sw-forge", "sw-ship", "sw-view", "sw-proof")
+SKILLS = (
+    "sw-start",
+    "sw-craft",
+    "sw-forge",
+    "sw-ship",
+    "sw-view",
+    "sw-proof",
+    "sw-explain",
+)
 POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
 
 
