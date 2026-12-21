@@ -1,7 +1,7 @@
 {
  "files": {
   "references/agent-style.md": "631a8ec9082c",
-  "references/audience.md": "6fbeaca4f60a",
+  "references/audience.md": "f48137b79de7",
   "references/capabilities/knowledge.md": "4e4bbd686366",
   "references/capabilities/quality.md": "468d5c6b69ea",
   "references/capabilities/remote.md": "13454ccc87cc",
@@ -33,7 +33,7 @@
   "scripts/kitlib/__init__.py": "bff2f23bd7d1",
   "scripts/kitlib/activity.py": "1aea9767014a",
   "scripts/kitlib/adf.py": "ca8e7f2fc813",
-  "scripts/kitlib/audience.py": "2adea850176d",
+  "scripts/kitlib/audience.py": "c75c31cae770",
   "scripts/kitlib/baseline.py": "ba1733355ba8",
   "scripts/kitlib/blockers.py": "30603713cdd3",
   "scripts/kitlib/boards.py": "939c6468343d",

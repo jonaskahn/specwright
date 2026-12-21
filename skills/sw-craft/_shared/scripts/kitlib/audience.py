@@ -6,7 +6,7 @@ the whole Discover conversation and every review (critic, lenses, personas), and
 section. It makes only what agents work and track with: no manual test cases (sw-proof
 refuses), no feature card, no status page, no console, no tracker publishing, no task recap
 and no plan brief, no illustration warning, a review record kept out of git, and a named
-design skill's screen files name the stories and criteria they serve.
+design skill's screen files name the features and criteria they serve.
 
 Scripts ask `profile(base)`, `profile_of(name)` or `refusal(base, key)`; none reads
 `governance.audience` itself (the shared reference audience.md says the same in words). Both
@@ -45,7 +45,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "plan_brief": True,
         # debate.py: the review record (findings table) is tracked in git with the feature.
         "review_record_tracked": True,
-        # Design handoff: screen files of a named design skill list the stories and criteria
+        # Design handoff: screen files of a named design skill list the features and criteria
         # they serve by ID (design-handoff.md, Audience). Fusion keeps design files ID-free.
         "design_trace": False,
     },
