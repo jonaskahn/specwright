@@ -15,6 +15,23 @@
 - `workspace.py governance set` now keeps governance keys it does not know, so a later kit's
   setting survives a change made with this one.
 
+### Audience: agents makes only what agents work and track with
+- Reviews stay full in `agents`: persona reviewers and the `experience` lens come back, and
+  the person discusses every finding. The review record is written as before (the accept reads
+  it) but the review folder's `.gitignore` keeps it out of git; only the outcome is kept.
+- Refused in `agents`, each with a reason and what to read instead: sw-proof, the console
+  (sw-view, when every project is `agents`), tracker publishing (`publish.py`,
+  `tracker_apply.py`, `status_sync.py`), `recap.py task`, and a plan brief (`recap.py brief`
+  on a plan; `briefs` and L-087 ask features only).
+- Not made in `agents`: the feature card (`card_gen.py` skips), the status page
+  (`status.py --save` writes `features.json` only). `illustration_check.py` says to draw only
+  when the owner asks; the capability card drops view, publish and proof and says diagrams on
+  request.
+- `kitlib/audience.py`: `personas` and `lenses_not_suggested` are gone (both audiences review
+  the same); new keys `proof`, `feature_card`, `status_page`, `console`, `publish`,
+  `task_recap`, `plan_brief`, `review_record_tracked`; `refusal(base, key)` gives the reason.
+  `rtm.md` stays in both: it is the table the trace scripts write.
+
 ### Design handoff: the skill gets the spec, the owner keeps its turns
 - The brief carries what the agreed spec already decides, under `intent`: the UI targets from
   the locked stack, the scoped screens with route, entry and sign-in, the feature's
