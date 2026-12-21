@@ -4,7 +4,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from kitlib import chain, designflow, frontmatter, groups, hashing, identity, taskdoc, waves
+from kitlib import chain, designflow, frontmatter, groups, hashing, identity, paths, taskdoc, waves
 from tests import test_forge_scope as _forge
 from tests.support import put, put_tasks
 from tests.test_workflow import WorkflowTestCase
@@ -170,6 +170,10 @@ class ChainTests(WorkflowTestCase):
         frame = self.base / "work/foundation/FEAT-005/FEAT-005.feature.md"
         frame.write_text(frame.read_text().replace("status: draft", "status: done"))
         designflow.update(self.base, "FEAT-001", {"design": "confirmed"})
+        self.assertTrue(any("design set" in p for p in chain.plan_gate(self.base, "FEAT-001")))
+        design_set = paths.design_set_dir(self.base) / "DESIGN.md"
+        design_set.parent.mkdir(parents=True, exist_ok=True)
+        design_set.write_text("---\nsettings:\n  status: confirmed 2026-12-21\n---\n")
         self.assertEqual(chain.plan_gate(self.base, "FEAT-001"), [])
 
     def test_foundation_and_technical_features_do_not_hold_business_features(self):
