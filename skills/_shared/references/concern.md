@@ -116,8 +116,9 @@ A feature in group `technical`, reserved with the usual split accept
 - states the measurable acceptance from the discussion as its criteria;
 - lists the business features it serves in Context; a business feature that must wait for it
   names it in `depends_on` (only while that feature is untouched). The group `technical` is
-  not an earlier group: it never holds the BA line, and only that explicit `depends_on`
-  holds the feature's tasks and plan.
+  not an earlier group: it never holds the BA line. Only that explicit `depends_on` holds
+  the feature: its tasks until the technical feature has tasks, its plan until it is done or settled
+  (`chain.md`, Order).
 
 It is planned, built and verified like any feature, by milestone. The concern closes once
 the feature is `done` or `shipped`.

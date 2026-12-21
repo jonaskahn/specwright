@@ -112,9 +112,12 @@ Workers run in parallel, so order is written in the files, never left to who fin
 - feature front matter `depends_on: [FEAT-NNN]`: this feature needs that one first;
 - feature front matter `needs_contract: [API:FEAT-NNN]`: only that one's contract first, so both
   are built at once (another project's feature always carries its prefix; projects.md);
-- a task's `Depends on:` line: this task needs that task first. It means **complete first**: a
-  task waits for the tasks it names, and a feature for the features it depends on, however the
-  groups are ordered.
+- a task's `Depends on:` line: this task needs that task first.
+
+**Complete first** holds for plans and builds: a plan waits until every feature it depends on
+is done or settled, and a task starts only after the tasks it names are done, however the
+groups are ordered. Writing tasks waits less: only until each feature it depends on has tasks,
+so a task can name a task there.
 
 From these the scripts compute **waves**: the first wave depends on nothing in the group, the
 second on the first, and so on. A run (`batch.py`, parallel-writers.md) starts each item once
@@ -122,8 +125,8 @@ its dependencies are settled, so a slow item holds back only the items that need
 waves order the plans and the coding sessions. A dependency points to the same group or an
 earlier one. A later group, a cycle or an unknown ID is reported (`chain.py status`, lint
 L-050) before any worker starts. An explicit dependency holds whatever the group: a business
-feature that `depends_on` a technical feature still waits for it before its tasks and plan.
-This is the only way the `technical` group holds anything.
+feature that `depends_on` a technical feature waits for its tasks before writing its own, and
+for it to be done or settled before its plan. This is the only way the `technical` group holds anything.
 
 ## Plans and what they cover
 
