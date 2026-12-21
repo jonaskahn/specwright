@@ -29,9 +29,9 @@ _shared/scripts/record.py q new --title "Refund window: 14 or 30 days?" --owner 
   --quote "<exact words from the cited lines>" --option "14 days -> <consequence>" --option "30 days -> <consequence>"
 ```
 
-The record follows `assets/ingest-q.md` (Question, Why it matters, Options, Owner, Due, Status, Answer,
-Decision link). State each option with its consequence, for example
-`--option "14 days -> Legal must revise the 30-day policy"` and
+`record.py` writes the record (Question, Evidence, Why it matters, Options; `q answer` adds
+the Answer and its DEC); there is no template to fill. State each option with its consequence,
+for example `--option "14 days -> Legal must revise the 30-day policy"` and
 `--option "30 days -> tier boundaries need a new PO decision"`. Do not pick a winner: leave
 out `--default`, because only the owner settles which source governs.
 
