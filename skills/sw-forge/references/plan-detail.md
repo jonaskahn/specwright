@@ -79,8 +79,9 @@ plan.
   `forge.py verify` then needs `--check e2e=0`. A feature with no flow (a pure refactor) writes
   `E2E: None — <reason>`. The plan check names a missing line.
 - `## Design docs` — required when design documents are on (`foundation.md`) and a planned
-  task is frontend, mobile or design: each `docs/design/` file the tasks add or update, with
-  the task that does it, or `None — reason`. See `_shared/references/design-docs.md`.
+  task is frontend, mobile or design: each confirmed design file the tasks copy from the
+  project design set into the repository, with the task that does it, or `None — reason`. No
+  task draws or changes a design file (`_shared/references/design-handoff.md`).
   A UI skeleton built close to the design (`_shared/references/skeleton.md`) reads
   `DESIGN.md`, every component file and the screen files before its first task. The theme
   task maps the tokens. One task per related set of shared components builds them with every

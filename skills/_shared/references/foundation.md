@@ -7,13 +7,15 @@ foundation", in group `foundation`, always first in the work order
 tests with a coverage floor, one `make check` gate, `make dev` (the app in the dev
 environment), optional end-to-end tests (`make e2e`), CI, git hooks, `.gitignore`, a README,
 `AGENTS.md` and `docs/conventions/` for coding agents. A codebase with a user interface also
-gets `DESIGN.md` with `docs/design/`: the UI design rules always, the screens only when the
-user brought mockups (`design-docs.md`). Every later task prompt relies on `make check` and
+gets `DESIGN.md` and its library, copied from the confirmed project design set, with its tokens
+turned into code. The foundation never draws or owns the design (`design-handoff.md`, Design
+is BA work). Every later task prompt relies on `make check` and
 `AGENTS.md`; the "see it now" step after a built feature relies on `make dev`.
 
-The foundation holds the Dev line, never the BA line: business features are written, accepted
-and given tasks whether or not FEAT-000 is accepted or built. Only the **plans** of business
-features wait for it (`chain.md`; the deferred decision below holds plans only).
+The foundation holds the Dev line, never the BA line, with no exception (`kernel.md`, Gates):
+business features and their design are written, drawn, accepted and given tasks whether or
+not FEAT-000 is accepted or built. Only **plans** wait for it (`chain.md`; the deferred
+decision below holds plans only).
 
 ## Tests beyond unit tests (asked, optional)
 
@@ -69,7 +71,7 @@ or `none` (does not apply):
 | --- | --- | --- |
 | stack | build and pin files (`Cargo.toml` + `rust-toolchain.toml`, `package.json`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, …) against `stack.yaml` | record the stack the code uses (`stack.py detect --write`); settle any difference with the owner; lock it |
 | agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | add the Before writing code section and the guidelines source; remove an old lock hash, credit line or a pointer to the spec folder; link the conventions; carry over rules that only another file has |
-| design | `DESIGN.md` and `docs/design/` through the design check; design facts in the code (Tailwind config, token files, Featurebook) | bring old component and screen files to the current sections, keeping every token, component and screen; or write the set from the values the code already defines |
+| design | `DESIGN.md` and `docs/design/` through the design check; design facts in the code (Tailwind config, token files, Featurebook) | the project design set adopts them (`design-handoff.md`): old files keep every token, component and screen; or the set is drawn from the values the code already defines |
 | conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files from the project's own rules first, then trusted guides (see Conventions follow the project); the project's rule wins |
 | tooling | Makefile, formatter, linter, tests, CI, hooks | add only what is missing; `make check` calls the commands that already exist |
 
@@ -144,7 +146,7 @@ app at the root: its own rules then open the root `AGENTS.md`, under "Where thes
 which stops them at the other app folders, and the guide follows). A folder that `.gitmodules`
 declares is a git submodule: its `AGENTS.md` says it is its own repository, works when cloned
 alone, and is committed inside itself first, then the parent records the new pointer.
-`repo-check` and `design-check` read the guide, the shared docs and every app folder.
+`repo-check` reads the guide, the shared docs and every app folder.
 
 `foundation.py questions` asks this first whenever the stack lists more than one layer, and
 recommends one app unless the layers use different languages without a full-stack framework.
@@ -188,13 +190,9 @@ falls back to the parent folder, which would put one project's rules on all of t
 design layer. Its output then carries `design` (`ui_layers`, `mockups`, `saved`, `undecided`,
 `skill`).
 
-**Who draws.** With a UI layer, also settle who draws the design system and the mockups
-(`design-handoff.md`, Who draws): an installed design skill, design-engine suggested once when
-none is installed, or `self`. Save it with `--design-skill <name>|self`. The foundation's
-design system is then drawn by a design subagent (`design_handoff.py brief --mode system`).
-A named skill keeps its library in its own format, so `design-check` checks only what
-specwright relies on (`check_external`: tokens, confirmed, no spec IDs, the library inside
-the folder).
+**Who draws.** With a UI layer, also settle who draws (`design-handoff.md`, Who draws) and
+save it with `--design-skill <name>|self`. The drawing itself is BA work in the project design
+set; the foundation only copies the confirmed set in.
 
 - With at least one mockup or image (an asset, or an image file under `inputs/sources/`):
   AGENTS.md + DESIGN.md with screens written now, AGENTS.md + DESIGN.md with screens written
@@ -206,10 +204,7 @@ Save the answer with `--ai-workflow` and `--design foundation|per-feature|none`.
 is always saved, `none` included**; a UI stack with no `design` in `stack.yaml` is undecided.
 Pick `foundation` only when the mockups cover the confirmed features. When the spec lists
 behaviours no mockup shows, pick `per-feature` and say why in the feature's Out of scope.
-`per-feature` still writes `DESIGN.md` in the foundation: the design system (colours, type,
-shapes, states, confirmation levels) from the confirmed experience rules and any mockups; a
-value nothing proves stays `UNKNOWN` until the owner confirms it. `foundation.py analyze`
-lists `design` as missing only for a UI codebase.
+`foundation.py analyze` lists `design` as missing only for a UI codebase.
 
 **The question depends on the stack, so it is asked again when the stack gets a UI layer.**
 Questions asked while the stack was deferred or had no UI layer never showed the design
@@ -248,13 +243,10 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted feature goes
 3. `new_feature.py --reserved FEAT-000`, set `links:`, then `foundation.py draft --feat FEAT-000`.
    It fills the feature sections and writes reference files: `work/foundation/FEAT-000/foundation/Makefile`,
    `AGENTS.md` and a skeleton per language and framework under `docs/conventions/`
-   (see "Agent files are written when the feature is implemented"). It does not write `CLAUDE.md` or `GEMINI.md`. With a design mode set, it
-   also writes the `DESIGN.md` skeleton and copies the mockups (assets and source images) into
-   `docs/design/screens/images/`; with a UI stack and no saved design decision it refuses.
-   With `design_skill: self`, fill the set by `_shared/references/design-docs.md`. With a
-   named design skill the draft writes no DESIGN.md: the skill makes the set
-   (`design_handoff.py brief --mode system`, `_shared/references/design-handoff.md`). Either
-   way, until `foundation.py design-check --feat FEAT-000` prints no findings.
+   (see "Agent files are written when the feature is implemented"). It does not write `CLAUDE.md`, `GEMINI.md` or `DESIGN.md`;
+   with a UI stack and no saved design decision it refuses. Before the foundation's **plan**,
+   `foundation.py design-check --feat FEAT-000` prints no findings: the project design set is
+   there and confirmed (`design-handoff.md`).
 4. Continue as any feature: consumer checks, illustration check, hash, card, finish → review.
 
 ## Rust tooling
@@ -301,8 +293,8 @@ chosen); coverage below the floor fails; CI runs `make check` (and `make e2e`) a
 their source, the fixed stack, commands, structure, coding conventions and definition of done;
 `docs/conventions/` holds one sourced file per language and framework; structure follows the
 stack convention. With design
-documents, `AGENTS.md` sends UI work to `DESIGN.md` first and the design set passes
-`design-check`: complete, confirmed, and isolated from code.
+documents, `DESIGN.md` and its library are the confirmed set, copied unchanged, its tokens are
+code, and `AGENTS.md` sends UI work to `DESIGN.md` first.
 
 ## One root file, small nested files
 The root `AGENTS.md` opens with the working guidelines, then **Before writing code**: read the

@@ -35,10 +35,11 @@ No skill repeats these rules.
 
 ## Gates
 - **BA gates read BA state only**: features, their questions and decisions, the owner's
-  answers, named dependencies. Never a plan, a build, the foundation, a skeleton, a concern, a
-  Dev question, or another feature's pending decision. Dev-side work (a blocking Dev question
-  included) holds only the **plans of the features it affects**. It never stops the BA or a
-  feature it does not name.
+  answers, named dependencies, design work (the project design set and each feature's
+  screens). Never a plan, a build, the foundation, a skeleton, the stack lock, a concern, a
+  Dev question, or another feature's pending decision. No exception (design:
+  `design-handoff.md`). Dev-side work (a blocking Dev question included) holds only the
+  **plans of the features it affects**. It never stops the BA or a feature it does not name.
 - Dev gates (`forge.py`, `chain.py gate plans`) read both lines. A BA station runs whatever
   the Dev role is doing (`chain.md`, `handoff.md`).
 - A crash or refusal invalidates **its target only**, never its siblings or the run

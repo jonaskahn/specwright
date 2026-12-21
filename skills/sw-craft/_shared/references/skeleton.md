@@ -50,8 +50,8 @@ Every chosen item becomes an acceptance criterion a test can prove.
 ## Close to the design (web, mobile, desktop)
 
 With mockups or a design set, a UI skeleton is the product's real frame, not a bare one.
-`skeleton.py` reads the design set (`DESIGN.md` and `docs/design/`, in FEAT-000's folder until
-it is built, then in the repo) and the mockups registered as assets (`status` shows both):
+`skeleton.py` reads the project design set (`DESIGN.md` and its library in `design/`, drawn on
+the BA line, `design-handoff.md`) and the mockups registered as assets (`status` shows both):
 
 - **theme, components and catalogue become core**, and `draft` adds them to an app whose items
   were saved before the design arrived (`added` in its output). An owner who chose the items
@@ -66,13 +66,15 @@ it is built, then in the repo) and the mockups registered as assets (`status` sh
 
 **A UI skeleton draws its frame only.** With a design skill chosen, a design subagent draws
 the shell from the screen map (`design_handoff.py brief --mode shell`): navigation, header,
-empty page slots. Business screens wait for the feature that owns them (`design-handoff.md`).
+empty page slots. It waits for the project design set, never for FEAT-000; business screens
+wait for the feature that owns them (`design-handoff.md`).
 
 The words decide where a picture differs. **Mockups but no component files yet**: `status`
 and `draft` say to first document the parts the mockups repeat (app bar, navigation, page
-header, buttons, fields, cards, lists or tables, dialogs, notices, empty and error states) with
-`foundation.py design-new --component <name> --feat FEAT-000`, run `design-check`, then draft
-again. Without any design, the skeleton stays thin: placeholders show their name only.
+header, buttons, fields, cards, lists or tables, dialogs, notices, empty and error states) in
+the project design set (`self`: `foundation.py design-new --component <name>`, then
+`design-check`; a named skill: `design_handoff.py brief --mode system`), then draft again.
+Without any design, the skeleton stays thin: placeholders show their name only.
 
 ## Sign-in is a boundary
 
@@ -112,13 +114,15 @@ screens.
 4. **Business features never wait.** The foundation group comes first in the Dev line only:
    the business groups' features, accepts and tasks are written whether or not FEAT-000 and the
    skeleton features are accepted, built or even drafted. A skeleton feature is accepted and
-   given tasks like any other, but no BA gate reads it (`kernel.md`, Gates).
+   given tasks like any other, but no BA gate reads it, with no exception (`kernel.md`,
+   Gates; design: `design-handoff.md`). sw-craft only asks whether to write them now or
+   later (`skeleton.py status`, `ask`).
 5. **Built first**: only business **plans** wait. sw-forge recommends the foundation group
    (FEAT-000, then the skeletons) before any business feature, whatever its milestone. A
    business feature's plan waits for the skeleton of each app layer its tasks touch
    (`[frontend]`, `[backend]`, …), and for every unbuilt skeleton while it has no tasks yet.
-   When a skeleton is built, "see it now" lets the owner click through every screen of the
-   screen map.
+   A UI skeleton's own plan waits for the confirmed project design set. When a skeleton is
+   built, "see it now" lets the owner click through every screen of the screen map.
 
 ## Existing code
 

@@ -1,7 +1,9 @@
 # Design documents (DESIGN.md + docs/design/)
 
 A UI codebase gets one design source that coding agents read before any UI work. It is offered
-when the stack has a frontend, mobile or design layer. Writing every screen now
+when the stack has a frontend, mobile or design layer. The `self` route writes it in the
+project design set (`design/`, [design-handoff.md](design-handoff.md), Design is BA work);
+FEAT-000 copies it into the repository unchanged. Writing every screen now
 (`--design foundation`) also needs at least one mockup or image: an asset, or an image file
 under `inputs/sources/`. Without pictures, only the design rules are written now
 (`--design per-feature`).
@@ -110,18 +112,18 @@ Reference section and is still complete.
 
 ## Fill it without guessing
 
-1. `foundation.py draft` writes the DESIGN.md skeleton (every value `UNKNOWN`) and copies each
-   mockup into `docs/design/screens/images/`.
+1. `design_handoff.py brief --mode system` writes the DESIGN.md skeleton (every value
+   `UNKNOWN`) in `design/` and copies each mockup into `docs/design/screens/images/`.
 2. Read the confirmed experience rules and the mockups. Write a value only when one of them, or
    a user-supplied source (brand guide, Figma export, the user's words), shows it. A color read
    from a compressed picture is a guess. Ask the user to confirm the palette, or raise a Q
    record and leave `UNKNOWN`.
 3. One component file per component that appears on more than one screen or has states
-   (`design-new --component`); one screen file per screen of a **confirmed** feature
-   (`design-new --screen`). Do not document a mockup screen that no confirmed feature needs (a
+   (`foundation.py design-new --component`); one screen file per screen of a **confirmed**
+   feature (`design-new --screen`). Both write in `design/` unless `--dir` names another folder. Do not document a mockup screen that no confirmed feature needs (a
    mockup is a hypothesis, not the requirement). Describe the screen in words first; add the
    picture last.
-4. `foundation.py design-check --feat FEAT-000` must print no findings before review. It fails
+4. `foundation.py design-check` must print no findings before the set is confirmed. It fails
    on any `UNKNOWN`, a Map row without its file or a file without its row, a missing section,
    a component without its CSS block, a colour value or an unknown token in that CSS, a screen
    whose components are not a numbered list or whose picture is not last, framework words, an
@@ -131,10 +133,10 @@ Reference section and is still complete.
 
 The owner picks when screens are written (`foundation.py set --design foundation|per-feature`):
 
-- `foundation`: the mockups cover the product; FEAT-000 writes every screen file now.
-- `per-feature`: FEAT-000 writes DESIGN.md (the design system: colours, type, shapes, states)
-  and the shared components only. Use it when no mockup exists, or when the mockups do not
-  cover the confirmed behaviours. Each later feature with UI tasks names, in its plan's
-  `## Design docs` section, the screen and component files its tasks add or update. The coding
-  agent writes them in the same task. `foundation.py design-check --dir <repo>` passes before
+- `foundation`: the mockups cover the product; the `system` run writes every screen file now.
+- `per-feature`: the `system` run writes DESIGN.md (the design system: colours, type, shapes,
+  states) and the shared components only. Use it when no mockup exists, or when the mockups
+  do not cover the confirmed behaviours. Each later UI feature's `screens` run adds its
+  screen files to `design/`. Its plan's `## Design docs` names the files its tasks copy into
+  the repository; no task writes them. `foundation.py design-check --dir <repo>` passes before
   the task is done.

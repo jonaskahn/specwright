@@ -18,9 +18,10 @@ Groups are not fixed. When a split is accepted,
 `workspace.py group add|order|list` manages the list. `record.py regroup FEAT-NNN --group '<name>'` moves a feature. `foundation` is always
 first: FEAT-000 and one skeleton per app (FEAT-001 …, `skeleton.md`), reserved together at
 setup, so every business feature comes after them in the Dev line. The foundation never holds
-the BA line: foundation, skeleton and business features are written, accepted and given tasks
-whenever their own gates pass, in any order. Only the **plans** of business features wait: the
-foundation's features are built before them (`skeleton.md`, `foundation.md`).
+the BA line (`kernel.md`, Gates): foundation, skeleton and business features, and their design,
+are written, accepted and given tasks whenever their own gates pass, in any order. Only the
+**plans** of business features wait: the foundation's features are built before them
+(`skeleton.md`, `foundation.md`).
 
 The group `technical` (features for concerns, `concern.md`) is not an earlier group either: it
 never holds another group's features. A feature that needs a technical feature names it in

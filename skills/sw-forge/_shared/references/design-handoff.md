@@ -17,14 +17,31 @@ draw without the skill: if the skill cannot be loaded, stop and tell the owner.
 
 An app with no UI layer (API, CLI, worker, library) skips all of this.
 
+## Design is BA work
+
+UI/UX design is the BA's decision; building it is Dev's. This file owns that rule.
+
+- **The project design set** lives at `design/` in the project folder (`.specwright/design/`):
+  DESIGN.md and the library, one place for a named skill and for `self`. It belongs to no
+  feature. sw-craft draws it.
+- **Design never waits for the Dev line.** No design run, gate or accept reads FEAT-000, a
+  skeleton, a plan or the stack lock. Before the stack is locked, the brief needs only the
+  platform from the idea (`--platform web|mobile|desktop`, kept for later briefs); once it
+  is locked, the brief takes the locked stack's UI targets.
+- **FEAT-000 only brings the set in.** Its tasks copy DESIGN.md and the library into the
+  repository, beside AGENTS.md, and turn the tokens into code. The UI skeletons (FEAT-001 ..)
+  build the frame from it. Their **plans** wait for the confirmed set (`forge.py scope`;
+  `foundation.py design-check --feat FEAT-000`); their features, reviews and accepts never
+  do. So the kernel's Gates hold with no exception.
+
 ## Who draws
 
 `foundation.py set --design-skill <name>|self` records who draws, in `tooling.design_skill`.
 
 | Value | Who draws | Library |
 | --- | --- | --- |
-| a skill name, e.g. `design-engine` | that installed skill, run by the design subagent (or by the lead when no subagent can run) | FEAT-000's `foundation/` folder holds DESIGN.md; the library sits beside it, where `settings.library` says (design-engine: `docs/designs/`) |
-| `self` | the design subagent itself, with the model's own skill | `docs/design/`, written as [design-docs.md](design-docs.md) says |
+| a skill name, e.g. `design-engine` | that installed skill, run by the design subagent (or by the lead when no subagent can run) | `design/` holds DESIGN.md; the library sits beside it, where `settings.library` says (design-engine: `docs/designs/`) |
+| `self` | the design subagent itself, with the model's own skill | `design/docs/design/`, written as [design-docs.md](design-docs.md) says |
 | (unset) | nobody yet: ask | - |
 
 **Finding a skill.** When a UI layer is found and `design_skill` is unset, look at your own
@@ -35,18 +52,18 @@ specwright can draw on its own (`self`). The user picks. Never install a skill.
 
 ## Where it runs
 
-| Feature | Mode | What it makes |
+| Target | Mode | What it makes |
 | --- | --- | --- |
-| FEAT-000 (foundation) | `system` | DESIGN.md tokens and rules, the shared components |
+| the project design set (no `--feat`) | `system` | DESIGN.md tokens and rules, the shared components |
 | FEAT-001.. (UI skeleton) | `shell` | the app frame only: navigation, header, empty page slots, from `screen-map.md` |
 | a business feature with UI | `screens` | the screens this feature adds or changes |
 | any of the above, after the user asks for changes | `redesign` | the same scope again, with the user's notes |
 | any of the above, on request | `review` | a check of what was drawn against DESIGN.md; no new screens |
 | a change request on a feature with screens | `redesign` | the changed screens, with the change as the notes, before the CR's tasks |
 
-`shell` never draws business screens. Those wait for the feature that owns them. With a named
-skill, `shell` and `screens` are refused until `system` has given FEAT-000 the skill's own
-DESIGN.md (with its `settings:` block).
+`shell` never draws business screens. Those wait for the feature that owns them. `shell` and
+`screens` are refused until the project design set is confirmed (with a named skill: the
+skill's own DESIGN.md, with its `settings:` block). They never wait for FEAT-000.
 
 **A change request with screens.** `record.py change` and `chain.py draft --cr` print the design
 step when the feature has screens: set the gate (`gate --set plan`), keep the change as the
@@ -62,17 +79,20 @@ is stored as `design_gate` in the feature's front matter
 
 | `design_gate` | Meaning | Suggest when |
 | --- | --- | --- |
-| `accept` | the feature cannot be accepted until its design is confirmed | the screens are the point (a new flow, a form people will argue about) |
-| `plan` | the feature can be accepted; the coding plan waits for the design | the rules are clear, only the look is open |
+| `accept` | the feature cannot be accepted until its screens and the project design set are confirmed | the screens are the point (a new flow, a form people will argue about) |
+| `plan` | the feature can be accepted; the coding plan waits for the same | the rules are clear, only the look is open |
 | `none` | no wait | no new screens, or a small change to an existing one |
 
 `design` in front matter tracks the drawing: `pending` (asked for), `drawn` (result checked,
 waits for the user), `confirmed`, `redesign` (the user asked for changes). These keys live in
-front matter, so changing them never makes an accepted feature stale.
+front matter, so changing them never makes an accepted feature stale. The design set keeps the
+same `design` state, its answers and its handoff in `design/system/`.
 
 ## The brief
 
-`design_handoff.py brief --mode <mode> [--feat FEAT-NNN] [--notes "..."]` prints it as JSON.
+`design_handoff.py brief --mode <mode> [--feat FEAT-NNN] [--notes "..."] [--platform <p>]`
+prints it as JSON. No `--feat` means the project design set; `result`, `answer`, `confirm` and
+`redesign` take the same rule.
 Pass it to the design subagent whole, with its `say`: "You are the design subagent. Do the
 brief. You may start your own subagents. Write only inside `allowed`. Finish with the result
 JSON, and nothing else." With no subagent, follow `say_without_subagent` yourself.
@@ -84,17 +104,18 @@ JSON, and nothing else." With no subagent, follow `say_without_subagent` yoursel
 | `skill_mode` | the mode to run the skill in, when it has modes (see below) |
 | `audience` | `fusion` or `agents` ([audience.md](audience.md)) |
 | `request` | the ask in one plain line, in the skill's own terms, so it routes without a routing question |
-| `feature` | id, title, and the feature file's path to read (none for `system`) |
+| `feature` | id, title, and the feature file's path to read (null for `system`) |
+| `prepared` | `self` and `system` only: the DESIGN.md skeleton and mockup copies just written |
 | `context` | paths to read first: the project, the agreed idea briefs (People, Purpose), DESIGN.md, the screen map, the feature, its design folder |
 | `code_roots` | where the app's code lives, for a skill that reads code (design-engine's detection) |
 | `scope` | the screens to draw (names from the screen map or the feature), or the components |
-| `intent` | what the agreed spec already decides, with its source: the UI `targets` from the locked stack, the scoped `screens` with route, entry, sign-in and milestone, the feature's acceptance `criteria` (Given/When/Then), and its Goal, Context, rules, edge cases, NFRs, UI/UX, out of scope and Decisions |
+| `intent` | what the agreed spec already decides, with its source: the UI `targets` (the locked stack's UI layers with their frameworks; before the lock, only the platform), the scoped `screens` with route, entry, sign-in and milestone, the feature's acceptance `criteria` (Given/When/Then), and its Goal, Context, rules, edge cases, NFRs, UI/UX, out of scope and Decisions |
 | `notes` | the user's words for a redesign, verbatim |
 | `answers` | the owner's answers to the skill's own questions in this run, in their words ([The skill's own turns](#the-skills-own-turns)) |
 | `rules` | the hard rules below; with a named skill, first "load and run the skill, draw nothing by hand" |
 | `save` | named skill only: design only, no code, and this brief is the owner's ask to write every file the run makes to disk, with the handoff in the feature's `design/handoff.md` |
-| `design_set` | named skill only: where DESIGN.md and the library live (FEAT-000's `foundation/`). Treat that folder as the project root for the skill; design-engine looks for DESIGN.md only at the repository root, `docs/` and `design/` |
-| `allowed` | the only paths the subagent may write: the feature's `design/` folder and, for a named skill, `design_set`'s DESIGN.md and library |
+| `design_set` | where DESIGN.md and the library live (`design/`). A named skill treats that folder as the project root; design-engine looks for DESIGN.md only at the repository root, `docs/` and `design/` |
+| `allowed` | the only paths the subagent may write: the feature's `design/` folder (the set's `design/system/` for `system`) and `design_set`'s DESIGN.md and library |
 | `result` | where to write the result JSON, and its shape |
 
 **Rules every brief carries.**
@@ -159,7 +180,7 @@ The subagent writes one JSON file at the path the brief names:
   "feature": "FEAT-004",
   "files": ["work/shop/FEAT-004/design/checkout.md"],
   "pictures": [{"screen": "Checkout", "path": "work/shop/FEAT-004/design/checkout.png"}],
-  "library": [{"path": "work/foundation/FEAT-000/foundation/docs/designs/screens/checkout.md", "status": "designed"}],
+  "library": [{"path": "design/docs/designs/screens/checkout.md", "status": "designed"}],
   "handoff": "work/shop/FEAT-004/design/handoff.md",
   "asks": [{"kind": "token", "what": "colors.warning", "why": "late payment banner"}],
   "questions": ["Should a guest see saved cards?"],
@@ -168,17 +189,17 @@ The subagent writes one JSON file at the path the brief names:
 }
 ```
 
-Paths are relative to the project folder. Before any code exists, a feature's own pictures live
-in its `design/` folder; the foundation feature's design system lives in its `foundation/`
-folder (DESIGN.md and the library beside it). `status` is `done`, `needs_input` (questions
-block the rest) or `failed` (say why in `checks`).
+Paths are relative to the project folder. A feature's own pictures live in its `design/`
+folder; the design system lives in the project design set (`design/`: DESIGN.md and the
+library beside it). A `system` result names no feature. `status` is `done`, `needs_input`
+(questions block the rest) or `failed` (say why in `checks`).
 
 `skill` names the skill that made the files, and must match `tooling.design_skill`.
 `handoff` (named skill) is the skill's own handoff, saved inside `allowed`: for design-engine
 the direction or change summary, the Final Prompt and the Build Notes. `library` lists the
 library files the run wrote, each with the skill's status. `checks` is the skill's own score.
 
-`design_handoff.py result --feat FEAT-NNN --file <result.json>` checks it: `skill` matches,
+`design_handoff.py result [--feat FEAT-NNN] --file <result.json>` checks it: `skill` matches,
 every path inside `allowed`, every picture present, every scoped screen covered. With a named
 skill it also runs `check_external` on the design set in every mode: DESIGN.md carries the
 skill's `settings:` block (a set with none, or with specwright's own `## Map`, was written by
@@ -196,8 +217,8 @@ state. Its `checks` go in the task's Evidence.
 
 ## When to draw
 
-- The foundation's `system` run as soon as the stack is locked with a UI layer and the skill is
-  chosen, so the direction pick and the pilot reach the owner early.
+- The project's `system` run when the first UI feature needs it, or at intake or the first
+  draft when mockups exist, once the skill is chosen. No FEAT-000 and no locked stack needed.
 - A feature's `screens` run as soon as its gate is set to `accept` or `plan`: `gate` prints the
   brief to run. Draw while the owner is in the conversation, since the skill's turns need them.
 - A change request's `redesign` before its tasks (above).
@@ -207,11 +228,13 @@ state. Its `checks` go in the task's Evidence.
 
 ## What the code builds from
 
-With a named skill, a feature's screen tasks build from the skill's own record, not from the
-pictures alone: the feature's `design/handoff.md` (its Final Prompt holds the content, states,
-motion, acceptance and Avoid list), the library's screen file for each screen and the
-component files it lists, and DESIGN.md's tokens. The coding plan names them
-(sw-forge `plan-detail.md`, Design docs).
+The repository's copy of the set comes from FEAT-000's tasks. With a named skill, a feature's
+screen tasks build from the skill's own record, not from the pictures alone: the feature's
+`design/handoff.md` (its Final Prompt holds the content, states, motion, acceptance and Avoid
+list), the library's screen file for each screen and the component files it lists, and
+DESIGN.md's tokens. A task copies the confirmed set files its screens add into the repository;
+no task draws or changes them. The coding plan names them (sw-forge `plan-detail.md`, Design
+docs).
 
 ## Several features at once
 
