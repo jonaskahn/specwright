@@ -90,12 +90,11 @@ class SplitLayoutTests(unittest.TestCase):
             "web/docs/architecture.md",
             "web/docs/conventions/typescript.md",
             "web/docs/conventions/react.md",
-            "web/DESIGN.md",
         ):
             self.assertIn(rel, names)
         self.assertNotIn("docs/conventions/go.md", names, "conventions live in each app")
-        self.assertNotIn("DESIGN.md", names, "design lives in the app that draws it")
-        self.assertNotIn("api/DESIGN.md", names, "the backend draws nothing")
+        # The design is the BA line's project design set: the foundation drafts none of it.
+        self.assertFalse([n for n in names if n.endswith("DESIGN.md")], names)
         ref = self.ref()
         guide = (ref / "AGENTS.md").read_text()
         self.assertIn("| Backend | `api/` |", guide)
@@ -126,7 +125,8 @@ class SplitLayoutTests(unittest.TestCase):
         self.assertIn("web/docs/conventions/react.md: ", found)
         self.assertNotIn("AGENTS.md does not point", found)
         code, out, _ = self.cli("design-check", "--feat", "FEAT-000")
-        self.assertTrue(all(f.startswith("web/") for f in out["findings"]), out)
+        self.assertTrue(out["dir"].endswith("/design"), out)
+        self.assertTrue(any("not confirmed" in f for f in out["findings"]), out)
 
     def test_an_app_at_the_root_keeps_its_rules_there_scoped(self):
         self.cli("set", "--layer", "backend", "--folder", ".")

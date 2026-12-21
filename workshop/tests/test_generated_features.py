@@ -94,8 +94,8 @@ class GeneratedFeatureTests(unittest.TestCase):
     def test_desktop_foundation_and_skeleton_are_ready_as_drafted(self):
         self.project({"frontend": {"language": "rust", "framework": "gpui"}})
         self.draft_foundation("per-feature")
-        # Real content: the design values the owner confirms.
-        out = paths.foundation_dir(self.root, "FEAT-000")
+        # Real content: the design values the owner confirms, in the project design set.
+        out = paths.design_set_dir(self.root)
         put(out / "DESIGN.md", DESIGN)
         put(out / "docs/design/components/button.md", BUTTON)
         put(out / "docs/design/screens/checkout.md", CHECKOUT)
@@ -107,10 +107,12 @@ class GeneratedFeatureTests(unittest.TestCase):
         self.project({"frontend": {"language": "rust", "framework": "gpui"}})
         self.draft_foundation("per-feature")
         for kind, name in (("--component", "button"), ("--screen", "home")):
-            self.run_cli(foundation_cli, "design-new", kind, name, "--feat", "FEAT-000")
-        found = {(f["rule"], f["path"]) for f in self.lint()}
-        # The unfilled values still block, as findings of the feature (L-084), not as records.
-        self.assertEqual(found, {("L-084", "work/foundation/FEAT-000/FEAT-000.feature.md")})
+            self.run_cli(foundation_cli, "design-new", kind, name)
+        self.assertTrue((paths.design_set_dir(self.root) / "docs/design/screens/home.md").is_file())
+        # The set is BA work checked by its own result and design-check: the foundation's
+        # review reads none of it, and its files are never read as records.
+        self.assertEqual(self.lint(), [])
+        self.assertFalse((paths.foundation_dir(self.root, "FEAT-000") / "DESIGN.md").exists())
 
     def test_a_foundation_without_design_documents_is_ready_as_drafted(self):
         self.project({"backend": {"language": "python", "framework": "fastapi"}})
@@ -169,8 +171,8 @@ class GeneratedFeatureTests(unittest.TestCase):
             self.assertNotIn("business objective", str(exc))
 
     def design_with_mockup(self):
-        """The foundation's design set plus 1 mockup stored as an asset, as intake does."""
-        out = paths.foundation_dir(self.root, "FEAT-000")
+        """The project design set plus 1 mockup stored as an asset, as intake does."""
+        out = paths.design_set_dir(self.root)
         put(out / "DESIGN.md", DESIGN)
         put(out / "docs/design/components/button.md", BUTTON)
         put(out / "docs/design/screens/checkout.md", CHECKOUT)

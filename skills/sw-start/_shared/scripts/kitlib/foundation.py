@@ -1120,10 +1120,10 @@ def agents_md(
             *(
                 [
                     "## Design",
-                    "- UI work reads `DESIGN.md` first: tokens, rules, and a map of "
-                    "`docs/design/components/` and `docs/design/screens/`.",
+                    "- UI work reads `DESIGN.md` first: its tokens, rules and library.",
                     "- Use the tokens; never invent a color, size or radius. A screen or "
-                    "component that is not documented is added to docs/design/ in the same task.",
+                    "component the design does not have is a question for the owner, never "
+                    "drawn in a task.",
                     "",
                 ]
                 if tooling.get("design", "none") != "none"
@@ -1688,15 +1688,12 @@ def feature_sections(
     if design != "none":
         acs.append(
             ac(
-                "UI work has one design source",
-                "a coding agent starts a UI task",
-                "it reads `DESIGN.md`",
-                "it finds the color, type, spacing, radius and component tokens with their "
-                "purpose, and a Map whose every row opens a file under `docs/design/`: a "
-                "component file gives its role, parts, variants, states, behaviour, rules "
-                "and its CSS written with the tokens; a screen file lists its components in "
-                "the order they appear and says how the screen looks, with any mockup last "
-                "as a reference only; no file names a framework or needs another file",
+                "The confirmed design is in the repository and its tokens are code",
+                "the confirmed project design set (`DESIGN.md` and its library)",
+                "the foundation is built",
+                "`DESIGN.md` and its library sit beside each UI app's `AGENTS.md`, copied "
+                "unchanged; every color, type, spacing and radius token exists once in code "
+                "as a theme value; no screen or component is drawn or changed here",
             )
         )
     run = tooling.get("run") or {}
@@ -1795,7 +1792,12 @@ def feature_sections(
             "`foundation/Makefile`"
             + (", `foundation/AGENTS.md`" if agent_file else "")
             + (f", `foundation/{CONVENTIONS_DIR}/`" if conventions else "")
-            + (", `foundation/DESIGN.md` and `foundation/docs/design/`" if design != "none" else "")
+            + (
+                ". Design: the confirmed project design set `design/` (`DESIGN.md` and its "
+                "library), drawn on the BA line; copied in, never redrawn"
+                if design != "none"
+                else ""
+            )
             + (
                 ". Tool versions: the ones the code already pins; nothing is upgraded here."
                 if existing
@@ -1832,13 +1834,9 @@ def feature_sections(
             "measured from the CI job log."
         ),
         "UI/UX": (
-            "None — no screens are built here. Design rules only: `DESIGN.md` (tokens and rules, "
-            f"{FORMAT_NOTE}) and `docs/design/` drawn from the confirmed mockups"
-            + (
-                "; every mockup screen gets its file now."
-                if design == "foundation"
-                else "; screen files are added by each feature's UI tasks."
-            )
+            "None — no screens are built here. The confirmed project design set (`DESIGN.md`, "
+            f"{FORMAT_NOTE}, and its library) is copied into the repository and its tokens "
+            "become the theme; the UI skeletons build the frame from it."
             if design != "none"
             else "None — no user interface in the foundation."
         ),
@@ -1853,9 +1851,9 @@ def feature_sections(
             )
             + "- Feature code — reason: each feature has its own feature."
             + (
-                "\n- Screen documents — reason: each feature writes its own when its UI "
-                "tasks are planned in sw-forge."
-                if design == "per-feature"
+                "\n- Drawing or changing the design — reason: the design set and each "
+                "feature's screens are drawn and confirmed on the BA line."
+                if design != "none"
                 else ""
             )
         ),

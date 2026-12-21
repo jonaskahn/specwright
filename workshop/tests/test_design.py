@@ -267,14 +267,16 @@ class FoundationDesignTests(unittest.TestCase):
     def test_feature_and_agents_file_point_to_the_design(self):
         tooling = {**foundation.default_tooling(self.profile), "design": "per-feature"}
         sections = foundation.feature_sections(tooling, None, "000")
-        self.assertIn("UI work has one design source", sections["Acceptance criteria"])
-        self.assertIn("Screen documents", sections["Out of scope"])
+        acs = sections["Acceptance criteria"]
+        self.assertIn("The confirmed design is in the repository and its tokens are code", acs)
+        self.assertIn("Drawing or changing the design", sections["Out of scope"])
         agents = foundation.agents_md(tooling, "Shop", {})
         self.assertIn("UI work reads `DESIGN.md` first", agents)
         plain = {**tooling, "design": "none"}
         self.assertNotIn("DESIGN.md", foundation.agents_md(plain, "Shop", {}))
         self.assertNotIn(
-            "design source", foundation.feature_sections(plain, None, "000")["Acceptance criteria"]
+            "confirmed design",
+            foundation.feature_sections(plain, None, "000")["Acceptance criteria"],
         )
 
 

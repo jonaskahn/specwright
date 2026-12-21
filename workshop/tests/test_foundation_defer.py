@@ -183,7 +183,11 @@ class DesignDecisionTests(test_workflow.WorkflowTestCase):
         self.assertEqual(self.cli("set", "--design", "per-feature")[0], 0)
         code, out = self.cli("draft", "--feat", "FEAT-000")
         self.assertEqual(code, 0)
-        self.assertTrue(any(f.endswith("DESIGN.md") for f in out["files"]), out)
+        # The foundation never writes the design: the project design set is the BA line's.
+        self.assertFalse(any(f.endswith("DESIGN.md") for f in out["files"]), out)
+        code, out = self.cli("design-check", "--feat", "FEAT-000")
+        self.assertEqual(code, 1)
+        self.assertTrue(any("not confirmed" in f for f in out["findings"]), out)
         state = start.foundation_state(self.root, "REF", {"registered": []})
         self.assertNotIn("design", state)
 

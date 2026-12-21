@@ -23,28 +23,31 @@
     foundation.py draft --feat FEAT-NNN [--bo BO-NNN]
                                                  fill the reserved feature; write reference files
                                                  beside it: foundation/{Makefile,AGENTS.md},
-                                                 foundation/docs/conventions/<language|framework>.md;
-                                                 with --design, DESIGN.md and docs/design/ with
-                                                 the mockup images copied in. Several apps
+                                                 foundation/docs/conventions/<language|framework>.md.
+                                                 Never DESIGN.md: the project design set
+                                                 (design/) is the BA line's. Several apps
                                                  (layers): the root AGENTS.md is a guide to them
                                                  with the shared docs/ (overview, architecture,
                                                  integration, ...), and every app folder
                                                  (--folder, plain or git submodule) gets its own
                                                  AGENTS.md, Makefile, docs/architecture.md,
-                                                 docs/conventions/ and, for a UI app, design
-    foundation.py design-new (--component NAME | --screen NAME [--image FILE])
-                             [--feat FEAT-NNN | --dir PATH]
+                                                 docs/conventions/
+    foundation.py design-new (--component NAME | --screen NAME [--image FILE]) [--dir PATH]
                                                  write the skeleton of one component or screen
-                                                 file: its sections, each a question to answer
+                                                 file in the project design set (or PATH): its
+                                                 sections, each a question to answer (`self`)
     foundation.py repo-check [--feat FEAT-NNN | --dir PATH]
                                                  are the agent files done: AGENTS.md names its
                                                  guidelines source, every conventions file has
                                                  sources and nothing UNKNOWN, and no file names
                                                  the specification tool
-    foundation.py design-check [--feat FEAT-NNN | --dir PATH]
+    foundation.py design-check [--feat FEAT-000 | --dir PATH]
                                                  is the design set complete, confirmed and isolated
                                                  (no UNKNOWN, CSS only in a component block,
-                                                 no outside link)
+                                                 no outside link): the project design set, or a
+                                                 repository folder. --feat FEAT-000: the set
+                                                 the foundation brings in is there and
+                                                 confirmed (before its plan, Dev side)
 
 AGENTS.md opens with working guidelines whose text is read from --guidelines (default: the
 andrej-karpathy-skills CLAUDE.md) when the coding agent implements the feature, and the
@@ -70,6 +73,7 @@ from kitlib import (  # noqa: E402
     adopt,
     coderoots,
     design,
+    designflow,
     foundation,
     frontmatter,
     fsio,
@@ -266,20 +270,15 @@ def main(argv=None):
                         {
                             "refused": f"{skill} draws this project's design; design-new is "
                             "the self route",
-                            "next": f"design_handoff.py brief --mode system|shell|screens "
-                            f"--feat FEAT-NNN, then run {skill} on the brief "
+                            "next": "design_handoff.py brief --mode system (or shell|screens "
+                            f"--feat FEAT-NNN), then run {skill} on the brief "
                             "(references/design-handoff.md)",
                         },
                         indent=2,
                     )
                 )
                 return 1
-            if a.dir:
-                folder = Path(a.dir).resolve()
-            elif a.feat:
-                folder = paths.foundation_dir(base, a.feat.split(":")[-1])
-            else:
-                raise ValueError("design-new needs --feat FEAT-NNN or --dir PATH")
+            folder = Path(a.dir).resolve() if a.dir else paths.design_set_dir(base)
             rel = design.new_doc(
                 folder,
                 "component" if a.component else "screen",
@@ -512,8 +511,6 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
         if spot:
             kind = next(iter(tooling.get("layers") or {}), "app")
             write(layout.ARCHITECTURE_FILE, layout.architecture_md(name, kind), keep=True)
-        if mode != "none" and not design.external(tooling):
-            written += design.write_skeleton(out, name, design.visual_assets(base), mode)
         return written
 
     repo = workspace.code_repo_root(root)
@@ -568,13 +565,6 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
             f"{folder}/{layout.ARCHITECTURE_FILE}", layout.architecture_md(title, layer), keep=True
         )
         conventions(folder, items)
-        if draws and not design.external(tooling):
-            written += [
-                f"{folder}/{w}"
-                for w in design.write_skeleton(
-                    out / folder, title, design.visual_assets(base), mode
-                )
-            ]
     if agents:
         guide = layout.guide_md(name, entries, foundation.COMMIT_RULES, root_rules=bool(root_layer))
         if root_layer:
@@ -602,8 +592,6 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
         conventions(
             ".", foundation.convention_targets(profile, foundation.sub_tooling(tooling, root_layer))
         )
-        if mode != "none" and root_layer in ui and not design.external(tooling):
-            written += design.write_skeleton(out, name, design.visual_assets(base), mode)
     if not spot:
         for rel, text in layout_shared(name).items():
             write(rel, text, keep=True)
@@ -655,7 +643,10 @@ def _today() -> str:
 
 
 def _design_check(a, base, data, ui=False) -> int:
-    """Exit 0 when the design set is complete and isolated, 1 with findings, 2 on usage."""
+    """Exit 0 when the design set is complete and isolated, 1 with findings, 2 on usage.
+
+    No --dir: the project design set (paths.design_set_dir), one for every app. --feat
+    FEAT-000 adds that it is confirmed: the foundation's plan brings it into the repository."""
     saved = (data.get("tooling") or {}).get("design")
     if not a.dir and saved is None and ui:
         finding = (
@@ -667,32 +658,19 @@ def _design_check(a, base, data, ui=False) -> int:
     if not a.dir and saved == "none":
         print(json.dumps({"design": "none", "findings": []}, indent=2))
         return 0
-    if a.dir:
-        folder = Path(a.dir).resolve()
-    elif a.feat:
-        folder = paths.foundation_dir(base, a.feat.split(":")[-1])
-    else:
-        raise ValueError("design-check needs --feat FEAT-NNN or --dir PATH")
+    folder = Path(a.dir).resolve() if a.dir else paths.design_set_dir(base)
     tooling = data.get("tooling") or {}
     mode = tooling.get("design", "foundation")
     mode = mode if mode in design.SCREEN_MODES else "foundation"
-    ui = [k for k in foundation.sub_projects(tooling) if k in schema.UI_TASK_LAYERS]
-
-    def run(where: Path) -> list[str]:
-        # A named design skill keeps its own library format: check only what specwright needs.
-        if design.external(tooling):
-            return design.check_external(where)
-        return design.check(where, mode)
-
-    if a.dir or not ui:
-        findings = run(folder)
+    # A named design skill keeps its own library format: check only what specwright needs.
+    if design.external(tooling):
+        findings = design.check_external(folder)
     else:
-        # Several apps: each app that draws a user interface owns its design set.
-        findings = []
-        for layer in ui:
-            at = foundation.layer_folder(tooling, layer)
-            found = run(folder if at == "." else folder / at)
-            findings += found if at == "." else [f"{at}/{f}" for f in found]
+        findings = design.check(folder, mode)
+    if a.feat and not a.dir:
+        wait = designflow.set_waits(base)
+        if wait:
+            findings.append(wait)
     out = {"dir": str(folder), "findings": findings}
     if design.external(tooling):
         out["skill"] = design.skill_of(tooling)

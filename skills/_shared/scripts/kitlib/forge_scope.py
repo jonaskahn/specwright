@@ -231,6 +231,7 @@ class ScopeGate:
         self.stack_profile = stack.effective(self.root, scope) or {}
         self.locked = bool((self.stack_profile.get("locked") or {}).get("hash"))
         self.code_roots = coderoots.registered(self.root, scope)
+        self.tooling = (stack.load(stack.path_for(self.root, scope)) or {}).get("tooling") or {}
 
     def skeleton_deps(self, feat: str) -> set[str]:
         """The unbuilt skeletons this feature is built on: those of the app layers its tasks
@@ -264,7 +265,9 @@ class ScopeGate:
             why.append(f"active approval is {approval}")
         if blockers.blocking_questions(self.base, self.scope, feat):
             why.append("an open blocking question names this feature")
-        design_wait = designflow.waits(self.base, feat, "plan")
+        design_wait = designflow.waits(self.base, feat, "plan") or designflow.build_waits(
+            self.base, feat, self.tooling
+        )
         if design_wait:
             why.append(design_wait)
         tasks_text = taskdoc.text(self.base, feat)

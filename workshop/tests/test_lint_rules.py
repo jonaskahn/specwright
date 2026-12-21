@@ -816,25 +816,19 @@ class RuleTests(unittest.TestCase):
         self.assertNotIn("L-083", rules(question("Q-001", affects="[FEAT-002]")))
         self.assertIn("L-083", lint.REVIEW)
 
-    def test_l084(self):
+    def test_the_foundation_review_reads_no_design(self):
         from unittest import mock
 
         feature = doc(update(kind="foundation"))
         design = {"tooling": {"design": "foundation"}}
-
-        def rules(data):
-            with (
-                mock.patch("kitlib.workspace.find_root", return_value=self.base),
-                mock.patch("kitlib.stack.load", return_value=data),
-            ):
-                return {f.rule for f in lint.lint_document(feature, self.context([feature]))}
-
-        # Design documents chosen but DESIGN.md never written: review is blocked.
-        self.assertIn("L-084", rules(design))
-        self.assertNotIn("L-084", rules({"tooling": {"design": "none"}}))
-        self.assertNotIn("L-084", rules(None))
-        self.assertNotIn("L-084", {f.rule for f in self.findings(doc())})
-        self.assertIn("L-084", lint.REVIEW)
+        with (
+            mock.patch("kitlib.workspace.find_root", return_value=self.base),
+            mock.patch("kitlib.stack.load", return_value=design),
+        ):
+            found = {f.rule for f in lint.lint_document(feature, self.context([feature]))}
+        # The design set is the BA line's; FEAT-000's plan waits for it, never its review.
+        self.assertNotIn("L-084", found)
+        self.assertNotIn("L-084", lint.REVIEW)
 
     def test_l071(self):
         document = doc(update(legacy_ids=["F04.06"]))

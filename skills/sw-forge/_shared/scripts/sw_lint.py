@@ -66,7 +66,6 @@ REVIEW = {f"L-{n:03}" for n in range(5, 16)} | {
     "L-080",
     "L-082",
     "L-083",
-    "L-084",
     "L-085",
     "L-086",
     "L-087",
@@ -100,7 +99,6 @@ RULE_IDS = {
         80,
         82,
         83,
-        84,
         85,
         86,
         87,
@@ -170,7 +168,6 @@ RULE_HELP = {
         "section per planned task with real files."
     ),
     "L-083": "A business question that names this feature is still open; answer it before review.",
-    "L-084": "The foundation's design set is incomplete, unconfirmed or names code (design-check).",
     "L-085": "A built feature does not change in place; a change to it is a nested CR inside it.",
     "L-086": "An accepted nested change request must still hold: its delta, criteria and guard.",
     "L-087": (
@@ -620,9 +617,6 @@ def lint_document(doc, ctx):
             and blockers.stage_of(d.fm) == "spec"
             and doc.spec_id in {r.id for r in ids.find_refs(str(d.fm.get("affects", "")))}
         )
-        if fm.get("kind") == "foundation":
-            for problem in _design_findings(ctx, doc.spec_id):
-                emit("L-084", problem)
         if str(fm.get("status")) in increment.BUILT and not doc.card:
             # Every accept and sign-off names the hash of the text it accepted.
             built_hash = hashing.draft_hash(doc.raw)
@@ -1106,8 +1100,9 @@ def discover(base, ignore=()):
         if path.name in {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md"}:
             continue
         # Product files the foundation feature holds for the repository, checked by
-        # `foundation.py repo-check` and `design-check`, never specification records.
-        if _foundation_product_file(parts):
+        # `foundation.py repo-check`, and the project design set, checked by
+        # `design_handoff.py result` and `design-check`: never specification records.
+        if _foundation_product_file(parts) or parts[0] == paths.DESIGN_SET:
             continue
         # Spec-root reading guide. Example IDs in it are not specification records.
         if path.name == workspace.DOC_INDEX_NAME and path.parent == base:
@@ -1489,18 +1484,6 @@ def report_text(ctx, findings):
     waivers = tables.Table(["Rule", "Applies to", "Decision", "Evidence"])
     waivers.rows = [list(w) for w in ctx.waivers]
     return header + table.render() + "\n## Recognized waivers\n\n" + waivers.render()
-
-
-def _design_findings(ctx, spec_id: str) -> list[str]:
-    """design-check findings for the foundation feature when the owner chose design documents."""
-    from kitlib import stack
-
-    root = workspace.find_root(ctx.base)
-    data = stack.load(stack.path_for(root, ctx.scope)) if root else None
-    mode = ((data or {}).get("tooling") or {}).get("design", "none")
-    if mode not in design.SCREEN_MODES:
-        return []
-    return design.check(paths.foundation_dir(ctx.base, spec_id.split(":")[-1]), mode)
 
 
 def run(root, gate="review", scope=None):
