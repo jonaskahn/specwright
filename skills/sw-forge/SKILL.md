@@ -36,8 +36,9 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    approval, or whose tasks are missing, unconfirmed or stale (`_shared/scripts/chain.py gate
    plans --feat FEAT-NNN`). Not passing → hand back to sw-craft (`_shared/references/chain.md`).
 3. **Choose what to plan** (`references/scope-gate.md`), from `forge.py scope`:
-   - **Plans run in parallel.** Any person or session plans any **free** task: a not-started
-     task whose dependencies are done, or free too. Planning claims it: `Status by:` names the
+   - **Plans run in parallel.** `forge.py scope` recommends **free** tasks: not started, their
+     dependencies done. Planning one on an open dependency only warns; it starts once they are
+     done. Planning claims it: `Status by:` names the
      person and the agent, and `forge.py` commits and pushes the claim at once, and again on
      done or blocked, so other machines and the team see it (`git pull` before you plan). A
      task someone else holds is theirs (`taken`): plan another, or take it over only after that
