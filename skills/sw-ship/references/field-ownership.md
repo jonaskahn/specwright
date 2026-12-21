@@ -2,18 +2,22 @@
 
 Convert only fields this skill owns; preserve everything else byte for byte.
 
-## Owned Jira fields
+## Owned fields
+
+`tracker_apply.py ops` (session tool) and `apply` (`gh`, `glab`) send the same fields to every
+tracker.
 
 | Field | Source |
 | --- | --- |
-| `description` | Draft body, converted by `adf.md_to_adf`. |
-| `summary` | Draft front matter `title` (at most 100 characters). |
-| `labels` | Merged, never replaced: existing labels plus `specwright`, `feat:<id>`, `proj:<scope>`, `group:<name>`, `milestone:<name>` and one label per feature tag (`tag:<word>` for a plain tag, a `key:value` tag such as `area:billing` as itself). |
-| `parent` | Tasks only: the feature's Tracker key from the registry, planned by `levels_plan`. A feature has no parent. |
-| `issuetype` | Derived from the level (`Story`, `Sub-task`), overridable in `publish.issue_types`. |
-| `priority` | Derived from feature `priority` (`must` High, `should` Medium, `could` Low), overridable in `publish.priority_map`. |
+| `title` (Jira `summary`) | Feature `title`; a task as `TASK-NNN-N <title>`. At most 250 characters. |
+| `body` (Jira `description`) | Feature Markdown without its tasks, or the task block; then a `Blocked by:` line and the hidden marker. The Jira tool converts the Markdown. |
+| `labels` | Added, never replaced: `specwright`, `proj:<scope>`, `feat:<id>`, `group:<name>`, `milestone:<name>`, one per feature tag (`_shared/references/tracker.md`). |
+| `parent` | A task's create only: the feature's Tracker key. A feature has no parent; an update never re-parents. |
+| `type` | From the level (Story, Sub-task on Jira), overridable in `publish.issue_types`. |
+| `priority` | Jira feature only: from feature `priority` (`must` High, `should` Medium, `could` Low), overridable in `publish.priority_map`. |
+| `blocked_by` | Blocking links to published dependencies (`_shared/references/tracker.md`). |
 
-These three are derived at publish and are not feature keys. Foreign fields, labels and links stay
+These are derived at publish and are not feature keys. Foreign fields, labels and links stay
 untouched. Do not store `jira_summary`, `jira_parent`, `jira_issuetype` or `jira_priority` on the feature.
 
 ## Local index writes
