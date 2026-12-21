@@ -17,9 +17,9 @@ Any failure stops the plan. Fix it through the owning skill; never weaken a gate
 
 ## Identity
 
-The registry `Tracker key` is authoritative. When absent, labels and the entity property only
-name candidates. More than one candidate stops the run; so does a property naming another
-feature. No candidate reads as `NEW`. Re-read the remote update timestamp right before an edit.
+The registry `Tracker key` is authoritative. When absent, the `feat:` label and the body marker
+only name candidates. More than one candidate stops the run; so does a marker naming another
+item. No candidate reads as `NEW`. Re-read the remote update timestamp right before an edit.
 
 ## Confirmation
 

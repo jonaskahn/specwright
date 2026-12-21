@@ -1,22 +1,20 @@
-"""Prepare and execute one explicitly confirmed Jira feature change."""
+"""Preconditions, the per-level dry-run and the local record of one confirmed publish.
+
+The remote calls are made by a session tracker tool or by `tracker_apply.py` (gh, glab).
+"""
 
 from __future__ import annotations
 
-import argparse
 import json
 import re
-import sys
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from pathlib import Path
 
 from kitlib import (
-    adf,
     audience,
     frontmatter,
     hashing,
     ids,
-    jira_diff,
-    jira_port,
     miniyaml,
     paths,
     tables,
@@ -25,7 +23,6 @@ from kitlib import (
 )
 
 CONFIRM = re.compile(r"^PUBLISH ([A-Z]{2,5}:FEAT-\d{3}) ([0-9a-f]{8})$")
-PROPERTY = "specwright.identity"
 
 
 class PublishError(ValueError):
@@ -39,12 +36,8 @@ class Context:
     scope: str
     scope_id: str
     draft: Path
-    card: Path
     registry: Path
-    rtm: Path
-    log: Path
     manifest: dict
-    jira_key: str | None = None
 
 
 def context(root: Path, feat: str, scope: str | None = None) -> Context:
@@ -60,10 +53,7 @@ def context(root: Path, feat: str, scope: str | None = None) -> Context:
         selected,
         scope_id,
         draft,
-        paths.card(base, feat),
         base / ".metadata/id-registry.md",
-        base / ".metadata/generated/rtm.md",
-        base / ".metadata/write-log.md",
         manifest,
     )
 
@@ -103,158 +93,10 @@ def names(ctx: Context, draft: str) -> tuple[str, list[str]]:
     return str(fm.get("title") or fm.get("jira_summary") or ""), list(dict.fromkeys(aliases))
 
 
-def registry_key(ctx: Context) -> str | None:
-    table = tables.parse(ctx.registry.read_text(encoding="utf-8")).table
-    value = table.get(ctx.scope_id, "Tracker key") if table else None
-    return None if value in (None, tables.EMPTY) else value
-
-
-def identity(ctx: Context, port: jira_port.Port, project: str, feat: str) -> str:
-    """Registry wins; labels and properties only identify candidates to verify."""
-    known = registry_key(ctx)
-    if known:
-        return known
-    candidates = port.search_by_label(project, f"feat:{feat}")
-    if len(candidates) > 1:
-        raise PublishError(f"duplicate identity candidates: {[c.get('key') for c in candidates]}")
-    if not candidates:
-        return "NEW"
-    key = str(candidates[0].get("key"))
-    value = port.get_property(key, PROPERTY)
-    if isinstance(value, dict) and value.get("id") not in (None, ctx.scope_id):
-        raise PublishError("entity property identifies another feature")
-    return key
-
-
-def payload(ctx: Context, fields: dict) -> dict:
-    """Convert only owned fields; foreign labels and workflow data stay untouched."""
-    draft = ctx.draft.read_text(encoding="utf-8")
-    fm, body = frontmatter.split(draft)
-    owned = dict(fields)
-    owned["description"] = adf.md_to_adf(body)
-    owned["summary"] = str(fm.get("title") or fm.get("jira_summary") or "")
-    labels = set(owned.get("labels") or [])
-    labels |= {"specwright", f"feat:{fm['id']}", f"proj:{ctx.scope}"}
-    owned["labels"] = sorted(labels)
-    return owned
-
-
-def operations(
-    ctx: Context, action: str, fields: dict, key: str, updated: str
-) -> list[jira_port.Operation]:
-    """Include dependent property writes in the same hash-bound plan."""
-    if action == "no-op":
-        return []
-    result = []
-    if action == "create":
-        result.append(
-            jira_port.Operation(
-                "create", {"fields": fields}, idempotency_note="ambiguous create is never retried"
-            )
-        )
-        result.append(
-            jira_port.Operation(
-                "set_property",
-                {
-                    "key": "$created",
-                    "property_key": PROPERTY,
-                    "value": {
-                        "id": ctx.scope_id,
-                        "draft": hashing.draft_hash(ctx.draft.read_text()),
-                    },
-                },
-                idempotency_note="runs only after the create result supplies its key",
-            )
-        )
-    else:
-        result.append(
-            jira_port.Operation(
-                "edit",
-                {"key": key, "fields": fields},
-                expect_updated=updated,
-                idempotency_note="rechecks updated before edit",
-            )
-        )
-    return result
-
-
-def substitute(operation: jira_port.Operation, created_key: str) -> jira_port.Operation:
-    """Resolve the one advertised dependent path; never mutate the confirmed plan."""
-    data = json.loads(json.dumps(operation.payload))
-    if data.get("key") == "$created":
-        data["key"] = created_key
-    return jira_port.Operation(
-        operation.kind, data, operation.expect_updated, operation.idempotency_note
-    )
-
-
 def confirmed(token: str, result: dict) -> bool:
     match = CONFIRM.match(token.strip())
     return bool(
         match and match.group(1) == result["scope_id"] and match.group(2) == result["short_hash"]
-    )
-
-
-def execute(
-    ctx: Context, port: jira_port.Port, plan: jira_port.Plan, run: str
-) -> jira_port.Outcome:
-    """Bind every dependent operation to the original confirmed plan hash."""
-    errors = preconditions(ctx)
-    if errors:
-        raise PublishError("; ".join(errors))
-    original = [asdict(operation) for operation in plan.operations]
-    completed, results, created_key = 0, [], None
-    for operation in plan.operations:
-        if asdict(operation) not in original:
-            raise PublishError("operation is not part of the confirmed plan")
-        if created_key:
-            operation = substitute(operation, created_key)
-        outcome = jira_port.apply_plan(
-            port,
-            jira_port.Plan([operation]),
-            ctx.log,
-            run,
-            ctx.scope_id,
-            plan_hash=plan.short_hash,
-        )
-        if not outcome.ok:
-            return outcome
-        completed += outcome.completed
-        results.extend(outcome.results)
-        if operation.kind == "create" and outcome.results:
-            created_key = str(outcome.results[0].get("key"))
-    return jira_port.Outcome("ok", completed, results)
-
-
-def record(ctx: Context, key: str, draft: str) -> None:
-    """Update local indexes only after all external operations succeeded."""
-    doc = tables.parse(ctx.registry.read_text(encoding="utf-8"))
-    doc.table.upsert(
-        ctx.scope_id,
-        {
-            "Kind": "feature",
-            "Tracker key": key,
-            "Label": f"feat:{ctx.draft.stem}",
-            "Entity property": PROPERTY,
-            "Last published draft hash": hashing.draft_hash(draft),
-            "State": "published",
-        },
-    )
-    ctx.registry.write_text(doc.render(), encoding="utf-8")
-    matrix = tables.parse(ctx.rtm.read_text(encoding="utf-8"))
-    matrix.table.upsert(ctx.scope_id, {"Tracker [sw-ship]": key})
-    ctx.rtm.write_text(matrix.render(), encoding="utf-8")
-    card = ctx.card.read_text(encoding="utf-8")
-    ctx.card.write_text(
-        frontmatter.update(
-            card,
-            {
-                "status": "published",
-                "home": "tracker",
-                "links": [f"https://example.atlassian.net/browse/{key}"],
-            },
-        ),
-        encoding="utf-8",
     )
 
 
@@ -272,15 +114,6 @@ def _priority(base: Path, key: str, manifest: dict) -> str | None:
     table = (manifest.get("publish") or {}).get("priority_map") or DEFAULT_PRIORITY
     value = table.get(raw)
     return str(value) if value else None
-
-
-# Default Jira issue types per level; a manifest `publish.issue_types` may override them.
-ISSUE_TYPES = {"feature": "Story", "task": "Sub-task"}
-
-
-def issue_types(manifest: dict) -> dict[str, str]:
-    given = (manifest.get("publish") or {}).get("issue_types") or {}
-    return {level: str(given.get(level) or name) for level, name in ISSUE_TYPES.items()}
 
 
 def _registry_table(base: Path):
@@ -546,7 +379,13 @@ def record_levels(base: Path, plan: dict, keys: dict[str, str], draft_hash: str)
 def render_levels(plan: dict) -> str:
     """The per-level dry-run table shown before any confirmation."""
     where = f"{plan.get('tracker', 'jira')} {plan.get('place', '')}".strip()
-    lines = [f"{plan['scope_id']} → publish {plan['level']} to {where}", ""]
+    lines = [f"{plan['scope_id']} → publish {plan['level']} to {where}"]
+    # Names are shown beside the ID; they are not part of what the plan hash binds.
+    if plan.get("name"):
+        lines.append(f"Name: {plan['name']}")
+    if plan.get("aliases"):
+        lines.append(f"Aliases: {', '.join(plan['aliases'])}")
+    lines.append("")
     for row in plan["rows"]:
         parent = f" of {row['parent']}" if row.get("parent") else ""
         target = f" {row['key']}" if row.get("key") else ""
@@ -562,39 +401,3 @@ def render_levels(plan: dict) -> str:
         if row.get("labels"):
             lines.append(f"    labels: {', '.join(row['labels'])} · body {row['body_hash']}")
     return "\n".join(lines) + "\n"
-
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["plan", "verify"])
-    parser.add_argument("--root", default=".")
-    parser.add_argument("--feat", required=True)
-    parser.add_argument("--scope")
-    parser.add_argument("--confirm")
-    args = parser.parse_args(argv)
-    try:
-        ctx = context(Path(args.root).resolve(), args.feat, args.scope)
-        errors = preconditions(ctx)
-        if errors:
-            raise PublishError("; ".join(errors))
-        draft = ctx.draft.read_text(encoding="utf-8")
-        if args.command == "verify":
-            result = jira_diff.plan("", "", draft, scope_id=ctx.scope_id)
-            print(
-                json.dumps(
-                    {
-                        "confirm": confirmed(args.confirm or "", result),
-                        "short_hash": result["short_hash"],
-                    }
-                )
-            )
-            return 0
-        print(json.dumps({"scope_id": ctx.scope_id, "draft_hash": hashing.draft_hash(draft)}))
-        return 0
-    except (PublishError, OSError, ValueError) as exc:
-        print(f"error: {exc}", file=sys.stderr)
-        return 2
-
-
-if __name__ == "__main__":
-    sys.exit(main())

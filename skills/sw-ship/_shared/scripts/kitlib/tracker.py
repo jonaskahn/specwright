@@ -155,7 +155,7 @@ def number(key: str) -> int:
 
 def marker(item_id: str) -> str:
     """Hidden line in the body that names the item, so it is found again without the
-    registry (GitHub and GitLab have no entity property)."""
+    registry."""
     return MARKER.format(id=item_id)
 
 

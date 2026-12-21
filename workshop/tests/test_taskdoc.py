@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from kitlib import chain, frontmatter, hashing, jira_diff, publish, rtm, taskdoc
+from kitlib import chain, frontmatter, hashing, publish, rtm, taskdoc
 from tests.test_workflow import WorkflowTestCase
 
 SKILLS = Path(__file__).resolve().parents[2] / "skills"
@@ -92,7 +92,7 @@ class TaskdocTests(WorkflowTestCase):
         self.write_tasks()
         _, text = publish.content(self.base, {"id": "REF:FEAT-001", "level": "feature"})
         self.assertNotIn("TASK-001-1", text)
-        self.assertNotIn("Tasks", jira_diff.by_section(self.draft.read_text()))
+        self.assertNotIn("## Tasks", text)
         _, task = publish.content(self.base, {"id": "REF:TASK-001-1", "level": "task"})
         self.assertIn("as AC-001-1", task)
 

@@ -16,7 +16,6 @@ from kitlib import (
     frontmatter,
     graph,
     hashing,
-    jira_port,
     lifecycle,
     miniyaml,
     publish,
@@ -28,7 +27,7 @@ from kitlib import (
 )
 from tests.support import PLAN, put, put_tasks, task_block
 from tests.test_lint_rules import GOOD, doc, lint, update
-from tests.test_workflow import FakePort, WorkflowTestCase
+from tests.test_workflow import WorkflowTestCase
 
 ROOT = Path(__file__).resolve().parents[2]
 REVIEW_SCRIPT = ROOT / "skills/sw-craft/scripts/review.py"
@@ -373,11 +372,7 @@ class PublishWithoutPlanTests(SoloTestCase):
 
     def test_the_plan_prints_and_confirm_needs_the_exact_token(self):
         self.accept()
-        ctx = self.ctx()
-        port = FakePort()
-        fields = publish.payload(ctx, {"project": {"key": "PROJ"}})
-        plan = jira_port.Plan(publish.operations(ctx, "create", fields, "NEW", ""))
-        self.assertTrue(publish.execute(ctx, port, plan, "run1").ok)
+        self.assertEqual(publish.preconditions(self.ctx()), [])
         report = {"scope_id": "REF:FEAT-001", "short_hash": "abcd1234"}
         self.assertFalse(publish.confirmed("yes", report))
         self.assertFalse(publish.confirmed("PUBLISH REF:FEAT-001 deadbeef", report))

@@ -18,8 +18,7 @@ tool provides the capability. Never improvise credentials and never print a toke
 | GitHub | the GitHub MCP server (issues, sub-issues; the `projects` toolset for status) | `gh`, logged in: `gh issue view N --json title,body,labels,updatedAt`; writes only through `tracker_apply.py` and `status_sync.py` |
 | GitLab | the GitLab MCP server (`work_items` toolset) | `glab`, logged in: `glab issue view N --output json`; writes only through `tracker_apply.py` and `status_sync.py` |
 
-A Specwright source checkout holds a reference Jira REST adapter; it is an integration seam, not
-part of an installed skill. A CLI uses its own login: never read, print or store its token. When
+No Jira REST client ships. A CLI uses its own login: never read, print or store its token. When
 nothing supplies `tracker-read`, ask for pasted issue data. When nothing supplies `tracker-write`,
 nothing can be written: stop after the dry-run (`_shared/references/tracker.md`).
 

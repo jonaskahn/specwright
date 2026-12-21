@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kitlib import frontmatter, hashing, jira_port, paths, publish, review, tables, workspace
+from kitlib import frontmatter, hashing, paths, publish, review, tables, workspace
 from tests.support import put, put_tasks
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -220,47 +220,6 @@ class ReviewTests(WorkflowTestCase):
         self.assertTrue(review.stale(updated.replace("BO-001", "BO-002"), fm["signoffs"]))
 
 
-class FakePort(jira_port.Port):
-    def __init__(self):
-        self.keys = []
-        self.calls = []
-        self.updated = "t1"
-
-    def get_issue(self, key):
-        return {"key": key, "fields": {"updated": self.updated}}
-
-    def search_by_label(self, project, label):
-        self.calls.append(("search", project, label))
-        return [{"key": key} for key in self.keys]
-
-    def list_changelog(self, key):
-        return []
-
-    def list_comments(self, key):
-        return []
-
-    def create_issue(self, fields):
-        self.calls.append(("create", fields))
-        return {"key": "PROJ-14"}
-
-    def edit_issue(self, key, fields):
-        self.calls.append(("edit", key, fields))
-        return {"key": key}
-
-    def add_link(self, payload):
-        return payload
-
-    def attach_file(self, key, path):
-        return {"key": key}
-
-    def set_property(self, key, property_key, value):
-        self.calls.append(("property", key, property_key, value))
-        return {}
-
-    def get_property(self, key, property_key):
-        return {"id": "REF:FEAT-001"}
-
-
 class PublishTests(WorkflowTestCase):
     def ctx(self):
         return publish.context(self.root, "FEAT-001", "REF")
@@ -297,42 +256,11 @@ class PublishTests(WorkflowTestCase):
             ),
         )
 
-    def test_identity_checks_registry_then_label_then_property(self):
-        ctx = self.ctx()
-        port = FakePort()
-        self.assertEqual(publish.identity(ctx, port, "PROJ", "FEAT-001"), "NEW")
-        port.keys = ["PROJ-14"]
-        self.assertEqual(publish.identity(ctx, port, "PROJ", "FEAT-001"), "PROJ-14")
-        port.keys = ["PROJ-14", "PROJ-15"]
-        with self.assertRaises(publish.PublishError):
-            publish.identity(ctx, port, "PROJ", "FEAT-001")
-        registry = tables.parse(ctx.registry.read_text()).table
-        registry.upsert("REF:FEAT-001", {"Tracker key": "PROJ-99"})
-        ctx.registry.write_text(tables.Document("", registry, "").render())
-        self.assertEqual(publish.identity(ctx, port, "PROJ", "FEAT-001"), "PROJ-99")
-
     def test_confirmation_must_match_scope_and_report_hash(self):
         report = {"scope_id": "REF:FEAT-001", "short_hash": "abcd1234"}
         self.assertTrue(publish.confirmed("PUBLISH REF:FEAT-001 abcd1234", report))
         self.assertFalse(publish.confirmed("PUBLISH REF:FEAT-001 deadbeef", report))
         self.assertFalse(publish.confirmed("yes", report))
-
-    def test_create_plan_executes_only_hash_bound_dependent_writes(self):
-        self.promote()
-        ctx = self.ctx()
-        self.assertEqual(publish.preconditions(ctx), [])
-        port = FakePort()
-        fields = publish.payload(ctx, {"project": {"key": "PROJ"}})
-        ops = publish.operations(ctx, "create", fields, "NEW", "")
-        plan = jira_port.Plan(ops)
-        self.assertEqual([op.kind for op in ops], ["create", "set_property"])
-        outcome = publish.execute(ctx, port, plan, "run1")
-        self.assertTrue(outcome.ok)
-        self.assertEqual([call[0] for call in port.calls], ["create", "property"])
-        self.assertEqual(port.calls[1][1], "PROJ-14")
-        self.assertEqual(len(jira_port.Plan(ops).plan_hash), 64)
-        self.assertIn("INTENT", ctx.log.read_text())
-        self.assertIn("RESULT", ctx.log.read_text())
 
     def test_registry_is_not_updated_while_preconditions_fail(self):
         before = self.ctx().registry.read_bytes()
@@ -341,10 +269,10 @@ class PublishTests(WorkflowTestCase):
 
     def test_record_writes_local_indexes_after_success(self):
         ctx = self.ctx()
-        publish.record(ctx, "PROJ-14", DRAFT)
+        plan = {"scope_id": "REF:FEAT-001", "rows": [{"id": "REF:FEAT-001"}]}
+        publish.record_levels(ctx.base, plan, {"REF:FEAT-001": "PROJ-14"}, "sha256:1")
         registry = tables.parse(ctx.registry.read_text()).table
         self.assertEqual(registry.get("REF:FEAT-001", "Tracker key"), "PROJ-14")
-        matrix = tables.parse(ctx.rtm.read_text()).table
+        self.assertEqual(registry.get("REF:FEAT-001", "State"), "published")
+        matrix = tables.parse((ctx.base / paths.RTM).read_text()).table
         self.assertEqual(matrix.get("REF:FEAT-001", "Tracker [sw-ship]"), "PROJ-14")
-        card, _ = frontmatter.split(ctx.card.read_text())
-        self.assertEqual(card["status"], "published")

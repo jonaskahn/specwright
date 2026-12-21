@@ -72,7 +72,7 @@
   "scripts/kitlib/tables.py": "c3fff180a4b6",
   "scripts/kitlib/task_validation.py": "91babfecd09e",
   "scripts/kitlib/taskdoc.py": "b66f259a277f",
-  "scripts/kitlib/tracker.py": "7f5b49772cc2",
+  "scripts/kitlib/tracker.py": "109e2c6f00d3",
   "scripts/kitlib/verify.py": "00f7a97ab888",
   "scripts/kitlib/view_build.py": "9062bd7d5c82",
   "scripts/kitlib/view_extract.py": "9fdcbd8a26dc",

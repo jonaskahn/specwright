@@ -2,8 +2,8 @@
 
 ## No external writes by default
 
-Development and automated tests use a local Jira mock. They never need a token.
-The REST adapter is an integration seam, not a certification for a real tenant.
+Automated tests never contact a tracker and never need a token. No Jira REST client ships:
+Jira is written through a session tool, GitHub and GitLab through one or `gh` / `glab`.
 Before a real sandbox trial, use a project-limited service account with no delete
 permission and review the complete planned calls. Production remains a separate
 human decision after sandbox validation. Dashboard integration is not included.
@@ -43,7 +43,7 @@ are retained in provenance and must be visible to the reviewer.
 Secret patterns are a best-effort guard, not a data-loss-prevention guarantee.
 Scan before sharing, review false negatives, and redact personal data. Do not commit
 raw sensitive originals. Securely remove copies and rotate credentials if exposed.
-Environment variables used by REST must never appear in snapshots or error messages.
+Environment variables used by the wiki reader must never appear in snapshots or error messages.
 
 The wiki reader (`sw-craft` `wiki_pull.py`) is the second network seam and is read-only: GET
 requests to one HTTPS origin, no redirects, no path outside `/wiki/`, a next link that leaves

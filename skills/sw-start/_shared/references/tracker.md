@@ -29,8 +29,8 @@ it never permits a write.
 Labels on every item: `specwright`, `proj:<SCOPE>`, `feat:FEAT-NNN`, `group:<name>`,
 `milestone:<name>` and one label per feature tag: a plain tag as `tag:<word>`, a `key:value`
 tag as itself (`area:billing`). No item sits above a feature: the group and the milestone
-are labels. Labels are only added, never removed. GitHub and GitLab have no entity property,
-so the body ends with a hidden marker, `<!-- specwright:REF:FEAT-001 -->`. It finds the item
+are labels. Labels are only added, never removed. Every body ends with a hidden marker,
+`<!-- specwright:REF:FEAT-001 -->`. It finds the item
 again when the registry has no key. A plan creates nothing whose marker already exists: it
 stops and asks to record the existing key. Tasks need their feature's key first: publish the
 feature level before the task level.

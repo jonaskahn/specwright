@@ -1,10 +1,13 @@
 """Plan and publish reports show a feature's name and aliases next to its ID."""
 
+import importlib.util
+import io
 import subprocess
 import sys
+from contextlib import redirect_stdout
 from pathlib import Path
 
-from kitlib import frontmatter, jira_diff, publish, rtm, task_validation
+from kitlib import frontmatter, publish, rtm, task_validation, workspace
 from tests import test_workflow
 from tests.test_workflow import WorkflowTestCase
 
@@ -38,16 +41,17 @@ class ReportNameTests(WorkflowTestCase):
         self.assertEqual((name, aliases), ("Request a refund", ["LEG-100", "refund-flow"]))
 
     def test_the_rendered_plan_shows_names_but_the_hash_does_not_depend_on_them(self):
-        draft = self.draft.read_text()
-        result = jira_diff.plan("", "", draft, scope_id="REF:FEAT-001")
-        bare = jira_diff.render_plan(result)
+        workspace.set_tracker(self.root, "REF", "github", {"repo": "acme/shop"})
+        ctx = publish.context(self.root, "FEAT-001", "REF")
+        levels = publish.confirmed_levels(ctx, "feature")
+        bare = publish.render_levels(levels)
         self.assertNotIn("Name:", bare)
-        hash_before = result["short_hash"]
-        result["name"], result["aliases"] = "Request a refund", ["LEG-100"]
-        named = jira_diff.render_plan(result)
+        hash_before = levels["short_hash"]
+        levels["name"], levels["aliases"] = "Request a refund", ["LEG-100"]
+        named = publish.render_levels(levels)
         self.assertIn("Name: Request a refund", named)
         self.assertIn("Aliases: LEG-100", named)
-        self.assertEqual(result["short_hash"], hash_before)
+        self.assertEqual(publish.confirmed_levels(ctx, "feature")["short_hash"], hash_before)
 
     def test_the_task_check_prints_the_label_first(self):
         result = subprocess.run(
@@ -63,12 +67,13 @@ class ReportNameTests(WorkflowTestCase):
         test_workflow.PublishTests.promote(
             self
         )  # approval, plan and tasks, as the publish tests set them up
-        result = subprocess.run(
-            [sys.executable, str(PUBLISH), "plan", "--root", str(self.root), "--feat", "FEAT-001"],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Name: Request a refund", result.stdout)
-        self.assertIn("Aliases: LEG-100, refund-flow", result.stdout)
+        workspace.set_tracker(self.root, "REF", "github", {"repo": "acme/shop"})
+        spec = importlib.util.spec_from_file_location("ship_publish", PUBLISH)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = module.main(["plan", "--root", str(self.root), "--feat", "FEAT-001"])
+        self.assertEqual(code, 0)
+        self.assertIn("Name: Request a refund", out.getvalue())
+        self.assertIn("Aliases: LEG-100, refund-flow", out.getvalue())

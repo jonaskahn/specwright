@@ -100,7 +100,8 @@ class LifecycleTests(WorkflowTestCase):
         self.assertEqual(lifecycle.feature(self.base, "REF:FEAT-001")["station"], "spec")
 
     def test_published_feature_rewind_is_refused(self):
-        publish.record(publish.context(self.root, "FEAT-001", "REF"), "PROJ-14", DRAFT)
+        plan = {"scope_id": "REF:FEAT-001", "rows": [{"id": "REF:FEAT-001"}]}
+        publish.record_levels(self.base, plan, {"REF:FEAT-001": "PROJ-14"}, "sha256:1")
         with self.assertRaisesRegex(ValueError, "amendment"):
             lifecycle.transition(self.base, "REF:FEAT-001", "return-spec")
 

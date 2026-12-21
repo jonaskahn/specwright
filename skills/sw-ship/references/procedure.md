@@ -23,8 +23,8 @@ case is an edge case named below. SKILL.md is the default path. The rules it rea
 4. Stop on any failed precondition: draft not accepted (ready-to-publish); approval absent, stale or
    unverifiable; publish lint report not clean; manifest still enabling workflow
    transitions. Fix it through the owning skill (sw-craft, shared lint); never weaken a gate.
-5. Resolve identity from the registry first. Labels and entity properties only name
-   candidates to verify. A duplicate candidate, or a property naming another feature, stops
+5. Resolve identity from the registry first. Labels and the body marker only name
+   candidates to verify. A duplicate candidate, or a marker naming another item, stops
    the plan. An unknown remote match reads as NEW. Re-read the remote update timestamp right
    before any edit.
 6. Show the full dry-run and the exact token `PUBLISH <SCOPE>:FEAT-NNN <short-hash>`.
