@@ -239,7 +239,7 @@ class RecordTests(WorkflowTestCase):
         )
         recordops.execute(self.ctx, plan, "q-answer", "REF:Q-001")
         self.assertIn(
-            "None — resolved:\n- Q-001 → DEC-001: Use the refunds queue.", plan_file.read_text()
+            "None — resolved:\n- Q-001 answered by DEC-001: Use the refunds queue.", plan_file.read_text()
         )
         self.assertEqual(self.draft.read_text(), before)
 
@@ -252,7 +252,7 @@ class RecordTests(WorkflowTestCase):
         self.draft.write_text(hashing.stamp(text))
         plan = recordops.question_withdraw(self.ctx, "Q-001", "Duplicate")
         recordops.execute(self.ctx, plan, "q-withdraw", "REF:Q-001")
-        self.assertIn("None — resolved:\n- Q-001 → withdrawn: Duplicate", self.draft.read_text())
+        self.assertIn("None — resolved:\n- Q-001 withdrawn: Duplicate", self.draft.read_text())
 
     def test_a_question_can_move_between_stages_with_a_reason(self):
         self.make_question()

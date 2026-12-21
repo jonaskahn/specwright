@@ -1,6 +1,6 @@
 {
  "files": {
-  "references/agent-style.md": "631a8ec9082c",
+  "references/agent-style.md": "5b8c2c37c23a",
   "references/audience.md": "f48137b79de7",
   "references/capabilities/knowledge.md": "4e4bbd686366",
   "references/capabilities/quality.md": "468d5c6b69ea",
@@ -102,7 +102,7 @@
   "scripts/kitlib/questions.py": "9877abbd6343",
   "scripts/kitlib/readiness.py": "886cc8cfff71",
   "scripts/kitlib/recap.py": "906f747d6c07",
-  "scripts/kitlib/recordops.py": "741abde260ec",
+  "scripts/kitlib/recordops.py": "e1ae907287b1",
   "scripts/kitlib/review.py": "0a8326d22cb0",
   "scripts/kitlib/rtm.py": "2c2a6c7208e4",
   "scripts/kitlib/runapp.py": "43f7c2eff483",

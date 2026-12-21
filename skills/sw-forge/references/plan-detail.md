@@ -27,7 +27,7 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
 
     ## Feature DoD
 
-    - AC-001-1..3 each proven by a named test; `make check` green.
+    - AC-001-1, AC-001-2, AC-001-3 each proven by a named test; `make check` green.
     - No change outside shop-api/src/refunds/ and its tests.
 
     ## Verify
@@ -47,8 +47,8 @@ The prompt (`task-prompts.md`) joins them; nobody copies them by hand.
     Files: shop-api/src/refunds/service.py (new) · shop-api/src/refunds/test_service.py (new)
     Change: RefundService.request(order, now) -> RefundRequest; raises RefundWindowClosed.
       Window length read from settings (BR-001), never written in the code.
-    Tests: AC-001-1, AC-001-2 · day 14 23:59 shop time → accepted (edge) · unpaid order →
-      refused (negative)
+    Tests: AC-001-1, AC-001-2 · day 14 23:59 shop time accepted (edge) · unpaid order refused
+      (negative)
 
 ## Sections
 
@@ -75,7 +75,7 @@ plan.
   without this section keeps the older rule.
   When the foundation chose end-to-end tests (`foundation.py set --e2e`), add `E2E: \`make
   e2e\``: each acceptance criterion that is a user or API flow gets an end-to-end test in the
-  `Tests:` line of the task that completes the flow (`e2e: <flow> → <what the user sees>`), and
+  `Tests:` line of the task that completes the flow (`e2e: <flow>, user sees <what>`), and
   `forge.py verify` then needs `--check e2e=0`. A feature with no flow (a pure refactor) writes
   `E2E: None — <reason>`. The plan check names a missing line.
 - `## Design docs` — required when design documents are on (`foundation.md`) and a planned
@@ -96,7 +96,7 @@ plan.
   --mode review` through the skill on the built screens and carries the skill's score line in
   its `Evidence:`; the skill marks its screens `built` or `verified` itself.
 - `## Open Dev questions` — `None`, or Q records (`--stage dev`); a blocking one stops forge
-  from marking its tasks planned. An answered one becomes `- Q-001 → DEC-004: <answer>`.
+  from marking its tasks planned. An answered one becomes `- Q-001 answered by DEC-004: <answer>`.
 - One `### TASK-…` section per task that is `planned` or beyond, in dependency order, with:
   - `Files:` every file created, changed or deleted, `path (new|changed|deleted)`, joined with
     ` · `. A `(new)` file needs a registered code root whose parent folder exists; otherwise

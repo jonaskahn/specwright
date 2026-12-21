@@ -35,7 +35,9 @@ owner keep whole sentences in both audiences.
   made-up short forms are not (cfg, impl, svc).
 - Drop a, an and the when the line still reads in one pass. A fragment is fine.
 - One idea per sentence, at most 20 words. Active voice. One term per thing across the file.
-- No arrows or symbols in place of words.
+- No arrows or symbols in place of words. Two exceptions: ` · ` separates list items on one
+  line; `->` only inside a code signature (`request(order) -> RefundRequest`).
+- List IDs in full: `AC-001-1, AC-001-2`, never a range.
 - When short and clear pull apart, clear wins: write the full sentence.
 
 Before: "In order to make sure that the user is able to see their refund status, the system

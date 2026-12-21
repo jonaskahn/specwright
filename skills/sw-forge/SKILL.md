@@ -119,10 +119,10 @@ still to take in, or a blocking Dev question, holds only the plans of the featur
 
     scripts/forge.py status TASK-001-1 in-progress
     scripts/forge.py status TASK-001-1 done --check format=0 --check lint=0 --check test=0 \
-        --evidence "make test → 42 passed, exit 0"
+        --evidence "make test: 42 passed, exit 0"
     scripts/forge.py status TASK-001-1 blocked --reason "BR-001 undefined for tiers above 3"
     scripts/forge.py verify --feat FEAT-001 --check format=0 --check lint=0 --check test=0 \
-        --check coverage=0 --check gate=0 [--check e2e=0] --dod --evidence "make check → green"
+        --check coverage=0 --check gate=0 [--check e2e=0] --dod --evidence "make check: green"
     scripts/forge.py preview --feat FEAT-001
     scripts/forge.py concern TASK-001-2 --kind cache --title "Rates read per row" \
         --evidence "list 1.8 s p95, 40 queries" [--absorbed "<what changed>" | --block]

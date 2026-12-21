@@ -372,7 +372,7 @@ def question_stage(ctx: Ctx, identity: str, stage: str, reason: str) -> Plan:
 
 # ---- writing an outcome back into the feature and plan that named the question ------------
 
-_RESOLVED_LINE = re.compile(r"^\s*-\s*Q-\d{3}\s*→\s")
+_RESOLVED_LINE = re.compile(r"^\s*-\s*Q-\d{3} (?:answered by \S+|withdrawn):\s")
 _NONE_LINE = re.compile(r"(?i)^\s*none\b")
 
 
@@ -394,10 +394,11 @@ def close_listing(
     """Take a closed question out of a `## <heading>` section; None when nothing changes.
 
     The question's line is dropped. When no open question is left the section reads
-    `None — resolved:` and keeps one `- Q-001 → <outcome>` line per closed question, which is a
-    reasoned None for the lint. `always` records the outcome even when the section never listed
-    the question, as long as no other open question is listed there (a plan that the
-    question named but did not quote).
+    `None — resolved:` and keeps one `- Q-001 answered by DEC-004: <answer>` or
+    `- Q-001 withdrawn: <reason>` line per closed question, which is a reasoned None for the
+    lint. `always` records the outcome even when the section never listed the question, as long
+    as no other open question is listed there (a plan that the question named but did not
+    quote).
     """
     match = re.search(rf"(?m)^## {re.escape(heading)}[ \t]*\n(.*?)(?=^## |\Z)", text, re.S)
     if match is None:
@@ -416,7 +417,7 @@ def close_listing(
         body = "\n".join(live)
     else:
         one = " ".join(outcome.split())[:160]
-        entry = f"- {qid} → {one}" + (f" ({cites})" if cites else "")
+        entry = f"- {qid} {one}" + (f" ({cites})" if cites else "")
         body = "None — resolved:\n" + "\n".join([*done, entry])
     tail = "\n\n" if match.end(1) < len(text) else "\n"
     return text[: match.start(1)] + "\n" + body + tail + text[match.end(1) :]
@@ -654,7 +655,7 @@ def question_answer(
             continue
         _, amd = amendment_new(ctx, feat, quote, proposed, decision=decision, plan=plan)
         reflected[feat] = amd
-    _write_back(ctx, plan, fm, identity, f"{decision}: {answer}")
+    _write_back(ctx, plan, fm, identity, f"answered by {decision}: {answer}")
     if reflected:
         record = next(p for p in plan.creates if p.name.startswith(decision))
         dec_fm, dec_body = frontmatter.split(plan.creates[record])
