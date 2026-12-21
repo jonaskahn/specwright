@@ -82,13 +82,13 @@ group's features are accepted. This group's plans do not hold them back.
 
 **The BA line never waits for the Dev role** (rule: `kernel.md`, Gates). A plan waits for its
 own feature: feature accepted, tasks confirmed and fresh, `depends_on` done or settled,
-contracts ready, concerns decided, no pending DEC or blocking Dev question that names it, the foundation
-and its skeletons built. Other plans never hold it: plans run in parallel across people and
-sessions, and each `planned` or `in-progress` task is held only by the person its `Status by:`
-names, shared at once by commit and push (`sw-forge/references/scope-gate.md`, Claims and
-take-over). A blocked task holds no claim and no feature-level wait; a task that names it in
-`Depends on` still waits. A sibling's feature still open (a change in flight, say) holds no
-plan either (`sw-forge/SKILL.md`).
+contracts ready, concerns decided, no pending DEC or blocking Dev question that names it, the
+foundation and its skeletons built. Other plans never hold it: plans run in parallel across
+people and sessions, and each `planned` or `in-progress` task is held only by the person its
+`Status by:` names, shared at once by commit and push (`sw-forge/references/scope-gate.md`,
+Claims and take-over). A blocked task holds no claim and no feature-level wait; a task that
+names it in `Depends on` still waits. A sibling's feature still open (a change in flight, say)
+holds no plan either (`sw-forge/SKILL.md`).
 
 A group's **round** is a summary, not a gate: `features` (a feature is still open), `tasks` (all
 features accepted; some feature has no confirmed tasks yet), `done` (every feature has
@@ -121,11 +121,11 @@ From these the scripts compute **waves**: the first wave depends on nothing in t
 second on the first, and so on. Waves are display and recommendation order only, never a gate:
 a run (`batch.py`, parallel-writers.md) starts each item once the items it depends on are
 settled, so a slow item holds back only the items that need it, and `forge.py scope` lists
-plans by wave. A dependency points to the same group or an
-earlier one. A later group, a cycle or an unknown ID is reported (`chain.py status`, lint
-L-050) before any worker starts. An explicit dependency holds whatever the group: a business
-feature that `depends_on` a technical feature waits for its tasks before writing its own, and
-for it to be done or settled before its plan. This is the only way the `technical` group holds anything.
+plans by wave. A dependency points to the same group or an earlier one. A later group, a
+cycle or an unknown ID is reported (`chain.py status`, lint L-050) before any worker starts.
+An explicit dependency holds whatever the group: a business feature that `depends_on` a
+technical feature waits for its tasks before writing its own, and for it to be done or
+settled before its plan. This is the only way the `technical` group holds anything.
 
 ## Plans and what they cover
 

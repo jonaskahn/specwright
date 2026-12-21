@@ -108,13 +108,13 @@ Never re-number, re-scope or re-layer a BA task.
 `Depends on` means "complete first", for features and for tasks:
 
 - Plan a feature only when every feature it depends on is **done** (all its tasks done with
-  evidence) or **settled** (every task done or blocked, at least one done). Other plans, open
-  or not, never hold it: plans run in parallel (Claims and take-over). A blocked task holds
-  no claim and no feature-level wait, so it never freezes the project; a task that names it
-  in `Depends on` still waits. The scope output lists it (`blocked_tasks`) and tells each
-  dependant which blocked tasks it builds over (`notes`). The foundation feature counts like any other: the **plans** of coding features
-  wait for it until it is done or settled (it never held their features or tasks).
-  Documentation-only features (`code: false`) do not wait.
+  evidence) or **settled** (every task done or blocked, at least one done). Other plans, open or
+  not, never hold it: plans run in parallel (Claims and take-over). A blocked task holds no
+  claim and no feature-level wait, so it never freezes the project; a task that names it in
+  `Depends on` still waits. The scope output lists it (`blocked_tasks`) and tells each dependant
+  which blocked tasks it builds over (`notes`). The foundation feature counts like any other:
+  the **plans** of coding features wait for it until it is done or settled (it never held their
+  features or tasks). Documentation-only features (`code: false`) do not wait.
 - A pending DEC or a blocking Dev question holds only the plan of each feature it names; a
   technical concern only the plans of the features it touches. None holds a sibling.
 - Inside one plan, plan its tasks together in dependency order. A task may depend on a task

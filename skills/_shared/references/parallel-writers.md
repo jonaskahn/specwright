@@ -7,11 +7,12 @@ runs more items at once. Each item is checked and shown the moment it finishes. 
 
 ## When
 
-- Use a run for 2+ items: reserved features to specify, accepted features to write tasks
-  for, submitted features to prepare for review, features whose design is to be drawn. Plans run in parallel too, but outside a
-  run: each person, session or sub-agent's sw-forge claims the free tasks it plans and pushes
-  the claim (`sw-forge/references/scope-gate.md`, Claims and take-over). For review the
-  workers only check; accepts stay with the lead (sw-craft "Several features").
+- Use a run for 2+ items: reserved features to specify, accepted features to write tasks for,
+  submitted features to prepare for review, features whose design is to be drawn. Plans run in
+  parallel too, but outside a run: each person, session or sub-agent's sw-forge claims the free
+  tasks it plans and pushes the claim (`sw-forge/references/scope-gate.md`, Claims and
+  take-over). For review the workers only check; accepts stay with the lead (sw-craft "Several
+  features").
 - Stay outside a run for one item, an amendment of published text (CR and snapshot gate) or
   an ambiguous scope. Say which, in one line.
 - Workers on items that share a decision wait until the lead records it. No two workers
@@ -73,13 +74,13 @@ A host without sub-agents calls `batch.py next --max 1`: the same loop, one item
    a worker never retypes either.
 5. **Guard the writes** through `batch.py` (it wraps `parallel_guard.py`). The guard is
    **progress-aware**: the Dev role runs beside the BA. A progress write (a task's `Status:`,
-   `Evidence:` and `Checks:` lines, the status of its plan and feature, a heartbeat, all
-   written by `forge.py` or `batch.py`) is not a worker's stray write and never fails a settle.
-   Nor is a Dev-owned file, which the guard leaves out: plans and session prompts
-   (`work/*/FEAT-*/plans/**`, a nested CR's `plans/`), concern records (`records/concerns/`)
-   and the write log. Any other change no worker owns is a stray write. It cannot be traced to one worker, so it
-   fails every settle until the lead resolves it: name the file, ask the person, never keep or
-   hand-edit it silently. Outside a run (another tool that fans out), use
+   `Evidence:` and `Checks:` lines, the status of its plan and feature, a heartbeat, all written
+   by `forge.py` or `batch.py`) is not a worker's stray write and never fails a settle. Nor is a
+   Dev-owned file, which the guard leaves out: plans and session prompts
+   (`work/*/FEAT-*/plans/**`, a nested CR's `plans/`), concern records (`records/concerns/`) and
+   the write log. Any other change no worker owns is a stray write. It cannot be traced to one
+   worker, so it fails every settle until the lead resolves it: name the file, ask the person,
+   never keep or hand-edit it silently. Outside a run (another tool that fans out), use
    `parallel_guard.py snapshot` and `verify` directly; `verify --only NAME` checks one finished
    worker while others still write.
 6. **Verify before trust.** A worker's "done" is not evidence. The guard, the item's check and,

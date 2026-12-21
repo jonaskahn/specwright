@@ -38,22 +38,22 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
 3. **Choose what to plan** (`references/scope-gate.md`), from `forge.py scope`:
    - **Plans run in parallel.** `forge.py scope` recommends **free** tasks: not started, their
      dependencies done. Planning one on an open dependency only warns; it starts once they are
-     done. Planning claims it: `Status by:` names the
-     person and the agent, and `forge.py` commits and pushes the claim at once, and again on
-     done or blocked, so other machines and the team see it (`git pull` before you plan). A
-     task someone else holds is theirs (`taken`): plan another, or take it over only after that
-     person says yes (`forge.py takeover TASK|FEAT --reason "…" --confirm`, kept in the activity
-     log). One person may run many sessions or sub-agents: a claim is the person's. Two plans
-     that change one file only warn (`warnings`). **Nothing ready** (`gate: stop`,
-     `nothing_ready`: everything built, taken or waiting) → say who builds what and what waits,
-     and stop: write no plan and no code. A pending DEC or blocking Dev question holds only the
-     features it names. A **blocked** task holds no claim and no feature-level wait; a task
-     that names it in `Depends on` still waits. It carries its reason and stays listed
-     (`blocked_tasks`). **Depends on means complete first**: a feature waits until every
-     feature it depends on is done or **settled** (every task done or blocked, at least one
-     done), the foundation included; a task waits for each task it names, in any feature.
-     Building on a settled feature, its item names the tasks still blocked there (`notes`):
-     check the plan does not need them, else wait.
+     done. Planning claims it: `Status by:` names the person and the agent, and `forge.py`
+     commits and pushes the claim at once, and again on done or blocked, so other machines and
+     the team see it (`git pull` before you plan). A task someone else holds is theirs
+     (`taken`): plan another, or take it over only after that person says yes
+     (`forge.py takeover TASK|FEAT --reason "…" --confirm`, kept in the activity log). One
+     person may run many sessions or sub-agents: a claim is the person's. Two plans that change
+     one file only warn (`warnings`). **Nothing ready** (`gate: stop`, `nothing_ready`:
+     everything built, taken or waiting) → say who builds what and what waits, and stop: write
+     no plan and no code. A pending DEC or blocking Dev question holds only the features it
+     names. A **blocked** task holds no claim and no feature-level wait; a task that names it in
+     `Depends on` still waits. It carries its reason and stays listed (`blocked_tasks`).
+     **Depends on means complete first**: a feature waits until every feature it depends on is
+     done or **settled** (every task done or blocked, at least one done), the foundation
+     included; a task waits for each task it names, in any feature. Building on a settled
+     feature, its item names the tasks still blocked there (`notes`): check the plan does not
+     need them, else wait.
    - **Order.** The foundation group leads: FEAT-000, then the skeletons (one per app,
      `_shared/references/skeleton.md`); then the current milestone (`milestone`), the wave and
      the ID. A business feature waits for the skeleton of each app layer its tasks touch. The
@@ -169,11 +169,11 @@ tests (and the gate) again; anything larger is a change request or a Q record.
 ## Stop when
 
 Feature not accepted; tasks stale or unconfirmed; the foundation or a skeleton its layers need
-not built; a pending DEC or blocking Dev question that names the feature; a planned task with no plan
-section; a plan/feature conflict; tasks that break the locked stack; a change request to apply
-first; a design gate whose design is not confirmed (`_shared/references/design-handoff.md`);
-in-flight work or an existing plan until the person confirms what to plan; "see it now"
-or the review offer until the person answers.
+not built; a pending DEC or blocking Dev question that names the feature; a planned task with no
+plan section; a plan/feature conflict; tasks that break the locked stack; a change request to
+apply first; a design gate whose design is not confirmed
+(`_shared/references/design-handoff.md`); in-flight work or an existing plan until the person
+confirms what to plan; "see it now" or the review offer until the person answers.
 
 ## Finish
 
