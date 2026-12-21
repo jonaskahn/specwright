@@ -35,7 +35,7 @@ Each stop asks one batch of questions, never a bare "continue?".
 | sw-craft Shape | — | The owner accepts the split and its milestones (`accept-split`) |
 | Split accepted | sw-craft features round: every reserved feature of the group, in parallel | — |
 | A feature written | `submit-review` (under `flow: auto` the agent passes the token itself; `guided` asks first), then review | One critic reviews first; then the owner accepts |
-| Every feature of the group accepted | sw-craft tasks for every ready feature (`tasks` station), the current milestone's first; the foundation, a skeleton, a plan or a build never holds it | The owner confirms each feature's tasks |
+| A feature accepted | Its accept confirms its tasks (`chain.md`). The `tasks` station only for tasks changed after the accept; the foundation, a skeleton, a plan or a build never holds it | The owner confirms only tasks changed after the accept |
 | Tasks confirmed | The BA role ends: the menu (`Next step menu`) | The person picks: plan, craft more, or later |
 | sw-forge wrote a plan | The menu: implement now, plan the next, craft the next, later | The person picks |
 | An implementing session verified a feature | Ask "See it now?" (`forge.py preview`) | The person says yes or later |
@@ -240,7 +240,6 @@ remaining BA work without entering forge:
 Finalize FEAT-002 (sha256:77c1…)?
 ```
 
-After the last acceptance, sw-craft writes the tasks of the ready features of the current
-milestone and asks the owner to confirm them. Then it reports the accepted features and tasks
-and asks the menu's question: plan FEAT-001 with sw-forge, craft the next feature, or later. Only the
+Each accept confirms that feature's tasks too (`chain.md`). After the last acceptance, sw-craft
+reports the accepted features and their tasks and asks the menu's question: plan FEAT-001 with sw-forge, craft the next feature, or later. Only the
 person's pick (or "forge") starts sw-forge. Publication remains a separate request and exact-plan confirmation.

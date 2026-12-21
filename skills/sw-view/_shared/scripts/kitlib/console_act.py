@@ -720,7 +720,7 @@ def _feature_options(base: Path, scope: str, feat: str) -> list[dict]:
     feature_why = {"confirmed": "already accepted"}.get(feature_doc, "")
     out.append(ACTIONS["feature-accept"].describe(not feature_why, feature_why))
     tasks_why = {
-        "missing": "no tasks yet: sw-craft writes them after the group's features are accepted",
+        "missing": "no tasks yet: sw-craft writes them with the feature",
         "stale-feature": "the feature changed after the tasks: sw-craft updates them first",
         "confirmed": "already confirmed",
     }.get(tasks, "")

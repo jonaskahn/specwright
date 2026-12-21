@@ -59,9 +59,9 @@ the exact dry-run just shown.
 
 ## Flow: how the run goes from station to station
 
-The BA line runs in order: discover, shape, features, review (accept), tasks. Confirmed tasks
-end the BA run; planning starts only on an explicit Dev request. Publish starts only on an
-explicit request (`lifecycle.md`), never as a next step. `handoff.md` is the procedure. The
+The BA line runs in order: discover, shape, features (each with its tasks), review (the accept
+confirms the tasks). The accept ends the BA run for that feature; planning starts only on an
+explicit Dev request. Publish starts only on an explicit request (`lifecycle.md`), never as a next step. `handoff.md` is the procedure. The
 answer comes from `_shared/scripts/handoff.py next`, the same in every skill and state.
 
 | `flow` | After a station finishes with no blocker |

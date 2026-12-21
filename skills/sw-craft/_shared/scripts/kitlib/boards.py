@@ -147,7 +147,7 @@ def _ready_task(base: Path, scope: str, waiting: list[str]) -> str:
 
 
 def _feature_next(
-    base: Path, scope: str, feat: str, row: dict[str, Any], states: dict[str, str], round_: str
+    base: Path, scope: str, feat: str, row: dict[str, Any], states: dict[str, str]
 ) -> str:
     feature_doc, tasks, plan = row["feature"], row["tasks"], row["plan"]
     if feature_doc["state"] == "missing":
@@ -163,8 +163,6 @@ def _feature_next(
                 f"or open a change request (record.py change --of {feat} --title '<the change>')"
             )
         return f"take decision {feature_doc['pending'][0]} into the feature of {feat}"
-    if round_ == "features":
-        return "wait: the group's other features are not accepted yet"
     if tasks["state"] == "missing":
         return f"write the tasks of {feat}"
     if tasks["state"] == "stale-feature":
@@ -203,7 +201,7 @@ def _reserved_title(base: Path, scope: str, feat: str) -> str:
     return ""
 
 
-def _feature_summary(base: Path, scope: str, feat: str, row: dict[str, Any], round_: str) -> dict:
+def _feature_summary(base: Path, scope: str, feat: str, row: dict[str, Any]) -> dict:
     task_rows, states = _task_rows(base, feat)
     asked = blockers.open_questions(base, scope, feat, stage="spec")
     blocking = [q for q, _ in blockers.blocking_questions(base, scope, feat)]
@@ -232,7 +230,6 @@ def _feature_summary(base: Path, scope: str, feat: str, row: dict[str, Any], rou
             feat,
             {**row, "built": str(fm.get("status")) in increment.BUILT},
             states,
-            round_,
         ),
         "blocked": ", ".join([*blocking, *waits]),
         "open": len(asked),
@@ -252,7 +249,7 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
         name, round_ = group["group"], group["round"]
         wave = waves.feature_docs(base, name)
         feats = [
-            _feature_summary(base, scope, feat, row, round_)
+            _feature_summary(base, scope, feat, row)
             for feat, row in group["features"].items()
         ]
         feats.sort(key=lambda f: (wave.get(f["feat"], 0), f["feat"]))

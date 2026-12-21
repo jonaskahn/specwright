@@ -281,11 +281,11 @@ class NoInPlaceChange(Base):
             "plans": [],
             "built": True,
         }
-        said = boards._feature_next(self.base, "REF", "FEAT-001", row, {}, "done")
+        said = boards._feature_next(self.base, "REF", "FEAT-001", row, {})
         self.assertIn("record.py change --of FEAT-001", said)
         self.assertIn(
             "take decision DEC-004",
-            boards._feature_next(self.base, "REF", "FEAT-001", {**row, "built": False}, {}, "done"),
+            boards._feature_next(self.base, "REF", "FEAT-001", {**row, "built": False}, {}),
         )
 
 
@@ -451,7 +451,7 @@ class NextTaskTests(Base):
             "plans": [],
             "built": False,
         }
-        return boards._feature_next(self.base, "REF", "FEAT-001", row, states, "tasks")
+        return boards._feature_next(self.base, "REF", "FEAT-001", row, states)
 
     def test_a_task_waiting_for_its_dependency_is_not_named(self):
         self.forge("plan", "--feat", "FEAT-001")

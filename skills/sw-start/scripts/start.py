@@ -168,8 +168,8 @@ def scope_state(root, scope):
 def work_state(root, scope):
     """Where the work stands: the groups in work order, the current group and its round.
 
-    Work goes one group at a time: its features round, then its tasks round, then the next
-    group (`_shared/scripts/chain.py status`). `order_problems` lists dependencies that point
+    Work goes one group at a time: each feature is written with its tasks and accepted with
+    them, then the next group (`_shared/scripts/chain.py status`). `order_problems` lists dependencies that point
     at a later group; settle them (reorder the groups or move a feature) before new work.
     """
     from kitlib import chain, groups, waves

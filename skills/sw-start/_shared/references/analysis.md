@@ -16,9 +16,9 @@ anything is split, accepted or tasked.
   the requirement. Facts cite their source; the structure comes from your analysis.
 - Nothing is written down until the user has discussed and confirmed it: the Purpose card
   before the split, each feature before it is accepted.
-- Features first, then feature by feature, always connected. Every feature of a group is
-  accepted (parallel) before its tasks start. Then each feature moves alone, tasks → plan →
-  code, and is planned as soon as its own tasks are confirmed. Order inside a round comes from
+- Features first, then feature by feature, always connected. Each feature is written with its
+  tasks and accepted with them (features in parallel). Then each feature moves alone to plan
+  and code, once accepted. Order inside a round comes from
   `depends_on` and `Depends on:`, never from who finished first. A decision at any stage flows
   back to every layer it reaches (`_shared/references/chain.md`,
   `_shared/scripts/chain.py status`). Each confirmation records

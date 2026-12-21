@@ -4,8 +4,8 @@ A feature's group is the folder it lies in (`work/<group>/FEAT-NNN/`). `groups:`
 project.yaml keeps the work order and one goal line per group; it grows as features come.
 A group found on disk but not in the manifest is worked last, in name order.
 
-Work goes group by group: every feature of a group is written and accepted, then the tasks of
-all its features are written and confirmed, then the next group starts (kitlib/chain.py).
+Work goes group by group: every feature of a group is written with its tasks and accepted
+with them, then the next group starts (kitlib/chain.py).
 """
 
 from __future__ import annotations
