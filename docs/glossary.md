@@ -3,7 +3,7 @@
 | Term | Meaning |
 |---|---|
 | Business objective | `BO-NNN`. The outcome a feature exists for. A BO has many features; a feature serves one or more BOs, named in its own `bo:`. |
-| Group | What a feature belongs to: a free-text label for features that are worked together. It is the folder `work/<group>/` and a line under `groups:` in `project.yaml`; the list is the order in which features are written. Each group runs two rounds: every feature, then the tasks. The foundation (and skeleton) group and the group `technical` never hold another group's features, accepts or tasks; they hold business plans only. |
+| Group | What a feature belongs to: a free-text label for features that are worked together. It is the folder `work/<group>/` and a line under `groups:` in `project.yaml`; the list is the order in which features are written. The foundation group and the group `technical` never hold another group's features, accepts or tasks; they hold business plans only. |
 | Milestone | When a feature is delivered: `milestone: m1` in its feature front matter, the order in `milestones:` in `project.yaml` (goal, optional due date). The earliest milestone with a feature not yet done or settled is recommended first; it never blocks a later one, and the preview offered when a milestone is done is not a gate. |
 | Tag | A free label on a feature, a word (`beta`) or `key:value` (`area:billing`), in its feature's `tags:`. Never changes the order of work; travels to the tracker as a label. |
 | Identity | Who a person is to the kit: `~/.specwright/identity.json` on their own machine (username and display name, never an email), set with `identity.py set`. Named on every history line and sign-off beside the agent that typed it (`via`). A repository whose own git identity differs is named that way. |
@@ -15,10 +15,10 @@
 | Material profile | `.metadata/material/profile.json`: what batch intake learned about a project's material, so every later import starts from it: categories (the project's own), rules (folder, extension and name words → category, topic, tags, each with how often it was right), topics, glossary, named things, source trust, conflict hints, gaps, and each batch's novelty and rule accuracy. |
 | Material map | `analysis/material/MAP.md`, rebuilt from the profile: the picture of the material Discover starts from. Never requirements. |
 | Learning, filing | The two modes of batch intake: learning reads every file; filing lets confident rules file what they know and reads only the rest. |
-| Feature | `FEAT-NNN`. Its specification is `FEAT-NNN.feature.md`. The Jira issue type is `Story`. |
+| Feature | `FEAT-NNN`. Its specification is `FEAT-NNN.feature.md`. It lands as a Jira `Story`, a GitHub issue of type Feature or a GitLab issue (`tracker.md`). |
 | Acceptance criterion | `AC-<feature number>-<n>`. A Given/When/Then observable criterion inside a FEAT. |
 | Task | `TASK-<feature number>-<n>`. An agent-executable unit in the `## Tasks` section of `work/<group>/FEAT-NNN/FEAT-NNN.feature.md`. |
-| Round, wave | A group's round is `features`, `tasks` or `done`. A wave is display and recommendation order only, never a gate: the first wave depends on nothing in the group, the second on the first (`depends_on` on a feature, `Depends on:` on a task). Each item starts once the items it depends on are settled. |
+| Round, wave | A group's round is a summary, never a gate: `empty` (no feature), `features` (a feature is still open), `tasks` (every feature accepted; some tasks not confirmed) or `done`. A feature's tasks are written with it and confirmed by its accept; tasks changed after an accept are confirmed on their own. A wave is display and recommendation order only, never a gate: the first wave depends on nothing in the group, the second on the first (`depends_on` on a feature, `Depends on:` on a task). Each item starts once the items it depends on are settled. |
 | Board | The generated `INDEX.md` of a folder: six header lines (path, Up, Holds, Owner, State, Next) and one row per child. Never edited. |
 | Plan | `work/<group>/FEAT-NNN/plans/*.plan.md`. Covers a whole feature, one task or a set of tasks (`covers:`). |
 | Spec root | The `.specwright/` folder of a repository; every spec path is relative to it. |
