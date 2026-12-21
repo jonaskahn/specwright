@@ -118,7 +118,7 @@ class AdoptTests(unittest.TestCase):
         self.put("CONTRIBUTING.md")
         found = adopt.scan(self.code, None, None)["conventions"]
         self.assertEqual(found["other"], ["CONTRIBUTING.md"])
-        self.assertTrue(any("carry over" in a for a in found["actions"]))
+        self.assertTrue(any("keep the rules already written" in a for a in found["actions"]))
 
     def test_the_record_takes_the_state_that_needs_the_most_work(self):
         self.rust_app()
@@ -149,7 +149,7 @@ class AdoptTests(unittest.TestCase):
             "What already works keeps working",
             "The stack is the one the code already uses",
             "The existing agent rules are brought up to date",
-            "The existing design documents are migrated, not rewritten",
+            "The existing design documents give way to the confirmed design set",
             "Existing coding rules are carried over first",
         ):
             self.assertIn(title, feature_doc["Acceptance criteria"])

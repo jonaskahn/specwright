@@ -186,8 +186,8 @@ def _conventions(code: Path, tooling: dict[str, Any], targets: list[dict[str, st
         actions.append("complete " + ", ".join(stale) + " (sources, sections still open)")
     if other and (missing or stale):
         actions.append(
-            f"carry over the rules already written in {', '.join(other)} first; the official "
-            "guides fill the gaps"
+            f"keep the rules already written in {', '.join(other)}; trusted guides fill "
+            "the gaps, and the project's rule wins"
         )
     state = "current" if not actions else ("create" if not present else "migrate")
     return {

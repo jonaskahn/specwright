@@ -51,7 +51,7 @@
   "scripts/kitlib/design.py": "79f281545ea2",
   "scripts/kitlib/designflow.py": "d8472f62a14f",
   "scripts/kitlib/feature_lint.py": "2de7b9d3d2d9",
-  "scripts/kitlib/foundation.py": "08b864b3227f",
+  "scripts/kitlib/foundation.py": "7e967d4c4c6a",
   "scripts/kitlib/frontmatter.py": "8f5e22fd72e7",
   "scripts/kitlib/fsio.py": "ab1846444c3c",
   "scripts/kitlib/gitignore.py": "7d93c7fabda8",

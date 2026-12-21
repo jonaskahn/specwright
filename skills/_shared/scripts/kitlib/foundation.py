@@ -1494,25 +1494,23 @@ def _adoption_acs(existing: dict[str, Any] | None, ac) -> list[str]:
     if states.get("design") == "migrate":
         out.append(
             ac(
-                "The existing design documents are migrated, not rewritten",
-                "the `DESIGN.md` and `docs/design/` files the repository already has",
-                "they are brought to the current format",
-                "every token, component and screen they describe is still described; each "
-                "component file has role, anatomy, variants, states, behaviour, style and "
-                "rules, each screen file lists its components in order with any picture last; "
-                "the design check reports nothing; a value the old files do not give is asked "
-                "of the owner, never invented",
+                "The existing design documents give way to the confirmed design set",
+                "the `DESIGN.md` and `docs/design/` files the repository already has, adopted "
+                "by the project design set",
+                "the foundation brings the confirmed set into the repository",
+                "every token, component and screen the old files describe is in the set or "
+                "was dropped by the owner; the design check reports nothing",
             )
         )
     elif states.get("design") == "create" and existing.get("design_sources"):
         out.append(
             ac(
-                "The design is read from the code, not invented",
+                "The design tokens in code match the confirmed design set",
                 "the design facts the code already holds in "
                 + ", ".join(existing["design_sources"]),
-                "`DESIGN.md` is written",
-                "its tokens are the values those files define, named as they are named "
-                "there; a token the code does not define stays open until the owner confirms it",
+                "the foundation turns the confirmed set's tokens into code",
+                "each token keeps the value and name those files define, unless the set "
+                "changed it with the owner's yes",
             )
         )
     if existing.get("convention_docs") and states.get("conventions") in ("create", "migrate"):
