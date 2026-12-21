@@ -62,8 +62,8 @@ The built feature, tasks, plans and evidence stay as they are. The CR lives in
 ```
 
 The owner accepts the delta like a feature. Its tasks are confirmed, planned and built like
-any tasks. The feature is then the original plus its accepted deltas. A Dev question or
-pending DEC of the CR holds only the CR's plan.
+any tasks. The feature is then the original plus its accepted deltas. A blocking Dev question
+or pending DEC of the CR holds only the CR's plan.
 
 Kinds of delta on version 1 (from an as-is analysis):
 - **Completion**: `add` for missing rows, `change` for partial rows.

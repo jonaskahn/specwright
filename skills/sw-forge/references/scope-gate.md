@@ -115,7 +115,7 @@ Never re-number, re-scope or re-layer a BA task.
   dependant which blocked tasks it builds over (`notes`). The foundation feature counts like any other: the **plans** of coding features
   wait for it until it is done or settled (it never held their features or tasks).
   Documentation-only features (`code: false`) do not wait.
-- A pending DEC or an open Dev question holds only the plan of each feature it names; a
+- A pending DEC or a blocking Dev question holds only the plan of each feature it names; a
   technical concern only the plans of the features it touches. None holds a sibling.
 - Inside one plan, plan its tasks together in dependency order. A task may depend on a task
   of another feature. A task starts (`forge.py status … in-progress`) only when every task it

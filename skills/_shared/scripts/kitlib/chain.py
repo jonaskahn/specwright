@@ -24,9 +24,10 @@ decisions it has taken in (`decisions:`); one that is missing is *pending* there
 layer is updated and confirmed again. Front matter is outside every hash, so stamping never
 makes an item stale by itself.
 
-The BA line never waits for a decision or a developer question. A pending decision, or an open
-`stage: dev` question, holds only the plan of the feature it names (`plan_gate`); the feature and
-tasks rounds, `tasks_gate` and `confirm_tasks` look at accepted features and written tasks alone.
+The BA line never waits for a decision or a developer question. A pending decision, or a
+blocking `stage: dev` question, holds only the plan of the feature it names (`plan_gate`); the
+feature and tasks rounds, `tasks_gate` and `confirm_tasks` look at accepted features and written
+tasks alone.
 """
 
 from __future__ import annotations
@@ -596,8 +597,8 @@ def gate(base: Path, layer: str, group: str | None = None) -> list[str]:
     """What still holds a round back, for one group (the current group by default).
 
     features: every feature of every earlier business group is accepted.
-    tasks:   the same, and every feature of the group is accepted (a pending decision or an open
-             developer question holds no tasks; one feature alone: `tasks_gate`).
+    tasks:   the same, and every feature of the group is accepted (a pending decision or a
+             blocking developer question holds no tasks; one feature alone: `tasks_gate`).
     plans:   `plan_gate` for every feature of the group (a feature never waits for a sibling).
     """
     if layer not in LAYERS:

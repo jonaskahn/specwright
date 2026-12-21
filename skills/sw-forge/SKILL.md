@@ -46,7 +46,7 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      log). One person may run many sessions or sub-agents: a claim is the person's. Two plans
      that change one file only warn (`warnings`). **Nothing ready** (`gate: stop`,
      `nothing_ready`: everything built, taken or waiting) → say who builds what and what waits,
-     and stop: write no plan and no code. A pending DEC or open Dev question holds only the
+     and stop: write no plan and no code. A pending DEC or blocking Dev question holds only the
      features it names. A **blocked** task holds no claim and no feature-level wait; a task
      that names it in `Depends on` still waits. It carries its reason and stays listed
      (`blocked_tasks`). **Depends on means complete first**: a feature waits until every
@@ -112,7 +112,7 @@ A nested CR (a change to a touched or built feature) is planned as its own plan,
 tasks (`work/<group>/FEAT-NNN/changes/CR-NNN/`); the feature's own plans and evidence stay.
 Decisions made while planning: record a DEC on the feature and send the change up the chain
 (feature, tasks, then this plan; `chain.py apply DEC-NNN --to FEAT-NNN --layer plan`). A DEC
-still to take in, or an open Dev question, holds only the plans of the features it names.
+still to take in, or a blocking Dev question, holds only the plans of the features it names.
 `chain.py status` shows nothing stale or pending before prompts are handed over.
 
 ## Status loop
@@ -169,7 +169,7 @@ tests (and the gate) again; anything larger is a change request or a Q record.
 ## Stop when
 
 Feature not accepted; tasks stale or unconfirmed; the foundation or a skeleton its layers need
-not built; a pending DEC or Dev question that names the feature; a planned task with no plan
+not built; a pending DEC or blocking Dev question that names the feature; a planned task with no plan
 section; a plan/feature conflict; tasks that break the locked stack; a change request to apply
 first; a design gate whose design is not confirmed (`_shared/references/design-handoff.md`);
 in-flight work or an existing plan until the person confirms what to plan; "see it now"
