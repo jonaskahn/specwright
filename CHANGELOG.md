@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.2.0
 
 ### Rule conflicts resolved
 - **Who confirms.** An `agent` confirm only for a decision the owner handed over in this
