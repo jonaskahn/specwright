@@ -647,7 +647,7 @@ class RuleTests(unittest.TestCase):
     def test_l063(self):
         head = (
             "---\nid: IDEA-refunds\ntype: idea\nscope: REF\ntitle: Refunds\naliases: []\n"
-            "status: draft\n---\n## Proposed FEAT split\n\n"
+            "status: draft\n---\n## INVEST\n\n"
         )
         cols = "| Feature | I | N | V | E | S | T | Reason |\n|---|---|---|---|---|---|---|---|\n"
         good = doc(
@@ -660,7 +660,7 @@ class RuleTests(unittest.TestCase):
         )
         self.check_rule("L-063", bad, good)
         plain = doc(
-            head.replace("## Proposed FEAT split", "## Problem") + "text\n",
+            head.replace("## INVEST", "## Problem") + "text\n",
             "analysis/ideas/IDEA-refunds.md",
         )
         self.assertNotIn("L-063", {f.rule for f in self.findings(plain)})

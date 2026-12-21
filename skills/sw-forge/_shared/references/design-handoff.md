@@ -107,7 +107,7 @@ JSON, and nothing else." With no subagent, follow `say_without_subagent` yoursel
   screen files the scope needs and lists them under `library`. Only a change to a DESIGN.md
   token or setting goes under `asks`, since it reaches every screen.
 - No spec IDs, story numbers or source paths in design files. **Agents audience, named skill:**
-  each screen file lists the stories and criteria it serves by ID, in its own section; DESIGN.md
+  each screen file lists the features and criteria it serves by ID, in its own section; DESIGN.md
   and shared library files stay free of IDs.
 - Pictures (PNG, or a static HTML preview) go in the library's screens or previews folder.
 - Stop and put a question under `questions` rather than guess at something the user must decide.

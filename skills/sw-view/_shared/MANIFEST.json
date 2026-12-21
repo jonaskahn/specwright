@@ -57,7 +57,7 @@
   "scripts/kitlib/progress.py": "2fab1e9e2473",
   "scripts/kitlib/proof.py": "61c3404a6a84",
   "scripts/kitlib/provenance.py": "f8c5356ecbf4",
-  "scripts/kitlib/purpose.py": "4a1e4259d46f",
+  "scripts/kitlib/purpose.py": "8169cb634143",
   "scripts/kitlib/questions.py": "9877abbd6343",
   "scripts/kitlib/readiness.py": "886cc8cfff71",
   "scripts/kitlib/recap.py": "906f747d6c07",

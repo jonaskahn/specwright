@@ -126,7 +126,7 @@ class RankingAndPackTests(WorkflowTestCase):
             },
         )
         brief = (
-            "## Proposed FEAT split\n\n| Feature | I | N | V | E | S | T | Reason |\n"
+            "## INVEST\n\n| Feature | I | N | V | E | S | T | Reason |\n"
             "|---|---|---|---|---|---|---|---|\n"
             "| Request a refund | pass | pass | pass | pass | pass | pass | — |\n"
             "| Decide a refund | pass | pass | pass | unknown | unknown | pass | Not sized |\n"

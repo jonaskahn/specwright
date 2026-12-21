@@ -1,6 +1,6 @@
 """The INVEST table of an idea brief in a fixed, machine-readable shape.
 
-Under `## Proposed FEAT split` (or `## INVEST`) a brief holds one table:
+Under `## INVEST` a brief may hold one table, beside its `## Proposed slices`:
 
     | Feature | I | N | V | E | S | T | Reason |
 
@@ -18,7 +18,7 @@ from kitlib import frontmatter, markdown, tables
 LETTERS = ("I", "N", "V", "E", "S", "T")
 VALUES = ("pass", "fail", "unknown")
 HEADER = ["Feature", *LETTERS, "Reason"]
-SECTION_NAMES = ("proposed feat split", "invest")
+SECTION_NAMES = ("invest",)
 
 
 def _table(body: str) -> tables.Table | None:
@@ -38,7 +38,7 @@ def parse(body: str) -> tuple[list[dict[str, str]], list[str]]:
     """Rows as dicts, and every way the table departs from the format."""
     table = _table(body)
     if table is None:
-        return [], ["no INVEST table under Proposed FEAT split"]
+        return [], ["no INVEST table under ## INVEST"]
     if table.header != HEADER:
         return [], [f"INVEST table columns must be {' | '.join(HEADER)}"]
     rows: list[dict[str, str]] = []

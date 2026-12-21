@@ -182,7 +182,7 @@ Not yet written.
 
 Not yet written.
 
-## Proposed FEAT split
+## INVEST
 
 Each legacy item stands for one feature until the split decision says otherwise.
 Replace `unknown` only with evidence.

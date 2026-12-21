@@ -2,8 +2,10 @@
 
 scripts/leakage.py reads only entries starting with `- `. Each is a literal phrase matched
 case-insensitively at word boundaries. Add domain product, vendor and interface names as
-they appear in proposals. This is a review aid, not a classifier. Actors sections are not
-scanned; quotes inside Problem and Outcome are, so a quoted solution cannot evade review.
+they appear in proposals. This is a review aid, not a classifier. It scans Problem and the
+Purpose card (an older brief: Smallest valuable outcome or Outcome), plus each `--also`
+section; others, such as People, are not scanned. Quotes inside a scanned section are, so a
+quoted solution cannot evade review.
 
 - green button
 - button

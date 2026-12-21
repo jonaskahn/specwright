@@ -34,7 +34,7 @@ We believe support entry is the obstacle; false if fewer than 26 of 50 sampled c
 ## Risks
 RISK-001 (proposed): conflicting windows risk incorrect amounts; likelihood unknown; PO owns policy reconciliation before approval.
 
-## Proposed FEAT split
+## INVEST
 Proposal: Lodge a refund request — customer gains pending request with calculated amount.
 - I pass: existing finance process can consume it
 - N pass: no interface is prescribed

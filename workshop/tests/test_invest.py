@@ -14,7 +14,7 @@ HEAD = "| Feature | I | N | V | E | S | T | Reason |\n|---|---|---|---|---|---|-
 ROW1 = "| Request a refund | pass | pass | pass | unknown | pass | pass | Delivery-day rule |\n"
 ROW2 = "| Decide a refund | Pass | PASS | pass | pass | pass | pass | — |\n"
 ROW3 = "| Notify the requester | pass | fail | pass | pass | unknown | pass | Channel set |\n"
-TABLE = "## Proposed FEAT split\n\nIntro text.\n\n" + HEAD + ROW1 + ROW2 + ROW3
+TABLE = "## INVEST\n\nIntro text.\n\n" + HEAD + ROW1 + ROW2 + ROW3
 BRIEF = (
     "---\nid: IDEA-refunds\ntype: idea\ntitle: Refunds\nstatus: draft\naliases: []\n---\n"
     "## Problem\nx\n\n"
@@ -44,7 +44,7 @@ class InvestParseTests(unittest.TestCase):
     def test_format_problems_are_named(self):
         cases = {
             "columns must be": TABLE.replace("| Reason |", "| Why |"),
-            "no INVEST table": "## Proposed FEAT split\n\nOnly prose.\n",
+            "no INVEST table": "## INVEST\n\nOnly prose.\n",
             "must be pass, fail or unknown": TABLE.replace(
                 "| pass | pass | pass | unknown | pass | pass |",
                 "| yes | pass | pass | unknown | pass | pass |",
@@ -57,7 +57,7 @@ class InvestParseTests(unittest.TestCase):
 
     def test_a_brief_without_the_section_has_no_problems(self):
         self.assertEqual(invest.problems("## Problem\nonly\n"), [])
-        self.assertTrue(invest.problems("## Proposed FEAT split\n\ntext\n"))
+        self.assertTrue(invest.problems("## INVEST\n\ntext\n"))
 
 
 class InvestBoardTests(WorkflowTestCase):
@@ -65,7 +65,7 @@ class InvestBoardTests(WorkflowTestCase):
         super().setUp()
         (self.base / "analysis/ideas/IDEA-refunds.md").write_text(BRIEF + TABLE)
         (self.base / "analysis/ideas/IDEA-other.md").write_text(
-            BRIEF.replace("refunds", "other") + "## Proposed FEAT split\n\nnot yet\n"
+            BRIEF.replace("refunds", "other") + "## INVEST\n\nnot yet\n"
         )
         (self.base / "analysis/ideas/IDEA-none.md").write_text(BRIEF.replace("refunds", "none"))
 

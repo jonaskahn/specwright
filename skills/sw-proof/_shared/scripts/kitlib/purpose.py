@@ -26,7 +26,7 @@ VAGUE = re.compile(
 )
 NONE_REASON = re.compile(r"^none\s*[—-]\s*\S", re.I)
 # Sections the agreement does not cover: sw-shape fills the slices after the purpose is agreed.
-UNHASHED = ("Proposed slices", "Proposed FEAT split")
+UNHASHED = ("Proposed slices", "INVEST")
 
 
 def purpose_hash(text: str) -> str:

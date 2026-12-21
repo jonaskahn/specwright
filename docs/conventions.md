@@ -15,7 +15,8 @@ These rules apply to every file in the kit.
 - The description is one line of at most 900 characters: what the skill does, when to use
   it with real trigger phrases, and a closing "Do NOT use for ... (use sw-x)" clause.
 - The body stays under 500 lines and about 5000 tokens. Move detail into `references/` and
-  say exactly when to read each file ("When L-009 fires, read references/banned-words.md").
+  say exactly when to read each file ("When L-009 fires, read
+  _shared/references/rule-catalog.md").
 - Entry points use a compact itinerary: purpose and role, Writes when applicable, Steps,
   skill-specific operations, Stop when, Finish and Load only when. A "Read first, once per
   session:" line names the shared rules read up front (kernel always; station and analysis
