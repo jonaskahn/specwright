@@ -9,7 +9,8 @@ Paths: every path here is inside this skill's own folder, the one that holds thi
 
 Publish to the project's tracker (Jira, GitHub or GitLab) behind a scope question, a dry-run
 and a fresh yes to that exact plan. Optional: no other skill runs it, and nothing is published
-unless the user asks now. How items land and look on each tracker:
+unless the user asks now. A project in the `agents` audience publishes nothing
+(`_shared/references/audience.md`). How items land and look on each tracker:
 `_shared/references/tracker.md`.
 
 Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`. Artifacts follow `_shared/references/agent-style.md`.

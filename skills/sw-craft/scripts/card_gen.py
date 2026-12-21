@@ -24,7 +24,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import frontmatter, fsio, ids, live, markdown, schema  # noqa: E402
+from kitlib import audience, frontmatter, fsio, ids, live, markdown, schema  # noqa: E402
 
 
 def validate_card(text: str) -> None:
@@ -118,6 +118,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if not args.feature.name.endswith(".feature.md"):
             raise ValueError("input filename must end in .feature.md")
+        skipped = audience.refusal(audience.near(args.feature), "feature_card")
+        if skipped:
+            # Nothing to write in agents: a skipped card is not an error (audience.md).
+            print(f"skipped: {skipped}")
+            return 0
         result = generate(args.feature.read_text(encoding="utf-8"))
         if args.stdout:
             print(result, end="")

@@ -851,8 +851,12 @@ def brief(data):
     ]
     states = data.get("scopes_state") or []
     if states and all(item.get("audience") == "agents" for item in states):
-        # The agents audience presents less for people: no manual-test offer (audience.md).
-        lines = [line for line in lines if not line.startswith("- proof:")]
+        # The agents audience has no sw-proof, console or tracker publishing, and draws
+        # diagrams only on request (audience.md).
+        lines = [line for line in lines if not line.startswith(("- proof:", "- view:"))]
+        lines = [
+            line.replace(", diagrams when they help", ", diagrams on request") for line in lines
+        ]
     lines += identity_lines(data) + history_lines(data)
     if data.get("fresh_setup"):
         lines.append("Here: no workspace yet; it is created under .specwright/.")

@@ -8,7 +8,8 @@ description: Opens the local console: a home with the decision to take first, a 
 Paths: every path here is inside this skill's own folder, the one that holds this SKILL.md. `_shared/…` means `<skill folder>/_shared/…`; there is no `skills/_shared/`. Never resolve these paths from the project's working directory.
 
 Open a local web console over `.metadata/generated/data/`. Not a station: the agent never
-advances an item here. The person can, from the page, through the same scripts the agent uses.
+advances an item here. A workspace whose projects are all `agents` has no console
+(`_shared/references/audience.md`). The person can, from the page, through the same scripts the agent uses.
 
 Read first, once per session: `_shared/references/kernel.md` only; the agent here writes no artifact and
 decides nothing (the console's scripts enforce every rule). Every other file only when a step or a table below names it.

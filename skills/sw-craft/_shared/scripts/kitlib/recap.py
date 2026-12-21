@@ -261,12 +261,16 @@ BRIEFED = ("feature", "plan")
 
 
 def briefs_due(base: Path) -> list[dict[str, str]]:
-    """Every feature and plan whose brief is missing or stale."""
+    """Every feature and plan whose brief is missing or stale; features only in the agents
+    audience, which keeps no plan brief (audience.md)."""
+    from kitlib import audience  # audience reads the manifest; import here keeps it acyclic
+
+    kinds = BRIEFED if audience.profile(base)["plan_brief"] else ("feature",)
     out = []
     for group in groups.names(base):
         for feat in groups.features(base, group):
             for path in feature_files(base, feat):
-                if kind_of(path, None) not in BRIEFED:
+                if kind_of(path, None) not in kinds:
                     continue
                 state = brief_state(path)
                 if state in ("missing", "stale"):

@@ -33,6 +33,7 @@ import shutil
 import subprocess
 
 from kitlib import (  # noqa: E402
+    audience,
     dataformat,
     gitignore,
     live,
@@ -81,6 +82,11 @@ def _root(args):
     root = workspace.find_root(Path(args.cwd).resolve())
     if root is None:
         raise ValueError("no workspace; run the sw-start workspace setup first")
+    # The console is for people: an agents-only workspace has none (audience.md).
+    bases = [workspace.scope_dir(root, scope) for scope in workspace.list_scopes(root)]
+    refused = audience.all_refuse(bases, "console")
+    if refused:
+        raise ValueError(f"refused: {refused}")
     return root
 
 

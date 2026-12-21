@@ -38,6 +38,7 @@ if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
 from kitlib import (  # noqa: E402,E501
+    audience,
     fsio,
     live,
     miniyaml,
@@ -206,6 +207,9 @@ def main(argv=None):
             raise ValueError("no workspace")
         scope = workspace.resolve(root, args.scope, args.feat[0] if args.feat else None, cwd, True)
         base = workspace.scope_dir(root, scope)
+        refused = audience.refusal(base, "publish")
+        if refused:
+            raise ValueError(f"refused: {refused}")
         mpath = base / workspace.FLAT_MANIFEST
         manifest = workspace.load(mpath)
         if args.command == "enable":

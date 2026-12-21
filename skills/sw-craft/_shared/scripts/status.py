@@ -17,6 +17,7 @@ import re
 from datetime import date, datetime, timezone
 
 from kitlib import (  # noqa: E402
+    audience,
     dataformat,
     fsio,
     graph,
@@ -277,10 +278,10 @@ def main(argv=None):
             scopes = workspace.list_scopes(root)
         report = build_report(root, scopes)
         if args.save:
-            fsio.atomic_write(
-                workspace.scope_dir(root, scopes[0]) / ".metadata/generated/status.md",
-                render(report),
-            )
+            base = workspace.scope_dir(root, scopes[0])
+            # The agents audience keeps the data file and writes no status page (audience.md).
+            if audience.profile(base)["status_page"]:
+                fsio.atomic_write(base / ".metadata/generated/status.md", render(report))
             dataformat.refresh(root, "features", scopes[0])
         print(
             json.dumps(report, indent=2) if args.json else render(report),

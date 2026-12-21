@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from kitlib import cite, ids, paths, schema, task_validation, workspace
+from kitlib import audience, cite, ids, paths, schema, task_validation, workspace
 from kitlib import compile as compiler
 
 _FILLER = (
@@ -41,17 +41,21 @@ def checks(doc, ctx, emit) -> None:
     if str(doc.path).endswith(".tasks.md"):
         _filler(doc.raw, doc, emit)
     _links(doc, ctx, emit)
-    _brief(doc, emit)
+    _brief(doc, emit, ctx)
 
 
-def _brief(doc, emit) -> None:
+def _brief(doc, emit, ctx=None) -> None:
     """L-087: the recap's brief says what the document is for and what it delivers, in one or
     two sentences of the agent's own words; a feature without one only warns."""
     from kitlib import recap  # recap reads plans and groups; import here keeps it acyclic
 
     fm = doc.fm if isinstance(doc.fm, dict) else {}
-    if recap.kind_of(Path(doc.path), fm) is None:
+    kind = recap.kind_of(Path(doc.path), fm)
+    if kind is None:
         return
+    base = getattr(ctx, "base", None)
+    if kind == "plan" and base and not audience.profile(base)["plan_brief"]:
+        return  # the agents audience keeps no plan brief (audience.md)
     stored = fm.get(recap.KEY) if isinstance(fm.get(recap.KEY), dict) else {}
     brief = str(stored.get("brief") or "").strip()
     if not brief:

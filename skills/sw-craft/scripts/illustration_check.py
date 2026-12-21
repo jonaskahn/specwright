@@ -25,7 +25,7 @@ if not (_shared / "kitlib").is_dir():
 if str(_shared) not in sys.path:
     sys.path.insert(0, str(_shared))
 
-from kitlib import fsio, illustration, workspace  # noqa: E402
+from kitlib import audience, fsio, illustration, workspace  # noqa: E402
 
 
 def _base(scope_root: Path | None, cwd: Path) -> Path:
@@ -56,7 +56,12 @@ def main(argv: list[str] | None = None) -> int:
             result = illustration.dismiss(base, args.feature, args.dismiss)
         else:
             result = illustration.state(base, args.feature)
+        if not audience.profile(base)["illustration_warning"]:
+            # The agents audience draws only when the owner asks for a picture (audience.md).
+            result["draw"] = "on request"
         print(illustration.render_text(result), end="")
+        if result.get("draw"):
+            print("draw: only when the owner asks (agents audience)")
         if args.json:
             target = base / ".metadata/run/work" / f"illustration-{result['id']}.json"
             fsio.atomic_write(target, json.dumps(result, indent=2, sort_keys=True) + "\n")

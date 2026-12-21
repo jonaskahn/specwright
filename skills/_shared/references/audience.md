@@ -14,24 +14,33 @@ audience agents` (or `fusion`). A project without the key is `fusion`, exactly a
 ## What stays the same in both
 
 Every human gate: the Purpose agreement, the split and milestones, the feature accept, the
-tasks confirm, decisions, questions and concerns. The Discover conversation, in full. The
-hashed feature (Goal, Given/When/Then criteria, rules, NFRs, tasks), the plans, the session
-prompts and every lint error. The card, boards, RTM and exports are still generated.
+tasks confirm, decisions, questions and concerns. The Discover conversation, research and
+concerns, in full. Every review: the critic, the lenses the words call for (`experience`
+included) and up to two personas, discussed with the person. The hashed feature (Goal,
+Given/When/Then criteria, rules, NFRs, tasks), the plans, the session prompts, feature recaps
+and briefs, history logs, the folder indexes, `ready.tsv`, the RTM (`rtm.md` is the table the
+trace scripts write; `rtm.json` reads from it), the Gherkin export, and every lint error.
 
 So a switch either way changes no hash and no accept, and takes effect on the next step.
 Record why with a DEC (`record.py dec new`).
 
 ## What `agents` changes
 
-`agents` keeps the person in every decision and presents less for people.
+`agents` keeps the person in every decision and every review, and makes only what agents
+work and track with. What a person would only read is not made.
 
 | Step | `fusion` | `agents` |
 | --- | --- | --- |
-| Review personas (`debate.py`) | Up to two `persona:<role>` from the agreed brief's People | None; the critic and lenses review |
-| Lens suggestions (`debate.py lenses`) | Every lens the words call for | `experience` is not suggested; name it to add it |
-| Illustration warning (lint L-064) | Warns when a feature needs a picture | No warning; draw on request |
-| Manual test cases (sw-proof) | Listed in the capability card | Not listed; runs when asked |
+| Review record (`debate.py`) | `review/FEAT-NNN.debate.md` tracked in git | Written the same way (the accept reads it), but kept out of git by the review folder's `.gitignore`; only the outcome is kept: a fix in the feature, a Decisions row, a Q while still open, a DEC for a change after accept |
+| Illustration (lint L-064, `illustration_check.py`) | Warns when a feature needs a picture | No warning; the chip says draw only when the owner asks |
+| Manual test cases (sw-proof) | Offered in the capability card; runs when called | Refused |
+| Feature card (`card_gen.py`) | `FEAT-NNN.card.md` beside the feature | Skipped; read `recap.py feature` |
+| Status page (`status.py --save`) | `.metadata/generated/status.md` and `features.json` | `features.json` only |
+| Console (sw-view) | Opens | Refused when every project is `agents` |
+| Tracker publishing (sw-ship) | Publishes on request | Refused (`publish.py`, `tracker_apply.py`, `status_sync.py`) |
+| Task recap (`recap.py task`) | One task's recap | Refused; `recap.py feature` lists the tasks, the session prompt holds the task |
+| Plan brief (`recap.py brief`, L-087) | Features and plans | Features only |
 | Design files of a named design skill (`design_handoff.py`) | No spec IDs anywhere | Each screen file lists the stories and criteria it serves by ID; DESIGN.md and shared files stay ID-free |
 
-The table is `kitlib/audience.py`; scripts ask it, never the manifest. Each key has a value
-for both audiences.
+The table is `kitlib/audience.py`; scripts ask it (`profile`, `refusal`), never the manifest.
+Each key has a value for both audiences. A refused step says why and what to read instead.

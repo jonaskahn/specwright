@@ -337,6 +337,7 @@
    ],
    "shared": [
     "references/agent-style.md",
+    "references/audience.md",
     "references/capabilities/knowledge.md",
     "references/capabilities/quality.md",
     "references/capabilities/records.md",
@@ -482,6 +483,7 @@
    ],
    "shared": [
     "references/agent-style.md",
+    "references/audience.md",
     "references/capabilities/knowledge.md",
     "references/capabilities/quality.md",
     "references/capabilities/remote.md",
@@ -762,6 +764,7 @@
     "status"
    ],
    "shared": [
+    "references/audience.md",
     "references/capabilities/knowledge.md",
     "references/data-format.md",
     "references/graph-model.md",
@@ -779,6 +782,7 @@
     "scripts/identity.py",
     "scripts/kitlib/__init__.py",
     "scripts/kitlib/activity.py",
+    "scripts/kitlib/audience.py",
     "scripts/kitlib/blockers.py",
     "scripts/kitlib/boards.py",
     "scripts/kitlib/chain.py",
@@ -856,6 +860,7 @@
     "status"
    ],
    "shared": [
+    "references/audience.md",
     "references/capabilities/knowledge.md",
     "references/data-format.md",
     "references/graph-model.md",
@@ -874,6 +879,7 @@
     "scripts/identity.py",
     "scripts/kitlib/__init__.py",
     "scripts/kitlib/activity.py",
+    "scripts/kitlib/audience.py",
     "scripts/kitlib/blockers.py",
     "scripts/kitlib/boards.py",
     "scripts/kitlib/chain.py",

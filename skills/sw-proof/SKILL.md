@@ -10,7 +10,7 @@ Paths: every path here is inside this skill's own folder, the one that holds thi
 
 Manual test cases a tester runs by hand, written from an accepted feature. Optional: it runs only
 when the person calls it by name. It never runs a test, never edits a feature, task or plan, and
-never advances an item.
+never advances an item. A project in the `agents` audience refuses it (`_shared/references/audience.md`).
 
 Read first, once per session: `_shared/references/kernel.md` only; this skill finishes no station.
 Every other file only when a step or a table below names it.

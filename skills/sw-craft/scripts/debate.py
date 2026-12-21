@@ -378,13 +378,10 @@ def people(base: Path, fm: dict) -> dict[str, str]:
     Read from the People section of the brief the feature was shaped from (bullets, or the
     first column of a table). Empty when there is no brief or the owner has not agreed to the
     current one: a persona stands for a person the owner confirmed, never one the agent made up.
-    Empty too for the agents audience, which keeps the critic and lenses but no personas.
     """
     idea = _idea_file(base, fm)
     if idea is None or purpose.status(base, idea.stem) != "fresh":
         return {}
-    if not audience.profile(base)["personas"]:
-        return {}  # the agents audience reviews without personas (audience.md)
     body = frontmatter.parse(idea.read_text(encoding="utf-8")).body
     section = markdown.sections(body).get("People")
     found: dict[str, str] = {}
@@ -432,10 +429,7 @@ def check_lenses(names: list[str] | None, persons: dict[str, str] | None = None)
         if name.startswith(PERSONA):
             name = PERSONA + _slug(name[len(PERSONA) :])
             if name not in (persons or {}):
-                named = ", ".join(persons or {}) or (
-                    "nobody (no agreed idea brief with People, or the agents audience, "
-                    "which reviews without personas)"
-                )
+                named = ", ".join(persons or {}) or "nobody (no agreed idea brief with People)"
                 raise ValueError(f"unknown persona '{raw}': the agreed idea brief names {named}")
         elif name not in LENSES and not DOMAIN_LENS.match(name):
             raise ValueError(
@@ -501,10 +495,7 @@ def lenses(base: Path, feat: str) -> dict:
             for name, (_, words) in LENSES.items():
                 if any(re.search(rf"(?<![a-z]){re.escape(w)}", low) for w in words):
                     hits.setdefault(name, []).append(f"{rel}:{number}: {line.strip()[:110]}")
-    hidden = set(audience.profile(base)["lenses_not_suggested"])
-    ranked = sorted(
-        (n for n in hits if n not in hidden), key=lambda n: (-len(hits[n]), list(LENSES).index(n))
-    )
+    ranked = sorted(hits, key=lambda n: (-len(hits[n]), list(LENSES).index(n)))
     suggested = [
         {"lens": name, "lines": len(hits[name]), "evidence": hits[name][:3]}
         for name in ranked[:MAX_LENSES]
@@ -613,7 +604,27 @@ def start(base: Path, feat: str, independence: str, chosen: list[str] | None = N
     if earlier:
         text += "\n" + earlier.strip() + "\n"
     fsio.atomic_write(p["debate"], text)
+    if not audience.profile(base)["review_record_tracked"]:
+        keep_record_out_of_git(p["debate"].parent)
     return p["debate"]
+
+
+# The agents audience discusses every finding but keeps only the outcome (a fix in the feature
+# or a Decisions row): the review record is scratch on this machine, out of git (audience.md).
+RECORD_IGNORE = "# Specwright, agents audience: the review record stays out of git.\n*.debate.md\n"
+
+
+def keep_record_out_of_git(folder: Path) -> bool:
+    """Add the line that keeps review records out of git to the review folder's own
+    .gitignore; True when it changed. A record git already tracks stays tracked."""
+    path = folder / ".gitignore"
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    if "*.debate.md" in {line.strip() for line in text.splitlines()}:
+        return False
+    fsio.atomic_write(
+        path, text + ("\n" if text and not text.endswith("\n") else "") + RECORD_IGNORE
+    )
+    return True
 
 
 def _rows(body: str) -> tuple[list[str], list[dict[str, str]]]:

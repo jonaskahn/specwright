@@ -34,7 +34,7 @@ if str(_shared) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import chain, groups, live, paths, proof, workspace  # noqa: E402
+from kitlib import audience, chain, groups, live, paths, proof, workspace  # noqa: E402
 
 
 class Refused(ValueError):
@@ -199,6 +199,9 @@ def main(argv=None) -> int:
         item = getattr(args, "feat", None)
         scope = workspace.resolve(root, args.scope, item, cwd, args.command not in ("status",))
         base = workspace.scope_dir(root, scope)
+        refused = audience.refusal(base, "proof")
+        if refused:
+            raise Refused(refused)
         result = COMMANDS[args.command](root, scope, base, args)
     except Refused as exc:
         print(f"refused: {exc}", file=sys.stderr)

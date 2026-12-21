@@ -55,7 +55,8 @@ reader decides from it alone whether to open the file. It is never text lifted f
 
 - One or two sentences, at most 240 characters, in your own words (lint L-087 refuses a copied
   sentence, a third sentence or a longer brief).
-- Only features and plans need one. Write it with `recap.py brief <file> --text "…"` right
+- Only features and plans need one (in the `agents` audience, features only:
+  `_shared/references/audience.md`). Write it with `recap.py brief <file> --text "…"` right
   after you write or change the file. A tasks file, source snapshot or record may carry one,
   but nothing asks for it.
   It records the body hash it was written for. When the body changes, `finish.py` lists the

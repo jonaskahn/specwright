@@ -11,6 +11,7 @@ from pathlib import Path
 
 from kitlib import (
     adf,
+    audience,
     frontmatter,
     hashing,
     ids,
@@ -72,6 +73,9 @@ def preconditions(ctx: Context, lint_report: str = "") -> list[str]:
     from kitlib import lifecycle
 
     errors = []
+    refused = audience.refusal(ctx.base, "publish")
+    if refused:
+        return [refused]
     draft = ctx.draft.read_text(encoding="utf-8")
     if lifecycle.approval_state(ctx.base, ctx.scope_id.split(":")[-1], draft) != "fresh":
         errors.append("active approval is absent, stale or invalidated")

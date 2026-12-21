@@ -33,7 +33,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import groups, live, recap, workspace  # noqa: E402
+from kitlib import audience, groups, live, recap, workspace  # noqa: E402
 
 
 def _bare(value: str) -> str:
@@ -50,6 +50,9 @@ def _run(root: Path, args) -> object:
         feat = args.id.split(":")[-1]
         return {"scope": scope, **recap.feature(base, feat)}
     if args.command == "task":
+        refused = audience.refusal(base, "task_recap")
+        if refused:
+            raise ValueError(f"refused: {refused}")
         return {"scope": scope, **recap.task(base, _bare(args.id))}
     if args.command == "group":
         if args.name not in groups.names(base):
@@ -61,6 +64,10 @@ def _run(root: Path, args) -> object:
         if args.command == "brief":
             if bool(args.text) == bool(args.confirm):
                 raise ValueError('brief needs --text "…" or --confirm')
+            if recap.kind_of(path, None) == "plan":
+                refused = audience.refusal(audience.near(path), "plan_brief")
+                if refused:
+                    raise ValueError(f"refused: {refused}")
             return recap.write_brief(path, args.text if args.text else None)
         found = recap.read(path)
         if found is None:

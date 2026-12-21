@@ -53,10 +53,13 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(audience.name_of({}), "fusion")
         self.assertEqual(audience.name_of({"governance": {"audience": "bogus"}}), "fusion")
         fusion = audience.profile_of("fusion")
-        self.assertTrue(fusion["personas"])
-        self.assertTrue(fusion["illustration_warning"])
-        self.assertTrue(fusion["proof_offer"])
-        self.assertEqual(fusion["lenses_not_suggested"], ())
+        on = [k for k, v in fusion.items() if v is True]
+        self.assertEqual(
+            set(on), set(audience.REFUSALS) | {"illustration_warning", "review_record_tracked"}
+        )
+        self.assertFalse(fusion["design_trace"])
+        for key in audience.REFUSALS:
+            self.assertFalse(audience.profile_of("agents")[key], key)
 
     def test_a_folder_without_a_manifest_reads_as_fusion(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -140,23 +143,28 @@ class ReviewTests(unittest.TestCase):
         persons = debate.people(self.base, {"idea": "IDEA-ward"})
         self.assertIn("persona:ward-nurse", persons)
 
-    def test_agents_reviews_without_personas(self):
+    def test_agents_reviews_with_personas_too(self):
         set_audience(self.base, "agents")
-        self.assertEqual(debate.people(self.base, {"idea": "IDEA-ward"}), {})
-        with self.assertRaisesRegex(ValueError, "agents audience"):
-            debate.check_lenses(["persona:ward-nurse"], {})
-        self.assertEqual(debate.check_lenses(["experience"], {}), ["experience"])
+        self.assertIn("persona:ward-nurse", debate.people(self.base, {"idea": "IDEA-ward"}))
 
-    def test_agents_does_not_suggest_the_experience_lens(self):
+    def test_agents_suggests_the_experience_lens_too(self):
         feature = FEATURE + "\nThe form shows an empty state on the mobile screen.\n"
         put(self.base / "work/general/FEAT-001/FEAT-001.feature.md", feature)
-        fusion = [row["lens"] for row in debate.lenses(self.base, "FEAT-001")["suggested"]]
-        self.assertIn("experience", fusion)
         set_audience(self.base, "agents")
-        agents = debate.lenses(self.base, "FEAT-001")
-        self.assertNotIn("experience", [row["lens"] for row in agents["suggested"]])
-        self.assertNotIn("experience", [row["lens"] for row in agents["also_seen"]])
-        self.assertIn("experience", agents["available"])
+        agents = [row["lens"] for row in debate.lenses(self.base, "FEAT-001")["suggested"]]
+        self.assertIn("experience", agents)
+
+    def test_agents_keeps_the_review_record_out_of_git(self):
+        put(self.base / "work/general/FEAT-001/FEAT-001.feature.md", FEATURE)
+        review = self.base / "work/general/FEAT-001/review"
+        debate.start(self.base, "FEAT-001", "same-session")
+        self.assertFalse((review / ".gitignore").exists())
+        set_audience(self.base, "agents")
+        (review / "FEAT-001.debate.md").unlink()
+        debate.start(self.base, "FEAT-001", "same-session")
+        self.assertTrue((review / "FEAT-001.debate.md").is_file())
+        self.assertIn("*.debate.md", (review / ".gitignore").read_text())
+        self.assertFalse(debate.keep_record_out_of_git(review))
 
 
 class LintTests(unittest.TestCase):
@@ -192,8 +200,85 @@ class StartTests(unittest.TestCase):
             {**data, "scopes_state": [{**base, "audience": "agents"}, {**base, "scope": "API"}]}
         )
         self.assertTrue(any(line.startswith("- proof:") for line in fusion))
-        self.assertFalse(any(line.startswith("- proof:") for line in agents))
+        self.assertFalse(any(line.startswith(("- proof:", "- view:")) for line in agents))
+        self.assertTrue(any("diagrams on request" in line for line in agents))
         self.assertTrue(any(line.startswith("- proof:") for line in mixed))
+
+
+card_gen = _load("audience_card", "skills/sw-craft/scripts/card_gen.py")
+status_cli = _load("audience_status", "skills/_shared/scripts/status.py")
+view_cli = _load("audience_view", "skills/sw-view/scripts/view.py")
+recap_cli = _load("audience_recap", "skills/_shared/scripts/recap.py")
+proof_cli = _load("audience_proof", "skills/sw-proof/scripts/proof.py")
+
+
+class AgentsMakesLessTests(unittest.TestCase):
+    """What agents stops making, and what it refuses with a reason (audience.md)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve() / ".specwright"
+        workspace.init(self.root, "flat", "REF", "Refunds", governance={"audience": "agents"})
+        self.base = workspace.scope_dir(self.root, "REF")
+        self.feature = self.base / "work/general/FEAT-001/FEAT-001.feature.md"
+        put(self.feature, FEATURE)
+
+    def quiet(self, fn, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = fn(argv)
+        return code, out.getvalue() + err.getvalue()
+
+    def test_refusal_names_the_reason_only_in_agents(self):
+        self.assertIn("sw-proof", audience.refusal(self.base, "proof"))
+        workspace.set_governance(self.root, "REF", "audience", "fusion")
+        self.assertIsNone(audience.refusal(self.base, "proof"))
+        self.assertEqual(audience.near(self.feature), self.base)
+
+    def test_no_feature_card(self):
+        code, out = self.quiet(card_gen.main, [str(self.feature)])
+        self.assertEqual(code, 0)
+        self.assertIn("skipped", out)
+        self.assertFalse(self.feature.with_name("FEAT-001.card.md").exists())
+
+    def test_sw_proof_refuses(self):
+        code, out = self.quiet(proof_cli.main, ["status", "--cwd", str(self.base)])
+        self.assertEqual(code, 1)
+        self.assertIn("sw-proof does not run", out)
+
+    def test_no_task_recap_and_no_plan_brief(self):
+        code, out = self.quiet(recap_cli.main, ["task", "TASK-001-1", "--cwd", str(self.base)])
+        self.assertNotEqual(code, 0)
+        self.assertIn("no task recap", out)
+        plan = self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md"
+        put(plan, "---\nfeat: FEAT-001\ntype: plan\n---\n# Plan\n")
+        code, out = self.quiet(
+            recap_cli.main, ["brief", str(plan), "--text", "Builds it.", "--cwd", str(self.base)]
+        )
+        self.assertNotEqual(code, 0)
+        self.assertIn("features only", out)
+        from kitlib import recap
+
+        self.assertTrue(
+            all(row["file"].endswith(".feature.md") for row in recap.briefs_due(self.base))
+        )
+
+    def test_no_status_page(self):
+        self.feature.unlink()  # the lint fixture is no board feature; the page is the point
+        code, _ = self.quiet(status_cli.main, ["--save", "--cwd", str(self.base)])
+        self.assertEqual(code, 0)
+        self.assertFalse((self.base / ".metadata/generated/status.md").exists())
+
+    def test_no_console_and_no_publishing(self):
+        from types import SimpleNamespace
+
+        from kitlib import publish
+
+        with self.assertRaisesRegex(ValueError, "no console"):
+            view_cli._root(SimpleNamespace(cwd=str(self.base)))
+        ctx = SimpleNamespace(base=self.base, draft=self.feature, scope_id="REF:FEAT-001")
+        self.assertIn("publishes nothing", publish.preconditions(ctx)[0])
 
 
 if __name__ == "__main__":
