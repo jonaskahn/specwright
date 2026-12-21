@@ -1,6 +1,6 @@
 {
  "files": {
-  "references/agent-style.md": "2560cf3c7c15",
+  "references/agent-style.md": "e073e1505b10",
   "references/audience.md": "7a43c529287d",
   "references/capabilities/knowledge.md": "61df7a99a3b5",
   "references/capabilities/quality.md": "468d5c6b69ea",
@@ -52,7 +52,7 @@
   "scripts/kitlib/design.py": "8847cdf7489c",
   "scripts/kitlib/designflow.py": "d2ec84481131",
   "scripts/kitlib/feature_lint.py": "2de7b9d3d2d9",
-  "scripts/kitlib/foundation.py": "7c79c3904bc0",
+  "scripts/kitlib/foundation.py": "69bb6a27b04f",
   "scripts/kitlib/frontmatter.py": "8f5e22fd72e7",
   "scripts/kitlib/fsio.py": "ab1846444c3c",
   "scripts/kitlib/gitignore.py": "7d93c7fabda8",

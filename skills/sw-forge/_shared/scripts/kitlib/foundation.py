@@ -338,6 +338,24 @@ BEFORE_CODE = (
     "Can it be written as a single readable line?",
     "Write only the minimum new code needed.",
 )
+# Lazy about the solution, never about the change: what a small change still has to finish.
+CHANGE_RULES = (
+    "Finish the change: every caller, test, fixture and config it breaks moves with it.",
+    "A bug: find every caller of the code first, then fix the cause once, where it is shared.",
+    "Code you move or merge keeps its checks and its error handling.",
+    "Two options of the same size: take the one that holds on the edge cases.",
+    "New logic with a branch, a loop, a parser, money or security gets one small test.",
+    "Delete before you add. Keep the codebase's layers, interfaces and names.",
+    "No wrapper, option, config or 'for later' code nobody asked for. Keep values in the form "
+    "the platform gives them.",
+)
+# Code carries its own meaning; a comment is a sign the name or the shape is not clear yet.
+CODE_SPEAKS = (
+    "Write no code comments. Names, types and small functions say what the code does; a test "
+    "says why it matters.",
+    "Only exception: a doc comment the linter or a published API requires.",
+    "A deliberate shortcut and its limit go in the commit message body, never in a comment.",
+)
 # How a coding agent talks in chat: result first, nothing that is not information, and the
 # exact text of anything a reader may paste. Files and messages that persist keep full wording.
 REPLY_RULES = (
@@ -351,8 +369,7 @@ REPLY_RULES = (
     "file is new or most of it changed.",
     "Use full sentences for a security warning, an action that cannot be undone, steps whose "
     "order matters, and every question or option put to the person.",
-    "This brevity is for chat only. Code, comments, commit messages, docs and tickets keep "
-    "complete wording.",
+    "This brevity is for chat only. Code, commit messages, docs and tickets keep complete wording.",
 )
 # Conventional Commits, written for the reader of `git log` a year from now.
 COMMIT_RULES = (
@@ -361,7 +378,8 @@ COMMIT_RULES = (
     "The summary is imperative (`add`, not `added`), about 50 characters, never over 72, "
     "with no trailing period.",
     "The diff shows what changed; the message says why. No `this commit`, no `I` or `we`.",
-    "Add a body only when the subject is not enough: the reason, a migration, a linked issue. "
+    "Add a body only when the subject is not enough: the reason, a migration, a deliberate "
+    "shortcut and its limit, a linked issue. "
     "Wrap it at 72 characters, use `-` bullets, put issue references last (`Closes #42`).",
     "Always add a body for a breaking change (`!` after the type and a `BREAKING CHANGE:` "
     "footer), a security fix, a data migration or a revert.",
@@ -446,7 +464,7 @@ SHARED_CLEAN_CODE = [
     "No duplicated logic: extract it the second time it is needed, not before.",
     "No dead code, commented-out code or unused dependencies.",
     "Handle errors at the boundary with a clear message; never swallow them.",
-    "Comments say why, not what.",
+    "No comments: the code says what it does (see Code describes itself).",
 ]
 
 
@@ -1035,9 +1053,15 @@ def agents_md(
             "",
             *(f"{n}. {step}" for n, step in enumerate(BEFORE_CODE, 1)),
             "",
+            "Then make the change complete:",
+            "",
+            *(f"- {rule}" for rule in CHANGE_RULES),
+            "",
             "Never cut validation at trust boundaries, error and data-loss handling, security "
-            "or accessibility. Mark any deliberate shortcut with a `shortcut:` comment that "
-            "states its limit and when to upgrade.",
+            "or accessibility.",
+            "",
+            "## Code describes itself",
+            *(f"- {rule}" for rule in CODE_SPEAKS),
             "",
             "End your reply with one or two lines: what you skipped or did not check, and any "
             "risk the user must know.",
@@ -1565,8 +1589,10 @@ def feature_sections(
                 "it reads `AGENTS.md`",
                 "it finds the working guidelines, a Before writing code section (read the "
                 "conventions first, then the six-step ladder that stops at the first option "
-                "that works, what is never cut, the `shortcut:` comment, the closing lines on "
-                "what was skipped), how to reply in chat, the fixed stack, the `make` commands, "
+                "that works, the rules that make a change complete, what is never cut, the "
+                "closing lines on "
+                "what was skipped), code that describes itself with no comments, how to reply "
+                "in chat, the fixed stack, the `make` commands, "
                 "the commit message rules, the structure, the coding conventions and the "
                 "definition of done; the file "
                 "stands alone and names no specification tool, folder or item ID",

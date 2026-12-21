@@ -22,6 +22,27 @@ guessing or spending tokens on filler. Both want the same thing: one meaning per
 12. Payload is copied, not retyped: IDs, hashes, commands, paths, field names, numbers and
     quoted source text stay exactly as the script or source gave them.
 
+## Terse lines
+
+Every word in a spec file is read by an agent, often many times, and paid for each time. Write
+the shortest line that keeps its full meaning.
+
+Where: tasks and plans in both audiences; features too in the `agents` audience. In `fusion`
+a feature keeps whole sentences, because people read and accept it (`audience.md`). Briefs,
+Purpose cards, questions and anything put to the owner keep whole sentences in both.
+
+- Lead with the point: the outcome first, then the condition, then the reason.
+- Short words: "add", not "implement support for". Known acronyms are fine (API, DB, UI);
+  made-up short forms are not (cfg, impl, svc).
+- Drop a, an and the when the line still reads in one pass. A fragment is fine.
+- One idea per sentence, at most 20 words. Active voice. One term per thing across the file.
+- No arrows or symbols in place of words.
+- When short and clear pull apart, clear wins: write the full sentence.
+
+Before: "In order to make sure that the user is able to see their refund status, the system
+should display the current state of the request on the screen."
+After (task `Do:`): "Show request state and amount on the order screen."
+
 ## Words that need a number or a rule
 fast, slow, large, small, many, few, soon, recent, secure, scalable, robust, simple, easy,
 intuitive, flexible, reasonable, normal, standard, optimal, efficient.

@@ -173,7 +173,10 @@ class Foundation(unittest.TestCase):
         self.assertLess(root.index("## Before writing code"), root.index("## Stack"))
         for step in foundation.BEFORE_CODE:
             self.assertIn(step, root)
-        self.assertIn("`shortcut:` comment", root)
+        for rule in foundation.CHANGE_RULES + foundation.CODE_SPEAKS:
+            self.assertIn(rule, root)
+        self.assertNotIn("comment that states its limit", root)
+        self.assertNotIn("Comments say why", root)
         self.assertIn("what you skipped or did not check", root)
         several = {"layers": {"desktop": {"language": "rust", "framework": "GPUI, gpui-kit"}}}
         self.assertEqual(

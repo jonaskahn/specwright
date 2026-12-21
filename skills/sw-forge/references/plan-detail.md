@@ -2,7 +2,8 @@
 
 `work/<group>/FEAT-NNN/plans/FEAT-NNN.plan.md` (or, for a feature bigger than one session,
 `FEAT-NNN--session-N.plan.md`, one per session, written just before it) is written for a
-builder agent that starts with nothing. It must leave no doubt and must not make the agent read anything twice. So each fact
+builder agent that starts with nothing. It must leave no doubt and must not make the agent read anything twice. Every
+line is terse (`_shared/references/agent-style.md`, Terse lines). So each fact
 has one home; the plan points at the others by ID:
 
 | Fact | Its one home |

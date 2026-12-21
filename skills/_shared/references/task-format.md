@@ -1,7 +1,8 @@
 # Task format and ownership
 
 A task says what this piece of work must get right that the feature does not already say.
-It cites the feature's criteria and rules by ID and never copies their values. It never says
+It cites the feature's criteria and rules by ID and never copies their values, in terse lines
+(`agent-style.md`, Terse lines). It never says
 what the code looks like: files, signatures and commands belong to the plan
 (`sw-forge/references/plan-detail.md`).
 
