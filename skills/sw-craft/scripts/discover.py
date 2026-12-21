@@ -8,7 +8,8 @@
 check: errors hold the split (Purpose sentence, Direction, Appetite, Value at full depth,
 Mockup map); warnings are points to discuss with the owner (analyst-recommended assumptions).
 agree: binds the agreement to the brief's body hash and records who confirmed it (human: the
-person said yes; agent: the owner handed the agent this decision; both). Editing the brief makes it stale.
+person said yes; agent: the owner handed the agent this decision; both). Editing the brief
+makes it stale.
 `record.py accept-split --idea IDEA-<slug>` needs a fresh agreement.
 
 Exit codes: 0 ok, 1 errors or refused, 2 usage or file error.

@@ -73,9 +73,7 @@ def check_text(text: str, name: str) -> list[dict]:
         hits = []
         for kind, word, rx in PATTERNS:
             if rx.search(plain):
-                if kind == "vague" and (
-                    NUMBER.search(ID.sub("", plain)) or RULE_ID.search(plain)
-                ):
+                if kind == "vague" and (NUMBER.search(ID.sub("", plain)) or RULE_ID.search(plain)):
                     continue  # the line already carries a measure or names its rule
                 hits.append((kind, word))
         for kind, word in hits:

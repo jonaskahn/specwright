@@ -538,8 +538,10 @@ def frame_problems(root: Path, scope: str, base: Path, feat: str) -> list[str]:
         (p.parent.name for p in paths.feature_docs(base) if _front(p).get("kind") == "foundation"),
         None,
     )
-    if gate and gate != feat and not (
-        deps.tasks_done(root, scope, gate) or deps.tasks_settled(root, scope, gate)
+    if (
+        gate
+        and gate != feat
+        and not (deps.tasks_done(root, scope, gate) or deps.tasks_settled(root, scope, gate))
     ):
         out.append(f"{feat}: waits for the foundation {gate} to be built")
     if fm.get("kind") != "skeleton" and paths.group_of(base, feat) != paths.FOUNDATION_GROUP:

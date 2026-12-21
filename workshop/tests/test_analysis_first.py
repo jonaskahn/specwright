@@ -393,7 +393,9 @@ class FoundationSplitTests(WorkflowTestCase):
 
     def test_the_foundation_split_creates_feature_zero_in_its_own_group(self):
         record = _load(SKILLS / "_shared/scripts/record.py", "sw_record_foundation")
-        code = record.main(["accept-split", "--foundation", "--by", "human", "--cwd", str(self.base)])
+        code = record.main(
+            ["accept-split", "--foundation", "--by", "human", "--cwd", str(self.base)]
+        )
         self.assertEqual(code, 0)
         self.assertTrue((self.base / "work/foundation/FEAT-000/FEAT-000.feature.md").is_file())
         manifest = (self.base / "project.yaml").read_text()

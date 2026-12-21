@@ -402,7 +402,9 @@ class FlowTests(Nested):
                 code = module.main([*argv, *cwd])
             return code, out.getvalue()
 
-        self.assertEqual(run(record, "accept-change", "--of", "FEAT-001", "--cr", cr, "--by", "human")[0], 0)
+        self.assertEqual(
+            run(record, "accept-change", "--of", "FEAT-001", "--cr", cr, "--by", "human")[0], 0
+        )
         self.assertEqual(run(cli, "check", "FEAT-001", "--cr", cr)[0], 0)
         self.assertEqual(run(cli, "draft", "FEAT-001", "--cr", cr)[0], 0)
         self.assertEqual(

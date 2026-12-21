@@ -249,8 +249,7 @@ def _work(base: Path, scope: str, digest: str) -> tuple[dict[str, str], str, str
         name, round_ = group["group"], group["round"]
         wave = waves.feature_docs(base, name)
         feats = [
-            _feature_summary(base, scope, feat, row)
-            for feat, row in group["features"].items()
+            _feature_summary(base, scope, feat, row) for feat, row in group["features"].items()
         ]
         feats.sort(key=lambda f: (wave.get(f["feat"], 0), f["feat"]))
         for item in feats:

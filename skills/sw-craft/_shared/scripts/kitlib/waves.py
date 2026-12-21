@@ -3,7 +3,8 @@
 `depends_on` in a feature and `Depends on:` in a task mean "must be complete first". An item with
 no dependency inside its set is wave 1; every other item is one wave after its latest
 dependency. Waves are display and recommendation order only, never a gate: an item starts once
-the items it depends on are complete, whatever its wave. A dependency cycle puts its members in wave 0, which lint reports.
+the items it depends on are complete, whatever its wave. A dependency cycle puts its members in
+wave 0, which lint reports.
 """
 
 from __future__ import annotations

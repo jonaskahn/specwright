@@ -239,7 +239,8 @@ class RecordTests(WorkflowTestCase):
         )
         recordops.execute(self.ctx, plan, "q-answer", "REF:Q-001")
         self.assertIn(
-            "None — resolved:\n- Q-001 answered by DEC-001: Use the refunds queue.", plan_file.read_text()
+            "None — resolved:\n- Q-001 answered by DEC-001: Use the refunds queue.",
+            plan_file.read_text(),
         )
         self.assertEqual(self.draft.read_text(), before)
 
