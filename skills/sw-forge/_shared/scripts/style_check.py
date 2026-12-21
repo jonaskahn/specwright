@@ -13,67 +13,40 @@ import re
 import sys
 from pathlib import Path
 
-HEDGES = [
-    "should probably",
-    "probably",
-    "might",
-    "ideally",
-    "as needed",
-    "if possible",
-    "as appropriate",
-    "appropriate",
-    "user-friendly",
-    "etc.",
-    "and so on",
-    "various",
-    "somehow",
-    "maybe",
-    "hopefully",
-    "tbd",
-    "to be decided",
-]
-FILLER = [
-    "in order to",
-    "it is important to note",
-    "it should be noted",
-    "basically",
-    "please note",
-    "simply",
-    "just",
-    "really",
-    "actually",
-    "obviously",
-    "of course",
-]
-VAGUE = [
-    "fast",
-    "slow",
-    "large",
-    "small",
-    "many",
-    "few",
-    "soon",
-    "recent",
-    "secure",
-    "scalable",
-    "robust",
-    "simple",
-    "easy",
-    "intuitive",
-    "flexible",
-    "reasonable",
-    "optimal",
-    "efficient",
-    "quickly",
-]
+STYLE = Path(__file__).resolve().parents[1] / "references" / "agent-style.md"
+KINDS = {"Hedge": "hedge", "Filler": "filler", "Vague": "vague"}
+
+
+def word_lists(text: str) -> dict[str, list[str]]:
+    """The Hedge, Filler and Vague lists of agent-style.md's `## Word lists`, their one home."""
+    section = re.search(r"(?ms)^## Word lists\n(.*?)(?=^## |\Z)", text)
+    lists: dict[str, list[str]] = {kind: [] for kind in KINDS.values()}
+    current = None
+    for line in section.group(1).splitlines() if section else []:
+        item = re.match(r"- (\w+): (.*)", line)
+        if item and item.group(1) in KINDS:
+            current, rest = KINDS[item.group(1)], item.group(2)
+        elif current and line.startswith("  "):
+            rest = line
+        else:
+            current = None
+            continue
+        lists[current] += [w.strip().lower() for w in rest.split(",") if w.strip()]
+    return lists
+
+
 NUMBER = re.compile(r"\d")
+# An ID's digits are no measure; a cited rule (BR or NFR) is.
+ID = re.compile(r"\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+(?::L\d+(?:-L\d+)?)?\b")
+RULE_ID = re.compile(r"\b(?:BR|NFR)-")
 QUOTED = re.compile(r'"[^"]*"|“[^”]*”|`[^`]*`')
 FENCE = re.compile(r"^\s*(```|~~~)")
 
 
 def _patterns():
     out = []
-    for kind, words in (("hedge", HEDGES), ("filler", FILLER), ("vague", VAGUE)):
+    lists = word_lists(STYLE.read_text(encoding="utf-8")) if STYLE.is_file() else {}
+    for kind, words in lists.items():
         for w in words:
             out.append((kind, w, re.compile(r"(?<![\w-])" + re.escape(w) + r"(?![\w-])", re.I)))
     return out
@@ -100,8 +73,10 @@ def check_text(text: str, name: str) -> list[dict]:
         hits = []
         for kind, word, rx in PATTERNS:
             if rx.search(plain):
-                if kind == "vague" and NUMBER.search(plain):
-                    continue  # the line already carries a measure
+                if kind == "vague" and (
+                    NUMBER.search(ID.sub("", plain)) or RULE_ID.search(plain)
+                ):
+                    continue  # the line already carries a measure or names its rule
                 hits.append((kind, word))
         for kind, word in hits:
             if not any(word != other and word in other for _, other in hits):
@@ -115,6 +90,9 @@ def main(argv=None):
     parser.add_argument("--format", choices=["text", "json"], default="text")
     parser.add_argument("--strict", action="store_true")
     args = parser.parse_args(argv)
+    if not PATTERNS:
+        print(f"error: no word lists in {STYLE}; reinstall the skill", file=sys.stderr)
+        return 2
     findings = []
     try:
         for f in args.files:
