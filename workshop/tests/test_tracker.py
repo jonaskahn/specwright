@@ -180,6 +180,31 @@ class PublishToGitHubTests(test_workflow.WorkflowTestCase):
         self.assertIn("<!-- specwright:REF:FEAT-001 -->", op["body"])
         self.assertEqual(op["action"], "create")
 
+    def test_ops_log_an_intent_each_and_record_closes_them(self):
+        ctx, levels = self.token()
+        token = f"PUBLISH REF:FEAT-001 {levels['short_hash']}"
+        code, out, _ = self.cli("ops", "--level", "feature", "--confirm", token)
+        self.assertEqual(code, 0)
+        run = json.loads(out)["run"]
+        log = ctx.base / ".metadata/write-log.md"
+        self.assertEqual(
+            [(e.run, e.fields[2]) for e in writelog.unfinished(log)], [(run, "REF:FEAT-001")]
+        )
+        code, _, _ = self.cli(
+            "record",
+            "--level",
+            "feature",
+            "--confirm",
+            token,
+            "--run",
+            run,
+            "--key",
+            "REF:FEAT-001=acme/shop#3",
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(writelog.unfinished(log), [])
+        self.assertEqual(writelog.read(log)[-1].fields, ["ok", "acme/shop#3"])
+
     def test_apply_creates_logs_and_records_then_updates(self):
         ctx, levels = self.token()
         runner = FakeRunner("gh")

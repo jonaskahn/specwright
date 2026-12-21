@@ -3,16 +3,19 @@
 
     tracker_apply.py ops    --feat FEAT-001 --level feature --confirm "..."
     tracker_apply.py apply  --feat FEAT-001 --level feature --confirm "..."   (gh or glab)
-    tracker_apply.py record --feat FEAT-001 --level feature --confirm "..."
+    tracker_apply.py record --feat FEAT-001 --level feature --confirm "..." --run <run>
                             --key REF:FEAT-001=acme/shop#45
 
-`ops` prints the exact operations (title, Markdown body, labels, parent) for a session MCP tool
-to run. `apply` runs them through `gh` or `glab`, one at a time: an INTENT line before each
-call and a RESULT line after it in the write log; before a create it searches for the item's
-hidden marker and stops if it already exists; an unknown result stops the run and is never
-retried. `record` writes the registry and RTM rows once every remote write is done; `apply`
-records by itself. Each command first recomputes the plan from the files and refuses a token
-that no longer matches it.
+`ops` prints the exact operations (title, Markdown body, labels, parent, priority) for a session
+MCP tool to run, and writes an INTENT line for each one in the write log under a new `run`.
+`record --run` writes the RESULT line of each operation whose key it gets; an operation left
+without a key keeps its open INTENT: it may or may not have landed. `apply` runs the operations
+through `gh` or `glab`, one at a time, with an INTENT before and a RESULT after each call;
+before a create it searches for the item's hidden marker and stops if it already exists; an
+unknown result stops the run and is never retried. `record` writes the registry and RTM rows
+once every remote write is done; `apply` records by itself. `record` without `--run` only
+records keys that exist already (no remote call was made). Each command first recomputes the
+plan from the files and refuses a token that no longer matches it.
 
 Exit codes: 0 done, 1 token does not match the plan, 2 blocked or usage, 3 remote failure.
 """
@@ -73,6 +76,7 @@ def operations(ctx, levels) -> list[dict]:
                 "parent": row.get("parent") if row["action"] == "create" else None,
                 "keeps": row.get("keeps"),
                 "labels": row.get("labels", []),
+                "priority": row.get("priority"),
                 "blocked_by": row.get("blocked_by", []),
                 "title": title,
                 "body": body,
@@ -126,6 +130,32 @@ def apply(ctx, levels, found, runner=None) -> dict[str, str]:
     return keys
 
 
+def log_intents(ctx, levels, ops) -> str:
+    """One INTENT per operation a session tool will run; returns the run id `record` closes."""
+    log = ctx.base / paths.WRITE_LOG
+    run = writelog.new_run_id()
+    for serial, op in enumerate(ops, 1):
+        writelog.intent(
+            log, run, serial, "sw-ship", op["action"], op["id"], f"plan={levels['short_hash']}"
+        )
+    return run
+
+
+def log_results(ctx, run: str, keys: dict[str, str]) -> None:
+    """The RESULT of each open INTENT of `run` whose item now has a key."""
+    log = ctx.base / paths.WRITE_LOG
+    open_ops = {
+        e.fields[2]: e.op
+        for e in writelog.unfinished(log)
+        if e.run == run and e.fields[:1] == ["sw-ship"] and len(e.fields) > 2
+    }
+    if not open_ops:
+        raise Refused(f"run {run} has no open operation in the write log")
+    for item, key in keys.items():
+        if item in open_ops:
+            writelog.result(log, run, open_ops[item], "ok", key)
+
+
 @live.fresh_after
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -136,16 +166,19 @@ def main(argv=None) -> int:
     parser.add_argument("--level", required=True, choices=publish.LEVELS)
     parser.add_argument("--confirm", required=True, help="the PUBLISH line the user said yes to")
     parser.add_argument("--key", action="append", default=[], help="record: ITEM=KEY")
+    parser.add_argument("--run", help="record: the run id `ops` printed")
     args = parser.parse_args(argv)
     try:
         ctx, levels, found = _plan(args)
         if args.command == "ops":
+            ops = operations(ctx, levels)
             print(
                 json.dumps(
                     {
                         "tracker": found.kind,
                         "place": found.place,
-                        "operations": operations(ctx, levels),
+                        "run": log_intents(ctx, levels, ops),
+                        "operations": ops,
                     },
                     indent=2,
                 )
@@ -165,6 +198,8 @@ def main(argv=None) -> int:
             unknown = set(keys) - {row["id"] for row in levels["rows"]}
             if unknown:
                 raise Refused(f"not in this plan: {', '.join(sorted(unknown))}")
+            if args.run:
+                log_results(ctx, args.run, keys)
         written = publish.record_levels(ctx.base, levels, keys, levels["draft_hash"])
         print(json.dumps({"tracker": found.kind, "recorded": written}, indent=2))
         return 0

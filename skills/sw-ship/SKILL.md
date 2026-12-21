@@ -56,13 +56,14 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
 5. **Apply.** One operation at a time, bound to the plan hash. No deletes, no forced
    transitions. Never retry an ambiguous create; check the remote state first.
    - Session tool: `scripts/tracker_apply.py ops ... --confirm <token>` lists the operations
-     (title, Markdown body with its marker, labels, parent); Jira bodies go through the Jira
-     tool's own conversion.
+     (title, Markdown body with its marker, labels, parent, priority) and logs an INTENT for
+     each under the printed `run`; Jira bodies go through the Jira tool's own conversion.
    - `gh` / `glab`: `scripts/tracker_apply.py apply ... --confirm <token>` runs them, logs each
      call and records the keys.
 6. **Record locally.** After a session tool: `scripts/tracker_apply.py record ... --confirm
-   <token> --key ITEM=KEY ...` (registry `Tracker key`, `Last published draft hash`, `State`,
-   RTM Tracker column). Drift is reported, never pulled.
+   <token> --run <run> --key ITEM=KEY ...` logs the RESULT of each operation with a key, then
+   writes the registry `Tracker key`, `Last published draft hash`, `State` and the RTM Tracker
+   column. An operation with no key keeps its open INTENT. Drift is reported, never pulled.
 
 Status sync (optional, opt-in): `references/status-sync.md`, at the feature level.
 

@@ -85,12 +85,12 @@ Two ways, chosen by what the session has. Both run the same confirmed operations
 
 | Way | Publish | Status |
 | --- | --- | --- |
-| A session tool: the Jira, GitHub or GitLab MCP server (`tracker-write`) | `tracker_apply.py ops` prints the operations; run them one by one, then `tracker_apply.py record --key ITEM=KEY` | run each row of the confirmed `SYNC` plan |
+| A session tool: the Jira, GitHub or GitLab MCP server (`tracker-write`) | `tracker_apply.py ops` prints the operations and logs an INTENT for each; run them one by one, then `tracker_apply.py record --run <run> --key ITEM=KEY` logs each RESULT | run each row of the confirmed `SYNC` plan |
 | The official CLI, `gh` or `glab`, installed and logged in (GitHub and GitLab only) | `tracker_apply.py apply` runs and records them | `status_sync.py apply` |
 
 GitHub MCP: create or update the issue (with `type`), add it as a sub-issue of its parent, set
 the Project field (projects toolset). GitLab MCP: `save_work_item` with `parent_id`, `labels`,
 `status_id` and `state`. Native GitLab status needs the MCP server; with `glab`, use labels.
 
-The CLI path writes the same INTENT and RESULT lines to `.metadata/write-log.md` as Jira does.
-It uses the CLI's own login: never read, print or store a token.
+Both ways write INTENT and RESULT lines to `.metadata/write-log.md`. The CLI path uses the
+CLI's own login: never read, print or store a token.
