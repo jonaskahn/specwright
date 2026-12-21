@@ -101,7 +101,7 @@
   "scripts/kitlib/tracker.py": "7f5b49772cc2",
   "scripts/kitlib/tracker_cli.py": "b16f50906dfe",
   "scripts/kitlib/verify.py": "00f7a97ab888",
-  "scripts/kitlib/waves.py": "2585f2049072",
+  "scripts/kitlib/waves.py": "619ae9070487",
   "scripts/kitlib/workspace.py": "d5d110548c1f",
   "scripts/kitlib/writelog.py": "3b132d88f65a",
   "scripts/recap.py": "0ee7f5d96756",

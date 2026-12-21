@@ -39,8 +39,8 @@ A host without sub-agents calls `batch.py next --max 1`: the same loop, one item
    refreshes the data, then takes the write-guard snapshot.
 2. **Claim** with `batch.py next`. It returns the items that may start now, each with the
    files its worker may write (`allow`), and marks them `working`. An item waits until every
-   run item it depends on (`depends_on`) is settled. There are no waves: a freed slot is
-   filled at once.
+   run item it depends on (`depends_on`) is settled. Waves never gate a run (`chain.md`,
+   Order): a freed slot is filled at once.
 3. **Work.** With sub-agents, launch one worker per claimed item in a single message. Without,
    do the item yourself. A worker may report progress with `batch.py beat FEAT-NNN --note
    "..."` (its own heartbeat file only); the console shows this as unchecked.

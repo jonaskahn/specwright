@@ -120,9 +120,10 @@ groups are ordered. Writing tasks waits less: only until each feature it depends
 so a task can name a task there.
 
 From these the scripts compute **waves**: the first wave depends on nothing in the group, the
-second on the first, and so on. A run (`batch.py`, parallel-writers.md) starts each item once
-its dependencies are settled, so a slow item holds back only the items that need it. The same
-waves order the plans and the coding sessions. A dependency points to the same group or an
+second on the first, and so on. Waves are display and recommendation order only, never a gate:
+a run (`batch.py`, parallel-writers.md) starts each item once the items it depends on are
+settled, so a slow item holds back only the items that need it, and `forge.py scope` lists
+plans by wave. A dependency points to the same group or an
 earlier one. A later group, a cycle or an unknown ID is reported (`chain.py status`, lint
 L-050) before any worker starts. An explicit dependency holds whatever the group: a business
 feature that `depends_on` a technical feature waits for its tasks before writing its own, and

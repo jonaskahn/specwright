@@ -77,7 +77,7 @@
   "scripts/kitlib/view_build.py": "9062bd7d5c82",
   "scripts/kitlib/view_extract.py": "9fdcbd8a26dc",
   "scripts/kitlib/view_server.py": "a737f0e6e235",
-  "scripts/kitlib/waves.py": "2585f2049072",
+  "scripts/kitlib/waves.py": "619ae9070487",
   "scripts/kitlib/workspace.py": "d5d110548c1f",
   "scripts/kitlib/writelog.py": "3b132d88f65a",
   "scripts/recap.py": "0ee7f5d96756",
