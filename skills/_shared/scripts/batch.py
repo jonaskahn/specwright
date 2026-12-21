@@ -24,7 +24,8 @@ An external builder may record progress by hand while a run goes on (parallel_gu
 `--builder-progress`): the start snapshot keeps the text of every feature, tasks and plan file, and
 settle lets through a change that is exactly the builder's own fields (a task's Status, Status
 by, Evidence, Checks, Blocked because; a feature's or plan's front matter status) and rejects the
-rest as a stray write, with the reason.
+rest as a stray write, with the reason. Dev-owned files (`DEV_OWNED`: plans, session prompts,
+concern records) are left out of the guard: sw-forge may write them at any time.
 
 Writes: `.metadata/run/progress/` (the run, its guard snapshot, one heartbeat per item) and,
 on settle and finish, `.metadata/generated/` (graph and data, kitlib/live.py). Never a spec
@@ -65,6 +66,15 @@ IGNORE = (
     f"**/*{history.SUFFIX}",
     history.ATTRIBUTES,
     history.MARKER,
+)
+# Dev-side work goes on beside a BA run and never fails it (kernel.md, Gates): sw-forge writes
+# plans and session prompts, a builder's concern records and the write log their records add.
+# A BA worker writes none of these; the lead writes records after `finish`.
+DEV_OWNED = (
+    f"{paths.WORK}/*/FEAT-*/{paths.PLANS}/**",
+    f"{paths.WORK}/*/FEAT-*/{paths.CHANGES_DIR}/CR-*/{paths.PLANS}/**",
+    f"{paths.CONCERNS}/**",
+    paths.WRITE_LOG,
 )
 MAX_ATTEMPTS = 2  # the first try and one retry; after that the person decides
 
@@ -276,7 +286,7 @@ def cmd_settle(root: Path, scope: str, base: Path, args) -> dict:
         parallel_guard.tree(base),
         run["allow"],
         only=item,
-        ignore=list(IGNORE),
+        ignore=[*IGNORE, *DEV_OWNED],
         builder=builder,
     )
     problems = [

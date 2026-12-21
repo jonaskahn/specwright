@@ -100,6 +100,22 @@ class BatchTests(unittest.TestCase):
         code, data, _ = self.run_batch("settle", "FEAT-002")
         self.assertEqual(code, 0, data)
 
+    def test_dev_writes_beside_the_run_are_never_stray(self):
+        self.run_batch("start", "--round", "features", "--items", "FEAT-001")
+        self.run_batch("next")
+        self.write("work/general/FEAT-001/FEAT-001.feature.md")
+        for rel in (
+            "work/general/FEAT-002/plans/FEAT-002.plan.md",
+            "work/general/FEAT-002/plans/prompts/SESSION-1.md",
+            "work/general/FEAT-002/changes/CR-004/plans/CR-004.plan.md",
+            "records/concerns/TC-001-list-reads-repeat.md",
+            ".metadata/write-log.md",
+        ):
+            self.write(rel)
+        code, data, _ = self.run_batch("settle", "FEAT-001")
+        self.assertEqual(code, 0, data)
+        self.assertEqual(data["files"], ["work/general/FEAT-001/FEAT-001.feature.md"])
+
     def builder_tasks(self):
         path = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
         path.write_text(

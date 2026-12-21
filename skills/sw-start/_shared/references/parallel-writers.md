@@ -75,7 +75,9 @@ A host without sub-agents calls `batch.py next --max 1`: the same loop, one item
    **progress-aware**: the Dev role runs beside the BA. A progress write (a task's `Status:`,
    `Evidence:` and `Checks:` lines, the status of its plan and feature, a heartbeat, all
    written by `forge.py` or `batch.py`) is not a worker's stray write and never fails a settle.
-   Any other change no worker owns is a stray write. It cannot be traced to one worker, so it
+   Nor is a Dev-owned file, which the guard leaves out: plans and session prompts
+   (`work/*/FEAT-*/plans/**`, a nested CR's `plans/`), concern records (`records/concerns/`)
+   and the write log. Any other change no worker owns is a stray write. It cannot be traced to one worker, so it
    fails every settle until the lead resolves it: name the file, ask the person, never keep or
    hand-edit it silently. Outside a run (another tool that fans out), use
    `parallel_guard.py snapshot` and `verify` directly; `verify --only NAME` checks one finished
