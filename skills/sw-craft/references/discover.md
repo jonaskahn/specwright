@@ -117,7 +117,8 @@ Discover is done when you can fill the brief's **Purpose card** and the owner ag
 
 - One-sentence purpose: actor, situation, result, and why it matters.
 - The direction chosen (build / configure / test first / do less), with the reason.
-- The appetite: light or full process, and the rough size of the first release.
+- The appetite: the rough size of the first release. Light or full is `governance.depth`, set
+  at intake; never ask it again.
 - The value: how it makes or saves money (blocking at `depth: full`).
 - No open **blocking** question on the idea (`references/clarity-gate.md`).
 

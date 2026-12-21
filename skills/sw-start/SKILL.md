@@ -97,7 +97,8 @@ Never a product feature, task, plan or tracker issue.
    sw-forge by itself. `stop` → show the board, `ranking` as advice, ask.
    Explicit "forge", "plan" or a task-progress request → sw-forge. "Show me" or "see it" →
    `../sw-forge/scripts/forge.py preview --feat FEAT-NNN`. A change to a feature → sw-craft
-   (`record.py change`). Publish or "ship" → sw-ship when `workspace.py tracker get` names a
+   (`record.py change`). Publish or "ship" → in `agents`, say publishing is off
+   (`_shared/references/audience.md`); else sw-ship when `workspace.py tracker get` names a
    tracker; otherwise say Markdown is delivered and offer `workspace.py tracker set --kind
    jira|github|gitlab ...` (`_shared/references/tracker.md`). The console → sw-view.
 8. **Groups, milestones, labels** (`_shared/references/chain.md`). Groups: `workspace.py group

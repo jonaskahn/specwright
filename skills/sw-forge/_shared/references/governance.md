@@ -83,7 +83,8 @@ Change the stored mode with `workspace.py governance set flow auto|guided|step`.
 ## A tracker only when wanted
 
 New workspaces deliver Markdown, with no destination question in normal flow. When the user
-says "push" or "publish" and a tracker is configured, go to sw-ship. If none is configured, say
+says "push" or "publish" in `agents`, say publishing is off (`audience.md`). Otherwise, when a
+tracker is configured, go to sw-ship. If none is configured, say
 that Markdown is already delivered and offer
 `workspace.py tracker set --kind jira|github|gitlab ...` (read it back with `tracker get`). A
 stored answer never authorizes a write.

@@ -31,8 +31,9 @@ read-back states them and the user may change them there.
    (`../sw-craft/references/intake-batches.md`).
 2. How far: spec / review / plan → pass as `--until spec|review|plan` to every `finish.py` call
    of this run. Skip when the message already says how far. Recommend review for BA delivery.
-   Select plan only on the user’s explicit Dev request; it adds implementation plans and
-   prompts after acceptance, never automatic permission.
+   Select plan only on the user’s explicit Dev request. Even then the run stops at the Dev menu
+   after the accept; picking plan there is the Dev request (`_shared/references/handoff.md`,
+   The role boundary).
 2a. How heavy (`--depth`): light = a shorter Discover, Value may stay Unknown; full = every
    Discover area, Value blocking. Either depth: one critic per feature, lenses and personas
    only for a real risk (`../sw-craft/references/debate.md`). Recommend from the idea, never from a list of project

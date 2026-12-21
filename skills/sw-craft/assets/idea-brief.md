@@ -14,7 +14,7 @@ sources: []
 <One sentence: actor, situation, result, and why it matters. The owner agrees with it.>
 
 - Direction: <build | configure an existing system | test first | do less> — reason: <why>.
-- Appetite: <light | full>; first release roughly <size the owner named, or Unknown — open question>.
+- Appetite: first release roughly <the size the owner named, such as a four-week pilot>.
 - Value: <how it makes or saves money, in the owner's words; Unknown — open question blocks at full depth>.
 
 ## People
