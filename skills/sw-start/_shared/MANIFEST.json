@@ -27,7 +27,7 @@
   "references/projects.md": "b811623e46d8",
   "references/query-cookbook.md": "fe58324c23ec",
   "references/rtm-contract.md": "10258a9aa762",
-  "references/rule-catalog.md": "94286304b66b",
+  "references/rule-catalog.md": "491adb0c128f",
   "references/runtime.md": "57d83074f456",
   "references/skeleton.md": "6c4e24df5473",
   "references/stack-advisor.md": "7dfc057f7508",
@@ -109,7 +109,7 @@
   "scripts/kitlib/readiness.py": "886cc8cfff71",
   "scripts/kitlib/recap.py": "906f747d6c07",
   "scripts/kitlib/recordops.py": "e1ae907287b1",
-  "scripts/kitlib/review.py": "0a8326d22cb0",
+  "scripts/kitlib/review.py": "c51cd94130ff",
   "scripts/kitlib/rtm.py": "2c2a6c7208e4",
   "scripts/kitlib/runapp.py": "43f7c2eff483",
   "scripts/kitlib/runtime.py": "e835e3c99318",
@@ -137,7 +137,7 @@
   "scripts/status.py": "f3f7cd1afade",
   "scripts/store.py": "7e4f12407563",
   "scripts/style_check.py": "6d3825f9f2e2",
-  "scripts/sw_lint.py": "b7e3713ec1be",
+  "scripts/sw_lint.py": "9ed04e451510",
   "scripts/trace.py": "48a7a9892a3f"
  },
  "kit_version": "2.1.0"

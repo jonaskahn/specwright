@@ -11,7 +11,8 @@ judgment. A finding prints `path:line: L-NNN message`. Pick the gate by what mus
 | `review` | 20 | The accept path or DoR fails. |
 | `publish` | 30 | The publish contract fails. |
 
-Exit 0 pass; 2 usage or unexpected checker failure. No network.
+Exit 0 pass; 2 usage or unexpected checker failure. No network. A warning never blocks a
+gate; the rules marked (warning) below only warn (`WARN_ONLY` in sw_lint.py).
 
 ## Rule families
 
@@ -26,11 +27,11 @@ Exit 0 pass; 2 usage or unexpected checker failure. No network.
 | Legacy names | L-056 a legacy ID (manifest `legacy_id_pattern`) in a body is not an alias of any artifact |
 | Records and folders | L-058 unknown top-level folder (warning); L-059 a question without `affects`; L-060 a decision without decider and evidence; L-061 decider not in the manifest approvers (both warnings) |
 | Graph and plan | L-047 stale `.feature`; L-048 task trace; L-049 graph stale or missing; L-050 a dependency breaks the work order (later group, missing feature, cycle; across projects: an unknown project, a feature with no feature, a cycle through any project); L-051 a task covered by two plans, or a plan covering a task the feature lacks; L-052 plan `Files:` path; L-053 absolute registry path |
-| Acceptance criteria | L-006 at least two active criteria; L-005 BO reference; L-007 Given/When/Then order; L-008 observable literal; L-014 clarification markers; L-017 numbered AC heading |
-| Business rules and NFRs | L-010 metric, threshold, condition; L-011 worked example; L-012 UI states; L-013 exclusions with reason |
-| Wording and leakage | L-009 vague word, ambiguous pronoun, unqualified "secure"; L-015 implementation choice; L-024 card/word cap and lone-side borders |
+| Acceptance criteria | L-006 at least two active criteria (the DoR's count); L-005 BO reference; L-007 Given/When/Then order; L-008 observable literal; L-014 clarification markers; L-017 numbered AC heading |
+| Business rules and NFRs | L-010 metric, threshold, condition; L-011 worked example; L-012 UI/UX names default, empty, loading and error, or the section starts with None (the DoR's test); L-013 exclusions with reason |
+| Wording and leakage | L-009 vague word, ambiguous pronoun, unqualified "secure" (warning); L-015 implementation choice (warning); L-024 card/word cap and lone-side borders |
 | Publish contract | L-018 open questions resolved; L-037; L-045 (met by a fresh accept) |
-| Snapshot and drift | L-040 card metadata, sections and size; L-038 snapshot sections; L-039 contract checks; L-041/L-042 published draft changed without a CR; L-044 Jira status mapping |
+| Snapshot and drift | L-040 card metadata, sections and size; L-038 snapshot sections; L-039 contract checks; L-041 (warning)/L-042 published draft changed without a CR; L-044 Jira status mapping (warning) |
 | Compiled content | L-071 source coverage; L-072 safe resolving relative links; L-074 no template filler; L-075 Then must differ from Given; L-077 front matter/body consistency and no stored derived Jira fields; L-078 reasoned None with searched source span for compiled features |
 | Catalogue and delivery | L-080 actor/screen bundling and oversized-criteria warning; L-082 development readiness requires a complete plan (Context, Feature DoD, Verify with each check's command or `None — why` and a coverage floor, a Contract when another feature `needs_contract` it, a Files/Change/Tests section per planned task, real files, dependencies for shared files); L-084 foundation design set complete, confirmed and isolated; L-085 a built (`done`) feature edited in place: a change to it is a nested CR inside it (`record.py change`); L-086 an accepted nested change request (`work/<group>/FEAT-NNN/changes/CR-NNN/`) still holds: its Delta rows name real criteria, each delta criterion is complete, Must not change lists criteria the Delta leaves alone, and its body is the one that was accepted; L-087 a doc's metadata `brief` says in two sentences at most what the doc does, in the writer's own words (not copied from the body), and is current with the body: a feature warns when it has none, a brief that breaks the shape is an error, a stale one warns (`recap.py brief`) |
 

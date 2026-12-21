@@ -137,6 +137,15 @@ def promote(draft_path: Path, scope_id: str, manifest: Path, evidence: Evidence)
     return _record(original, result["signoff"], invalidation)
 
 
+UI_STATES = ("default", "empty", "loading", "error")
+MIN_CRITERIA = 2
+
+
+def ui_ready(ui: str) -> bool:
+    """UI/UX names the four states, or the section itself starts with None."""
+    return all(word in ui.lower() for word in UI_STATES) or ui.strip().lower().startswith("none")
+
+
 def _write_dor(draft_path: Path, text: str) -> None:
     """Write the readiness checklist beside the feature and refuse when a check fails."""
     _, body = frontmatter.split(text)
@@ -151,7 +160,7 @@ def _write_dor(draft_path: Path, text: str) -> None:
     ac = markdown.ac_blocks(sections.get("Acceptance criteria"))
     # A business objective is checked at publish (L-005), not here.
     checks = [
-        ("At least two acceptance criteria", len(ac) >= 2),
+        ("At least two acceptance criteria", len(ac) >= MIN_CRITERIA),
         (
             "Rules have a worked example or an explicit none",
             "Example:" in rules or rules.strip().lower().startswith("none"),
@@ -160,11 +169,7 @@ def _write_dor(draft_path: Path, text: str) -> None:
             "Non-functional states a measure or an explicit none",
             any(char.isdigit() for char in nfr) or nfr.strip().lower().startswith("none"),
         ),
-        (
-            "UI names the four states or an explicit none",
-            all(word in ui.lower() for word in ("default", "empty", "loading", "error"))
-            or ui.strip().lower().startswith("none"),
-        ),
+        ("UI names the four states or an explicit none", ui_ready(ui)),
         (
             "Open questions are resolved or explicitly none",
             questions.strip() == "None" or questions.strip().lower().startswith("none"),

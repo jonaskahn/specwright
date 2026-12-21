@@ -112,13 +112,13 @@ RULE_HELP = {
     "L-003": "An ID or AC may only be defined once; a card and its draft are one item.",
     "L-004": "Each referenced ID must resolve to a doc, an AC, a reserved row or a tombstone.",
     "L-005": "To publish, a feature (or its card) names a business objective in `bo:`.",
-    "L-006": "A feature needs at least one active acceptance criterion.",
+    "L-006": "A feature needs at least two active acceptance criteria.",
     "L-007": "Each AC needs Given, When and Then in that order.",
     "L-008": "Each AC needs an observable detail: a number or a quoted literal.",
     "L-009": "Vague words (fast, robust, some) need an actor, threshold and condition.",
     "L-010": "An NFR needs a metric, a numeric threshold and a condition; no NFR, no section.",
     "L-011": "Each business rule needs a worked `Example:` line.",
-    "L-012": "A UI/UX section lists the four UI states, or `None` with a reason.",
+    "L-012": "A UI/UX section lists the four UI states, or starts with `None`.",
     "L-013": "An Out of scope section lists at least one exclusion with a `reason:`.",
     "L-014": "Resolve `[NEEDS CLARIFICATION]`: over three block a draft, any blocks review.",
     "L-015": "Move implementation choices (SQL, endpoint, React) out of requirements.",
@@ -522,8 +522,6 @@ def lint_document(doc, ctx):
         if list(GATES).index(gate) <= list(GATES).index(ctx.gate):
             if rule in WARN_ONLY:
                 sev = "warn"
-            if rule == "L-012" and ctx.gate == "review":
-                sev = "warn"
             # Imported snapshots are immutable evidence: they are reported but never block a gate.
             if doc.path.startswith(f"{paths.SOURCES}/") and sev == "error":
                 sev = "warn"
@@ -732,10 +730,10 @@ def lint_document(doc, ctx):
         if not bo_refs and ctx.gate == "publish":
             emit("L-005", "feature needs at least one BO reference to publish")
     if doc.feature_doc:
-        if len(doc.ac) < 1:
+        if len(doc.ac) < review.MIN_CRITERIA:
             emit(
                 "L-006",
-                "provide at least one active acceptance criterion",
+                f"provide at least {review.MIN_CRITERIA} active acceptance criteria",
                 doc.line("Acceptance criteria"),
             )
         acsec = doc.sec.get("Acceptance criteria")
@@ -785,15 +783,8 @@ def lint_document(doc, ctx):
                 r'\d|"[^"\n]+"|“[^”\n]+”|(?<!\w)\x27[^\x27\n]+\x27|\x60[^\x60\n]+\x60', ac.text
             ):
                 emit("L-008", f"{acid}: add a number or observable literal", ac.line, acid)
-        ui = doc.text("UI/UX")
-        if (
-            "UI/UX" in doc.sec
-            and not re.search(r"\bNone\s*[—–-]\s*\S", ui, re.I)
-            and not all(
-                re.search(rf"\b{s}\b", ui, re.I) for s in ("default", "empty", "loading", "error")
-            )
-        ):
-            emit("L-012", "list four UI states or None with a reason", doc.line("UI/UX"))
+        if "UI/UX" in doc.sec and not review.ui_ready(doc.text("UI/UX")):
+            emit("L-012", "list the four UI states or start with None", doc.line("UI/UX"))
         registry = task_validation.asset_rows(ctx.base)
         listed = [r.id for v in sequence(fm.get("assets")) for r in ids.find_refs(str(v))]
         shown = doc.text("Context") + "\n" + doc.text("UI/UX")

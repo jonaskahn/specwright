@@ -91,10 +91,9 @@ class RuleTests(unittest.TestCase):
         self.check_rule("L-005", doc(update(bo=[])))
 
     def test_l006(self):
-        # One criterion is enough; a feature with none is not.
-        no_ac = GOOD.replace("### AC-001-2", "## Removed AC-001-2")
-        no_ac = no_ac.replace("### AC-001-1", "## Removed AC-001-1")
-        self.check_rule("L-006", doc(no_ac))
+        # The review gate needs two criteria, as the definition of ready does.
+        one_ac = GOOD.replace("### AC-001-2", "## Removed AC-001-2")
+        self.check_rule("L-006", doc(one_ac))
 
     def test_l007(self):
         self.check_rule("L-007", doc(GOOD.replace("Given a parcel", "When a parcel")))
@@ -131,6 +130,13 @@ class RuleTests(unittest.TestCase):
         self.check_rule(
             "L-012", doc(GOOD.replace("States: default, empty, loading, error.", "A form."))
         )
+        # Only a section that starts with None stands in for the states, as in review.py.
+        listed = GOOD.replace(
+            "States: default, empty, loading, error.", "A form.\nVisuals: None — none yet"
+        )
+        self.check_rule("L-012", doc(listed))
+        none = GOOD.replace("States: default, empty, loading, error.", "None — no screen.")
+        self.assertNotIn("L-012", {f.rule for f in self.findings(doc(none))})
 
     def test_l013(self):
         self.check_rule("L-013", doc(GOOD.replace("reason:", "because")))
