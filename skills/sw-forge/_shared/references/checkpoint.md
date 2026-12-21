@@ -9,25 +9,31 @@ _shared/scripts/checkpoint.py commit --skill sw-craft --subject "FEAT-001 featur
 
 Add `--scope SCOPE` in a program. `--path <file>` (repeatable) adds a file the command wrote
 without a logged write. `--all` keeps the old commit-every-spec-file behaviour, only for a
-person who has checked the tree. A `blocked` result (exit 3) names the files whose ownership
-could not be shown; nothing was committed. Run it last, after the command's own maintenance
-(hashes, graph, lint, data export), so the commit holds the final files. A parallel run
-commits once, by the lead; a worker never runs it.
+person who has checked the tree. `--sync`: when the push is refused because someone pushed
+first, rebase once on theirs (clean working tree only; a clash is undone and reported) and push
+again. A `blocked` result (exit 3) names the files whose ownership could not be shown; nothing
+was committed. Run it last, after the command's own maintenance (hashes, graph, lint, data
+export), so the commit holds the final files. A parallel run commits once, by the lead; a
+worker never runs it.
+
+One exception to "last": sw-forge shares a claim, a done or a blocked task the moment it is
+written, with its own checkpoint and `--sync` (`forge.py`), so the team sees it before the
+command ends. The final checkpoint still runs last.
 
 ## What it does
 
 1. Stages only what this command wrote: the spec files (and the program manifest) the command
    owns, never every changed file of the project. The BA and Dev roles, several agents and
    the person may write the same workspace at once. A file another command or person changed
-   stays unstaged and uncommitted. A file both the command and another writer own (a tasks
+   stays unstaged and uncommitted. A file both the command and another writer own (the feature
    file holds the BA's text and the Dev role's `Status:` lines) is staged only when the
    command's own write to it is known. When a shared file's ownership is unclear, the
    checkpoint **fails safely**: `blocked`, nothing staged, nothing committed, the reason
    naming the file. The files stay as written; the next checkpoint, or the person, settles
    them. Left out, even when the spec `.gitignore` lines that ignore them were removed:
    everything in `.metadata/generated/` and `.metadata/run/`, every `INDEX.md` board, and the
-   hand-off files a script writes again (session prompts in `tasks/*/prompts/` or
-   `plans/*/prompts/`, the review `*.pack.md` and `*.brief.md`). A file git already tracks
+   hand-off files a script writes again (session prompts in `work/*/FEAT-*/plans/prompts/`,
+   the review `*.pack.md` and `*.brief.md`). A file git already tracks
    stays tracked; the kit never untracks anything. Other work in the same repository, staged
    or not, is neither committed nor unstaged.
 2. Commits them as `docs(<skill>): <subject>` (Conventional Commits), at most 72 characters,
@@ -63,7 +69,7 @@ the mode. Publishing (sw-ship) reads files only, so it works in both.
 | --- | --- | --- |
 | `nothing` | No spec file changed. | Nothing. |
 | `off` | The mode is `off`. | Nothing. |
-| `no-repo` | The spec folder is not in a git repository. | Nothing; do not run `git init`. |
+| `no-repo` | The spec folder is not in a git repository. | Nothing; do not run `git init`. Only workspace setup (`workspace.py init`) creates a repository, in the requested folder, when none holds it. |
 | `busy` (exit 3) | A merge, rebase, cherry-pick or revert is open. | Say so; the files stay uncommitted. Finish it, then run the command again. |
 | `blocked` (exit 3) | A hook, the git identity or git itself refused, or a shared file's ownership was unclear. | Report the reason in the line. Never use `--no-verify`. Never stage the file by hand to get past it without asking whose it is. |
 | `committed … push failed` (exit 4) | The commit stands; the remote refused or timed out. | Report the reason and that nothing was forced. The next checkpoint pushes both commits. |

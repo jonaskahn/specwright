@@ -18,7 +18,8 @@ Maintenance never does the next station's work. The hand-off in step 9 does, by 
    `_shared/scripts/status.py`.
 7. Refresh the data files you own (`data-format.md`), after the graph and lint.
 8. Checkpoint: `checkpoint.py commit` once, after every write of the station (`checkpoint.md`):
-   the project's spec files are committed and, when a remote is set up, pushed. Report its line
+   the command's spec files are committed and, when the mode is `push` and a remote is set up,
+   pushed. Report its line
    with the results.
 9. Hand off: `_shared/scripts/handoff.py next --cwd <project> --done <skill>` (`handoff.md`).
    Print its one-line `say`; on `continue` start the next skill now; on `stop` or `done`
@@ -41,7 +42,7 @@ Maintenance never does the next station's work. The hand-off in step 9 does, by 
 | Ingestion suggests changed logic | Save a quoted proposed impact. Back up the artifact only immediately before an accepted real edit; no revision increment before then. |
 | Status-only rollback | Keep content hashes and historical sign-offs; invalidate active approval through the lifecycle decision. Do not call unchanged tasks content-stale. |
 | Exact remote plan confirmed | Apply only through sw-ship. A changed plan, scope or hash needs new confirmation; a plain yes counts only for the exact dry-run just shown. |
-| Command finished | One git checkpoint, last, by the lead only. Not a station change and not approval. Then the hand-off. |
+| Command finished | One git checkpoint, last, by the lead only; sw-forge's claim share (`checkpoint.md`) is the one earlier commit. Not a station change and not approval. Then the hand-off. |
 | Nothing relevant changed | Skip maintenance and state why; the checkpoint reports `nothing`. |
 
 ## Repair
