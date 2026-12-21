@@ -11,8 +11,8 @@ plans are edited top down. Once building began, it opens a nested change request
 same feature, `work/<group>/FEAT-NNN/changes/CR-NNN/`, with its own delta criteria, tasks and
 plan under the same feature ID (kitlib/changes.py); the built feature, tasks and plans stay as
 they are, and no new feature is reserved.
-`accept-change --of FEAT-NNN --cr CR-NNN` records the owner's accept of a nested change request
-once it passes its check; its tasks are then written and confirmed (`chain.py ... --cr`).
+`accept-change --of FEAT-NNN --cr CR-NNN --by …` records the owner's accept of a nested change
+request once it passes its check; its tasks are then written and confirmed (`chain.py ... --cr`).
 
 `label FEAT-NNN [--milestone M | --no-milestone] [--add TAG]... [--remove TAG]...` sets the
 milestone and free tags in the feature's front matter (kitlib/labels.py); it never makes
@@ -169,8 +169,11 @@ def _parser():
     split.add_argument(
         "--by",
         choices=["human", "agent", "both"],
-        default="human",
-        help="who confirmed the split: the person (human), the agent alone (agent), or both",
+        required=True,
+        help=(
+            "who confirmed the split: the person (human), the agent when the owner handed it "
+            "this decision (agent), or both"
+        ),
     )
     split.add_argument("--item", action="append", default=[], help="'Title|alias1,alias2'")
     split.add_argument("--existing", action="append", default=[], help="an already reserved FEAT")
@@ -214,7 +217,7 @@ def _parser():
     acc = _add(top, "accept-change", "accept a nested change request of a feature")
     acc.add_argument("--of", required=True, help="the feature: FEAT-NNN")
     acc.add_argument("--cr", required=True, help="its nested change request: CR-NNN")
-    acc.add_argument("--by", choices=["human", "agent", "both"], default="human")
+    acc.add_argument("--by", choices=["human", "agent", "both"], required=True)
 
     bak = _add(top, "backup", "archive an authored artifact just before an accepted edit")
     bak.add_argument(

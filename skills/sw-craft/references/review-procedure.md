@@ -17,9 +17,8 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    hash and check the debate; only an explicit `--skip-debate "<reason>"` records an exception.
    Show `scripts/debate.py pack` with the feature and current hash: it puts each finding that
    holds with both sides, for the owner to decide. Ask "Finalize FEAT-001 (hash …)?" and run `scripts/review.py accept --draft <file>
-   --scope-id <S> --manifest <m> --hash <hash shown> --by human` only on the owner's yes
-   (`--by both` when you checked it and they agreed; `--by agent` only when you decided alone,
-   and say so). Never record `human` without the person's yes.
+   --scope-id <S> --manifest <m> --hash <hash shown> --by …` on the owner's yes (who may
+   confirm: `_shared/references/governance.md`, Who confirmed).
    Changed content requires a new pack and acceptance. Formal evidence follows below;
    a plain yes never proves someone else's approval (`_shared/references/governance.md`).
 2. Formal sign-off (optional, never needed): run
@@ -53,7 +52,7 @@ blocked features with their reasons; never offer them.
 
 Ask once: "Accept FEAT-001, FEAT-003 (hashes shown)? Answer yes for all listed, or name a
 subset." The answer applies to the features of the table just shown and to nothing else. For
-each accepted feature run `scripts/review.py accept ... --hash <hash shown>`; it refuses (exit
+each accepted feature run `scripts/review.py accept ... --hash <hash shown> --by …`; it refuses (exit
 2) when the draft changed since the table, so a feature edited meanwhile is excluded and
 reported, never accepted.
 

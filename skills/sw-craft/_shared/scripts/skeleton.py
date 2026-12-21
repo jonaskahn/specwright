@@ -205,7 +205,7 @@ def main(argv=None) -> int:
             command = (
                 f"record.py accept-split --group {skeleton.GROUP} "
                 + " ".join(f"--item '{i}'" for i in items)
-                + f" --cwd {base} --dry-run"
+                + f" --by human --cwd {base} --dry-run"
             )
             print(json.dumps({"reserve": items, "run": command}, indent=2))
             return 0

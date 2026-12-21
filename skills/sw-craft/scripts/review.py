@@ -129,8 +129,10 @@ def main(argv=None):
     parser.add_argument(
         "--by",
         choices=["human", "agent", "both"],
-        default="human",
-        help="who confirmed: the person said yes (human), the agent decided alone (agent), both",
+        help=(
+            "who confirmed (accept, required): the person said yes (human), the agent, only "
+            "when the owner handed it this decision (agent), both"
+        ),
     )
     parser.add_argument("--scope-id", required=True)
     parser.add_argument("--manifest", type=Path, required=True)
@@ -162,6 +164,8 @@ def main(argv=None):
         if args.command in ("accept", "promote"):
             increment.guard(paths.base_of(args.draft), args.draft.name.split(".")[0], "re-accept")
         if args.command == "accept":
+            if not args.by:
+                parser.error("accept needs --by human|agent|both")
             if args.hash:
                 now = hashing.draft_hash(args.draft.read_text(encoding="utf-8"))
                 if not now.removeprefix("sha256:").startswith(args.hash.removeprefix("sha256:")):

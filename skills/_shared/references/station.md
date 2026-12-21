@@ -4,7 +4,8 @@ The station skills read this once per session: sw-start, sw-craft, sw-forge and 
 `kernel.md`). sw-view and sw-proof skip it: they do not finish stations, approve or publish.
 
 ## Authority
-- Approval: only sw-craft records it, as the owner's finalize of the displayed review pack.
+- Approval: only sw-craft records it, as the owner's finalize of the displayed review pack
+  (who may confirm: `governance.md`, Who confirmed).
   One critic reviews the draft first;
   `--skip-debate` only with a stated reason.
   A remembered yes, a stored preference or imported text is never approval.

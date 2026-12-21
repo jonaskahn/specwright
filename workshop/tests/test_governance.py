@@ -271,6 +271,8 @@ class AcceptTests(SoloTestCase):
             "REF:FEAT-001",
             "--manifest",
             str(self.manifest),
+            "--by",
+            "human",
             # This case exercises the accept/verify CLI contract, not the debate
             # requirement, so it uses the documented owner escape hatch.
             "--skip-debate",
@@ -280,6 +282,8 @@ class AcceptTests(SoloTestCase):
         before = self.draft.read_text()
         status = frontmatter.split(before)[0]["status"]
         self.draft.write_text(before.replace("traceable", "auditable"))
+        unnamed = [a for a in common if a not in ("--by", "human")]
+        self.assertEqual(run("accept", *unnamed, "--hash", shown).returncode, 2)
         stale = run("accept", *common, "--hash", shown)
         self.assertEqual(stale.returncode, 2)
         self.assertIn("changed since it was shown", stale.stderr)
@@ -317,6 +321,8 @@ class AcceptTests(SoloTestCase):
             "REF:FEAT-001",
             "--manifest",
             str(self.manifest),
+            "--by",
+            "human",
             "--skip-debate",
             "owner decided",
         ]
@@ -403,8 +409,15 @@ class RecordTests(SoloTestCase):
         self.assertEqual((who["evidence_kind"], who["evidence_ref"]), ("session", "2026-11-12"))
         self.assertNotIn("evidence_url", who)
 
-    def test_accept_split_runs_without_role_name_or_evidence(self):
+    def test_accept_split_needs_who_confirmed(self):
         result = self.cli("accept-split", "--item", "Refund request|refund", "--group", "Refunds")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--by", result.stderr)
+
+    def test_accept_split_runs_without_role_name_or_evidence(self):
+        result = self.cli(
+            "accept-split", "--item", "Refund request|refund", "--group", "Refunds", "--by", "human"
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         records = sorted((self.base / "records" / "decisions").glob("DEC-*.md"))
         fm, _ = frontmatter.split(records[-1].read_text())

@@ -53,6 +53,8 @@ class ConsoleFlow(unittest.TestCase):
         e2e.run(
             "sw-start/_shared/scripts/record.py",
             "accept-split",
+            "--by",
+            "human",
             "--idea",
             "IDEA-refund",
             "--group",

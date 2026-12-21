@@ -32,7 +32,7 @@ open. If any work depends on its answer, keep it blocking for those items; conti
 independent work. A non-blocking question (`--non-blocking`) changes no requirement while open.
 It also closes before review: answered, or closed as a labelled assumption
 (`record.py q answer Q-NNN --answer "Assumed <value>"`), decided by the owner, or by the agent
-and shown as `agent`. A blocking question needs the owner. Never create `status: assumed`.
+where `governance.md` (Who confirmed) allows it. A blocking question needs the owner. Never create `status: assumed`.
 Finishing a station alone is not a reason to ask (`handoff.md`), but a decision is due at any
 state. The command:
 

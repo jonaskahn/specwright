@@ -100,8 +100,7 @@ group's first features and tasks, and the change is tracked on the feature (Chan
 `tasks`, `done`), the current group, and each feature with its tasks and plans. The root
 `INDEX.md` and `work/INDEX.md` show the same to a person.
 
-`--by` is `human` (the person said yes), `agent` (the agent decided alone, shown as such) or
-`both`. Never record `human` without the person's yes.
+`--by` is always given; who may confirm: `governance.md` (Who confirmed).
 
 ## Order (waves)
 
@@ -184,7 +183,7 @@ feature keeps its **one FEAT ID** on every path: a change never reserves a new f
 
 Nested CR commands: `record.py change --of FEAT-NNN --title T` opens it (`CR-NNN.md`,
 `CR-NNN.tasks.md`, `plans/CR-NNN.plan.md`); `chain.py check FEAT-NNN --cr CR-NNN` checks the
-delta; `record.py accept-change --of FEAT-NNN --cr CR-NNN` accepts it; `chain.py draft
+delta; `record.py accept-change --of FEAT-NNN --cr CR-NNN --by …` accepts it; `chain.py draft
 FEAT-NNN --cr CR-NNN --layer tasks|plan` drafts the next layer; `chain.py confirm FEAT-NNN
 --tasks --cr CR-NNN --by …` and `chain.py gate tasks|plans --feat FEAT-NNN --cr CR-NNN` work as for
 any feature. Its tasks move with sw-forge, like any task: `forge.py plan --feat FEAT-NNN --cr

@@ -8,8 +8,9 @@ Before a real sandbox trial, use a project-limited service account with no delet
 permission and review the complete planned calls. Production remains a separate
 human decision after sandbox validation. Dashboard integration is not included.
 
-Only sw-ship may request writes. It must verify scope, fresh human approval,
-the current remote state, a conflict-free plan and the exact confirmation token.
+Only sw-ship may request writes. It must verify scope, a fresh accept (who may confirm it:
+`skills/_shared/references/governance.md`), the current remote state, a conflict-free plan
+and the exact confirmation token.
 The intent log is durable before each request. An ambiguous create is never retried;
 reconcile identity and stop, including when a follow-up search returns no results.
 Search can be eventually consistent, so an empty result is not proof of failure.

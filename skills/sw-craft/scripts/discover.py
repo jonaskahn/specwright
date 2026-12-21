@@ -3,12 +3,12 @@
 
     discover.py check  IDEA-<slug> [--cwd <project>] [--scope S]
     discover.py show   IDEA-<slug>   prints the whole brief and its hash for the owner
-    discover.py agree  IDEA-<slug> --hash <hash shown> [--by human|agent|both]
+    discover.py agree  IDEA-<slug> --hash <hash shown> --by human|agent|both
 
 check: errors hold the split (Purpose sentence, Direction, Appetite, Value at full depth,
 Mockup map); warnings are points to discuss with the owner (analyst-recommended assumptions).
 agree: binds the agreement to the brief's body hash and records who confirmed it (human: the
-person said yes; agent: the agent decided alone; both). Editing the brief makes it stale.
+person said yes; agent: the owner handed the agent this decision; both). Editing the brief makes it stale.
 `record.py accept-split --idea IDEA-<slug>` needs a fresh agreement.
 
 Exit codes: 0 ok, 1 errors or refused, 2 usage or file error.
@@ -43,8 +43,10 @@ def main(argv=None):
     parser.add_argument(
         "--by",
         choices=["human", "agent", "both"],
-        default="human",
-        help="who confirmed: the person said yes (human), the agent decided alone (agent), both",
+        help=(
+            "who confirmed (agree, required): the person said yes (human), the agent, only "
+            "when the owner handed it this decision (agent), both"
+        ),
     )
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--scope")
@@ -81,6 +83,8 @@ def main(argv=None):
             return 0
         if not args.hash:
             raise ValueError("agree needs --hash: the hash the owner saw with the card")
+        if not args.by:
+            raise ValueError("agree needs --by human|agent|both")
         done = purpose.agree(base, args.idea, args.hash, depth, args.by)
         print(json.dumps({"idea": args.idea, "agreed": hashing.short(done), "by": args.by}))
         return 0

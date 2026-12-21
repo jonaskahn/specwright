@@ -104,9 +104,9 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    No FEAT IDs yet. Fill the brief's Proposed slices table, Milestone column included. The
    console then shows the idea as waiting. **Stop: the owner accepts the split and the
    milestones.** On yes: `record.py accept-split --idea IDEA-<slug> --group '<name>' --goal
-   '<one line>' --item '<Title|aliases>' --dry-run`, then run (it needs a fresh Purpose
-   agreement; `--bo` only when evidence names one). Then `../sw-start/scripts/workspace.py milestone add <m> --goal '<outcome>'`
-   per milestone, in order. Programs: each slice belongs to one project; run `accept-split
+   '<one line>' --item '<Title|aliases>' --by … --dry-run`, then run (it needs a fresh Purpose
+   agreement; `--bo` only if evidence names one). Then `../sw-start/scripts/workspace.py milestone add <m> --goal '<outcome>'`
+   per milestone, in order. Program: each slice belongs to one project; run `accept-split
    --scope <S>` per project under the same group; another project's feature in `needs_contract`
    or `depends_on` (`_shared/references/projects.md`). FEAT-000 is never part of a product
    split (sw-start, foundation), nor are the skeletons (FEAT-001 …, reserved with it). **Right

@@ -1160,7 +1160,7 @@ def nested_change(
     plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()} (nested change of {feat})")
     plan.summary.append(
         f"then complete {cr}'s delta criteria, accept it (record.py accept-change --of {feat} "
-        f"--cr {cr}), and write its tasks and plan; {feat} stays as it is"
+        f"--cr {cr} --by …), and write its tasks and plan; {feat} stays as it is"
     )
     from kitlib import design, designflow, stack
 

@@ -29,7 +29,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    owner agrees to all of it except the slices, not only the card. Lead with the Purpose card
    and the `discuss` points. **Stop for the
    owner's agreement.** On yes: `scripts/discover.py agree IDEA-<slug> --hash <hash shown>
-   --by human` (`agent` if you decided alone, `both` if you checked it and the person agreed).
+   --by …` (who may confirm: `_shared/references/governance.md`, Who confirmed).
    A later brief edit makes the agreement stale; show and agree again.
 7. Each `discuss` point is your recommendation, not the owner's answer. Before asking for
    agreement, handle it as discover.md "When the owner keeps saying 'not sure'" says.
@@ -54,7 +54,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    waiting for its split), then **stop: ask the owner to accept the split.** Show each slice
    with its outcome and why it ships alone.
 5. On yes: `record.py accept-split --idea IDEA-<slug> --group '<name>' --goal '<one line>' (a new group always gets its goal)
-   --item '<Title|aliases>' ... --dry-run`, then run it. It creates `work/<group>/FEAT-NNN/`
+   --item '<Title|aliases>' ... --by … --dry-run`, then run it. It creates `work/<group>/FEAT-NNN/`
    and adds a new group to the work order. It refuses while a blocking question on the
    idea is open. See `_shared/references/governance.md`.
    Then `../sw-start/scripts/workspace.py milestone add <m> --goal '<outcome>'` per milestone,

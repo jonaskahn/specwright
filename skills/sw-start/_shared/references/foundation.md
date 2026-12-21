@@ -83,7 +83,7 @@ Order on existing code:
 2. Stack: `stack.py detect --write`, settle differences, `stack.py lock`. The stack is the
    one the code uses; the foundation upgrades nothing.
 3. The foundation questions (the design question appears when the stack has a UI layer).
-4. `record.py accept-split --foundation`, then `foundation.py draft --feat FEAT-000`. The
+4. `record.py accept-split --foundation --by …`, then `foundation.py draft --feat FEAT-000`. The
    feature says "This is an existing codebase", lists what was found, and gains acceptance
    criteria for it: what already works keeps working, the stack is the one the code uses,
    the existing agent rules are brought up to date (each action named), the existing design
@@ -180,8 +180,7 @@ falls back to the parent folder, which would put one project's rules on all of t
 2. Ask which ones the user wants: all, some, or none. **Nothing is reserved, drafted or
    written before this answer.** A piece the user leaves out goes into the feature's Out of
    scope with their reason.
-3. Record their choice with the split decision (`--by human|agent|both` as everywhere; `agent`
-   only when the user told you to decide).
+3. Record their choice with the split decision (`--by`: `governance.md`, Who confirmed).
 
 ## Design documents (UI codebases)
 
@@ -243,7 +242,7 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted feature goes
    `--coverage N`, `--ci`, `--hooks`, `--e2e yes|<tool>|none`, `--ai-workflow AGENTS.md|none`
    per answer (`--dev` and `--dev-url` only when the owner names how the app starts).
    Tooling lives in `stack.yaml` under `tooling`, outside the stack lock hash.
-2. Reserve it with the owner's yes, on its own: `record.py accept-split --foundation`
+2. Reserve it with the owner's yes, on its own: `record.py accept-split --foundation --by …`
    (optionally `--bo BO-NNN`). It creates FEAT-000 in group `foundation`; combining it with product
    items or another group is refused, and a second foundation is refused.
 3. `new_feature.py --reserved FEAT-000`, set `links:`, then `foundation.py draft --feat FEAT-000`.

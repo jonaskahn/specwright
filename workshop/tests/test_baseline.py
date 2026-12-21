@@ -207,6 +207,8 @@ class BaselineTests(WorkflowTestCase):
         result = self.run_cli(
             RECORD,
             "accept-split",
+            "--by",
+            "human",
             "--from-register",
             "Refunds",
             "--group",

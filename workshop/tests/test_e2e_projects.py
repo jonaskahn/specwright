@@ -73,6 +73,8 @@ def agree(root, slug, scope=None):
         f"IDEA-{slug}",
         "--hash",
         digest,
+        "--by",
+        "human",
         "--cwd",
         root,
         *extra,
@@ -295,6 +297,8 @@ def single():
     run(
         "sw-start/_shared/scripts/record.py",
         "accept-split",
+        "--by",
+        "human",
         "--idea",
         "IDEA-refund",
         "--group",
@@ -554,6 +558,8 @@ def program():
     run(
         "sw-start/_shared/scripts/record.py",
         "accept-split",
+        "--by",
+        "human",
         "--idea",
         "IDEA-signin",
         "--group",
@@ -572,6 +578,8 @@ def program():
     run(
         "sw-start/_shared/scripts/record.py",
         "accept-split",
+        "--by",
+        "human",
         "--idea",
         "API:IDEA-signin",
         "--group",

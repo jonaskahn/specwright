@@ -55,7 +55,7 @@ class GeneratedFeatureTests(unittest.TestCase):
         self.run_cli(foundation_cli, "set", "--defaults")
         if design:
             self.run_cli(foundation_cli, "set", "--design", design)
-        self.run_cli(record_cli, "accept-split", "--foundation")
+        self.run_cli(record_cli, "accept-split", "--foundation", "--by", "human")
         self.run_cli(foundation_cli, "draft", "--feat", "FEAT-000")
 
     def draft_skeleton(self, layer, kind, items, group="foundation"):
@@ -65,7 +65,14 @@ class GeneratedFeatureTests(unittest.TestCase):
             self.run_cli(skeleton_cli, "set", "--app", layer, "--items", ",".join(items))
         title = skeleton.KINDS[kind]["title"]
         self.run_cli(
-            record_cli, "accept-split", "--group", group, "--item", f"{title}|skeleton-{layer}"
+            record_cli,
+            "accept-split",
+            "--group",
+            group,
+            "--item",
+            f"{title}|skeleton-{layer}",
+            "--by",
+            "human",
         )
         self.run_cli(skeleton_cli, "draft", "--app", layer, "--feat", "FEAT-001")
         if kind in skeleton.UI_KINDS:

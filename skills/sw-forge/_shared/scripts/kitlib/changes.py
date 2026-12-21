@@ -492,7 +492,7 @@ def tasks_gate(base: Path, feat: str, cr: str) -> list[str]:
         word = "not accepted yet" if state == "none" else "changed since it was accepted"
         problems.append(
             f"{cr}: change request is {word}; accept it (record.py accept-change --of {feat} "
-            f"--cr {cr})"
+            f"--cr {cr} --by …)"
         )
         problems += [f"{cr}: {line}" for line in check(base, feat, cr)["findings"][:5]]
     return problems
@@ -886,7 +886,7 @@ def state_of(base: Path, feat: str, cr: str) -> dict[str, Any]:
         nxt = (
             f"complete {cr} (delta criteria, Must not change), then accept it"
             if found
-            else f"accept {cr} (record.py accept-change --of {feat} --cr {cr})"
+            else f"accept {cr} (record.py accept-change --of {feat} --cr {cr} --by …)"
         )
         if accept == "stale":
             nxt = f"show {cr} again and accept it: it changed since it was accepted"
@@ -1026,7 +1026,7 @@ def record_body(
         f"## Must not change\n\n{keep}\n\n{quoted}"
         "## How it lands\n\n"
         f"1. Complete the delta criteria above; the owner accepts {cr} "
-        f"(`record.py accept-change --of {feat} --cr {cr}`).\n"
+        f"(`record.py accept-change --of {feat} --cr {cr} --by …`).\n"
         f"2. Write the tasks (`chain.py draft {feat} --cr {cr}`), refine them, confirm them "
         f"(`chain.py confirm {feat} --tasks --cr {cr} --by …`).\n"
         f"3. Write the plan (`chain.py draft {feat} --cr {cr} --layer plan`), fill in the files, "

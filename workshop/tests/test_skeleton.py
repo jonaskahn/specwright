@@ -166,7 +166,7 @@ class ReserveTests(unittest.TestCase):
         skeleton.set_answers(data, data, "yes")
         items = skeleton.reserve_items(data, self.base)
         self.assertEqual(len(items), 2)
-        argv = ["accept-split", "--group", skeleton.GROUP]
+        argv = ["accept-split", "--group", skeleton.GROUP, "--by", "human"]
         for item in items:
             argv += ["--item", item]
         with redirect_stdout(io.StringIO()):

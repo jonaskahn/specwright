@@ -31,7 +31,7 @@ approver is allowed but never needed.
 
 | Gate | Rule |
 | --- | --- |
-| Who confirmed | Every Purpose agreement and feature accept records `confirmed_by`: `human`, `agent` or `both`. An `agent` confirmation is allowed and shown as such; it is never relabelled as the person's yes. |
+| Who confirmed | Every Purpose agreement, split accept, feature accept, tasks confirm and question close records `confirmed_by` (`--by`, always given): `human` (the person said yes), `both` (the agent checked, the person agreed) or `agent`. `agent` only when the owner handed that decision to the agent in this session, and never for a blocking question. It is shown as `agent`, never relabelled as the person's yes. Never record `human` without the person's yes. |
 | Clarity gate | No blocking question open on the idea before the split; no open question, conflict or clarification marker on the feature at review. |
 | Independent review | One critic reviews each feature at either depth, and the accept waits for it to pass (`sw-craft` debate procedure). The only exception is an explicit recorded skip reason. |
 | Review | Lint and DoR pass, then the owner confirms in plain words. `review.py accept` writes `ready-to-publish` and `self \| accept \| sha256:<12> \| <date>`. |

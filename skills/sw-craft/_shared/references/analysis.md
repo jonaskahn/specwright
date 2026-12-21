@@ -36,8 +36,8 @@ anything is split, accepted or tasked.
   directories, a README) is context, not a discovery scan. Do not ask the user to retype either.
   Still never guess identity, scope boundaries, business rules, thresholds, dependencies,
   completion, or approval. Defaults are recommendations, not answers. Leave unanswered decisions
-  open; continue only independent work. Never assume or accept automatically, even with
-  high-confidence evidence.
+  open; continue only independent work. Never assume an answer or accept on your own, even with
+  high-confidence evidence; `agent` confirms only as `governance.md` (Who confirmed) allows.
 - Before initial repository discovery, offer scan / selected files or items / describe first,
   using what the glance found. An empty folder gets no discover-docs offer. Scan document
   bodies only after the user's choice. Discovery is read-only and never imports or links by

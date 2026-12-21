@@ -36,7 +36,7 @@ once the feature's building began) runs its own short chain under the same featu
 A CR's tasks move with sw-forge: `forge.py plan --feat FEAT-NNN --cr CR-NNN` and
 `forge.py status TASK-NNN-N <state> --cr CR-NNN`; the CR and its plan follow.
 
-The owner accepts a nested CR with `record.py accept-change --of FEAT-NNN --cr CR-NNN`.
+The owner accepts a nested CR with `record.py accept-change --of FEAT-NNN --cr CR-NNN --by …`.
 
 Features are confirmed by `sw-craft/scripts/review.py accept`. Common: --cwd <project>
 [--scope S]. Exit codes: 0 ok, 1 gate held or refused, 2 usage or file error.
