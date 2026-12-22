@@ -97,7 +97,7 @@ screens.
 ## When
 
 1. **Offered with the foundation** (sw-start step 6), once the stack is locked: `skeleton.py
-   questions` — yes / later / no, then per app its kind and items (batches of five). Save with
+   questions` — yes / later / no, then per app its kind and items (limits: `stop-and-ask.md`). Save with
    `skeleton.py set --yes|--later|--no` and `set --app <layer> --kind <k> --items a,b,...`.
    Never decide for the owner.
 2. **Reserved at once, with the foundation** (sw-start step 6), right after FEAT-000 and

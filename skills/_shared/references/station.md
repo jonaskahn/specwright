@@ -24,8 +24,8 @@ The station skills read this once per session: sw-start, sw-craft, sw-forge and 
 - Act on its `handoff.mode`: `continue` → load the next skill now, no question;
   `confirm` → one "Continue to X? (Y/n)"; `stop` → ask what is needed; `done` → report. A
   `menu` with an `ask` ends the turn with that one question (`handoff.md`).
-- Stop at role completion or for a human decision, blocker or missing input. Ask at most five
-  questions at once, each with evidence, options, consequences and what waits (`stop-and-ask.md`).
+- Stop at role completion or for a human decision, blocker or missing input. Ask questions each
+  with evidence, options, consequences and what waits (limits: `stop-and-ask.md`).
 - Hand a problem an earlier step owns back to that skill; never work around it
   (`handoff.md`, "Hand back").
 - At every state, accept corrections, requests for evidence, scope changes or "leave unresolved".

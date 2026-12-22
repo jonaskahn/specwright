@@ -9,7 +9,8 @@ purpose the owner agrees with, and Q/DEC records for every choice made.
 
 ## How to run the conversation
 
-- Ask **one or two questions per turn**, never a wall of them. Each question gets 2–4
+- Ask only a turn's worth of questions, never a wall of them (limits:
+  `_shared/references/stop-and-ask.md`). Each question gets 2–4
   options, a **recommended answer** and what each option changes. The user can reply
   "ok" to take your recommendation.
 - First read what you have (the message, attached files, mockups, earlier Q/DEC records).

@@ -1,7 +1,7 @@
 # Question bank
 
 Ready-made questions for Discover (`references/discover.md`) and the clarity gate. Pick the
-ones the sources leave open, adapt the words to the user, and ask one or two at a time.
+ones the sources leave open, adapt the words to the user, and ask them within the limits in `_shared/references/stop-and-ask.md`.
 
 ## Format of every question
 

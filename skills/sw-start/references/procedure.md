@@ -42,8 +42,8 @@ anything else; every other step needs it.
    work that needs no answer first, questions last); show `ranking` only when `handoff.mode` is
    `stop`. Then read and follow ../<skill>/SKILL.md. If that file is absent (single-skill
    install), name the skill and ask for it to be invoked; do not search for it.
-5. Ask at most five questions, each with options, consequences and a default (at most two at
-   routing time). Never ask what the script answered.
+5. Ask the open questions, each with options, consequences and a default (limits:
+   `_shared/references/stop-and-ask.md`). Never ask what the script answered.
    Never infer approval, scope or a publish destination.
 6. Delivery is Markdown; no destination question. On "push" or "publish": tracker configured
    -> sw-ship; not configured -> report that Markdown is delivered and offer
@@ -66,8 +66,8 @@ Name any UNKNOWN value instead of guessing.
 
 ## Stop and ask
 
-Ask only what evidence does not settle (`_shared/references/stop-and-ask.md`; at most two
-questions at routing time). Never choose a program default for a write.
+Ask only what evidence does not settle (limits:
+`_shared/references/stop-and-ask.md`). Never choose a program default for a write.
 
 ## Gotchas
 

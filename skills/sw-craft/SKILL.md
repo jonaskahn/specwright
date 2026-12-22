@@ -86,8 +86,8 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    Intended = `observed`. Sources disagree → `divergent` plus a Q. Show every row; `confirm
    <target> --confirmed-by-owner` only after the owner confirmed what was shown.
 3. **Discover** (`references/discover.md`). Start the brief from `assets/idea-brief.md` at once.
-   One or two questions per turn, each with options and a recommended answer
-   (`references/question-bank.md`): purpose, people, today's workaround, the worst pain, why
+   Questions each with options and a recommended answer (limits:
+   `_shared/references/stop-and-ask.md`; `references/question-bank.md`): purpose, people, today's workaround, the worst pain, why
    now, value and appetite, constraints and existing systems, success, the riskiest
    assumption, and **the whole scope wanted now**. Mockups and spec sections are a hypothesis:
    map each to the pain it removes; they never set the split. Offer 2–3 directions (build /

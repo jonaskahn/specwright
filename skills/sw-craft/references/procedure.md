@@ -10,7 +10,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
 3. Create the brief first: copy `assets/idea-brief.md` to `analysis/ideas/IDEA-<slug>.md`
    and fill only what you know. Unknowns stay `Unknown — open question` (write the real Q ID
    only after `record.py q new` returns it). `record.py q new --affects IDEA-<slug>` refuses until this file exists.
-4. Run the conversation in `references/discover.md`: one or two questions per turn, each
+4. Run the conversation in `references/discover.md`: questions each
    with options, consequences and a recommended answer (`references/question-bank.md`).
    An answer given in the talk is one row of the brief's `## Decisions` table. A question
    that stays open or waits for someone not here becomes a Q record (`record.py q new

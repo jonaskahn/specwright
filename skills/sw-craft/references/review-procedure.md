@@ -58,7 +58,7 @@ reported, never accepted.
 
 This accept question is the station's human gate and the only stop. Put the other open
 questions (blocking questions of drafts still in spec) in the
-same message, at most five at a time (`_shared/references/stop-and-ask.md`). After acceptance
+same message (limits: `_shared/references/stop-and-ask.md`). After acceptance
 the BA role goes on to the tasks; it ends when the tasks are confirmed
 (`_shared/references/handoff.md`). Report accepted items and invite an explicit forge
 request; auto/guided flow never crosses into Dev planning by itself.

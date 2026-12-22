@@ -44,8 +44,8 @@ Never a product feature, task, plan or tracker issue.
    First contact, "help" or "what can you do": print `start.py --brief` (≤ 10 lines).
 3. **New workspace** (`fresh_setup`). Read `surface`. If the message already names the change,
    that is the idea; never ask for it again. Ask only the `intake` questions the message and the
-   surface left open, at most five per message in the listed order, each with options and a
-   recommendation (`references/intake.md`): the material they have (always asked; an empty
+   surface left open, in the listed order (limits: `_shared/references/stop-and-ask.md`), each
+   with options and a recommendation (`references/intake.md`): the material they have (always asked; an empty
    surface drops the document and live-system options), how far (`--until`), how heavy
    (`--depth`, recommended from the idea, saying what you saw), where the spec history lives
    (`--repo`). In the same turn, propose the project name and a 2–5 letter scope. Read back one
@@ -120,8 +120,7 @@ Never a product feature, task, plan or tracker issue.
 
 A scope or spec-root choice, setup answers, a stack lock, a runtime install, a workspace
 upgrade, a spec-history switch (the dry run is shown, `--apply` waits for a yes), or
-`handoff.mode` is `stop`. At most two questions at routing time; setup and foundation
-questions at most five per message.
+`handoff.mode` is `stop` (question limits: `_shared/references/stop-and-ask.md`).
 
 ## Finish
 

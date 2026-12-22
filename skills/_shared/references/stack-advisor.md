@@ -23,7 +23,7 @@ people sign in, other services, live updates, monthly budget, who builds and loo
 company rules, and when a first version is needed. `users`, `devices`, `data` and `people` are
 required.
 
-- Ask at most two rounds, four or five questions each, with the choices as tappable options.
+- Ask in two rounds or fewer, with the choices as tappable options (limits: `stop-and-ask.md`).
 - Skip a question an earlier answer settles ("only me" settles sign-in and scale).
 - When an answer is vague, ask one follow-up in everyday words. Never use a tech term in a
   question. If the owner uses one, accept it as an answer.

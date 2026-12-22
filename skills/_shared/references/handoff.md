@@ -58,7 +58,7 @@ request for forge; sw-forge checks its prerequisites without another ceremonial 
 
 ## When the run stops
 
-Stop, say why in one line, and ask (at most five questions, `stop-and-ask.md`) when:
+Stop, say why in one line, and ask (limits: `stop-and-ask.md`) when:
 
 1. **A human decision is due**: split acceptance, feature acceptance or sign-off, a conflict
    between sources, a scope choice that changes boundaries, a reopened slice.

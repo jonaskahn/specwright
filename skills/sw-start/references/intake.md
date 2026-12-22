@@ -3,9 +3,9 @@
 ## First run (no workspace)
 `start.py` returns `surface` and `intake`. Read the surface before asking. When the current
 user message names the work, it is the change; do not ask them to type it again. Ask only the
-questions the message and the surface left open, at most five per message in the order
-`intake` lists them (the most needed first; the rest in the next message), with options and a
-default. Defaults are recommendations only. `intake_defaults` (2b', 2c) are not asked: the
+questions the message and the surface left open, in the order `intake` lists them (the most
+needed first; the rest in the next message; limits: `_shared/references/stop-and-ask.md`), with
+options and a default. Defaults are recommendations only. `intake_defaults` (2b', 2c) are not asked: the
 read-back states them and the user may change them there.
 
 0. No question about how the work is broken down: there is one model. Features are worked in

@@ -226,7 +226,7 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted feature goes
 - With web search, check each proposed tool's official docs for its current stable release and
   recommended setup; mention a notable alternative in one line. Never pin a version from
   memory; the implementing agent pins current versions in the lockfiles.
-- Ask the questions with options and recommendations, at most five in one message: each
+- Ask the questions with options and recommendations (limits: `stop-and-ask.md`): each
   carries `batch`; ask batch 1, then batch 2. Unanswered → unresolved; never replace existing
   tooling, invent a coverage floor or choose end-to-end tests for the owner. Continue only
   independent work.

@@ -63,8 +63,8 @@ Amendments of published content stay serial.
    item at once. Repeat `batch.py next` until `done` is true, then run `batch.py finish`.
 5. Reconcile once, after `finish`. Save each worker's proposed questions with `record.py q new`,
    with the options and suggested one the worker gave (`--option`, `--default`,
-   `--default-why`; the console's answer form shows them). Ask the user at most five at a time,
-   ranked (`_shared/references/stop-and-ask.md`); workers never ask the user. Allow at most
+   `--default-why`; the console's answer form shows them). Ask the user ranked (limits:
+   `_shared/references/stop-and-ask.md`); workers never ask the user. Allow at most
    three `[NEEDS CLARIFICATION]` markers per draft, each linked to a real Q, none at review.
    Apply the RTM draft columns through the trace capability, run the lint gate, rebuild the
    graph, refresh `data.py export registry --as sw-craft`.

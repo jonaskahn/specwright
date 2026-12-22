@@ -38,5 +38,23 @@ class SettledAndReturned(unittest.TestCase):
                 self.assertRegex(near, self.BUILD, f"{path.relative_to(ROOT)}:{n + 1}")
 
 
+class QuestionLimits(unittest.TestCase):
+    """Question limits live in stop-and-ask.md alone; other files point there."""
+
+    LIMIT = re.compile(
+        r"(?i)\b(?:at most (?:five|two)|one or two|four or five)\b(?: questions?)?"
+        r"(?: (?:at once|at a time|per (?:turn|message)|in one message|at routing))"
+        r"|\bask\w*\b[^.]{0,20}\b(?:at most (?:five|two)|one or two)\b"
+        r"|\b(?:one or two|at most (?:five|two)) questions\b|\bbatches of five\b"
+    )
+
+    def test_only_stop_and_ask_states_the_numbers(self):
+        for path in canonical_docs():
+            if path.name == "stop-and-ask.md":
+                continue
+            text = " ".join(path.read_text().split())
+            self.assertNotRegex(text, self.LIMIT, path.relative_to(ROOT))
+
+
 if __name__ == "__main__":
     unittest.main()

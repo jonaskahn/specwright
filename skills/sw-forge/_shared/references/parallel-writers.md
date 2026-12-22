@@ -99,6 +99,6 @@ A host without sub-agents calls `batch.py next --max 1`: the same loop, one item
 
 One line per item: station, condition, guard result, check result, open questions. Name
 anything unverified. The lead saves questions workers proposed after `finish`, merges
-duplicates, ranks the rest and asks the user at most five at once (`stop-and-ask.md`). The
+duplicates, ranks the rest and asks the user (limits: `stop-and-ask.md`). The
 others stay saved as open questions with options and a stated default, asked in the next
 round.
