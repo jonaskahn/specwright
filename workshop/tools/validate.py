@@ -522,6 +522,57 @@ def _check_shared_closure(skill: Path, root: Path, report: Report) -> None:
                 )
 
 
+STATION_SKILLS = ("sw-start", "sw-craft", "sw-forge", "sw-ship")
+BARE_MD = re.compile(r"(?<![\w./-])([\w.-]+\.md)\b")
+OWNER_MARK = re.compile(r"(?i)\bstation skills\b|\bsw-[a-z]+\b")
+
+
+def _kit_references(root: Path) -> dict[str, set[str]]:
+    """Reference name -> the skills whose bundle ships it (every kit reference is a key)."""
+    skills = root / "skills"
+    names = {p.name for p in (skills / "_shared" / "references").rglob("*.md")}
+    for own in skills.glob(f"{PREFIX}*/references"):
+        names |= {p.name for p in own.rglob("*.md")}
+    shipped: dict[str, set[str]] = {name: set() for name in names}
+    for skill in skills.glob(f"{PREFIX}*"):
+        for path in skill.rglob("*.md"):
+            if path.name in shipped:
+                shipped[path.name].add(skill.name)
+    return shipped
+
+
+def _owner_marked(prefix: str, name: str, shipped: dict[str, set[str]]) -> bool:
+    """`(station skills: x.md)` or `sw-forge x.md`: the line says which skill holds it."""
+    for mark in OWNER_MARK.findall(prefix):
+        holders = shipped.get(name, set())
+        if mark.lower() == "station skills" and holders & set(STATION_SKILLS):
+            return True
+        if mark in holders:
+            return True
+    return False
+
+
+def _check_reference_pointers(skill: Path, root: Path, report: Report) -> None:
+    """Every kit reference a shipped Markdown file names is shipped in this skill, or the line
+    names the skill (or the station skills) that holds it (V141)."""
+    shipped = _kit_references(root)
+    own = {p.name for p in skill.rglob("*.md")}
+    for path in _shipped_markdown(skill):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for match in BARE_MD.finditer(line):
+                name = match.group(1)
+                if name not in shipped or name in own:
+                    continue
+                if _owner_marked(line[: match.start()], name, shipped):
+                    continue
+                report.add(
+                    path,
+                    number,
+                    "V141",
+                    f"{name} is not shipped in {skill.name}; ship it, drop it or name its skill",
+                )
+
+
 def _record_parser(root: Path):
     path = root / "skills" / "_shared" / "scripts" / "record.py"
     if not path.is_file():
@@ -789,6 +840,7 @@ def validate_skill(
     if not packaged:
         _check_script_mentions(skill, root, report)
         _check_shared_closure(skill, root, report)
+        _check_reference_pointers(skill, root, report)
         _check_record_commands(skill, root, report)
         _check_checkpoint(skill, report)
     if (skill / "scripts" / "draw_types").is_dir():

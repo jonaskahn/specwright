@@ -68,7 +68,7 @@ re-plan an untouched one (Changes, below), or add a feature to it.
 ## Features first, then feature by feature
 
 **A feature's tasks are written with it, in its `## Tasks` section, and confirmed by its
-accept** (`task-format.md`). After that, each feature moves on its own: plan, then code. It
+accept** (sw-craft `task-format.md`). After that, each feature moves on its own: plan, then code. It
 never waits for a sibling.
 
 | Step | Who | May start when | Gate |
@@ -195,7 +195,7 @@ every task of the feature and its other CRs, so none collides.
   never holds a sibling's feature, tasks or plan, or a later group. It makes stale only the
   layers of its own feature (or its nested CR).
 - **Content changes only through `record.py change`.** The lifecycle `return-*` transitions
-  (`lifecycle.md`) are for an untouched feature and never edit content. A touched feature is
+  (sw-start `lifecycle.md`) are for an untouched feature and never edit content. A touched feature is
   never stepped back; its nested CR changes it.
 - **Untouched work changes in place.** An untouched feature's wording, tasks and plans are
   updated top down; nothing was built, so nothing is kept as a record.

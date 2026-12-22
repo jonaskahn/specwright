@@ -223,6 +223,24 @@ class ValidateTests(unittest.TestCase):
         (self.skill / "references" / "guide.md").write_text("Run _shared/scripts/trace.py set.\n")
         self.assertNotIn("V104", self.codes(self.run_validate()))
 
+    def test_v141_a_reference_pointer_the_bundle_does_not_ship(self):
+        (self.root / "skills/_shared/references/chain.md").write_text("# chain\n")
+        craft = self.root / "skills/sw-craft/_shared/references"
+        craft.mkdir(parents=True)
+        (craft / "chain.md").write_text("# chain\n")
+        vendored = self.skill / "_shared" / "references"
+        vendored.mkdir(parents=True)
+        (vendored / "kernel.md").write_text("How each state changes: `chain.md`.\n")
+        self.assertIn("V141", self.codes(self.run_validate()))
+        for marked in ("(station skills: `chain.md`)", "(sw-craft `chain.md`)"):
+            (vendored / "kernel.md").write_text(f"How each state changes {marked}.\n")
+            self.assertNotIn("V141", self.codes(self.run_validate()), marked)
+        (vendored / "kernel.md").write_text("Edit `DESIGN.md` and `INDEX.md` in the workspace.\n")
+        self.assertNotIn("V141", self.codes(self.run_validate()))
+        (vendored / "chain.md").write_text("# chain\n")
+        (vendored / "kernel.md").write_text("How each state changes: `chain.md`.\n")
+        self.assertNotIn("V141", self.codes(self.run_validate()))
+
     def test_v063_and_v064_eval_sanity(self):
         evals = self.root / "workshop" / "evals" / "sw-demo"
         rows = [{"query": f"q{i}", "should_trigger": i < 8} for i in range(15)]

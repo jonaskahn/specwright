@@ -36,7 +36,7 @@ Under `flow: auto`, each stop asks one batch of questions, never a bare "continu
 | sw-craft Shape | — | The owner accepts the split and its milestones (`accept-split`) |
 | Split accepted | sw-craft features round: every reserved feature of the group, in parallel | — |
 | A feature written | `submit-review` (under `flow: auto` the agent passes the token itself; `guided` asks first), then review | One critic reviews first; then the owner accepts |
-| A feature accepted | Its accept confirms its tasks (`chain.md`). The `tasks` station only for tasks changed after the accept; the foundation, a skeleton, a plan or a build never holds it | The owner confirms only tasks changed after the accept |
+| A feature accepted | Its accept confirms its tasks (sw-craft `chain.md`). The `tasks` station only for tasks changed after the accept; the foundation, a skeleton, a plan or a build never holds it | The owner confirms only tasks changed after the accept |
 | Tasks confirmed | The BA role ends: the menu (`Next step menu`) | The person picks: plan, craft more, or later |
 | sw-forge wrote a plan | The menu: implement now, plan the next, craft the next, later | The person picks |
 | An implementing session verified a feature | Ask "See it now?" (`forge.py preview`) | The person says yes or later |
@@ -65,7 +65,7 @@ Stop, say why in one line, and ask (at most five questions, `stop-and-ask.md`) w
 2. **An input is missing**: no source for a needed rule, an unanswered blocking question,
    an ambiguous write scope.
 3. **A check stays red after one repair pass**: lint error, DoR gap, failing task check
-   (`completion.md`, Repair). Never weaken a rule to keep moving.
+   (station skills: `completion.md`, Repair). Never weaken a rule to keep moving.
 4. **The state is unknown**: conflicting decisions, an incomplete transaction, an unknown
    station. Inspect; never guess.
 5. **The next step is outside the local pipeline**: publication, a runtime install, a workspace
@@ -157,7 +157,7 @@ Record the problem where its owner will find it (an open question with `record.p
 ## Technical concerns
 
 A technical issue is recorded as a concern (`record.py concern new`, or `forge.py concern` by
-the builder; `concern.md`). `finish.py` reports `concerns`: open ones, fixes the builder
+the builder; sw-craft `concern.md`). `finish.py` reports `concerns`: open ones, fixes the builder
 absorbed (listed once; say them in the reply), and ones whose work is done (close them). An
 open concern never stops work that needs no answer: the run goes on and carries it in
 `concerns_waiting`. A concern is discussed where it was raised: a run that would end with open
@@ -243,6 +243,6 @@ remaining BA work without entering forge:
 Finalize FEAT-002 (sha256:77c1…)?
 ```
 
-Each accept confirms that feature's tasks too (`chain.md`). After the last acceptance, sw-craft
+Each accept confirms that feature's tasks too (sw-craft `chain.md`). After the last acceptance, sw-craft
 reports the accepted features and their tasks and asks the menu's question: plan FEAT-001 with sw-forge, craft the next feature, or later. Only the
 person's pick (or "forge") starts sw-forge. Publication remains a separate request and exact-plan confirmation.

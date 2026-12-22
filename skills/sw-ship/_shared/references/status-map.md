@@ -5,7 +5,7 @@ Every feature, task and plan has one closed set of states (`kitlib/schema.py`
 (`kitlib/progress.py`), so nobody types them and they never disagree with the tasks.
 Each board (`<folder>/INDEX.md`) shows every item's state and progress
 (`in-progress · 2/5 done`). A group has no status of its own: its **round** (features, tasks,
-done) is computed from its features (`chain.md`).
+done) is computed from its features (station skills: `chain.md`).
 
 | Kind | States | Stored in |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ done) is computed from its features (`chain.md`).
 One mapping per tracker, used by sw-ship's status sync (and, for Jira snapshots, the lint drift
 check L-044). Its key is the feature's delivery state, which `progress.delivery_state` derives
 from the files. Manifest `status_map` overrides single entries. The table shows Jira; GitHub
-and GitLab are in `tracker.md` (Status).
+and GitLab are in sw-ship `tracker.md` (Status).
 
 | Delivery state | From the files | Jira |
 | --- | --- | --- |
@@ -90,4 +90,4 @@ A `draft`, `in-review`, `superseded` or `withdrawn` item never moves by itself.
 The mapping is the built-in table per tracker (`kitlib/tracker.py`) plus the project's
 overrides in the manifest `status_map`. sw-ship checks drift against it. The lint capability
 checks status validity. Only sw-craft moves a draft to `ready-to-publish`. A status change
-never implies approval; approval is a hash-bound accept or named evidence (`governance.md`).
+never implies approval; approval is a hash-bound accept or named evidence (station skills: `governance.md`).

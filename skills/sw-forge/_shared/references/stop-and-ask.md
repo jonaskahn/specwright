@@ -32,8 +32,8 @@ open. If any work depends on its answer, keep it blocking for those items; conti
 independent work. A non-blocking question (`--non-blocking`) changes no requirement while open.
 It also closes before review: answered, or closed as a labelled assumption
 (`record.py q answer Q-NNN --answer "Assumed <value>"`), decided by the owner, or by the agent
-where `governance.md` (Who confirmed) allows it. A blocking question needs the owner. Never create `status: assumed`.
-Finishing a station alone is not a reason to ask (`handoff.md`), but a decision is due at any
+where the station skills' `governance.md` (Who confirmed) allows it. A blocking question needs the owner. Never create `status: assumed`.
+Finishing a station alone is not a reason to ask (station skills: `handoff.md`), but a decision is due at any
 state. The command:
 
 ```sh
@@ -59,7 +59,7 @@ approval or choose a project scope for an external write to keep moving.
   Dev plans of the features it affects wait for it, nothing else. Business questions still
   hold the feature they name, as above.
 - A question raised after review is a Dev question unless it changes the feature's meaning. If
-  it does, change the feature through `record.py change` (`chain.md`, Changes) instead. A
+  it does, change the feature through `record.py change` (station skills: `chain.md`, Changes) instead. A
   lifecycle step back never edits content.
 
 ## Writing the answer back
@@ -78,7 +78,7 @@ The decision records the outcome per feature (`reflected: {FEAT-001: AMD-003}` o
 the same step the question leaves the `Open questions` section of a draft feature; a plan
 records it under "Open Dev questions". A feature in review keeps its text until the amendment
 (AMD) is applied: edit the draft, then `record.py amend apply AMD-NNN`. An accepted feature or
-later changes through `record.py change` (`chain.md`, Changes: in place while untouched, a
+later changes through `record.py change` (station skills: `chain.md`, Changes: in place while untouched, a
 nested CR under the same feature once touched; then the answer opens that CR itself). Either
 way it needs a fresh accept. A dev-stage answer never edits the feature. Withdrawing a question
 removes it from the same places.

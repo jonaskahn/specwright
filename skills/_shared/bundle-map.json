@@ -333,7 +333,8 @@
     "parallel",
     "records",
     "status",
-    "design"
+    "design",
+    "completion"
    ],
    "shared": [
     "references/agent-style.md",
@@ -343,6 +344,7 @@
     "references/capabilities/records.md",
     "references/chain.md",
     "references/checkpoint.md",
+    "references/completion.md",
     "references/concern.md",
     "references/context.md",
     "references/data-format.md",

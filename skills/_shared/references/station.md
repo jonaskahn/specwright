@@ -17,7 +17,7 @@ The station skills read this once per session: sw-start, sw-craft, sw-forge and 
 - The files are the source of truth; the tracker (Jira, GitHub or GitLab) mirrors them.
   Published text changes only through a change request (`record.py change`) and a new publish.
   An edit made in the tracker is drift: report it, never pull it back.
-- An accepted feature changes only through `record.py change` (rule: `chain.md`, Changes).
+- An accepted feature changes only through `record.py change` (rule: sw-craft `chain.md`, Changes).
 
 ## Flow
 - Finish a station with `_shared/scripts/finish.py` (maintenance, checkpoint, hand-off).
