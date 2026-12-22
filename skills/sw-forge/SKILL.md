@@ -39,8 +39,9 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    - **Plans run in parallel.** `forge.py scope` recommends **free** tasks: not started, their
      dependencies done. Planning one on an open dependency only warns; it starts once they are
      done. Planning claims it: `Status by:` names the person and the agent, and `forge.py`
-     commits and pushes the claim at once, and again on done or blocked, so other machines and
-     the team see it (`git pull` before you plan). A task someone else holds is theirs
+     commits and pushes the claim at once (with checkpoint `commit` or `off` the claim stays on
+     this machine: say so, `references/scope-gate.md`), and again on done or blocked, so other
+     machines and the team see it (`git pull` before you plan). A task someone else holds is theirs
      (`taken`): plan another, or take it over only after that person says yes
      (`forge.py takeover TASK|FEAT --reason "…" --confirm`, kept in the activity log). One
      person may run many sessions or sub-agents: a claim is the person's. Two plans that change

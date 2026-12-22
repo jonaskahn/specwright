@@ -25,7 +25,7 @@ In a parallel batch the lead merges the workers' questions and asks five at a ti
 > Q1 [blocking] Which refund window applies? Checked SRC-0001 and SRC-0002.
 > A) 14 days -> the policy source needs amendment.
 > B) 30 days -> the refund tiers need revision.
-> Default if unanswered: leave Q-001 open; publication stays blocked.
+> Default if unanswered: leave Q-001 open; FEAT-001 stays in spec.
 
 Never apply a suggested answer without the user's choice. Save an unanswered question as
 open. If any work depends on its answer, keep it blocking for those items; continue only
