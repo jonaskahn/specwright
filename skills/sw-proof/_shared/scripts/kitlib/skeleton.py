@@ -27,7 +27,7 @@ in its own screens, endpoints or commands.
 - Sign-in is a boundary only: the skeleton marks which screens or endpoints need a signed-in
   user, behind a placeholder. Real sign-in is a business feature.
 - Offered and reserved with the foundation (the app kinds are known once the stack is
-  locked). A skeleton without a user interface is drafted at once; a UI skeleton is drafted
+  locked). sw-craft drafts a skeleton without a user interface first; a UI skeleton is drafted
   after the first product split, when the screens and the first milestone are agreed.
 
 Answers live in `stack.yaml` under `skeleton:` (outside the stack hash, so saving them never

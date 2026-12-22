@@ -47,7 +47,8 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
 
 0. **Pending foundation.** When `_shared/scripts/skeleton.py status` has `ask` (FEAT-000 or a
    skeleton reserved, not accepted), ask once: write them now, or later? Business features
-   never wait for the answer.
+   never wait for the answer. A reserved skeleton without a user interface is drafted first
+   (`_shared/scripts/skeleton.py draft --app <layer>`), before any business feature of the run.
    **Existing project.** Before a new feature, changed scope or new source, follow
    `references/repository-context.md`: offer scan / selected material / describe; ask before
    the first scan; reconcile with current items before reserving IDs. When a phase needs

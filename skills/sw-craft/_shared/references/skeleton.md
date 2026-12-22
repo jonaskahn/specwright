@@ -106,8 +106,8 @@ screens.
    for real. One feature per app, FEAT-001, FEAT-002 … in a new project; in a project that
    already has features, the next free IDs (nothing is renumbered).
 3. **Drafted**: `skeleton.py draft --app <layer>` writes the feature (`kind: skeleton`, `app:
-   <layer>`). A skeleton **without a user interface** (api, cli, worker, library) is drafted at
-   once. A **UI skeleton** (web, mobile, desktop) is drafted right after the first product
+   <layer>`). sw-craft drafts, never sw-start. A skeleton **without a user interface** (api, cli,
+   worker, library) is drafted first in sw-craft's next run, before any business feature. A **UI skeleton** (web, mobile, desktop) is drafted right after the first product
    split, when its screens are agreed: the draft writes the screen map template; fill it,
    `screens-check`, `draft` again, then review and accept as usual. `skeleton.py status` names
    what is waiting and when.

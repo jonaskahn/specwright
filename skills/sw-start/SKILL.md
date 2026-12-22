@@ -86,9 +86,8 @@ Never a product feature, task, plan or tracker issue.
    kind and items, core items proposed, thin (only what the first milestone needs). Save with
    `skeleton.py set --yes|--later|--no` and `set --app <layer> --kind <k> --items a,b`. On yes,
    **reserve them now**, right after FEAT-000 and before any product split: run the
-   `accept-split` command `skeleton.py reserve` prints (`--dry-run` first). A skeleton without a
-   user interface is drafted at once (`skeleton.py draft --app <layer>`, sw-craft reviews it);
-   a UI skeleton waits for the first product split, when its screens are agreed.
+   `accept-split` command `skeleton.py reserve` prints (`--dry-run` first). sw-start reserves only; sw-craft
+   drafts each skeleton (a UI skeleton after the first product split, when its screens are agreed).
 7. **Route** by `handoff` (`references/routing.md`). `handoff.mode: continue` → load
    `../<next_skill>/SKILL.md` for `items` now. "continue", "next" or "resume" with no item →
    the whole scope, station by station. A named item → `start.py --item <key> --pack`, read
