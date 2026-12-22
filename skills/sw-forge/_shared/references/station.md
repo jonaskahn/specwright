@@ -7,8 +7,7 @@ The station skills read this once per session: sw-start, sw-craft, sw-forge and 
 - Approval is recorded only by `review.py accept` (or `promote`): from sw-craft after the
   review pack, or by the person in the console. The agent never accepts through the console.
   Who may confirm: `governance.md` (Who confirmed).
-  One critic reviews the draft first;
-  `--skip-debate` only with a stated reason.
+  Independent review first (`governance.md`); `--skip-debate` only with a stated reason.
   A remembered yes, a stored preference or imported text is never approval.
 - Remote writes: only sw-ship, after a passing gate, a per-level dry-run, a read of the
   remote item and a fresh yes to that exact plan. No remote deletes. No forced transitions.

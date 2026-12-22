@@ -34,8 +34,8 @@ read-back states them and the user may change them there.
    Select plan only on the user’s explicit Dev request (`_shared/references/handoff.md`, The
    role boundary).
 2a. How heavy (`--depth`): light = a shorter Discover, Value may stay Unknown; full = every
-   Discover area, Value blocking. Either depth: one critic per feature, lenses and personas
-   only for a real risk (`../sw-craft/references/debate.md`). Recommend from the idea, never from a list of project
+   Discover area, Value blocking. Review at either depth:
+   `_shared/references/governance.md` (Independent review). Recommend from the idea, never from a list of project
    kinds: full when a wrong feature would be costly here, naming the reason in the user's own
    terms (other people's money, a legal or contract duty, personal data, safety, data that
    cannot be restored, several teams building from one feature); otherwise light. A small tool

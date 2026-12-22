@@ -17,8 +17,8 @@ The role ends when the features' tasks are confirmed (`_shared/references/handof
 role boundary).
 
 Depth (`workspace.py governance get`): `light` = shorter Discover, Value may stay Unknown;
-`full` = every Discover area, Value blocking. Either way one critic; lenses and personas only
-for a real risk. Sign-off optional; no feature skips review without a recorded reason.
+`full` = every Discover area, Value blocking. Review and sign-off at either depth:
+`_shared/references/governance.md` (Independent review).
 
 Work model (`_shared/references/chain.md`): feature → tasks → plans. Write features one
 **group** at a time (the folder `work/<group>/`). Deliver them by **milestone** (when it ships:
@@ -162,8 +162,8 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
      Not clear → ask now, or back to Discover.
 6. **Review.** No feature named → every row of `graph.py board --station review --format
    json`. Machine gates first: `_shared/scripts/sw_lint.py --gate review` and DoR; a failing
-   gate sends the item back to step 5. Independent review (`references/debate.md`):
-   one critic, at any depth.
+   gate sends the item back to step 5. Independent review (`references/debate.md`;
+   rule: `_shared/references/governance.md`).
    Add a lens (at most three) or persona (`persona:<role>`, at most two, only from the People
    of the agreed idea brief) only for a real risk, each with a reason
    (`scripts/debate.py lenses` is a hint). `debate.py brief` and `start --lens

@@ -8,7 +8,7 @@ Run before recording or promoting an approval. Evidence shapes: `approval-eviden
 - [ ] The lint gate (`_shared/scripts/sw_lint.py --root <project> --gate review`) shows 0 blocking
       errors and `_shared/references/dor.md` is met.
 - [ ] Independent review passes (`debate.py check`), or the owner explicitly supplied a
-      recorded skip reason. That review is one critic.
+      recorded skip reason (`_shared/references/governance.md`).
 - [ ] Every rebutted blocker has the reviewer's reply (`debate.py rebuttals` is
       empty), and the owner saw each finding that holds, with both sides, in the pack.
 - [ ] Lenses (at most three) and personas (at most two, from the agreed brief's People) each

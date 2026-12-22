@@ -142,7 +142,7 @@ run; a host without sub-agents runs the same loop one item at a time.
 ## Consumer check
 
 Dev and QA read the feature as the `debate.md` critic does: could they build it and test each
-AC without guessing? The DoR (`_shared/references/dor.md`) and one critic are the check. Any "no" means revise or open a Q.
+AC without guessing? The DoR (`_shared/references/dor.md`) and the independent review (`_shared/references/governance.md`) are the check. Any "no" means revise or open a Q.
 
 ## Stop and ask
 

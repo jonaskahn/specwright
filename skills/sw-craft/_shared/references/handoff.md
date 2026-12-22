@@ -35,7 +35,7 @@ Under `flow: auto`, each stop asks one batch of questions, never a bare "continu
 | sw-craft Discover | Shape | The owner agrees the Purpose card |
 | sw-craft Shape | — | The owner accepts the split and its milestones (`accept-split`) |
 | Split accepted | sw-craft features round: every reserved feature of the group, in parallel | — |
-| A feature written | `submit-review` (under `flow: auto` the agent passes the token itself; `guided` asks first), then review | One critic reviews first; then the owner accepts |
+| A feature written | `submit-review` (under `flow: auto` the agent passes the token itself; `guided` asks first), then review | Review per `governance.md` (Independent review); then the owner accepts |
 | A feature accepted | Its accept confirms its tasks (sw-craft `chain.md`). The `tasks` station only for tasks changed after the accept; the foundation, a skeleton, a plan or a build never holds it | The owner confirms only tasks changed after the accept |
 | Tasks confirmed | The BA role ends: the menu (`Next step menu`) | The person picks: plan, craft more, or later |
 | sw-forge wrote a plan | The menu: implement now, plan the next, craft the next, later | The person picks |
@@ -175,8 +175,7 @@ The board, not the conversation, says where work stands, so a run can start anyw
   work, then hands off by this procedure like any other station.
 - **"continue", "go on", "next", "resume"** with no item: run `handoff.py next` (no `--done`)
   and start the skill it names for the whole scope. sw-start does this when it is loaded. Every
-  BA station (`shape`, `spec`, `review`, `tasks`) stays runnable whatever the Dev role is doing:
-  a plan being written or a feature being built never stops the BA. When only plan rows
+  BA station (`shape`, `spec`, `review`, `tasks`) stays runnable (`kernel.md`, Gates). When only plan rows
   remain, the answer is `stop` with a `menu` (The role boundary). Features being built are
   reported as such, not as "to plan".
 - **A named item mid-pipeline** ("resume FEAT-004"): `handoff.py next --item FEAT-004`; an
