@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>From idea to accepted spec, tasks and coding plan, in your repo.</strong><br />
-  Six skills for your coding agent. Everything is a Markdown file you can diff and commit.
+  Seven skills for your coding agent. Everything is a Markdown file you can diff and commit.
 </p>
 
 <p align="center">

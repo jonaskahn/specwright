@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>아이디어를 승인된 명세, 작업, 구현 계획으로 바꿔 줍니다.</strong><br />
-  코딩 에이전트용 스킬 6개. 결과물은 파일로 남아 읽고, 비교하고, 커밋할 수 있습니다.
+  코딩 에이전트용 스킬 7개. 결과물은 파일로 남아 읽고, 비교하고, 커밋할 수 있습니다.
 </p>
 
 <p align="center">
@@ -144,6 +144,10 @@ resume REF:FEAT-004
 `/sw-proof FEAT-001` 또는 `/sw-proof refunds`를 실행하면 승인된 기능에서 수동 테스트 케이스를 만듭니다.
 결과는 CSV 또는 JSON이며, 인수 기준 커버리지와 빠진 부분은 콘솔에서 확인할 수 있습니다. 이 스킬은 요청할 때만 실행됩니다.
 
+### `sw-explain` — 항목 설명
+
+`/sw-explain FEAT-001`을 실행하면 어떤 항목이든 무엇을, 왜, 만약 ~라면에 읽기 전용으로 답합니다. 상태, 다음 단계, 도움이 되는 것, 빠진 것을 알려 줍니다.
+
 ## 생성되는 작업 공간
 
 명세는 프로젝트의 `.specwright/` 디렉터리에 저장됩니다.
@@ -207,7 +211,8 @@ specwright/
 │   ├── sw-forge/
 │   ├── sw-ship/
 │   ├── sw-view/
-│   └── sw-proof/
+│   ├── sw-proof/
+│   └── sw-explain/
 ├── commands/                        # 슬래시 명령 래퍼
 ├── console/                         # Svelte 콘솔 소스
 ├── templates/                       # 문서 템플릿

@@ -9,7 +9,7 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 | Rule family | Authoritative owner | Consumers and preservation check |
 | --- | --- | --- |
 | Runtime root, untrusted input, stable identity | shared kernel; untrusted-content; citation capability | Every SKILL reads kernel first (V140); runtime-root, source and citation validation stay intact |
-| Authority, station flow, artifact output | shared station | Station skills (start, craft, forge, ship) read it first; view and proof neither ship nor read it |
+| Authority, station flow, artifact output | shared station | Station skills (start, craft, forge, ship) read it first; view, proof and explain neither ship nor read it |
 | Analysis first, stated intent, discovery offer | shared analysis | craft reads it first; start reads it when intake begins |
 | Sign-off modes and current approval | shared governance | craft review/debate and ship preconditions; imported or remembered approval never counts; `agent` confirms only a decision the owner handed over in this session, never a blocking question; `--by` is always given |
 | Independent review | craft debate; review scripts | Entry point and checklist point to current pack/hash; explicit recorded skip only |
@@ -59,7 +59,7 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 Load the requested SKILL (or start for routing), then the files its "Read first" line names:
 `kernel.md` always, `station.md` for station skills, `analysis.md` for craft (and start at
 intake). Load specialist references at the named need, never just in case. Station skills
-(start, craft, forge, ship) finish with finish.py; sw-proof finishes with a checkpoint and
-sw-view with a report. Consult completion for repair details and handoff for flow.
+(start, craft, forge, ship) finish with finish.py; sw-proof finishes with a checkpoint,
+sw-view with a report and sw-explain (kernel only) with its answer. Consult completion for repair details and handoff for flow.
 Craft acceptance delivers features/tasks. Forge requires a Dev request. Ship always requires a
 publication request and its own fresh confirmation. View remains outside lifecycle advancement.

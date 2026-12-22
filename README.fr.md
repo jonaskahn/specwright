@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>Transformez vos idées en spécifications validées, en tâches et en plans d'implémentation.</strong><br />
-  Six skills pour agents de code. Le travail est conservé dans des fichiers que vous pouvez lire, comparer et committer.
+  Sept skills pour agents de code. Le travail est conservé dans des fichiers que vous pouvez lire, comparer et committer.
 </p>
 
 <p align="center">
@@ -144,6 +144,10 @@ Les actions obéissent aux mêmes règles de validation que les scripts des agen
 Lancez `/sw-proof FEAT-001` ou `/sw-proof refunds` pour générer des cas de test manuels à partir des fonctionnalités validées.
 La sortie est au format CSV ou JSON, et la console affiche la couverture des critères et les lacunes. Ce skill ne s'exécute que sur demande.
 
+### `sw-explain` — expliquer un élément
+
+Lancez `/sw-explain FEAT-001` pour obtenir des réponses en lecture seule sur le quoi, le pourquoi et le et-si de n'importe quel élément : état, prochaine étape, ce qui aide, ce qui manque.
+
 ## Espace de travail généré
 
 Les spécifications se trouvent dans le répertoire `.specwright/` de votre projet :
@@ -206,7 +210,8 @@ specwright/
 │   ├── sw-forge/
 │   ├── sw-ship/
 │   ├── sw-view/
-│   └── sw-proof/
+│   ├── sw-proof/
+│   └── sw-explain/
 ├── commands/                        # Wrappers de commandes slash
 ├── console/                         # Code source de la console Svelte
 ├── templates/                       # Modèles de documents

@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>Aus Ideen werden abgenommene Spezifikationen, Aufgaben und Umsetzungspläne.</strong><br />
-  Sechs Skills für Coding-Agenten. Die Arbeit liegt in Dateien, die Sie lesen, vergleichen und committen können.
+  Sieben Skills für Coding-Agenten. Die Arbeit liegt in Dateien, die Sie lesen, vergleichen und committen können.
 </p>
 
 <p align="center">
@@ -144,6 +144,10 @@ Die Aktionen unterliegen denselben Prüfregeln wie die Skripte der Agenten, und 
 Mit `/sw-proof FEAT-001` oder `/sw-proof refunds` erzeugen Sie aus abgenommenen Features manuelle Testfälle.
 Die Ausgabe ist CSV oder JSON; Kriterienabdeckung und Lücken zeigt die Konsole an. Dieser Skill läuft nur auf Anfrage.
 
+### `sw-explain` — Fragen zu einem Element beantworten
+
+Mit `/sw-explain FEAT-001` erhalten Sie Antworten zu Was, Warum und Was-wäre-wenn für jedes Element, ohne dass etwas geändert wird: Stand, nächster Schritt, was hilft, was fehlt.
+
 ## Erzeugter Arbeitsbereich
 
 Die Spezifikationen liegen im Verzeichnis `.specwright/` Ihres Projekts:
@@ -206,7 +210,8 @@ specwright/
 │   ├── sw-forge/
 │   ├── sw-ship/
 │   ├── sw-view/
-│   └── sw-proof/
+│   ├── sw-proof/
+│   └── sw-explain/
 ├── commands/                        # Wrapper für Slash-Befehle
 ├── console/                         # Svelte-Quellcode der Konsole
 ├── templates/                       # Dokumentvorlagen

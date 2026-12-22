@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>把想法变成经过确认的规格、任务和实施计划。</strong><br />
-  六个编码智能体技能，成果以文件形式保存，可阅读、可比对、可提交。
+  七个编码智能体技能，成果以文件形式保存，可阅读、可比对、可提交。
 </p>
 
 <p align="center">
@@ -140,6 +140,10 @@ resume REF:FEAT-004
 运行 `/sw-proof FEAT-001` 或 `/sw-proof refunds`，即可根据已批准的功能生成手动测试用例。
 输出为 CSV 或 JSON，控制台会显示验收标准的覆盖情况和缺口。该技能只在你要求时运行。
 
+### `sw-explain` — 解释任意条目
+
+运行 `/sw-explain FEAT-001`，即可对任意条目获得只读的解答：是什么、为什么、如果……会怎样，包括状态、下一步、有帮助的内容和缺失的部分。
+
 ## 生成的工作区
 
 规格保存在项目的 `.specwright/` 目录中：
@@ -201,7 +205,8 @@ specwright/
 │   ├── sw-forge/
 │   ├── sw-ship/
 │   ├── sw-view/
-│   └── sw-proof/
+│   ├── sw-proof/
+│   └── sw-explain/
 ├── commands/                        # 斜杠命令封装
 ├── console/                         # Svelte 控制台源码
 ├── templates/                       # 文档模板

@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>Convierte ideas en especificaciones aprobadas, tareas y planes de implementación.</strong><br />
-  Seis skills para agentes de programación. Tu trabajo se guarda en archivos que puedes leer, comparar y versionar.
+  Siete skills para agentes de programación. Tu trabajo se guarda en archivos que puedes leer, comparar y versionar.
 </p>
 
 <p align="center">
@@ -144,6 +144,10 @@ Las acciones siguen las mismas reglas de validación que los scripts del agente,
 Ejecuta `/sw-proof FEAT-001` o `/sw-proof refunds` para generar casos de prueba manuales a partir de las funcionalidades aprobadas.
 La salida es CSV o JSON, y la consola muestra la cobertura de criterios y las lagunas. Esta skill solo se ejecuta si la pides.
 
+### `sw-explain` — explicar cualquier elemento
+
+Ejecuta `/sw-explain FEAT-001` para obtener respuestas de solo lectura sobre qué, por qué y qué pasaría si de cualquier elemento: estado, siguiente paso, qué ayuda y qué falta.
+
 ## Espacio de trabajo generado
 
 Las especificaciones viven en el directorio `.specwright/` de tu proyecto:
@@ -206,7 +210,8 @@ specwright/
 │   ├── sw-forge/
 │   ├── sw-ship/
 │   ├── sw-view/
-│   └── sw-proof/
+│   ├── sw-proof/
+│   └── sw-explain/
 ├── commands/                        # Envoltorios de comandos con barra
 ├── console/                         # Código fuente de la consola en Svelte
 ├── templates/                       # Plantillas de documentos
