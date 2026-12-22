@@ -14,6 +14,25 @@
   are listed, never picked.
 - sw-start routes a question that asks for no write to sw-explain.
 
+### Rule conflicts and repeats
+- **Version 1** of an existing feature skips the tasks station: no tasks, no plan; its gaps and
+  changes come as nested CRs.
+- **Settled and returned.** Settled is a feature's build state (every task done or blocked, at
+  least one done); a batch item that finished and passed its check has returned. Batch runs
+  wait for returned items, never for a build.
+- **Drafts** are written as you go and relied on only once the user confirmed them.
+- **Skeletons.** sw-start reserves them; sw-craft drafts them, one without a user interface
+  first.
+- **Hand-off.** `flow: guided` keeps its one confirm; a run ends at its role (tasks confirmed
+  for the BA, plan written for the Dev). Edits in draft and review take one path: edit the
+  feature, then `record.py amend apply` for an answer's amendment.
+- **One owner per rule.** Question limits live only in `stop-and-ask.md`, the role boundary in
+  `handoff.md`, BA gates in `kernel.md`, independent review in `governance.md`; other files
+  point there. Procedures keep edge cases only.
+- **Shipped pointers.** A reference a skill names is shipped with it, or the line names the
+  skill that holds it (`validate.py`, V141). sw-forge now ships `completion.md`.
+- Seven skills in every README; sw-explain is listed in each translation.
+
 ## 2.2.0
 
 ### Rule conflicts resolved
