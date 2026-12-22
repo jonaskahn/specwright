@@ -76,9 +76,9 @@ record.py q answer Q-001 --answer "<choice>" <decider and evidence flags> \
 
 The decision records the outcome per feature (`reflected: {FEAT-001: AMD-003}` or `none`). In
 the same step the question leaves the `Open questions` section of a draft feature; a plan
-records it under "Open Dev questions". A feature in review keeps its text until the amendment
-(AMD) is applied: edit the draft, then `record.py amend apply AMD-NNN`. An accepted feature or
-later changes through `record.py change` (station skills: `chain.md`, Changes: in place while untouched, a
+records it under "Open Dev questions". A draft or a feature in review is edited directly, and its amendment
+(AMD) is applied with `record.py amend apply AMD-NNN` (station skills: `chain.md`, Changes). An
+accepted feature or later changes through `record.py change` (station skills: `chain.md`, Changes: in place while untouched, a
 nested CR under the same feature once touched; then the answer opens that CR itself). Either
 way it needs a fresh accept. A dev-stage answer never edits the feature. Withdrawing a question
 removes it from the same places.

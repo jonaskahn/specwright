@@ -178,7 +178,7 @@ feature keeps its **one FEAT ID** on every path: a change never reserves a new f
 
 | The feature is | Path | What happens |
 | --- | --- | --- |
-| `draft` or `in-review` | edit | Edit the feature directly. No record. |
+| `draft` or `in-review` | edit | Edit the feature directly. An answered question's amendment is applied with `record.py amend apply AMD-NNN`. No other record. |
 | accepted (also published), **untouched**: no task started | in place | A change request (CR, `subtype: in-place`) records why and the feature's base hash. Then, top down: back up and edit the feature (its approval goes stale), update the tasks and confirm them, **re-plan** every plan whose tasks changed (sw-forge; the prompts are rebuilt), and the owner accepts the feature again. Published: the tracker changes only when the person publishes again (sw-ship). |
 | **touched**: a task started, or `in-development`, `done`, `shipped`, or version 1 of a feature live before the kit (`origin: as-is`) | nested CR | The accepted feature, tasks and plans stay as built. A **nested CR** lives with its feature, in `work/<group>/FEAT-NNN/changes/CR-NNN/`: the **delta criteria** (what is added, changed or withdrawn, with a Must not change list), the **delta tasks** and the CR's own **plan**. The owner reviews and accepts the delta like a feature; its tasks are confirmed, planned and built like any tasks. The feature is then the original plus its accepted CR deltas. Same FEAT ID; no new feature, no `increment_of`. Version 1 has no tasks and no plan; its gaps and changes come as nested CRs. |
 

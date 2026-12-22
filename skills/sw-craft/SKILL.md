@@ -191,7 +191,8 @@ again until `chain.py status` shows nothing stale or pending.
 `record.py change --of FEAT-NNN --title "<the change>" --why "<why>"` reads the state and
 picks the path. Rule: `_shared/references/chain.md`, Changes. How: `references/change-fix.md`.
 
-- `draft`, `in-review`: refused with "edit it directly"; edit the feature.
+- `draft`, `in-review`: refused with "edit it directly"; edit the feature (an answer's amendment:
+  `record.py amend apply AMD-NNN`).
 - Accepted, **untouched**: in place, top down; the owner accepts again.
 - **Touched**, built, or an as-is version 1: a **nested CR** in `FEAT-NNN/changes/CR-NNN/`.
 
