@@ -121,7 +121,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    earlier business group's features are not all accepted; the foundation, skeleton and
    `technical` groups never count). Write every feature of the group in one
    `_shared/scripts/batch.py` run, one worker per feature, as many at once as the host runs. Each starts
-   once what it `depends_on` is settled (`references/parallel-spec.md`). Write one feature
+   once what it `depends_on` has returned (`references/parallel-spec.md`). Write one feature
    alone directly.
    - **Start.** From `assets/jira-feature.md`: `scripts/new_feature.py --scope-root <project>
      --scope <S> --reserved FEAT-NNN --milestone <m from the slices table> [--tag <tag>]…`.

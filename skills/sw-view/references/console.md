@@ -103,7 +103,7 @@ stamp stands still.
   and failed. It links to Work.
 - **Beside a feature** (its card on Work and Features, and its page): Working (a diamond,
   with the worker's note on hover; not checked yet), Check failed (a triangle, with the reason)
-  or Just updated (a check: settled, and the data on the page already shows it). These sit
+  or Just updated (a check: returned, and the data on the page already shows it). These sit
   beside the state pill and never replace it. They go when the run finishes.
 - **The data** reloads without a loading screen when the index digest differs from
   the one on the page: after a run settles an item, or `forge.py status` and `forge.py plan`

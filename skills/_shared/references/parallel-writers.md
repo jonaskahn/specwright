@@ -40,7 +40,7 @@ A host without sub-agents calls `batch.py next --max 1`: the same loop, one item
    refreshes the data, then takes the write-guard snapshot.
 2. **Claim** with `batch.py next`. It returns the items that may start now, each with the
    files its worker may write (`allow`), and marks them `working`. An item waits until every
-   run item it depends on (`depends_on`) is settled. Waves never gate a run (`chain.md`,
+   run item it depends on (`depends_on`) has returned. Waves never gate a run (`chain.md`,
    Order): a freed slot is filled at once.
 3. **Work.** With sub-agents, launch one worker per claimed item in a single message. Without,
    do the item yourself. A worker may report progress with `batch.py beat FEAT-NNN --note
@@ -48,7 +48,7 @@ A host without sub-agents calls `batch.py next --max 1`: the same loop, one item
 4. **Settle each item as it returns, not at the end:** run the item's own check (the skill
    names it: hash check, task check), then `batch.py settle FEAT-NNN`, or `batch.py settle
    FEAT-NNN --failed "why"` when that check failed. Settle runs the write guard for that item
-   alone (siblings may still be writing), marks it settled or failed, and rebuilds the graph
+   alone (siblings may still be writing), marks it returned or failed, and rebuilds the graph
    and every data file. The console shows it at once. Then `batch.py next` again.
 5. **A failed item** goes back to its own worker once (`batch.py retry FEAT-NNN`), then to the
    person; `retry --approved` only after their yes. Passing siblings are kept. A crashed worker
@@ -66,7 +66,7 @@ A host without sub-agents calls `batch.py next --max 1`: the same loop, one item
    (`record.py q new`), ID reservations, RTM columns through the trace capability, the lint
    gate, status. During the run the lead writes only what `batch.py` writes: heartbeats and
    `.metadata/generated/`, which nobody hand-writes and the guard leaves out. A shared write
-   mid-run would read as a stray write of the next item settled.
+   mid-run would read as a stray write of the next item returned.
 3. **Brief minimal:** item ID, scope root, its `graph.py context` pack, the skill's
    references, the files it may write, the untrusted-content rule. No sibling drafts. A
    cross-item rule comes from the lead as a cited decision.
@@ -85,7 +85,7 @@ A host without sub-agents calls `batch.py next --max 1`: the same loop, one item
    worker while others still write.
 6. **Verify before trust.** A worker's "done" is not evidence. The guard, the item's check and,
    after `finish`, the lint gate are. The console shows a worker's heartbeat as "Working" and
-   only a settled item as checked.
+   only a returned item as checked.
 7. **Smallest capable model** for workers. Use a low-cost model for mechanical, bounded
    writes and a stronger one for cross-file reasoning. Choose from the host's available
    models; never assume a provider or hard-code a model ID. Keep independent reviewers at the

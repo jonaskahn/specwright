@@ -27,6 +27,10 @@ No skill repeats these rules.
 - **Milestone**: when a feature is delivered (`milestone:` in front matter; order in
   `project.yaml`). Build the earliest open milestone first. It never blocks a later one.
 - **Tag**: a free label, `word` or `key:value` (`area:billing`). Never an order.
+- **Settled**: a feature whose tasks are all done or blocked, at least one done. Plans and
+  builds wait for it.
+- **Returned**: a batch item whose worker finished and whose check passed (`batch.py settle`;
+  a failed one is reported, not returned). Batch runs wait for it, never for a build.
 - **Touched**: a task started (`in-progress`, `done`, `blocked`), or the feature is
   `in-development`, `done` or `shipped`. How each state changes: `chain.md`, Changes.
 - **Concern** (TC-NNN): a technical issue (cache, performance, race, migration, security,

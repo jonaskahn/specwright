@@ -134,7 +134,7 @@ drafts) are written as one run, in parallel when the host can (`parallel` settin
 `flow: auto` there is no entry question; under `guided` one yes covers the batch
 (`references/parallel-spec.md`, Lead). Follow references/parallel-spec.md and
 _shared/references/parallel-writers.md: `_shared/scripts/batch.py` claims the items. A worker
-writes only its own `work/<group>/FEAT-NNN/FEAT-NNN.*` files. Each item is settled (write
+writes only its own `work/<group>/FEAT-NNN/FEAT-NNN.*` files. Each item is checked (write
 guard, data refresh, shown in the console) as soon as it returns. Questions, trace and lint
 are saved once after the run. One feature or an amendment of published content stays outside a
 run; a host without sub-agents runs the same loop one item at a time.

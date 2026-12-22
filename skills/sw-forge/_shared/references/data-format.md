@@ -42,7 +42,7 @@ kind together (`kitlib/live.py`), so all files share one `inputsDigest`:
   changed. A project that never had data pays one folder check.
 - `view.py prepare` and `view.py serve` build missing or stale data before the console opens.
 - While the console is open, each `/live` poll rebuilds a project whose spec files changed by
-  hand. A project with an open run is left to `batch.py`, which rebuilds after each settled
+  hand. A project with an open run is left to `batch.py`, which rebuilds after each returned
   item. Unchecked work never shows as data.
 
 The refresh writes only `.metadata/generated/`, never a spec. It writes as the kit, not as one

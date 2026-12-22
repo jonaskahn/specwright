@@ -15,8 +15,8 @@ passes:
 - **Design round** (`--round design`): one design subagent per feature that waits for its
   design, held to its own paths (`_shared/references/design-handoff.md`, Several features at
   once).
-Run each round as one `_shared/scripts/batch.py` run: every item whose dependencies are
-settled starts at once (`--max N` when the host runs fewer). The rest start as those settle.
+Run each round as one `_shared/scripts/batch.py` run: every item whose dependencies have
+returned starts at once (`--max N` when the host runs fewer). The rest start as those return.
 
 ## Order that survives parallel work
 
@@ -29,8 +29,8 @@ after:
 - `chain.py status` and the group board (`work/<group>/INDEX.md`, column `wave`) show the
   waves these give: the first wave depends on nothing in the group, the second on the
   first, and so on.
-- `batch.py next` starts an item once every item of the run it depends on is settled, without
-  waiting for the rest of its wave. Its worker gets those settled features (or tasks) in its
+- `batch.py next` starts an item once every item of the run it depends on has returned, without
+  waiting for the rest of its wave. Its worker gets those returned features (or tasks) in its
   brief; it never guesses what a sibling will write.
 - A worker that finds a new dependency returns it; the lead adds it to `depends_on` of the
   waiting item's feature (that file is not being written yet), and the next `batch.py next`
