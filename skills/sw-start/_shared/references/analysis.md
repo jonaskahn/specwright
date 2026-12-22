@@ -14,8 +14,9 @@ anything is split, accepted or tasked.
   evidence to cite. Analyse independently. Never copy a source's headings, order, screen list
   or ticket breakdown into groups or features. Never treat a proposed solution in a source as
   the requirement. Facts cite their source; the structure comes from your analysis.
-- Nothing is written down until the user has discussed and confirmed it: the Purpose card
-  before the split, each feature before it is accepted.
+- Nothing is relied on until the user has discussed and confirmed it: the Purpose card
+  before the split, each feature before its accept. Drafts are written as you go and shown
+  when they change shape.
 - Features first, then feature by feature, always connected. Each feature is written with its
   tasks and accepted with them (features in parallel). Then each feature moves alone to plan
   and code, once accepted. Order inside a round comes from
