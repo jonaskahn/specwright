@@ -72,7 +72,8 @@ Stop, say why in one line, and ask (at most five questions, `stop-and-ask.md`) w
    upgrade, rewinding published text. These keep their own explicit confirmations.
 6. **The user asked to stop**: "only spec FEAT-004", "stop after review", "pause". Pass
    `--until <station>` to `handoff.py` and stop there.
-7. **The pipeline is finished**: every item is complete in plan. Report the delivery; do not
+7. **The pipeline is finished**: every requested item reached the end of
+   its role (tasks confirmed for the BA, plan written for the Dev). Report the delivery; do not
    offer publication.
 
 An unknown never authorizes a guessed answer. Save it as open (`stop-and-ask.md`); hold any
