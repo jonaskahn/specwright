@@ -8,6 +8,7 @@ from pathlib import Path
 
 from kitlib import (
     chain,
+    changes,
     console_act,
     frontmatter,
     handoff,
@@ -338,6 +339,33 @@ class ChangeTests(Base):
         )
         with self.assertRaisesRegex(recordops.RecordError, "edit its feature directly"):
             recordops.change_of(self.ctx(), "FEAT-001", "x change", "", {})
+
+
+class VersionOneTests(test_workflow.WorkflowTestCase):
+    """Version 1 of a feature live before the kit is already built: no tasks, no plan."""
+
+    approve = test_lifecycle.LifecycleTests.approve
+
+    def setUp(self):
+        super().setUp()
+        text = self.draft.read_text()
+        self.draft.write_text(text.replace("\n---\n", "\norigin: as-is\nversion: 1\n---\n", 1))
+        self.approve()
+
+    def test_version_1_skips_the_tasks_station(self):
+        row = lifecycle.feature(self.base, "REF:FEAT-001")
+        self.assertEqual((row["station"], row["condition"]), ("plan", "complete"))
+        nxt = handoff._row_next(dict(row, origin="as-is"), None)
+        self.assertTrue(nxt.get("complete"), nxt)
+
+    def test_a_nested_change_on_version_1_still_gets_tasks(self):
+        ctx = recordops.Ctx(self.root, "REF", "sw-craft")
+        plan, kind = recordops.change_of(ctx, "FEAT-001", "Allow 7 days", "", {})
+        self.assertEqual(kind, "nested")
+        recordops.execute(ctx, plan, "change-nested", ", ".join(plan.made))
+        state = changes.states(self.base, "FEAT-001")[0]
+        self.assertEqual(state["tasks"]["state"], "missing", "the CR writes its own tasks")
+        self.assertEqual(state["stage"], "accept")
 
 
 class LabelTests(Base):

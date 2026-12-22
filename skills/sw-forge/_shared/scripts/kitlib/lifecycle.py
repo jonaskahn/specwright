@@ -226,7 +226,11 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
             # confirmed sits at `tasks`, so a generic continue routes it to sw-craft and never
             # tells the BA to wait for the Dev role.
             tasks = _tasks_state(base, feat)
-            if tasks["state"] != "confirmed" or tasks["pending"]:
+            if fm.get("origin") == "as-is" and tasks["state"] == "missing":
+                # Version 1 is already built: no tasks, no plan. Its gaps and changes come
+                # as nested CRs, each with its own tasks.
+                result.update(station="plan", condition="complete", blockers=[], available=[])
+            elif tasks["state"] != "confirmed" or tasks["pending"]:
                 result.update(
                     station="tasks",
                     condition=(

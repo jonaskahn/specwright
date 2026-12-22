@@ -77,7 +77,7 @@ Kinds of delta on version 1 (from an as-is analysis):
 2. `scripts/merge.py v1 --feat FEAT-NNN --analysis <target>` sets `origin: as-is`,
    `version: 1`, `analysis:`. It refuses an unconfirmed analysis.
 3. ACs hold only rows confirmed done. Cite the analysis rows in Context, not code lines.
-4. Accepted version 1 needs no plan: it is already built. Gaps become a nested CR.
+4. Accepted version 1 has no tasks and no plan: it is already built. Gaps become a nested CR.
 
 To check a change against the code before calling it shipped, run
 `analyze.py new FEAT-NNN --verify` (one row per AC). Jira status sync (opt-in):

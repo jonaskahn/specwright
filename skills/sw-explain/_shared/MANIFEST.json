@@ -46,7 +46,7 @@
   "scripts/kitlib/index.py": "161224d1825d",
   "scripts/kitlib/labels.py": "3e562c7cc63f",
   "scripts/kitlib/layout.py": "50ac997e1ba1",
-  "scripts/kitlib/lifecycle.py": "a1d50a261e0e",
+  "scripts/kitlib/lifecycle.py": "9036c175f446",
   "scripts/kitlib/live.py": "b250e4397429",
   "scripts/kitlib/markdown.py": "74a45fb6fb7a",
   "scripts/kitlib/miniyaml.py": "73a1bbe68a05",
