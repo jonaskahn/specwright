@@ -3,7 +3,7 @@
 `shape -> spec -> review (accept) -> tasks` are the BA stations a feature passes. sw-craft writes the
 tasks with the feature, in its `## Tasks` section, and the accept confirms them (`chain.md`),
 whatever the Dev role is doing. `tasks` is only a station for tasks changed after the accept. An accepted item with confirmed tasks is at
-`plan`, entered only on an explicit Dev request. Publish is also a station, entered only on an
+`plan`, entered only as `handoff.md` (The role boundary) says. Publish is also a station, entered only on an
 explicit request for an accepted feature (`request-publish`), never as the next step.
 `governance.md` sets each step's ceremony and how the run moves on (`flow`). `handoff.md` is
 the hand-off procedure.

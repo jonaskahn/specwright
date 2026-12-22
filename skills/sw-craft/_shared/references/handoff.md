@@ -177,9 +177,8 @@ The board, not the conversation, says where work stands, so a run can start anyw
   and start the skill it names for the whole scope. sw-start does this when it is loaded. Every
   BA station (`shape`, `spec`, `review`, `tasks`) stays runnable whatever the Dev role is doing:
   a plan being written or a feature being built never stops the BA. When only plan rows
-  remain, the answer is `stop` with a `menu`; the user's choice to plan is the explicit Dev
-  request. Features being built are reported as such, not as "to plan". A generic continue
-  never enters forge by itself.
+  remain, the answer is `stop` with a `menu` (The role boundary). Features being built are
+  reported as such, not as "to plan".
 - **A named item mid-pipeline** ("resume FEAT-004"): `handoff.py next --item FEAT-004`; an
   unfinished station resumes without repeating its entry.
 - **A new chat**: same as "continue". Nothing from an earlier chat is needed; a remembered yes
@@ -235,7 +234,7 @@ Accept FEAT-001, FEAT-003 (hashes shown)? Answer yes for all listed, or name a s
 ```
 
 User: "yes, and B". Record Q-003's answer and both hash-bound accepts. Continue the
-remaining BA work without entering forge:
+remaining BA work:
 
 ```text
 → sw-craft for REF:FEAT-002     (applying the answer to Q-003)

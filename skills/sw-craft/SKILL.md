@@ -13,7 +13,8 @@ The BA role. Phases: intake → as-is → **discover** → shape → features �
 Most effort goes into Discover: understand the problem, offer perspectives, push back, and
 settle every open question before splitting anything. Quality first: nothing is split with a
 blocking question open, nothing accepted with one open, nothing built on an unaccepted feature.
-The role ends when the features' tasks are confirmed. sw-forge starts only when the person asks.
+The role ends when the features' tasks are confirmed (`_shared/references/handoff.md`, The
+role boundary).
 
 Depth (`workspace.py governance get`): `light` = shorter Discover, Value may stay Unknown;
 `full` = every Discover area, Value blocking. Either way one critic; lenses and personas only
@@ -178,7 +179,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    changed draft after the accept opens a fresh round; the old hash never carries over.
 7. **Tasks.** Written in step 5, confirmed by the accept. Tasks changed after it: edit
    `## Tasks`, `_shared/scripts/chain.py tasks-stamp FEAT-NNN`, then `chain.py confirm FEAT-NNN
-   --tasks --by human|agent|both`. sw-forge plans only when the person asks.
+   --tasks --by human|agent|both`.
 
 **Everything stays connected** (`_shared/references/chain.md`). Run `chain.py status` whenever
 a decision is made or anything is edited. Every layer keeps the hash of the one above: an
@@ -222,8 +223,7 @@ change request whose base hash is stale.
 Run `_shared/scripts/finish.py --skill sw-craft --subject "<what changed>" --item FEAT-NNN... --cwd <project>`
 and act on its `handoff.mode` (`_shared/references/handoff.md`).
 On `done`: report accepted features and confirmed tasks by milestone. Ask `handoff.ask` with
-its `menu` (plan with sw-forge, craft the next feature, or later); load sw-forge only when
-picked. Hand back a problem an earlier step owns (Purpose card, split); never work around it
+its `menu` (plan with sw-forge, craft the next feature, or later; The role boundary). Hand back a problem an earlier step owns (Purpose card, split); never work around it
 (`handoff.md`, "Hand back").
 
 ## Load only when

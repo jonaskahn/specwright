@@ -92,8 +92,8 @@ Never a product feature, task, plan or tracker issue.
    `../<next_skill>/SKILL.md` for `items` now. "continue", "next" or "resume" with no item →
    the whole scope, station by station. A named item → `start.py --item <key> --pack`, read
    the listed files, run its station. `stop` with a `menu` → ask one question with its options;
-   picking plan loads sw-forge with that option's `args`; a generic continue never enters
-   sw-forge by itself. `stop` → show the board, `ranking` as advice, ask.
+   picking plan loads sw-forge with that option's `args` (`_shared/references/handoff.md`, The
+   role boundary). `stop` → show the board, `ranking` as advice, ask.
    Explicit "forge", "plan" or a task-progress request → sw-forge. "Show me" or "see it" →
    `../sw-forge/scripts/forge.py preview --feat FEAT-NNN`. A change to a feature → sw-craft
    (`record.py change`). Publish or "ship" → in `agents`, say publishing is off

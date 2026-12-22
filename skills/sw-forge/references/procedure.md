@@ -9,8 +9,8 @@ rules SKILL.md reads first (`_shared/references/kernel.md` and the others its Re
 0. Run `scripts/forge.py scope` first (read-only). Follow `references/scope-gate.md` for the
    gate, the scope menu, the in-flight confirm and the wave recommendation. Do not write until
    the gate is `proceed` and the user has chosen the scope (a named clean scope needs no extra
-   confirm). A generic continue never enters forge by itself: sw-start shows the cross-skill
-   menu and the user picks.
+   confirm). How forge is entered: `_shared/references/handoff.md`, The role
+   boundary.
 1. Resolve scope before any write. Refuse a feature that is not accepted (status
    ready-to-publish, published, ready-for-dev, in-development or done); point to sw-craft. The
    approval must also be current (`_shared/references/governance.md`), and the tasks must not
