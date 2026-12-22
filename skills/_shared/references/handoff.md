@@ -26,7 +26,8 @@ follows.
 
 A finished station is no reason to pause. Lint, DoR and the task check are the machine gates
 between stations and run automatically. The human gates are decisions only a person can make.
-Each stop asks one batch of questions, never a bare "continue?".
+Under `flow: auto`, each stop asks one batch of questions, never a bare "continue?"
+(`flow: guided` asks its one confirm, `governance.md`).
 
 | Just finished | No blocker → next, automatically | Human gate |
 | --- | --- | --- |
