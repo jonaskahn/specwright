@@ -8,8 +8,8 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    manifest, then ask. Never guess a write scope.
 2. Read everything the user gave (message, files, mockups) and existing Q/DEC records.
 3. Create the brief first: copy `assets/idea-brief.md` to `analysis/ideas/IDEA-<slug>.md`
-   and fill only what you know. Unknowns stay `Unknown — open question` (write the real Q ID
-   only after `record.py q new` returns it). `record.py q new --affects IDEA-<slug>` refuses until this file exists.
+   and fill only what you know. `record.py q new --affects IDEA-<slug>` refuses until this file
+   exists.
 4. Run the conversation in `references/discover.md`: questions each
    with options, consequences and a recommended answer (`references/question-bank.md`).
    An answer given in the talk is one row of the brief's `## Decisions` table. A question
@@ -40,9 +40,8 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
 ## Shape
 
 1. Propose slices (`references/invest.md`): by default one thin end-to-end slice first, and
-   the fewest slices that each ship alone. Then cut milestones: `m1` is the smallest outcome a
-   person can use; each next one adds to it. Give each a one-line goal. Fill the Proposed
-   slices table, Milestone column included. No FEAT IDs yet. Name the
+   the fewest slices that each ship alone. Give each milestone a one-line goal. No FEAT IDs
+   yet. Name the
    group they are worked under: an existing one (`workspace.py group list`) or a new free-text
    name with a one-line goal. One outcome is usually one group. Ask "Accept these features
    and milestones in group <name>?".
@@ -57,8 +56,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    --item '<Title|aliases>' ... --by … --dry-run`, then run it. It creates `work/<group>/FEAT-NNN/`
    and adds a new group to the work order. It refuses while a blocking question on the
    idea is open. See `_shared/references/governance.md`.
-   Then `../sw-start/scripts/workspace.py milestone add <m> --goal '<outcome>'` per milestone,
-   in order. Each feature gets its milestone when it is written (`new_feature.py --milestone`).
+   Each feature gets its milestone when it is written (`new_feature.py --milestone`).
 6. The foundation is not part of this split. When `foundation.py analyze` reports missing
    pieces (at any depth), the foundation gets its own split, FEAT-000 in group `foundation`,
    after the user confirmed which pieces they want (`_shared/references/foundation.md`). If

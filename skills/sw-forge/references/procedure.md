@@ -39,9 +39,7 @@ rules SKILL.md reads first (`_shared/references/kernel.md` and the others its Re
    `work/<group>/FEAT-NNN/plans/prompts/` from the ready tasks (`references/task-prompts.md`)
    and reports the stack check.
 8. Status: `scripts/forge.py status <TASK> <state>` rewrites the task line, then its plan and the
-   feature follow (`_shared/references/status-map.md`). The feature is `in-development` once a
-   task starts and `done` only when every task is `done` and every AC has evidence. `done`
-   without `--evidence` is refused. Never edit their `status:` by hand.
+   feature follow (`_shared/references/status-map.md`). `done` without `--evidence` is refused. Never edit their `status:` by hand.
 
 ## Several features
 
