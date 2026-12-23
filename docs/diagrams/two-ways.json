@@ -1,0 +1,97 @@
+{
+  "type": "swimlane",
+  "title": "Settle the questions before the code, not in review",
+  "actors": [
+    "The usual way",
+    "With Specwright"
+  ],
+  "nodes": [
+    {
+      "id": "chat",
+      "label": "Idea in a chat message",
+      "spec_ids": [],
+      "actor": "The usual way"
+    },
+    {
+      "id": "guess",
+      "label": "Agent guesses the gaps",
+      "spec_ids": [],
+      "actor": "The usual way"
+    },
+    {
+      "id": "review",
+      "label": "Review finds the gaps",
+      "spec_ids": [],
+      "actor": "The usual way",
+      "refused": true
+    },
+    {
+      "id": "ask",
+      "label": "Questions settled first",
+      "spec_ids": [],
+      "actor": "With Specwright"
+    },
+    {
+      "id": "accept",
+      "label": "You accept the exact text",
+      "spec_ids": [],
+      "actor": "With Specwright"
+    },
+    {
+      "id": "plan",
+      "label": "Sessions planned",
+      "spec_ids": [],
+      "actor": "With Specwright"
+    },
+    {
+      "id": "build",
+      "label": "Agent builds one session",
+      "spec_ids": [],
+      "actor": "With Specwright"
+    },
+    {
+      "id": "verify",
+      "label": "Checked against criteria",
+      "spec_ids": [],
+      "actor": "With Specwright"
+    }
+  ],
+  "edges": [
+    {
+      "from": "chat",
+      "to": "guess",
+      "label": "a ticket"
+    },
+    {
+      "from": "guess",
+      "to": "review",
+      "label": "code"
+    },
+    {
+      "from": "review",
+      "to": "chat",
+      "label": "rework"
+    },
+    {
+      "from": "ask",
+      "to": "accept",
+      "label": "a feature"
+    },
+    {
+      "from": "accept",
+      "to": "plan",
+      "label": "tasks"
+    },
+    {
+      "from": "plan",
+      "to": "build",
+      "label": "a session prompt"
+    },
+    {
+      "from": "build",
+      "to": "verify",
+      "label": "code"
+    }
+  ],
+  "style": "rail"
+}

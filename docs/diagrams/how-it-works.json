@@ -1,0 +1,98 @@
+{
+  "type": "swimlane",
+  "title": "Your agent builds what you accepted, not what it guessed",
+  "direction": "right",
+  "nodes": [
+    {
+      "id": "idea",
+      "label": "Describe the idea",
+      "spec_ids": [],
+      "actor": "You"
+    },
+    {
+      "id": "ask",
+      "label": "Settle the questions",
+      "spec_ids": [],
+      "actor": "Specwright"
+    },
+    {
+      "id": "accept",
+      "label": "Accept the feature?",
+      "spec_ids": [],
+      "focal": true,
+      "actor": "You"
+    },
+    {
+      "id": "plan",
+      "label": "Plan the sessions",
+      "spec_ids": [],
+      "actor": "Specwright"
+    },
+    {
+      "id": "build",
+      "label": "Build one session",
+      "spec_ids": [],
+      "actor": "Coding agent"
+    },
+    {
+      "id": "verify",
+      "label": "Criteria met?",
+      "spec_ids": [],
+      "actor": "Specwright"
+    },
+    {
+      "id": "done",
+      "label": "Done, with evidence",
+      "spec_ids": [],
+      "actor": "You"
+    }
+  ],
+  "edges": [
+    {
+      "from": "idea",
+      "to": "ask",
+      "label": "start a spec"
+    },
+    {
+      "from": "ask",
+      "to": "accept",
+      "label": "features with criteria"
+    },
+    {
+      "from": "accept",
+      "to": "ask",
+      "label": "not yet: change it"
+    },
+    {
+      "from": "accept",
+      "to": "plan",
+      "label": "accept FEAT-001"
+    },
+    {
+      "from": "plan",
+      "to": "build",
+      "label": "SESSION-1.md"
+    },
+    {
+      "from": "build",
+      "to": "verify",
+      "label": "verify FEAT-001"
+    },
+    {
+      "from": "verify",
+      "to": "build",
+      "label": "no: next session"
+    },
+    {
+      "from": "verify",
+      "to": "done",
+      "label": "yes"
+    }
+  ],
+  "actors": [
+    "You",
+    "Specwright",
+    "Coding agent"
+  ],
+  "style": "rail"
+}

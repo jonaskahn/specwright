@@ -1,0 +1,64 @@
+{
+  "type": "swimlane",
+  "title": "A change to built work is one request, and the feature text follows the code",
+  "actors": [
+    "You",
+    "Specwright",
+    "Coding agent"
+  ],
+  "nodes": [
+    {
+      "id": "ask",
+      "label": "Ask for the change",
+      "spec_ids": [],
+      "actor": "You"
+    },
+    {
+      "id": "cr",
+      "label": "Open a change request",
+      "spec_ids": [],
+      "actor": "Specwright"
+    },
+    {
+      "id": "accept",
+      "label": "Accept the change",
+      "spec_ids": [],
+      "actor": "You"
+    },
+    {
+      "id": "build",
+      "label": "Build its tasks",
+      "spec_ids": [],
+      "actor": "Coding agent"
+    },
+    {
+      "id": "text",
+      "label": "Update the feature text",
+      "spec_ids": [],
+      "actor": "Specwright"
+    }
+  ],
+  "edges": [
+    {
+      "from": "ask",
+      "to": "cr",
+      "label": "change FEAT-001"
+    },
+    {
+      "from": "cr",
+      "to": "accept",
+      "label": "the delta"
+    },
+    {
+      "from": "accept",
+      "to": "build",
+      "label": "tasks and a plan"
+    },
+    {
+      "from": "build",
+      "to": "text",
+      "label": "tasks done"
+    }
+  ],
+  "style": "rail"
+}

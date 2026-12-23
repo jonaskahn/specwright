@@ -1,0 +1,74 @@
+{
+  "type": "swimlane",
+  "title": "In an existing repository, the code is written down first, then changed",
+  "actors": [
+    "You",
+    "Specwright"
+  ],
+  "nodes": [
+    {
+      "id": "ask",
+      "label": "Ask for the feature",
+      "spec_ids": [],
+      "actor": "You"
+    },
+    {
+      "id": "read",
+      "label": "Read what the code does",
+      "spec_ids": [],
+      "actor": "Specwright"
+    },
+    {
+      "id": "confirm",
+      "label": "Confirm what is done",
+      "spec_ids": [],
+      "actor": "You"
+    },
+    {
+      "id": "v1",
+      "label": "Write version 1",
+      "spec_ids": [],
+      "actor": "Specwright"
+    },
+    {
+      "id": "delta",
+      "label": "Write the change",
+      "spec_ids": [],
+      "actor": "Specwright"
+    },
+    {
+      "id": "accept",
+      "label": "Accept the change",
+      "spec_ids": [],
+      "actor": "You"
+    }
+  ],
+  "edges": [
+    {
+      "from": "ask",
+      "to": "read",
+      "label": "the code path"
+    },
+    {
+      "from": "read",
+      "to": "confirm",
+      "label": "done, partial, missing"
+    },
+    {
+      "from": "confirm",
+      "to": "v1",
+      "label": "confirmed rows"
+    },
+    {
+      "from": "v1",
+      "to": "delta",
+      "label": "what to add or fix"
+    },
+    {
+      "from": "delta",
+      "to": "accept",
+      "label": "a change request"
+    }
+  ],
+  "style": "rail"
+}

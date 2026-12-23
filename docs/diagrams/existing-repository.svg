@@ -1,0 +1,751 @@
+<svg data-framed="1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 891 624" width="891" role="img" aria-labelledby="diagram-title diagram-desc"><title id="diagram-title">In an existing repository, the code is written down first, then changed</title><desc id="diagram-desc">Each lane belongs to one actor; an arrow that crosses lanes is a handoff.</desc><style>
+:root {
+    color-scheme: light dark;
+    --sw-bg: #ffffff;
+    --sw-surface: #ffffff;
+    --sw-canvas: #dce4e7;
+    --sw-ink: #20303a;
+    --sw-muted: #4a5a65;
+    --sw-hair: #6f7f8a;
+    --sw-edge: #b9c4ca;
+    --sw-rule: #d3dbdf;
+    --sw-line: #20303a;
+    --zone-1: #ffd591;
+    --zone-2: #b5dcf2;
+    --zone-3: #c9e6a8;
+    --zone-4: #e3d9c6;
+    --zone-5: #e2cfe3;
+    --zone-6: #a9ddd0;
+    --sw-refuse: #f9bdb4;
+    --sw-stripe: #c0574a;
+    --sw-focal: #14567d;
+    --sw-link: #14567d;
+    --sw-focus: #14567d;
+    --sw-fail: #a32d1f;
+    --sw-ok: #3b6410;
+    --sw-warn: #7d5200;
+    --sw-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --series-1: #14567d;
+    --series-2: #a85a00;
+    --series-3: #4f7a1c;
+    --series-4: #a3344f;
+    --series-5: #655a43;
+    --ramp-1: #e3f1f9;
+    --ramp-2: #b5dcf2;
+    --ramp-3: #7cbbdf;
+    --ramp-4: #2a749f;
+    --ramp-5: #114766;
+    --ramp-tx-1: #20303a;
+    --ramp-tx-2: #20303a;
+    --ramp-tx-3: #10222d;
+    --ramp-tx-4: #ffffff;
+    --ramp-tx-5: #ffffff;
+    --sw-motion-fast: 600ms;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --sw-bg: #10171b;
+        --sw-surface: #0d1316;
+        --sw-canvas: #29363d;
+        --sw-ink: #f0f4f6;
+        --sw-muted: #bac5cc;
+        --sw-hair: #82919b;
+        --sw-edge: #46555e;
+        --sw-rule: #37454d;
+        --sw-line: #e2e9ed;
+        --zone-1: #6b4a12;
+        --zone-2: #1c4a66;
+        --zone-3: #38561c;
+        --zone-4: #4c4536;
+        --zone-5: #58405a;
+        --zone-6: #1d534a;
+        --sw-refuse: #722f2a;
+        --sw-stripe: #d98a7f;
+        --sw-focal: #9bd2f3;
+        --sw-link: #9bd2f3;
+        --sw-focus: #9bd2f3;
+        --sw-fail: #ffab9f;
+        --sw-ok: #b3dc7a;
+        --sw-warn: #f4c266;
+        --series-1: #7cc0e8;
+        --series-2: #f2ab4e;
+        --series-3: #a6cf5e;
+        --series-4: #f492a6;
+        --series-5: #cdbf9f;
+        --ramp-1: #17303f;
+        --ramp-2: #1c4a66;
+        --ramp-3: #2f7099;
+        --ramp-4: #72b9e2;
+        --ramp-5: #b5dcf2;
+        --ramp-tx-1: #f0f4f6;
+        --ramp-tx-2: #f0f4f6;
+        --ramp-tx-3: #ffffff;
+        --ramp-tx-4: #10171b;
+        --ramp-tx-5: #10171b;
+    }
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --sw-bg: #10171b;
+    --sw-surface: #0d1316;
+    --sw-canvas: #29363d;
+    --sw-ink: #f0f4f6;
+    --sw-muted: #bac5cc;
+    --sw-hair: #82919b;
+    --sw-edge: #46555e;
+    --sw-rule: #37454d;
+    --sw-line: #e2e9ed;
+    --zone-1: #6b4a12;
+    --zone-2: #1c4a66;
+    --zone-3: #38561c;
+    --zone-4: #4c4536;
+    --zone-5: #58405a;
+    --zone-6: #1d534a;
+    --sw-refuse: #722f2a;
+    --sw-stripe: #d98a7f;
+    --sw-focal: #9bd2f3;
+    --sw-link: #9bd2f3;
+    --sw-focus: #9bd2f3;
+    --sw-fail: #ffab9f;
+    --sw-ok: #b3dc7a;
+    --sw-warn: #f4c266;
+    --series-1: #7cc0e8;
+    --series-2: #f2ab4e;
+    --series-3: #a6cf5e;
+    --series-4: #f492a6;
+    --series-5: #cdbf9f;
+    --ramp-1: #17303f;
+    --ramp-2: #1c4a66;
+    --ramp-3: #2f7099;
+    --ramp-4: #72b9e2;
+    --ramp-5: #b5dcf2;
+    --ramp-tx-1: #f0f4f6;
+    --ramp-tx-2: #f0f4f6;
+    --ramp-tx-3: #ffffff;
+    --ramp-tx-4: #10171b;
+    --ramp-tx-5: #10171b;
+}
+
+body {
+    margin: 0;
+    padding-block: clamp(16px, 4vw, 48px);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    background: var(--sw-bg);
+    color: var(--sw-ink);
+    font-family: var(--sw-font);
+    line-height: 1.5;
+}
+
+main {
+    max-width: 1280px;
+    margin: auto;
+}
+
+h1 {
+    margin: 4px 0 8px;
+    font-size: clamp(22px, 2.6vw, 32px);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    text-wrap: balance;
+}
+
+h2 {
+    margin: 32px 0 8px;
+    font-size: 17px;
+    letter-spacing: -.01em;
+}
+
+p, caption {
+    color: var(--sw-muted);
+    max-width: 72ch;
+}
+
+.eyebrow {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sw-muted);
+}
+
+figure {
+    margin: 20px 0 0;
+    overflow-x: auto;
+    background: var(--sw-bg);
+}
+
+svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: auto;
+    font-family: var(--sw-font);
+}
+
+text {
+    fill: var(--sw-ink);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.node-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.small {
+    font-size: 13px;
+    fill: var(--sw-muted);
+}
+
+.link {
+    font-size: 13px;
+}
+
+.value {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.ids {
+    font-size: 11px;
+    fill: var(--sw-muted);
+}
+
+.micro {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.title-bar {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.frame {
+    fill: none;
+    stroke: var(--sw-hair);
+    stroke-width: 1.25;
+}
+
+.lane {
+    fill: var(--sw-canvas);
+}
+
+.paper {
+    fill: var(--sw-bg);
+}
+
+.canvas {
+    fill: var(--sw-canvas);
+}
+
+.zone-1 { fill: var(--zone-1); }
+.zone-2 { fill: var(--zone-2); }
+.zone-3 { fill: var(--zone-3); }
+.zone-4 { fill: var(--zone-4); }
+.zone-5 { fill: var(--zone-5); }
+.zone-6 { fill: var(--zone-6); }
+.refused { fill: var(--sw-refuse); }
+
+.stripe {
+    fill: var(--sw-stripe);
+    fill-opacity: .7;
+}
+
+.hatch { fill: url(#hatch); }
+
+.lid {
+    fill: none;
+    stroke: var(--sw-line);
+    stroke-width: 1.25;
+}
+
+.box {
+    fill: var(--sw-surface);
+}
+
+.ghost {
+    fill: none;
+    stroke: var(--sw-edge);
+    stroke-width: 1;
+    stroke-dasharray: 4 4;
+}
+
+.dark {
+    stroke: var(--sw-line);
+}
+
+.outline {
+    fill: none;
+    stroke: var(--sw-line);
+    stroke-width: 2.5;
+}
+
+.line {
+    stroke: var(--sw-line);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.level {
+    stroke: var(--sw-line);
+    stroke-width: 1;
+    stroke-opacity: .28;
+}
+
+.focal {
+    fill: var(--sw-surface);
+    stroke: var(--sw-line);
+    stroke-width: 2.5;
+}
+
+.tab {
+    fill: var(--sw-surface);
+}
+
+.ticket {
+    fill: var(--sw-surface);
+}
+
+.rule {
+    stroke: var(--sw-edge);
+    stroke-width: 1;
+}
+
+.grid {
+    stroke: var(--sw-rule);
+    stroke-width: 1;
+}
+
+.axis {
+    stroke: var(--sw-hair);
+    stroke-width: 1.25;
+}
+
+.visibility {
+    stroke: var(--sw-line);
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+.edge, .open, .curve {
+    fill: none;
+    stroke: var(--sw-line);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.edge.mark, .curve.mark {
+    stroke: var(--sw-line);
+}
+
+.solid {
+    fill: var(--sw-line);
+}
+
+.hollow {
+    fill: var(--sw-surface);
+    stroke: var(--sw-line);
+    stroke-width: 1.5;
+}
+
+.dashed {
+    stroke-dasharray: 6 5;
+}
+
+.lifeline {
+    stroke: var(--sw-line);
+    stroke-width: 1.5;
+    stroke-opacity: .55;
+    stroke-linecap: round;
+    stroke-dasharray: 2 6;
+}
+
+.act {
+    fill: var(--sw-surface);
+    stroke: var(--sw-line);
+    stroke-width: 1.25;
+}
+
+.set {
+    fill-opacity: .16;
+    stroke-width: 1.75;
+}
+
+/* Without a canvas a white piece needs an edge to be seen on white paper. */
+.no-ground .box, .no-ground .ticket {
+    stroke: var(--sw-hair);
+    stroke-width: 1.25;
+}
+
+.halo {
+    paint-order: stroke;
+    stroke: var(--sw-canvas);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+}
+
+.series-1 { fill: var(--series-1); stroke: var(--series-1); }
+.series-2 { fill: var(--series-2); stroke: var(--series-2); }
+.series-3 { fill: var(--series-3); stroke: var(--series-3); }
+.series-4 { fill: var(--series-4); stroke: var(--series-4); }
+.series-5 { fill: var(--series-5); stroke: var(--series-5); }
+
+path.line-1, path.line-2, path.line-3, path.line-4, path.line-5 {
+    fill: none;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.line-1 { stroke: var(--series-1); }
+.line-2 { stroke: var(--series-2); }
+.line-3 { stroke: var(--series-3); }
+.line-4 { stroke: var(--series-4); }
+.line-5 { stroke: var(--series-5); }
+
+.area {
+    fill-opacity: .22;
+    stroke-width: 1.5;
+}
+
+.ramp-1 { fill: var(--ramp-1); }
+.ramp-2 { fill: var(--ramp-2); }
+.ramp-3 { fill: var(--ramp-3); }
+.ramp-4 { fill: var(--ramp-4); }
+.ramp-5 { fill: var(--ramp-5); }
+.rt-1 { fill: var(--ramp-tx-1); }
+.rt-2 { fill: var(--ramp-tx-2); }
+.rt-3 { fill: var(--ramp-tx-3); }
+.rt-4 { fill: var(--ramp-tx-4); }
+.rt-5 { fill: var(--ramp-tx-5); }
+
+.up { fill: var(--series-1); stroke: var(--series-1); }
+.down { fill: var(--series-2); stroke: var(--series-2); }
+.total { fill: var(--sw-muted); stroke: var(--sw-muted); }
+
+.band {
+    fill-opacity: .3;
+    stroke-opacity: .7;
+    stroke-width: 1;
+}
+
+.mk-ok { fill: var(--sw-ok); stroke: var(--sw-ok); }
+.mk-fail { fill: var(--sw-fail); stroke: var(--sw-fail); }
+.mk-stop { fill: var(--sw-muted); stroke: var(--sw-muted); }
+.mk-run { fill: var(--sw-warn); stroke: var(--sw-warn); }
+
+.flow-token {
+    fill: var(--sw-focal);
+    stroke: var(--sw-surface);
+    stroke-width: 2;
+    opacity: 0;
+}
+
+a {
+    color: var(--sw-link);
+}
+
+a:focus-visible {
+    outline: 3px solid var(--sw-focus);
+    outline-offset: 3px;
+    border-radius: 4px;
+}
+
+table {
+    border-collapse: collapse;
+    margin: 8px 0 24px;
+    width: 100%;
+    font-size: 14px;
+    background: var(--sw-surface);
+}
+
+th, td {
+    padding: 8px 12px;
+    border: 0;
+    box-shadow: inset 0 -1px 0 var(--sw-rule);
+    text-align: left;
+    vertical-align: top;
+}
+
+th {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+td {
+    color: var(--sw-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+caption {
+    text-align: left;
+    padding: 8px 0;
+}
+
+.legend {
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    list-style: none;
+    font-size: 13px;
+    color: var(--sw-muted);
+}
+
+/* Motion is opt-in per drawing type. Every frame, including the first, shows all content. */
+@keyframes sw-enter {
+    from { transform: translateY(6px); }
+    to { transform: none; }
+}
+
+@keyframes sw-fade {
+    from { opacity: .55; }
+    to { opacity: 1; }
+}
+
+@keyframes sw-pop {
+    from { transform: scale(.55); }
+    to { transform: none; }
+}
+
+@keyframes sw-pulse {
+    0% { stroke-width: 2; }
+    35%, 65% { stroke-width: 4; }
+    100% { stroke-width: 2; }
+}
+
+.motion-reveal {
+    animation: sw-enter var(--sw-motion-fast) ease-out 1;
+}
+
+.motion-grow .enter {
+    animation: sw-fade var(--sw-motion-fast) ease-out backwards;
+}
+
+.motion-pop .pop {
+    transform-box: fill-box;
+    transform-origin: center center;
+    animation: sw-pop var(--sw-motion-fast) ease-out backwards;
+}
+
+.motion-steps .step {
+    animation: sw-pulse 700ms ease-in-out backwards;
+}
+
+.d1 { animation-delay: 120ms; }
+.d2 { animation-delay: 240ms; }
+.d3 { animation-delay: 360ms; }
+.d4 { animation-delay: 480ms; }
+.d5 { animation-delay: 600ms; }
+.d6 { animation-delay: 720ms; }
+.d7 { animation-delay: 840ms; }
+.d8 { animation-delay: 960ms; }
+.motion-steps .step.d1 { animation-delay: 700ms; }
+.motion-steps .step.d2 { animation-delay: 1400ms; }
+.motion-steps .step.d3 { animation-delay: 2100ms; }
+.motion-steps .step.d4 { animation-delay: 2800ms; }
+.motion-steps .step.d5 { animation-delay: 3500ms; }
+.motion-steps .step.d6 { animation-delay: 4200ms; }
+.motion-steps .step.d7 { animation-delay: 4900ms; }
+.motion-steps .step.d8 { animation-delay: 5600ms; }
+
+@media (prefers-reduced-motion: reduce) {
+    .drawing, .drawing * {
+        animation: none !important;
+        transform: none !important;
+    }
+
+    .flow-token {
+        display: none;
+    }
+}
+
+@media print {
+    .drawing, .drawing * {
+        animation: none !important;
+        transform: none !important;
+    }
+
+    .flow-token {
+        display: none;
+    }
+
+    figure {
+        overflow: visible;
+    }
+}
+
+:root {
+    --sw-bg: #ffffff;
+    --sw-surface: #ffffff;
+    --sw-canvas: #e6e7e9;
+    --sw-ink: #1a1f26;
+    --sw-muted: #4b5561;
+    --sw-hair: #788088;
+    --sw-edge: #b7bbc0;
+    --sw-rule: #d2d4d8;
+    --sw-line: #1a1f26;
+    --own-1: #ef7d00;
+    --on-1: #1a1f26;
+    --zone-1: #fdf1e3;
+    --own-2: #1f5fd6;
+    --on-2: #ffffff;
+    --zone-2: #e6edfa;
+    --own-3: #2e9246;
+    --on-3: #14181c;
+    --zone-3: #e8f3eb;
+    --own-4: #7a4bb5;
+    --on-4: #ffffff;
+    --zone-4: #f0ebf7;
+    --own-5: #00868a;
+    --on-5: #ffffff;
+    --zone-5: #e3f2f2;
+    --own-6: #c2417f;
+    --on-6: #ffffff;
+    --zone-6: #f8eaf1;
+    --own-r: #d2264f;
+    --on-r: #ffffff;
+    --sw-refuse: #fae7ec;
+    --sw-stripe: #d2264f;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --sw-bg: #12161c;
+        --sw-surface: #20242a;
+        --sw-canvas: #282d34;
+        --sw-ink: #f1f4f8;
+        --sw-muted: #aeb8c4;
+        --sw-hair: #87909a;
+        --sw-edge: #50575f;
+        --sw-rule: #393e46;
+        --sw-line: #f1f4f8;
+        --own-1: #ff9b2e;
+        --on-1: #14181c;
+        --zone-1: #33291f;
+        --own-2: #6fa3ff;
+        --on-2: #14181c;
+        --zone-2: #1f2a3c;
+        --own-3: #5fcf7c;
+        --on-3: #14181c;
+        --zone-3: #1d3029;
+        --own-4: #bd93f5;
+        --on-4: #14181c;
+        --zone-4: #2a283a;
+        --own-5: #4fd0d0;
+        --on-5: #14181c;
+        --zone-5: #1b3035;
+        --own-6: #f38bbd;
+        --on-6: #14181c;
+        --zone-6: #322633;
+        --own-r: #ff6f8e;
+        --on-r: #14181c;
+        --sw-refuse: #33222c;
+        --sw-stripe: #ff6f8e;
+    }
+}
+:root[data-theme="dark"] {
+    --sw-bg: #12161c;
+    --sw-surface: #20242a;
+    --sw-canvas: #282d34;
+    --sw-ink: #f1f4f8;
+    --sw-muted: #aeb8c4;
+    --sw-hair: #87909a;
+    --sw-edge: #50575f;
+    --sw-rule: #393e46;
+    --sw-line: #f1f4f8;
+    --own-1: #ff9b2e;
+    --on-1: #14181c;
+    --zone-1: #33291f;
+    --own-2: #6fa3ff;
+    --on-2: #14181c;
+    --zone-2: #1f2a3c;
+    --own-3: #5fcf7c;
+    --on-3: #14181c;
+    --zone-3: #1d3029;
+    --own-4: #bd93f5;
+    --on-4: #14181c;
+    --zone-4: #2a283a;
+    --own-5: #4fd0d0;
+    --on-5: #14181c;
+    --zone-5: #1b3035;
+    --own-6: #f38bbd;
+    --on-6: #14181c;
+    --zone-6: #322633;
+    --own-r: #ff6f8e;
+    --on-r: #14181c;
+    --sw-refuse: #33222c;
+    --sw-stripe: #ff6f8e;
+}
+
+.own-1 { fill: var(--own-1); }
+.on-1 { fill: var(--on-1); }
+.ln-1 { stroke: var(--own-1); }
+.own-2 { fill: var(--own-2); }
+.on-2 { fill: var(--on-2); }
+.ln-2 { stroke: var(--own-2); }
+.own-3 { fill: var(--own-3); }
+.on-3 { fill: var(--on-3); }
+.ln-3 { stroke: var(--own-3); }
+.own-4 { fill: var(--own-4); }
+.on-4 { fill: var(--on-4); }
+.ln-4 { stroke: var(--own-4); }
+.own-5 { fill: var(--own-5); }
+.on-5 { fill: var(--on-5); }
+.ln-5 { stroke: var(--own-5); }
+.own-6 { fill: var(--own-6); }
+.on-6 { fill: var(--on-6); }
+.ln-6 { stroke: var(--own-6); }
+.own-r { fill: var(--own-r); }
+.on-r { fill: var(--on-r); }
+.ln-r { stroke: var(--own-r); }
+.bold-line { fill: none; stroke-width: 2.5; }
+.edge.track { stroke-width: 8; }
+.edge.track.dashed { stroke-dasharray: 1 13; }
+.stop { fill: var(--sw-bg); stroke-width: 5; }
+.stop.change { stroke: var(--sw-line); }
+.stop-cut { fill: none; stroke: var(--sw-bg); stroke-width: 3; }
+.lifeline.life-track { stroke-width: 5; stroke-opacity: 1; stroke-dasharray: none; }
+.no-ground .box { stroke: var(--sw-hair); stroke-width: 1.25; }
+.no-ground .box.focal { stroke: var(--sw-line); stroke-width: 2.5; }
+.edge.ln-1, .lifeline.ln-1, .stop.ln-1 { stroke: var(--own-1); }
+.edge.ln-2, .lifeline.ln-2, .stop.ln-2 { stroke: var(--own-2); }
+.edge.ln-3, .lifeline.ln-3, .stop.ln-3 { stroke: var(--own-3); }
+.edge.ln-4, .lifeline.ln-4, .stop.ln-4 { stroke: var(--own-4); }
+.edge.ln-5, .lifeline.ln-5, .stop.ln-5 { stroke: var(--own-5); }
+.edge.ln-6, .lifeline.ln-6, .stop.ln-6 { stroke: var(--own-6); }
+.edge.ln-r, .lifeline.ln-r, .stop.ln-r { stroke: var(--own-r); }
+@keyframes sw-flow{0.00%{offset-path:path('M 0 26 L 0 36 Q 0 46 10 46 L 404.6 46 Q 422.1 46 422.1 63.5 L 422.1 81');fill:var(--series-2);offset-distance:0%;opacity:1}20.26%{offset-path:path('M 0 26 L 0 36 Q 0 46 10 46 L 404.6 46 Q 422.1 46 422.1 63.5 L 422.1 81');fill:var(--series-2);offset-distance:100%;opacity:1}20.28%{offset-path:path('M 0 26 L 0 36 Q 0 46 10 46 L 404.6 46 Q 422.1 46 422.1 63.5 L 422.1 81');fill:var(--series-2);offset-distance:100%;opacity:0}22.22%{offset-path:path('M 422.1 120 L 422.1 133 Q 422.1 146 409.1 146 L 14.5 146 Q 0 146 0 160.5 L 0 175');fill:var(--series-3);offset-distance:0%;opacity:0}22.24%{offset-path:path('M 422.1 120 L 422.1 133 Q 422.1 146 409.1 146 L 14.5 146 Q 0 146 0 160.5 L 0 175');fill:var(--series-3);offset-distance:0%;opacity:1}42.50%{offset-path:path('M 422.1 120 L 422.1 133 Q 422.1 146 409.1 146 L 14.5 146 Q 0 146 0 160.5 L 0 175');fill:var(--series-3);offset-distance:100%;opacity:1}42.52%{offset-path:path('M 422.1 120 L 422.1 133 Q 422.1 146 409.1 146 L 14.5 146 Q 0 146 0 160.5 L 0 175');fill:var(--series-3);offset-distance:100%;opacity:0}44.45%{offset-path:path('M 0 214 L 0 224 Q 0 234 10 234 L 407.6 234 Q 422.1 234 422.1 248.5 L 422.1 263');fill:var(--series-4);offset-distance:0%;opacity:0}44.47%{offset-path:path('M 0 214 L 0 224 Q 0 234 10 234 L 407.6 234 Q 422.1 234 422.1 248.5 L 422.1 263');fill:var(--series-4);offset-distance:0%;opacity:1}64.55%{offset-path:path('M 0 214 L 0 224 Q 0 234 10 234 L 407.6 234 Q 422.1 234 422.1 248.5 L 422.1 263');fill:var(--series-4);offset-distance:100%;opacity:1}64.57%{offset-path:path('M 0 214 L 0 224 Q 0 234 10 234 L 407.6 234 Q 422.1 234 422.1 248.5 L 422.1 263');fill:var(--series-4);offset-distance:100%;opacity:0}66.50%{offset-path:path('M 422.1 302 L 422.1 337');fill:var(--series-5);offset-distance:0%;opacity:0}66.52%{offset-path:path('M 422.1 302 L 422.1 337');fill:var(--series-5);offset-distance:0%;opacity:1}68.06%{offset-path:path('M 422.1 302 L 422.1 337');fill:var(--series-5);offset-distance:100%;opacity:1}68.08%{offset-path:path('M 422.1 302 L 422.1 337');fill:var(--series-5);offset-distance:100%;opacity:0}70.02%{offset-path:path('M 422.1 376 L 422.1 386 Q 422.1 396 412.1 396 L 14.5 396 Q 0 396 0 410.5 L 0 425');fill:var(--series-1);offset-distance:0%;opacity:0}70.04%{offset-path:path('M 422.1 376 L 422.1 386 Q 422.1 396 412.1 396 L 14.5 396 Q 0 396 0 410.5 L 0 425');fill:var(--series-1);offset-distance:0%;opacity:1}90.11%{offset-path:path('M 422.1 376 L 422.1 386 Q 422.1 396 412.1 396 L 14.5 396 Q 0 396 0 410.5 L 0 425');fill:var(--series-1);offset-distance:100%;opacity:1}90.13%{offset-path:path('M 422.1 376 L 422.1 386 Q 422.1 396 412.1 396 L 14.5 396 Q 0 396 0 410.5 L 0 425');fill:var(--series-1);offset-distance:100%;opacity:0}100%{opacity:0}}
+@supports (offset-path: path('M0 0 H1')){@media (prefers-reduced-motion: no-preference){.motion-loop .flow-token{offset-rotate:0deg;animation:sw-flow 12.64s linear 600ms 3;}}}</style><rect width="100%" height="100%" class="paper"/><text x="28" y="42" class="title-bar">In an existing repository, the code is written down first, then changed</text><g transform="translate(0 40)"><defs>
+<marker id="arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="6" markerHeight="6"
+ orient="auto-start-reverse">
+<path d="M 0 0 L 11 6 L 0 12 Z" class="solid"/>
+</marker>
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="6" markerHeight="6"
+ orient="auto-start-reverse">
+<path d="M 0 1 L 10 6 L 0 11" class="open"/>
+</marker>
+<marker id="triangle" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10"
+ orient="auto-start-reverse">
+<path d="M 0 0 L 11 6 L 0 12 Z" class="hollow"/>
+</marker>
+<marker id="diamond" viewBox="0 0 16 12" refX="15" refY="6" markerWidth="12" markerHeight="10"
+ orient="auto-start-reverse">
+<path d="M 0 6 L 8 0 L 15 6 L 8 12 Z" class="solid"/>
+</marker>
+<marker id="hollow-diamond" viewBox="0 0 16 12" refX="15" refY="6"
+ markerWidth="12" markerHeight="10"
+ orient="auto-start-reverse">
+<path d="M 0 6 L 8 0 L 15 6 L 8 12 Z" class="hollow"/>
+</marker>
+<pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse"
+ patternTransform="rotate(45)">
+<rect width="2.2" height="9" class="stripe"/>
+</pattern>
+<marker id="rail-1" viewBox="0 0 14 18" refX="3" refY="9" markerWidth="14" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 14 9 L 0 18 Z" class="own-1"/></marker><marker id="rail-2" viewBox="0 0 14 18" refX="3" refY="9" markerWidth="14" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 14 9 L 0 18 Z" class="own-2"/></marker><marker id="rail-3" viewBox="0 0 14 18" refX="3" refY="9" markerWidth="14" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 14 9 L 0 18 Z" class="own-3"/></marker><marker id="rail-4" viewBox="0 0 14 18" refX="3" refY="9" markerWidth="14" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 14 9 L 0 18 Z" class="own-4"/></marker><marker id="rail-5" viewBox="0 0 14 18" refX="3" refY="9" markerWidth="14" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 14 9 L 0 18 Z" class="own-5"/></marker><marker id="rail-6" viewBox="0 0 14 18" refX="3" refY="9" markerWidth="14" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 14 9 L 0 18 Z" class="own-6"/></marker><marker id="rail-r" viewBox="0 0 14 18" refX="3" refY="9" markerWidth="14" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M 0 0 L 14 9 L 0 18 Z" class="own-r"/></marker></defs><g transform="translate(239 68)"><g class="drawing motion-loop"><rect x="-211.1" y="-40" width="422.21" height="528" rx="10" class="zone-2"/><text x="-193.1" y="-15" class="micro" text-anchor="start">You</text><rect x="221.1" y="-40" width="401.99" height="528" rx="10" class="zone-1"/><text x="239.1" y="-15" class="micro" text-anchor="start">Specwright</text><path d="M 0 26 L 0 36 Q 0 46 10 46 L 404.6 46 Q 422.1 46 422.1 63.5 L 422.1 81" class="edge ln-2 track" marker-end="url(#rail-2)"/><path d="M 422.1 120 L 422.1 133 Q 422.1 146 409.1 146 L 14.5 146 Q 0 146 0 160.5 L 0 175" class="edge ln-1 track" marker-end="url(#rail-1)"/><path d="M 0 214 L 0 224 Q 0 234 10 234 L 407.6 234 Q 422.1 234 422.1 248.5 L 422.1 263" class="edge ln-2 track" marker-end="url(#rail-2)"/><path d="M 422.1 302 L 422.1 337" class="edge ln-1 track" marker-end="url(#rail-1)"/><path d="M 422.1 376 L 422.1 386 Q 422.1 396 412.1 396 L 14.5 396 Q 0 396 0 410.5 L 0 425" class="edge ln-1 track" marker-end="url(#rail-1)"/><text x="163.05" y="67" class="link" text-anchor="middle">the code path</text><text x="139.05" y="134" class="link" text-anchor="middle">done, partial, missing</text><text x="157.05" y="255" class="link" text-anchor="middle">confirmed rows</text><text x="435.1" y="329.5" class="link" text-anchor="start">what to add or fix</text><text x="151.05" y="384" class="link" text-anchor="middle">a change request</text><g class="node" id="node-ask" data-node="ask" data-spec="" data-spec-ids=""><circle cx="0" cy="13" r="10" class="stop ln-2"/><text x="25" y="18.5" class="node-name" text-anchor="start">Ask for the feature</text></g><g class="node" id="node-read" data-node="read" data-spec="" data-spec-ids=""><circle cx="422.1" cy="107" r="10" class="stop ln-1"/><text x="447.1" y="103" class="node-name" text-anchor="start">Read what the code</text><text x="447.1" y="122" class="node-name" text-anchor="start">does</text></g><g class="node" id="node-confirm" data-node="confirm" data-spec="" data-spec-ids=""><circle cx="0" cy="201" r="10" class="stop ln-2"/><text x="25" y="206.5" class="node-name" text-anchor="start">Confirm what is done</text></g><g class="node" id="node-v1" data-node="v1" data-spec="" data-spec-ids=""><circle cx="422.1" cy="289" r="10" class="stop ln-1"/><text x="447.1" y="294.5" class="node-name" text-anchor="start">Write version 1</text></g><g class="node" id="node-delta" data-node="delta" data-spec="" data-spec-ids=""><circle cx="422.1" cy="363" r="10" class="stop ln-1"/><text x="447.1" y="368.5" class="node-name" text-anchor="start">Write the change</text></g><g class="node" id="node-accept" data-node="accept" data-spec="" data-spec-ids=""><circle cx="0" cy="451" r="10" class="stop ln-2"/><text x="25" y="456.5" class="node-name" text-anchor="start">Accept the change</text></g><circle class="flow-token" cx="0" cy="0" r="5" aria-hidden="true"/></g></g></g></svg>
