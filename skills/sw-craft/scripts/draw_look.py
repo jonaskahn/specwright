@@ -18,6 +18,12 @@ DEFAULT = "field"
 # style -> module that holds it; the order is the order people see.
 STYLES = {
     "field": "draw_look",
+    "ticket": "draw_look_boxes",
+    "manifest": "draw_look_boxes",
+    "draft": "draw_look_boxes",
+    "ink": "draw_look_boxes",
+    "sketch": "draw_look_boxes",
+    "overprint": "draw_look_boxes",
 }
 PAD = 14  # text inset of a piece; pills and hexagons need PAD_ROUND
 PAD_ROUND = 20

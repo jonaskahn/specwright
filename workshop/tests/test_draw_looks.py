@@ -62,6 +62,18 @@ class Styles(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "style must be one of field"):
             DRAW.render(fixture("flowchart", style="neon"))
 
+    def test_ink_takes_the_colour_of_the_project(self):
+        for ink in ("#0b7a4b", "#a81e3f", "#6b2fb3", "#1a1a1a", "#b45309"):
+            for kind in KINDS:
+                with self.subTest(ink=ink, kind=kind):
+                    self.assertEqual(DRAW.review(fixture(kind, style="ink", ink=ink))[0], [])
+        self.assertIn("#0b7a4b", DRAW.render(fixture("flowchart", style="ink", ink="#0b7a4b"))[0])
+
+    def test_an_ink_that_cannot_be_read_is_refused(self):
+        for ink, words in (("#ffd400", "too pale"), ("green", "such as #1f45e0")):
+            with self.subTest(ink=ink), self.assertRaisesRegex(ValueError, words):
+                DRAW.render(fixture("flowchart", style="ink", ink=ink))
+
 
 if __name__ == "__main__":
     unittest.main()
