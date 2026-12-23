@@ -181,6 +181,8 @@ def _hidden_head(cv, points):
     head = _box(((bx - ux * HEAD, by - uy * HEAD), (bx - ux, by - uy)))
     if any(overlaps(head, piece) for piece in cv.node_rects):
         return ["an arrowhead is hidden behind a box"]
-    if any(overlaps(head, rect) for rect, *_ in cv.texts):
+    side = 1.5 * cv.look.spare
+    wide = (head[0] - side, head[1] - side, head[2] + 2 * side, head[3] + 2 * side)
+    if any(overlaps(wide, rect) for rect, *_ in cv.texts):
         return ["an arrowhead is hidden behind text"]
     return []

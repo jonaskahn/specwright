@@ -48,6 +48,7 @@ class Look:
     packs = False  # small drawings without crossings may be packed into one board
     bend = 14  # corner radius of a connector
     stroke = 2  # width of a connector
+    spare = 0  # more room beside a line than a thin one with a small head needs
     tip = 0  # how far an arrowhead reaches past the end of its line
     label = "link"  # text class of a word beside a line
     own_ink = None  # the project's colour, for a look that is drawn in one ink

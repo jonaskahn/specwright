@@ -589,7 +589,7 @@ class Sketch(Ruled):
             corners = [(x + w - r + s, y + r - c) for c, s in cap]
             corners += [(x + r - s, y + r + c) for c, s in cap]
         slack = 0.5 if shape == "pill" else 1.6
-        out = f'<path d="{poly(corners)}" class="box"/>'
+        out = f'<path d="{poly(corners)}" class="box bare"/>'
         for tx, ty, size, text in lines:
             if size != 15:
                 continue
@@ -617,7 +617,7 @@ class Sketch(Ruled):
         cv._filled("nodes", (x, y, w, h), "box")
         cv.grow(x, y, x + w, y + h)
         around = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
-        out = f'<path d="{poly(around)}" class="box"/>'
+        out = f'<path d="{poly(around)}" class="box bare"/>'
         out += f'<path d="{self._stroke(around, 1.4, True)}" class="pen"/>'
         if rim == "refused":
             strike = self._stroke([(x + w - 26, y + h - 7), (x + w - 9, y + 7)], 1)
@@ -674,7 +674,7 @@ class Sketch(Ruled):
             "stroke-linecap: round; stroke-linejoin: round; }\n.pen.heavy { stroke-width: 2.75; }"
             "\n.pencil { fill: none; stroke: var(--sw-muted); stroke-width: 1.25; "
             "stroke-dasharray: 9 7; }\n.marker-pen { fill: none; stroke-width: 18; }"
-            "\n.edge { stroke-width: 1.75; }\n.no-ground .box { stroke: none; }",
+            "\n.edge { stroke-width: 1.75; }\n.no-ground .box.bare { stroke: none; }",
         )
 
 
@@ -697,6 +697,8 @@ class Overprint(Filled):
     """Three inks, printed slightly out of line: two of them make each further owner colour."""
 
     name = "overprint"
+    stroke = 2.5
+    spare = 3
     corner = 0
     swatch_corner = 0
     bend = 0
@@ -752,7 +754,7 @@ class Overprint(Filled):
             "".join(f"\n.ink-{k} {{ fill: var(--ink-{k}); }}" for k in INKS)
             + BOLD_LINE
             + "\n.cut { fill: none; stroke: var(--sw-bg); stroke-width: 3.5; }"
-            + "\n.cut.wide { stroke-width: 6; }\n.edge { stroke-width: 3; stroke-linecap: butt; "
+            + "\n.cut.wide { stroke-width: 6; }\n.edge { stroke-width: 2.5; stroke-linecap: butt; "
             + "stroke-linejoin: miter; }\n.no-ground .box { stroke: none; }",
         )
 

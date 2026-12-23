@@ -39,6 +39,7 @@ class Rail(Toned):
     round = True
     bend = 22
     stroke = 8
+    spare = 3
     tip = 11
     corner = 8
 
@@ -158,10 +159,13 @@ class Objects(Toned):
     bend = 8
     corner = 10
 
+    def thing(self, node, shape, t):
+        return draw_things.pick(node, shape, t == "r", draw_look.scene().kind)
+
     def hub_mark(self, cv, node, shape, x, y):
         t = tone(node)
         out = disc(x, y, 38, "outline") if node.get("focal") is True else ""
-        return out + draw_things.draw(draw_things.pick(node, shape, t == "r"), x, y, t)
+        return out + draw_things.draw(self.thing(node, shape, t), x, y, t)
 
     def sides(self, shape, node=None):
         return 50, 12
@@ -172,7 +176,7 @@ class Objects(Toned):
     def piece(self, cv, shape, x, y, w, h, focal=False, rim=None, node=None, lines=()):
         t = tone(node, rim)
         out = cv.trect(x, y, w, h, "box" + (" focal" if focal else ""), 10)
-        thing = draw_things.pick(node, shape, t == "r") if node else "sheet"
+        thing = self.thing(node, shape, t) if node else "sheet"
         if shape == "table" and lines:
             return out + draw_things.draw(thing, x + 27, lines[0][1] - 1, t, 0.5)
         return out + draw_things.draw(thing, x + 27, y + h / 2, t, 0.56)

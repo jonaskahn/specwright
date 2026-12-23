@@ -801,7 +801,7 @@ class _Layout:
     def _place_labels(self, plan):
         """Set titles, then labels, beside the lines; returns the edges left without a place."""
         busy = []
-        thick = (draw_look.current().stroke - 2) / 2
+        thick = draw_look.current().spare
         fences = self._fences(plan)
         for k, (x, y, w, h, lane, _) in enumerate(plan.bands):
             wide = measure(self.lanes[lane], 13, bold=True)
@@ -901,7 +901,7 @@ class _Layout:
         """Candidate label places: beside the longest own runs, from their middle outwards."""
         source = self.by[self.edges[c].src]
         shared = (source.exits == "tip" or source.hub) and self.edges[c].dst not in self.aside
-        thick = (draw_look.current().stroke - 2) / 2
+        thick = draw_look.current().spare
         runs = draw_check.segments(route.points)
         ranked = sorted(
             range(len(runs)),

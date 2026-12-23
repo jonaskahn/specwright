@@ -147,7 +147,7 @@ _ASKED = tuple(
         ("card", r"cards?|pay\w*|charge\w*"),
         ("coin", r"money|paid|amounts?|prices?|fees?|cash|\d+%.*"),
         ("calendar", r"days?|dates?|weeks?|months?|calendar|booking|appointments?|schedul\w+"),
-        ("clock", r"wait\w*|pending|time|hours?|expir\w*|queue\w*"),
+        ("clock", r"wait\w*|pending|time|clock|hours?|expir\w*|queue\w*"),
         ("stamp", r"decid\w*|decisions?|approv\w*|sign(?:s|ed)?"),
         ("list", r"lists?|backlog|inbox|orders|requests"),
         ("tray", r"archives?|records?|stored?"),
@@ -166,7 +166,7 @@ _ASKED = tuple(
 )
 
 
-def pick(node, shape, refused=False):
+def pick(node, shape, refused=False, kind=""):
     """The picture for a piece: the one it names, else the one its words ask for."""
     if refused:
         return "stop"
@@ -176,6 +176,8 @@ def pick(node, shape, refused=False):
         return "question"
     if shape == "store":
         return "store"
+    if kind == "org-chart":
+        return "people" if re.search(r"(?:s|team|staff|group)$", node["label"], re.I) else "person"
     for words in (node["label"], str(node.get("kind", ""))):
         for thing, asked in _ASKED:
             if asked.search(words):

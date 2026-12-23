@@ -70,6 +70,7 @@ def _hub(look, node, lines, shape, right, r, side, place):
             write(lines, cx - r - GAP - 3, cy - _tall(lines) / 2, "end")
         else:
             write(lines, cx + r + GAP + 3, cy - _tall(lines) / 2, "start")
+        cv.grow(cx - r, cy - r, cx + r, cy + r)
         cv.node(node, "".join(out), (cx - r, cy - r, 2 * r, 2 * r))
 
     return FNode(node["id"], w, h, render, lane, exits="tip", aside=aside, hub=r)

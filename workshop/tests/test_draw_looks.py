@@ -45,6 +45,15 @@ class Styles(unittest.TestCase):
                         with self.subTest(style=style, kind=kind, ref=ref):
                             self.assertIn(ref, drawn)
 
+    def test_nothing_is_drawn_past_the_edge(self):
+        for style in ("rail", "objects"):
+            for kind in KINDS:
+                with self.subTest(style=style, kind=kind):
+                    cv = DRAW.draw_engine.build(fixture(kind, style=style))
+                    x0, y0, x1, y1 = cv.bounds
+                    for x, y, w, h in cv.node_rects:
+                        self.assertTrue(x0 <= x and y0 <= y and x + w <= x1 and y + h <= y1)
+
     def test_the_same_spec_gives_the_same_bytes(self):
         for style in draw_look.STYLES:
             spec = fixture("flowchart", style=style)
