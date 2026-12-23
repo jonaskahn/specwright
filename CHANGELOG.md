@@ -15,6 +15,41 @@
 - New optional fields `canvas`, `direction` and `refused`. Existing JSON works unchanged.
 - All type references are rewritten, with refund-shop examples.
 
+### Shorter documents
+- **Each fact once.** A feature states a rule, a choice or a criterion in one place. Lint warns on
+  a rule with two texts (L-088), a decision that only points elsewhere (L-089) and long repeated
+  wording (L-090).
+- **Criteria of one shape are a table.** Shared steps stand above it, one row per case. The console
+  reads the rows as criteria.
+- **Check before you accept.** Right after the Goal a feature lists the choices the owner has not
+  seen yet. The card is made only on request.
+- **Build brief.** `SESSION-n.md` holds the goal, rules, choices, criteria, edge cases and the plan
+  of its tasks, without procedures. `forge.py session start FEAT-001/1` and `session end` replace
+  the status, graph and verify commands.
+- The agents audience no longer draws pictures, and plans use repository paths.
+
+### One change, one request
+- **Several features in one change request.** `record.py change` takes `--of` more than once. One
+  accept, one task list, one plan.
+- **A change of words** is one command: `record.py change --was "…" --now "…"` finds every feature
+  that says them and writes the whole request.
+- A Delta row can reword criteria, rules and NFRs (Was, Now). One drafted task meets the whole
+  request. `chain.py check` says how big the change is and what it leaves behind.
+- **The feature text follows.** A feature nobody started takes the new text at the accept, a built
+  one when the request's tasks are done. Before, a built feature never changed. Requests written
+  earlier still work.
+- A request has its own build brief (`task_prompts.py --cr`) and session (`session start CR-001/1`).
+  `recap.py feature` and the console show it under every feature it changes. When another request
+  changed a feature first, `chain.py rebase` binds this one again.
+- Data format: change rows gain `features` and `changes`.
+
+### Fixes
+- The card no longer fails on a feature without business rules.
+- A new feature no longer asks for an analysis of existing code.
+- A rule or task that a feature states counts as defined, with no registry row.
+- Lint reads the word that opens a step, and leaves out plan files marked `(new)`.
+- A task that moves on no longer makes its feature's brief look old.
+
 ### sw-explain
 - New read-only skill and `/sw-explain` command: answers what, why, how and what if about any
   item (feature, criterion, task, rule, question, decision, group) in six parts: what is asked,
