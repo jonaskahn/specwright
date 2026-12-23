@@ -38,7 +38,6 @@ from kitlib import (  # noqa: E402
     guard,
     handoff,
     hashing,
-    history,
     identity,
     index,
     invest,
@@ -869,7 +868,7 @@ def brief(data):
         lines = [
             line.replace(", diagrams when they help", ", diagrams on request") for line in lines
         ]
-    lines += identity_lines(data) + history_lines(data)
+    lines += identity_lines(data)
     if data.get("fresh_setup"):
         lines.append("Here: no workspace yet; it is created under .specwright/.")
         if data.get("detected_stack"):
@@ -1011,19 +1010,6 @@ def _concern_lines(item: dict) -> list[str]:
     return lines + [f"  {row}" for row in (found.get("open") or [])[:3]]
 
 
-def history_state(data: dict) -> dict:
-    """Spec files and history logs per project; files with no log at all can be backfilled."""
-    if data.get("fresh_setup") or not data.get("spec_root"):
-        return {}
-    root = Path(data["spec_root"])
-    out = {}
-    for item in data.get("scopes_state") or []:
-        base = workspace.scope_dir(root, item["scope"])
-        files, logs = len(history.tracked(base)), len(history.logs(base))
-        out[item["scope"]] = {"files": files, "logs": logs, "backfill": files > 0 and logs == 0}
-    return out
-
-
 def identity_lines(data: dict) -> list[str]:
     """Who the kit names on every change (kitlib/identity.py); a line only when it matters."""
     who = data.get("identity") or {}
@@ -1039,17 +1025,6 @@ def identity_lines(data: dict) -> list[str]:
     if who.get("note"):
         return [f"You: {who.get('name')} ({who.get('username')}); {who['note']}."]
     return []
-
-
-def history_lines(data: dict) -> list[str]:
-    """One line when a project's spec files predate their history."""
-    old = [s for s, row in (data.get("history") or {}).items() if row.get("backfill")]
-    if not old:
-        return []
-    return [
-        f"History: {', '.join(old)} has spec files from before history was kept; offer "
-        "_shared/scripts/history.py backfill (dry run first) to seed it from git."
-    ]
 
 
 def _agent_lines(item: dict) -> list[str]:
@@ -1105,7 +1080,6 @@ def main(argv=None):
             "runtime": runtime_state(),
         }
         data["identity"] = identity.current(Path(args.cwd).resolve()).as_dict()
-        data["history"] = history_state(data)
         if args.hook or args.brief:
             print("\n".join(hook_lines(data) if args.hook else brief(data)))
             _mark_console_seen(Path(args.cwd).resolve(), data)

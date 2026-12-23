@@ -897,7 +897,7 @@ def demo_history(feature: dict, tasks: list[dict]) -> list[dict]:
         "plan": (f"{folder}/plans/{feat}.plan.md", f"{feature['id']}/{feat}.plan.md"),
     }
     lines = [
-        ("2026-11-28T09:12:00Z", "feature", "created", "tuyen", "git", None, None, True),
+        ("2026-11-28T09:12:00Z", "feature", "created", "tuyen", "claude-code", None, None),
         (
             "2026-12-02T14:05:00Z",
             "feature",
@@ -906,9 +906,8 @@ def demo_history(feature: dict, tasks: list[dict]) -> list[dict]:
             "claude-code",
             "wrote the feature of",
             feature["id"],
-            False,
         ),
-        ("2026-12-02T16:40:00Z", "feature", "edited", "anh", "claude-code", None, None, False),
+        ("2026-12-02T16:40:00Z", "feature", "edited", "anh", "claude-code", None, None),
         (
             "2026-12-03T10:02:00Z",
             "feature",
@@ -917,7 +916,6 @@ def demo_history(feature: dict, tasks: list[dict]) -> list[dict]:
             "console",
             "accepted the feature of",
             feature["id"],
-            False,
         ),
         (
             "2026-12-04T09:30:00Z",
@@ -927,7 +925,6 @@ def demo_history(feature: dict, tasks: list[dict]) -> list[dict]:
             "claude-code",
             "wrote the tasks of",
             feature["id"],
-            False,
         ),
         (
             "2026-12-04T11:15:00Z",
@@ -937,9 +934,8 @@ def demo_history(feature: dict, tasks: list[dict]) -> list[dict]:
             "console",
             "confirmed the tasks of",
             feature["id"],
-            False,
         ),
-        ("2026-12-05T08:20:00Z", "plan", "created", "duc", "codex", None, None, False),
+        ("2026-12-05T08:20:00Z", "plan", "created", "duc", "codex", None, None),
         (
             "2026-12-05T08:47:00Z",
             "tasks",
@@ -948,7 +944,6 @@ def demo_history(feature: dict, tasks: list[dict]) -> list[dict]:
             "codex",
             "planned",
             feature["id"],
-            False,
         ),
     ]
     for n, task in enumerate(tasks[:3]):
@@ -961,13 +956,12 @@ def demo_history(feature: dict, tasks: list[dict]) -> list[dict]:
                 PEOPLE[n % 3][1],
                 "set the status of",
                 task["id"],
-                False,
             )
         )
     out = []
-    for digest, (at, kind, action, user, via, verb, target, backfilled) in enumerate(lines, 1):
+    for digest, (at, kind, action, user, via, verb, target) in enumerate(lines, 1):
         path, item = files[kind]
-        detected = action == "edited" or (action == "created" and verb is None and not backfilled)
+        detected = action == "edited" or (action == "created" and verb is None)
         out.append(
             {
                 "scope": scope,
@@ -981,14 +975,12 @@ def demo_history(feature: dict, tasks: list[dict]) -> list[dict]:
                 "name": NAMES[user],
                 "via": via,
                 "verb": verb,
-                "script": None if detected or backfilled else verb and verb.split()[0],
+                "script": None if detected else verb and verb.split()[0],
                 "target": target,
                 "before": None if action == "created" else f"{digest - 1:07x}a1b2c",
                 "after": f"{digest:07x}a1b2c",
                 "from": None,
-                "commit": "3f9c2e1a7b40" if backfilled else None,
                 "detected": detected,
-                "backfilled": backfilled,
                 "unconfirmed": False,
             }
         )

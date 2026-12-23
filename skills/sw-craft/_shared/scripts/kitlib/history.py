@@ -18,9 +18,8 @@ Actions: `created`, `changed`, `moved` (a feature regrouped: `from` names the ol
 `removed` by a kit script (`fresh_after` compares the tracked files before and after the
 script); `edited`, `created` or `removed` with `detected: true` when a file changed between two
 kit scripts, by hand or by an agent's editor (noticed by the next script that writes, and named
-after the person working then; a script that only reads writes no line at all); `commit`
-lines seeded from git by `backfill` (`backfilled: true`). A file that already existed before
-history was kept starts with its first change; `backfill` can seed what came before from git.
+after the person working then; a script that only reads writes no line at all). A file that
+already existed before history was kept starts with its next change.
 
 The logs are tracked by git with `merge=union` (a `.gitattributes` beside `project.yaml`), so two
 people's lines are both kept and never conflict. The newest line's `after` hash is what the file
@@ -34,7 +33,6 @@ import hashlib
 import json
 import re
 import subprocess
-from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -44,7 +42,7 @@ SUFFIX = ".history.jsonl"
 ATTRIBUTES = ".gitattributes"
 RULE = f"*{SUFFIX} merge=union"
 MARKER = f"{paths.META}/history.json"  # {"since": ...}: when a docs-only workspace began
-ACTIONS = ("created", "changed", "moved", "removed", "edited", "commit")
+ACTIONS = ("created", "changed", "moved", "removed", "edited")
 KINDS = (
     "idea",
     "objective",
@@ -331,7 +329,7 @@ def settle(
     tracked file whose hash before the script is not the one its log ends on was edited outside
     the kit since (by hand or an agent's editor), and gets a `detected` line named after the
     person working now. A file with no log counts as new when git does not know it yet (without
-    git: when it is younger than the workspace's history); an older one is left for `backfill`.
+    git: when it is younger than the workspace's history); an older one starts with its next change.
     Then one line per file the script created, changed, moved or removed. `argv` names the item
     the script was pointed at (`target`), qualified with the project.
     """
@@ -482,135 +480,6 @@ def _record(
         append(base, path, entry)
         written += 1
     return written
-
-
-# ----------------------------------------------------------------------------- backfill
-
-
-def _git_log(root: Path, path: Path) -> list[dict[str, str]]:
-    """Commits that touched a file, oldest first: sha, author name, author date."""
-    try:
-        done = subprocess.run(
-            ["git", "log", "--follow", "--format=%H%x1f%an%x1f%aI", "--", str(path)],
-            cwd=str(root),
-            capture_output=True,
-            text=True,
-            timeout=30,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return []
-    if done.returncode != 0:
-        return []
-    out = []
-    for line in reversed(done.stdout.splitlines()):
-        bits = line.split("\x1f")
-        if len(bits) == 3:
-            out.append({"sha": bits[0], "author": bits[1], "date": bits[2]})
-    return out
-
-
-def _utc(stamp: str) -> str:
-    from datetime import datetime, timezone
-
-    try:
-        when = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-    except ValueError:
-        return stamp
-    return when.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def plan_backfill(root: Path) -> list[dict[str, Any]]:
-    """What `backfill` would seed: per tracked file, the commits its log does not hold yet.
-
-    Commits come from git (author name as the person, `via: git`); the activity log's older
-    notes on the same item add the agent that worked on it, when they predate the log.
-    """
-    from kitlib import activity
-
-    rows = []
-    for base in bases(root):
-        notes = activity.read(base, 10 * activity.KEEP)
-        for path in tracked(base):
-            log = sidecar(path)
-            entries = read(log)
-            have = {e.get("commit") for e in entries if e.get("commit")}
-            first = entries[0]["at"] if entries else "9999"
-            seed: list[dict[str, Any]] = []
-            for n, commit in enumerate(_git_log(root, path)):
-                if commit["sha"] in have:
-                    continue
-                at = _utc(commit["date"])
-                if at >= first:
-                    continue
-                author = identity.clean_name(commit["author"])
-                seed.append(
-                    {
-                        "at": at,
-                        "action": "created" if n == 0 and not have else "commit",
-                        "user": identity.slug(author.replace(" ", ".")) or identity.UNKNOWN,
-                        "name": author or identity.UNKNOWN,
-                        "via": "git",
-                        "commit": commit["sha"][:12],
-                        "backfilled": True,
-                    }
-                )
-            described = describe(path, base)
-            item = described[1].split("/")[0] if described else ""
-            for note in notes:
-                at = str(note.get("at") or "")
-                if (
-                    note.get("mark", "change") != "change"
-                    or not at
-                    or at >= first
-                    or str(note.get("item") or "").split(":")[-1] != item
-                    or not _step_fits(described[0] if described else "", note.get("step"))
-                ):
-                    continue
-                seed.append(
-                    {
-                        "at": at,
-                        "action": "changed",
-                        "user": note.get("user") or identity.UNKNOWN,
-                        "name": note.get("name") or note.get("user") or identity.UNKNOWN,
-                        "via": note.get("who") or "agent",
-                        "verb": note.get("verb") or "updated",
-                        "backfilled": True,
-                    }
-                )
-            if seed:
-                seed.sort(key=lambda e: e["at"])
-                rows.append({"path": path, "base": base, "lines": seed})
-    return rows
-
-
-def _step_fits(kind: str, step: Any) -> bool:
-    """Whether an activity note's step belongs to this kind of file."""
-    wanted = {
-        "feature": ("feature", "split"),
-        "tasks": ("tasks", "build"),
-        "plan": ("plan",),
-        "proof": ("tests",),
-        "idea": ("purpose", "split"),
-    }.get(kind)
-    return step in wanted if wanted else not step
-
-
-def backfill(root: Path, rows: Iterable[dict[str, Any]]) -> int:
-    """Write the seeded lines in front of each file's log, oldest first; returns lines added."""
-    added = 0
-    for row in rows:
-        log = sidecar(row["path"])
-        lines = [*row["lines"], *read(log)]
-        lines.sort(key=lambda e: e["at"])
-        _attributes(row["base"])
-        log.parent.mkdir(parents=True, exist_ok=True)
-        text = "".join(json.dumps(e, ensure_ascii=False, sort_keys=True) + "\n" for e in lines)
-        tmp = log.with_name(log.name + ".tmp")
-        tmp.write_text(text, encoding="utf-8")
-        tmp.replace(log)
-        added += len(row["lines"])
-    return added
 
 
 # ----------------------------------------------------------------------------- data

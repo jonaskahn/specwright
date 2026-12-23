@@ -58,7 +58,7 @@ HISTORY_KINDS = (
     "change",
     "concern",
 )
-HISTORY_ACTIONS = ("created", "changed", "moved", "removed", "edited", "commit")
+HISTORY_ACTIONS = ("created", "changed", "moved", "removed", "edited")
 
 ALL_SKILLS = (
     "sw-start",
@@ -456,8 +456,7 @@ KINDS: dict[str, Kind] = {
                 # Every change to every tracked spec file (kitlib/history.py), newest first.
                 # `item` is the file's own item (a feature for its feature, tasks and manual tests;
                 # the plan key; the record); `target` is what the script was pointed at, such as
-                # the task whose status was set. `detected`: changed between two kit scripts;
-                # `backfilled`: seeded from git.
+                # the task whose status was set. `detected`: changed between two kit scripts.
                 "history": {
                     "scope": "str",
                     "item": "str",
@@ -475,9 +474,7 @@ KINDS: dict[str, Kind] = {
                     "before": "str?",
                     "after": "str?",
                     "from": "str?",
-                    "commit": "str?",
                     "detected": "bool",
-                    "backfilled": "bool",
                     "unconfirmed": "bool",
                 },
             },

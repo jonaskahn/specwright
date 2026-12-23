@@ -18,9 +18,7 @@ const line = (over: Partial<HistoryRow>): HistoryRow => ({
   before: null,
   after: 'abc',
   from: null,
-  commit: null,
   detected: false,
-  backfilled: false,
   unconfirmed: false,
   ...over,
 });
@@ -74,7 +72,6 @@ describe('history of an item', () => {
     expect(historyWhat(rows[2])).toBe('created outside the kit');
     expect(historyWhat(line({ verb: 'accepted the feature of', target: 'REF:FEAT-001' }))).toBe('accepted the feature');
     expect(historyWhat(line({ action: 'moved', from: 'work/general/FEAT-001/FEAT-001.feature.md' }))).toBe('moved here from work/general/FEAT-001');
-    expect(historyWhat(line({ action: 'commit', commit: '3f9c2e1a7b40', backfilled: true }))).toBe('committed 3f9c2e1 (from git)');
   });
 
   it('marks a person with two letters', () => {

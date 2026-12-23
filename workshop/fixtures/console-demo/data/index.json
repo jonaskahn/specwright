@@ -10,8 +10,8 @@
  "files": {
   "activity.json": {
    "owner": "sw-start",
-   "sha256": "sha256:0a3848338d5071587cc3ed79e490e3e775401054527e8c940f00bbbdbf2b26d0",
-   "bytes": 13225,
+   "sha256": "sha256:6fb505960bd20170a5f8a99a5368d9ee22f80d33a50e7a50c78228296d1250bc",
+   "bytes": 12793,
    "rows": 42,
    "inputsDigest": "sha256:demo"
   },
@@ -94,5 +94,5 @@
   "WEB",
   "MOB"
  ],
- "digest": "sha256:87f4ebbfaf0e735f35e99e3a0ebe5fca98b25b64f325ac6481467a77292d9c1e"
+ "digest": "sha256:89a71335f8db1984954693d3bbb9710449ee501f1b6ccb8e063b85b056abb48b"
 }

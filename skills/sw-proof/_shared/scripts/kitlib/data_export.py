@@ -919,9 +919,7 @@ def _history(root: Path, scopes: list[str]) -> list[dict[str, Any]]:
                     "before": _text(e.get("before"), 40),
                     "after": _text(e.get("after"), 40),
                     "from": _text(e.get("from"), 200),
-                    "commit": _text(e.get("commit"), 40),
                     "detected": bool(e.get("detected")),
-                    "backfilled": bool(e.get("backfilled")),
                     "unconfirmed": bool(e.get("unconfirmed")),
                 }
             )

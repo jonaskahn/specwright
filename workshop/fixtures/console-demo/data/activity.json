@@ -404,9 +404,7 @@
    "before": "0000009a1b2c",
    "after": "000000aa1b2c",
    "from": null,
-   "commit": null,
    "detected": false,
-   "backfilled": false,
    "unconfirmed": false
   },
   {
@@ -426,9 +424,7 @@
    "before": "0000008a1b2c",
    "after": "0000009a1b2c",
    "from": null,
-   "commit": null,
    "detected": false,
-   "backfilled": false,
    "unconfirmed": false
   },
   {
@@ -448,9 +444,7 @@
    "before": "0000007a1b2c",
    "after": "0000008a1b2c",
    "from": null,
-   "commit": null,
    "detected": false,
-   "backfilled": false,
    "unconfirmed": false
   },
   {
@@ -470,9 +464,7 @@
    "before": null,
    "after": "0000007a1b2c",
    "from": null,
-   "commit": null,
    "detected": true,
-   "backfilled": false,
    "unconfirmed": false
   },
   {
@@ -492,9 +484,7 @@
    "before": "0000005a1b2c",
    "after": "0000006a1b2c",
    "from": null,
-   "commit": null,
    "detected": false,
-   "backfilled": false,
    "unconfirmed": false
   },
   {
@@ -514,9 +504,7 @@
    "before": null,
    "after": "0000005a1b2c",
    "from": null,
-   "commit": null,
    "detected": false,
-   "backfilled": false,
    "unconfirmed": false
   },
   {
@@ -536,9 +524,7 @@
    "before": "0000003a1b2c",
    "after": "0000004a1b2c",
    "from": null,
-   "commit": null,
    "detected": false,
-   "backfilled": false,
    "unconfirmed": false
   },
   {
@@ -558,9 +544,7 @@
    "before": "0000002a1b2c",
    "after": "0000003a1b2c",
    "from": null,
-   "commit": null,
    "detected": true,
-   "backfilled": false,
    "unconfirmed": false
   },
   {
@@ -580,9 +564,7 @@
    "before": "0000001a1b2c",
    "after": "0000002a1b2c",
    "from": null,
-   "commit": null,
    "detected": false,
-   "backfilled": false,
    "unconfirmed": false
   },
   {
@@ -595,16 +577,14 @@
    "action": "created",
    "user": "tuyen",
    "name": "Tuyen Nguyen",
-   "via": "git",
+   "via": "claude-code",
    "verb": null,
    "script": null,
    "target": null,
    "before": null,
    "after": "0000001a1b2c",
    "from": null,
-   "commit": "3f9c2e1a7b40",
-   "detected": false,
-   "backfilled": true,
+   "detected": true,
    "unconfirmed": false
   }
  ]

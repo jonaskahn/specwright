@@ -17,8 +17,7 @@ add `_shared/references/analysis.md` when intake begins. Artifacts follow
 ## Writes
 
 Setup only: the person's own identity on this machine (`_shared/scripts/identity.py set`,
-never in the spec), seeded history (`_shared/scripts/history.py backfill --apply`), the
-workspace and its settings (`scripts/workspace.py`), groups and their work
+never in the spec), the workspace and its settings (`scripts/workspace.py`), groups and their work
 order (`workspace.py group add|order`), milestones and their delivery order
 (`workspace.py milestone add|order`), feature labels (`_shared/scripts/record.py label`),
 where the spec history lives (`workspace.py repo set`), the stack profile
@@ -38,8 +37,7 @@ Never a product feature, task, plan or tracker issue.
    alone; quiet → name it and ask before carrying its item on (`_shared/references/kernel.md`,
    People and agents). `identity.confirmed` false → ask the person who they are (options: the
    name `_shared/scripts/identity.py suggest` shows, or their own), then `identity.py set
-   --username <u> --name '<Name>'`; never guess. A `history[<scope>].backfill` true → offer
-   `_shared/scripts/history.py backfill` (dry run), `--apply` after a yes.
+   --username <u> --name '<Name>'`; never guess.
    First contact, "help" or "what can you do": print `start.py --brief` (≤ 10 lines).
 3. **New workspace** (`fresh_setup`). Read `surface`. If the message already names the change,
    that is the idea; never ask for it again. Ask only the `intake` questions the message and the

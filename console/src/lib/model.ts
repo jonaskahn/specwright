@@ -701,16 +701,15 @@ export function personMark(name: string): string {
 
 /** What happened on one line, in a few words; a line that names a target ends "…of". */
 export function historyWhat(h: HistoryRow): string {
-  if (h.action === 'commit') return `committed${h.commit ? ` ${h.commit.slice(0, 7)}` : ''} (from git)`;
   if (h.action === 'moved') return `moved here${h.from ? ` from ${h.from.split('/').slice(0, -1).join('/')}` : ''}`;
   if (h.action === 'edited') return 'edited outside the kit';
   if (h.action === 'removed') return h.detected ? 'removed outside the kit' : 'removed';
-  if (h.action === 'created') return h.detected ? 'created outside the kit' : h.backfilled ? 'created (from git)' : 'created';
+  if (h.action === 'created') return h.detected ? 'created outside the kit' : 'created';
   const verb = h.verb || 'changed';
   return h.target && h.target !== h.item ? verb : verb.replace(/ (of|for|on)$/, '');
 }
 
-/** Who made a file: its first "created" line (or, seeded from git, its first commit). */
+/** Who made a file: its first "created" line. */
 export function createdBy(rows: HistoryRow[]): HistoryRow | null {
   for (let i = rows.length - 1; i >= 0; i--) if (rows[i].action === 'created') return rows[i];
   return null;

@@ -46,7 +46,7 @@
     <p class="hist-made sub">Created by <b>{historyWho(made)}</b>{made.via ? ` via ${made.via}` : ''} · {age(made.at, app.today)}{kinds && only === 'all' ? ` (${HISTORY_KIND_WORD[made.kind].toLowerCase()})` : ''}</p>
   {/if}
   {#if !shown.length}
-    <p class="sub">No changes recorded yet. Every kit script logs the files it changes; older files can be seeded from git with <span class="mono">history.py backfill</span>.</p>
+    <p class="sub">No changes recorded yet. Every kit script logs the files it changes.</p>
   {:else}
     <ol class="hist-list">
       {#each visible as h, i (h.file + h.at + i)}
@@ -64,9 +64,8 @@
               {#if h.via}<span class="pill neutral">via {h.via}</span>{/if}
               {#if kinds}<span class="pill">{HISTORY_KIND_WORD[h.kind]}{h.kind === 'plan' ? ` ${h.file.split('/').pop()}` : ''}</span>{/if}
               {#if h.detected}<span class="pill warn" title="Changed between two kit scripts (by hand or an editor), noticed by the next one">noticed</span>{/if}
-              {#if h.backfilled}<span class="pill neutral" title="Seeded from git history">from git</span>{/if}
               {#if h.unconfirmed}<span class="pill warn" title="The person had not confirmed who they are (identity.py set)">unconfirmed name</span>{/if}
-              {#if h.after && h.action !== 'commit'}<span class="mono hist-hash" title="Content hash before → after">{h.before ? `${h.before.slice(0, 7)} → ` : ''}{h.after.slice(0, 7)}</span>{/if}
+              {#if h.after}<span class="mono hist-hash" title="Content hash before → after">{h.before ? `${h.before.slice(0, 7)} → ` : ''}{h.after.slice(0, 7)}</span>{/if}
             </div>
           </div>
         </li>

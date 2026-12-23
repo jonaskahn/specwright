@@ -175,7 +175,7 @@ class HistoryTests(WorkflowTestCase):
         (line,) = self.lines(tasks)
         self.assertEqual((line["action"], line["detected"]), ("created", True))
 
-    def test_a_file_git_already_knows_waits_for_backfill(self):
+    def test_a_file_git_already_knows_waits_for_its_next_change(self):
         old = self.draft
         with mock.patch.object(history, "_git_known", return_value={old.resolve()}):
             self.run_script(f"{self.root / 'records/questions/Q-002.md'}=---\nid: Q-002\n---\nx\n")
@@ -214,22 +214,6 @@ class HistoryTests(WorkflowTestCase):
     def test_the_contract_and_the_writer_name_the_same_kinds_and_actions(self):
         self.assertEqual(dataformat.HISTORY_KINDS, history.KINDS)
         self.assertEqual(dataformat.HISTORY_ACTIONS, history.ACTIONS)
-
-    @unittest.skipUnless(HAS_GIT, "git is not installed")
-    def test_backfill_seeds_older_lines_from_git_and_runs_once(self):
-        top = self.root.parent
-        git(top, "init", "-q")
-        git(top, "config", "user.name", "Anh Bui")
-        git(top, "config", "user.email", "anh@example.test")
-        git(top, "add", "-A")
-        git(top, "commit", "-qm", "spec")
-        plan = history.plan_backfill(self.root)
-        feature_doc = next(r for r in plan if r["path"] == self.draft)
-        self.assertEqual(feature_doc["lines"][0]["name"], "Anh Bui")
-        self.assertTrue(feature_doc["lines"][0]["backfilled"])
-        self.assertGreater(history.backfill(self.root, plan), 0)
-        self.assertEqual(self.lines(self.draft)[0]["via"], "git")
-        self.assertFalse(any(r["path"] == self.draft for r in history.plan_backfill(self.root)))
 
     def _envelope(self, kind):
         return {
