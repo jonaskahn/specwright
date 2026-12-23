@@ -48,6 +48,6 @@ E2E: `make e2e`
 
 ### TASK-NNN-1 — [<layer>] <the task's title, copied>
 
-Files: <code-root>/<path> (new|changed) · …
+Files: <path from the repository root> (new|changed) · …
 Change: <what changes and its shape: signature, type, field>
 Tests: <AC IDs the task meets> · <Done when values, if any> · <one edge> · <one negative>

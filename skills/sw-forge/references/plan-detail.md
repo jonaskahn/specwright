@@ -100,8 +100,8 @@ plan.
   from marking its tasks planned. An answered one becomes `- Q-001 answered by DEC-004: <answer>`.
 - One `### TASK-…` section per task that is `planned` or beyond, in dependency order, with:
   - `Files:` every file created, changed or deleted, `path (new|changed|deleted)`, joined with
-    ` · `. A `(new)` file needs a registered code root whose parent folder exists; otherwise
-    stop and ask. Two tasks that change one file must depend on each other.
+    ` · `. Paths start at the repository root (`shop/orders/refunds.py`). A `(new)` file needs
+    a registered code root whose parent folder exists; otherwise stop and ask. Two tasks that change one file must depend on each other.
   - `Change:` what changes and its shape (signature, type, field). Not a diff, not code bodies,
     not a retelling of the task's Do. Indented sub-steps only when the order matters.
   - `Tests:` the AC IDs the task meets (the session prompt carries their text), the Done when

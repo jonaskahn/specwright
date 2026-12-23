@@ -83,9 +83,9 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
 5. Plan from `assets/plan.md` (`references/plan-detail.md`): the feature's first plan holds
    the header once (Context, Contract, Feature DoD, Verify); a later session plan holds only
    its task sections. Then **one section per task**
-   (`### TASK-NNN-k`): exact files (`<code-root>/<path> (new|changed)`; a new file only when its
-   parent folder exists under a registered code root, else stop and ask), the change concretely
-   enough to apply without judgement, and the tests that prove it. Never copy the task's Do,
+   (`### TASK-NNN-k`): exact files (`<path from the repository root> (new|changed)`; a new file
+   only when its parent folder exists under a registered code root, else stop and ask), the
+   change concretely enough to apply without judgement, and the tests that prove it. Never copy the task's Do,
    Done when or Stop and ask if, or the criteria: the prompt joins them. Two tasks changing one
    file depend on each other. A claim about code needs a `path:line` anchor, else `UNKNOWN`.
    **Verify** names format, lint, test, coverage (with its floor) and the gate; when the
