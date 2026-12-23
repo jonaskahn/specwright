@@ -94,6 +94,22 @@ class CardTests(unittest.TestCase):
         self.assertNotIn("Given ", text)
         self.assertNotIn("AC-001-1", text)
 
+    def test_a_feature_without_rules_still_gets_a_card(self):
+        text = self.feature_doc()
+        start = text.index("## Business rules")
+        text = text[:start] + text[text.index("## ", start + 3) :]
+        card = card_gen.generate(text)
+        self.assertNotIn("Key rule numbers", card)
+
+    def test_a_rule_number_keeps_no_trailing_punctuation(self):
+        text = self.feature_doc()
+        head, tail = text.split("## Business rules\n", 1)
+        text = f"{head}## Business rules\n\n- BR-009 Days 5, then 1,200,000 and 9.\n{tail}"
+        self.assertIn("BR-009: 5, 1,200,000, 9", card_gen.generate(text))
+
+    def test_the_card_points_at_the_feature_beside_it(self):
+        self.assertIn("- Draft: FEAT-001.feature.md", card_gen.generate(self.feature_doc()))
+
     def test_invalid_feature_sections_are_rejected(self):
         with self.assertRaises(ValueError):
             card_gen.generate(self.feature_doc().replace("## Business rules", "## Other"))

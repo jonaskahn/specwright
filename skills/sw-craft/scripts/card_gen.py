@@ -55,10 +55,11 @@ def generate(text: str) -> str:
         raise ValueError("Goal is empty or has placeholders")
     goal = re.split(r"(?<=[.!?])\s+", goal, maxsplit=1)[0]
     numbers = []
-    for line in sec["Business rules"].text.splitlines():
+    rules_text = sec["Business rules"].text if "Business rules" in sec else ""
+    for line in rules_text.splitlines():
         match = re.match(r"\s*-\s+(BR-\d{3})\b(.*)", line)
         if match:
-            values = re.findall(r"(?<![\w-])\d[\d,]*(?:\.\d+)?(?:[–-]\d+)?%?", match[2])
+            values = re.findall(r"(?<![\w-])\d+(?:[.,]\d+)*(?:[–-]\d+)?%?", match[2])
             numbers.append(match[1] + (": " + ", ".join(values) if values else ""))
     rules = ("Key rule numbers: " + "; ".join(numbers) + ".") if numbers else ""
     if len(rules.split()) >= 150:
@@ -101,7 +102,7 @@ def generate(text: str) -> str:
     output = frontmatter.render(
         card_fm,
         f"## Summary\n{summary}\n\n## Links\n"
-        f"- Home: {home}\n- Draft: features/{fm['id']}/{fm['id']}.feature.md\n"
+        f"- Home: {home}\n- Draft: {fm['id']}.feature.md\n"
         f"- DoR: see review/dor.md\n\n## "
         "Trace\n" + (" · ".join(dict.fromkeys(refs)) or "None") + "\n",
     )

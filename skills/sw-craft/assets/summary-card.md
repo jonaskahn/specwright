@@ -19,7 +19,7 @@ nfr: []
 ## Links
 
 - Home: <verified Jira URL or Not published>
-- Draft: work/<group>/<FEAT-ID>/<FEAT-ID>.feature.md
+- Draft: <FEAT-ID>.feature.md
 - Diagrams: <paths or None>
 
 ## Trace
