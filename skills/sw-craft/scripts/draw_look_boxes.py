@@ -168,9 +168,8 @@ class Ticket(Toned):
             f"V {num(y + h - r)} q 0 {r} {-r} {r} H {num(x + s + n)} a {n} {n} 0 0 0 {-n} {-n} Z"
         )
         box = "box focal" if focal else "box"
-        return (
-            f'<path d="{card}" class="{box}"/><path d="{stub}" class="own-{t}"/>'
-            + symbol(t, shape, x + s / 2, y + h / 2, f"on-{t}")
+        return f'<path d="{card}" class="{box}"/><path d="{stub}" class="own-{t}"/>' + symbol(
+            t, shape, x + s / 2, y + h / 2, f"on-{t}"
         )
 
     def area(self, cv, x, y, w, h, zone, title="", anchor="start", radius=18):

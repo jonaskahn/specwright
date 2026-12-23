@@ -74,6 +74,37 @@ class Styles(unittest.TestCase):
             with self.subTest(ink=ink), self.assertRaisesRegex(ValueError, words):
                 DRAW.render(fixture("flowchart", style="ink", ink=ink))
 
+    def test_bento_packs_a_simple_flow_into_one_board(self):
+        packed = DRAW.render(fixture("flowchart", style="bento"))[0]
+        self.assertNotIn(
+            'class="edge', packed.partition('class="drawing')[2].partition("</svg>")[0]
+        )
+
+    def test_a_number_from_the_source_becomes_a_small_picture(self):
+        for fact in ({"share": 50}, {"count": 2, "of": 5}, {"from": 8, "to": 14, "of": 30}):
+            spec = fixture("flowchart", style="bento")
+            plain = DRAW.render(spec)[0]
+            spec["nodes"][-1]["fact"] = fact
+            with self.subTest(fact=fact):
+                self.assertNotEqual(DRAW.render(spec)[0], plain)
+                self.assertEqual(DRAW.review(spec)[0], [])
+
+    def test_a_number_that_cannot_be_true_is_refused(self):
+        for fact in ({"share": 120}, {"count": 6, "of": 5}, {"from": 9, "to": 3, "of": 30}, {}, 5):
+            spec = fixture("flowchart", style="bento")
+            spec["nodes"][0]["fact"] = fact
+            with self.subTest(fact=fact), self.assertRaises(ValueError):
+                DRAW.render(spec)
+
+    def test_an_object_can_be_named_and_an_unknown_one_is_refused(self):
+        spec = fixture("flowchart", style="objects")
+        first = DRAW.render(spec)[0]
+        spec["nodes"][0]["object"] = "truck"
+        self.assertNotEqual(DRAW.render(spec)[0], first)
+        spec["nodes"][0]["object"] = "unicorn"
+        with self.assertRaisesRegex(ValueError, "object must be one of"):
+            DRAW.render(spec)
+
 
 if __name__ == "__main__":
     unittest.main()

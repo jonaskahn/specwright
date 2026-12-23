@@ -2,7 +2,8 @@
 
 One `Look` per style. The layout asks the current look for the room it needs and lets it draw
 each piece, so a drawing can change its style without a change to its facts, order or words.
-`Look` itself is Field, the first style; the others live in draw_look_*.py and override parts.
+`Look` itself is Field, the first style; the others live in draw_look_boxes.py and
+draw_look_open.py and override parts.
 
 `using(spec)` sets the look for one drawing. While it draws, `claim` and `refuse` say who owns
 each piece and which pieces refuse, because some looks show that on the piece itself.
@@ -10,21 +11,23 @@ each piece and which pieces refuse, because some looks show that on the piece it
 
 from __future__ import annotations
 
-import importlib
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 
 DEFAULT = "field"
-# style -> module that holds it; the order is the order people see.
-STYLES = {
-    "field": "draw_look",
-    "ticket": "draw_look_boxes",
-    "manifest": "draw_look_boxes",
-    "draft": "draw_look_boxes",
-    "ink": "draw_look_boxes",
-    "sketch": "draw_look_boxes",
-    "overprint": "draw_look_boxes",
-}
+# The order is the order people see.
+STYLES = (
+    "field",
+    "ticket",
+    "manifest",
+    "draft",
+    "ink",
+    "sketch",
+    "overprint",
+    "rail",
+    "bento",
+    "objects",
+)
 PAD = 14  # text inset of a piece; pills and hexagons need PAD_ROUND
 PAD_ROUND = 20
 ROUND = ("pill", "decision")
@@ -165,7 +168,10 @@ def get(name, ink=None):
         raise ValueError(f"style must be one of {', '.join(STYLES)}")
     if name == DEFAULT:
         return Look()
-    look = importlib.import_module(STYLES[name]).LOOKS[name]()
+    import draw_look_boxes
+    import draw_look_open
+
+    look = {**draw_look_boxes.LOOKS, **draw_look_open.LOOKS}[name]()
     look.own_ink = ink
     return look
 

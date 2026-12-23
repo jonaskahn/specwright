@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 
 import draw_look
+import draw_things
 from check_offline import check_text
 
 from kitlib.ids import parse_ref
@@ -69,6 +70,29 @@ def look(spec):
         raise ValueError("direction must be auto, right or down")
     if any(not isinstance(n.get("refused", False), bool) for n in spec["nodes"]):
         raise ValueError("refused must be true or false")
+    for node in spec["nodes"]:
+        if "object" in node and node["object"] not in draw_things.NAMES:
+            raise ValueError(f"object must be one of {', '.join(draw_things.NAMES)}")
+        if "fact" in node:
+            _fact(node["fact"])
+
+
+FACTS = ({"share"}, {"count", "of"}, {"from", "to", "of"})
+
+
+def _fact(fact):
+    """A number the source states about one piece, in one of three shapes."""
+    if not isinstance(fact, dict) or set(fact) not in FACTS:
+        raise ValueError("fact must be {share}, {count, of} or {from, to, of}")
+    if "share" in fact:
+        number(fact["share"], "share", 0, 100)
+        return
+    if any(isinstance(v, bool) or not isinstance(v, int) for v in fact.values()):
+        raise ValueError("fact counts must be whole numbers")
+    number(fact["of"], "of", 1, 31 if "from" in fact else 12)
+    first, last = fact.get("from", 0), fact.get("to", fact.get("count"))
+    if not 0 <= first <= last <= fact["of"]:
+        raise ValueError("fact must lie between 0 and its total")
 
 
 def quote_mermaid(value):
