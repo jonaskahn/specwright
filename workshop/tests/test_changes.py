@@ -886,6 +886,21 @@ class SeveralStoriesTests(Stories):
         self.assertIn(f"~~AC-001-2~~ withdrawn, {cr}", text)
         self.assertIn("### AC-001-3 — Logged", text)
 
+    def test_a_request_of_the_earlier_shape_still_lands(self):
+        """One story, no Story column, a Must not change list and one task per criterion."""
+        cr = self.open()
+        path = paths.cr_file(self.base, "FEAT-001", cr)
+        fm = frontmatter.parse(path.read_text()).fm
+        body = DELTA.replace(
+            "| new | add |", "| AC-001-2 | remove | dropped, ticket 7 |\n| new | add |"
+        ).partition("## Must not change")[0]
+        path.write_text(frontmatter.render(fm, body))
+        self.accept(cr)
+        self.split(cr)
+        self.build(cr)
+        self.assertEqual(changes.state_of(self.base, "FEAT-001", cr)["status"], "applied")
+        self.assertIn("~~AC-001-2~~", self.body("FEAT-001"))
+
     def test_what_cannot_be_applied_is_refused_before_the_accept(self):
         cr = self.rename("FEAT-001", "FEAT-002")
         path = paths.cr_file(self.base, "FEAT-001", cr)

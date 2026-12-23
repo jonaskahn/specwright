@@ -563,6 +563,13 @@ def to_build(base: Path, feat: str, cr: str) -> dict[str, str]:
     return out
 
 
+def _optional(base: Path, feat: str, cr: str, wanted: set[str]) -> set[str]:
+    """Withdrawn criteria need no task of their own beside other work: requests written before
+    2.2.1 never traced them."""
+    gone = {t for r in story_rows(base, feat, cr) if r.action == "remove" for t in r.targets}
+    return gone if wanted - gone else set()
+
+
 def _tasks_body(base: Path, feat: str, cr: str, title: str) -> str:
     number = next_task_number(base, feat)
     return (
@@ -634,7 +641,8 @@ def check_tasks(base: Path, feat: str, cr: str) -> list[str]:
             dep = f"TASK-{ref[0]}-{ref[1]}"
             if dep not in blocks and dep not in held:
                 out.append(f"{tid}: depends on {dep}, which the feature does not have")
-    out += [f"{item}: no task traces to it" for item in sorted(wanted - traced)]
+    owed = wanted - traced - _optional(base, feat, cr, wanted)
+    out += [f"{item}: no task traces to it" for item in sorted(owed)]
     return out
 
 
@@ -1028,8 +1036,9 @@ def _missing_evidence(base: Path, feat: str, cr: str, blocks: dict) -> list[str]
         for item in wanted if cr in found else found & set(wanted):
             covering[item].append(tid)
     missing = []
+    optional = _optional(base, feat, cr, set(wanted))
     for ac in sorted(covering):
-        if not covering[ac]:
+        if not covering[ac] and ac not in optional:
             missing.append(f"{ac}: no task covers it")
         for tid in covering[ac]:
             if markdown.task_progress(blocks[tid]) != "done":

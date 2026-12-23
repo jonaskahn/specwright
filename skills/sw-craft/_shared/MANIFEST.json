@@ -62,7 +62,7 @@
   "scripts/kitlib/borders.py": "61c9a3762adc",
   "scripts/kitlib/candidates.py": "3a5a742e0857",
   "scripts/kitlib/chain.py": "93de8c594ed1",
-  "scripts/kitlib/changes.py": "1eb14ed58ee9",
+  "scripts/kitlib/changes.py": "d734021d99cc",
   "scripts/kitlib/checkpoint.py": "ba45b143d07c",
   "scripts/kitlib/cite.py": "d60c5c5d9c2b",
   "scripts/kitlib/coderoots.py": "95640a4cec83",
