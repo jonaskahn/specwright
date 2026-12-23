@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -270,8 +271,34 @@ def jira_keys(root: Path) -> dict[str, str]:
     return result
 
 
+_RULE_LINE = re.compile(r"^\s*[-*]\s+(?:\*\*)?((?:BR|NFR|FR)-(?:[A-Z]+-)?\d+)\b")
+
+
+def rule_texts(body: str) -> dict[str, str]:
+    """Rules a feature states itself: ID -> its line under Business rules or Non-functional."""
+    found: dict[str, str] = {}
+    sections = markdown.sections(body)
+    for name in ("Business rules", "Non-functional"):
+        for _, line in sections[name].lines if name in sections else []:
+            match = _RULE_LINE.match(line)
+            if match:
+                found.setdefault(match.group(1), line.strip().lstrip("-* ").strip())
+    return found
+
+
+def _stated_rules(entities: dict[str, Entity]) -> set[str]:
+    """Rules without a card of their own: the feature line that states one defines it."""
+    return {
+        qualify(rule, entity.key.split(":")[0])
+        for entity in entities.values()
+        if entity.kind == "feature" and not entity.withdrawn
+        for rule in rule_texts(entity.body)
+    }
+
+
 def check(root: Path, scope: str | None = None) -> list[str]:
     entities, findings = scan(root)
+    stated = _stated_rules(entities)
     keys = jira_keys(root)
     seen: dict[str, str] = {}
     for key, jira in keys.items():
@@ -291,6 +318,8 @@ def check(root: Path, scope: str | None = None) -> list[str]:
         if entity.kind == "br" and key not in used:
             findings.append(f"{key} orphan: BR not used")
         for ref in sorted(entity.refs):
+            if ref in stated and ref not in entities:
+                continue
             if ref not in entities:
                 findings.append(f"{key} dangling reference: {ref}")
             elif entities[ref].withdrawn:
@@ -305,7 +334,7 @@ def check(root: Path, scope: str | None = None) -> list[str]:
         ):
             doc = read_table(base / filename, header)
             for row in doc.table.rows:
-                if row[0] not in entities:
+                if row[0] not in entities and row[0] not in stated:
                     findings.append(
                         f"{row[0]} historical row without definition: "
                         f"{filename}; retain as tombstone"

@@ -23,6 +23,17 @@ class RtmTests(unittest.TestCase):
         self.assertEqual(doc.table.get("REF:FEAT-002", "BO [sw-craft]"), "—")
         self.assertIsNotNone(doc.table.find("REF:AC-002-1"))
 
+    def test_a_rule_stated_in_a_feature_is_defined_there(self):
+        doc = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
+        text = doc.read_text().rstrip() + "\n\n## Business rules\n\n- BR-077 At most one.\n"
+        doc.write_text(text)
+        rtm.registry_upsert(
+            self.root / ".metadata/id-registry.md", "REF:BR-077", {"Title": "One"}, "sw-craft"
+        )
+        self.assertFalse([line for line in rtm.check(self.root) if "BR-077" in line])
+        doc.write_text(text.replace("- BR-077 At most one.", "- At most one, per BR-077."))
+        self.assertTrue([line for line in rtm.check(self.root) if "BR-077" in line])
+
     def test_rebuild_preserves_every_cell_and_registry_evidence(self):
         rtm.set_cell(self.root, "REF", "FEAT-001", "Tracker", "PROJ-14", "sw-ship")
         path = self.root / ".metadata/id-registry.md"
