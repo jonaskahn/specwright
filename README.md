@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/diagrams/traditional-vs-specwright.svg" alt="Two ways to build. Traditional: idea, meetings and chat, a ticket, the agent guesses, review finds the gap, rework back to the ticket. Specwright: idea, a conversation that settles the questions, a feature you accept, tasks, session plans, the agent builds, verified against the criteria." width="920" />
+  <img src="docs/diagrams/how-it-works.svg" alt="How Specwright works, left to right: describe the idea, settle the questions, accept the feature (not yet sends it back to change it), plan the sessions, build one session, check the criteria (not met sends it back for the next session), done with evidence." width="960" />
 </p>
 
 ## Demo
@@ -21,40 +21,15 @@ https://github.com/user-attachments/assets/88707ef3-d205-4041-a97b-2bf1fd80fccc
 
 ## Why
 
-- **A coding agent builds what it guesses.** When the request is a chat message, the gaps get
-  filled in code, and you find them in review.
-- **A spec that lives in a chat is gone tomorrow.** The next session, or the next person,
-  starts over.
-- **Nobody can tell what was agreed.** A ticket says what someone wanted, not what you
-  accepted.
+<p align="center">
+  <img src="docs/diagrams/two-ways.svg" alt="Two ways to build. The usual way: an idea in a chat message, the agent guesses the gaps, review finds them, and the work goes round again. With Specwright: the questions are settled first, you accept the exact text, sessions are planned, the agent builds one session, and the code is checked against the criteria." width="820" />
+</p>
 
-Specwright asks the questions first, writes the answers into a feature with acceptance
-criteria and tasks, and ties your accept to the exact text. Your agent builds from that, one
-session at a time, and the work is checked against the same criteria.
-
-## When to use it
-
-| You have | Specwright gives you |
-| --- | --- |
-| A new product idea | A short conversation, a brief you agree, features split into milestones |
-| A feature to add to an existing repository | What the code does today, then the change as a feature |
-| A change to something already built | A change request on the same feature, with its own tasks |
-| Work to hand to coding agents | Session plans and prompts, each with its own checks |
-| A team on Jira, GitHub or GitLab | The accepted features and tasks published, only when you ask |
+A coding agent builds what it guesses. When the request is a chat message, the gaps get filled in code and you find them in review. Specwright asks the questions first, writes the answers into a feature with acceptance criteria and tasks, and ties your accept to the exact text. Your agent builds from that, one session at a time, and the code is checked against the same criteria. It all stays in `.specwright/` in your repository, as Markdown you can read, diff and commit, and it works in Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and more.
 
 Skip it for a one-line fix: just ask your agent.
 
-## Where it runs
-
-- **In your repository**, in `.specwright/`. Plain Markdown you can read, diff and commit.
-- **Inside your coding agent**: Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot and more;
-  the installer asks which.
-- **On your machine**: the console is a local page, and the kit writes to Jira, GitHub or
-  GitLab only when you publish.
-
-## How
-
-### Install
+## Install
 
 ```sh
 # macOS and Linux
@@ -71,62 +46,121 @@ irm https://raw.githubusercontent.com/jonaskahn/specwright/main/install.ps1 | ie
 npx skills add jonaskahn/specwright -g
 ```
 
-The installers ask which agents to set up, for all projects by default (`--project` /
-`-Project` for the current one). Rerun to update the skills. Skills need Python 3.10+ and Git,
-with no packages; the console needs Node 24+. More in [installation options](docs/install.md).
+The installers ask which agents to set up, for all projects by default (`--project` / `-Project` for the current one). Rerun to update the skills. Skills need Python 3.10+ and Git, with no packages; the console needs Node 24+. More in [installation options](docs/install.md).
 
-### Start
+## Use cases
 
-In your repository, ask your coding agent:
+Ask your coding agent in your repository, in your own words. The lines below are examples; Specwright stops whenever a decision is yours.
+
+### Turn an idea into features
 
 ```text
 start a spec for the refunds flow
 ```
 
+Specwright asks the questions your agent would otherwise guess, a few at a time, and writes the answers into a brief you agree. Then it splits the work into milestones and features, each with acceptance criteria and tasks. Say `make the process light` for a shorter conversation.
+
+### Change what an existing repository already does
+
 <p align="center">
-  <img src="docs/diagrams/chat-session.svg" alt="Example conversation from a refunds idea to accepted features" width="920" />
+  <img src="docs/diagrams/existing-repository.svg" alt="In an existing repository: you ask for the feature, Specwright reads what the code does, you confirm what is done, Specwright writes version 1 and then the change, and you accept the change." width="720" />
 </p>
 
-### Every day
+```text
+add partial refunds to the checkout
+```
 
-Keep talking, or call a skill by name (`/sw-start`, `/sw-craft`, …):
+When a request changes, fixes or completes something the code already does, Specwright first reads the code and asks you to confirm what is done. That becomes version 1 of the feature, and your request becomes a change on top of it, so nothing that works today is written over by accident.
 
-| You say | What happens |
-| --- | --- |
-| `continue` | Picks up where the work stopped and stops again for your decisions |
-| `accept FEAT-001` | Ties your accept to the feature's exact text; a later edit asks again |
-| `change FEAT-001: allow refunds up to 30 days` | Edits it in place, or opens a change request once work started |
-| `draw FEAT-001` | A diagram of the feature, in your project's style |
-| `explain FEAT-001` | Where it stands, what is missing, what a change would reach |
-| `plan FEAT-001` | Coding sessions, each with a prompt for your agent |
-| `verify FEAT-001` | Checks the built code against the Definition of Done |
-| `open the console` | A local page to browse, answer questions and accept |
-| `publish FEAT-001 to Jira` | A dry run first, then the publish you confirm |
+### Accept exactly what gets built
 
-When a plan is ready, give `plans/prompts/SESSION-1.md` to your coding agent, one session at a
-time. Run `verify FEAT-001` when the code is done.
+```text
+accept FEAT-001
+```
 
-### For people, or for agents
+Your accept is tied to the feature's exact text. Change one word later and Specwright asks you again. Plans are written only from accepted features.
 
-`audience: fusion` (the default) writes for you, your team and the coding agent. `audience:
-agents` keeps every question and every accept, and writes less for people: no console, no
-tracker publishing, and pictures only when you ask for one.
+### Change something after work started
+
+<p align="center">
+  <img src="docs/diagrams/change-request.svg" alt="A change to built work: you ask for the change, Specwright opens a change request, you accept it, the coding agent builds its tasks, and Specwright then updates the feature text." width="820" />
+</p>
+
+```text
+change FEAT-001: allow refunds up to 30 days
+```
+
+Before anyone starts, the feature is edited in place and you accept it again. Once work has started, the change becomes one change request with its own tasks and plan, and the feature takes the new text when the last of those tasks is done. One change covers every feature that says the same words.
+
+### Hand the work to your coding agent
+
+```text
+plan FEAT-001
+```
+
+sw-forge cuts an accepted feature into coding sessions, each with a prompt in `plans/prompts/SESSION-1.md`. Give your agent one session at a time. Several people can plan different tasks at once, and `session` in the settings sets how big a session is.
+
+### Check the work is done
+
+```text
+verify FEAT-001
+```
+
+Checks the built code against the feature's criteria and the Definition of Done, records the evidence, and offers to show the feature running.
+
+### Pick up where you stopped, and ask why
+
+```text
+continue
+explain FEAT-001
+what if we allow 30 days?
+```
+
+`continue` reads the saved state and goes on from where the work stopped. `explain` answers what, why and what if about any feature, rule, task or decision: where it stands, what is missing and what a change would reach. It never changes anything.
+
+### Draw a picture when you want one
+
+```text
+draw FEAT-001
+draw the refund flow as a swimlane in Rail
+```
+
+sw-craft draws one picture of a feature, a group or anything you describe, in your project's style or one of the ten you name, and checks it. It goes into a draft feature; an accepted feature keeps it beside the text. With `audience: agents` you choose whether and where to save it. Every picture in this README was drawn this way, in Rail.
+
+### Share it with your team
+
+```text
+open the console
+publish FEAT-001 to Jira
+```
+
+The console is a local page at `http://127.0.0.1:4173` where your team browses the work, answers open questions, accepts features and confirms tasks. Publishing to Jira, GitHub or GitLab happens only when you ask, after a dry run you confirm.
+
+### Write manual test cases
+
+```text
+/sw-proof FEAT-001
+```
+
+sw-proof writes test cases for testers from an accepted feature, covering every criterion, rule boundary and UI state, as CSV or JSON. It runs only when you name it.
+
+### Work only with agents
+
+`audience: fusion` (the default) writes for you, your team and the coding agent. `audience: agents` keeps every question and every accept but writes less for people: no console, no tracker publishing, and pictures only when you ask.
 
 ## The seven skills
 
-<p align="center">
-  <img src="docs/diagrams/lifecycle.svg" alt="Feature lifecycle from shaping and specification through approval, planning and optional publication" width="920" />
-</p>
+You rarely need their names: sw-start sends your words to the right one. Call one directly with `/sw-start`, `/sw-craft` and so on.
 
 | Skill | What it does |
 | --- | --- |
 | `sw-start` | Sets up `.specwright/`, saves your settings, resumes work (`continue`, `resume REF:FEAT-004`). |
-| `sw-craft` | Imports sources, shapes the idea, splits it into features, writes criteria and tasks, draws diagrams, runs review. |
-| `sw-forge` | Plans the next coding session, records progress, verifies completion. |
+| `sw-craft` | Imports sources, shapes the idea, splits it into features, writes criteria and tasks, draws pictures, runs review, applies changes. |
+| `sw-forge` | Plans coding sessions, records progress, verifies a finished feature. |
 | `sw-ship` | Publishes to Jira, GitHub or GitLab, only on request, after a dry run you confirm. |
-| `sw-view` | Local console at `http://127.0.0.1:4173`: browse, answer questions, accept, confirm tasks. |
-| `sw-proof` | Manual test cases (CSV or JSON) from accepted features, only on request. |
-| `sw-explain` | Read-only answers to what, why and what if about any item: state, next step, what is missing. |
+| `sw-view` | Local console: browse, answer questions, accept, confirm tasks. |
+| `sw-proof` | Manual test cases (CSV or JSON) from accepted features, only when named. |
+| `sw-explain` | Read-only answers to what, why and what if about any item. |
 
 ## Workspace
 
@@ -145,13 +179,11 @@ your-repo/.specwright/
 └── .metadata/                       # READ-FIRST.md; generated and run files (ignored)
 ```
 
-A multi-project workspace keeps one tree per project under `.specwright/projects/<SCOPE>/`;
-references like `API:FEAT-003` link across them.
+A multi-project workspace keeps one tree per project under `.specwright/projects/<SCOPE>/`; references like `API:FEAT-003` link across them.
 
 ## Settings
 
-Say it in plain words (`make the process light`, `lock the stack`, `keep the spec local`) or
-run `workspace.py governance set <key> <value>`:
+Say it in plain words (`make the process light`, `lock the stack`, `keep the spec local`) or run `workspace.py governance set <key> <value>`:
 
 - `depth`: `light` (a shorter conversation) or `full` (every question area).
 - `flow`: `auto`, `guided` or `step` hand-offs.
@@ -159,10 +191,8 @@ run `workspace.py governance set <key> <value>`:
 - `parallel`: `auto`, `on` or `off`.
 - `audience`: `fusion` or `agents`.
 
-Sign-off is always optional. Spec checkpoints: `checkpoint.py mode --set push|commit|off`
-(default `push`).
+Sign-off is always optional. Spec checkpoints: `checkpoint.py mode --set push|commit|off` (default `push`).
 
 [Installation](docs/install.md) · [Security](docs/security.md) ·
 [Conventions](docs/conventions.md) · [Sources](docs/sources.md) ·
-[Glossary](docs/glossary.md) · [Develop](docs/develop.md) · MIT, see [LICENSE](LICENSE) and
-[NOTICE](NOTICE).
+[Glossary](docs/glossary.md) · [Develop](docs/develop.md) · MIT, see [LICENSE](LICENSE) and [NOTICE](NOTICE).
