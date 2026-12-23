@@ -209,18 +209,23 @@ def prompts_dir(base: Path, feat: str) -> Path:
     return plan_dir(base, feat) / PROMPTS
 
 
-def session_tasks(base: Path, feat: str) -> dict[str, str]:
-    """Task ID → the SESSION prompt that carries it, read from each session's `covers` line."""
+def session_covers(path: Path) -> list[str]:
+    """The tasks a SESSION prompt carries, in build order, from its `covers` line."""
     import re
 
+    for line in path.read_text(encoding="utf-8").splitlines()[:6] if path.is_file() else []:
+        if "covers " in line:
+            return re.findall(r"TASK-\d{3}-\d+", line.split("covers ", 1)[1])
+    return []
+
+
+def session_tasks(base: Path, feat: str) -> dict[str, str]:
+    """Task ID → the SESSION prompt that carries it."""
     folder = prompts_dir(base, feat)
     found: dict[str, str] = {}
     for path in sorted(folder.glob("SESSION-*.md")) if folder.is_dir() else []:
-        for line in path.read_text(encoding="utf-8").splitlines()[:6]:
-            if "covers " in line:
-                for tid in re.findall(r"TASK-\d{3}-\d+", line.split("covers ", 1)[1]):
-                    found.setdefault(tid, path.stem)
-                break
+        for tid in session_covers(path):
+            found.setdefault(tid, path.stem)
     return found
 
 

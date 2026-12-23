@@ -11,6 +11,11 @@
     forge.py status TASK-NNN-N done --cr CR-NNN --evidence "..."
                                         the same for the tasks of a nested change request
     forge.py show --feat FEAT-NNN
+    forge.py session start FEAT-NNN/1   a build session: note it, start its tasks
+    forge.py session end FEAT-NNN/1 --check test=0 ... --evidence "make test -> green" [--dod]
+        [--done TASK...] [--blocked TASK... --reason "..."]
+                                        write every task back, verify the feature after its last
+                                        one, rebuild the boards and say what to ask the person
     forge.py verify --feat FEAT-NNN --check format=0 --check lint=0 --check test=0 \
         --check coverage=0 --check gate=0 [--check e2e=0] --dod --evidence "make check -> green"
     forge.py preview --feat FEAT-NNN    how to start the app in the dev environment to see it
@@ -44,6 +49,7 @@ Exit codes: 0 written, 1 refused (no evidence, unknown task), 2 usage or unreada
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -70,6 +76,7 @@ from kitlib import (  # noqa: E402
     dataformat,
     forge_scope,
     frontmatter,
+    graph,
     ids,
     increment,
     live,
@@ -308,6 +315,173 @@ def _share(root: Path, scope: str, base: Path, feat: str, subject: str) -> None:
     claim = [str(p) for p in names if p is not None and p.is_file()]
     result = checkpoint.commit(root, scope, "sw-forge", subject, claim=claim, sync=True)
     print(f"share: {result.line()}", file=sys.stderr)
+
+
+def set_status(
+    root: Path,
+    scope: str,
+    feat: str,
+    tid: str,
+    state: str,
+    evidence: str | None = None,
+    reason: str | None = None,
+    given: dict[str, int] | None = None,
+) -> dict:
+    """Write one task's status, or raise ValueError with why it may not move there."""
+    base = workspace.scope_dir(root, scope)
+    given = given or {}
+    increment.guard(base, feat, "change a task status")
+    text = taskdoc.text(base, feat)
+    if text is None:
+        raise ValueError(f"no tasks for {feat}")
+    blocks = markdown.task_blocks(frontmatter.parse(text).body)
+    if tid not in blocks:
+        raise ValueError(f"{feat} has no active task {tid}")
+    holder = claims.of_block(blocks[tid]) or {}
+    if holder.get("user") and holder["user"] != claims.me(base):
+        raise ValueError(
+            f"{tid} is taken by {claims.words(holder)}; take it over only after that "
+            f'person\'s yes: forge.py takeover {tid} --reason "..." --confirm'
+        )
+    if state in ("in-progress", "done"):
+        # Depends on means "complete first": a task starts only after its dependencies.
+        waits = progress.unmet_dependencies(root, scope, tid)
+        if waits:
+            raise ValueError(f"{tid} waits for {', '.join(waits)} to be done (Depends on)")
+    if state == "done" and not (evidence or "").strip():
+        raise ValueError("done needs --evidence: the command and its result")
+    plan = plan_doc.load(base, feat)
+    if state == "done" and verify.has_section(plan):
+        missing = verify.check_findings(plan, given, "task")
+        if missing:
+            raise ValueError(
+                f"{tid} is not proven done: " + "; ".join(missing) + " (the plan's Verify)"
+            )
+    if state == "done":
+        _started_first(tid, blocks[tid])
+    if state == "blocked" and not (reason or "").strip():
+        raise ValueError("blocked needs --reason")
+    values = {
+        "Status": state,
+        "Status by": people.short(base),
+        "Evidence": (evidence or "").strip(),
+        "Checks": verify.render(given) if state == "done" else "",
+        "Blocked because": (reason or "").strip(),
+    }
+    taskdoc.write(base, feat, progress.rewrite_block(text, tid, values))
+    verify.clear(base, feat)  # the code moved: a feature verified before must be again
+    data = sync_feature(base, feat, root)
+    recap.stamp_feature(base, feat)
+    live.refresh_if_shown(root, scope)
+    return data
+
+
+SESSION = re.compile(r"^(?:[A-Z]{2,5}:)?(FEAT-\d{3,})/(\d+)$")
+REVIEW_OFFER = (
+    "optional: when a skill, agent or command you already have does code review or security "
+    "review, ask the person whether to run it on this work; none installed, say nothing"
+)
+
+
+def _session(root: Path, args) -> tuple[str, Path, str, int, list[str]]:
+    """(scope, base, feature, number, its tasks in order) of `FEAT-001/1`."""
+    match = SESSION.match(args.session)
+    if match is None:
+        raise ValueError("name the session as FEAT-NNN/<n>, the number of its SESSION file")
+    feat, number = match.group(1), int(match.group(2))
+    scope = workspace.resolve(root, args.scope, feat, Path(args.cwd).resolve(), True)
+    base = workspace.scope_dir(root, scope)
+    path = paths.prompts_dir(base, feat) / f"SESSION-{number}.md"
+    tasks = paths.session_covers(path)
+    if not tasks:
+        raise ValueError(f"no {path.name} for {feat}; write it with task_prompts.py --feat {feat}")
+    return scope, base, feat, number, tasks
+
+
+def _states(base: Path, feat: str) -> dict[str, str]:
+    return {t: markdown.task_progress(b) for t, b in progress.task_blocks(base, feat).items()}
+
+
+def session_start(root: Path, args) -> dict:
+    """`session start`: note the work and mark each task that can start in-progress. A task that
+    waits for another one of the session is started by `session end`, once that one is done."""
+    scope, base, feat, number, tasks = _session(root, args)
+    states = _states(base, feat)
+    started, waiting = [], {}
+    for tid in tasks:
+        waits = progress.unmet_dependencies(root, scope, tid)
+        if states.get(tid) == "done":
+            continue
+        if waits:
+            outside = [w for w in waits if w.split()[0] not in tasks]
+            if outside:
+                raise ValueError(f"{tid} waits for {', '.join(outside)} to be done (Depends on)")
+            waiting[tid] = waits
+            continue
+        if states.get(tid) != "in-progress":
+            set_status(root, scope, feat, tid, "in-progress")
+        started.append(tid)
+    activity.mark(base, scope, "working", tasks, "sw-forge", f"building session {number}")
+    return {"session": f"{feat}/{number}", "started": started, "after_those": waiting}
+
+
+def session_end(root: Path, args) -> dict:
+    """`session end`: write every task back in order, then verify the feature when none is left.
+
+    Every task of the session is done unless `--blocked` names it (with `--reason`) or `--done`
+    names only some. Run it again after a fix: a task already done is left as it is."""
+    scope, base, feat, number, tasks = _session(root, args)
+    given = verify.parse_checks(args.check)
+    blocked = [t.split(":")[-1] for t in args.blocked or []]
+    wanted = [t.split(":")[-1] for t in args.done or [t for t in tasks if t not in blocked]]
+    foreign = [t for t in [*blocked, *wanted] if t not in tasks]
+    if foreign:
+        raise ValueError(f"{', '.join(foreign)}: not in session {number} of {feat}")
+    if blocked and not (args.reason or "").strip():
+        raise ValueError("--blocked needs --reason: what is missing")
+    done, left = [], {}
+    for tid in tasks:
+        state = _states(base, feat).get(tid)
+        if tid in blocked:
+            set_status(root, scope, feat, tid, "blocked", None, args.reason)
+        elif tid not in wanted:
+            left[tid] = str(state)
+        elif state == "done":
+            done.append(tid)
+        elif waits := progress.unmet_dependencies(root, scope, tid):
+            left[tid] = "waits for " + ", ".join(waits)
+        else:
+            if state != "in-progress":
+                set_status(root, scope, feat, tid, "in-progress")
+            set_status(root, scope, feat, tid, "done", args.evidence, None, given)
+            done.append(tid)
+    out: dict = {"session": f"{feat}/{number}", "done": done, "blocked": blocked, "left": left}
+    todo = []
+    states = _states(base, feat)
+    plan = plan_doc.load(base, feat)
+    if states and all(state == "done" for state in states.values()):
+        if verify.has_section(plan) and not increment.built(base, feat):
+            missing = verify.check_findings(plan, given, "feature")
+            if missing or not args.dod:
+                missing += [] if args.dod else ["--dod: every Feature DoD line is met"]
+                todo.append("verify the feature, then run this again with " + "; ".join(missing))
+            else:
+                out["verified"] = verify.record(base, feat, given, args.evidence)
+        sync_feature(base, feat, root)
+        out["feature"] = increment.status(base, feat)
+        if increment.built(base, feat):
+            out["see_it"] = see_it(root, scope, feat)
+            todo.append("ask see_it.ask")
+        recap.stamp_feature(base, feat)
+    if not left and not blocked:
+        todo.append(REVIEW_OFFER)
+    graph.build(root, scope)
+    activity.mark(base, scope, "done", [*done, *blocked], "sw-forge", "session finished")
+    _share_later(root, scope, base, feat, f"{feat} session {number} built")
+    live.refresh_if_shown(root, scope)
+    out["next"] = todo
+    out["report"] = "files changed, test result, criteria met, anything you could not settle"
+    return out
 
 
 def takeover(root: Path, args) -> dict:
@@ -599,6 +773,17 @@ def _run(argv=None):
     take.add_argument("--confirm", action="store_true", help="write it; without, only show")
     take.add_argument("--cwd", default=".")
     take.add_argument("--scope")
+    sess = sub.add_parser("session", help="start or end one build session (its SESSION file)")
+    sess.add_argument("step", choices=("start", "end"))
+    sess.add_argument("session", help="FEAT-NNN/<n>")
+    sess.add_argument("--check", action="append", metavar="NAME=EXIT", help="as for status, verify")
+    sess.add_argument("--evidence", help="end: the test command and its result")
+    sess.add_argument("--done", nargs="+", metavar="TASK", help="end: only these tasks are done")
+    sess.add_argument("--blocked", nargs="+", metavar="TASK", help="end: tasks that are stuck")
+    sess.add_argument("--reason", help="end: what the blocked tasks miss")
+    sess.add_argument("--dod", action="store_true", help="end: every Feature DoD line is met")
+    sess.add_argument("--cwd", default=".")
+    sess.add_argument("--scope")
     show = sub.add_parser("show", help="print every task's state and the feature condition")
     show.add_argument("--feat", required=True)
     show.add_argument("--cwd", default=".")
@@ -636,6 +821,10 @@ def _run(argv=None):
             _recap(root, args)
             print(json.dumps(data, indent=2, sort_keys=True))
             return 0
+        if args.command == "session":
+            step = session_start if args.step == "start" else session_end
+            print(json.dumps(step(root, args), indent=2, sort_keys=True))
+            return 0
         if args.command == "takeover":
             print(json.dumps(takeover(root, args), indent=2, sort_keys=True))
             return 0
@@ -653,54 +842,11 @@ def _run(argv=None):
             raise ValueError(f"not a task id: {args.task}")
         scope = workspace.resolve(root, args.scope, args.task, cwd, True)
         feat = f"FEAT-{parsed_task[0]:03d}"
-        base = workspace.scope_dir(root, scope)
-        increment.guard(base, feat, "change a task status")
-        text = taskdoc.text(base, feat)
-        if text is None:
-            raise ValueError(f"no tasks for {feat}")
-        if tid not in markdown.task_blocks(frontmatter.parse(text).body):
-            raise ValueError(f"{feat} has no active task {tid}")
-        block = markdown.task_blocks(frontmatter.parse(text).body)[tid]
-        holder = claims.of_block(block) or {}
-        if holder.get("user") and holder["user"] != claims.me(base):
-            raise ValueError(
-                f"{tid} is taken by {claims.words(holder)}; take it over only after that "
-                f'person\'s yes: forge.py takeover {tid} --reason "..." --confirm'
-            )
-        if args.state in ("in-progress", "done"):
-            # Depends on means "complete first": a task starts only after its dependencies.
-            waits = progress.unmet_dependencies(root, scope, tid)
-            if waits:
-                raise ValueError(f"{tid} waits for {', '.join(waits)} to be done (Depends on)")
-        if args.state == "done" and not (args.evidence or "").strip():
-            raise ValueError("done needs --evidence: the command and its result")
         given = verify.parse_checks(args.check)
-        plan = plan_doc.load(base, feat)
-        if args.state == "done" and verify.has_section(plan):
-            missing = verify.check_findings(plan, given, "task")
-            if missing:
-                raise ValueError(
-                    f"{tid} is not proven done: " + "; ".join(missing) + " (the plan's Verify)"
-                )
-        if args.state == "done":
-            _started_first(tid, block)
-        if args.state == "blocked" and not (args.reason or "").strip():
-            raise ValueError("blocked needs --reason")
-        values = {
-            "Status": args.state,
-            "Status by": people.short(base),
-            "Evidence": (args.evidence or "").strip(),
-            "Checks": verify.render(given) if args.state == "done" else "",
-            "Blocked because": (args.reason or "").strip(),
-        }
-        taskdoc.write(base, feat, progress.rewrite_block(text, tid, values))
-        verify.clear(base, feat)  # the code moved: a feature verified before must be again
-        data = sync_feature(base, feat, root)
+        data = set_status(root, scope, feat, tid, args.state, args.evidence, args.reason, given)
         # Planned, done and blocked change what others may take; in-progress only moves mine.
         if args.state != "in-progress":
-            _share_later(root, scope, base, feat, f"{tid} {args.state}")
-        recap.stamp_feature(base, feat)
-        live.refresh_if_shown(root, scope)
+            _share_later(root, scope, workspace.scope_dir(root, scope), feat, f"{tid} {args.state}")
         print(json.dumps({"task": tid, **data}, indent=2, sort_keys=True))
         return 0
     except workspace.AskUser as exc:

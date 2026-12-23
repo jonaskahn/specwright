@@ -210,6 +210,62 @@ class StatusFlowTests(test_workflow.WorkflowTestCase):
         self.assertEqual(self.forge("status", "TASK-001-2", "in-progress")[0], 2)
         self.assertIn("verified:", self.plan_path.read_text())
 
+    def session_file(self):
+        put(
+            self.base / "work/general/FEAT-001/plans/prompts/SESSION-1.md",
+            "# Build FEAT-001, session 1: x\n\nspec_hash h · covers TASK-001-1, TASK-001-2\n",
+        )
+
+    def test_one_command_starts_a_session_and_one_ends_it(self):
+        self.forge("plan", "--feat", "FEAT-001")
+        self.session_file()
+        code, data = self.forge("session", "start", "FEAT-001/1")
+        self.assertEqual((code, data["started"]), (0, ["TASK-001-1", "TASK-001-2"]))
+        self.assertEqual(progress.status_of(self.draft), "in-development")
+        end = ("session", "end", "FEAT-001/1", "--evidence", "make test -> ok")
+        code, data = self.forge(*end, *TASK_CHECKS)
+        self.assertEqual((code, data["done"]), (0, ["TASK-001-1", "TASK-001-2"]))
+        self.assertIn("--dod", " ".join(data["next"]), "says what the feature gate still needs")
+        self.assertEqual(progress.status_of(self.draft), "in-development")
+        code, data = self.forge(*end, *FEATURE_CHECKS, "--dod")
+        self.assertEqual((code, data["feature"]), (0, "done"))
+        self.assertIn("Do you want to see it now?", data["see_it"]["ask"])
+        self.assertIn("none installed, say nothing", " ".join(data["next"]))
+
+    def test_a_session_end_keeps_a_stuck_task_open(self):
+        self.forge("plan", "--feat", "FEAT-001")
+        self.session_file()
+        self.forge("session", "start", "FEAT-001/1")
+        end = ("session", "end", "FEAT-001/1", "--evidence", "ok", *TASK_CHECKS)
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(self.forge(*end, "--blocked", "TASK-001-2")[0], 2, "needs a reason")
+            self.assertEqual(self.forge(*end, "--done", "TASK-009-1")[0], 2, "not in the session")
+            self.assertEqual(self.forge("session", "end", "FEAT-001/1")[0], 2, "needs evidence")
+        code, data = self.forge(*end, "--blocked", "TASK-001-2", "--reason", "no sandbox key")
+        self.assertEqual((code, data["done"]), (0, ["TASK-001-1"]))
+        self.assertEqual(data["blocked"], ["TASK-001-2"])
+        self.assertNotIn("verified", data)
+        self.assertEqual(progress.status_of(self.draft), "in-development")
+
+    def test_a_session_does_not_start_on_a_task_that_waits(self):
+        self.forge("plan", "--feat", "FEAT-001")
+        put(
+            self.base / "work/general/FEAT-001/plans/prompts/SESSION-1.md",
+            "# x\n\nspec_hash h · covers TASK-001-2\n",
+        )
+        path = self.base / "work/general/FEAT-001/FEAT-001.tasks.md"
+        head, _, tail = read_tasks(path).partition("### TASK-001-2")
+        put_tasks(
+            path,
+            head
+            + "### TASK-001-2"
+            + tail.replace("Traces to:", "Depends on: TASK-001-1\nTraces to:", 1),
+        )
+        err = io.StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(self.forge("session", "start", "FEAT-001/1")[0], 2)
+        self.assertIn("TASK-001-2 waits for TASK-001-1", err.getvalue())
+
     def test_views_show_each_status_and_its_progress(self):
         self.forge("plan", "--feat", "FEAT-001")
         self.forge("status", "TASK-001-1", "in-progress")
