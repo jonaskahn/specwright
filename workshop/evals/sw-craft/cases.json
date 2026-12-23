@@ -1,6 +1,16 @@
 {
   "cases": [
     {
+      "id": "one-change-many-stories",
+      "prompt": "customers read 'Pending approval' as an error; call it 'Waiting for finance' everywhere (FEAT-001 to FEAT-003 say it, FEAT-001 is built)",
+      "assertions": [
+        "one change request is opened with record.py change --was --now, not one per feature",
+        "the owner is asked for one accept and sees the table of features and criteria",
+        "one task traces to the change request; no task per criterion",
+        "no feature is edited by hand"
+      ]
+    },
+    {
       "id": "craft-001",
       "prompt": "Shape or slice an idea for the refunds group.",
       "assertions": [

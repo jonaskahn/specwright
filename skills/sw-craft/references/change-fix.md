@@ -1,6 +1,6 @@
-# Changing a feature: in place or nested CR
+# Changing features: in place or nested CR
 
-One command starts every change. It reads the feature's state and picks the path
+One command starts every change. It reads the features' state and picks the path
 (`_shared/references/chain.md`, Changes):
 
     record.py change --of FEAT-NNN --title "<the change>" --why "<why>"
@@ -9,6 +9,7 @@ One command starts every change. It reads the feature's state and picks the path
 | --- | --- |
 | `draft`, `in-review` | Edit the feature. No record. |
 | accepted or published, untouched (no task started) | **In place**, below. |
+| several features, or words that change (`--was`, `--now`) | **One nested CR**, below. |
 | touched (a task started, or `in-development`), built (`done`, `shipped`), or version 1 of a feature live before the kit (`origin: as-is`) | **Nested CR**, below. |
 
 **A change to a feature with screens** (it has a `design/` folder, design keys, or a
@@ -43,27 +44,57 @@ the base hash current. (`cr.py` is for these in-place records; a nested CR is ch
 
 If the change would reach a started task, run `record.py change` again. It answers nested CR.
 
-## Nested CR (touched, built, or version 1)
+## Nested CR (touched, built, version 1, or several features)
 
-The built feature, tasks, plans and evidence stay as they are. The CR lives in
-`work/<group>/FEAT-NNN/changes/CR-NNN/` and holds:
+**One change, one CR**, however many features it reaches. Never open one per feature. It lives
+under the first touched feature, in `work/<group>/FEAT-NNN/changes/CR-NNN/`, and holds the Delta,
+its tasks and its plan. `affects` lists every feature.
 
-- **Delta criteria**: a Delta table of added (`new`), changed, withdrawn (Source = reason) or
-  kept criteria, plus Must not change (criteria whose tests stay green).
-- **Delta tasks**: only the work the change needs. IDs continue the feature's numbering.
-- **The CR's plan**, written by sw-forge.
+The same words change in many places (a status name, a label, a limit):
+
+    record.py change --was "Pending approval" --now "Waiting for finance" --title "…" --why "…"
+
+It finds every feature that says them and writes the whole Delta. Show the owner the table; ask
+for the accept. Add `--of FEAT-NNN` for only some features.
+
+Anything else: `record.py change --of FEAT-001 --of FEAT-002 …`, then fill the Delta. One row per
+feature and action:
 
 ```markdown
-| Target | Action | Source |
-| --- | --- | --- |
-| AC-001-1 | change | refund window is now 30 days — DEC-004 |
-| new | add | partial refunds — owner, 2026-12-01 |
-| AC-001-3 | remove | refunds by cheque dropped — DEC-004 |
+| Story | Target | Action | Was | Now | Source |
+| --- | --- | --- | --- | --- | --- |
+| FEAT-001 | AC-001-1, BR-001 | reword | "14 days" | "30 days" | |
+| FEAT-002 | AC-002-3 | change | | | DEC-004 |
+| FEAT-002 | new | add | | | owner, 2026-12-01 |
+| FEAT-001 | AC-001-3 | remove | | | refunds by cheque dropped, DEC-004 |
 ```
 
-The owner accepts the delta like a feature. Its tasks are confirmed, planned and built like
-any tasks. The feature is then the original plus its accepted deltas. A blocking Dev question
-or pending DEC of the CR holds only the CR's plan.
+- `reword` swaps words in the criteria, rules and NFRs it names, or in the whole feature (`all`).
+  Prefer it: it needs no new criterion text. It is the only way to change a rule.
+- `change` and `add` write the full criterion under Delta criteria (`Changes: AC-002-3`,
+  `Changes: new FEAT-002`). `remove` gives the reason as Source.
+- What the table does not name stays, and its tests stay green. Write a Must not change section
+  only to name criteria this change could easily break.
+
+`chain.py check FEAT-NNN --cr CR-NNN` says what is missing, what the change leaves behind (other
+features that say the old words, pictures to draw again) and its **size**:
+
+| Size | What | Form |
+| --- | --- | --- |
+| small | only words change | the table; one task |
+| medium | up to 4 criteria written | table and criteria; one task, or one per layer |
+| large | up to 12 | tasks by outcome or layer; more than one session |
+| split | more | one CR per outcome |
+| new feature | mostly new behaviour | shape a feature instead |
+
+The size is advice. Say it in one line; the owner decides.
+
+After the accept: `chain.py draft FEAT-NNN --cr CR-NNN` writes **one task for the whole change**
+(`Traces to: CR-NNN`). Split it only when layers or outcomes differ. Never one task per criterion.
+A feature nobody started takes its new text at the accept; a touched one when the last CR task is
+done. A criterion keeps its ID, an added one gets the feature's next free ID, a removed one leaves a
+tombstone. The accept of the CR is the accept of that text; never edit a touched feature by hand. A
+blocking Dev question or pending DEC of the CR holds only the CR's plan.
 
 Kinds of delta on version 1 (from an as-is analysis):
 - **Completion**: `add` for missing rows, `change` for partial rows.

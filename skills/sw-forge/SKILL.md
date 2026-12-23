@@ -108,8 +108,9 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
 tasks as a new plan. That is how an in-place change reaches the plan
 (`_shared/references/chain.md`, Changes). It is allowed only while the feature is untouched:
 no task of it started.
-A nested CR (a change to a touched or built feature) is planned as its own plan, from its delta
-tasks (`work/<group>/FEAT-NNN/changes/CR-NNN/`); the feature's own plans and evidence stay.
+A nested CR (a change to touched features) has its own tasks and plan
+(`work/<group>/FEAT-NNN/changes/CR-NNN/`) and its own brief (`task_prompts.py --cr CR-NNN`, then
+`session start|end CR-NNN/1`); the features' own plans and evidence stay.
 Decisions made while planning: record a DEC on the feature and send the change up the chain
 (feature, tasks, then this plan; `chain.py apply DEC-NNN --to FEAT-NNN --layer plan`). A DEC
 still to take in, or a blocking Dev question, holds only the plans of the features it names.

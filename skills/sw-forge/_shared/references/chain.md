@@ -180,23 +180,26 @@ feature keeps its **one FEAT ID** on every path: a change never reserves a new f
 | --- | --- | --- |
 | `draft` or `in-review` | edit | Edit the feature directly. An answered question's amendment is applied with `record.py amend apply AMD-NNN`. No other record. |
 | accepted (also published), **untouched**: no task started | in place | A change request (CR, `subtype: in-place`) records why and the feature's base hash. Then, top down: back up and edit the feature (its approval goes stale), update the tasks and confirm them, **re-plan** every plan whose tasks changed (sw-forge; the prompts are rebuilt), and the owner accepts the feature again. Published: the tracker changes only when the person publishes again (sw-ship). |
-| **touched**: a task started, or `in-development`, `done`, `shipped`, or version 1 of a feature live before the kit (`origin: as-is`) | nested CR | The accepted feature, tasks and plans stay as built. A **nested CR** lives with its feature, in `work/<group>/FEAT-NNN/changes/CR-NNN/`: the **delta criteria** (what is added, changed or withdrawn, with a Must not change list), the **delta tasks** and the CR's own **plan**. The owner reviews and accepts the delta like a feature; its tasks are confirmed, planned and built like any tasks. The feature is then the original plus its accepted CR deltas. Same FEAT ID; no new feature, no `increment_of`. Version 1 has no tasks and no plan; its gaps and changes come as nested CRs. |
+| **several features**, or the same words in any number of them | one nested CR | One CR for the whole change, kept under the first touched feature; `affects` lists them all. One accept. A feature nobody started takes its new text at the accept, a touched one when the CR is built. |
+| **touched**: a task started, or `in-development`, `done`, `shipped`, or version 1 of a feature live before the kit (`origin: as-is`) | nested CR | A **nested CR** carries the change, in `work/<group>/FEAT-NNN/changes/CR-NNN/`: its **Delta**, its **tasks** and its own **plan**. The owner accepts the Delta once; its tasks are confirmed, planned and built like any tasks. The feature's text takes the change when the last of them is done, so it always says what is built. Same FEAT ID; no new feature. Version 1 has no tasks and no plan; its gaps and changes come as nested CRs. |
 
-Nested CR commands: `record.py change --of FEAT-NNN --title T` opens it (`CR-NNN.md`,
-`CR-NNN.tasks.md`, `plans/CR-NNN.plan.md`); `chain.py check FEAT-NNN --cr CR-NNN` checks the
-delta; `record.py accept-change --of FEAT-NNN --cr CR-NNN --by …` accepts it; `chain.py draft
+Nested CR commands: `record.py change --of FEAT-NNN [--of FEAT-NNN…] --title T` opens it
+(`CR-NNN.md`, `CR-NNN.tasks.md`, `plans/CR-NNN.plan.md`); `--was "<words>" --now "<words>"` writes
+its whole Delta, and without `--of` finds every feature that says them. `chain.py check FEAT-NNN
+--cr CR-NNN` checks the delta, says its size and what it leaves behind; `record.py accept-change --of FEAT-NNN --cr CR-NNN --by …` accepts it; `chain.py draft
 FEAT-NNN --cr CR-NNN --layer tasks|plan` drafts the next layer; `chain.py confirm FEAT-NNN
 --tasks --cr CR-NNN --by …` and `chain.py gate tasks|plans --feat FEAT-NNN --cr CR-NNN` work as for
-any feature. Its tasks move with sw-forge, like any task: `forge.py plan --feat FEAT-NNN --cr
-CR-NNN` and `forge.py status TASK-NNN-N <status> --cr CR-NNN`. CR task numbers continue after
-every task of the feature and its other CRs, so none collides.
+any feature. Its tasks move with sw-forge: `forge.py plan --feat FEAT-NNN --cr CR-NNN`,
+`task_prompts.py --cr CR-NNN`, then `forge.py session start|end CR-NNN/1`. CR task numbers continue
+after every task of its home feature and that feature's other CRs, so none collides. When another
+CR changed a feature first, read it again and run `chain.py rebase FEAT-NNN --cr CR-NNN`.
 
 - **Never group rounds.** A change, in place or nested, never sets its group's round back and
   never holds a sibling's feature, tasks or plan, or a later group. It makes stale only the
-  layers of its own feature (or its nested CR).
+  layers of the features it names (or its nested CR).
 - **Content changes only through `record.py change`.** The lifecycle `return-*` transitions
   (sw-start `lifecycle.md`) are for an untouched feature and never edit content. A touched feature is
-  never stepped back; its nested CR changes it.
+  never stepped back, and nobody edits it by hand: its nested CR writes the new text.
 - **Untouched work changes in place.** An untouched feature's wording, tasks and plans are
   updated top down; nothing was built, so nothing is kept as a record.
 
