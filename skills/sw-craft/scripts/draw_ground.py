@@ -38,9 +38,11 @@ _WORDS = tuple((zone, frozenset(words.split())) for zone, words in KINDS)
 # A label that says the case ends in a refusal; `refused` on the node overrides the guess.
 _REFUSED = re.compile(
     r"\b(refus\w*|reject\w*|den(?:y|ied)|declin\w*|fail\w*|cancel\w*|expired?|invalid|"
-    r"blocked|not (?:recorded|allowed|found|possible)|no (?:request|refund|access|entry)\w*)\b",
+    r"blocked|not (?:recorded|allowed|found|possible))\b",
     re.I,
 )
+# As the end of a path "No refund" is a refusal; as a state it only says nothing happened yet.
+_NOTHING = re.compile(r"\bno (?:request|refund|access|entry)\w*\b", re.I)
 
 
 def kind_of(name):
@@ -77,7 +79,10 @@ def refused(node, kind):
     said = node.get("refused")
     if isinstance(said, bool):
         return said
-    return kind in GUESSED and bool(_REFUSED.search(node["label"]))
+    if kind not in GUESSED:
+        return False
+    label = node["label"]
+    return bool(_REFUSED.search(label) or (kind != "state" and _NOTHING.search(label)))
 
 
 def owners(spec):

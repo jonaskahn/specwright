@@ -247,6 +247,8 @@ class Refusals(unittest.TestCase):
     def test_a_refusal_is_hatched_by_its_name_or_by_the_field(self):
         self.assertTrue(draw_ground.refused({"label": "Refused: too late"}, "flowchart"))
         self.assertFalse(draw_ground.refused({"label": "Reject list"}, "architecture"))
+        self.assertTrue(draw_ground.refused({"label": "No refund"}, "flowchart"))
+        self.assertFalse(draw_ground.refused({"label": "No request"}, "state"), "not one yet")
         spec = fixture("flowchart")
         for node in spec["nodes"]:
             node["refused"] = False
