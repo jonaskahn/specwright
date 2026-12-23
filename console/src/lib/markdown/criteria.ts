@@ -165,6 +165,52 @@ export function hoist(items: Criterion[]): { items: Criterion[]; background: Sec
   return { items: next, background: step ? { step, ids } : null };
 }
 
+type Table = Extract<Block, { t: 'table' }>;
+const COLUMN = /^(given|when|then)\b\s*(.*)$/i;
+
+/** A table whose first column is the criterion ID: `| ID | Case | Given order | When | Then |`. */
+function isCriteriaTable(block: Block): block is Table {
+  return block.t === 'table' && /^(id|ac)$/i.test(plainOf(block.head[0] ?? []).trim());
+}
+
+/** One criterion per row. The steps above the table come first in each; a column named after a
+ *  step adds its cell to it, with the rest of the column's name in front. */
+function fromTable(table: Table, shared: Step[]): Criterion[] {
+  const heads = table.head.map((h) => plainOf(h).trim());
+  return table.rows.flatMap((row, n): Criterion[] => {
+    const match = ID.exec(plainOf(row[0] ?? []).trim());
+    if (!match) return [];
+    const steps: Step[] = shared.map((s) => ({ kw: s.kw, c: [...s.c] }));
+    let title = '';
+    heads.slice(1).forEach((head, i) => {
+      const cell = row[i + 1] ?? [];
+      const text = plainOf(cell).trim();
+      const column = COLUMN.exec(head);
+      if (!column) {
+        title ||= text;
+        return;
+      }
+      if (!text || text === '-' || text === '—') return;
+      const kw = KEYWORDS.find((k) => k.toLowerCase() === column[1].toLowerCase())!;
+      const c: Inline[] = column[2] ? [{ t: 'text', v: `${column[2]} ` }, ...cell] : [...cell];
+      const same = steps.find((s) => s.kw === kw);
+      if (same) same.c.push({ t: 'text', v: ', ' }, ...c);
+      else insert(steps, { kw, c });
+    });
+    const then = steps.find((s) => s.kw === 'Then');
+    const line = table.line + 2 + n;
+    return [{ id: match[1], title: title || (then ? plainOf(then.c) : match[1]), line, end: line, steps, rest: [], tag: 'other', background: false }];
+  });
+}
+
+/** Keep Given, When, Then in that order, with each And after the step it belongs to. */
+function insert(steps: Step[], step: Step): void {
+  const rank = (kw: Keyword) => ['Given', 'When', 'Then'].indexOf(kw);
+  const at = steps.findIndex((s) => rank(s.kw) > rank(step.kw));
+  if (at < 0) steps.push(step);
+  else steps.splice(at, 0, step);
+}
+
 const headingText = (b: Block) => (b.t === 'heading' ? plainOf(b.c).trim() : '');
 
 /** The "Acceptance criteria" section of a feature as criteria, or null when it has none. */
@@ -175,22 +221,45 @@ export function findCriteria(doc: Doc): Section | null {
   if (stop < 0) stop = doc.blocks.length;
   const lead: Block[] = [];
   const items: Criterion[] = [];
-  for (const block of doc.blocks.slice(at + 1, stop)) {
-    const match = block.t === 'heading' && block.level === 3 ? ID.exec(headingText(block)) : null;
-    if (match && block.t === 'heading') {
-      items.push({ id: match[1], title: match[2].trim() || match[1], line: block.line, end: block.end, steps: [], rest: [], tag: 'other', background: false });
-      continue;
-    }
+  const place = (block: Block) => {
     const current = items[items.length - 1];
     if (!current) {
       lead.push(block);
-      continue;
+      return;
     }
     current.end = Math.max(current.end, block.end);
     const steps = current.rest.length === 0 ? stepsOf(block) : null;
     if (steps) current.steps.push(...steps);
     else current.rest.push(block);
+  };
+  // What stands between a heading and the next criterion may be the steps a table's rows share.
+  let above: Block[] = [];
+  let inside = false;
+  const settle = () => {
+    above.forEach(place);
+    above = [];
+  };
+  for (const block of doc.blocks.slice(at + 1, stop)) {
+    const match = block.t === 'heading' && block.level === 3 ? ID.exec(headingText(block)) : null;
+    if (match && block.t === 'heading') {
+      settle();
+      inside = true;
+      items.push({ id: match[1], title: match[2].trim() || match[1], line: block.line, end: block.end, steps: [], rest: [], tag: 'other', background: false });
+    } else if (isCriteriaTable(block)) {
+      const shared = above.flatMap((b) => stepsOf(b) ?? []);
+      lead.push(...above.filter((b) => b.t !== 'heading' && !stepsOf(b)));
+      above = [];
+      inside = false;
+      items.push(...fromTable(block, shared));
+    } else if (inside && block.t !== 'heading') {
+      place(block);
+    } else {
+      if (block.t === 'heading') settle();
+      inside = false;
+      above.push(block);
+    }
   }
+  settle();
   if (items.length === 0) return null;
   for (const c of items) c.tag = tagOf(c.title, c.steps);
   const { items: shaped, background } = hoist(items);

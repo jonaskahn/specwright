@@ -829,13 +829,15 @@ def build(seed: int) -> dict[str, dict]:
     built = next(f for f in sort(features, "id") if f["state"] == "done")
     scope, feat = built["id"].split(":")
     cr = f"{scope}:CR-900"
-    built["changeIds"] = [cr]
+    # One request changes the built feature and another one of its project.
+    other = next(f for f in features if f["scope"] == scope and f is not built)
     for f in features:
-        f.setdefault("changeIds", [])
+        f["changeIds"] = [cr] if f in (built, other) else []
     changes = [
         {
             "id": cr,
             "feature": built["id"],
+            "features": [built["id"], other["id"]],
             "scope": scope,
             "title": "Also refund the shipping fee",
             "status": "approved",
@@ -849,6 +851,7 @@ def build(seed: int) -> dict[str, dict]:
             "plannedTasks": 0,
             "doneTasks": 0,
             "criteria": [f"{scope}:CR-900-AC-1"],
+            "changes": [f"{scope}:CR-900-AC-1"],
             "mustNotChange": [f"{scope}:AC-{feat.split('-')[1]}-1"],
             "tasks": [],
             "blockers": [],

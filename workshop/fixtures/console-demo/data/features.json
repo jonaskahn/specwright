@@ -104,7 +104,9 @@
    "doneTasks": 6,
    "planStatus": "done",
    "hasContract": true,
-   "changeIds": []
+   "changeIds": [
+    "API:CR-900"
+   ]
   },
   {
    "id": "API:FEAT-002",
@@ -2866,6 +2868,10 @@
   {
    "id": "API:CR-900",
    "feature": "API:FEAT-000",
+   "features": [
+    "API:FEAT-000",
+    "API:FEAT-001"
+   ],
    "scope": "API",
    "title": "Also refund the shipping fee",
    "status": "approved",
@@ -2879,6 +2885,9 @@
    "plannedTasks": 0,
    "doneTasks": 0,
    "criteria": [
+    "API:CR-900-AC-1"
+   ],
+   "changes": [
     "API:CR-900-AC-1"
    ],
    "mustNotChange": [

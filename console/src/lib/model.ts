@@ -179,7 +179,7 @@ export interface Model {
   tasks: Task[];
   plans: Plan[];
   records: Rec[];
-  /** Nested change requests, by the feature they live in. */
+  /** Nested change requests, by each feature they change. */
   changes: Map<string, ChangeRequest[]>;
   decisions: Decision[];
   activity: ActivityRow[];
@@ -477,7 +477,10 @@ export function buildModel(d: Loaded): Model {
   }
 
   const changes = new Map<string, ChangeRequest[]>();
-  for (const c of d.data.features?.changes ?? []) changes.set(c.feature, [...(changes.get(c.feature) ?? []), c]);
+  for (const c of d.data.features?.changes ?? []) {
+    // One request can change several features; it shows under each of them.
+    for (const f of new Set([c.feature, ...(c.features ?? [])])) changes.set(f, [...(changes.get(f) ?? []), c]);
+  }
   for (const list of changes.values()) list.sort(naturalById);
   return { projects, groups, features, criteria, tasks, plans, records, changes, decisions, activity: d.data.activity?.rows ?? [], agents: d.data.activity?.agents ?? [], credits, history: d.data.activity?.history ?? [], byId, kindOf, groupNames };
 }

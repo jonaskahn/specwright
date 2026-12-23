@@ -144,3 +144,33 @@ describe('values and columns', () => {
     expect([cols.given.length, cols.when.length, cols.then.length]).toEqual([1, 1, 2]);
   });
 });
+
+describe('criteria written as a table', () => {
+  const TABLE = `## Acceptance criteria
+
+### Refund by day
+
+- **Given** a delivered order
+
+| ID | Case | Given day | When | Then refund |
+|---|---|---|---|---|
+| AC-002-6 | Last full day | 7 | the customer asks | "100%" |
+| AC-002-7 | First half day | 8 | the customer asks | "50%" |
+
+### AC-002-8 — Too late
+
+- **Given** day 15
+- **When** the customer asks
+- **Then** the page refuses
+`;
+
+  it('reads each row as a criterion with the steps the rows share', () => {
+    const section = findCriteria(parseMarkdown(TABLE))!;
+    expect(section.items.map((c) => c.id)).toEqual(['AC-002-6', 'AC-002-7', 'AC-002-8']);
+    const [first] = section.items;
+    expect(first.title).toBe('Last full day');
+    expect(first.steps.map((s) => `${s.kw} ${plainOf(s.c)}`)).toEqual(['Given a delivered order, day 7', 'When the customer asks', 'Then refund "100%"']);
+    expect(first.line).toBe(9);
+    expect(section.items[2].rest).toEqual([]);
+  });
+});
