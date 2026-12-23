@@ -15,10 +15,6 @@
   <img src="docs/diagrams/how-it-works.svg" alt="كيف يعمل Specwright، من اليسار إلى اليمين: صِف الفكرة، احسم الأسئلة، اعتمد الميزة (ليس بعد: تعود للتعديل)، خطط الجلسات، ابنِ جلسة واحدة، افحص المعايير (لم تتحقق: الجلسة التالية)، اكتمل مع الأدلة." width="960" />
 </p>
 
-## عرض توضيحي
-
-https://github.com/user-attachments/assets/88707ef3-d205-4041-a97b-2bf1fd80fccc
-
 ## لماذا
 
 <p align="center">

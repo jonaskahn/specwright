@@ -15,10 +15,6 @@
   <img src="docs/diagrams/how-it-works.svg" alt="Specwright 的工作方式，从左到右：描述想法，把问题谈清楚，确认功能（还不行就退回修改），规划会话，实现一个会话，检查验收标准（未达标就进入下一个会话），完成并留下证据。" width="960" />
 </p>
 
-## 演示
-
-https://github.com/user-attachments/assets/88707ef3-d205-4041-a97b-2bf1fd80fccc
-
 ## 为什么
 
 <p align="center">

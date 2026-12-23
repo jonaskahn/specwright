@@ -15,10 +15,6 @@
   <img src="docs/diagrams/how-it-works.svg" alt="Cómo funciona Specwright, de izquierda a derecha: describir la idea, resolver las preguntas, aceptar la funcionalidad (todavía no: vuelve a cambiarse), planificar las sesiones, construir una sesión, comprobar los criterios (no se cumplen: siguiente sesión), terminado con evidencias." width="960" />
 </p>
 
-## Demostración
-
-https://github.com/user-attachments/assets/88707ef3-d205-4041-a97b-2bf1fd80fccc
-
 ## Por qué
 
 <p align="center">

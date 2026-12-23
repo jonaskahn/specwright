@@ -15,10 +15,6 @@
   <img src="docs/diagrams/how-it-works.svg" alt="Specwright가 일하는 방식, 왼쪽에서 오른쪽으로: 아이디어를 설명하고, 질문을 정리하고, 기능을 승인하고(아직이면 다시 수정), 세션을 계획하고, 한 세션을 만들고, 기준을 확인하고(못 맞추면 다음 세션), 근거와 함께 완료." width="960" />
 </p>
 
-## 데모
-
-https://github.com/user-attachments/assets/88707ef3-d205-4041-a97b-2bf1fd80fccc
-
 ## 왜 필요한가
 
 <p align="center">

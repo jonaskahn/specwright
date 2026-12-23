@@ -15,10 +15,6 @@
   <img src="docs/diagrams/how-it-works.svg" alt="So arbeitet Specwright, von links nach rechts: die Idee beschreiben, die Fragen klären, das Feature abnehmen (noch nicht: zurück zur Änderung), die Sitzungen planen, eine Sitzung bauen, die Kriterien prüfen (nicht erfüllt: nächste Sitzung), fertig mit Nachweisen." width="960" />
 </p>
 
-## Demo
-
-https://github.com/user-attachments/assets/88707ef3-d205-4041-a97b-2bf1fd80fccc
-
 ## Warum
 
 <p align="center">

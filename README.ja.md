@@ -15,10 +15,6 @@
   <img src="docs/diagrams/how-it-works.svg" alt="Specwright の流れ、左から右へ：アイデアを伝える、質問を解決する、機能を承認する（まだなら変更に戻る）、セッションを計画する、1セッションを実装する、基準を確認する（満たさなければ次のセッションへ）、根拠付きで完了。" width="960" />
 </p>
 
-## デモ
-
-https://github.com/user-attachments/assets/88707ef3-d205-4041-a97b-2bf1fd80fccc
-
 ## なぜ使うのか
 
 <p align="center">
