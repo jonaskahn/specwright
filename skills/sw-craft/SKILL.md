@@ -178,9 +178,9 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    depth, unless `--skip-debate "<reason>"`). The same accept confirms the feature's fresh
    tasks. A
    changed draft after the accept opens a fresh round; the old hash never carries over.
-7. **Tasks.** Written in step 5, confirmed by the accept. Tasks changed after it: edit
+7. **Tasks.** From step 5, confirmed by the accept; none for version 1. Changed later: edit
    `## Tasks`, `_shared/scripts/chain.py tasks-stamp FEAT-NNN`, then `chain.py confirm FEAT-NNN
-   --tasks --by human|agent|both`.
+   --tasks --by …`.
 
 **Everything stays connected** (`_shared/references/chain.md`). Run `chain.py status` whenever
 a decision is made or anything is edited. Every layer keeps the hash of the one above: an
