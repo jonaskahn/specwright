@@ -106,8 +106,8 @@ Return the existing paths, the compared source IDs and the reason the picture is
 Return paths and link text. The sw-craft run writes them with `scripts/embed_diagram.py`. The
 illustration check itself never edits the draft, rules, IDs or approval; a dismissal edits
 front matter only. After a new or updated picture, sw-craft reruns graph and lint before
-review. The embed is a body edit: the script restamps the hash, and the card is regenerated
-in the later sw-craft steps. Never edit an approved feature: draw the picture and send the
+review. The embed is a body edit: the script restamps the hash. A card file, made only when
+someone asks for one, is made again (`scripts/card_gen.py`). Never edit an approved feature: draw the picture and send the
 embed through a change request.
 
 ## Embedding

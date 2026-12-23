@@ -247,7 +247,7 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted feature goes
    with a UI stack and no saved design decision it refuses. Before the foundation's **plan**,
    `foundation.py design-check --feat FEAT-000` prints no findings: the project design set is
    there and confirmed (`design-handoff.md`).
-4. Continue as any feature: consumer checks, illustration check, hash, card, finish → review.
+4. Continue as any feature: consumer checks, illustration check, hash, finish → review.
 
 ## Rust tooling
 

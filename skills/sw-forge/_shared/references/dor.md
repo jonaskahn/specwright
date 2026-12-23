@@ -14,7 +14,7 @@ while a check fails. Before asking for review, check:
   screenshot or diagram is in `assets:` and in the UI/UX Visuals list.
 - Dependencies are real IDs. Cross-scope IDs are qualified.
 - No open question: rule in `stop-and-ask.md`.
-- The card fits its limits and holds no second copy of the criteria.
+- A card file, when one was made, fits its limits and holds no second copy of the criteria.
 - Review lint passes.
 
 Only sw-craft records approval: the owner's accept, or an optional formal sign-off with role,

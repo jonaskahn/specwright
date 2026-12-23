@@ -29,7 +29,7 @@ Maintenance never does the next station's work. The hand-off in step 9 does, by 
 
 | Change | Follow-up |
 | --- | --- |
-| Requirements or body | Recompute hash; refresh the card. Never keep stale approval valid. |
+| Requirements or body | Recompute hash; make a card file again only when one was made. Never keep stale approval valid. |
 | IDs or trace relations | Update allowed RTM fields through the trace implementation. Never infer links or break column ownership. |
 | Assets supplied or referenced | Collect authorized assets; deduplicate; register provenance and associations. Missing assets stay explicit. Scan before shared persistence. |
 | Plan saved or revised; other content changed; graph stale | After asset and visual work, build or update the graph and query it. Verify freshness on a no-op. |
