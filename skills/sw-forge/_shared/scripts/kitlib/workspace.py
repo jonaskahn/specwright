@@ -261,7 +261,7 @@ ALWAYS_ALLOWED = {"console", "node_modules", "projects", "skills"}
 
 def stray_folders(base: Path, ignore: list[str] | tuple[str, ...] = ()) -> list[str]:
     """Top-level folders of a project that the kit does not know; nothing in them is read."""
-    known = {d.split("/")[0] for d in schema.SCOPE_DIRS}
+    known = {d.split("/")[0] for d in schema.SCOPE_DIRS} | {paths.DESIGN_SET}
     allowed = known | ALWAYS_ALLOWED | {str(i).strip("/") for i in ignore}
     return sorted(
         p.name

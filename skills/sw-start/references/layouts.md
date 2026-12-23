@@ -30,6 +30,7 @@ project) or `workspace.yaml` (program). All spec paths are relative to it.
     │  ├─ baseline/      the legacy register, as-is analyses
     │  ├─ candidates/    worker files, assignment.tsv
     │  └─ diagrams/      pictures that belong to no single feature
+    ├─ design/           the project design set: DESIGN.md, its library, system/
     ├─ work/             stage 3 · what we build
     │  ├─ foundation/
     │  │  └─ FEAT-000/  the foundation; foundation/ holds its documents (README, design system, ...)
@@ -55,6 +56,7 @@ any other top-level folder (list extras in the manifest `ignore_folders`).
 | --- | --- |
 | `inputs/` | sw-craft intake; the assets capability writes `assets/` |
 | `analysis/` | sw-craft |
+| `design/` | sw-craft (`_shared/references/design-handoff.md`) |
 | `work/<group>/FEAT-NNN/` feature, tasks, `review/`, `diagrams/` | sw-craft |
 | `work/<group>/FEAT-NNN/plans/` | sw-forge |
 | `records/` | `record.py`, sw-craft |

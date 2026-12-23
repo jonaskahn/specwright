@@ -176,7 +176,7 @@ class FlatTests(WorkspaceTestCase):
     def test_stray_folders_are_reported_but_known_and_hidden_ones_are_not(self):
         self.init_flat()
         self.assertEqual(workspace.stray_folders(self.root), [])
-        for name in ("scratch", "old-notes", ".git", "node_modules", "skills", ".hidden"):
+        for name in ("scratch", "old-notes", ".git", "node_modules", "skills", ".hidden", "design"):
             (self.root / name).mkdir(exist_ok=True)
         (self.root / "README.md").write_text("a file, not a folder")
         self.assertEqual(workspace.stray_folders(self.root), ["old-notes", "scratch"])
