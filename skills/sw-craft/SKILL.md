@@ -1,6 +1,6 @@
 ---
 name: sw-craft
-description: Discovers what the user really needs through conversation, then creates idea briefs, splits and milestones, features, diagrams and tasks, reviews them for owner acceptance, and applies changes to features. Use when the user has a raw idea or mockup, when importing sources, analysing behaviour, shaping ideas, writing or changing features, splitting tasks, drawing diagrams, or reviewing FEAT-001. Runs intake through confirmed tasks unless a station is named. Do NOT use for implementation plans (use sw-forge), publishing to Jira, GitHub or GitLab (use sw-ship), or writing code.
+description: Discovers what the user really needs through conversation, then creates idea briefs, splits and milestones, features, diagrams and tasks, reviews them for owner acceptance, and applies changes to features. Use when the user has a raw idea or mockup, when importing sources, analysing behaviour, shaping ideas, writing or changing features, splitting tasks, drawing diagrams (also on request, "draw FEAT-004"), or reviewing FEAT-001. Runs intake through confirmed tasks unless a station is named. Do NOT use for implementation plans (use sw-forge), publishing to Jira, GitHub or GitLab (use sw-ship), or writing code.
 ---
 
 # sw-craft
@@ -63,8 +63,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
      (`references/intake-batches.md`). `scripts/intake.py preflight <paths>` (whole corpus,
      nothing read), `plan <paths> [--budget N]` (token budget per batch, default 40000), then
      per batch `import`, `template`, read every listed file, `record`. Each batch teaches the
-     material profile (categories, tags, topics, glossary, named things, source trust,
-     conflict hints, gaps) and rebuilds the rich map (`analysis/material/MAP.md`). **Stop when
+     material profile and rebuilds the rich map (`analysis/material/MAP.md`). **Stop when
      `record` proposes a new category or a merge: the owner decides** (`intake.py category
      confirm|rename|merge|reject`). Repeat until `intake.py next` names no batch, then show
      the map.
@@ -181,6 +180,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
 7. **Tasks.** From step 5, confirmed by the accept; none for version 1. Changed later: edit
    `## Tasks`, `_shared/scripts/chain.py tasks-stamp FEAT-NNN`, then `chain.py confirm FEAT-NNN
    --tasks --by …`.
+8. **Draw on request**, any state: `references/draw-on-request.md` (never unasked in `agents`).
 
 **Everything stays connected** (`_shared/references/chain.md`). Run `chain.py status` whenever
 a decision is made or anything is edited. Every layer keeps the hash of the one above: an
@@ -250,7 +250,7 @@ its `menu` (plan with sw-forge, craft the next feature, or later; The role bound
 | How to read code for behaviour, statuses, confidence | references/method.md |
 | Repository docs, root plans, reconciliation | references/repository-context.md |
 | Writing ACs, rules, NFR thresholds | references/ac-writing.md; references/ears.md; references/business-rules.md; references/nfr-defaults.md |
-| Drawing (chip says needs or check); its style | references/illustration-need.md; references/type-picker.md; the chosen references/type-<kind>.md; scripts/drawing_style.py |
+| Drawing: chip, request, style | references/illustration-need.md; references/draw-on-request.md; references/type-picker.md; scripts/draw_request.py; scripts/drawing_style.py |
 | Source provenance, original bytes | scripts/provenance.py --help |
 | Gherkin or card export; diagram render and embed | scripts/export_feature.py --help; scripts/card_gen.py; scripts/render_diagram.py --help; scripts/embed_diagram.py --help |
 | A technical concern: discussion, outcomes, technical tasks and features | _shared/references/concern.md |

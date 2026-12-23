@@ -48,7 +48,7 @@
   "scripts/kitlib/activity.py": "1aea9767014a",
   "scripts/kitlib/adopt.py": "20419cbd5071",
   "scripts/kitlib/analysis.py": "2cf820b1b0d0",
-  "scripts/kitlib/audience.py": "c75c31cae770",
+  "scripts/kitlib/audience.py": "b2a47eac37a6",
   "scripts/kitlib/baseline.py": "a484f69297b6",
   "scripts/kitlib/blockers.py": "30603713cdd3",
   "scripts/kitlib/boards.py": "b5f4b914a57d",

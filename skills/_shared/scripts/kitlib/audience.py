@@ -48,6 +48,9 @@ PROFILES: dict[str, dict[str, Any]] = {
         # Design handoff: screen files of a named design skill list the features and criteria
         # they serve by ID (design-handoff.md, Audience). Fusion keeps design files ID-free.
         "design_trace": False,
+        # A picture the person asked for (draw_request.py): embedded in a draft feature, or
+        # asked where to save. Neither audience draws one unasked.
+        "drawing_save": "embed",
     },
     "agents": {
         "illustration_warning": False,
@@ -60,6 +63,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "plan_brief": False,
         "review_record_tracked": False,
         "design_trace": True,
+        "drawing_save": "ask",
     },
 }
 

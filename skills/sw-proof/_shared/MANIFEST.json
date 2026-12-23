@@ -19,7 +19,7 @@
   "scripts/identity.py": "fab9124ec722",
   "scripts/kitlib/__init__.py": "bff2f23bd7d1",
   "scripts/kitlib/activity.py": "1aea9767014a",
-  "scripts/kitlib/audience.py": "c75c31cae770",
+  "scripts/kitlib/audience.py": "b2a47eac37a6",
   "scripts/kitlib/blockers.py": "30603713cdd3",
   "scripts/kitlib/boards.py": "b5f4b914a57d",
   "scripts/kitlib/chain.py": "93de8c594ed1",
