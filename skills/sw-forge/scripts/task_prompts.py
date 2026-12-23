@@ -34,11 +34,13 @@ if str(_shared) not in sys.path:
 
 from kitlib import (  # noqa: E402
     analysis,
+    changes,
     deps,
     frontmatter,
     fsio,
     hashing,
     ids,
+    landing,
     live,
     markdown,
     paths,
@@ -162,6 +164,117 @@ def _rules(body: str, refs: list[str], criteria: str) -> list[str]:
     return out + _bullets(body, "Edge cases and error behavior")
 
 
+def _task_text(tid: str, block, plan, mark: str = "") -> str:
+    """One task as its builder reads it: the plan's section, then what the task itself says."""
+    lines = [f"### {tid} — {block.title}{mark}", ""]
+    section = plan.tasks.get(tid) if plan else None
+    if section:
+        lines += [f"{name}: {section.fields.get(name, 'UNKNOWN')}" for name in plan_doc.TASK_FIELDS]
+    else:
+        lines.append("Plan: UNKNOWN — the plan has no section for this task; stop and ask.")
+    said = [str(value).strip() for value in section.fields.values()] if section else []
+    for name in ("Do", "Done when", "Visuals", "Stop and ask if"):
+        value = block.field_line(name)
+        if value and value.lower() != "none" and value.strip() not in said:
+            lines.append(f"{name}: {value}" if "\n" not in value else f"{name}:\n{value}")
+    return "\n".join(lines)
+
+
+def _stack_lines(profile, layers: list) -> list[str]:
+    libs = (profile or {}).get("libraries") or {}
+    found = [(layer, stack.layer_line(profile, layer)) for layer in layers]
+    out = [f"Stack, {layer}: {line}" for layer, line in found if line]
+    if not ((profile or {}).get("locked") or {}).get("hash"):
+        out.append("Stack: NOT LOCKED")
+    out += [f"Convention: {c}" for c in (profile or {}).get("conventions") or []]
+    if libs.get("forbidden"):
+        out.append("Forbidden: " + ", ".join(libs["forbidden"]))
+    if libs.get("needs_approval"):
+        out.append("Ask before using: " + ", ".join(libs["needs_approval"]))
+    return out
+
+
+def _change_text(base: Path, feat: str, cr: str, body: str) -> list[str]:
+    """What a change request asks: its reworded items as rows, then the full text of each criterion
+    it changes or adds, under the ID it will have, and what it withdraws."""
+    rows, blocks = changes.story_rows(base, feat, cr), changes.criteria(body)
+    building = set(changes.to_build(base, feat, cr).values())
+    words, criteria, gone, named = [], [], [], []
+    for story in dict.fromkeys(row.feat for row in rows if row.feat in building):
+        old = landing.story_body(base, story)
+        new = landing.rewrite(old, story, rows, blocks, cr)
+        mine = [row for row in rows if row.feat == story]
+        for row in mine:
+            if row.action == "reword":
+                items = ", ".join(landing.reworded(row, old)) or "wording outside its criteria"
+                words.append(f"| {story} | {items} | {row.was} | {row.now} |")
+        wanted = [t for row in mine if row.action == "change" for t in row.targets]
+        wanted += new.added.values()
+        section = markdown.sections(new.body).get("Acceptance criteria")
+        text = markdown.ac_extract(section, wanted)
+        criteria += [text] if text else []
+        gone += [f"- {t}" for row in mine if row.action == "remove" for t in row.targets]
+        named += (
+            [line for line in _rules(new.body, [], text) if line.startswith("- BR")] if text else []
+        )
+    out: list[str] = []
+    if words:
+        out += ["## Words that change", "", "| Story | Criteria | Was | Now |", "|---|---|---|---|"]
+        out += [*words, ""]
+    if named:
+        out += ["## Rules", "", *dict.fromkeys(named), ""]
+    if criteria:
+        out += ["## Acceptance criteria: one named test each", "", "\n\n".join(criteria), ""]
+    if gone:
+        out += ["## Withdrawn: take out the behaviour and its test", "", *gone, ""]
+    return [*out, "Every other criterion keeps holding; its tests stay green.", ""]
+
+
+def build_change(base: Path, scope: str, cr: str, feat: str | None = None):
+    """The build briefs of a nested change request, in its own plans/prompts folder."""
+    feat, path = changes.locate(base, cr, feat)
+    problems = changes.plan_gate(base, feat, cr) or changes.check_plan(base, feat, cr)
+    if problems:
+        return [], problems[:5]
+    text = path.read_text(encoding="utf-8")
+    parsed = frontmatter.parse(text)
+    plan = plan_doc.parse(paths.cr_plans_of(base, feat, cr)[0])
+    blocks = changes.task_blocks(base, feat, cr)
+    order = _order(blocks)
+    bodies = {
+        tid: _task_text(tid, blocks[tid], plan)
+        for tid in order
+        if markdown.task_progress(blocks[tid]) != "done"
+    }
+    folder = paths.cr_plan_dir(base, feat, cr) / paths.PROMPTS
+    folder.mkdir(parents=True, exist_ok=True)
+    profile = stack.effective(_root_of(base), scope)
+    why = markdown.sections(parsed.body).get("Why")
+
+    def shared(tids: list[str]) -> list[str]:
+        layers = list(dict.fromkeys(markdown.task_layer(blocks[t].title) for t in tids))
+        out = [*_change_text(base, feat, cr, parsed.body), "## Build", "", _context(plan)]
+        return out + _stack_lines(profile, layers)
+
+    weights = {t: max(1, len(s.files)) for t, s in plan.tasks.items()}
+    sessions = _sessions(order, blocks, list(bodies), _budget(base), weights)
+    parts = {
+        "goal": " ".join(why.text.split()) if why else "",
+        "dod": plan.section_text("Feature DoD"),
+        "final": True,
+        "commands": lambda n, last: _status_commands(base, scope, cr, n, plan, last),
+        "checks": lambda last: _checks(plan, last, _layer_tests(profile, blocks, bodies)),
+        "shared": shared,
+        "bodies": bodies,
+    }
+    title = str((parsed.fm or {}).get("title") or cr)
+    written = _write_sessions(folder, cr, title, changes.cr_hash(text)[:19], sessions, parts)
+    for old in folder.glob("SESSION-*.md"):
+        if old not in written:
+            old.unlink()
+    return written, []
+
+
 def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], list[str]]:
     feature_path = paths.feature_doc(base, feat)
     tasks_text = taskdoc.text(base, feat)
@@ -200,8 +313,6 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     acs = markdown.ac_blocks(ac_section)
     blocks = markdown.task_blocks(tp.body)
     profile = stack.effective(_root_of(base), scope)
-    lock = (profile or {}).get("locked") or {}
-    libs = (profile or {}).get("libraries") or {}
     summary = str(sp.fm.get("title") or sp.fm.get("jira_summary") or feat)
     folder = paths.prompts_dir(base, feat)
     folder.mkdir(parents=True, exist_ok=True)
@@ -217,19 +328,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             continue
         traced[tid] = [r.id for r in ids.find_refs(b.field_line("Traces to"))]
         draft_mark = " · DRAFT: do not start" if status != "ready" else ""
-        lines = [f"### {tid} — {b.title}{draft_mark}", ""]
-        section = plan.tasks.get(tid) if plan else None
-        if section:
-            lines += [
-                f"{name}: {section.fields.get(name, 'UNKNOWN')}" for name in plan_doc.TASK_FIELDS
-            ]
-        else:
-            lines.append("Plan: UNKNOWN — the plan has no section for this task; stop and ask.")
-        for name in ("Do", "Done when", "Visuals", "Stop and ask if"):
-            value = b.field_line(name)
-            if value and value.lower() != "none":
-                lines.append(f"{name}: {value}" if "\n" not in value else f"{name}:\n{value}")
-        prompted[tid] = "\n".join(lines)
+        prompted[tid] = _task_text(tid, b, plan, draft_mark)
 
     def shared(tids: list[str]) -> list[str]:
         """What to know before building: rules, criteria, then how the code is approached."""
@@ -245,17 +344,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         if screen:
             out += ["", "## Screen", "", *screen]
         out += ["", "## Build", "", context or "UNKNOWN"]
-        for layer in layers:
-            line = stack.layer_line(profile, layer)
-            if line:
-                out.append(f"Stack, {layer}: {line}")
-        if not lock.get("hash"):
-            out.append("Stack: NOT LOCKED")
-        out += [f"Convention: {c}" for c in (profile or {}).get("conventions") or []]
-        if libs.get("forbidden"):
-            out.append("Forbidden: " + ", ".join(libs["forbidden"]))
-        if libs.get("needs_approval"):
-            out.append("Ask before using: " + ", ".join(libs["needs_approval"]))
+        out += _stack_lines(profile, layers)
         if design_docs and any(layer in schema.UI_TASK_LAYERS for layer in layers):
             out += ["Read DESIGN.md first and use its tokens. Design files:", design_docs]
         if existing["target"] and (existing["read_first"] or existing["keep"]):
@@ -423,7 +512,7 @@ def _status_commands(base: Path, scope: str, feat: str, n: int, plan, last: bool
     forge = _command(Path(__file__).resolve().parent / "forge.py", project)
     names = verify.needed(plan, "feature" if last else "task") if verify.has_section(plan) else []
     flags = "".join(f" --check {name}=<exit>" for name in names)
-    flags += " --dod" if last and names else ""
+    flags += " --dod" if last and names and feat.startswith("FEAT-") else ""
     session = f"{feat}/{n} --scope {scope}"
     return [
         f"Start: `{forge} session start {session}`",
@@ -503,7 +592,8 @@ def _root_of(base: Path) -> Path:
 @live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--feat", required=True)
+    parser.add_argument("--feat", help="the feature; not needed with --cr")
+    parser.add_argument("--cr", help="write the briefs of this nested change request (CR-NNN)")
     parser.add_argument("--scope")
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--draft", action="store_true", help="also for tasks not yet ready")
@@ -513,9 +603,15 @@ def main(argv=None):
         root = workspace.find_root(cwd)
         if root is None:
             raise ValueError("no workspace")
-        scope = workspace.resolve(root, args.scope, args.feat, cwd, True)
-        feat = args.feat.split(":")[-1]
-        written, problems = build(workspace.scope_dir(root, scope), scope, feat, args.draft)
+        if not (args.feat or args.cr):
+            raise ValueError("name --feat FEAT-NNN or --cr CR-NNN")
+        scope = workspace.resolve(root, args.scope, args.feat or args.cr, cwd, True)
+        base = workspace.scope_dir(root, scope)
+        feat = args.feat.split(":")[-1] if args.feat else None
+        if args.cr:
+            written, problems = build_change(base, scope, args.cr.split(":")[-1], feat)
+        else:
+            written, problems = build(base, scope, str(feat), args.draft)
         if problems:
             print("\n".join(problems), file=sys.stderr)
             return 1

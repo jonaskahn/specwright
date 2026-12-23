@@ -51,6 +51,7 @@ import argparse
 import json
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 _here = Path(__file__).resolve().parent
@@ -376,109 +377,177 @@ def set_status(
     return data
 
 
-SESSION = re.compile(r"^(?:[A-Z]{2,5}:)?(FEAT-\d{3,})/(\d+)$")
+SESSION = re.compile(r"^(?:[A-Z]{2,5}:)?((?:FEAT|CR)-\d{3,})/(\d+)$")
 REVIEW_OFFER = (
     "optional: when a skill, agent or command you already have does code review or security "
     "review, ask the person whether to run it on this work; none installed, say nothing"
 )
 
 
-def _session(root: Path, args) -> tuple[str, Path, str, int, list[str]]:
-    """(scope, base, feature, number, its tasks in order) of `FEAT-001/1`."""
+@dataclass
+class Session:
+    """One SESSION file: `FEAT-001/1` of a feature, `CR-001/1` of a nested change request."""
+
+    scope: str
+    base: Path
+    item: str
+    feat: str  # the feature itself, or the one a change request is kept under
+    number: int
+    tasks: list[str]
+
+    @property
+    def change(self) -> str | None:
+        return self.item if self.item.startswith("CR-") else None
+
+    def states(self) -> dict[str, str]:
+        blocks = (
+            changes.task_blocks(self.base, self.feat, self.change)
+            if self.change
+            else progress.task_blocks(self.base, self.feat)
+        )
+        return {tid: markdown.task_progress(block) for tid, block in blocks.items()}
+
+    def waits(self, root: Path, tid: str) -> list[str]:
+        if self.change:
+            return changes.unmet_dependencies(self.base, self.feat, self.change, tid)
+        return progress.unmet_dependencies(root, self.scope, tid)
+
+    def move(self, root: Path, tid: str, state: str, evidence="", reason="", given=None) -> None:
+        if self.change:
+            changes.set_task_status(self.base, self.feat, self.change, tid, state, evidence, reason)
+        else:
+            set_status(root, self.scope, self.feat, tid, state, evidence, reason, given)
+
+    def plan(self):
+        if self.change:
+            found = paths.cr_plans_of(self.base, self.feat, self.change)
+            return plan_doc.parse(found[0]) if found else None
+        return plan_doc.load(self.base, self.feat)
+
+
+def _session(root: Path, args) -> Session:
     match = SESSION.match(args.session)
     if match is None:
-        raise ValueError("name the session as FEAT-NNN/<n>, the number of its SESSION file")
-    feat, number = match.group(1), int(match.group(2))
-    scope = workspace.resolve(root, args.scope, feat, Path(args.cwd).resolve(), True)
+        raise ValueError("name the session as FEAT-NNN/<n> or CR-NNN/<n>, as on its first lines")
+    item, number = match.group(1), int(match.group(2))
+    scope = workspace.resolve(root, args.scope, item, Path(args.cwd).resolve(), True)
     base = workspace.scope_dir(root, scope)
-    path = paths.prompts_dir(base, feat) / f"SESSION-{number}.md"
-    tasks = paths.session_covers(path)
+    feat = item
+    folder = paths.prompts_dir(base, feat)
+    option = f"--feat {item}"
+    if item.startswith("CR-"):
+        feat, _ = changes.locate(base, item)
+        folder = paths.cr_plan_dir(base, feat, item) / paths.PROMPTS
+        option = f"--cr {item}"
+    tasks = paths.session_covers(folder / f"SESSION-{number}.md")
     if not tasks:
-        raise ValueError(f"no {path.name} for {feat}; write it with task_prompts.py --feat {feat}")
-    return scope, base, feat, number, tasks
-
-
-def _states(base: Path, feat: str) -> dict[str, str]:
-    return {t: markdown.task_progress(b) for t, b in progress.task_blocks(base, feat).items()}
+        raise ValueError(f"no SESSION-{number}.md for {item}; write it: task_prompts.py {option}")
+    return Session(scope, base, item, feat, number, tasks)
 
 
 def session_start(root: Path, args) -> dict:
     """`session start`: note the work and mark each task that can start in-progress. A task that
     waits for another one of the session is started by `session end`, once that one is done."""
-    scope, base, feat, number, tasks = _session(root, args)
-    states = _states(base, feat)
+    session = _session(root, args)
+    states = session.states()
     started, waiting = [], {}
-    for tid in tasks:
-        waits = progress.unmet_dependencies(root, scope, tid)
+    for tid in session.tasks:
+        waits = session.waits(root, tid)
         if states.get(tid) == "done":
             continue
         if waits:
-            outside = [w for w in waits if w.split()[0] not in tasks]
+            outside = [w for w in waits if w.split()[0] not in session.tasks]
             if outside:
                 raise ValueError(f"{tid} waits for {', '.join(outside)} to be done (Depends on)")
             waiting[tid] = waits
             continue
         if states.get(tid) != "in-progress":
-            set_status(root, scope, feat, tid, "in-progress")
+            session.move(root, tid, "in-progress")
         started.append(tid)
-    activity.mark(base, scope, "working", tasks, "sw-forge", f"building session {number}")
-    return {"session": f"{feat}/{number}", "started": started, "after_those": waiting}
+    doing = f"building {session.item} session {session.number}"
+    activity.mark(session.base, session.scope, "working", session.tasks, "sw-forge", doing)
+    return {"session": args.session, "started": started, "after_those": waiting}
 
 
-def session_end(root: Path, args) -> dict:
-    """`session end`: write every task back in order, then verify the feature when none is left.
-
-    Every task of the session is done unless `--blocked` names it (with `--reason`) or `--done`
-    names only some. Run it again after a fix: a task already done is left as it is."""
-    scope, base, feat, number, tasks = _session(root, args)
-    given = verify.parse_checks(args.check)
+def _write_back(root: Path, session: Session, args, given: dict[str, int]) -> dict:
+    """Move every task of the session to where `session end` says it stands."""
     blocked = [t.split(":")[-1] for t in args.blocked or []]
-    wanted = [t.split(":")[-1] for t in args.done or [t for t in tasks if t not in blocked]]
-    foreign = [t for t in [*blocked, *wanted] if t not in tasks]
+    finished = args.done or [t for t in session.tasks if t not in blocked]
+    wanted = [t.split(":")[-1] for t in finished]
+    foreign = [t for t in [*blocked, *wanted] if t not in session.tasks]
     if foreign:
-        raise ValueError(f"{', '.join(foreign)}: not in session {number} of {feat}")
+        raise ValueError(f"{', '.join(foreign)}: not in {args.session}")
     if blocked and not (args.reason or "").strip():
         raise ValueError("--blocked needs --reason: what is missing")
+    if session.change and verify.has_section(session.plan()):
+        missing = verify.check_findings(session.plan(), given, "feature")
+        if wanted and missing:
+            raise ValueError(f"{session.item} is not proven done: " + "; ".join(missing))
     done, left = [], {}
-    for tid in tasks:
-        state = _states(base, feat).get(tid)
+    for tid in session.tasks:
+        state = session.states().get(tid)
         if tid in blocked:
-            set_status(root, scope, feat, tid, "blocked", None, args.reason)
+            session.move(root, tid, "blocked", reason=args.reason)
         elif tid not in wanted:
             left[tid] = str(state)
         elif state == "done":
             done.append(tid)
-        elif waits := progress.unmet_dependencies(root, scope, tid):
+        elif waits := session.waits(root, tid):
             left[tid] = "waits for " + ", ".join(waits)
         else:
             if state != "in-progress":
-                set_status(root, scope, feat, tid, "in-progress")
-            set_status(root, scope, feat, tid, "done", args.evidence, None, given)
+                session.move(root, tid, "in-progress")
+            session.move(root, tid, "done", args.evidence or "", given=given)
             done.append(tid)
-    out: dict = {"session": f"{feat}/{number}", "done": done, "blocked": blocked, "left": left}
+    return {"done": done, "blocked": blocked, "left": left}
+
+
+def _finish_feature(root: Path, session: Session, args, given: dict[str, int], out: dict) -> list:
+    """After a feature's last task: verify it, or say what its gate still needs."""
+    base, feat, plan = session.base, session.feat, session.plan()
     todo = []
-    states = _states(base, feat)
-    plan = plan_doc.load(base, feat)
-    if states and all(state == "done" for state in states.values()):
-        if verify.has_section(plan) and not increment.built(base, feat):
-            missing = verify.check_findings(plan, given, "feature")
-            if missing or not args.dod:
-                missing += [] if args.dod else ["--dod: every Feature DoD line is met"]
-                todo.append("verify the feature, then run this again with " + "; ".join(missing))
-            else:
-                out["verified"] = verify.record(base, feat, given, args.evidence)
-        sync_feature(base, feat, root)
-        out["feature"] = increment.status(base, feat)
-        if increment.built(base, feat):
-            out["see_it"] = see_it(root, scope, feat)
-            todo.append("ask see_it.ask")
-        recap.stamp_feature(base, feat)
-    if not left and not blocked:
+    if verify.has_section(plan) and not increment.built(base, feat):
+        missing = verify.check_findings(plan, given, "feature")
+        missing += [] if args.dod else ["--dod: every Feature DoD line is met"]
+        if missing:
+            todo.append("verify the feature, then run this again with " + "; ".join(missing))
+        else:
+            out["verified"] = verify.record(base, feat, given, args.evidence)
+    sync_feature(base, feat, root)
+    out["feature"] = increment.status(base, feat)
+    if increment.built(base, feat):
+        out["see_it"] = see_it(root, session.scope, feat)
+        todo.append("ask see_it.ask")
+    recap.stamp_feature(base, feat)
+    return todo
+
+
+def session_end(root: Path, args) -> dict:
+    """`session end`: write every task back in order, then close what the session completes.
+
+    Every task of the session is done unless `--blocked` names it (with `--reason`) or `--done`
+    names only some. Run it again after a fix: a task already done is left as it is. After its
+    last task a feature is verified, and a change request is applied: the stories it changes take
+    their new text."""
+    session = _session(root, args)
+    given = verify.parse_checks(args.check)
+    out = {"session": args.session, **_write_back(root, session, args, given)}
+    states = session.states()
+    todo: list[str] = []
+    if session.change:
+        state = changes.state_of(session.base, session.feat, session.change)
+        out["change"] = state["status"]
+        if state["status"] == "applied":
+            out["stories"] = state["stories"]
+    elif states and all(state == "done" for state in states.values()):
+        todo += _finish_feature(root, session, args, given, out)
+    if not out["left"] and not out["blocked"]:
         todo.append(REVIEW_OFFER)
-    graph.build(root, scope)
-    activity.mark(base, scope, "done", [*done, *blocked], "sw-forge", "session finished")
-    _share_later(root, scope, base, feat, f"{feat} session {number} built")
-    live.refresh_if_shown(root, scope)
+    graph.build(root, session.scope)
+    moved = [*out["done"], *out["blocked"]]
+    activity.mark(session.base, session.scope, "done", moved, "sw-forge", "session finished")
+    _share_later(root, session.scope, session.base, session.feat, f"{args.session} built")
+    live.refresh_if_shown(root, session.scope)
     out["next"] = todo
     out["report"] = "files changed, test result, criteria met, anything you could not settle"
     return out
@@ -775,7 +844,7 @@ def _run(argv=None):
     take.add_argument("--scope")
     sess = sub.add_parser("session", help="start or end one build session (its SESSION file)")
     sess.add_argument("step", choices=("start", "end"))
-    sess.add_argument("session", help="FEAT-NNN/<n>")
+    sess.add_argument("session", help="FEAT-NNN/<n>, or CR-NNN/<n>")
     sess.add_argument("--check", action="append", metavar="NAME=EXIT", help="as for status, verify")
     sess.add_argument("--evidence", help="end: the test command and its result")
     sess.add_argument("--done", nargs="+", metavar="TASK", help="end: only these tasks are done")

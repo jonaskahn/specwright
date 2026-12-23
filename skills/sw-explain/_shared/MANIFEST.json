@@ -51,7 +51,7 @@
   "scripts/kitlib/live.py": "b250e4397429",
   "scripts/kitlib/markdown.py": "1fb6461c989a",
   "scripts/kitlib/miniyaml.py": "73a1bbe68a05",
-  "scripts/kitlib/paths.py": "21cbd1b7968d",
+  "scripts/kitlib/paths.py": "f41758f083a2",
   "scripts/kitlib/plan_doc.py": "74777b8f69e7",
   "scripts/kitlib/progress.py": "c2bfb29d02ad",
   "scripts/kitlib/proof.py": "61c3404a6a84",

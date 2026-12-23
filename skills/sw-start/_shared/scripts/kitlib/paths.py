@@ -106,7 +106,10 @@ GUIDE_NAME = "GUIDE.md"
 
 # Files a script writes again on demand, so git does not track them: every board, the session
 # prompts and the review pack and reviewer brief. The debate record stays tracked.
-REGENERATED = (f"{WORK}/*/*/{PLANS}/{PROMPTS}",)
+REGENERATED = (
+    f"{WORK}/*/*/{PLANS}/{PROMPTS}",
+    f"{WORK}/*/*/{CHANGES_DIR}/*/{PLANS}/{PROMPTS}",
+)
 REGENERATED_FILES = (
     f"**/{VIEW_NAME}",
     f"{WORK}/*/*/{REVIEW}/*.pack.md",
