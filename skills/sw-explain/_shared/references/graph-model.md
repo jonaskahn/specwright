@@ -13,7 +13,8 @@ blockers, planning and publication summaries. Registry-reserved features are nod
 before feature creation. A feature's group is its folder under `work/`; a group node carries its name, goal and place in the work order.
 Lifecycle DEC predecessor chains survive cache rebuilds; no station field is edited.
 The graph verifies input inventory and content digest (schema version 4), including
-same-size changes. A missing, incompatible or stale board cannot drive routing. Use the
+same-size changes. A missing or stale board, or one of another schema version, cannot drive
+routing: it is rebuilt. Use the
 board query for structured per-feature output.
 
 ## Relations

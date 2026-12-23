@@ -19,8 +19,7 @@ own prerequisites. Two roles, plus publishing and viewing:
 | Material to add ("import this folder", "here are more documents", "add material") | sw-craft batch intake: `../sw-craft/scripts/intake.py preflight`, then `plan` and the batch loop (`../sw-craft/references/intake-batches.md`). Already-imported material is skipped by hash; changed files become new versions. |
 | A change to a feature ("change FEAT-004", "the refund window is now 30 days") | sw-craft: `record.py change --of FEAT-NNN` takes the path (`_shared/references/chain.md`, Changes). |
 | "Show me", "see it running", a feature just verified | sw-forge `forge.py preview --feat FEAT-NNN`; start the app only after the person's yes. |
-| Missing or incompatible graph schema | Show the upgrade dry-run; migrate only after agreement. |
-| Stale graph | Rebuild as bounded maintenance, not a workspace upgrade. |
+| Missing, stale or older graph | Rebuild it (`graph.py build`); the graph is derived, so nothing asks. |
 | Sources registered or imported, nothing shaped | sw-craft intake and shape (references/brownfield.md); `action` names the step. |
 | Code beside or inside the workspace, no specs yet; or a request to analyse, change, fix or complete existing behaviour | sw-craft as-is: register code roots, light inventory, then a gap table for the chosen feature. |
 | "continue", "next", "go on", "resume" with no item | Follow `handoff` from `start.py` (`_shared/references/handoff.md`): under `flow: auto` run its `next_skill` for its `items`, station by station, until a human decision or a blocker. |

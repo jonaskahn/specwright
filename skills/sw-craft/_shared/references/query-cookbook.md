@@ -21,7 +21,7 @@ and --offset.
 | Is the graph current and sound?           | check                                                        |
 
 Per-item resume uses `board --item REF:FEAT-001 --format json`. `board --station spec` filters stations. This query requires
-a fresh compatible graph and returns items separately from rendered lines. A status
+a fresh graph and returns items separately from rendered lines. A status
 ready-to-publish is not proof that plan/task checks or remote-write gates pass.
 
 Output reading:

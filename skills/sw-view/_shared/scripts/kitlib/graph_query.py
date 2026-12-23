@@ -47,7 +47,7 @@ class Store:
         except (OSError, ValueError):
             return "missing"
         if data.get("schema_version") != schema.GRAPH_SCHEMA_VERSION:
-            return "incompatible"
+            return "stale"
         if current != data.get("inputs"):
             return "stale"
         paths = graph.input_files(self.root, self.scopes)
@@ -399,9 +399,9 @@ def impact(store: Store, target: str, include_mentions: bool = False) -> dict[st
 
 
 def board(store: Store, target: str | None = None, station: str | None = None) -> list[dict]:
-    """Structured projection; never resume from stale or incompatible cached facts."""
+    """Structured projection; never resume from stale cached facts."""
     if store.freshness() != "fresh":
-        raise QueryError("board requires a fresh compatible graph; rebuild it", 3)
+        raise QueryError("board requires a fresh graph; rebuild it", 3)
     key = store.resolve(target) if target else None
     members = None
     if key and ":group/" in key:

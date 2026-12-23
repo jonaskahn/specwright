@@ -33,8 +33,7 @@ Never a product feature, task, plan or tracker issue.
 1. **Runtime.** `sh _shared/scripts/runtime.sh check` (Windows: `runtime.ps1 check`). No
    Python → show `runtime.sh plan python`; install only after a yes (`_shared/references/runtime.md`).
 2. **State.** `scripts/start.py --cwd <project>`. Begin the reply with `Specwright <kit_version>`.
-   Exit 2 → print its reinstall command, stop. Exit 3 → list the choices, ask. Old graph
-   schema → show `workspace.py upgrade` (dry run), `--apply` after a yes. A
+   Exit 2 → print its reinstall command, stop. Exit 3 → list the choices, ask. A
    `scopes_state[].agents` row with another `who` is another agent: `active` → leave its item
    alone; quiet → name it and ask before carrying its item on (`_shared/references/kernel.md`,
    People and agents). `identity.confirmed` false → ask the person who they are (options: the

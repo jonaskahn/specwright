@@ -293,8 +293,6 @@ def batch_station(board):
 
 def route(state):
     """Deterministic next action for one scope; each answer carries the evidence behind it."""
-    if state["graph"] in ("missing", "incompatible"):
-        return ("sw-start workspace upgrade dry-run", "board schema is missing or incompatible")
     if state["graph"] != "fresh":
         return (
             "shared graph build",

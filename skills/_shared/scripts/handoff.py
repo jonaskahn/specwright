@@ -92,10 +92,6 @@ def main(argv=None):
         scope = workspace.resolve(root, args.scope, args.item, cwd, False)
         store = graph_query.Store(root, scope)
         freshness = store.freshness()
-        if freshness == "incompatible":
-            answer = {"mode": "stop", "reason": "graph schema is older; sw-start shows the upgrade"}
-            print(json.dumps(answer, indent=2))
-            return 0
         if freshness != "fresh":
             graph.build(root, scope)
             store = graph_query.Store(root, scope)

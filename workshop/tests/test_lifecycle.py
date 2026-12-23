@@ -148,13 +148,13 @@ class LifecycleTests(WorkflowTestCase):
         self.apply("request-publish")
         self.assertEqual(lifecycle.feature(self.base, "REF:FEAT-001")["station"], "publish")
 
-    def test_graph_schema_mismatch_blocks_resume(self):
+    def test_graph_of_another_schema_is_stale(self):
         graph.build(self.root, "REF")
         path = self.base / ".metadata/generated/graph/manifest.json"
         data = json.loads(path.read_text())
         data["schema_version"] = 0
         path.write_text(json.dumps(data))
-        self.assertEqual(graph_query.Store(self.root, "REF").freshness(), "incompatible")
+        self.assertEqual(graph_query.Store(self.root, "REF").freshness(), "stale")
 
     def test_git_reuses_parent_and_requires_repo_for_embedded(self):
         child = self.root / "docs"
