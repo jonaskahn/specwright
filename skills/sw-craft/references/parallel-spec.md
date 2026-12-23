@@ -47,7 +47,8 @@ Amendments of published content stay serial.
    `flow: auto` there is no entry question (`_shared/references/handoff.md`); under
    `flow: guided` one yes covers the batch.
 2. For each item run `_shared/scripts/graph.py context`; read its answered questions,
-   decisions and cited sources. Reserve new BR/NFR/FR IDs the items need. Record any
+   decisions and cited sources. Give the rules the items need free BR and NFR
+   numbers; the feature that states a rule defines it. Record any
    decision two items share before briefing.
 3. As the lead, create reserved draft skeletons with the compiler or new_feature.py; keep
    generated coverage and Q records. Then `batch.py start --round features --items ...` (or
