@@ -59,9 +59,10 @@ def main(argv: list[str] | None = None) -> int:
         if not audience.profile(base)["illustration_warning"]:
             # The agents audience draws only when the owner asks for a picture (audience.md).
             result["draw"] = "on request"
+            result["verdict"] = "ON REQUEST"
         print(illustration.render_text(result), end="")
         if result.get("draw"):
-            print("draw: only when the owner asks (agents audience)")
+            print("draw: only when the owner asks for a picture (agents audience)")
         if args.json:
             target = base / ".metadata/run/work" / f"illustration-{result['id']}.json"
             fsio.atomic_write(target, json.dumps(result, indent=2, sort_keys=True) + "\n")

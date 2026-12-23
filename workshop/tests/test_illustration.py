@@ -21,6 +21,23 @@ CURRENT = FIXTURES / "refund/illustration/current.json"
 STALE = FIXTURES / "refund/illustration/stale.json"
 
 
+class AgentsAudienceTests(unittest.TestCase):
+    def test_the_check_never_says_draw_and_do_not_draw_at_once(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            folder = base / "work/general/FEAT-001"
+            folder.mkdir(parents=True)
+            (folder / "FEAT-001.feature.md").write_text(DRAW)
+            (base / "project.yaml").write_text("scope: REF\ngovernance:\n  audience: agents\n")
+            out = subprocess.run(
+                [sys.executable, str(SCRIPT), "FEAT-001", "--scope-root", str(base)],
+                capture_output=True,
+                text=True,
+            ).stdout
+        self.assertIn("verdict: ON REQUEST", out)
+        self.assertNotIn("verdict: DRAW", out)
+
+
 class SignalTests(unittest.TestCase):
     def test_a_multi_actor_branching_feature_draws(self):
         signals = illustration.count_signals(DRAW)
