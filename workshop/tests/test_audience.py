@@ -193,6 +193,14 @@ class StartTests(unittest.TestCase):
             self.assertEqual(question["q"], "Who is the spec presented for?")
             self.assertEqual(question["sets"], "workspace.py init --audience fusion|agents")
 
+    def test_an_empty_folder_gets_five_questions_and_no_stack_question(self):
+        asked = [q["q"] for q in start.intake_questions({}, {"empty": True})]
+        self.assertFalse([q for q in asked if "stack" in q.lower()])
+        self.assertLessEqual(len(asked[1:]), 5)  # the message usually names the idea
+        self.assertTrue(
+            [q for q in start.intake_questions({"api": {"framework": "x"}}) if "stack" in q["q"]]
+        )
+
     def test_the_session_size_is_a_read_back_default_not_a_question(self):
         asked = [q["q"] for q in start.intake_questions({}, {"empty": True})]
         shown = [q["q"] for q in start.INTAKE_DEFAULTS]

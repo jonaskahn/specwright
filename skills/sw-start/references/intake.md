@@ -65,8 +65,9 @@ read-back states it and the user may change it there.
    (`_shared/references/projects.md`). "How far" is not an init flag: pass it as `--until` to
    each `finish.py` call. Skip the "starting point" question when the message already names
    the idea.
-3. Stack: detected layers → lock as detected / edit first / no lock. No code → name it now /
-   decide at plan time / no lock. Skip when the message already chose.
+3. Stack: detected layers → lock as detected / edit first / no lock. Skip when the message
+   already chose. No code → not asked here; the stack advisor asks after setup
+   (`_shared/references/stack-advisor.md`).
 
 With an ask-user tool, use tappable options and consequences. Never a free-text-only question.
 Unanswered → leave unresolved; do not initialize from guessed answers or run the scan.

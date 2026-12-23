@@ -830,14 +830,7 @@ def intake_questions(detected, surface=None):
                 "default": "edit first",
             }
         )
-    else:
-        questions.append(
-            {
-                "q": "Which stack should tasks and agent prompts use?",
-                "options": ["name it now", "decide at plan time", "no stack lock"],
-                "default": "decide at plan time",
-            }
-        )
+    # No code: the stack advisor asks after setup (SKILL.md, step 5).
     for question in questions:
         question["unanswered"] = "leave unresolved; do not apply the suggested default"
     return questions
