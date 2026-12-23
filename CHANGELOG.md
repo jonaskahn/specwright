@@ -12,7 +12,7 @@
   is clean it writes the file, names each fault and exits 4.
 - **Refusals stand aside.** In a flowchart the main path runs one way and refusals have their own
   lane. IDs sit inside their box.
-- New optional fields `canvas`, `direction` and `refused`. Existing JSON works unchanged.
+- New optional fields `canvas`, `direction` and `refused`.
 - **Ten styles.** Field stays the default and draws as before. New: Ticket, Manifest, Draft, Ink,
   Sketch, Overprint, Rail, Bento and Objects. Every style draws every type and passes the same
   checks in light and dark.
@@ -23,6 +23,10 @@
 - New optional fields `style` and `ink` for one drawing, `fact` (a stated number, drawn small in
   Bento) and `object` (the picture in Objects) for a node.
 - All type references are rewritten, with refund-shop examples.
+- **Draw on request.** Say "draw FEAT-004", name criteria, a group or the project, from sw-start
+  or sw-craft, at any state. The picture is drawn and checked in `.metadata/run/draw/`;
+  `draw_request.py` says where it goes and moves it there. `fusion` embeds a draft feature's
+  picture at once; `agents` never draws unasked and asks whether and where to save.
 
 ### Shorter documents
 - **Each fact once.** A feature states a rule, a choice or a criterion in one place. Lint warns on
@@ -45,8 +49,7 @@
 - A Delta row can reword criteria, rules and NFRs (Was, Now). One drafted task meets the whole
   request. `chain.py check` says how big the change is and what it leaves behind.
 - **The feature text follows.** A feature nobody started takes the new text at the accept, a built
-  one when the request's tasks are done. Before, a built feature never changed. Requests written
-  earlier still work.
+  one when the request's tasks are done. Before, a built feature never changed.
 - A request has its own build brief (`task_prompts.py --cr`) and session (`session start CR-001/1`).
   `recap.py feature` and the console show it under every feature it changes. When another request
   changed a feature first, `chain.py rebase` binds this one again.
@@ -88,7 +91,22 @@
   point there. Procedures keep edge cases only.
 - **Shipped pointers.** A reference a skill names is shipped with it, or the line names the
   skill that holds it (`validate.py`, V141). sw-forge now ships `completion.md`.
+- **Design folder.** `.specwright/design/` is a known folder; lint no longer reports it (L-058).
+- **The feature card** is made only on request everywhere: review, completion, DoR and the
+  foundation no longer expect one.
+- **Drawing belongs to sw-craft.** Planning and publishing read pictures and never draw.
+- **Routing** skips the tasks station for version 1, says the console is off when every project
+  is `agents`, and sends draw requests to sw-craft. Manual tests (`tests/`) are in the layout.
 - Seven skills in every README; sw-explain is listed in each translation.
+
+### Removed: older workspaces
+Workspaces and files written by earlier releases are no longer read or migrated.
+- `workspace.py upgrade` is gone. A code folder is named with `workspace.py code set <path>`.
+- A graph of another schema is rebuilt at once, with no upgrade step.
+- `history.py backfill` is gone, with the `commit` action and the `commit` and `backfilled`
+  fields of history lines; a file's history starts with its next change.
+- A change request must trace every criterion it withdraws to a task.
+- The feature status `ready-to-publish` is now stored as `accepted`.
 
 ## 2.2.0
 
