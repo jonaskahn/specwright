@@ -100,8 +100,9 @@ uses new offline theme-aware templates rather than upstream fonts or CSS.
 ## Diagram-design comparison
 
 The installed cathrynlavery/diagram-design catalog informed type coverage,
-semantic-before-layout selection and static-first review. Specwright's renderer,
-contracts, templates, palette and instructions are independently implemented.
+semantic-before-layout selection and static-first review. Several type names are the same,
+since they name the same notation. Specwright's renderer, contracts, templates, palette and
+instructions are independently implemented.
 Its web fonts, import tools, motion controller and source code are not bundled.
 Forty-five primary types group close variants, including marimekko under treemap.
 Source-ID chips, exact value tables, offline Python rendering and approval-safe
@@ -110,4 +111,10 @@ remain manual; automated geometry checks are not semantic certification.
 
 ## Drawing look
 
-The diagram theme follows the visual rules of the maintainer's Kumo Cockpit design notes (neutral cool palette, soft cards, one brand tint, shape-coded status). Only token values and rules were used; no logo, font, CSS or markup was copied.
+The Field look (white pieces on flat owner colours, one striped texture for refusals, one plain
+canvas) was drawn for Specwright and picked by its maintainer from sample sheets. Two ideas came
+from elsewhere and were written anew, without code, text or artwork:
+
+- [archify](https://github.com/tt-a1i/archify): judge the finished drawing, not only its input.
+- [design-engine](https://github.com/jonaskahn/design-engine), by the same maintainer: name the
+  habits that make generated work look generated, and leave them out.

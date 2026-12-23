@@ -142,7 +142,9 @@ present: `references/type-picker.md` lists only the shipped ones and
 `scripts/render_diagram.py --list-types` prints the same set. The type picker chooses one grammar from saved evidence;
 the matching reference owns schema and budgets. Chart variants do not silently
 increase the primary-type count. Prefer self-contained SVG for embedding and
-HTML for exact data tables. Both remain offline and theme-aware. No browser, third-party renderer, JavaScript controller or remote fonts run
+HTML for exact data tables. Both remain offline and theme-aware. The look, the colour rules and the
+canvas rule live in `skills/sw-craft/references/style.md`; the renderer checks its own finished
+drawing and exits 4 when no layout is clean. No browser, third-party renderer, JavaScript controller or remote fonts run
 at skill runtime. The renderer accepts only JSON; illustration templates are
 copied and checked rather than evaluated.
 
