@@ -99,7 +99,8 @@ Never a product feature, task, plan or tracker issue.
    (`record.py change`). Publish or "ship" → in `agents`, say publishing is off
    (`_shared/references/audience.md`); else sw-ship when `workspace.py tracker get` names a
    tracker; otherwise say Markdown is delivered and offer `workspace.py tracker set --kind
-   jira|github|gitlab ...` (`_shared/references/tracker.md`). The console → sw-view.
+   jira|github|gitlab ...` (`_shared/references/tracker.md`). The console → sw-view; when every
+   project is `agents`, say the console is off and show `chain.py status`.
    A question about an item that asks for no write (what, why, how, what if, what is missing)
    → load `../sw-explain/SKILL.md` and answer there; it changes no state.
 8. **Groups, milestones, labels** (`_shared/references/chain.md`). Groups: `workspace.py group
