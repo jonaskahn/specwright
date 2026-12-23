@@ -4,6 +4,31 @@ Features, briefs, plans, tasks, cards and prompts are read by the owner, the tea
 agents. Write so a person can review it in one pass and an agent can act on it without
 guessing or spending tokens on filler. Both want the same thing: one meaning per line.
 
+## Before you write a line
+
+Terse lines make a sentence short. These questions decide whether it is written at all:
+
+1. **Who acts on it, and how?** The owner accepts or refuses. The builder writes code and a
+   test. A line that changes neither is left out.
+2. **Where does this fact live already?** Each fact has one home; everywhere else names its ID.
+
+   | Fact | Home |
+   | --- | --- |
+   | A value, limit, date rule or rounding | the business rule |
+   | What a person sees in one case | the criterion |
+   | A choice the agent made for the owner | `## Check before you accept` |
+   | A choice the owner made | `## Decisions`, when the rule or criterion does not show it |
+   | Files, signatures, extra tests | the plan |
+   | How the code works today | the code; the plan points at `path:line` |
+
+3. **Can it be seen instead of read?** Cases of one shape are one table. A path with branches
+   is one picture. Neither is then told again in prose.
+4. **What happens if it goes?** Delete it and read on. If the owner would decide the same and
+   the builder would build the same, it stays deleted.
+
+Length follows the size of the work. A rename is a few lines; a section that has nothing to say
+is absent. Never fill a template to look complete.
+
 ## Rules
 1. One fact per line. Short declarative sentences. Imperative for instructions.
 2. Concrete values, not adjectives: "≤ 300 ms p95 at 50 rps", not "fast".
@@ -16,7 +41,8 @@ guessing or spending tokens on filler. Both want the same thing: one meaning per
    `Unknown — open question`; a plan, task or prompt `UNKNOWN`. Never "TBD".
 8. Lists over paragraphs when items are parallel. Tables for decision logic.
 9. Keep required template sections (a feature: Goal, Acceptance criteria). Drop an optional one that would only say None.
-10. Do not repeat across sections. The card summarises; the feature holds the contract once.
+10. Do not repeat across sections or files (Before you write a line). A pointer that says only
+    "as worded in AC-001-3" is a repeat too: delete the row. Lint warns (L-088, L-089, L-090).
 11. Shorten by cutting words, never conditions. Keep every not, never, no, only, except,
     unit and limit; a dropped negation costs more than every word saved.
 12. Payload is copied, not retyped: IDs, hashes, commands, paths, field names, numbers and
