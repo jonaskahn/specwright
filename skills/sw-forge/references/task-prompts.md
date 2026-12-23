@@ -8,33 +8,36 @@ prompt. Only the session that leaves nothing to plan after it is the feature's l
 
 ## What a session holds
 
-First: the generated **First step** (status first and last, `_shared/references/kernel.md`).
-`agents.py working <its tasks>` notes the start. One `forge.py status <task> in-progress` line
-per task runs right before that task starts. `forge.py status … done` refuses a task that never
-went in-progress. Each task also ends with a "Status first" reminder line.
+In this order, and each fact once:
 
-Once per session: Context (the plan's, with contracts) · Acceptance criteria the session's tasks
-trace to (verbatim, each once) · Rules (traced BR/NFR lines, each once) · Answered questions ·
-Stack (one line per layer, lock hash, forbidden, needs-approval, conventions) · Design (UI
-layers with design docs) · Existing code · Rules of engagement · Feature DoD (last session only).
+| Part | Comes from |
+| --- | --- |
+| Start and End command, and how to report a stuck task | generated (`forge.py session`) |
+| Why it is built, one or two sentences | the feature's `recap.brief`, else its Goal |
+| Rules | every BR/NFR a task traces to or a criterion names, the owner's choices, the decisions and edge cases, answered questions |
+| Acceptance criteria | the ones the session's tasks trace to, word for word |
+| Screen | the feature's UI/UX section, when it has one |
+| Build | the plan's Context, contracts, stack line, conventions, files not to restructure |
+| One part per task | its plan section (Files, Change, Tests), then Do, Done when and Stop and ask if |
+| Done when | the plan's Verify commands; the Feature DoD in the last session only |
 
-Per task: Meets (its traces) · Do · Done when (only when present) · its plan section (Files,
-Change, Tests) · Depends on, Visuals · Stop and ask if.
+An agent builds from this file alone. When something needed is not in it, the feature or the
+plan misses it: fix it there and generate again.
 
-Last: the generated **Last step**. One `forge.py status <task> done --evidence "…"` line per
-task (or `blocked --reason`), then `graph.py build` and `agents.py done <its tasks>`. The report
-ends with the feature board's `State:` and `Next:` lines. The agent runs the commands; it never
-edits those files by hand. A session is not finished until the status is written back.
+## Start and end
 
-- With a `## Verify` section in the plan, each status line carries `--check <name>=<exit>`. The
-  **last** session ends with the whole gate (coverage, and `make e2e` when the plan names
-  `E2E:`) and `forge.py verify --feat … --dod`, then asks whether to see the feature now
-  (`see_it`; `../SKILL.md`, See it now).
-- Every session ends with an **optional review**: if the coding agent has a code-review or
-  security-review skill, agent or command installed, it asks the person whether to run it.
-  None installed: it skips the step in silence. Never installed or run without a yes.
-- Contracts: the feature's own `## Contract` (kept exact) and each `needs_contract` feature's,
-  word for word, with "call exactly this, never its code" (`_shared/references/projects.md`).
+`forge.py session start FEAT-NNN/<n>` notes the work and moves each task that can start to
+in-progress. `forge.py session end FEAT-NNN/<n>` writes them back in order: done with the checks
+and evidence, or `--blocked TASK --reason "…"`; `--done TASK…` when only some are finished. Run
+it again after a fix; a task already done stays as it is.
+
+The last session's End also carries the whole gate and `--dod`, and verifies the feature. The
+command prints under `next` what is still missing, the question that offers to see the feature
+(`../SKILL.md`, See it now) and the optional review: only when the agent already has a reviewer,
+and only after a yes.
+
+Contracts: the feature's own `## Contract` (kept exact) and each `needs_contract` feature's,
+word for word, with "call exactly this, never its code" (`_shared/references/projects.md`).
 
 ## Rules
 

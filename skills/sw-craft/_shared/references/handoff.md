@@ -130,8 +130,8 @@ When the chain ends, the answer offers what can come next:
 
 The person's pick is their request, so it may cross into Dev: picking plan loads sw-forge.
 `implement` opens the session prompt and works through it in this chat (or the person hands it
-to another agent); the prompt ends with `forge.py status … done --check …` per task and
-`forge.py verify`, so the board follows. `handback` loads the named skill for that item, fixes
+to another agent); the prompt's End command (`forge.py session end`) writes every task
+back and verifies the feature after its last session, so the board follows. `handback` loads the named skill for that item, fixes
 the problem there, then runs `handoff.py next` again. `see` starts the command `see_it` names in the background (never against production or
 real data), waits until it listens, and gives the address; with no command known, it asks
 once how the app starts and saves it (`foundation.py set --dev`). When a milestone's last

@@ -355,9 +355,9 @@ def single():
     assert status_of(p1) == "ready", status_of(p1)
     run("sw-forge/scripts/task_prompts.py", "--feat", "FEAT-001", "--cwd", root)
     session = next(p1.parent.glob("prompts/SESSION-*.md")).read_text()
-    assert "--check format=<exit>" in session and "verify --feat FEAT-001" in session
+    assert "--check format=<exit>" in session and "session end FEAT-001/1" in session
     shown(root, id="REF:FEAT-001", planCount=1, plannedTasks=2)
-    step("plan with Verify is ready; session prompt carries the checks and the verify step")
+    step("plan with Verify is ready; session prompt carries the checks and the end command")
 
     bad = run(
         "sw-forge/scripts/forge.py",

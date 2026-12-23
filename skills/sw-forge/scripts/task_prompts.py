@@ -5,14 +5,12 @@
 
 Output: work/<group>/FEAT-NNN/plans/prompts/SESSION-n.md plus _order.md (dependency order).
 A session packs planned tasks under the project's `session` budget (small / medium / large =
-files touched). Each SESSION file states once what its tasks share: the plan's Context, the
-acceptance criteria and rule lines they trace to (each once), the stack, existing code and the
-rules of engagement. Then each task: Meets (its traces), Do, Done when (only when the task adds
-a value no criterion has), its plan section (Files, Change, Tests), inputs and its stop
-condition. It ends with the generated Last step. An agent needs no other file. A task bigger
-than the budget gets its own session and is flagged in _order.md so sw-forge splits it.
-The folder is regenerated each run. Prompts are derived: never edit them; change the feature,
-tasks or plan and regenerate.
+files touched). Each SESSION file is one build brief, every fact once: the goal, the rules and
+settled choices, the criteria its tasks meet, then what to build per task (from the plan) and
+when it is done. The status work is two commands, `forge.py session start` and `session end`.
+An agent needs no other spec file. A task bigger than the budget gets its own session and is
+flagged in _order.md so sw-forge splits it. The folder is regenerated each run. Prompts are
+derived: never edit them; change the feature, tasks or plan and regenerate.
 
 Exit codes: 0 written, 1 tasks not ready (without --draft) or invalid, 2 usage or file error.
 """
@@ -129,17 +127,39 @@ def _answered(base: Path, feat: str) -> list[str]:
     return found
 
 
-def _rule_lines(body: str, refs: list[str]) -> list[str]:
-    wanted = [r for r in refs if r.startswith(("BR-", "NFR-"))]
+def _bullets(body: str, name: str) -> list[str]:
+    """The lines of a section worth a builder's time: no None, picture or bare pointer."""
+    section = markdown.sections(body).get(name)
+    kept = []
+    for _, line in section.lines if section else []:
+        text = line.strip()
+        if re.match(r"(?i)visuals\s*:", text):
+            break
+        if not text or re.match(r"(?i)none\b", text) or text.startswith(("![", "|--", "<")):
+            continue
+        kept.append(text if text.startswith(("-", "*", "|")) or line[:1] == " " else f"- {text}")
+    return kept
+
+
+def _rules(body: str, refs: list[str], criteria: str) -> list[str]:
+    """Every rule the tasks trace to or a criterion names, then what else is settled: the choices
+    the owner accepted, the answers given and the edge cases. Each once, in the feature's words."""
+    wanted = {r for r in refs if r.startswith(("BR-", "NFR-"))}
+    wanted |= {r.id for r in ids.find_refs(criteria) if r.id.startswith(("BR-", "NFR-"))}
     out = []
     for name in ("Business rules", "Non-functional"):
         section = markdown.sections(body).get(name)
-        if section is None:
-            continue
-        for _, line in section.lines:
+        for _, line in section.lines if section else []:
             if any(r in line for r in wanted) and line.strip() not in out:
                 out.append(line.strip())
-    return out
+    out += _bullets(body, schema.CHECK_SECTION)
+    for line in _bullets(body, "Decisions"):
+        row = markdown.cells(line) if line.startswith("|") else []
+        if row and row[0].lower() != "question" and len(row) > 1:
+            out.append(f"- {row[0]} {row[1]}")
+        elif not row:
+            out.append(line)
+    return out + _bullets(body, "Edge cases and error behavior")
 
 
 def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], list[str]]:
@@ -168,7 +188,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             f"{feat}: some planned tasks have no complete plan section; run sw-forge first",
             *plan_problems[:4],
         ]
-    context = plan.section_text("Context") if plan else ""
+    context = _context(plan) if plan else ""
     dod = plan.section_text("Feature DoD") if plan else ""
     context += _contracts(base, scope, feat, plan)
     design_docs = plan.section_text(plan_doc.DESIGN_SECTION) if plan else ""
@@ -176,7 +196,8 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     spec_hash = full_hash[:19]  # sha256:<12>, enough to detect a stale prompt
     if tp.fm.get("spec_hash") != full_hash:
         return [], [f"{feat}: tasks are stale against the feature; regenerate tasks first"]
-    acs = markdown.ac_blocks(markdown.sections(sp.body).get("Acceptance criteria"))
+    ac_section = markdown.sections(sp.body).get("Acceptance criteria")
+    acs = markdown.ac_blocks(ac_section)
     blocks = markdown.task_blocks(tp.body)
     profile = stack.effective(_root_of(base), scope)
     lock = (profile or {}).get("locked") or {}
@@ -194,16 +215,9 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         # done task's session is history. Only the sessions still to build get a prompt.
         if markdown.task_progress(b) in ("not-started", "done"):
             continue
-        refs = [r.id for r in ids.find_refs(b.field_line("Traces to"))]
-        traced[tid] = refs
+        traced[tid] = [r.id for r in ids.find_refs(b.field_line("Traces to"))]
         draft_mark = " · DRAFT: do not start" if status != "ready" else ""
-        lines = [
-            f"## Task {tid} — {b.title}{draft_mark}",
-            f"Meets: {b.field_line('Traces to') or 'UNKNOWN'}",
-        ]
-        lines += ["Do:", b.field_line("Do") or "UNKNOWN"]
-        if b.field_line("Done when"):
-            lines.append(f"Done when: {b.field_line('Done when')}")
+        lines = [f"### {tid} — {b.title}{draft_mark}", ""]
         section = plan.tasks.get(tid) if plan else None
         if section:
             lines += [
@@ -211,77 +225,48 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             ]
         else:
             lines.append("Plan: UNKNOWN — the plan has no section for this task; stop and ask.")
-        lines += [
-            f"{name}: {b.field_line(name)}"
-            for name in ("Depends on", "Visuals")
-            if b.field_line(name) and b.field_line(name).lower() != "none"
-        ]
-        stop_if = (b.field_line("Stop and ask if") or "an AC or rule is unclear").rstrip(".")
-        lines.append(f"Stop and ask if: {stop_if}.")
-        lines.append(f"Status first: mark {tid} in-progress before you start it (First step).")
+        for name in ("Do", "Done when", "Visuals", "Stop and ask if"):
+            value = b.field_line(name)
+            if value and value.lower() != "none":
+                lines.append(f"{name}: {value}" if "\n" not in value else f"{name}:\n{value}")
         prompted[tid] = "\n".join(lines)
 
     def shared(tids: list[str]) -> list[str]:
-        """What the session's tasks share, written once: criteria, rules, stack, existing code."""
+        """What to know before building: rules, criteria, then how the code is approached."""
         refs = list(dict.fromkeys(r for tid in tids for r in traced.get(tid, [])))
         layers = list(dict.fromkeys(markdown.task_layer(blocks[tid].title) for tid in tids))
-        out = ["## Acceptance criteria"]
-        for ref in [r for r in refs if r.startswith("AC-")]:
-            ac = acs.get(ref)
-            out += [f"### {ref} — {ac.title}", ac.text.strip(), ""] if ac else [f"- {ref}: UNKNOWN"]
-        out += ["", "## Rules", *(_rule_lines(sp.body, refs) or ["None"])]
-        answered = _answered(base, feat)
-        if answered:
-            out += ["", "## Answered questions", *answered]
-        out += [
-            "",
-            "## Stack" + (f" (locked {lock.get('hash')})" if lock.get("hash") else " (NOT LOCKED)"),
-        ]
-        out += [
-            f"{layer}: {stack.layer_line(profile, layer) or 'None — non-code layer'}"
-            for layer in layers
-        ]
+        wanted = [r for r in refs if r.startswith("AC-")]
+        criteria = markdown.ac_extract(ac_section, wanted)
+        criteria += "".join(f"\n- {ref}: UNKNOWN" for ref in wanted if ref not in acs)
+        out = ["## Rules", "", *(_rules(sp.body, refs, criteria) or ["None"])]
+        out += _answered(base, feat)
+        out += ["", "## Acceptance criteria: one named test each", "", criteria.strip() or "None"]
+        screen = _bullets(sp.body, "UI/UX")
+        if screen:
+            out += ["", "## Screen", "", *screen]
+        out += ["", "## Build", "", context or "UNKNOWN"]
+        for layer in layers:
+            line = stack.layer_line(profile, layer)
+            if line:
+                out.append(f"Stack, {layer}: {line}")
+        if not lock.get("hash"):
+            out.append("Stack: NOT LOCKED")
+        out += [f"Convention: {c}" for c in (profile or {}).get("conventions") or []]
         if libs.get("forbidden"):
             out.append("Forbidden: " + ", ".join(libs["forbidden"]))
         if libs.get("needs_approval"):
-            out.append("Needs approval: " + ", ".join(libs["needs_approval"]))
-        out += [f"Convention: {c}" for c in (profile or {}).get("conventions") or []]
+            out.append("Ask before using: " + ", ".join(libs["needs_approval"]))
         if design_docs and any(layer in schema.UI_TASK_LAYERS for layer in layers):
-            out += [
-                "",
-                "## Design",
-                "Read DESIGN.md first and use its tokens. Design files:",
-                design_docs,
-            ]
-        if existing["read_first"] or existing["tests"] or existing["keep"]:
-            out += ["", "## Existing code"]
-            if existing["target"]:
-                out.append(f"Changes {existing['target']}; behaviour not in the Delta stays as is.")
-            if existing["read_first"]:
-                out.append("Read first: " + "; ".join(existing["read_first"]))
-                out.append("Follow the patterns in these files; do not restructure them.")
-            if existing["keep"]:
-                out += ["Must not change:", *(f"- {k}" for k in existing["keep"])]
-            if existing["tests"]:
-                out.append("Regression tests (must stay green): " + "; ".join(existing["tests"]))
-        layers_cfg = (profile or {}).get("layers") or {}
-        tests = [
-            f"`{layers_cfg[layer]['test']}`"
-            for layer in layers
-            if (layers_cfg.get(layer or "") or {}).get("test")
-        ]
-        out += [
-            "",
-            "## Rules of engagement",
-            "- Implement only these tasks, in the files their plan names. Never edit feature, "
-            "plan, tasks or prompt files.",
-            "- Use only the stack above. A library outside it: stop and ask.",
-            "- A task is done when its tests pass: "
-            + (", ".join(tests) if tests else "tests for the criteria it meets")
-            + ".",
-            "- Stop on any conflict between code, criteria and stack. Never guess.",
-            "- Report per task: files changed, test result, AC IDs met.",
-        ]
+            out += ["Read DESIGN.md first and use its tokens. Design files:", design_docs]
+        if existing["target"] and (existing["read_first"] or existing["keep"]):
+            out.append(f"Changes {existing['target']}; behaviour not in the Delta stays as is.")
+        if existing["read_first"]:
+            out.append("Follow these files, do not restructure them: ")
+            out[-1] += "; ".join(existing["read_first"])
+        if existing["keep"]:
+            out += ["Must not change:", *(f"- {k}" for k in existing["keep"])]
+        if existing["tests"]:
+            out.append("Regression tests (must stay green): " + "; ".join(existing["tests"]))
         return out
 
     weights = {t: max(1, len(plan.tasks[t].files)) for t in plan.tasks} if plan else {}
@@ -294,11 +279,11 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         spec_hash,
         sessions,
         {
-            "context": context,
+            "goal": _goal(sp),
             "dod": dod,
             "final": not pending,
-            "open": lambda tids: _first_step(base, scope, tids),
-            "close": lambda tids, last: _last_step(base, scope, feat, tids, plan, last),
+            "commands": lambda n, last: _status_commands(base, scope, feat, n, plan, last),
+            "checks": lambda last: _checks(plan, last, _layer_tests(profile, blocks, prompted)),
             "shared": shared,
             "bodies": prompted,
         },
@@ -401,184 +386,107 @@ def _contracts(base: Path, scope: str, feat: str, plan) -> str:
     return "\n".join(parts)
 
 
-def _commands(base: Path) -> tuple[str, str, str]:
-    """forge.py, graph.py and agents.py as the agent runs them from the project folder."""
+def _context(plan) -> str:
+    """The plan's Context without the lines this brief already holds (commands, rule IDs)."""
+    kept, skip = [], False
+    for line in plan.section_text("Context").splitlines():
+        name = re.match(r"\s*([A-Z][a-z]+(?: [a-z]+)*)\s*:", line)
+        if name:
+            skip = name.group(1) in ("Commands", "Rules")
+            skip = skip or bool(re.search(r":\s*None\b", line))
+        if not skip:
+            kept.append(line)
+    return "\n".join(kept).strip()
+
+
+def _goal(feature) -> str:
+    """Why this is built, in one or two sentences: the feature's brief, else its Goal."""
+    recap = feature.fm.get("recap")
+    brief = str((recap or {}).get("brief") or "").strip() if isinstance(recap, dict) else ""
+    goal = markdown.sections(feature.body).get("Goal")
+    return brief or (" ".join(goal.text.split()) if goal else "")
+
+
+def _layer_tests(profile, blocks: dict, prompted: dict) -> list[str]:
+    """The stack's test command of each layer, for a plan without a Verify section."""
+    layers = (profile or {}).get("layers") or {}
+    names = dict.fromkeys(markdown.task_layer(blocks[tid].title) for tid in prompted)
+    found = [(layers.get(name or "") or {}).get("test") for name in names]
+    return [f"`{command}`" for command in found if command]
+
+
+def _status_commands(base: Path, scope: str, feat: str, n: int, plan, last: bool) -> list[str]:
+    """The two commands around the work. They write every status, evidence line and board, so no
+    session ends with the code done and the spec still saying `planned` (forge.py session)."""
     root = workspace.find_root(base)
     project = root.parent if root is not None else base
-    here = Path(__file__).resolve()
-    shared = here.parents[1] / "_shared" / "scripts"
-    return (
-        _command(here.parent / "forge.py", project),
-        _command(shared / "graph.py", project),
-        _command(shared / "agents.py", project),
-    )
-
-
-def _first_step(base: Path, scope: str, tids: list[str]) -> list[str]:
-    """The opening task of every session: note the start and mark each task in-progress.
-
-    It is generated, like the last step, so every session writes its state first and last:
-    the boards and every other agent see the work as started before any code changes, and
-    `forge.py status … done` is refused on a task that was never marked in-progress.
-    """
-    forge, _, agents = _commands(base)
+    forge = _command(Path(__file__).resolve().parent / "forge.py", project)
+    names = verify.needed(plan, "feature" if last else "task") if verify.has_section(plan) else []
+    flags = "".join(f" --check {name}=<exit>" for name in names)
+    flags += " --dod" if last and names else ""
+    session = f"{feat}/{n} --scope {scope}"
     return [
-        "## First step: write the status (always, before any code)",
-        "",
-        "1. Note that this session started, so the person and other agents see it:",
-        "",
-        f"       {agents} working {' '.join(tids)} --scope {scope} --skill sw-forge "
-        '--doing "building these tasks"',
-        "",
-        "2. Right before you start each task, mark it in-progress (a task starts only once "
-        "the tasks it depends on are done):",
-        "",
-        *(f"       {forge} status {tid} in-progress --scope {scope}" for tid in tids),
+        f"Start: `{forge} session start {session}`",
+        f'End: `{forge} session end {session}{flags} --evidence "<test command and its result>"`',
+        'Stuck on a task: add `--blocked <TASK> --reason "<what is missing>"`. Do what the end '
+        "command prints under `next`; never edit spec files by hand.",
     ]
 
 
-def _last_step(
-    base: Path, scope: str, feat: str, tids: list[str], plan=None, last: bool = False
-) -> list[str]:
-    """The closing task of every session: write the status back, rebuild the boards, report.
-
-    It is generated, never left to the plan's author, so no session can end with the code done
-    and the specification still saying `planned`. With a Verify section the status commands
-    carry the checks, and the last session ends with the whole gate (kitlib/verify.py).
-    """
-    root = workspace.find_root(base)
-    project = root.parent if root is not None else base
-    forge, graph, agents = _commands(base)
-    board = paths.feature_dir(base, feat) / paths.VIEW_NAME
-    board = (board.relative_to(project) if project in board.parents else board).as_posix()
-    lines = [
-        "## Last step: write the status back (always, also when a task is blocked)",
-        "",
-        "The session is finished only when these ran, from the project folder. Never edit "
-        "the tasks, feature or INDEX.md files by hand; the commands write them.",
-        "",
-        "1. Each task, as soon as its tests pass (or it is blocked):",
-        "",
-    ]
-    gated = verify.has_section(plan)
-    task_checks = verify.needed(plan, "task") if gated else []
-    flags = "".join(f" --check {name}=<exit>" for name in task_checks)
-    if task_checks:
-        commands = verify.commands(plan)
-        lines[-1:-1] = [
-            "   First run each check of the plan's Verify and note its exit code:",
-            *(f"       {name}: {commands[name]}" for name in task_checks),
-            "   A task is done only when every one exits 0; the command refuses anything else.",
-            "",
-        ]
-    for tid in tids:
-        lines.append(
-            f"       {forge} status {tid} done --scope {scope}{flags} --evidence "
-            '"<test command and its result>"'
-        )
-    lines += [
-        "",
-        f'   Blocked instead: `{forge} status <task> blocked --scope {scope} --reason "<what '
-        'is missing>"`.',
-        "   This writes the task's `Status:` and `Evidence:` lines and moves the status of "
-        "the plan and of the feature (feature) with them.",
-        "2. Rebuild the boards, so every `INDEX.md` shows the new state, and note that this "
-        "session finished:",
-        "",
-        f"       {graph} build --scope {scope}",
-        f"       {agents} done {' '.join(tids)} --scope {scope} --skill sw-forge "
-        '--doing "session finished"',
-        "",
-        f"3. Open `{board}` and end your report with its `State:` and `Next:` lines, after "
-        "the files changed, the test results and the criteria met.",
-    ]
-    if gated and last:
-        commands = verify.commands(plan)
-        every = verify.needed(plan, "feature")
-        lines += [
-            "4. This is the last session: verify the whole feature once every task is done.",
-            "   Run the whole gate, coverage included, and check every Feature DoD line:",
-            *(f"       {name}: {commands[name]}" for name in every),
-            "   Then record it (refused unless every check exits 0 and every task is done):",
-            "",
-            f"       {forge} verify --feat {feat} --scope {scope}"
-            + "".join(f" --check {name}=<exit>" for name in every)
-            + ' --dod --evidence "<what the gate printed>"',
-            "",
-            "   The feature is `done` only after this. A failing check: fix it, run it again.",
-            "5. Ask the person: the feature is built; do they want to see it now? Its output "
-            "(`see_it`) has the question and the command that starts the app in the dev "
-            "environment. On a yes, start it in the background, give the address and how to "
-            "stop it. Never start it against production or real data.",
-        ]
-    steps = sum(1 for line in lines if re.match(r"\d+\. ", line))
-    lines += _review_step(steps + 1, last)
-    return lines
+def _checks(plan, last: bool, tests: list[str]) -> list[str]:
+    if not verify.has_section(plan):
+        return [f"- {', '.join(tests) if tests else 'The tests of the criteria above'} pass."]
+    commands = verify.commands(plan)
+    needed = verify.needed(plan, "feature" if last else "task")
+    return [f"- {name}: {commands[name]} exits 0." for name in needed]
 
 
-def _review_step(n: int, last: bool) -> list[str]:
-    """The optional, conditional last check: a code or security review by a skill or agent the
-    coding agent already has installed. The agent checks its own; nothing is scanned or
-    installed, and nothing runs without a yes."""
-    scope = "the whole feature's changes" if last else "this session's changes"
-    return [
-        f"{n}. Last check (optional): once every check above passed, look at the skills, "
-        "agents and commands you have installed. If one does code review or security review, "
-        'ask the person: "The work is done and every check passed. I can review '
-        f'{scope} with <name> (code review / security review). Run it now?" Name each one '
-        "that fits. On a yes, load it and review the changes (`git diff` since the session "
-        "began). None installed: skip this step and say nothing. Never install one.",
-        "   Report the findings by severity. Fix the ones the person accepts that lie in this "
-        "session's files, then run the tests"
-        + (" and the verify command" if last else "")
-        + " again; anything larger becomes a change request or a Q record, not a silent change.",
-    ]
-
-
-def _write_sessions(folder, feat, summary, spec_hash, sessions, plan_parts) -> list[Path]:
+def _write_sessions(folder, feat, summary, spec_hash, sessions, parts) -> list[Path]:
     out = []
     for n, group in enumerate(sessions, 1):
         tids = [t for t, _ in group["tasks"]]
         # The feature's last session only when no task is left to plan after it.
-        last = n == len(sessions) and plan_parts.get("final", True)
+        last = n == len(sessions) and parts.get("final", True)
         lines = [
-            f"# SESSION-{n} — {feat} — {summary}",
+            f"# Build {feat}, session {n}: {summary}",
             "",
             f"spec_hash {spec_hash} · covers {', '.join(tids)}",
             "",
-            "## How to work this session",
-            "- Do the tasks below in order. Finish, test and report one before starting the next.",
-            "- Each task ends testable; never stop between tasks in a half-done state.",
-            "- Stay inside these tasks; anything else waits for its own session.",
-            '- Status first and last: the first step is always "write the status", just below; '
-            'the last is always "write the status back", at the end of this file.',
         ]
+        if parts.get("commands"):
+            lines += [*parts["commands"](n, last), ""]
+        if parts.get("goal"):
+            lines += [parts["goal"], ""]
         if group["oversized"]:
-            lines.append(
-                "- OVERSIZED: this task is larger than one session, which planning should "
-                "have refused. Stop at each natural checkpoint (a passing test) and report; "
-                "split it with the BA in sw-craft."
-            )
-        if plan_parts.get("open"):
-            lines += ["", *plan_parts["open"](tids)]
-        lines += ["", "## Context (whole feature)", plan_parts["context"] or "UNKNOWN"]
-        if plan_parts.get("shared"):
-            lines += ["", *plan_parts["shared"](tids)]
-        if last and plan_parts["dod"]:
             lines += [
+                "OVERSIZED: this task is larger than one session. Stop at each passing test and "
+                "report; split it with the BA in sw-craft.",
                 "",
-                "## Feature DoD (this is the last session: finish with it)",
-                plan_parts["dod"],
             ]
-        bodies = plan_parts.get("bodies") or {}
+        if parts.get("shared"):
+            lines += parts["shared"](tids)
+        bodies = parts.get("bodies") or {}
         for tid, item in group["tasks"]:
             body = bodies.get(tid)
             if body is None:
                 body = Path(item).read_text(encoding="utf-8").strip()
-                body = body.replace(f"# {tid}", f"## Task {tid}", 1)
-            lines += ["", "---", "", body]
-        if plan_parts.get("close"):
-            lines += ["", "---", "", *plan_parts["close"](tids, last)]
+                body = body.replace(f"# {tid}", f"### {tid}", 1)
+            lines += ["", body]
+        lines += ["", "## Done when", ""]
+        if len(tids) > 1:
+            lines.append("- Tasks are built in the order above; one is tested before the next.")
+        if parts.get("checks"):
+            lines += parts["checks"](last)
+        if last and parts["dod"]:
+            lines += [
+                line if line.lstrip().startswith(("-", "*")) or line[:1] == " " else f"- {line}"
+                for line in parts["dod"].splitlines()
+                if line.strip()
+            ]
+        lines.append(
+            "- Only the files named above changed. When code, criteria and stack disagree, or a "
+            "library outside the stack is needed, stop and ask; never guess."
+        )
         target = folder / f"SESSION-{n}.md"
         fsio.atomic_write(target, "\n".join(lines).rstrip() + "\n")
         out.append(target)

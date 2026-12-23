@@ -102,7 +102,7 @@ ended. Never edit a status by hand; the commands write it.
 | Feature (sw-craft) | `agents.py working FEAT-NNN --skill sw-craft --doing "writing the feature"`; a new one is created `draft` (`new_feature.py`) | the hand-off applies `submit-review` when it is ready; `finish.py --item FEAT-NNN` |
 | Tasks (sw-craft) | `agents.py working FEAT-NNN --skill sw-craft --doing "writing the tasks"` | `chain.py confirm FEAT-NNN --tasks --by …`; `finish.py --item FEAT-NNN` |
 | Plan (sw-forge) | `agents.py working FEAT-NNN --skill sw-forge --doing "planning"`; each task turns `planned` as its section is written (`forge.py plan`) | `tasks.py --feat FEAT-NNN --mark-ready`; `finish.py --item FEAT-NNN` |
-| Build session | the session's generated First step: `agents.py working TASK…`, and `forge.py status TASK in-progress` right before each task | the session's generated Last step: `forge.py status TASK done` (or `blocked`), `graph.py build`, `agents.py done TASK…` |
+| Build session | `forge.py session start FEAT-NNN/<n>` | `forge.py session end FEAT-NNN/<n> --check … --evidence …`, with `--blocked TASK --reason …` for one that is stuck |
 | Publish (sw-ship) | `agents.py working FEAT-NNN --skill sw-ship --doing "publishing"` | `tracker_apply.py record`; `finish.py --item FEAT-NNN` |
 | Any other work | `agents.py working <ITEM>...` | `finish.py --item <ITEM>`, or `agents.py done <ITEM>...` where no finish runs |
 

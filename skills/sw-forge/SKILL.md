@@ -28,7 +28,7 @@ through `_shared/scripts/foundation.py set` (nothing else).
 
 Recap before you open a file, and brief a feature or plan you wrote (kernel.md, Data).
 
-Status first and last (kernel.md): the first command on each item is `_shared/scripts/agents.py working <ITEM>... --skill sw-forge --doing "<a few words>"`; the last is Finish, with `--item` for each item. A build session writes its own first and last status (the generated First step and Last step of each `SESSION-n.md`).
+Status first and last (kernel.md): the first command on each item is `_shared/scripts/agents.py working <ITEM>... --skill sw-forge --doing "<a few words>"`; the last is Finish, with `--item` for each item. A build session has its own two: the Start and End commands on top of each `SESSION-n.md`.
 
 1. `scripts/forge.py scope` — detect the state without writing: per accepted feature its
    tasks, plan, in-flight work, blockers, milestone and wave, plus the recommendation.
@@ -97,9 +97,8 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    planned as is: ask the BA to split it in sw-craft. Then run `scripts/tasks.py --feat FEAT-NNN
    --mark-ready`; it refuses until the plan exists, and the prompts below need it.
 7. `_shared/scripts/finish.py` writes the prompts (`scripts/task_prompts.py`): `SESSION-n.md`
-   files packed by the `session` budget, each criterion and rule once per session. Every
-   session ends with a generated "write the status back" step, the last one with the whole
-   Verify and "see it now" (`references/task-prompts.md`). Never remove or reword them.
+   files packed by the `session` budget, each criterion, rule and choice once per
+   session, with one Start and one End command (`references/task-prompts.md`). Never edit them.
 8. Status follows the tasks (`_shared/references/status-map.md`): a plan is `ready` once every
    task it covers is planned; the feature is `in-development` once a task starts, and `done` only
    when every task is `done`, every criterion has evidence and `forge.py verify` recorded the
@@ -118,6 +117,9 @@ still to take in, or a blocking Dev question, holds only the plans of the featur
 
 ## Status loop
 
+    scripts/forge.py session start FEAT-001/1
+    scripts/forge.py session end FEAT-001/1 --check format=0 --check lint=0 --check test=0 \
+        --evidence "make test: 42 passed, exit 0" [--dod] [--blocked TASK-001-2 --reason "…"]
     scripts/forge.py status TASK-001-1 in-progress
     scripts/forge.py status TASK-001-1 done --check format=0 --check lint=0 --check test=0 \
         --evidence "make test: 42 passed, exit 0"
@@ -127,6 +129,9 @@ still to take in, or a blocking Dev question, holds only the plans of the featur
     scripts/forge.py preview --feat FEAT-001
     scripts/forge.py concern TASK-001-2 --kind cache --title "Rates read per row" \
         --evidence "list 1.8 s p95, 40 queries" [--absorbed "<what changed>" | --block]
+
+`session` moves every task of one `SESSION-n.md`; its last run of a feature also verifies it.
+`status` moves one task, for work outside a session.
 
 `blocked` needs a reason from outside the work: a missing remote, credential, decision or
 answer (a question goes to sw-craft as a Q), or an open technical concern (`concern --block`).
@@ -160,10 +165,9 @@ against production or real data. No command known → ask once how the app start
 development and save it (`_shared/scripts/foundation.py set --dev "<command>" --dev-url
 <address>`). `forge.py preview --feat FEAT-NNN` gives the same answer any time later.
 
-**Review, the optional last check.** Every session ends, after its checks (and in the last
-session after the gate and "see it now"), with a step for the coding agent: look at the skills,
-agents and commands it has installed. If one does code review or security review, ask the
-person whether to run it on the changes; none installed, skip in silence. Nothing is scanned,
+**Review, the optional last check.** `session end` names it under `next`: when a skill, agent
+or command you already have does code review or security review, ask the person whether to run
+it on the changes; none installed, skip in silence. Nothing is scanned,
 installed or run without a yes. Make accepted fixes inside the session's files and run the
 tests (and the gate) again; anything larger is a change request or a Q record.
 

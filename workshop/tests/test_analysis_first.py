@@ -167,87 +167,45 @@ class SessionPackingTests(WorkflowTestCase):
         weights = {tid: len(b.files) for tid, b in blocks.items()}
         return self.tp._sessions(list(blocks), blocks, written, budget, weights)
 
-    def test_every_session_ends_by_writing_the_status_back(self):
-        tids = ["TASK-001-1", "TASK-001-2"]
-        last = "\n".join(self.tp._last_step(self.base, "REF", "FEAT-001", tids))
-        self.assertIn("## Last step: write the status back", last)
-        for tid in tids:
-            self.assertRegex(last, rf"forge\.py status {tid} done --scope REF --evidence")
-        self.assertRegex(last, r"graph\.py build --scope REF")
-        self.assertIn(".specwright/work/general/FEAT-001/INDEX.md`", last)
-        self.assertIn("status of the plan and of the feature", last)
+    def session(self, tids, plan=None, final=True, last=True):
+        """One SESSION file of `tids`, written the way build() writes it."""
         folder = self.base / "work/general/FEAT-001/plans/prompts"
         folder.mkdir(parents=True, exist_ok=True)
-        task = folder / "TASK-001-1.md"
-        task.write_text("# TASK-001-1 — x\n\n## Goal\nx\n")
-        sessions = [{"tasks": [("TASK-001-1", task)], "oversized": False, "weight": 1}]
+        bodies = {tid: f"### {tid} — x" for tid in tids}
+        sessions = [{"tasks": [(t, folder) for t in tids], "oversized": False, "weight": 1}]
         parts = {
-            "context": "c",
-            "dod": "d",
-            "close": lambda ids, last: self.tp._last_step(self.base, "REF", "FEAT-001", ids),
+            "goal": "Orders can be refunded.",
+            "dod": "the feature is done",
+            "final": final,
+            "commands": lambda n, end: self.tp._status_commands(
+                self.base, "REF", "FEAT-001", n, plan, end
+            ),
+            "checks": lambda end: self.tp._checks(plan, end, ["`make test`"]),
+            "shared": lambda ids: ["## Rules", "", "None"],
+            "bodies": bodies,
         }
         (written,) = self.tp._write_sessions(folder, "FEAT-001", "s", "h", sessions, parts)
-        text = written.read_text()
-        self.assertLess(text.index("## Task TASK-001-1"), text.index("## Last step"))
-        self.assertLess(text.index("the criteria met."), text.index("4. Last check (optional"))
-        self.assertTrue(text.rstrip().endswith("not a silent change."))
+        return written
+
+    def test_a_session_has_one_start_and_one_end_command(self):
+        from kitlib import paths
+
+        path = self.session(["TASK-001-1", "TASK-001-2"])
+        text = path.read_text()
+        self.assertRegex(text, r"Start: `.*forge\.py session start FEAT-001/1 --scope REF`")
+        self.assertRegex(text, r"End: `.*forge\.py session end FEAT-001/1 --scope REF --evidence")
+        self.assertEqual(text.count("forge.py"), 2, "no other status command to run by hand")
+        self.assertLess(text.index("Start:"), text.index("## Rules"))
+        self.assertIn("never edit spec files by hand", text)
+        self.assertEqual(paths.session_covers(path), ["TASK-001-1", "TASK-001-2"])
 
     def test_a_session_is_not_the_last_while_tasks_wait_to_be_planned(self):
         """Plans come one session at a time, so the DoD waits for the feature's real end."""
-        folder = self.base / "work/general/FEAT-001/plans/prompts"
-        folder.mkdir(parents=True, exist_ok=True)
-        task = folder / "TASK-001-1.md"
-        task.write_text("# TASK-001-1 — x\n\n## Goal\nx\n")
-        sessions = [{"tasks": [("TASK-001-1", task)], "oversized": False, "weight": 1}]
-        seen = []
-        parts = {
-            "context": "c",
-            "dod": "the feature is done",
-            "final": False,
-            "close": lambda ids, last: seen.append(last) or ["## Last step"],
-        }
-        (written,) = self.tp._write_sessions(folder, "FEAT-001", "s", "h", sessions, parts)
-        self.assertNotIn("Feature DoD", written.read_text())
-        self.assertEqual(seen, [False])
-        parts["final"] = True
-        (written,) = self.tp._write_sessions(folder, "FEAT-001", "s", "h", sessions, parts)
-        self.assertIn("## Feature DoD (this is the last session", written.read_text())
-        self.assertEqual(seen, [False, True])
-
-    def test_every_session_writes_its_status_first_and_last(self):
-        tids = ["TASK-001-1", "TASK-001-2"]
-        first = "\n".join(self.tp._first_step(self.base, "REF", tids))
-        self.assertIn("## First step: write the status", first)
-        self.assertRegex(first, r"agents\.py working TASK-001-1 TASK-001-2 --scope REF")
-        for tid in tids:
-            self.assertRegex(first, rf"forge\.py status {tid} in-progress --scope REF")
-        last = "\n".join(self.tp._last_step(self.base, "REF", "FEAT-001", tids))
-        self.assertRegex(last, r"agents\.py done TASK-001-1 TASK-001-2 --scope REF")
-        folder = self.base / "work/general/FEAT-001/plans/prompts"
-        folder.mkdir(parents=True, exist_ok=True)
-        task = folder / "TASK-001-1.md"
-        task.write_text("# TASK-001-1 — x\n\n## Goal\nx\n")
-        sessions = [{"tasks": [("TASK-001-1", task)], "oversized": False, "weight": 1}]
-        parts = {
-            "context": "c",
-            "dod": "d",
-            "open": lambda ids: self.tp._first_step(self.base, "REF", ids),
-            "close": lambda ids, last: self.tp._last_step(self.base, "REF", "FEAT-001", ids),
-        }
-        (written,) = self.tp._write_sessions(folder, "FEAT-001", "s", "h", sessions, parts)
-        text = written.read_text()
-        self.assertLess(text.index("## First step"), text.index("## Context"))
-        self.assertLess(text.index("## Task TASK-001-1"), text.index("## Last step"))
-
-    def test_every_session_offers_a_review_last_and_only_when_a_reviewer_exists(self):
-        tids = ["TASK-001-1"]
-        middle = "\n".join(self.tp._last_step(self.base, "REF", "FEAT-001", tids))
-        self.assertIn("4. Last check (optional)", middle)
-        self.assertNotIn("reviewers.py", middle, "the agent checks its own; nothing is scanned")
-        self.assertIn("look at the skills, agents and commands you have installed", middle)
-        self.assertIn("I can review this session's changes", middle)
-        self.assertIn("None installed: skip this step and say nothing", middle)
-        self.assertNotIn("the verify command", middle)
+        self.assertNotIn(
+            "the feature is done", self.session(["TASK-001-1"], final=False).read_text()
+        )
+        done = self.session(["TASK-001-1"]).read_text().split("## Done when")[1]
+        self.assertIn("- the feature is done", done)
 
     def test_a_plan_with_verify_makes_the_last_session_prove_the_gate(self):
         from kitlib import plan_doc
@@ -255,25 +213,13 @@ class SessionPackingTests(WorkflowTestCase):
 
         path = put(self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md", PLAN)
         plan = plan_doc.parse(path)
-        tids = ["TASK-001-1"]
-        middle = "\n".join(self.tp._last_step(self.base, "REF", "FEAT-001", tids, plan, False))
-        self.assertRegex(
-            middle,
-            r"status TASK-001-1 done --scope REF --check format=<exit> --check lint=<exit> "
-            r"--check test=<exit> --evidence",
-        )
-        self.assertIn("lint: `make lint`", middle)
-        self.assertNotIn("verify --feat", middle, "only the last session verifies the feature")
-        last = "\n".join(self.tp._last_step(self.base, "REF", "FEAT-001", tids, plan, True))
-        self.assertRegex(
-            last, r"verify --feat FEAT-001 --scope REF .*--check gate=<exit> --dod --evidence"
-        )
+        middle = self.session(["TASK-001-1"], plan, final=False).read_text()
+        self.assertIn("--check format=<exit> --check lint=<exit> --check test=<exit> --ev", middle)
+        self.assertRegex(middle, r"- lint: `make lint`.* exits 0")
+        self.assertNotIn("--dod", middle, "only the last session verifies the feature")
+        last = self.session(["TASK-001-1"], plan).read_text()
+        self.assertRegex(last, r"--check gate=<exit> --dod --evidence")
         self.assertIn("coverage: `make coverage` · floor 80%", last)
-        # The review comes after the gate and the offer to see it, as the very last check.
-        self.assertIn("6. Last check (optional", last)
-        self.assertLess(last.index("see it now"), last.index("6. Last check"))
-        self.assertIn("I can review the whole feature's changes", last)
-        self.assertIn("run the tests and the verify command again", last)
 
     def test_a_small_feature_becomes_one_session(self):
         blocks = {

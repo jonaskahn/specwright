@@ -109,8 +109,8 @@ plan.
 
 ## What a plan leaves out
 
-Copies of acceptance criteria, Done when or Stop and ask if; a Last step section
-(`task_prompts.py` writes it into every session); a test command per task (it is in Context); a
+Copies of acceptance criteria, Done when or Stop and ask if; status commands
+(`task_prompts.py` writes them into every session); a test command per task (Verify has it); a
 coverage target per task (Verify names the project floor once); line-number instructions; full
 code. A task section past about fifteen lines means the task is too big: split it with the BA.
 
