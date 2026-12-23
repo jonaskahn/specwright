@@ -36,7 +36,7 @@ when a step or table below names it.
 `inputs/sources/` snapshots and raw copies, `inputs/assets/`, the material profile
 (`.metadata/material/`) and its map (`analysis/material/MAP.md`) through `scripts/intake.py`,
 `analysis/` (ideas, as-is), `design/` (the design set), `work/<group>/FEAT-NNN/`
-(feature, card, tasks, `diagrams/`, `review/`), feature front matter labels (milestone, tags),
+(feature, tasks, `diagrams/`, `review/`), feature front matter labels (milestone, tags),
 `records/` and reservations only via `_shared/scripts/record.py` (`--dry-run` first), registry
 rows and RTM columns via scripts. Never an `INDEX.md`: `finish.py` generates every board.
 
@@ -131,16 +131,17 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    - **Catalogue feature: compiled, not transcribed.** `scripts/compile_feature.py split`,
      `record.py accept-split --proposal`, then `compile_feature.py compile`; never add a
      criterion, rule or NFR without a row in `FEAT-NNN.coverage.json`.
-   - **Content.** Goal and Acceptance criteria always; any other section only with content,
-     in canonical order (drop one that would say None). Open with the one-sentence purpose. Derive each Given, When and Then from the agreed Purpose and your
-     analysis. Every fact in it cites a source (`cite.py stamp`), an answered Q or a DEC. A
-     source's proposed solution or NFR is not a requirement until the owner confirms it. A
-     rule has one worked example or a Q.
+   - **Content.** Goal and Acceptance criteria always; another section only with content. Each fact once
+     (`_shared/references/agent-style.md`, Before you write a line). `## Check before you
+     accept`, after the Goal, lists every choice you made for the owner. Criteria of one shape
+     are one table (`references/ac-writing.md`). Derive each Given, When and Then from the
+     agreed Purpose and your analysis; each fact cites a source (`cite.py stamp`), an answered
+     Q or a DEC. A source's solution or NFR is no requirement until the owner confirms it. A
+     rule has an example, a criterion that names it, or a Q.
    - **Visuals and links.** `graph.py neighbors FEAT-NNN --dir in --rel supports`; list each
      ASSET in `assets:` and in UI/UX Visuals with the AC it shows. Link dependency lines with
      `_shared/scripts/sw_links.py fix`. Run `scripts/illustration_check.py FEAT-NNN`.
-   - **Unknowns** → Q records, back to the owner now; `[NEEDS CLARIFICATION: Q-NNN]` only
-     while drafting.
+   - **Unknowns** → Q records, asked now; `[NEEDS CLARIFICATION: Q-NNN]` only in a draft.
    - **Skeleton feature: generated, not written.** `skeleton.py draft --app <layer> --feat
      FEAT-NNN`. For a UI app fill its `screen-map.md` from the brief, the split and the mockups
      (only screens a feature needs), run `skeleton.py screens-check FEAT-NNN` until clean, then
@@ -156,7 +157,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    - **Tasks, same pass.** End the feature with `## Tasks` (`references/task-format.md`);
      it is outside the feature's hash.
    - **Seal.** `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN`,
-     `_shared/scripts/chain.py tasks-stamp FEAT-NNN` and `scripts/card_gen.py <feature>`.
+     `_shared/scripts/chain.py tasks-stamp FEAT-NNN`.
    - **Clarity gate** (`references/clarity-gate.md`): one clear purpose, ships alone, zero
      open questions or unresolved conflicts, every assumption labelled and owner-accepted.
      Not clear → ask now, or back to Discover.
@@ -250,7 +251,7 @@ its `menu` (plan with sw-forge, craft the next feature, or later; The role bound
 | Writing ACs, rules, NFR thresholds | references/ac-writing.md; references/ears.md; references/business-rules.md; references/nfr-defaults.md |
 | Drawing (chip says needs or check) | references/illustration-need.md; references/type-picker.md; the chosen references/type-<kind>.md |
 | Source provenance, original bytes | scripts/provenance.py --help |
-| Gherkin export; diagram render and embed | scripts/export_feature.py --help; scripts/render_diagram.py --help; scripts/embed_diagram.py --help |
+| Gherkin or card export; diagram render and embed | scripts/export_feature.py --help; scripts/card_gen.py; scripts/render_diagram.py --help; scripts/embed_diagram.py --help |
 | A technical concern: discussion, outcomes, technical tasks and features | _shared/references/concern.md |
 | Foundation feature (structure, lint, format, coverage, e2e, `make dev`, CI, AGENTS.md) | _shared/references/foundation.md; _shared/scripts/foundation.py --help |
 | Skeleton per app (layout, navigation, shared parts; screen map; sign-in boundary) | _shared/references/skeleton.md; _shared/scripts/skeleton.py --help |

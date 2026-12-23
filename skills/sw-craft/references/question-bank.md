@@ -80,7 +80,7 @@ a suggestion, never applied.
 ## Recording answers
 
 An answer in the conversation: one row of the `## Decisions` table (question, answer, who
-decided, date). An answer to a Q record: `record.py q answer`, which writes the DEC. Use
+decided, date); in a feature, only when its rules and criteria do not show it. An answer to a Q record: `record.py q answer`, which writes the DEC. Use
 `record.py dec new` only for a choice that changes a feature in review or later. An answer is
 not a sign-off of the feature. Do not ask for personal or confidential details just to fill
 a section.

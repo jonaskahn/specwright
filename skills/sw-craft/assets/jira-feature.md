@@ -26,11 +26,17 @@ jira_key: null
 
 As a <role>, I want <capability>, so that <outcome>. Business objective: <BO-ID>.
 
+## Check before you accept
+
+<Optional: each choice you made that the owner did not state, one plain bullet with what it changes; else delete this section.>
+
 ## Context
 
-<Optional: write it only when it adds something, with a source citation when compiled; else delete this section.>
+<Optional: only what the builder needs and cannot find in the code or the brief, with a source citation when compiled; else delete this section.>
 
 ## Acceptance criteria
+
+<Criteria that differ only in values: one table, first in this section (ac-writing.md). Delete this line.>
 
 ### AC-NNN-1 — <title>
 
@@ -48,7 +54,7 @@ As a <role>, I want <capability>, so that <outcome>. Business objective: <BO-ID>
 
 <Optional: delete this section when the feature has no rule.>
 
-- <BR-ID> <rule with key numbers>. Example: <worked calculation>.
+- <BR-ID> <rule with key numbers>. Example: <worked calculation; leave it out when a criterion names the rule and shows it>.
 
 ## Edge cases and error behavior
 
@@ -80,7 +86,7 @@ None — no gap recorded.
 
 ## Decisions
 
-<Optional: each question answered in the conversation, one row; else delete this section.>
+<Optional: what the owner answered in the conversation and no rule or criterion shows, one row each; else delete this section.>
 
 | Question | Answer | Decided by | Date |
 |---|---|---|---|

@@ -160,7 +160,6 @@ your-repo/.specwright/
 │   └── ideas/                       # 想法简报
 ├── work/<group>/FEAT-001/
 │   ├── FEAT-001.feature.md          # 规格、任务与完成证据
-│   ├── FEAT-001.card.md             # 功能摘要
 │   ├── plans/
 │   │   ├── FEAT-001.plan.md
 │   │   └── prompts/

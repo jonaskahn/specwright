@@ -56,6 +56,7 @@ from kitlib import (  # noqa: E402
     markdown,
     paths,
     purpose,
+    schema,
     workspace,
 )
 
@@ -308,8 +309,8 @@ def pack(base: Path, feat: str) -> Path:
     feature_doc = p["feature"].read_text(encoding="utf-8")
     fm = frontmatter.parse(feature_doc).fm or {}
     digest = hashing.draft_hash(feature_doc)
-    card = p["card"].read_text(encoding="utf-8") if p["card"].is_file() else ""
-    summary = markdown.sections(frontmatter.parse(card).body).get("Summary") if card else None
+    sections = markdown.sections(frontmatter.parse(feature_doc).body)
+    goal, chosen = sections.get("Goal"), sections.get(schema.CHECK_SECTION)
     rel = p["feature"].relative_to(workspace.find_root(base) or base)
     last = _git(base, "log", "-1", "--format=%h", "--grep=^sw-craft", "--", str(p["feature"]))
     last = last.strip()
@@ -320,7 +321,10 @@ def pack(base: Path, feat: str) -> Path:
         + (f" · changes {fm['changes']}" if fm.get("changes") else ""),
         "",
         "## What it promises",
-        summary.text if summary else "No card yet — read the feature Goal.",
+        " ".join(goal.text.split()) if goal else "No Goal yet.",
+        "",
+        "## Check before you accept",
+        chosen.text if chosen else "Nothing was chosen for you.",
         "",
         "## Not yet reviewed by you",
     ]

@@ -165,7 +165,6 @@ your-repo/.specwright/
 │   └── ideas/                       # ملخصات الأفكار
 ├── work/<group>/FEAT-001/
 │   ├── FEAT-001.feature.md          # المواصفة والمهام وأدلة الإنجاز
-│   ├── FEAT-001.card.md             # ملخص الميزة
 │   ├── plans/
 │   │   ├── FEAT-001.plan.md
 │   │   └── prompts/

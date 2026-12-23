@@ -84,7 +84,7 @@ Give each worker only this, with its FEAT filled in:
 > create Q records. Write the criteria, run
 > `illustration_check.py FEAT-NNN --json` and draw only when it says so (name files
 > `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.*`), end the feature with its `## Tasks` section (`references/task-format.md`), then
-> `spec_hash.py --stamp`, `chain.py tasks-stamp FEAT-NNN` and `card_gen.py`.
+> `spec_hash.py --stamp` and `chain.py tasks-stamp FEAT-NNN`.
 > Write only `work/<group>/FEAT-NNN/FEAT-NNN.*`, `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.*` and
 > `.metadata/run/work/illustration-FEAT-NNN.json`. Do not write records, the registry, the RTM, the
 > graph or any other feature's files, and do not run lint, graph build or data export.

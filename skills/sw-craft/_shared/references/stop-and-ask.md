@@ -10,7 +10,11 @@ Where an answer goes:
 
 - **Answered in the conversation** (the usual case while writing a brief or a draft feature):
   one row in that document's `## Decisions` table, `| Question | Answer | Decided by | Date |`,
-  and the document's text changed to match. No question or decision file.
+  and the document's text changed to match. No question or decision file. In a feature the row
+  is written only when no rule or criterion shows the answer already.
+- **A choice you made yourself** (the owner did not state it and it did not stop the work): one
+  bullet under the feature's `## Check before you accept`, in plain words with what it changes.
+  The owner's accept of the feature accepts it. Never list it in Decisions as well.
 - **A question record** (`record.py q new`) only when the answer has to wait or travel: the
   owner is not here, the question stays open (blocking or not), it is a Dev question
   (`--stage dev`), it quotes a source conflict, or it is raised once the feature is in review

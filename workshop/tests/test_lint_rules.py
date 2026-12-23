@@ -167,6 +167,20 @@ class RuleTests(unittest.TestCase):
         self.assertFalse(schema.feature_section_names(["Goal", "UI/UX"]))
         self.assertFalse(schema.feature_section_names(["Goal", "Acceptance criteria", "Notes"]))
 
+    def test_a_criterion_that_names_a_rule_is_its_example(self):
+        from kitlib import review
+
+        rule = "- BR-001 Days 0-7 give 100%.\n- BR-002 One open request. Example: two asks."
+        self.assertEqual(review.rules_without_example(rule, ""), ["BR-001 Days 0-7 give 100%."])
+        self.assertEqual(review.rules_without_example(rule, "### BR-001 Window\n"), [])
+
+    def test_the_choices_to_check_come_right_after_the_goal(self):
+        from kitlib import schema
+
+        names = ["Goal", schema.CHECK_SECTION, "Acceptance criteria"]
+        self.assertTrue(schema.feature_section_names(names))
+        self.assertFalse(schema.feature_section_names([names[0], names[2], names[1]]))
+
     def test_answered_questions_live_in_a_decisions_table(self):
         """A question answered in the talk is a Decisions row, not a Q or DEC file."""
         from kitlib import markdown, schema

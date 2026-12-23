@@ -28,9 +28,10 @@ confirmed). A blocking question needs `human` or `both`.
   with nothing else. If not, merge it with its partner or reslice.
 - **Zero open questions** on it, and zero unresolved source conflicts (`divergent` rows in an
   as-is analysis have a DEC).
-- **Every assumption is labelled** with its Decisions row or Q record and the owner's acceptance.
-- **Every acceptance criterion is testable** and traces to a source, a Decisions row, an
-  answered Q or a DEC.
+- **Every assumption is in sight**: a bullet under `## Check before you accept`, which the accept
+  covers, a Decisions row or a Q record.
+- **Every acceptance criterion is testable** and traces to a source, a Decisions row, a
+  choice to check, an answered Q or a DEC.
 
 ## Conflicts
 

@@ -168,7 +168,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(target)
-    print(f"next: card_gen.py {target}, then sw_lint.py --gate review", file=sys.stderr)
+    print("next: sw_lint.py --gate review", file=sys.stderr)
     return 0
 
 

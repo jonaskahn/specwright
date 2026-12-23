@@ -164,7 +164,6 @@ your-repo/.specwright/
 │   └── ideas/                       # 아이디어 브리프
 ├── work/<group>/FEAT-001/
 │   ├── FEAT-001.feature.md          # 명세, 작업, 완료 근거
-│   ├── FEAT-001.card.md             # 기능 요약
 │   ├── plans/
 │   │   ├── FEAT-001.plan.md
 │   │   └── prompts/

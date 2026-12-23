@@ -94,7 +94,6 @@ your-repo/.specwright/
 ├── analysis/                        # Source map and idea briefs
 ├── work/<group>/FEAT-001/
 │   ├── FEAT-001.feature.md          # Spec, tasks and evidence
-│   ├── FEAT-001.card.md             # Summary
 │   ├── plans/                       # Session plans and prompts
 │   ├── review/                      # Review records
 │   └── diagrams/

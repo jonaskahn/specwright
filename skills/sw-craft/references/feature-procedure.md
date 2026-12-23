@@ -49,11 +49,11 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    numbers exceed every number used for this FEAT. Withdrawn IDs stay as tombstones, for
    example "~~AC-001-4~~ withdrawn — CR-001".
 6. Rules and quality: a rule sentence may use an EARS pattern (references/ears.md). Policy per
-   references/business-rules.md (key numbers inline, worked example per rule, complete
+   references/business-rules.md (key numbers inline, an example or a criterion that names each rule, complete
    decision table for multiple conditions). A catalogue feature takes an NFR only when the
    source states it for that feature. A feature with no catalogue id follows
    references/nfr-defaults.md (proposed thresholds need stakeholder agreement).
-7. Illustration, once the criteria exist and before the card. A feature that needs a picture
+7. Illustration, once the criteria exist. A feature that needs a picture
    gets one, drawn as SVG and shown inside the feature; a link to a file is not enough. Run
    `scripts/illustration_check.py FEAT-NNN` and act on the chip (definitions in
    references/illustration-need.md):
@@ -82,7 +82,9 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    The picture restates the criteria and rules and adds none: a fact only the drawing shows is
    a defect.
 8. Ask about unknowns (limits: `_shared/references/stop-and-ask.md`). An answer given now is
-   one row of the feature's `## Decisions` table plus the text it changes; an unknown that
+   the text it changes, plus one row of the feature's `## Decisions` table when that text does not
+   show it. A detail you chose yourself is one bullet under `## Check before you accept`, the
+   first thing the owner reads: say what you chose and what it changes. An unknown that
    stays open becomes a Q record. A blocking
    question found before drafting sends the feature back to Discover. A draft may hold up to
    three `[NEEDS CLARIFICATION: Q-NNN]` markers, only for non-blocking unknowns found while
@@ -99,14 +101,12 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    accepted. It is not a section of the feature. Recompute front matter `draft_hash` after
    every body edit with `scripts/spec_hash.py --scope-root --stamp FEAT-NNN` (`--check`
    verifies instead). Front matter is outside the hash, and so is a leftover Identity section.
-10. Card: run scripts/card_gen.py <feature> (--stdout previews) from assets/summary-card.md.
-    Exit 0 generated, 1 content invalid, 2 invocation or file error. Summary at most 150
-    words, whole card at most 80 lines; Goal's first sentence plus key BR numbers, no AC text.
-    Generate it only after any embedded picture is in the feature.
+10. No separate summary: the Goal, the picture and `## Check before you accept` are the short
+    version, and `scripts/debate.py pack` shows them to the owner. `scripts/card_gen.py <feature>`
+    writes a card file only when someone asks for one.
 11. Review prep: read _shared/references/dor.md and run
     `_shared/scripts/sw_lint.py --root <project> --gate review` (exit 20 = blocking findings); fix
-    and rerun. After any embed or picture change repeat steps 10 and 11 (regenerate the card,
-    lint). embed_diagram.py already restamps the hash, so `spec_hash.py --check` confirms it.
+    and rerun, also after any embed or picture change. embed_diagram.py already restamps the hash, so `spec_hash.py --check` confirms it.
     A proposed amendment blocks the gate until it is applied or rejected
     (`record.py amend apply`). L-064 and L-065 are warnings and do not block submission. Stay
     draft while blocking Qs or error findings remain. Do not set in-review by editing the
@@ -152,8 +152,7 @@ Defaults never resolve conflicting policy or approvals.
 ## Gotchas
 
 - Parallel workers never touch records, registry, RTM or siblings; the lead does, after the guard passes.
-- The tracker wins for published feature text; a local card is an index, not an authority.
-- An over-long card is rejected, not silently accepted.
+- The tracker wins for published feature text.
 - Withdrawn AC numbers stay reserved even when their text no longer ships.
 - A performance number without load and a measurement method is not a usable NFR.
 - Empty Open questions does not imply PO sign-off; evidence must exist.

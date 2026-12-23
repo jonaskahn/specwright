@@ -164,7 +164,6 @@ your-repo/.specwright/
 │   └── ideas/                       # アイデアブリーフ
 ├── work/<group>/FEAT-001/
 │   ├── FEAT-001.feature.md          # 仕様、タスク、完了の根拠
-│   ├── FEAT-001.card.md             # 機能の概要
 │   ├── plans/
 │   │   ├── FEAT-001.plan.md
 │   │   └── prompts/

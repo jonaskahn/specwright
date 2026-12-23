@@ -164,7 +164,6 @@ your-repo/.specwright/
 │   └── ideas/                       # Notes d'idées
 ├── work/<group>/FEAT-001/
 │   ├── FEAT-001.feature.md          # Spécification, tâches et preuves d'achèvement
-│   ├── FEAT-001.card.md             # Résumé de la fonctionnalité
 │   ├── plans/
 │   │   ├── FEAT-001.plan.md
 │   │   └── prompts/

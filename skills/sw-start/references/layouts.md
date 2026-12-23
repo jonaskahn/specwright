@@ -36,7 +36,6 @@ project) or `workspace.yaml` (program). All spec paths are relative to it.
     │  └─ <group>/
     │     └─ FEAT-001/
     │        ├─ FEAT-001.feature.md   its tasks in its ## Tasks section
-    │        ├─ FEAT-001.card.md
     │        ├─ plans/      FEAT-001.plan.md, FEAT-001--session-N.plan.md, or one file per task or task group; prompts/SESSION-N.md (derived)
     │        ├─ review/     debate, pack, brief
     │        ├─ design/     the design handoff: answers, handoff, the drawn design
@@ -56,7 +55,7 @@ any other top-level folder (list extras in the manifest `ignore_folders`).
 | --- | --- |
 | `inputs/` | sw-craft intake; the assets capability writes `assets/` |
 | `analysis/` | sw-craft |
-| `work/<group>/FEAT-NNN/` feature, card, tasks, `review/`, `diagrams/` | sw-craft |
+| `work/<group>/FEAT-NNN/` feature, tasks, `review/`, `diagrams/` | sw-craft |
 | `work/<group>/FEAT-NNN/plans/` | sw-forge |
 | `records/` | `record.py`, sw-craft |
 | `.metadata/` | shared scripts; what is tracked and what is ignored: `_shared/references/graph-model.md` |

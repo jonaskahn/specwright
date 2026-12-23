@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import runapp
+from kitlib import runapp, schema
 
 # Per language: options per concern, first option is the default.
 CATALOG: dict[str, dict[str, Any]] = {
@@ -1861,10 +1861,12 @@ def feature_sections(
 
 
 def drop_empty_decisions(text: str) -> str:
-    """A generated feature has no conversation: drop the template's empty Decisions table."""
-    found = re.search(r"^## Decisions\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-    if found and "<Optional:" in found.group(1):
-        text = text[: found.start()] + text[found.end() :]
+    """A generated feature has no conversation: drop the sections that record one (the choices
+    to check and the Decisions table) while they still hold the template's own words."""
+    for name in (schema.CHECK_SECTION, "Decisions"):
+        found = re.search(rf"^## {re.escape(name)}\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+        if found and "<Optional:" in found.group(1):
+            text = text[: found.start()] + text[found.end() :]
     return text
 
 

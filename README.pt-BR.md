@@ -164,7 +164,6 @@ your-repo/.specwright/
 │   └── ideas/                       # Resumos de ideias
 ├── work/<group>/FEAT-001/
 │   ├── FEAT-001.feature.md          # Especificação, tarefas e evidências de conclusão
-│   ├── FEAT-001.card.md             # Resumo da funcionalidade
 │   ├── plans/
 │   │   ├── FEAT-001.plan.md
 │   │   └── prompts/

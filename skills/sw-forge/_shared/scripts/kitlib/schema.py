@@ -9,8 +9,11 @@ KIT_NAME = "specwright"
 # Mirrors pyproject.toml (tools/validate.py checks it) so a running skill can name its version.
 KIT_VERSION = "2.2.1"
 
+# Choices the agent made for the owner, one bullet each: the first thing the owner reads.
+CHECK_SECTION = "Check before you accept"
 FEATURE_SECTIONS = [
     "Goal",
+    CHECK_SECTION,
     "Context",
     "Acceptance criteria",
     "Business rules",
@@ -24,7 +27,7 @@ FEATURE_SECTIONS = [
 ]
 # Every feature states these two. The other sections are written only when they have
 # something to say: an absent section reads as `None` (no rule, no NFR, no UI, …).
-# Decisions holds questions answered in the conversation, one table row each (no Q/DEC file).
+# Decisions holds what the owner answered in the conversation, one table row each (no Q/DEC file).
 FEATURE_REQUIRED = ["Goal", "Acceptance criteria"]
 # After the content sections: a DoR checklist when one was kept, Identity once published
 # (sw-ship), and the Tasks section (kitlib/taskdoc.py) last once the tasks are written.

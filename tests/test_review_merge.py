@@ -270,6 +270,14 @@ class Replies(unittest.TestCase):
             "F-2: Reply must start", " ".join(debate.check(self.base, "FEAT-001")["findings"])
         )
 
+    def test_the_pack_leads_with_the_goal_and_the_choices_to_check(self):
+        feature = next(self.base.rglob("FEAT-001.feature.md"))
+        text = feature.read_text(encoding="utf-8")
+        chosen = "## Check before you accept\n\n- The request day fixes the amount.\n\n"
+        feature.write_text(f"{text.rstrip()}\n\n{chosen}", encoding="utf-8")
+        pack = debate.pack(self.base, "FEAT-001").read_text(encoding="utf-8")
+        self.assertLess(pack.index("The request day fixes"), pack.index("Not yet reviewed"))
+
     def test_the_pack_shows_both_sides_of_a_held_finding(self):
         add_rows(
             self.record,
