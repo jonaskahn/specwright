@@ -76,8 +76,8 @@ Never a product feature, task, plan or tracker issue.
    Existing code (`foundation.mode: adopt`): `foundation.py scan --write` first, show its work
    list, and settle the stack (step 5) before any question. Show what is missing and ask
    which pieces the owner wants. **Write nothing before that yes.** Then
-   `foundation.py questions`: ask batch 1 (≤ 5 questions, including the optional end-to-end
-   tests), then batch 2; save each answer with `foundation.py set`. Reserve FEAT-000 on its own
+   `foundation.py questions`: ask batch 1 (including the optional end-to-end tests; limits:
+   `_shared/references/stop-and-ask.md`), then batch 2; save each answer with `foundation.py set`. Reserve FEAT-000 on its own
    (`record.py accept-split --foundation`); sw-craft then drafts and reviews it.
    "Later" → `foundation.py set --defer` (sw-forge asks before the first coding plan).
    Declined → `foundation.py set --decline`; never offered again in this scope.
