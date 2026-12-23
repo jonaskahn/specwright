@@ -264,14 +264,14 @@ def count_signals(feature_doc: str, aliases: tuple[str, ...] | None = None) -> S
     fm = parsed.fm or {}
     own = str(fm.get("id") or "")
     sections = markdown.sections(parsed.body)
-    ac_lines = _section_lines(sections, "Acceptance criteria")
+    criteria = markdown.ac_blocks(sections.get("Acceptance criteria")).values()
+    ac_lines = [
+        *_section_lines(sections, "Acceptance criteria"),
+        *(line for block in criteria if block.row for line in block.text.splitlines()),
+    ]
     actor_lines = [line for line in ac_lines if _clause(line, "Given") or _clause(line, "When")]
     actors = _roles_in(_section_text(sections, _ACTOR_SECTIONS) + "\n" + "\n".join(actor_lines))
-    titles = [
-        block.title
-        for block in markdown.ac_blocks(sections.get("Acceptance criteria")).values()
-        if block.title
-    ]
+    titles = [block.title for block in criteria if block.title]
     rule_rows = [line for line in _section_lines(sections, "Business rules") if line.strip()]
     edge_rows = [
         line

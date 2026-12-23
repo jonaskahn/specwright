@@ -111,7 +111,7 @@ RULE_HELP = {
     "L-004": "Each referenced ID must resolve to a doc, an AC, a reserved row or a tombstone.",
     "L-005": "To publish, a feature (or its card) names a business objective in `bo:`.",
     "L-006": "A feature needs at least two active acceptance criteria.",
-    "L-007": "Each AC needs Given, When and Then in that order.",
+    "L-007": "Each AC needs Given, When and Then in that order, as steps or as table columns.",
     "L-008": "Each AC needs an observable detail: a number or a quoted literal.",
     "L-009": "Vague words (fast, robust, some) need an actor, threshold and condition.",
     "L-010": "An NFR needs a metric, a numeric threshold and a condition; no NFR, no section.",
@@ -733,6 +733,8 @@ def lint_document(doc, ctx):
         acsec = doc.sec.get("Acceptance criteria")
         headings = markdown.iter_sections(doc.body, level=3, first_line=doc.parsed.body_line)
         acid_list = [s.name.split()[0] for s in headings if s.name.startswith("AC-")]
+        tables = markdown.ac_tables(acsec)
+        acid_list += [row[0].strip("*") for t in tables for _, row, _ in t.rows if row]
         if len(acid_list) != len(set(acid_list)):
             emit("L-003", "acceptance criterion ID is repeated", doc.line("Acceptance criteria"))
         feat = ctx.feature(doc)
@@ -758,8 +760,17 @@ def lint_document(doc, ctx):
                 "keep withdrawn ordinals as tombstones; do not reuse them",
                 doc.line("Acceptance criteria"),
             )
+        for table in tables:
+            for number, row, _ in table.rows:
+                gone = bool(row) and row[0].startswith("~~")
+                if not gone and len(row) != len(table.header):
+                    wanted = len(table.header)
+                    emit("L-007", f"row has {len(row)} cells, its table has {wanted}", number)
         if acsec:
+            grouped = {number for table in tables for number, _ in table.lead}
             for number, line in acsec.lines:
+                if number in grouped:
+                    continue  # the heading of a criteria table names no criterion
                 if line.startswith("### ") and not re.match(r"### AC-\d{3}-\d+\b", line):
                     emit("L-017", "acceptance heading needs a numbered AC ID", number)
         for acid, ac in doc.ac.items():

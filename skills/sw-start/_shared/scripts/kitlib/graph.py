@@ -341,7 +341,7 @@ def _add_ac(graph: Graph, entity: rtm.Entity, parsed: Any, rel: str) -> None:
     ac = entity.key.split(":")[1]
     block = blocks.get(ac)
     line = block.line if block else 0
-    end = line + (block.text.count(chr(10)) if block else 0)
+    end = line + (block.text.count(chr(10)) if block and not block.row else 0)
     owner = entity.parent or ""
     graph.nodes[entity.key] = Node(
         entity.key,

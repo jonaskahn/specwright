@@ -46,6 +46,7 @@ class AcBlock:
     line: int
     title: str
     text: str
+    row: bool = False  # one row of a criteria table; `text` is that row written as steps
 
 
 def iter_sections(body: str, level: int = 2, first_line: int = 1) -> list[Section]:
@@ -87,20 +88,147 @@ def drop_section(body: str, name: str, level: int = 2) -> str:
     return "".join(kept)
 
 
+# A criteria table: `| ID | Case | Given order | When asked | Then |`. The first word of a column
+# says which step its cells are; the rest of the heading is read in front of each cell.
+_STEP_COLUMN = re.compile(r"^(Given|When|Then)\b\s*(.*)$", re.I)
+_STEP_LINE = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?(Given|When|Then|And)\b(?:\*\*)?\s*:?\s*(.*)$")
+_AC_CELL = re.compile(r"^(?:\*\*)?(AC-\d{3}-\d+)(?:\*\*)?$")
+_RULED = re.compile(r"^\s*\|?[\s|:-]*-[\s|:-]*\|?\s*$")
+TITLE_WORDS = 9
+
+
+def cells(line: str) -> list[str]:
+    """The cells of one table line; `\\|` inside a cell stays a pipe."""
+    parts = re.split(r"(?<!\\)\|", line.strip().strip("|"))
+    return [part.replace("\\|", "|").strip() for part in parts]
+
+
+@dataclass
+class AcTable:
+    """Criteria of one shape: the steps they share, then one row each."""
+
+    line: int  # line of the header row
+    header: list[str]
+    lead: list[tuple[int, str]] = field(default_factory=list)  # heading and shared steps above it
+    rows: list[tuple[int, list[str], str]] = field(default_factory=list)  # line, cells, source
+
+
+def _is_header(line: str) -> bool:
+    found = cells(line) if line.lstrip().startswith("|") else []
+    return bool(found) and found[0].lower() in ("id", "ac")
+
+
+def ac_tables(section: Section | None) -> list[AcTable]:
+    """The criteria tables of a section, each with the lines that lead into it."""
+    tables: list[AcTable] = []
+    lead: list[tuple[int, str]] = []
+    current: AcTable | None = None
+    under_ac = False
+    for number, line in section.lines if section else []:
+        if line.lstrip().startswith("|"):
+            if current is None and _is_header(line):
+                current = AcTable(number, cells(line), [] if under_ac else lead)
+                tables.append(current)
+            elif current is not None and not _RULED.match(line):
+                current.rows.append((number, cells(line), line))
+            continue
+        if current is not None:
+            current, lead, under_ac = None, [], False
+        if _HEADING.match(line):
+            lead, under_ac = [], bool(_AC_HEADING.match(line))
+        lead.append((number, line))
+    return tables
+
+
+def _join(first: str, then: str) -> str:
+    return ", ".join(part for part in (first.rstrip(" .;,"), then) if part)
+
+
+def _row_block(table: AcTable, number: int, row: list[str]) -> AcBlock | None:
+    match = _AC_CELL.match(row[0]) if row else None
+    if match is None:
+        return None
+    steps = {"Given": "", "When": "", "Then": ""}
+    extra: list[str] = []
+    word = ""
+    for _, line in table.lead:
+        found = _STEP_LINE.match(line)
+        if found and found.group(1) != "And":
+            word = found.group(1)
+            steps[word] = _join(steps[word], found.group(2).strip())
+        elif found and word:
+            extra.append(f"{word}|{found.group(2).strip()}")
+    title = ""
+    for name, cell in zip(table.header[1:], row[1:], strict=False):
+        column = _STEP_COLUMN.match(name)
+        if column is None:
+            title = title or cell
+        elif cell and cell not in ("-", "—"):
+            word = column.group(1).capitalize()
+            steps[word] = _join(steps[word], " ".join(f"{column.group(2)} {cell}".split()))
+    lines = []
+    for word, text in steps.items():
+        if text:
+            lines.append(f"- **{word}** {text}")
+            lines += [f"- **And** {e.partition('|')[2]}" for e in extra if e.startswith(word)]
+    if not title:
+        words = steps["Then"].split()
+        title = " ".join(words[:TITLE_WORDS]) + ("…" if len(words) > TITLE_WORDS else "")
+    return AcBlock(match.group(1), number, title, "\n" + "\n".join(lines) + "\n", True)
+
+
 def ac_blocks(section: Section | None) -> dict[str, AcBlock]:
-    """Parse '### AC-001-1 — title' blocks from an acceptance criteria section."""
+    """The acceptance criteria of a section by ID, in file order.
+
+    A criterion is a `### AC-001-1 — title` block with its steps, or one row of a criteria table
+    (`ac_tables`). A row is returned as the steps it stands for, so every reader sees one form.
+    """
     blocks: dict[str, AcBlock] = {}
-    current: AcBlock | None = None
     if section is None:
         return blocks
+    tables = ac_tables(section)
+    rows = {number: (table, row) for table in tables for number, row, _ in table.rows}
+    skipped = {t.line for t in tables} | {n for t in tables for n, _ in t.lead}
+    current: AcBlock | None = None
     for number, line in section.lines:
         match = _AC_HEADING.match(line)
         if match:
             current = AcBlock(match.group(1), number, (match.group(2) or "").strip(), "")
             blocks[current.id] = current
+        elif number in rows:
+            current = None
+            block = _row_block(rows[number][0], number, rows[number][1])
+            if block is not None:
+                blocks[block.id] = block
+        elif number in skipped:
+            current = None
         elif current is not None:
             current.text += line + "\n"
     return blocks
+
+
+def ac_extract(section: Section | None, wanted: list[str]) -> str:
+    """The named criteria as the feature writes them, in file order: rows stay in their table,
+    with the steps they share above it, and nothing else of the section comes along."""
+    blocks = ac_blocks(section)
+    out: list[tuple[int, str]] = []
+    for ac_id, block in blocks.items():
+        if ac_id in wanted and not block.row:
+            head = f"### {ac_id} — {block.title}".rstrip(" —")
+            out.append((block.line, f"{head}\n{block.text.strip()}"))
+    for table in ac_tables(section):
+        rows = [
+            source.rstrip()
+            for _, row, source in table.rows
+            if row and (m := _AC_CELL.match(row[0])) and m.group(1) in wanted
+        ]
+        if rows:
+            lead = "\n".join(line for _, line in table.lead).strip()
+            head = "| " + " | ".join(table.header) + " |"
+            rule = "|" + "---|" * len(table.header)
+            text = "\n".join([head, rule, *rows])
+            out.append((table.line, f"{lead}\n\n{text}".strip()))
+    return "\n\n".join(text for _, text in sorted(out))
 
 
 def ac_tombstones(section: Section | None) -> list[str]:

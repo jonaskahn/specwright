@@ -21,6 +21,31 @@ One bulleted step per line, keyword in bold. `And` or `But` is its own bullet:
     - **Then** one request is recorded as "Pending approval" for 400,000 VND
     - **And** the owner sees the request number
 
+### Same shape, one table
+
+Three or more criteria that differ only in their values go in one table. The steps they share
+stand once above it; each row is one criterion:
+
+    ### Asking for a refund
+
+    - **Given** an order delivered on 1 November
+    - **When** its customer asks for a refund
+
+    | ID | Given | When | Then |
+    |---|---|---|---|
+    | AC-001-1 | paid 1,200,000 VND | on 8 November (day 7) | recorded as "Pending approval" for 1,200,000 VND |
+    | AC-001-2 | paid 333,333 VND | on 9 November (day 8) | recorded as "Pending approval" for 166,666 VND |
+    | AC-001-3 | paid 1,200,000 VND | on 16 November (day 15) | nothing recorded; the page says "The refund window has ended" |
+
+- The first word of each heading is `ID`, `Given`, `When` or `Then`. More words are read before
+  the cell: `Given paid` over `1,200,000 VND`. A `Case` column names the row when the result
+  does not.
+- Every row still reads as one full Given, When and Then: lint, the prompts, the trace and the
+  Gherkin export read it so. A column no row needs is left out; `-` marks an empty cell.
+- Tables come first in the section or under their own `###` heading. A withdrawn row keeps its
+  ID: `| ~~AC-001-2~~ | withdrawn — CR-001 | | |`.
+- A criterion with its own actor, event or several results keeps its own block.
+
 Never run the steps together in one paragraph. Older bare `Given`/`When`/`Then` lines still
 pass lint, the card, the export and the illustration count. Put them in this layout when you
 amend one.
@@ -58,8 +83,7 @@ and the steps in the layout above (`change-fix.md`, Nested CR).
 - Cover every rule row and each defined error. For BR-001 test ages 0, 7, 8, 14 and 15.
 - A negative age is invalid delivery evidence, not a fourth tier. Decide whether it can occur
   and who rejects it before promising error behaviour.
-- A Scenario Outline with an Examples table compacts repeated scenarios. Group them under one
-  `Rule`. Avoid a bloated shared `Background`.
+- Boundary values of one rule are the usual criteria table (Layout).
 
 ## What reviewers check
 
