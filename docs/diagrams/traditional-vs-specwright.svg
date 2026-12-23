@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 480" role="img" aria-labelledby="ways-title ways-desc" id="ways-root">
+<title id="ways-title">Two ways to build software with a coding agent</title>
+<desc id="ways-desc">The usual way: an idea becomes meetings and chat, then a ticket; the agent guesses what the ticket leaves out, review finds the gaps, and the work goes back to the ticket. With Specwright: the idea goes through a conversation that settles the questions, you accept the exact text of the feature, it is planned as tasks and coding sessions, and the agent builds it and is checked against the same criteria.</desc>
+<defs>
+      <style>#ways-root { --paper:#ffffff; --ink:#242129; --muted:#625c68; --accent:#ae0631; --tint:#fff0f3; --rule:#aca4ae; --sans:'Geist',system-ui,sans-serif; --mono:'Geist Mono',ui-monospace,monospace; color-scheme:light; }
+      @media(prefers-color-scheme:dark) {
+#ways-root:not([data-theme="light"]) { --paper:#19171d; --ink:#f8f3f5; --muted:#c0b4bf; --accent:#ff899c; --tint:#33212a; --rule:#938391; color-scheme:dark; }
+}
+      #ways-root[data-theme="dark"] { --paper:#19171d; --ink:#f8f3f5; --muted:#c0b4bf; --accent:#ff899c; --tint:#33212a; --rule:#938391; color-scheme:dark; }
+      #ways-root { color: var(--ink); font-family: var(--sans); }
+      #ways-root .canvas { fill:var(--paper); }
+      #ways-root .node { fill:var(--paper); stroke:var(--ink); stroke-width:1.5; }
+      #ways-root .old { stroke:var(--muted); stroke-dasharray:5 4; }
+      #ways-root .focal { fill:var(--tint); stroke:var(--accent); stroke-width:2; }
+      #ways-root .name { font:600 18px var(--sans); fill:var(--ink); }
+      #ways-root .sub { font:400 13px var(--mono); fill:var(--muted); }
+      #ways-root .label { font:500 12px var(--mono); letter-spacing:1px; fill:var(--muted); }
+      #ways-root .note { font:400 16px var(--sans); fill:var(--muted); }
+      #ways-root .connector { fill:none; stroke:var(--muted); stroke-width:1.5; }
+      #ways-root .loop { fill:none; stroke:var(--accent); stroke-width:1.5; stroke-dasharray:5 4; }
+      #ways-root .arrow { fill:var(--muted); }
+      #ways-root .arrow-loop { fill:var(--accent); }
+      #ways-root .mask { fill:var(--paper); }
+      #ways-root .rule { stroke:var(--rule); stroke-width:1; }
+      #ways-root .mark { font:500 12px var(--mono); letter-spacing:1px; fill:var(--accent); }</style><marker id="ways-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="arrow" d="M0 0 L8 4 L0 8 Z"/></marker><marker id="ways-loop" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path class="arrow-loop" d="M0 0 L8 4 L0 8 Z"/></marker></defs>
+<rect class="canvas" width="960" height="480"/>
+<text class="label" x="28" y="36">TWO WAYS TO BUILD</text>
+<text class="note" x="28" y="64">The same idea, handed to a coding agent.</text>
+<text class="label" x="28" y="96">THE USUAL WAY</text>
+<path class="connector" d="M180 152 H216" marker-end="url(#ways-arrow)"/>
+<path class="connector" d="M368 152 H404" marker-end="url(#ways-arrow)"/>
+<path class="connector" d="M556 152 H592" marker-end="url(#ways-arrow)"/>
+<path class="connector" d="M744 152 H780" marker-end="url(#ways-arrow)"/>
+<path class="loop" d="M856 192 V240 H480 V200" marker-end="url(#ways-loop)"/>
+<rect class="mask" x="624" y="230" width="88" height="20"/><text class="mark" text-anchor="middle" x="668" y="244">REWORK</text>
+<rect class="node old" x="28" y="112" width="152" height="80" rx="8"/><text class="name" x="44" y="146">Idea</text><text class="sub" x="44" y="172">a message</text>
+<rect class="node old" x="216" y="112" width="152" height="80" rx="8"/><text class="name" x="232" y="146">Meetings</text><text class="sub" x="232" y="172">chat and notes</text>
+<rect class="node old" x="404" y="112" width="152" height="80" rx="8"/><text class="name" x="420" y="146">Ticket</text><text class="sub" x="420" y="172">what was asked</text>
+<rect class="node old" x="592" y="112" width="152" height="80" rx="8"/><text class="name" x="608" y="146">Agent guesses</text><text class="sub" x="608" y="172">fills the gaps</text>
+<rect class="node old" x="780" y="112" width="152" height="80" rx="8"/><text class="name" x="796" y="146">Review</text><text class="sub" x="796" y="172">finds the gaps</text>
+<line class="rule" x1="28" y1="268" x2="932" y2="268"/>
+<text class="label" x="28" y="304">WITH SPECWRIGHT</text>
+<path class="connector" d="M180 360 H216" marker-end="url(#ways-arrow)"/>
+<path class="connector" d="M368 360 H404" marker-end="url(#ways-arrow)"/>
+<path class="connector" d="M556 360 H592" marker-end="url(#ways-arrow)"/>
+<path class="connector" d="M744 360 H780" marker-end="url(#ways-arrow)"/>
+<rect class="node " x="28" y="320" width="152" height="80" rx="8"/><text class="name" x="44" y="354">Idea</text><text class="sub" x="44" y="380">start a spec</text>
+<rect class="node " x="216" y="320" width="152" height="80" rx="8"/><text class="name" x="232" y="354">Discover</text><text class="sub" x="232" y="380">questions settled</text>
+<rect class="node focal" x="404" y="320" width="152" height="80" rx="8"/><text class="name" x="420" y="354">Accept</text><text class="sub" x="420" y="380">the exact text</text>
+<rect class="node " x="592" y="320" width="152" height="80" rx="8"/><text class="name" x="608" y="354">Plan</text><text class="sub" x="608" y="380">tasks, sessions</text>
+<rect class="node " x="780" y="320" width="152" height="80" rx="8"/><text class="name" x="796" y="354">Build, verify</text><text class="sub" x="796" y="380">against criteria</text>
+<text class="mark" text-anchor="middle" x="480" y="424">YOU DECIDE HERE</text>
+<text class="note" x="28" y="452">Every step is a Markdown file in your repository. A later edit asks for your accept again.</text>
+</svg>
