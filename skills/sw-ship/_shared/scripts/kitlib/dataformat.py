@@ -191,17 +191,19 @@ KINDS: dict[str, Kind] = {
                     # and whether a ready plan holds the `## Contract` other projects build on.
                     "planStatus": "str?",
                     "hasContract": "bool",
-                    # Qualified IDs of the feature's nested change requests (`changes` below),
-                    # whose building began. The feature itself stays as it was built.
+                    # Qualified IDs of the nested change requests that change this feature
+                    # (`changes` below), also one kept under another feature.
                     "changeIds": "[str]",
                 },
-                # Nested change requests (kitlib/changes.py), one row each, tied to their
-                # feature by `feature`. A CR has its own accept, tasks and plan, so `stage`
-                # (accept, tasks, plan, build, done, withdrawn) says where it stands and `next`
-                # what to do. The feature's own state does not move for a CR.
+                # Nested change requests (kitlib/changes.py), one row each. `feature` is the one it
+                # is kept under, `features` every one it changes, `changes` the items its tasks
+                # must meet and `criteria` the ones it writes itself. A CR has its own accept, tasks
+                # and plan, so `stage` (accept, tasks, plan, build, done, withdrawn) says where it
+                # stands and `next` what to do. The feature's own state does not move for a CR.
                 "changes": {
                     "id": "str",
                     "feature": "str",
+                    "features": "[str]",
                     "scope": "str",
                     "title": "str",
                     "status": "str?",
@@ -217,6 +219,7 @@ KINDS: dict[str, Kind] = {
                     "plannedTasks": "int",
                     "doneTasks": "int",
                     "criteria": "[str]",
+                    "changes": "[str]",
                     "mustNotChange": "[str]",
                     "tasks": "[str]",
                     "blockers": "[str]",

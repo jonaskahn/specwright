@@ -9,22 +9,25 @@ opens a *nested CR* inside it:
         CR-001.tasks.md       its tasks (written after the CR is accepted, confirmed after that)
         plans/CR-001.plan.md  its plan (written after the tasks are confirmed)
 
-The feature keeps its ID. Its own feature, tasks and plans are immutable: the CR never edits them,
-and the scripts that could (kitlib/increment.py `guard`) still refuse. The CR runs its own short
-chain with its own hashes, in this order and each step stale as soon as the one above it changes:
+One change request can change several stories: `affects` lists them, and the folder stays under the
+first one, its home. Each story keeps its ID, tasks and plans. Its text follows the change
+(`land`, kitlib/landing.py): a story nobody started takes the new text when the owner accepts the
+request, a story being built or built takes it when the request's tasks are done. Until then the
+feature is not edited, and the scripts that could (kitlib/increment.py `guard`) refuse. The CR runs
+its own short chain with its own hashes, each step stale as soon as the one above it changes:
 
     accept   `accepted_hash` (front matter of CR-001.md) = the CR body, set by `record.py
              accept-change`; any edit of the body after that makes the acceptance `stale`.
     tasks    `spec_hash` = the CR body hash; `confirmed_hash` = the tasks without progress lines.
     plan     `tasks_hash` = the tasks it covers (same rule as a feature plan).
 
-A CR never enumerates groups or sibling features: every path starts from the feature
-(`paths.cr_dir`), and a gate looks at the CR and its feature only.
+A CR never enumerates groups: every path starts from its home (`paths.cr_dir`), and a gate looks at
+the CR and the stories it names.
 
 Names. A delta criterion is `CR-001-AC-1` (a criterion of the CR, never an `AC-001-n` of the
-feature, so the feature's criteria are not redefined). A CR task is `TASK-001-<n>`: the number
-continues after every task of the feature and of its other CRs, so a CR task never collides with
-a built one (`next_task_number`, and `check_tasks` refuses a collision).
+feature); an added one takes the story's next free ID when it lands. A CR task is
+`TASK-001-<n>`: the number continues after every task of the feature and of its other CRs, so a
+CR task never collides with a built one (`next_task_number`, and `check_tasks` refuses a collision).
 
 The CLI surface is `chain.py ... --cr CR-NNN --feat FEAT-NNN` (confirm, gate, stamp, draft,
 task, status) and `record.py accept-change`; the functions below are what those call.
@@ -34,6 +37,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +47,8 @@ from kitlib import (
     fsio,
     hashing,
     identity,
+    increment,
+    landing,
     markdown,
     paths,
     progress,
@@ -52,7 +58,7 @@ from kitlib import (
 SUBTYPE = "nested"
 OPEN = ("proposed", "in-review", "approved")
 CLOSED = ("applied", "withdrawn")
-ACTIONS = ("add", "change", "remove", "keep")
+ACTIONS = landing.ACTIONS
 STAGES = ("accept", "tasks", "plan", "build", "done", "withdrawn")
 CONFIRMERS = ("human", "agent", "both")
 TASK_STATES = ("not-started", "planned", "in-progress", "blocked", "done")
@@ -61,6 +67,7 @@ CR_ID = re.compile(r"^CR-\d{3}$")
 CR_AC = re.compile(r"\bCR-\d{3}-AC-\d+\b")
 _CR_AC_HEADING = re.compile(r"^### +(CR-\d{3}-AC-\d+)\b\s*(?:[—–-]+\s*(.*))?$")
 _AC = re.compile(r"\bAC-\d{3}-\d+\b")
+_CR_REF = re.compile(r"\bCR-\d{3}\b(?!-AC)")
 _TASK = re.compile(r"\bTASK-(\d{3})-(\d+)\b")
 _PLACEHOLDER = re.compile(r"<[^<>\n]+>")
 _GWT = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?(Given|When|Then|And)\b(?:\*\*)?\s*:?\s*(.*)$", re.I)
@@ -126,6 +133,7 @@ class Criterion:
     line: int
     title: str
     changes: str = ""  # an active AC of the feature, or `new`
+    story: str = ""  # with `new`: the story it is added to, when the request has several
     given: str = ""
     when: str = ""
     then: str = ""
@@ -141,7 +149,7 @@ def delta_rows(body: str) -> list[dict[str, str]]:
         text = line.strip()
         if not text.startswith("|"):
             continue
-        cells = [c.strip() for c in text.strip("|").split("|")]
+        cells = markdown.cells(text)
         if header is None:
             header = [c.lower() for c in cells]
             continue
@@ -167,7 +175,11 @@ def criteria(body: str) -> dict[str, Criterion]:
         current.text += line + "\n"
         match = _CHANGES.match(line)
         if match:
-            current.changes = match.group(1).strip().strip("`")
+            named = match.group(1).strip().strip("`")
+            story = re.search(r"\bFEAT-\d{3,}\b", named)
+            if story and named.lower().startswith("new"):
+                named, current.story = "new", story.group(0)
+            current.changes = named
             continue
         clause = _GWT.match(line)
         if clause:
@@ -183,6 +195,49 @@ def must_not_change(body: str) -> list[str]:
     """The criteria of the feature that must keep holding, as the CR names them."""
     section = markdown.sections(body).get("Must not change")
     return sorted(set(_AC.findall(section.text))) if section else []
+
+
+def affected(fm: dict[str, Any], home: str) -> list[str]:
+    """The stories a CR changes, its home first."""
+    named = [bare(a) for a in fm.get("affects") or []]
+    return [home, *[a for a in dict.fromkeys(named) if a != home]]
+
+
+def touching(base: Path, feat: str) -> list[tuple[str, str]]:
+    """(home, CR) of every nested CR that changes a story, its own and those kept elsewhere."""
+    out = []
+    for path in paths.nested_cr_files(base):
+        home, cr = path.parents[2].name, path.parent.name
+        if home == feat:
+            out.append((home, cr))
+            continue
+        fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
+        if feat in affected(fm, home):
+            out.append((home, cr))
+    return sorted(out, key=lambda item: item[1])
+
+
+def story_rows(base: Path, feat: str, cr: str) -> list[landing.Row]:
+    """The Delta of a CR by story."""
+    fm, body, _ = _read(paths.cr_file(base, feat, cr))
+    stories = affected(fm, feat)
+    return landing.rows(
+        delta_rows(body), stories, {f: landing.story_body(base, f) for f in stories}
+    )
+
+
+def guarded(base: Path, feat: str, cr: str) -> list[str]:
+    """The criteria that must keep holding: the ones the CR names, else every criterion of its
+    stories that no Delta row touches."""
+    fm, body, _ = _read(paths.cr_file(base, feat, cr))
+    named = must_not_change(body)
+    if named or str(fm.get("status")) == "applied":
+        return named
+    moved: set[str] = set()
+    for row in story_rows(base, feat, cr):
+        if row.action != "keep":
+            moved |= set(landing.reworded(row, landing.story_body(base, row.feat)))
+    return [ac for f in affected(fm, feat) for ac in feature_criteria(base, f) if ac not in moved]
 
 
 def feature_criteria(base: Path, feat: str) -> dict[str, markdown.AcBlock]:
@@ -204,127 +259,244 @@ def accept_state(fm: dict[str, Any], text: str) -> str:
 # ---- the change request check -----------------------------------------------------------------
 
 
-def check(base: Path, feat: str, cr: str) -> dict[str, Any]:
-    """Everything that keeps a CR from being accepted; `pass` is true when nothing does."""
-    feat, path = locate(base, cr, feat)
-    try:
-        fm, body, text = _read(path)
-    except ValueError as exc:
-        return {"cr": cr, "feature": feat, "findings": [str(exc)], "pass": False}
-    findings: list[str] = []
+def _check_front(base: Path, feat: str, cr: str, fm: dict[str, Any]) -> list[str]:
+    out: list[str] = []
     if fm.get("type") != "cr" or fm.get("subtype") != SUBTYPE:
-        findings.append(f"{cr}: front matter must say type: cr and subtype: {SUBTYPE}")
+        out.append(f"{cr}: front matter must say type: cr and subtype: {SUBTYPE}")
     if str(fm.get("id")) != cr:
-        findings.append(f"{cr}: front matter id is {fm.get('id')}")
+        out.append(f"{cr}: front matter id is {fm.get('id')}")
     if str(fm.get("status")) not in (*OPEN, *CLOSED):
-        findings.append(f"{cr}: status {fm.get('status')} is not a change request status")
-    affects = [bare(a) for a in fm.get("affects") or []]
-    if affects != [feat]:
-        findings.append(f"{cr}: a nested change request affects exactly {feat}")
-    feature_doc = paths.feature_doc(base, feat)
-    if not feature_doc.is_file():
-        return {
-            "cr": cr,
-            "feature": feat,
-            "findings": [*findings, f"{feat} has no feature"],
-            "pass": False,
-        }
-    acs = feature_criteria(base, feat)
-    if str(fm.get("base_hash") or "") != hashing.draft_hash(
-        feature_doc.read_text(encoding="utf-8")
-    ):
-        findings.append(
-            f"{feat}'s feature changed since {cr} was opened; a feature whose building began "
-            "does not change in place: put it back (lint L-085)"
-        )
-    rows = delta_rows(body)
-    blocks = criteria(body)
-    if not rows:
-        findings.append(
-            "Delta table is empty: name the criteria this change adds, changes or removes"
-        )
-    targets: dict[str, str] = {}
-    new_rows = 0
-    for row in rows:
-        target = row.get("target", "")
-        action = row.get("action", "").lower()
-        source = row.get("source", "")
-        if action not in ACTIONS:
-            findings.append(f"Delta {target or 'new'}: action must be one of {', '.join(ACTIONS)}")
+        out.append(f"{cr}: status {fm.get('status')} is not a change request status")
+    if feat not in [bare(a) for a in fm.get("affects") or []]:
+        out.append(f"{cr}: affects must name {feat}, the story it is kept under")
+    return out
+
+
+def _check_bases(base: Path, feat: str, cr: str, fm: dict[str, Any]) -> list[str]:
+    out = []
+    stored = bases(fm, feat)
+    for story in pending(fm, feat):
+        doc = paths.feature_doc(base, story)
+        if stored.get(story) == hashing.draft_hash(doc.read_text(encoding="utf-8")):
             continue
-        if action in ("change", "remove", "keep"):
-            if target not in acs:
-                findings.append(f"Delta {target}: not an active criterion of {feat}")
-            elif target in targets:
-                findings.append(f"Delta {target}: named twice")
-            targets[target] = action
-        if action == "add":
-            new_rows += 1
-            if target not in ("new", "-", ""):
-                findings.append(f"Delta {target}: an added criterion has target 'new'")
-        if action in ("add", "change", "remove") and (
-            not source.strip() or _PLACEHOLDER.search(source)
-        ):
-            word = "a reason" if action == "remove" else "a source (the wording it comes from)"
-            findings.append(f"Delta {target or 'new'}: {action} needs {word}")
-    wanted = {t for t, a in targets.items() if a == "change"}
-    seen_new = 0
+        out.append(
+            f"{story}'s feature changed since {cr} was opened. Edited by hand while it is built: "
+            "put it back (lint L-085). Changed by another change request, or not started yet: "
+            f"read it again, then chain.py rebase {feat} --cr {cr}"
+        )
+    return out
+
+
+def _check_rows(cr: str, rows: list[landing.Row], bodies: dict[str, str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for row in rows:
+        name = ", ".join(row.targets)
+        if row.action not in ACTIONS:
+            out.append(f"Delta {name}: action must be one of {', '.join(ACTIONS)}")
+            continue
+        out += [f"Delta {problem}" for problem in row.problems]
+        if row.problems:
+            continue
+        if row.action == "reword":
+            if not row.was or not row.now or row.was == row.now:
+                out.append(f"Delta {name}: reword needs the words under Was and under Now")
+            elif _PLACEHOLDER.search(row.was) or _PLACEHOLDER.search(row.now):
+                out.append(f"Delta {name}: Was or Now is still a placeholder")
+            else:
+                out += [f"Delta {p}" for p in landing.reword(bodies[row.feat], row)[1]]
+            continue
+        if row.action == "add":
+            if row.targets != [landing.NEW]:
+                out.append(f"Delta {name}: an added criterion has target 'new'")
+        else:
+            acs = _acs(bodies[row.feat])
+            for target in row.targets:
+                if target not in acs:
+                    rule = target.startswith(("BR-", "NFR-"))
+                    why = "reword a rule with Was and Now" if rule else "not an active criterion"
+                    out.append(f"Delta {target}: {why} of {row.feat}")
+                elif target in seen:
+                    out.append(f"Delta {target}: named twice")
+                seen.add(target)
+        if row.action != "keep" and (not row.source.strip() or _PLACEHOLDER.search(row.source)):
+            word = "a reason" if row.action == "remove" else "a source (the wording it comes from)"
+            out.append(f"Delta {name}: {row.action} needs {word}")
+    return out
+
+
+def _check_criteria(cr: str, rows: list[landing.Row], blocks: dict[str, Criterion]) -> list[str]:
+    out: list[str] = []
+    actions = {t: row.action for row in rows if row.action != "reword" for t in row.targets}
+    wanted = {t for t, action in actions.items() if action == "change"}
+    adds = [row.feat for row in rows if row.action == "add"]
+    several = len({*adds}) > 1
     covered: set[str] = set()
+    fresh: list[str] = []
     for item in blocks.values():
         if not item.id.startswith(f"{cr}-AC-"):
-            findings.append(f"{item.id}: a criterion of {cr} is named {cr}-AC-<n>")
-        if item.changes == "new":
-            seen_new += 1
+            out.append(f"{item.id}: a criterion of {cr} is named {cr}-AC-<n>")
+        if item.changes == landing.NEW:
+            fresh.append(item.story or (adds[0] if adds and not several else ""))
+            if several and not item.story:
+                out.append(f"{item.id}: say which story it is added to (Changes: new FEAT-NNN)")
         elif item.changes in wanted and item.changes not in covered:
             covered.add(item.changes)
-        elif item.changes in targets and targets[item.changes] != "change":
-            findings.append(
-                f"{item.id}: Changes {item.changes}, but Delta says {targets[item.changes]}"
-            )
         elif item.changes in covered:
-            findings.append(f"{item.id}: {item.changes} already has a changed criterion")
+            out.append(f"{item.id}: {item.changes} already has a changed criterion")
+        elif item.changes in actions:
+            out.append(f"{item.id}: Changes {item.changes}, but Delta says {actions[item.changes]}")
         else:
-            findings.append(
-                f"{item.id}: Changes must be `new` or a criterion the Delta table changes"
-            )
+            out.append(f"{item.id}: Changes must be `new` or a criterion the Delta table changes")
         for word in ("given", "when", "then"):
             value = getattr(item, word)
             if not value:
-                findings.append(f"{item.id}: needs a {word.title()} line")
+                out.append(f"{item.id}: needs a {word.title()} line")
             elif _PLACEHOLDER.search(value):
-                findings.append(f"{item.id}: {word.title()} is still a placeholder")
+                out.append(f"{item.id}: {word.title()} is still a placeholder")
         if _PLACEHOLDER.search(item.title):
-            findings.append(f"{item.id}: the title is still a placeholder")
-    findings += [
+            out.append(f"{item.id}: the title is still a placeholder")
+    out += [
         f"Delta changes {target}: write its changed criterion under Delta criteria "
         f"(### {cr}-AC-<n> with `Changes: {target}`)"
         for target in sorted(wanted - covered)
     ]
-    if seen_new != new_rows:
-        findings.append(
-            f"Delta adds {new_rows} criterion(s) but Delta criteria holds {seen_new} with "
+    if len(fresh) != len(adds):
+        out.append(
+            f"Delta adds {len(adds)} criterion(s) but Delta criteria holds {len(fresh)} with "
             "`Changes: new`"
         )
-    keep = must_not_change(body)
-    if not keep:
-        findings.append("Must not change lists no criterion of the feature (regression guard)")
-    for item in keep:
+    return out
+
+
+def _acs(body: str) -> dict[str, markdown.AcBlock]:
+    return markdown.ac_blocks(markdown.sections(body).get("Acceptance criteria"))
+
+
+def bases(fm: dict[str, Any], home: str) -> dict[str, str]:
+    """The hash each story had when the CR was opened, or last rebased."""
+    others = fm.get("base_hashes")
+    return {home: str(fm.get("base_hash") or ""), **(others if isinstance(others, dict) else {})}
+
+
+def pending(fm: dict[str, Any], home: str) -> list[str]:
+    """The stories whose text does not carry the change yet."""
+    done = [bare(a) for a in fm.get("landed") or []]
+    return [feat for feat in affected(fm, home) if feat not in done]
+
+
+def check(base: Path, feat: str, cr: str) -> dict[str, Any]:
+    """Everything that keeps a CR from being accepted; `pass` is true when nothing does.
+
+    `size` says how big the change is and which form suits it, and `notes` names what the owner
+    may want to know; neither holds the CR back."""
+    feat, path = locate(base, cr, feat)
+    try:
+        fm, body, _ = _read(path)
+    except ValueError as exc:
+        return {"cr": cr, "feature": feat, "findings": [str(exc)], "pass": False}
+    findings = _check_front(base, feat, cr, fm)
+    stories = pending(fm, feat)
+    missing = [s for s in stories if not paths.feature_doc(base, s).is_file()]
+    if missing:
+        findings += [f"{s} has no feature" for s in missing]
+        return {"cr": cr, "feature": feat, "findings": findings, "pass": False}
+    findings += _check_bases(base, feat, cr, fm)
+    bodies = {s: landing.story_body(base, s) for s in affected(fm, feat)}
+    rows = landing.rows(delta_rows(body), affected(fm, feat), bodies)
+    known = {row.feat for row in rows}
+    findings += [f"Delta: {s} is not in affects" for s in sorted(known - {"", *bodies})]
+    rows = [row for row in rows if not row.feat or row.feat in stories]
+    blocks = criteria(body)
+    if not known:
+        findings.append(
+            "Delta table is empty: name the criteria this change adds, changes or removes"
+        )
+    findings += [f"Delta names nothing of {s}" for s in stories if known and s not in known]
+    held = _check_rows(cr, rows, bodies) + _check_criteria(cr, rows, blocks)
+    findings += held
+    if not held:
+        for story in stories:
+            findings += landing.rewrite(bodies[story], story, rows, blocks, cr).problems
+    acs = {ac: s for s, text in bodies.items() for ac in _acs(text)}
+    changed = {t for row in rows if row.action in ("change", "remove") for t in row.targets}
+    for item in must_not_change(body):
         if item not in acs:
             findings.append(f"Must not change: {item} is not an active criterion of {feat}")
-        elif targets.get(item) in ("change", "remove"):
+        elif item in changed:
             findings.append(f"Must not change: {item} is changed or removed by the Delta")
     if _PLACEHOLDER.search(markdown.sections(body).get("Why", markdown.Section("", 0)).text):
         findings.append("Why is still a placeholder")
     return {
         "cr": cr,
         "feature": feat,
+        "stories": affected(fm, feat),
         "status": fm.get("status"),
-        "rows": rows,
+        "rows": [
+            {"story": r.feat, "target": ", ".join(r.targets), "action": r.action} for r in rows
+        ],
         "criteria": sorted(blocks),
-        "keep": keep,
+        "keep": guarded(base, feat, cr) if not held else must_not_change(body),
+        "size": size(rows, bodies),
+        "notes": _notes(base, rows, bodies),
         "findings": findings,
         "pass": not findings,
     }
+
+
+def size(rows: list[landing.Row], bodies: dict[str, str]) -> dict[str, Any]:
+    """How big a change is, and the form that suits it. Advice only: the person decides."""
+    count = {action: 0 for action in ACTIONS}
+    for row in rows:
+        if row.action in count:
+            reached = landing.reworded(row, bodies.get(row.feat, "")) if row.was else row.targets
+            count[row.action] += len(reached)
+    written = count["add"] + count["change"]
+    if count["add"] >= 4 and count["add"] > count["change"] + count["remove"]:
+        form = "new-feature"
+        why = "mostly new behaviour: a feature of its own reads better than a change request"
+    elif written > 12:
+        form = "split"
+        why = "too much to judge in one accept: open one change request per outcome"
+    elif written > 4:
+        form = "large"
+        why = "group the tasks by outcome or layer and build in more than one session"
+    elif written:
+        form = "medium"
+        why = "one accept; one task, or one per layer when both sides change"
+    else:
+        form = "small"
+        why = "the table says it all: one accept, one task"
+    stories = sorted({row.feat for row in rows if row.feat})
+    return {
+        "form": form,
+        "why": why,
+        "stories": len(stories),
+        **{k: v for k, v in count.items() if v},
+    }
+
+
+def _notes(base: Path, rows: list[landing.Row], bodies: dict[str, str]) -> list[str]:
+    """Words a reword leaves behind: elsewhere in its stories, in other stories and in pictures."""
+    out: list[str] = []
+    for words in dict.fromkeys(row.was for row in rows if row.action == "reword" and row.was):
+        mine = [row for row in rows if row.was == words]
+        for feat in dict.fromkeys(row.feat for row in mine):
+            named = {t for row in mine if row.feat == feat for t in row.targets}
+            left = [i for i in landing.holding(bodies.get(feat, ""), words) if i not in named]
+            if landing.ALL not in named and left:
+                out.append(f"{feat} still says {words!r} in {', '.join(left)}")
+            pictures = [
+                p.name
+                for p in sorted(paths.feature_dir(base, feat).rglob("*"))
+                if p.suffix in (".svg", ".json") and words in p.read_text(errors="ignore")
+            ]
+            if pictures:
+                out.append(f"{feat}: draw {', '.join(pictures)} again; it says {words!r}")
+        others = [f for f in landing.mentions(base, words) if f not in {row.feat for row in mine}]
+        if others:
+            out.append(f"{', '.join(others)} also says {words!r} and is not in this change")
+    return out
 
 
 # ---- tasks --------------------------------------------------------------------------------------
@@ -359,23 +531,52 @@ def next_task_number(base: Path, feat: str) -> int:
     return max(numbers, default=0) + 1
 
 
-def _tasks_body(base: Path, feat: str, cr: str, items: list[Criterion]) -> str:
+def refs(value: str, cr: str) -> set[str]:
+    """What a CR task traces to: delta criteria, items the Delta names, or the whole CR."""
+    found = set(CR_AC.findall(value)) | set(landing.item_ids(CR_AC.sub("", value)))
+    return found | ({cr} if cr in _CR_REF.findall(value) else set())
+
+
+def to_build(base: Path, feat: str, cr: str) -> dict[str, str]:
+    """What the CR's tasks must meet: each delta criterion, reworded item and withdrawn criterion
+    of a story whose building began, with its story."""
+    fm, body, _ = _read(paths.cr_file(base, feat, cr))
+    applied = str(fm.get("status")) == "applied"
+    stories = affected(fm, feat) if applied else pending(fm, feat)
+    out: dict[str, str] = {}
+    blocks = criteria(body)
+    for row in story_rows(base, feat, cr):
+        if row.feat not in stories:
+            continue
+        if row.action == "add":
+            out |= {
+                c.id: row.feat
+                for c in blocks.values()
+                if c.changes == landing.NEW and (c.story or row.feat) == row.feat
+            }
+        elif row.action == "change":
+            out |= {c.id: row.feat for c in blocks.values() if c.changes in row.targets}
+        elif row.action in ("reword", "remove"):
+            words = row.now if applied else row.was
+            for target in landing.reworded(row, landing.story_body(base, row.feat), words):
+                out.setdefault(target, row.feat)
+    return out
+
+
+def _tasks_body(base: Path, feat: str, cr: str, title: str) -> str:
     number = next_task_number(base, feat)
-    prefix = feat.split("-")[1]
-    blocks = []
-    for offset, item in enumerate(items):
-        blocks.append(
-            f"### TASK-{prefix}-{number + offset} — Meet {item.id}: {item.title}\n"
-            f"Traces to: {item.id}\n"
-            f"Do: as {item.id}\n"
-        )
-    return "\n".join(blocks)
+    return (
+        f"### TASK-{feat.split('-')[1]}-{number} — {title}\n"
+        f"Traces to: {cr}\n"
+        f"Do: make every Delta row of {cr} true\n"
+    )
 
 
 def draft_tasks(base: Path, feat: str, cr: str) -> Path:
-    """Write the CR's tasks file: one task per delta criterion, numbered after every task of
-    the feature. It is a complete draft (no placeholders): the agent refines the steps, then
-    the owner confirms (`chain.py confirm FEAT --tasks --cr CR --by …`). Never overwrites a file."""
+    """Write the CR's tasks file: one task that meets the whole request, numbered after every task
+    of its home story. It is a complete draft (no placeholders): the agent names the layer, says
+    what to do and splits it where work differs by layer or outcome, then the owner confirms
+    (`chain.py confirm FEAT --tasks --cr CR --by …`). Never overwrites a file."""
     feat, path = locate(base, cr, feat)
     problems = tasks_gate(base, feat, cr)
     if problems:
@@ -383,12 +584,12 @@ def draft_tasks(base: Path, feat: str, cr: str) -> Path:
     target = paths.cr_tasks_file(base, feat, cr)
     if target.is_file():
         raise ValueError(f"{target.name} exists; edit it, or update it after the CR changed")
-    _, body, text = _read(path)
-    items = list(criteria(body).values())
-    if not items:
-        raise ValueError(f"{cr} has no delta criteria to write tasks for")
+    cr_fm, _, text = _read(path)
+    if not to_build(base, feat, cr):
+        raise ValueError(f"{cr} has nothing to build")
+    title = str(cr_fm.get("title") or cr)
     fm = {"feat": feat, "cr": cr, "status": "draft", "spec_hash": cr_hash(text)}
-    fsio.atomic_write(target, frontmatter.render(fm, _tasks_body(base, feat, cr, items)))
+    fsio.atomic_write(target, frontmatter.render(fm, _tasks_body(base, feat, cr, title)))
     return target
 
 
@@ -399,7 +600,7 @@ def check_tasks(base: Path, feat: str, cr: str) -> list[str]:
         return [f"{cr}: no tasks file; write the tasks first (chain.py draft {feat} --cr {cr})"]
     try:
         fm, body, _ = _read(path)
-        _, cr_body, _ = _read(paths.cr_file(base, feat, cr))
+        wanted = set(to_build(base, feat, cr))
     except ValueError as exc:
         return [str(exc)]
     out = []
@@ -410,20 +611,21 @@ def check_tasks(base: Path, feat: str, cr: str) -> list[str]:
         return [*out, f"{path.name}: holds no task"]
     prefix = feat.split("-")[1]
     held = feature_task_ids(base, feat, skip=cr)
-    wanted = set(criteria(cr_body))
     traced: set[str] = set()
     for tid, block in blocks.items():
         if not tid.startswith(f"TASK-{prefix}-"):
             out.append(f"{tid}: a task of {feat} is TASK-{prefix}-<n>")
         if tid in held:
             out.append(f"{tid}: already a task of {held[tid]}; a CR task takes a free number")
-        refs = CR_AC.findall(block.field_line("Traces to"))
-        if not refs:
-            out.append(f"{tid}: Traces to must name a delta criterion ({cr}-AC-<n>)")
-        for ref in refs:
-            if ref not in wanted:
-                out.append(f"{tid}: traces to {ref}, which {cr} does not have")
-        traced |= set(refs)
+        found = refs(block.field_line("Traces to"), cr)
+        if not found:
+            out.append(
+                f"{tid}: Traces to must name {cr}, a delta criterion ({cr}-AC-<n>) or an item its "
+                "Delta names"
+            )
+        for ref in sorted(found - wanted - {cr}):
+            out.append(f"{tid}: traces to {ref}, which {cr} does not have")
+        traced |= wanted if cr in found else found
         if not block.field_line("Do"):
             out.append(f"{tid}: needs a Do step")
         if any(_PLACEHOLDER.search(block.field_line(k)) for k in ("Do", "Done when", "Traces to")):
@@ -583,12 +785,12 @@ def draft_plan(base: Path, feat: str, cr: str) -> Path:
             )
     sections = [
         "## Context\n\n"
-        f"Approach: build the delta criteria of {cr} on top of {feat} as it was built; the "
-        "criteria under Must not change keep their tests.\n"
+        f"Approach: change what {cr} names on top of what is built; every other criterion keeps "
+        "its test.\n"
         f"Read first: {parent.relative_to(base).as_posix() if parent.is_file() else 'None'}\n"
         f"{(commands or 'Commands: test `make test` · gate `make check`').strip()}\n",
-        f"## Feature DoD\n\n- Every delta criterion of {cr} has a passing test; the criteria under "
-        "Must not change still pass; the gate is green.\n",
+        f"## Feature DoD\n\n- Every row of {cr} is proven by a test; the tests of every other "
+        "criterion still pass; the gate is green.\n",
         "## Verify\n\n"
         + (
             verify
@@ -787,7 +989,8 @@ def sync(base: Path, feat: str, cr: str) -> dict[str, Any]:
     """Recompute plan and CR status from the CR's tasks, as `progress.sync` does for a feature.
 
     plan: draft → ready → in-progress → done. CR: `approved` → `applied` once every task is done
-    with Evidence and every delta criterion is traced by a done task."""
+    with Evidence and everything it changes is traced by a done task. Applying it writes the new
+    text into every story that did not have it yet (`land`)."""
     feat, path = locate(base, cr, feat)
     blocks = task_blocks(base, feat, cr)
     states = {tid: markdown.task_progress(b) for tid, b in blocks.items()}
@@ -807,9 +1010,10 @@ def sync(base: Path, feat: str, cr: str) -> dict[str, Any]:
     before = str(fm.get("status"))
     after = before
     if before in OPEN and done and accept_state(fm, path.read_text(encoding="utf-8")) == "fresh":
+        writes, out["stories"] = landing_writes(base, feat, cr, pending(fm, feat))
+        for target, text in writes.items():
+            fsio.atomic_write(target, text)
         after = "applied"
-    elif before == "applied" and not done:
-        after = "approved"
     if after != before:
         progress.set_status(path, after)
     out.update(status=after, previous=before, criteria_missing_evidence=missing)
@@ -817,13 +1021,12 @@ def sync(base: Path, feat: str, cr: str) -> dict[str, Any]:
 
 
 def _missing_evidence(base: Path, feat: str, cr: str, blocks: dict) -> list[str]:
-    _, _, text = _read(paths.cr_file(base, feat, cr))
-    wanted = criteria(frontmatter.parse(text).body)
-    covering: dict[str, list[str]] = {ac: [] for ac in wanted}
+    wanted = to_build(base, feat, cr)
+    covering: dict[str, list[str]] = {item: [] for item in wanted}
     for tid, block in blocks.items():
-        for ref in CR_AC.findall(block.field_line("Traces to")):
-            if ref in covering:
-                covering[ref].append(tid)
+        found = refs(block.field_line("Traces to"), cr)
+        for item in wanted if cr in found else found & set(wanted):
+            covering[item].append(tid)
     missing = []
     for ac in sorted(covering):
         if not covering[ac]:
@@ -836,6 +1039,160 @@ def _missing_evidence(base: Path, feat: str, cr: str, blocks: dict) -> list[str]
     return missing
 
 
+# ---- landing: the story text follows the change ------------------------------------------------
+
+
+def _reword_values(value: Any, rows: list[landing.Row]) -> Any:
+    if isinstance(value, str):
+        for row in rows:
+            value = value.replace(row.was, row.now)
+        return value
+    if isinstance(value, dict):
+        return {k: _reword_values(v, rows) for k, v in value.items()}
+    return value
+
+
+def _recap(doc: Path, before: str, after: str, rows: list[landing.Row]) -> dict[str, Any] | None:
+    """The story's recap for its new body. New words alone do not make its brief wrong, so a brief
+    that fitted the old body keeps fitting."""
+    from kitlib import recap
+
+    stored = (frontmatter.parse(before).fm or {}).get(recap.KEY)
+    fresh = recap.build(doc, after) if isinstance(stored, dict) else None
+    if fresh and fresh.get("brief") and all(row.action == "reword" for row in rows):
+        fresh["brief"] = _reword_values(fresh["brief"], rows)
+        if stored.get("brief_for") == stored.get("body"):
+            fresh["brief_for"] = fresh["body"]
+    return fresh
+
+
+def _accept_line(text: str, signoffs: list, today: str) -> str:
+    line = f"self | accept | sha256:{hashing.short(hashing.draft_hash(text))} | {today}"
+    found, n = line, 1
+    while found in [str(s) for s in signoffs]:
+        n += 1
+        found = f"{line} #{n}"
+    return found
+
+
+def landing_writes(
+    base: Path, feat: str, cr: str, stories: list[str], cr_text: str | None = None
+) -> tuple[dict[Path, str], dict[str, Any]]:
+    """The files that write the change into the text of `stories`, and what becomes of each.
+
+    The owner's accept of the CR is the accept of the new text, so a story that was accepted gets
+    an accept line for it and stays accepted. Tasks and plans already written keep standing for a
+    story whose building began; for one not started they go stale unless the change only rewords
+    text its tasks never quote. `cr_text` is the CR's text when it is about to change too."""
+    path = paths.cr_file(base, feat, cr)
+    cr_text = cr_text or path.read_text(encoding="utf-8")
+    fm, body = frontmatter.split(cr_text)
+    rows, blocks = story_rows(base, feat, cr), criteria(body)
+    today = date.today().isoformat()
+    added = dict(fm.get("added") or {})
+    writes: dict[Path, str] = {}
+    out: dict[str, Any] = {}
+    for story in stories:
+        new = landing.rewrite(landing.story_body(base, story), story, rows, blocks, cr)
+        if new.problems:
+            raise ValueError(f"{cr} cannot be written into {story}: {new.problems[0]}")
+        doc = paths.feature_doc(base, story)
+        text = doc.read_text(encoding="utf-8")
+        old_fm, old_hash = frontmatter.parse(text).fm or {}, hashing.draft_hash(text)
+        started = bool(increment.touched(base, story))
+        mine = [r for r in rows if r.feat == story]
+        wide = [r for r in mine if r.action == "reword" and landing.ALL in r.targets]
+        changed = {
+            k: _reword_values(old_fm[k], wide)
+            for k in ("title", "jira_summary")
+            if wide and k in old_fm
+        }
+        landed = frontmatter.render({**old_fm, **changed}, new.body)
+        fresh = _recap(doc, text, landed, mine)
+        if fresh:
+            landed = frontmatter.update(landed, {"recap": fresh})
+        signoffs = list(old_fm.get("signoffs") or [])
+        if signoffs:
+            line = _accept_line(landed, signoffs, today)
+            landed = frontmatter.update(landed, {"signoffs": [*signoffs, line]})
+        digest, meta = hashing.draft_hash(landed), dict(old_fm.get(taskdoc.META) or {})
+        tasks = taskdoc.section_text(text)
+        stale = tasks is not None and meta.get("spec_hash") != old_hash
+        if tasks is not None and not stale:
+            quiet = all(r.action == "reword" and r.was not in tasks for r in mine)
+            stale = not (started or quiet)
+            if not stale:
+                meta["spec_hash"] = digest
+                landed = frontmatter.update(landed, {taskdoc.META: meta})
+        writes[doc] = landed
+        if started:
+            added |= new.added
+        writes |= _rebase_others(base, cr, story, old_hash, digest, mine, writes)
+        out[story] = {"added": sorted(new.added.values()), "tasks_stale": stale}
+    values: dict[str, Any] = {"landed": [*(fm.get("landed") or []), *stories]}
+    if added:
+        values["added"] = added
+    writes[path] = frontmatter.update(cr_text, values)
+    return writes, out
+
+
+def _rebase_others(
+    base: Path,
+    cr: str,
+    story: str,
+    old: str,
+    new: str,
+    rows: list[landing.Row],
+    writes: dict[Path, str],
+) -> dict[Path, str]:
+    """Other open requests on the same story keep standing when they touch other items of it."""
+    moved = {t for r in rows for t in r.targets}
+    out: dict[Path, str] = {}
+    for home, other in touching(base, story):
+        path = paths.cr_file(base, home, other)
+        text = writes.get(path) or path.read_text(encoding="utf-8")
+        fm = frontmatter.parse(text).fm or {}
+        if other == cr or fm.get("status") in CLOSED or bases(fm, home).get(story) != old:
+            continue
+        theirs = {t for r in story_rows(base, home, other) if r.feat == story for t in r.targets}
+        if landing.ALL not in moved | theirs and not (moved & theirs) - {landing.NEW}:
+            out[path] = _with_bases(text, home, {story: new})
+    return out
+
+
+def _with_bases(text: str, home: str, hashes: dict[str, str]) -> str:
+    fm = frontmatter.parse(text).fm or {}
+    values: dict[str, Any] = {}
+    if home in hashes:
+        values["base_hash"] = hashes[home]
+    others = {k: v for k, v in hashes.items() if k != home}
+    if others:
+        values["base_hashes"] = {**(fm.get("base_hashes") or {}), **others}
+    return frontmatter.update(text, values)
+
+
+def rebase(base: Path, feat: str, cr: str) -> dict[str, str]:
+    """Bind an open CR to its stories as they stand now, after someone read them again."""
+    feat, path = locate(base, cr, feat)
+    fm = _guard_open(base, feat, cr, "rebase")
+    hashes = {
+        story: hashing.draft_hash(paths.feature_doc(base, story).read_text(encoding="utf-8"))
+        for story in pending(fm, feat)
+    }
+    fsio.atomic_write(path, _with_bases(path.read_text(encoding="utf-8"), feat, hashes))
+    return hashes
+
+
+def proven_elsewhere(base: Path, feat: str) -> set[str]:
+    """Criteria of a story that an applied CR added and its own tasks proved."""
+    out: set[str] = set()
+    for home, cr in touching(base, feat):
+        fm = _read(paths.cr_file(base, home, cr))[0]
+        added = fm.get("added")
+        out |= set(added.values()) if isinstance(added, dict) else set()
+    return out
+
+
 # ---- state: what a reader (the chain board, the console) shows -------------------------------
 
 
@@ -844,7 +1201,8 @@ def state_of(base: Path, feat: str, cr: str) -> dict[str, Any]:
 
     Keys: id, feature, title, status, subtype, stage (accept, tasks, plan, build, done,
     withdrawn), accept {state none|fresh|stale, by}, tasks {state missing|stale-cr|unconfirmed|
-    stale|confirmed, by, tasks}, plan {state missing|stale-tasks|present, covered, tasks},
+    stale|confirmed, by, tasks}, stories (every story it changes, its home first),
+    plan {state missing|stale-tasks|present, covered, tasks},
     plans [{file, covers, state}], criteria, must_not_change, done_tasks, blockers, next, path.
     """
     feat, path = locate(base, cr, feat)
@@ -927,6 +1285,7 @@ def state_of(base: Path, feat: str, cr: str) -> dict[str, Any]:
     return {
         "id": cr,
         "feature": feat,
+        "stories": affected(fm, feat),
         "title": str(fm.get("title") or cr),
         "status": status,
         "subtype": fm.get("subtype"),
@@ -940,7 +1299,8 @@ def state_of(base: Path, feat: str, cr: str) -> dict[str, Any]:
         },
         "plans": rows,
         "criteria": sorted(criteria(body)),
-        "must_not_change": must_not_change(body),
+        "changes": sorted(to_build(base, feat, cr)),
+        "must_not_change": guarded(base, feat, cr),
         "done_tasks": done_tasks,
         "blockers": blockers,
         "next": nxt,
@@ -950,16 +1310,12 @@ def state_of(base: Path, feat: str, cr: str) -> dict[str, Any]:
 
 
 def states(base: Path, feat: str) -> list[dict[str, Any]]:
-    """Every nested CR of one feature, in ID order; never looks at another feature."""
-    return [
-        state_of(base, feat, cr)
-        for cr in paths.crs_of(base, feat)
-        if paths.cr_file(base, feat, cr).is_file()
-    ]
+    """Every nested CR that changes one feature, in ID order, also one kept under another story."""
+    return [state_of(base, home, cr) for home, cr in touching(base, feat)]
 
 
 def all_states(base: Path) -> dict[str, list[dict[str, Any]]]:
-    """Feature ID -> its nested CRs, for every feature that has any (data export, boards)."""
+    """Home feature ID -> the nested CRs kept under it, each once (data export, boards)."""
     out: dict[str, list[dict[str, Any]]] = {}
     for path in paths.nested_cr_files(base):
         feat, cr = path.parents[2].name, path.parent.name
@@ -982,55 +1338,68 @@ class Opened:
     summary: list[str] = field(default_factory=list)
 
 
-def stub_delta(base: Path, feat: str, cr: str) -> tuple[str, str, str]:
-    """(Delta table, Delta criteria, Must not change) a new CR starts from.
+def _table(header: list[str], rows: list[list[str]]) -> str:
+    out = ["| " + " | ".join(header) + " |", "|" + " --- |" * len(header)]
+    return "\n".join([*out, *("| " + " | ".join(row) + " |" for row in rows)])
 
-    The first criterion of the feature is the one to change, the rest are guarded, and one new
-    criterion is added: the author rewrites them, and `check` refuses what is still a placeholder.
-    """
-    acs = sorted(feature_criteria(base, feat))
-    first = acs[0] if acs else "AC-000-0"
-    delta = (
-        "| Target | Action | Source |\n| --- | --- | --- |\n"
-        f"| {first} | change | <the new wording's source> |\n"
-        "| new | add | <the new criterion's source> |"
-    )
+
+def _cell(text: str) -> str:
+    return text.replace("|", "\\|")
+
+
+def reword_delta(base: Path, stories: list[str], was: str, now: str) -> str:
+    """The whole Delta of a change of words: per story, the items that hold them, or `all` when
+    they also stand outside a criterion or rule."""
+    rows = []
+    for feat in stories:
+        body = landing.story_body(base, feat)
+        items = landing.holding(body, was)
+        inside = {n for item in items for n in landing.spans(body)[item]}
+        lines = body.splitlines()
+        loose = [n for n in landing.open_lines(body) if was in lines[n - 1] and n not in inside]
+        target = landing.ALL if loose or not items else ", ".join(items)
+        rows.append([feat, target, "reword", f'"{_cell(was)}"', f'"{_cell(now)}"'])
+    return _table(["Story", "Target", "Action", "Was", "Now"], rows)
+
+
+def stub_delta(base: Path, stories: list[str], cr: str) -> tuple[str, str]:
+    """(Delta table, Delta criteria) a new CR starts from: per story one criterion to change, and
+    one criterion to add. The author rewrites them; `check` refuses what is still a placeholder."""
+    rows = []
+    for feat in stories:
+        acs = sorted(feature_criteria(base, feat))
+        rows.append([feat, acs[0] if acs else "AC-000-0", "change", "<the new wording's source>"])
+    first = rows[0][1]
+    rows.append([stories[0], landing.NEW, "add", "<the new criterion's source>"])
     blocks = (
         f"### {cr}-AC-1 — <what {first} now says>\n\nChanges: {first}\n\n{_STEPS}\n\n"
-        f"### {cr}-AC-2 — <the added behaviour>\n\nChanges: new\n\n{_STEPS}"
+        f"### {cr}-AC-2 — <the added behaviour>\n\nChanges: new"
+        f"{' ' + stories[0] if len(stories) > 1 else ''}\n\n{_STEPS}"
     )
-    keep = "\n".join(f"- {ac} — keeps holding; its regression test stays green." for ac in acs[1:])
-    return delta, blocks, keep or "- <a criterion of the feature that keeps holding>"
+    return _table(["Story", "Target", "Action", "Source"], rows), blocks
 
 
 def record_body(
     base: Path,
-    feat: str,
+    stories: list[str],
     cr: str,
     title: str,
     why: str,
-    reasons: list[str],
     wording: tuple[str, str] | None = None,
+    words: tuple[str, str] | None = None,
 ) -> str:
-    delta, blocks, keep = stub_delta(base, feat, cr)
+    """The body of a new CR: complete when it only changes words, else a stub to fill in."""
+    if words:
+        delta, blocks = reword_delta(base, stories, *words), ""
+    else:
+        delta, blocks = stub_delta(base, stories, cr)
     quoted = ""
     if wording:
         current, proposed = ("\n".join("> " + ln for ln in w.strip().splitlines()) for w in wording)
-        quoted = f"## Proposed wording\n\nCurrent:\n\n{current}\n\nProposed:\n\n{proposed}\n\n"
+        quoted = f"\n## Proposed wording\n\nCurrent:\n\n{current}\n\nProposed:\n\n{proposed}\n"
     return (
-        f"# {title}\n\n## Why\n\n{why}\n\n## Built feature\n\n"
-        f"{feat} stays as it is ({'; '.join(reasons)}): its feature, tasks and plans record what "
-        f"was built or is being built. This change request carries only the change, as its own "
-        f"delta criteria, tasks and plan under {feat}.\n\n"
-        f"## Delta\n\n{delta}\n\n## Delta criteria\n\n{blocks}\n\n"
-        f"## Must not change\n\n{keep}\n\n{quoted}"
-        "## How it lands\n\n"
-        f"1. Complete the delta criteria above; the owner accepts {cr} "
-        f"(`record.py accept-change --of {feat} --cr {cr} --by …`).\n"
-        f"2. Write the tasks (`chain.py draft {feat} --cr {cr}`), refine them, confirm them "
-        f"(`chain.py confirm {feat} --tasks --cr {cr} --by …`).\n"
-        f"3. Write the plan (`chain.py draft {feat} --cr {cr} --layer plan`), fill in the files, "
-        f"stamp it (`chain.py stamp {feat} --cr {cr}`).\n"
-        f"4. Build: `forge.py status TASK-NNN-N in-progress|done --cr {cr} ...`; {cr} is "
-        "applied when every task is done with evidence.\n"
+        f"# {title}\n\n## Why\n\n{why}\n\n## Delta\n\n{delta}\n\n"
+        "Everything this table does not name stays as it is.\n"
+        + (f"\n## Delta criteria\n\n{blocks}\n" if blocks else "")
+        + quoted
     )

@@ -556,14 +556,11 @@ def item_files(root: Path, scope: str, item: str) -> list[Path]:
     nested = paths.find_cr(base, item) if kind == "change" else None
     if nested is not None:
         feat, path = nested
-        feature_doc = paths.feature_doc(base, feat)
+        fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
+        docs = [paths.feature_doc(base, f) for f in changes.affected(fm, feat)]
         folder = paths.cr_dir(base, feat, item)
-        return sorted(
-            [
-                *(p for p in folder.rglob("*") if p.is_file()),
-                *([feature_doc] if feature_doc.is_file() else []),
-            ]
-        )
+        found = [p for p in folder.rglob("*") if p.is_file()]
+        return sorted([*found, *(doc for doc in docs if doc.is_file())])
     path, fm, _ = _record(base, item)
     files = [path]
     for target in fm.get("affects") or []:

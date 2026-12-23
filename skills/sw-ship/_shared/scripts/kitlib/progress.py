@@ -82,8 +82,11 @@ def task_blocks(base: Path, feat: str) -> dict:
     return markdown.task_blocks(frontmatter.parse(text).body)
 
 
-def criterion_evidence(feature_body: str, blocks: dict) -> list[str]:
-    """What still keeps the feature from done: criteria without a done, proven task."""
+def criterion_evidence(
+    feature_body: str, blocks: dict, proven: frozenset | set = frozenset()
+) -> list[str]:
+    """What still keeps the feature from done: criteria without a done, proven task. `proven` are
+    the ones an applied change request added and proved (changes.proven_elsewhere)."""
     section = markdown.sections(feature_body).get("Acceptance criteria")
     covering: dict[str, list[str]] = {ac: [] for ac in markdown.ac_blocks(section)}
     for tid, block in blocks.items():
@@ -92,7 +95,7 @@ def criterion_evidence(feature_body: str, blocks: dict) -> list[str]:
                 covering[ref.id].append(tid)
     missing = []
     for ac in sorted(covering):
-        if not covering[ac]:
+        if not covering[ac] and ac not in proven:
             missing.append(f"{ac}: no task covers it")
         for tid in covering[ac]:
             state = markdown.task_progress(blocks[tid])
@@ -151,7 +154,9 @@ def sync(root: Path, scope: str, feat: str) -> dict:
         return out
     parsed = frontmatter.parse(feature_doc.read_text(encoding="utf-8"))
     before = str((parsed.fm or {}).get("status", "draft"))
-    missing = criterion_evidence(parsed.body, blocks)
+    from kitlib import changes
+
+    missing = criterion_evidence(parsed.body, blocks, changes.proven_elsewhere(base, feat))
     after = feature_condition(before, states, missing)
     # A plan with a Verify section makes `done` wait for the whole gate (kitlib/verify.py).
     from kitlib import verify

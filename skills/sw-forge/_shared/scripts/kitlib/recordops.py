@@ -1034,34 +1034,52 @@ def execute(ctx: Ctx, plan: Plan, action: str, target: str) -> list[str]:
 
 def change_of(
     ctx: Ctx,
-    of: str,
+    of: str | list[str],
     title: str,
     why: str,
     who: dict[str, Any],
     plan: Plan | None = None,
     wording: tuple[str, str] | None = None,
     decision: str = "",
+    words: tuple[str, str] | None = None,
 ) -> tuple[Plan, str]:
-    """One entry for a change to a feature; the feature's state picks the path.
+    """One entry for a change to one feature or to several; their state picks the path.
 
     `in-place`: accepted and untouched; a CR records the change and the feature, tasks and plans
     are then edited top down. `nested`: building began; a nested CR inside the feature
     (`work/<group>/FEAT-NNN/changes/CR-NNN/`, kitlib/changes.py) carries the change with its own
     delta criteria, tasks and plan under the same feature ID; no new feature is reserved.
-    A draft or a feature in review is edited directly and needs no record.
+    Several features, or a change of words (`words`: was, now), always share one nested CR, kept
+    under the first feature whose building began. With `words` and no feature, every live feature
+    that says them is in it. A draft or a feature in review is edited directly.
 
     `wording` (current, proposed) and `decision` let an answer to a question carry the
     change it implies into the request.
     """
-    from kitlib import increment
+    from kitlib import increment, landing
 
-    feat = of.split(":")[-1]
-    if not ids.matches_type("feature", feat):
-        raise RecordError(f"{of} is not a feature")
+    named = [of] if isinstance(of, str) else list(of)
+    if words:
+        words = (words[0].strip(), words[1].strip())
+        if not all(words) or words[0] == words[1]:
+            raise RecordError("a change of words needs --was (the words now) and --now (new ones)")
+        named = named or landing.mentions(ctx.base, words[0])
+        if not named:
+            raise RecordError(f"no live feature says {words[0]!r}")
+    if not named:
+        raise RecordError("name the feature(s): --of FEAT-NNN")
+    feats = list(dict.fromkeys(name.split(":")[-1] for name in named))
+    for name in feats:
+        if not ids.matches_type("feature", name):
+            raise RecordError(f"{name} is not a feature")
+    feat = feats[0]
     try:
-        path_kind = increment.route(ctx.base, feat)
+        kinds = {name: increment.route(ctx.base, name) for name in feats}
     except ValueError as exc:
         raise RecordError(str(exc)) from exc
+    if (len(feats) > 1 or words) and set(kinds.values()) != {"edit"}:
+        return nested_change(ctx, feats, title, why, who, plan, wording, decision, words), "nested"
+    path_kind = kinds[feat]
     if path_kind == "nested":
         return nested_change(ctx, feat, title, why, who, plan, wording, decision), "nested"
     if path_kind == "edit":
@@ -1108,25 +1126,29 @@ def change_of(
 
 def nested_change(
     ctx: Ctx,
-    feat: str,
+    of: str | list[str],
     title: str,
     why: str,
     who: dict[str, Any],
     plan: Plan | None = None,
     wording: tuple[str, str] | None = None,
     decision: str = "",
+    words: tuple[str, str] | None = None,
 ) -> Plan:
-    """A nested CR inside a touched feature: `changes/CR-NNN/CR-NNN.md` with delta criteria.
+    """A nested CR: `changes/CR-NNN/CR-NNN.md` under its home, the first feature being built.
 
-    The feature keeps its ID, feature, tasks and plans (kitlib/changes.py). The CR starts as a
-    proposal: its Delta rows and criteria are for the author to complete, and the owner then
-    accepts it (`record.py accept-change`); its tasks and plan follow. It writes nothing outside
-    its own folder.
+    Every feature it changes keeps its ID, tasks and plans (kitlib/changes.py). The CR starts as a
+    proposal: its Delta rows and criteria are for the author to complete (a change of words is
+    complete from the start), and the owner then accepts it (`record.py accept-change`); its tasks
+    and plan follow. It writes nothing outside its own folder.
     """
-    from kitlib import changes, increment
+    from kitlib import changes, increment, landing
 
-    reasons = increment.touched(ctx.base, feat)
-    if not reasons:
+    feats = [of] if isinstance(of, str) else list(of)
+    building = [name for name in feats if increment.touched(ctx.base, name)]
+    feat = (building or feats)[0]
+    feats = [feat, *[name for name in feats if name != feat]]
+    if not building and len(feats) == 1 and not words:
         raise RecordError(
             f"{feat} is {increment.status(ctx.base, feat) or 'not written yet'} and no task has "
             f"started: change it in place (record.py change --of {feat})"
@@ -1138,7 +1160,10 @@ def nested_change(
     plan = plan or new_plan(ctx)
     cr = plan.next_id("CR")
     key = f"{ctx.scope}:{feat}"
-    feature_doc = paths.feature_doc(ctx.base, feat).read_text(encoding="utf-8")
+    hashes = {
+        name: hashing.draft_hash(paths.feature_doc(ctx.base, name).read_text(encoding="utf-8"))
+        for name in feats
+    }
     fm: dict[str, Any] = {
         "id": cr,
         "type": "cr",
@@ -1148,21 +1173,31 @@ def nested_change(
         "aliases": [],
         "status": "proposed",
         **who,
-        "affects": [key],
+        "affects": [f"{ctx.scope}:{name}" for name in feats],
         "base": key,
-        "base_hash": hashing.draft_hash(feature_doc),
+        "base_hash": hashes[feat],
+        **({"base_hashes": {n: h for n, h in hashes.items() if n != feat}} if feats[1:] else {}),
         "created": ctx.today,
     }
     if decision:
         fm["decision"] = decision
     path = paths.cr_file(ctx.base, feat, cr)
-    body = changes.record_body(ctx.base, feat, cr, title, why, reasons, wording)
+    body = changes.record_body(ctx.base, feats, cr, title, why, wording, words)
     plan.creates[path] = frontmatter.render(fm, body)
-    plan.summary.append(f"create {path.relative_to(ctx.base).as_posix()} (nested change of {feat})")
     plan.summary.append(
-        f"then complete {cr}'s delta criteria, accept it (record.py accept-change --of {feat} "
-        f"--cr {cr} --by …), and write its tasks and plan; {feat} stays as it is"
+        f"create {path.relative_to(ctx.base).as_posix()} (one change of {', '.join(feats)})"
     )
+    accept = f"accept it (record.py accept-change --of {feat} --cr {cr} --by …)"
+    if words:
+        plan.summary.append(f"read its table, then {accept}")
+        others = [f for f in landing.mentions(ctx.base, words[0]) if f not in feats]
+        if others:
+            plan.summary.append(f"{', '.join(others)} also says {words[0]!r} and is not in it")
+    else:
+        plan.summary.append(
+            f"then complete {cr}: its Delta rows and criteria, check it (chain.py check {feat} "
+            f"--cr {cr}: it also says which size of change this is) and {accept}"
+        )
     from kitlib import design, designflow, stack
 
     tooling = (stack.load(stack.path_for(ctx.root, ctx.scope)) or {}).get("tooling") or {}
@@ -1176,9 +1211,11 @@ def accept_change(ctx: Ctx, of: str, cr: str, by: str = "human") -> Plan:
     """Record the owner's accept of a nested CR, bound to its body hash.
 
     Refused while the CR still has findings (kitlib/changes.py `check`); any edit of the body
-    afterwards makes the accept stale, so the tasks and plan below it go stale with it.
+    afterwards makes the accept stale, so the tasks and plan below it go stale with it. A story
+    whose building has not begun takes the new text now; when that is every story, the CR is
+    applied and needs no task.
     """
-    from kitlib import changes
+    from kitlib import changes, increment
 
     feat = of.split(":")[-1]
     cr = changes.bare(cr)
@@ -1205,6 +1242,19 @@ def accept_change(ctx: Ctx, of: str, cr: str, by: str = "human") -> Plan:
             "accepted_on": ctx.today,
         },
     )
+    waiting = changes.pending(fm, feat)
+    idle = [name for name in waiting if not increment.touched(ctx.base, name)]
     plan.rewrites[path] = updated
     plan.summary.append(f"accept {cr} of {feat} ({path.relative_to(ctx.base).as_posix()})")
+    if idle:
+        writes, landed = changes.landing_writes(ctx.base, feat, cr, idle, updated)
+        plan.rewrites |= writes
+        for name, result in landed.items():
+            then = "; update its tasks" if result["tasks_stale"] else ""
+            plan.summary.append(f"{name} was not started: it takes the new text now{then}")
+        if idle == waiting:
+            plan.rewrites[path] = frontmatter.update(plan.rewrites[path], {"status": "applied"})
+            plan.summary.append(f"{cr} is applied: nothing it changes was built")
+            return plan
+    plan.summary.append(f"then write its tasks (chain.py draft {feat} --cr {cr})")
     return plan

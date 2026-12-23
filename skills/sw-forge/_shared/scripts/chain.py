@@ -122,7 +122,7 @@ def _with_changes(report: dict, base) -> dict:
 
 
 READ_ONLY = ("status", "changes", "check")
-NESTED = ("changes", "check", "draft", "stamp")
+NESTED = ("changes", "check", "draft", "rebase", "stamp")
 
 
 def _nested(args, base, tooling: dict | None = None) -> int:
@@ -148,6 +148,10 @@ def _nested(args, base, tooling: dict | None = None) -> int:
         result = changes.check(base, feat, args.cr)
         print(json.dumps(result, indent=1))
         return 0 if result["pass"] else 1
+    if args.action == "rebase":
+        hashes = changes.rebase(base, feat, args.cr)
+        print(json.dumps({"cr": args.cr, "bound_to": sorted(hashes)}))
+        return 0
     if args.action == "draft":
         made = changes.draft_tasks if args.layer == "tasks" else changes.draft_plan
         path = made(base, feat, args.cr)
@@ -210,6 +214,9 @@ def main(argv=None):
     ck = sub.add_parser("check")
     ck.add_argument("feat")
     ck.add_argument("--cr", required=True)
+    rb = sub.add_parser("rebase", help="bind an open change request to its features as they stand")
+    rb.add_argument("feat")
+    rb.add_argument("--cr", required=True)
     dr = sub.add_parser("draft")
     dr.add_argument("feat")
     dr.add_argument("--cr", required=True)
@@ -220,7 +227,7 @@ def main(argv=None):
     sp.add_argument("feat")
     sp.add_argument("--cr", required=True)
     sp.add_argument("--plan", help="one plan file name (default: every plan of the CR)")
-    for p in (st, cf, gt, ap, ch, ck, dr, sp, ts):
+    for p in (st, cf, gt, ap, ch, ck, rb, dr, sp, ts):
         p.add_argument("--cwd", default=".")
         p.add_argument("--scope")
     args = parser.parse_args(argv)

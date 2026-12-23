@@ -244,7 +244,9 @@ def check(base: Path, feat: str):
         findings.append("feature has no active acceptance criteria")
     if not blocks:
         findings.append("tasks file has no active tasks")
-    covered = set()
+    from kitlib import changes
+
+    covered = changes.proven_elsewhere(base, feat)
     kinds = asset_kinds(base)
     listed = {str(a) for a in parsed.fm.get("assets") or []}
     feature_visuals = {a for a in listed if kinds.get(a) in schema.VISUAL_ASSET_KINDS}

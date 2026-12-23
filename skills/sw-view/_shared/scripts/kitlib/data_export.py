@@ -254,7 +254,7 @@ def export_features(root: Path, scopes: list[str]) -> dict[str, Any]:
                 "doneTasks": sum(1 for s in states if s == "done"),
                 "planStatus": plan_status,
                 "hasContract": has_contract,
-                "changeIds": sorted(f"{scope}:{c}" for c in paths.crs_of(base, feat)),
+                "changeIds": sorted(f"{scope}:{cr}" for _, cr in changes.touching(base, feat)),
                 "id": key,
                 "scope": scope,
                 "title": dataformat.clean_text(fm.get("title") or key),
@@ -302,6 +302,7 @@ def _changes(root: Path, scopes: list[str]) -> list[dict]:
                     {
                         "id": f"{scope}:{item['id']}",
                         "feature": f"{scope}:{feat}",
+                        "features": [f"{scope}:{f}" for f in item["stories"]],
                         "scope": scope,
                         "title": dataformat.clean_text(item["title"]),
                         "status": norm(item["status"]),
@@ -315,6 +316,7 @@ def _changes(root: Path, scopes: list[str]) -> list[dict]:
                         "plannedTasks": item["plan"]["covered"],
                         "doneTasks": item["done_tasks"],
                         "criteria": sorted(item["criteria"]),
+                        "changes": [f"{scope}:{c}" for c in item["changes"]],
                         "mustNotChange": sorted(item["must_not_change"]),
                         "tasks": sorted(
                             f"{scope}:{t}" for t in changes.task_blocks(base, feat, item["id"])
@@ -559,7 +561,7 @@ def _change_task_rows(root: Path, scope: str) -> list[dict]:
                     "progress": markdown.task_progress(block),
                     "evidence": norm(block.field_line("Evidence")),
                     "traces": sorted(
-                        f"{scope}:{r}" for r in changes.CR_AC.findall(block.field_line("Traces to"))
+                        f"{scope}:{r}" for r in changes.refs(block.field_line("Traces to"), cr)
                     ),
                     "layer": norm(markdown.task_layer(block.title)),
                     "touches": None,
