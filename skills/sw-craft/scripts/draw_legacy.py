@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 import draw_ground
+import draw_look
 from draw_common import ParagraphRequired, label, look
 from draw_flow import FEdge, FNode
 from draw_graphs import (
@@ -207,7 +208,7 @@ def flowchart(spec):
                 nodes[i] = _merge(n, nodes[i].lane)
         return nodes
 
-    return compose(spec, make_nodes, flow_edges(spec), side=True)
+    return compose(spec, make_nodes, flow_edges(spec), side=True, board=(_plain, shape_of))
 
 
 def _merge(n, lane):
@@ -247,6 +248,8 @@ def sequence(spec):
     nodes, edges = spec["nodes"], spec.get("edges", [])
     names = [n.get("actor") if draw_ground.owners(spec) else n["label"] for n in nodes]
     zones = draw_ground.colours([a or n["label"] for a, n in zip(names, nodes, strict=True)], True)
+    who = {n["id"]: a or n["label"] for a, n in zip(names, nodes, strict=True)}
+    draw_ground.claim(spec, zones, lambda n: who[n["id"]])
     sizes = [piece_text(n, min_w=120, max_w=180) for n in nodes]
     width = max(s[0] for s in sizes)
     height = max(piece_text(n, min_w=width, max_w=width)[1] for n in nodes)
@@ -269,9 +272,9 @@ def sequence(spec):
     bottom = y + 40
     for i, n in enumerate(nodes):
         zone = zones[names[i] or n["label"]]
-        cv.area(cx[n["id"]] - pitch / 2 + 1, -20, pitch - 2, bottom + 20, zone)
+        cv.look.column(cv, cx[n["id"]] - pitch / 2 + 1, -20, pitch - 2, bottom + 20, zone)
         draw_card(cv, n, cx[n["id"]] - width / 2, 0, width, height, middle=True)
-        cv.line(cx[n["id"]], height, cx[n["id"]], bottom - 14, "lifeline", "under")
+        cv.line(cx[n["id"]], height, cx[n["id"]], bottom - 14, cv.look.lifeline(zone), "under")
     busy = {}
     for k, e in enumerate(edges):
         if e.get("kind", "call") != "return":
@@ -310,7 +313,9 @@ def sequence(spec):
         cv.routes.append(points)
         cv.ends.append(points)
         for j, line in enumerate(text):
-            cv.text(at, base + 16 * j, line, "link", anchor, 13, layer="tickets", role="label")
+            cv.text(
+                at, base + 16 * j, line, cv.look.label, anchor, 13, layer="tickets", role="label"
+            )
     return cv
 
 
@@ -330,6 +335,7 @@ def journey(spec):
     cv = Canvas()
     nodes = spec["nodes"]
     zones = draw_ground.colours([n["owner"] for n in nodes])
+    draw_ground.claim(spec, zones, lambda n: n["owner"])
     width = max(
         [piece_text(n, min_w=120)[0] for n in nodes]
         + [ceil4(measure(n[k], 13) + 8) for n in nodes for k in ("touchpoint", "owner")]
@@ -346,7 +352,7 @@ def journey(spec):
     points = []
     for i, n in enumerate(nodes):
         x = left + i * step
-        cv.area(x, -16, step - 4, low + 16, zones[n["owner"]])
+        cv.look.column(cv, x, -16, step - 4, low + 16, zones[n["owner"]])
         mid = x + (step - 4) / 2
         draw_card(cv, n, mid - width / 2, 0, width, height)
         cv.text(mid - width / 2, touch, n["touchpoint"], "link", size=13)
@@ -382,7 +388,8 @@ def service_blueprint(spec):
     most = 176 if len(nodes) <= 5 else 132
     cell = ceil4(min(most, max([measure(v, 13) for v in values] + [100]) + 28))
     tall = 24 + 16 * max((len(wrap(v, cell - 26, 13)) for v in values), default=1)
-    left, step, row = 104, cell + 18, tall + 26
+    left = max(104, max(measure(name, 13, bold=True) for name in BLUEPRINT) + 32)
+    step, row = cell + 18, tall + 26
     heads = [wrap(n["label"], cell - 6, 15, True) for n in nodes]
     ids = [ids_lines(n, cell) for n in nodes]
     head = max(19 * len(h) + 14 * len(i) for h, i in zip(heads, ids, strict=True)) + 14
@@ -399,7 +406,7 @@ def service_blueprint(spec):
                 cv.text(x + cell / 2, y + row / 2 + 4, "n/a", "small", "middle", 13)
                 continue
             lines = wrap(value, cell - 26, 13)
-            cv.rect(x, y + 13, cell, tall, "box", 12)
+            cv.put("nodes", cv.look.cell(cv, x, y + 13, cell, tall))
             cv.node_rects.append((x, y + 13, cell, tall))
             base = y + 13 + tall / 2 + 5 - 8 * (len(lines) - 1)
             for k, line in enumerate(lines):
@@ -425,6 +432,8 @@ def feature_map(spec):
     """Activities across; each release slice is a coloured area with its cards."""
     cv = Canvas()
     nodes, acts, slices = spec["nodes"], spec["activities"], spec["slices"]
+    zones = {name: f"zone-{k + 1}" for k, name in enumerate(slices)}
+    draw_look.claim({n["id"]: (zones[n["slice"]], "") for n in nodes})
     width = max([piece_text(n, max_w=184)[0] for n in nodes] + [measure(a, 15, True) for a in acts])
     width = ceil4(width)
     tall = {n["id"]: piece_text(n, min_w=width, max_w=width)[1] for n in nodes}

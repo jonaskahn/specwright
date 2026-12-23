@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+import draw_look
 import draw_notes
 from draw_common import ASSETS, esc, quote_mermaid
 from draw_engine import build
@@ -133,7 +134,7 @@ def evidence(spec):
     for n in spec["nodes"]:
         parts = []
         for k, v in n.items():
-            if k in {"id", "label", "spec_ids", "actor", "focal", "refused"}:
+            if k in {"id", "label", "spec_ids", "actor", "focal", "refused", "object"}:
                 continue
             if isinstance(v, list):
                 v = ", ".join(str(x) for x in v)
@@ -236,6 +237,11 @@ def table(spec):
 
 
 def render(spec, theme=None):
+    with draw_look.using(spec) as look:
+        return _render(spec, theme, look)
+
+
+def _render(spec, theme, look):
     kind = spec["type"]
     canvas = build(spec)
     width, height, body, (dx, dy) = canvas.finish(measure(spec["title"], 20, bold=True) + 60)
@@ -244,6 +250,7 @@ def render(spec, theme=None):
     token = '<circle class="flow-token" cx="0" cy="0" r="5" aria-hidden="true"/>'
     dynamic = flow_css(canvas, order) if motion == "loop" and canvas.flows else ""
     theme = theme if theme is not None else (ASSETS / "theme.css").read_text(encoding="utf-8")
+    theme += look.css()
     desc = esc(draw_notes.DESCRIPTIONS[kind])
     style = theme + (("\n" + dynamic) if dynamic else "")
     bare = "" if canvas.areas or canvas.grounded else " no-ground"
@@ -252,7 +259,7 @@ def render(spec, theme=None):
         f'width="{width}" role="img" aria-labelledby="diagram-title diagram-desc">'
         f'<title id="diagram-title">{esc(spec["title"])}</title>'
         f'<desc id="diagram-desc">{desc}</desc>'
-        f"<style>{style}</style>{MARKERS}"
+        f"<style>{style}</style>{MARKERS.replace('</defs>', look.markers() + '</defs>')}"
         f'<rect width="100%" height="100%" class="paper"/>'
         f'<g transform="translate({dx} {dy})"><g class="drawing motion-{motion}{bare}">{body}'
         f"{token if motion == 'loop' and canvas.flows else ''}</g></g></svg>"

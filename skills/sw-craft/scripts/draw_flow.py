@@ -22,6 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import draw_check
+import draw_look
 from draw_layout import RIM, balanced, measure, overlaps, rounded
 
 PAD = 24  # owner area: from its edge to a piece
@@ -45,6 +46,7 @@ class FNode:
     exits: str = "ports"  # `tip`: every way on leaves from one point (a decision)
     rim: bool = False
     aside: bool = False  # may stand in the side lane (it only says "refused")
+    hub: float = 0  # half size of a mark in the middle that lines run to, instead of the box
 
 
 @dataclass
@@ -452,20 +454,38 @@ class _Layout:
                 if not hops:
                     continue
                 hops.sort(key=lambda h, other=other: (v[h[other]], h[0]))
-                tip = i in self.by and self.by[i].exits == "tip" and other == 2
+                tip = i in self.by and (
+                    self.by[i].hub or (self.by[i].exits == "tip" and other == 2)
+                )
                 usable = max(0, self.sv(i) - 36)
                 step = min(56, usable / (len(hops) - 1)) if len(hops) > 1 else 0
                 for k, hop in enumerate(hops):
                     spread = 0 if tip or i not in self.by else (k - (len(hops) - 1) / 2) * step
                     table[hop] = v[i] + spread
+                self._two_ways(i, hops, table)
         self._straighten(v, leave, enter)
         return leave, enter
+
+    def _two_ways(self, i, hops, table):
+        """Lines that come back keep clear of the lines that go, also at a hub."""
+        hub = self.by[i].hub if i in self.by else 0
+        ways = [self._comes_back(h) for h in hops]
+        if hub and any(ways) and not all(ways):
+            first = 1 if ways[0] else -1
+            for hop, back in zip(hops, ways, strict=True):
+                table[hop] += first * (-1 if back else 1) * hub * 0.45
+
+    def _comes_back(self, hop):
+        edge = self.edges[hop[0]]
+        return (edge.src, edge.dst) in self.back
 
     def _straighten(self, v, leave, enter):
         """Slide a port or an empty slot sideways where that takes a small jog out of a line."""
 
         def free(i, spot, table, end, hop):
             """True when `spot` lies on the side of `i` and keeps clear of its other ports."""
+            if self.by[i].hub:
+                return False
             others = [table[h] for h in table if h[end] == i and h != hop]
             return abs(spot - v[i]) <= self.sv(i) / 2 - 18 and all(
                 abs(spot - o) >= 18 for o in others
@@ -473,9 +493,16 @@ class _Layout:
 
         for hop in sorted(self.hops, key=lambda h: abs(leave[h] - enter[h])):
             _, a, b = hop
+            hubs = [self.by[i].hub for i in (a, b) if i in self.by and self.by[i].hub]
+            if len(hubs) == 2 and 0 < abs(leave[hop] - enter[hop]) <= min(hubs) * 0.5:
+                if leave[hop] == v[a]:
+                    leave[hop] = enter[hop]
+                elif enter[hop] == v[b]:
+                    enter[hop] = leave[hop]
+                continue
             if not 0 < abs(leave[hop] - enter[hop]) < 56:
                 continue
-            tip = a in self.by and self.by[a].exits == "tip"
+            tip = a in self.by and (self.by[a].hub or self.by[a].exits == "tip")
             if b in self.by and free(b, leave[hop], enter, 2, hop):
                 enter[hop] = leave[hop]
             elif a in self.by and not tip and free(a, enter[hop], leave, 1, hop):
@@ -505,8 +532,9 @@ class _Layout:
             straight = [h for h in hops if h not in bent]
             stems = {}
             for h in bent:
-                shared = h[1] in self.by and self.by[h[1]].exits == "tip"
-                stems.setdefault(h[1] if shared else h, []).append(h)
+                shared = h[1] in self.by and (self.by[h[1]].hub or self.by[h[1]].exits == "tip")
+                stem = (h[1], self._comes_back(h)) if shared else h
+                stems.setdefault(stem, []).append(h)
             groups = list(stems.values())
 
             def cost(order, bent=bent, straight=straight):
@@ -684,7 +712,9 @@ class _Layout:
             for a, b in zip(order, order[1:], strict=False)
         ]
         for i, middle in zip(order, settle(wanted, gaps), strict=True):
-            place[i] = (middle - self.su(i) / 2, lane, self.su(i), self.sv(i))
+            hub = self.by[i].hub
+            near = lane - (self.sv(i) / 2 - hub if hub else 0)  # nothing stands before a hub
+            place[i] = (middle - self.su(i) / 2, near, self.su(i), self.sv(i))
         return {i: lane for i in order}
 
     def _special(self, e, place, side, high_v):
@@ -703,6 +733,12 @@ class _Layout:
         if e.dst in side:
             sources = [x.src for x in self.edges if x.dst == e.dst]
             host = pu + su / 2
+            if self.by[e.dst].hub:
+                spot = qu + tu / 2
+                if abs(spot - host) < 1:
+                    return [(host, pv + sv), (host, stop)]
+                run = high_v + 16 + TRACK * sources.index(e.src)
+                return [(host, pv + sv), (host, run), (spot, run), (spot, stop)]
             if qu + 14 <= host <= qu + tu - 14:
                 return [(host, pv + sv), (host, stop)]
             spot = qu + tu * (0.25 if host < qu else 0.75)
@@ -765,6 +801,7 @@ class _Layout:
     def _place_labels(self, plan):
         """Set titles, then labels, beside the lines; returns the edges left without a place."""
         busy = []
+        thick = (draw_look.current().stroke - 2) / 2
         fences = self._fences(plan)
         for k, (x, y, w, h, lane, _) in enumerate(plan.bands):
             wide = measure(self.lanes[lane], 13, bold=True)
@@ -809,7 +846,7 @@ class _Layout:
                 ):
                     continue
                 if any(
-                    _span_hits(rect, a, b, 3 if other is route else 6)
+                    _span_hits(rect, a, b, thick + (3 if other is route else 6))
                     for other in plan.routes
                     for a, b in draw_check.segments(other.points)
                 ):
@@ -862,7 +899,9 @@ class _Layout:
 
     def _spots(self, route, wide, tall, c):
         """Candidate label places: beside the longest own runs, from their middle outwards."""
-        shared = self.by[self.edges[c].src].exits == "tip" and self.edges[c].dst not in self.aside
+        source = self.by[self.edges[c].src]
+        shared = (source.exits == "tip" or source.hub) and self.edges[c].dst not in self.aside
+        thick = (draw_look.current().stroke - 2) / 2
         runs = draw_check.segments(route.points)
         ranked = sorted(
             range(len(runs)),
@@ -888,11 +927,11 @@ class _Layout:
             for step in steps:
                 at = middle + step
                 if level:
-                    yield (at, ay - 7 - tall, wide, tall), "middle"
-                    yield (at, ay + 7, wide, tall), "middle"
+                    yield (at, ay - 7 - thick - tall, wide, tall), "middle"
+                    yield (at, ay + 7 + thick, wide, tall), "middle"
                 else:
-                    yield (ax + 10, at, wide, tall), "start"
-                    yield (ax - 10 - wide, at, wide, tall), "end"
+                    yield (ax + 10 + thick, at, wide, tall), "start"
+                    yield (ax - 10 - thick - wide, at, wide, tall), "end"
 
 
 def _straddles(rect, area):
@@ -932,21 +971,47 @@ def layout(
     return _Layout(nodes, edges, direction, bands, lanes, fixed_v, aside, families).run()
 
 
+def _reach(route, e, plan, by, tip):
+    """The points of a line, run on to a hub in the middle of its box, or cut for its arrowhead."""
+    points = list(route.points)
+    ends = ((0, 1, e.dst), (-1, -2, e.src)) if route.back else ((0, 1, e.src), (-1, -2, e.dst))
+    for at, near, i in ends:
+        (x, y), (nx, ny) = points[at], points[near]
+        x0, y0, w, h = plan.place[i]
+        cx, cy = x0 + w / 2, y0 + h / 2
+        head = i == e.dst and bool(e.end)
+        ux, uy = (x > nx) - (x < nx), (y > ny) - (y < ny)
+        hub = by[i].hub if i in by else 0
+        off = abs(cy - y if ux else cx - x)
+        if hub and off < hub * 0.6:
+            edge = (hub * hub - off * off) ** 0.5 if draw_look.current().round else hub
+            stop = edge + (TIP + tip if head else 0)
+            points[at] = (cx - ux * stop, y) if ux else (x, cy - uy * stop)
+        elif head and tip:
+            points[at] = (x - ux * tip, y - uy * tip)
+    return points
+
+
 def draw(cv, plan, nodes, edges, zones=(), names=(), only=None, dx=0.0, dy=0.0):
     """Draw areas, connectors, labels and pieces of a plan into a canvas."""
+    by = {n.id: n for n in nodes}
     for x, y, w, h, lane, anchor in plan.bands:
         cv.area(x + dx, y + dy, w, h, zones[lane], names[lane], anchor)
     for c, (e, route) in enumerate(zip(edges, plan.routes, strict=True)):
         if only is not None and not only(c, e):
             continue
-        points = [(x + dx, y + dy) for x, y in route.points]
-        d, length = rounded(points, 14)
-        looks = (
-            "edge" + (" dashed" if e.dashed or route.back else "") + (" " + e.css if e.css else "")
-        )
+        simple = e.end == "arrow" and not (e.start or e.deco)
+        points = _reach(route, e, plan, by, cv.look.tip if simple else 0)
+        points = [(x + dx, y + dy) for x, y in points]
+        d, length = cv.look.line(points, rounded), rounded(points, cv.look.bend)[1]
+        looks = "edge" + (" dashed" if e.dashed or route.back else "")
+        own = cv.look.line_class(e.src, e.dst) if simple else ""
+        looks = " ".join(filter(None, (looks, e.css, own)))
         head, tail = (e.end, e.start) if route.back else (e.start, e.end)
         marks = [
-            f'marker-{at}="url(#{mark})"' for at, mark in (("start", head), ("end", tail)) if mark
+            f'marker-{at}="url(#{cv.look.marker(mark, e.src, e.dst) if simple else mark})"'
+            for at, mark in (("start", head), ("end", tail))
+            if mark
         ]
         xs, ys = [p[0] for p in points], [p[1] for p in points]
         cv.path(
@@ -962,7 +1027,7 @@ def draw(cv, plan, nodes, edges, zones=(), names=(), only=None, dx=0.0, dy=0.0):
         flow = list(reversed(points)) if route.back else points
         if e.end:
             cv.ends.append(flow)
-        cv.flows.append((rounded(flow, 14)[0], length, e.dst))
+        cv.flows.append((rounded(flow, cv.look.bend)[0], length, e.dst))
         if route.label_at:
             (x, y, w, h), anchor = route.label_at
             at = {"start": x, "middle": x + w / 2, "end": x + w}[anchor] + dx
@@ -972,7 +1037,7 @@ def draw(cv, plan, nodes, edges, zones=(), names=(), only=None, dx=0.0, dy=0.0):
                     at,
                     y + dy + 11 + LABEL_LINE * k,
                     line,
-                    "link",
+                    cv.look.label,
                     anchor,
                     13,
                     layer="tickets",

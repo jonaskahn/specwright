@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 
+import draw_look
 from draw_layout import measure
 
 ZONES = 6
@@ -98,13 +99,19 @@ def sole_owner(spec):
     return actors[0] if len(actors) == 1 and actors[0] != "Reader" else ""
 
 
+def claim(spec, zones, name_of):
+    """Tell the look who owns each piece: `name_of(node)` is a key of `zones`, or None."""
+    named = ((n["id"], name_of(n)) for n in spec["nodes"])
+    draw_look.claim({i: (zones[name], name) for i, name in named if name in zones})
+
+
 def key(cv, entries):
-    """Name the rim colours above the drawing: entries are (class, name)."""
+    """Name the owner colours above the drawing: entries are (class, name)."""
+    if not cv.look.key:
+        return
     x, y = cv.bounds[0], cv.bounds[1] - 26
     for cls, name in entries:
-        looks = [cls, "hatch"] if cls == "refused" else [cls]
-        for look in looks:
-            cv.rect(x, y - 11, 22, 14, look, 5, "under")
+        cv.look.swatch(cv, x, y - 11, cls)
         cv.text(x + 30, y, name, "small", size=13, layer="under", role="title")
         x += 30 + measure(name, 13) + 24
 
@@ -114,9 +121,11 @@ def lay_canvas(cv, spec, default=True):
 
     auto: one canvas when no owner area forms the ground (and the type wants one), in the
     owner's colour when everything has the same owner. on: always, also under areas.
-    off: never; the pieces then get an outline so that they still show on white.
+    off: never; the pieces then get an outline so that they still show on white. A look whose
+    pieces show on any ground gets one only when it is asked for.
     """
     mode = spec.get("canvas", "auto")
+    default = default and cv.look.grounded
     if mode == "off" or (mode == "auto" and (cv.areas or not default)):
         return cv
     owner = "" if cv.areas else sole_owner(spec)

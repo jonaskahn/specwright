@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 
 import draw_ground
+import draw_look
 from draw_flow import FEdge, FNode, best, draw, family_area, layout
 from draw_layout import (
-    PAD_ROUND,
     PAD_X,
     Canvas,
     ceil4,
@@ -35,7 +35,6 @@ LANE_KEY = {
     "deployment": "zone",
     "dp-integration": "zone",
 }
-ROUND = ("pill", "decision")
 WIDEST = 224  # a piece wraps its text before it grows past this
 _STORE = re.compile(r"\b(database|db|store|storage|bucket|table|queue|cache|warehouse)\b", re.I)
 
@@ -55,16 +54,17 @@ def ids_lines(node, width):
 def piece_text(node, rows=(), label=None, shape="step", min_w=132, max_w=WIDEST):
     """(width, height, text lines): each line is (class, size, bold, baseline, text)."""
     label = node["label"] if label is None else label
-    pad = PAD_ROUND if shape in ROUND else PAD_X
-    max_w += 2 * (pad - PAD_X) if max_w == WIDEST else 0
+    look = draw_look.current()
+    inset = sum(look.sides(shape, node))
+    max_w += inset - 2 * PAD_X if max_w == WIDEST else 0
     natural = max(
         [measure(label, 15, bold=True)]
         + [measure(r, 13) for r in rows]
         + [min(measure(ids_text(node), 11), 130)]
     )
-    width = ceil4(min(max(min_w, natural + 2 * pad + 4), max_w))
-    room = width - 2 * pad
-    out, y = [], 27 + (8 if shape == "store" else 0)
+    width = ceil4(min(max(min_w, natural + inset + 4, look.need(node)), max_w))
+    room = width - inset
+    out, y = [], 27 + (8 if shape == "store" else 0) + look.crown(node)
     for k, line in enumerate(wrap(label, room, 15, True)):
         y += 19 if k else 0
         out.append(("node-name", 15, True, y, line))
@@ -72,10 +72,11 @@ def piece_text(node, rows=(), label=None, shape="step", min_w=132, max_w=WIDEST)
         for k, line in enumerate(wrap(row, room, 13)):
             y += 16 if k else 19
             out.append(("small", 13, False, y, line))
-    for k, line in enumerate(ids_lines(node, room)):
+    for k, line in enumerate(ids_lines(node, room) if look.ids_in_body else ()):
         y += 14 if k else 17
         out.append(("ids", 11, False, y, line))
-    return width, ceil4(y + 15 + (3 if shape == "store" else 0)), out
+    tall = y + 15 + (3 if shape == "store" else 0) + look.foot(node, width)
+    return width, ceil4(tall), out
 
 
 def draw_card(
@@ -94,12 +95,14 @@ def draw_card(
     middle=False,
 ):
     """One piece at its final size: rim, shape, then its lines centred in the height."""
-    pad = PAD_ROUND if shape in ROUND else PAD_X
+    look = cv.look
+    left, ink = look.sides(shape, node)[0], look.ink(node, rim)
     _, tall, lines = piece_text(node, rows, label, shape, w, w)
-    lift = (h - tall) / 2 if middle or shape in ROUND else 0
-    out = [cv.piece(shape, x, y, w, h, node.get("focal") is True, rim)]
-    for cls, size, bold, base, text in lines:
-        out.append(cv.ttext(x + pad, y + base + lift, text, cls, size=size, bold=bold))
+    lift = (h - tall) / 2 if middle or look.centred(shape) else 0
+    placed = [(x + left, y + base + lift, size, text) for _, size, _, base, text in lines]
+    out = [cv.piece(shape, x, y, w, h, node.get("focal") is True, rim, node, placed)]
+    for (cls, size, bold, _, text), (tx, ty, *_) in zip(lines, placed, strict=True):
+        out.append(cv.ttext(tx, ty, text, ink + cls, size=size, bold=bold))
     out.append(extra)
     cv.node(node, "".join(out), (x, y, w, h), prefix)
 
@@ -133,6 +136,10 @@ def flow_nodes(spec, rows_of, lane_of=None, rim_of=None, shape_of=None, aside=Fa
     """Nodes for the layout, all as wide as the widest so that rows and columns line up."""
     shape_of = shape_of or (lambda n: "step")
     rim_of = rim_of or (lambda n: None)
+    if draw_look.current().open:
+        from draw_open import hub_nodes
+
+        return hub_nodes(spec, rows_of, lane_of, shape_of, aside)
     sizes = {n["id"]: piece_text(n, rows_of(n), shape=shape_of(n)) for n in spec["nodes"]}
     width = max(s[0] for s in sizes.values())
     tall = {
@@ -156,7 +163,7 @@ def flow_nodes(spec, rows_of, lane_of=None, rim_of=None, shape_of=None, aside=Fa
                 render,
                 lane_of(n) if lane_of else 0,
                 exits="tip" if shape == "decision" else "ports",
-                rim=bool(rim),
+                rim=bool(rim) and draw_look.current().rims,
                 aside=aside and draw_ground.refused(n, spec["type"]),
             )
         )
@@ -167,12 +174,13 @@ def flow_edges(spec, **extra):
     return [FEdge(e["from"], e["to"], e["label"], **extra) for e in spec.get("edges", [])]
 
 
-def compose(spec, make_nodes, edges, lanes=(), lane_of=None, side=False):
+def compose(spec, make_nodes, edges, lanes=(), lane_of=None, side=False, board=None):
     """Try the drawings this source allows and keep the best one.
 
     Owner areas when the source groups its pieces (`lanes`) or its nodes name two or more
     owners; else rims with a key; else plain pieces. Each comes in both reading directions.
-    `make_nodes(lane_of, rim_of, aside)` returns the layout nodes.
+    `make_nodes(lane_of, rim_of, aside)` returns the layout nodes. `board` is (rows_of, shape_of)
+    for drawings that a look may pack into one board of touching tiles.
     """
     direction = spec.get("direction", "auto")
     ways = ("right", "down") if direction == "auto" else (direction,)
@@ -183,6 +191,18 @@ def compose(spec, make_nodes, edges, lanes=(), lane_of=None, side=False):
     lanes = list(lanes)
     zones = draw_ground.colours(lanes)
     plain = {} if grouped or not named else zones
+    free = direction == "auto" and spec.get("canvas", "auto") == "auto"
+    owner = draw_ground.sole_owner(spec)
+    if lanes:
+        draw_ground.claim(spec, zones, lambda n: lanes[lane_of(n)])
+    elif owner:
+        draw_ground.claim(spec, draw_ground.colours([owner]), lambda n: owner)
+    if board and free and draw_look.current().packs:
+        from draw_board import pack
+
+        packed = pack(spec, *board, [(zones[k], k) for k in lanes])
+        if packed:
+            return packed
 
     def attempt(way, bands, rims, aside):
         def rim_of(n):
@@ -191,6 +211,7 @@ def compose(spec, make_nodes, edges, lanes=(), lane_of=None, side=False):
             return rims.get(n.get("actor", lanes[0])) if rims else None
 
         def make():
+            draw_look.scene().way = way
             nodes = make_nodes(lane_of if bands else None, rim_of, aside)
             plan = layout(nodes, edges, way, bands, lanes if bands else None, aside=aside)
             cv = Canvas()
@@ -231,9 +252,9 @@ def flow_graph(spec):
     def make_nodes(lane_of, rim_of, aside):
         return flow_nodes(spec, lambda n: _rows(spec, n, kind), lane_of, rim_of, shape_of, aside)
 
-    return compose(
-        spec, make_nodes, flow_edges(spec), lanes, lane_of, side=kind in ("process", "dependency")
-    )
+    side = kind in ("process", "dependency")
+    board = (lambda n: _rows(spec, n, kind), shape_of)
+    return compose(spec, make_nodes, flow_edges(spec), lanes, lane_of, side, board)
 
 
 # What happened to a part: its rim, and the word under its name.
@@ -245,6 +266,7 @@ def delta(spec):
     parts = spec["nodes"]
     edges = flow_edges(spec)
     direction = spec.get("direction", "auto")
+    draw_look.refuse(n["id"] for n in parts if n["status"] == "removed")
 
     def label_of(n, after):
         if n["status"] != "changed":
@@ -265,7 +287,11 @@ def delta(spec):
     def attempt(way, beside):
         def make():
             cv = Canvas()
-            union = [FNode(n["id"], width, height, rim=n["status"] != "unchanged") for n in parts]
+            rims = draw_look.current().rims
+            union = [
+                FNode(n["id"], width, height, rim=rims and n["status"] != "unchanged")
+                for n in parts
+            ]
             plan = layout(union, edges, way)
             left = min(
                 [p[0] for p in plan.place.values()]
@@ -341,8 +367,12 @@ def tree_graph(spec):
     def family(i):
         return [i] + [k for c in children[i] for k in family(c)]
 
+    branch_of = {k: names[b] for b in branches for k in family(b)}
+    draw_ground.claim(spec, zones, lambda n: branch_of.get(n["id"]))
+
     def attempt(way):
         def make():
+            draw_look.scene().way = way
             nodes = flow_nodes(
                 spec, rows_of, rim_of=lambda n: "canvas" if branches and n["id"] == root else None
             )
@@ -423,30 +453,35 @@ def table_size(node, groups):
     """Width and height of a table piece: a name, its IDs, then grouped rows."""
     rows = [_field(row) for group in groups for row in group]
     widest = max([measure(a, 13) + (measure(b, 13) + 28 if b else 0) for a, b in rows], default=0)
+    look = draw_look.current()
     width = max(150, measure(node["label"], 15, bold=True), widest, tab_width(node))
-    height = 40 + (15 if ids_text(node) else 0)
+    width = ceil4(max(width + sum(look.sides("table", node)) + 4, look.need(node)))
+    height = 40 + (15 if ids_text(node) and look.ids_in_body else 0)
     height += sum(max(1, len(g)) * 24 + 8 for g in groups)
-    return ceil4(width + 2 * PAD_X + 4), ceil4(height)
+    return width, ceil4(height + look.crown(node) + look.foot(node, width))
 
 
 def draw_table(cv, node, x, y, w, h, groups, rim=None):
-    out = [cv.piece("step", x, y, w, h, node.get("focal") is True, rim)]
-    out.append(cv.ttext(x + PAD_X, y + 26, node["label"], "node-name", bold=True))
-    cy = y + 36
-    if ids_text(node):
-        out.append(cv.ttext(x + PAD_X, y + 42, ids_text(node), "ids", size=11))
+    left, right = cv.look.sides("table", node)
+    ink, name_at = cv.look.ink(node, rim), y + 26 + cv.look.crown(node)
+    named = [(x + left, name_at, 15, node["label"])]
+    out = [cv.piece("table", x, y, w, h, node.get("focal") is True, rim, node, named)]
+    out.append(cv.ttext(x + left, name_at, node["label"], ink + "node-name", bold=True))
+    cy = name_at + 10
+    if ids_text(node) and cv.look.ids_in_body:
+        out.append(cv.ttext(x + left, name_at + 16, ids_text(node), ink + "ids", size=11))
         cy += 15
     for group in groups:
-        out.append(cv.tline(x + PAD_X, cy, x + w - PAD_X, cy, "rule"))
+        out.append(cv.tline(x + left, cy, x + w - right, cy, "rule"))
         cy += 4
         for row in group or [""]:
             cy += 24
             if not row:
                 continue
             name, mark = _field(row)
-            out.append(cv.ttext(x + PAD_X, cy - 7, name, "link", size=13))
+            out.append(cv.ttext(x + left, cy - 7, name, ink + "link", size=13))
             if mark:
-                out.append(cv.ttext(x + w - PAD_X, cy - 7, mark, "small", "end", 13))
+                out.append(cv.ttext(x + w - right, cy - 7, mark, ink + "small", "end", 13))
         cy += 4
     cv.node(node, "".join(out), (x, y, w, h))
 
@@ -481,7 +516,8 @@ def class_graph(spec):
 
             height = table_size(n, groups(n))[1]
             lane = lane_of(n) if lane_of else 0
-            out.append(FNode(n["id"], width, height, render, lane, rim=bool(rim)))
+            rim = bool(rim) and draw_look.current().rims
+            out.append(FNode(n["id"], width, height, render, lane, rim=rim))
         return out
 
     edges = []

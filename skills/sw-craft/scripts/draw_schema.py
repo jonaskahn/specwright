@@ -21,7 +21,7 @@ NO_EDGES = set(CHARTS) - {"wardley"} | {
     "fishbone",
 }
 COMMON_NODE = {"id", "label", "spec_ids", "actor", "focal", "refused"}
-COMMON_TOP = {"type", "title", "actors", "nodes", "edges", "motion", "canvas"}
+COMMON_TOP = {"type", "title", "actors", "nodes", "edges", "motion", "canvas", "style"}
 DIRECTED = set(GRAPHS) | {"tree", "org-chart", "uml-class", "db-schema"}
 EXTRA_NODE = {
     "architecture": {"zone", "kind"},

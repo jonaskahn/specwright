@@ -6,6 +6,7 @@ import html
 import math
 from pathlib import Path
 
+import draw_look
 from check_offline import check_text
 
 from kitlib.ids import parse_ref
@@ -53,7 +54,9 @@ def refs(node):
 
 
 def look(spec):
-    """The optional drawing wishes: the canvas, the reading direction, a refusal on a node."""
+    """The optional drawing wishes: style, canvas, reading direction, a refusal on a node."""
+    if spec.get("style", draw_look.DEFAULT) not in draw_look.STYLES:
+        raise ValueError(f"style must be one of {', '.join(draw_look.STYLES)}")
     if spec.get("canvas", "auto") not in CANVAS:
         raise ValueError("canvas must be auto, on or off")
     if spec.get("direction", "auto") not in DIRECTIONS:

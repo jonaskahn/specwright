@@ -6,10 +6,10 @@ import math
 from datetime import date, timedelta
 
 import draw_ground
+import draw_look
 from draw_common import esc
 from draw_graphs import draw_card, piece_text
 from draw_layout import (
-    PAD_X,
     Canvas,
     ceil4,
     glyph,
@@ -193,6 +193,8 @@ def kanban(spec):
     people = list(dict.fromkeys(n["owner"] for n in nodes))
     zones = draw_ground.colours(people)
     solo = len(people) == 1
+    draw_ground.claim(spec, zones, lambda n: n["owner"])
+    draw_look.refuse(n["id"] for n in nodes if n["state"] == "blocked")
 
     def rows(n):
         return [f"{n['state'].capitalize()}, {n['owner']}"]
@@ -219,7 +221,9 @@ def kanban(spec):
         for n in held[c]:
             h = tall[n["id"]]
             shape, mark = STATE_MARK[n["state"]]
-            base = y + 41 + 19 * (len(wrap(n["label"], width - 2 * PAD_X, 15, True)) - 1)
+            left, right = cv.look.sides("step", n)
+            base = y + 41 + cv.look.crown(n)
+            base += 19 * (len(wrap(n["label"], width - left - right, 15, True)) - 1)
             draw_card(
                 cv,
                 n,
@@ -229,7 +233,7 @@ def kanban(spec):
                 h,
                 rows(n),
                 rim=rim(n),
-                extra=glyph(shape, x + 20 + width - PAD_X - 6, base, mark, 5),
+                extra=cv.look.mark(shape, x + 20 + width - right - 6, base, mark, n),
             )
             y += h + gap
     entries = [] if solo else [(zones[p], p) for p in people]
@@ -390,6 +394,8 @@ def timeline(spec):
     nodes = sorted(spec["nodes"], key=lambda n: n["date"])
     people = draw_ground.owners(spec)
     zones = draw_ground.colours(people)
+    if people:
+        draw_ground.claim(spec, zones, lambda n: n.get("actor", people[0]))
     days = [date.fromisoformat(n["date"]) for n in nodes]
     periods = _periods(days[0], days[-1])
     sizes = [piece_text(n, [_day(d)], max_w=196) for n, d in zip(nodes, days, strict=True)]
@@ -438,15 +444,15 @@ def gantt(spec):
         if ids:
             out.append(cv.ttext(0, y + 37, ids, "ids", size=11))
         zone = zones[n.get("actor", people[0])] if people else plain
-        out.append(cv.trect(x, y + 4, max(8, x2 - x), 38, f"{zone} enter {d_cls(i)}", 12))
+        out.append(cv.look.bar(cv, x, y + 4, max(8, x2 - x), 38, zone, f"enter {d_cls(i)}"))
         if n.get("focal") is True:
             out.append(cv.trect(x, y + 4, max(8, x2 - x), 38, "outline", 12))
         if need + 20 <= x2 - x:
-            out.append(cv.ttext(x + 12, y + 28, text, "link", size=13))
+            out.append(cv.ttext(x + 12, y + 28, text, cv.look.on_bar(zone) + "link", size=13))
         elif x2 + 8 + need <= left + wide - 6:
-            out.append(cv.ttext(x2 + 8, y + 28, text, "link", size=13))
+            out.append(cv.ttext(x2 + 8, y + 28, text, cv.look.label, size=13))
         else:
-            out.append(cv.ttext(x - 8, y + 28, text, "link", "end", 13))
+            out.append(cv.ttext(x - 8, y + 28, text, cv.look.label, "end", 13))
         cv.node(n, "".join(out))
         cv.boxes[n["id"]] = (0, y, left + wide, row - 6)
     if people:
@@ -488,7 +494,7 @@ def matrix(spec):
                 out.append(cv.trect(x, y + 14, w, h, "ghost dark", 10))
             else:
                 out.append(
-                    cv.piece("step", x, y + 14, w, h, rim="refused" if value == "deny" else None)
+                    cv.look.cell(cv, x, y + 14, w, h, "refused" if value == "deny" else None)
                 )
                 cv.node_rects.append((x, y + 14, w, h))
             out.append(glyph(shape, x + 20, y + 14 + h / 2, mark, 5))

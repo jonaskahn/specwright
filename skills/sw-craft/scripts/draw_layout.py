@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 
+import draw_look
 from draw_common import esc, refs
 
 NARROW = set("iljtfr.,:;'!|()[]/ \"-")
@@ -17,8 +18,8 @@ WIDE = set("mwMW@%")
 def measure(value, size=15, mono=False, bold=False):
     """Estimated rendered width of one text line in pixels."""
     value = str(value)
-    if mono:
-        return len(value) * 0.6 * size
+    if mono or draw_look.current().mono:
+        return sum(1.0 if ord(ch) >= 0x2E80 else 0.6 for ch in value) * size
     total = 0.0
     for ch in value:
         if ord(ch) >= 0x2E80:
@@ -255,8 +256,7 @@ class Placer:
         return rect
 
 
-PAD_X = 14  # text inset of a piece; pills and hexagons need PAD_ROUND
-PAD_ROUND = 20
+PAD_X = draw_look.PAD
 RIM = 7  # width of the coloured rim that shows an owner or a refusal around a piece
 
 
@@ -292,6 +292,7 @@ class Canvas:
 
     def __init__(self, margin=28):
         self.margin = margin
+        self.look = draw_look.current()
         self.layers = {name: [] for name in self.LAYERS}
         self.boxes = {}
         self.node_rects = []
@@ -313,15 +314,12 @@ class Canvas:
     def _filled(self, layer, rect, cls):
         self.fills.append((self.LAYERS.index(layer), len(self.fills), tuple(rect), cls))
 
-    # ---- Field primitives -----------------------------------------------------------------
+    # ---- owners and pieces ----------------------------------------------------------------
 
     def area(self, x, y, w, h, zone, title="", anchor="start", radius=18):
         """A big coloured area that names who (or what group) owns the pieces on it."""
         self.areas.append((x, y, w, h))
-        self.rect(x, y, w, h, zone, radius, "under")
-        if title:
-            tx = x + 18 if anchor == "start" else x + w - 18
-            self.text(tx, y + 25, title, "micro", anchor, 13, layer="under", role="title")
+        self.look.area(self, x, y, w, h, zone, title, anchor, radius)
 
     def rim(self, shape, x, y, w, h, cls):
         """The coloured edge around one piece; a refusal also gets the stripes."""
@@ -338,14 +336,14 @@ class Canvas:
             return f'<path d="{drum(x, y, w, h)}" class="{cls}"/>'
         return self.trect(x, y, w, h, cls, h / 2 if shape == "pill" else r)
 
-    def piece(self, shape, x, y, w, h, focal=False, rim=None):
-        """One white piece with its optional rim; the text goes on top of it."""
-        out = self.rim(shape, x, y, w, h, rim) if rim else ""
-        out += self.shape(shape, x, y, w, h, "box focal" if focal else "box")
-        if shape == "store":
-            lid = f"M {num(x)} {num(y + 7)} C {num(x)} {num(y + 16)} {num(x + w)} {num(y + 16)}"
-            out += f'<path d="{lid} {num(x + w)} {num(y + 7)}" class="lid"/>'
-        return out
+    def lid(self, x, y, w):
+        """The rim of a drum, which marks stored data."""
+        curve = f"M {num(x)} {num(y + 7)} C {num(x)} {num(y + 16)} {num(x + w)} {num(y + 16)}"
+        return f'<path d="{curve} {num(x + w)} {num(y + 7)}" class="lid"/>'
+
+    def piece(self, shape, x, y, w, h, focal=False, rim=None, node=None, lines=()):
+        """One piece in the current look; the text goes on top of it."""
+        return self.look.piece(self, shape, x, y, w, h, focal, rim, node, lines)
 
     def ground(self, zone="canvas", title="", pad=22):
         """Lay one plain canvas under everything drawn so far."""

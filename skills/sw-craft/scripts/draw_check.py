@@ -8,14 +8,17 @@ left is reported by the caller, never drawn in silence.
 from __future__ import annotations
 
 import re
-from functools import lru_cache
+from functools import cache
 
+import draw_look
 from draw_common import ASSETS
 from draw_layout import overlaps
 
 HEAD = 12  # length of an arrowhead
 MIN_CONTRAST = 4.5
 _SEE_THROUGH = {"hatch", "stripe", "area", "set", "band", "ghost", "frame", "hollow", "outline"}
+# Outlines that a style lays over its pieces.
+_SEE_THROUGH |= {"cell-line", "bold-line", "dim", "fence"}
 
 
 def luminance(colour):
@@ -29,19 +32,22 @@ def contrast(one, other):
     return (high + 0.05) / (low + 0.05)
 
 
-@lru_cache(maxsize=1)
-def skin():
-    """(light tokens, dark tokens, class -> fill token), read from assets/theme.css."""
-    css = (ASSETS / "theme.css").read_text(encoding="utf-8")
+@cache
+def skin(style=draw_look.DEFAULT, ink=None):
+    """(light tokens, dark tokens, class -> fill token) of one style, read from its CSS."""
     token = re.compile(r"--([a-z0-9-]+)\s*:\s*(#[0-9a-fA-F]{6})")
-    first, _, rest = css.partition("@media")
-    light = dict(token.findall(first))
-    dark = {**light, **dict(token.findall(rest.partition("body")[0]))}
-    fills = {}
-    for name, body in re.findall(r"\.([a-z][\w-]*)\s*\{([^{}]*)\}", css):
-        found = re.search(r"(?:^|[;\s])fill\s*:\s*var\(--([\w-]+)\)", body)
-        if found:
-            fills[name] = found.group(1)
+    light, dark, fills = {}, {}, {}
+    for css in (
+        (ASSETS / "theme.css").read_text(encoding="utf-8"),
+        draw_look.get(style, ink).css(),
+    ):
+        first, _, rest = css.partition("@media")
+        light.update(token.findall(first))
+        dark = {**light, **dark, **dict(token.findall(rest.partition("body")[0]))}
+        for name, body in re.findall(r"\.([a-z][\w-]*)\s*\{([^{}]*)\}", css):
+            found = re.search(r"(?:^|[;\s])fill\s*:\s*var\(--([\w-]+)\)", body)
+            if found:
+                fills[name] = found.group(1)
     return light, dark, fills
 
 
@@ -100,7 +106,7 @@ def _ground(cv, rect):
 
 
 def _contrast_faults(cv):
-    light, dark, fills = skin()
+    light, dark, fills = skin(cv.look.name, cv.look.own_ink)
     out = []
     for rect, value, cls, _role in cv.texts:
         ink = next((fills[c] for c in cls.split() if c in fills), "sw-ink")
@@ -134,7 +140,7 @@ def faults(cv):
         if any(overlaps(rect, shape) for *_, shape, cls in cv.fills if cls == "act"):
             out.append(f"'{value}' runs over a box")
     for i, piece in enumerate(pieces):
-        if cv.areas and not _backed(cv, piece):
+        if cv.look.grounded and cv.areas and not _backed(cv, piece):
             out.append("a box does not show against the page")
         if any(overlaps(piece, other) for other in pieces[i + 1 :]):
             out.append("two boxes overlap")
