@@ -29,4 +29,5 @@ and approved output paths. Draw .svg by default and embed it in the feature with
 sw-craft's scripts/embed_diagram.py; .html is an optional companion for the exact data
 table and local navigation, never the only file. Run sw-craft's scripts/check_borders.py and
 scripts/check_offline.py on every artifact. Escape external text before putting it in
-HTML. Generated diagrams are offline with full borders, outlines, tints or shadows.
+HTML. Generated diagrams are offline.
+Exit 4 means the drawing has faults a reader will see: shorten or split it before embedding.

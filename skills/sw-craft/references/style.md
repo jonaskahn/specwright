@@ -4,7 +4,14 @@
 
 Resolve all paths from the loaded skill directory, never the session working
 directory. Run the absolute scripts/render_diagram.py with absolute input JSON
-and approved output paths. Exit 0 written, 2 invalid input/I/O, 3 use a paragraph.
+and approved output paths. Exit codes:
+
+- **0** written. A `note:` line names something to weigh, such as lines that cross.
+- **2** the input or the file is wrong. Nothing is written.
+- **3** use a paragraph. Nothing is written.
+- **4** written, but the drawing has faults a reader will see; each has a `fault:` line. Do not
+  embed it. Shorten the text it names or split the picture in two, then render again.
+
 Outputs can be .html or standalone .svg, with a .mmd sidecar only for er, flowchart,
 gantt, journey, sequence, state, timeline and tree. No external renderer is invoked.
 Files are individually atomically replaced, not a multi-file transaction.
@@ -24,41 +31,91 @@ per-type references own the additions. Do not fabricate actors to bypass the
 paragraph gate (fewer than five items and one actor). Keep source IDs literal.
 Optional motion is auto (default), none, reveal or loop; see references/motion.md.
 
+Three more optional fields change the drawing, never the facts. Leave them out unless the
+automatic choice reads worse:
+
+- `canvas`: auto (default), on or off. See the canvas rule below.
+- `direction`: auto (default), right or down, for drawings with connectors.
+- `refused` on a node: true or false, when the label alone does not show whether it is a refusal.
+
 Template types are edited from shipped assets and checked; the JSON renderer rejects them.
 
-## Look: trace sheet
+## The title is the finding
 
-A flat white sheet with hairline edges on a cool grey ground; no shadows. Source IDs are the
-signature: each card carries a mono tab on its top edge, and quantitative marks carry the same
-chip beside their direct label. Indigo marks the one or two focal nodes; red is reserved for
-failure, rejection and over-limit states, so it never doubles as emphasis. Status marks are
-shape-coded (.mk-ok circle, .mk-fail triangle, .mk-stop square, .mk-run diamond) and always
-paired with a word. Dark theme is designed, not inverted.
+`title` says what the reader should take away, as a sentence: "Finance decides; the customer
+never waits for a phone call", not "Refund process". If no such sentence comes to mind, the
+picture has no point yet: go back to the source or write a paragraph.
+
+## Look: Field
+
+White pieces lie on big, flat areas of colour. The area is the first thing seen, so it says the
+most important thing: who owns this part.
+
+**Colour names an owner.** An actor, a zone, a team or a branch gets one area colour. The renderer
+picks it from the kind of owner: apricot for customers and visitors, blue for the product, green
+for staff, sand for stored data, mauve for partners, mint for whoever is left. The same
+name keeps its colour in every picture, so two pictures of one feature can be read side by side.
+Owners that form no area of their own show as a rim around each piece, with a key above. Colour is
+never picked for variety, and a name or a mark always says the same thing as the colour.
+
+**One texture, one meaning.** Diagonal stripes on a rose rim mean refused, denied, blocked or taken
+away. Nothing else is striped, dotted or patterned, so stripes are found at a glance.
+
+**The canvas.** Without owner areas, white pieces would float on a white page, so the renderer lays
+one plain rounded canvas under the whole drawing, in the owner's colour when everything belongs to
+one owner and in neutral grey otherwise. Where owner areas already form the ground there is none:
+a ground under a ground says nothing. Charts keep their own frame. The canvas is flat: no dots, grid
+lines, grain or gradient. `"canvas": "on"` or `"off"` overrides the rule.
+
+**Pieces and lines.** IDs sit inside the piece, small, under its name. Pills start and end,
+hexagons ask, drums store. Lines turn at right angles with round corners; a dashed line goes back.
+At most two focal pieces get a dark outline.
+
+## What gives a picture away as machine-made
+
+Leave these out, also in a picture edited by hand:
+
+- colour that means nothing: a different tint per box, a violet-to-blue blend, a glow;
+- every box the same size and weight, in a neat row, whatever its part in the story;
+- decoration: shadows, icons beside each name, dotted paper, badges, rounded cards inside cards;
+- small capitals with wide spacing, and headings that repeat the type ("Flow diagram");
+- arrows without words, and boxes named Process, Service or Data;
+- a legend for things that could carry their own name.
+
+**Deletion test.** Take each element away in your mind: a piece, a line, a word, a colour. If the
+reader would decide the same without it, delete it. If the whole picture goes this way, write the
+paragraph.
+
+## What the renderer checks
+
+It draws several layouts, right and down, with areas stacked or side by side and refusals in line or
+in a side lane, measures each finished drawing and keeps the best one. It looks for text wider than its
+box, weak contrast in either theme, a label on a line, a box or another label, boxes that
+overlap, a line through a box, a hidden arrowhead, and lines that cross. What no layout can
+solve is reported with exit 4 or a note, never drawn in silence.
+
+It cannot see whether the picture is true or worth having. Look at it in both themes before you
+embed it.
 
 ## Theme owner
 
 assets/theme.css owns the skin. Each self-contained shell and SVG embeds those bytes; checks
-reject stale shells. Neutral roles: --sw-bg, --sw-surface, --sw-tint, --sw-ink, --sw-muted,
---sw-hair, --sw-edge, --sw-rule. Meaning roles: --sw-focal, --sw-link, --sw-fail, --sw-ok,
---sw-warn with tints. Data colour: --series-1 to --series-5 (colour-blind-safe categorical,
-used only when series are distinct; one series uses one colour), --ramp-1 to --ramp-5 (one
-ordered hue for magnitude, with matching --ramp-tx-N text), and up/down/total classes for
-signed change. Both themes follow prefers-color-scheme and honour data-theme on the root.
-Use system sans for names and mono only for IDs and field names. No external fonts or images.
+reject stale shells. Ground: --sw-bg, --sw-surface, --sw-canvas, --zone-1 to --zone-6, --sw-refuse
+with --sw-stripe. Ink: --sw-ink, --sw-muted, --sw-line and the thin --sw-hair, --sw-edge, --sw-rule.
+Meaning: --sw-focal, --sw-link, --sw-fail, --sw-ok, --sw-warn. Data: --series-1 to --series-5
+(categories a colour-blind reader can tell apart; one series uses one colour), --ramp-1 to --ramp-5
+(one hue for size, with matching --ramp-tx-N text). The dark theme has its own deep area colours
+with near-black pieces. Both themes follow prefers-color-scheme and honour data-theme on the root.
+Status marks have a shape each (circle ok, triangle fail, square stop, diamond running) and always
+a word. System sans throughout; no external fonts or images.
 
 ## Geometry and accessibility
 
 One SVG per document has a title and description linked by aria-labelledby. Standalone SVG
-has its namespace, inline stylesheet, one hairline sheet, a title row and every source ID;
-it never depends on HTML CSS. Marks are labelled directly with name, value and ID chip, so no
-numbered key is needed. The exact values and the connection list live once, in the data table
-under the picture, which also links back to each node.
-
-Connectors are orthogonal with rounded corners, one port each, and masked labels placed where
-they overlap no card or foreign line. Flow diagrams read top to bottom because every connector
-carries a label; lanes become columns. Radial, set and quantitative grammars use their own
-geometry, not arbitrary box-to-box arrows. Split crowded pictures rather than shrinking type.
-Automated checks do not prove semantic fidelity or full WCAG conformance.
+has its namespace, inline stylesheet, a title row and every source ID; it never depends on HTML
+CSS. The exact values and the connection list live once, in the data table under the picture in the
+HTML page, which also links back to each node. Radial, set and quantitative types use their own
+geometry, not arbitrary box-to-box arrows. The checks do not prove full WCAG conformance.
 
 ## Safety and review
 
@@ -70,10 +127,9 @@ Inspect light/dark, narrow viewports, print and reduced motion; compare every
 branch, quantity, date, cardinality and source ID with saved evidence.
 
 ## Every type
-- Focal rule, unless the type says otherwise: Use shape and visible source IDs before accent.
-  Keep at most two spec-linked nodes accented; never invent a source reference for emphasis.
-- Do not infer dates, amounts, ownership, cardinalities or approval from layout. Keep
-  branches, units and literal source IDs; never silently aggregate or omit an observation.
-- Do not compress labels until they lose meaning, hide unsupported branches, or present
-  missing knowledge as confirmed. Split unreadable pictures and ask for absent evidence.
-  Confirm each spec-linked box against the draft.
+
+- Emphasis: name and position first, then a focal outline on at most two pieces.
+- Keep branches, units and source IDs as the source has them. Dates, amounts, owners,
+  cardinalities and approval come from the source, never from how the picture looks.
+- Something unknown is written as unknown. Ask for the missing fact instead of drawing around it.
+- Compare each piece that carries an ID with the draft before hand-off.

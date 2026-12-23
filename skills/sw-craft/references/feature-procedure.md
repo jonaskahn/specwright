@@ -62,8 +62,8 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
      (a type this build lacks → nearest listed type or a paragraph), write the JSON spec to
      `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.json` with the feature's AC and BR IDs in `spec_ids`, and render
      `scripts/render_diagram.py work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.json work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.svg`
-     (exit 3: keep the paragraph; --list-types; contract references/style.md, motion
-     references/motion.md). Check the SVG with scripts/check_borders.py and
+     (exit 3: keep the paragraph; exit 4: shorten or split, then render again; --list-types;
+     contract references/style.md, motion references/motion.md). Check the SVG with scripts/check_borders.py and
      scripts/check_offline.py, then
      `scripts/embed_diagram.py FEAT-NNN work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.svg --scope-root <project> --alt "<what it shows, AC ids>"`.
      It lists the picture under UI/UX Visuals, puts the image line under it and restamps the hash.

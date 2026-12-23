@@ -1,4 +1,4 @@
-# Choose the uncertainty before the notation
+# Pick the type that answers the question
 
 Run `scripts/illustration_check.py FEAT-NNN` first.
 
@@ -24,18 +24,18 @@ install more types. Paths below are relative to the loaded skill directory.
 | Which states can one object be in, and what moves it? | references/type-state.md                | assets/state.html · JSON                             |
 | In what order do messages pass between parties?  | references/type-sequence.md             | assets/sequence.html · JSON                          |
 | Which entities exist and how are they related?   | references/type-er.md                   | assets/er.html · JSON                                |
-| Inputs and outputs across ordered stages         | references/type-process.md              | assets/process.html · JSON                           |
-| Payloads moving across roles                     | references/type-data-flow.md            | assets/data-flow.html · JSON                         |
-| Structural change with a change ledger           | references/type-architecture-delta.md   | assets/architecture-delta.html · JSON                |
-| Role-to-resource permission decisions            | references/type-dp-security-matrix.md   | assets/dp-security-matrix.html · JSON                |
-| Components and explicit zones                    | references/type-architecture.md         | assets/architecture.html · JSON                      |
-| Fan-in, shared dependencies and cycles           | references/type-dependency.md           | assets/dependency.html · JSON                        |
-| Hosts, zones and replicas                        | references/type-deployment.md           | assets/deployment.html · JSON                        |
-| Traceable parent-child decomposition             | references/type-tree.md                 | assets/tree.html · JSON                              |
-| Reporting and named role ownership               | references/type-org-chart.md            | assets/org-chart.html · JSON                         |
-| Dated events and milestones                      | references/type-timeline.md             | assets/timeline.html · JSON                          |
-| Dated work intervals                             | references/type-gantt.md                | assets/gantt.html · JSON                             |
-| A snapshot of work and WIP limits                | references/type-kanban.md               | assets/kanban.html · JSON                            |
+| What does each stage take in and hand on?        | references/type-process.md              | assets/process.html · JSON                           |
+| Which data leaves which owner?                   | references/type-data-flow.md            | assets/data-flow.html · JSON                         |
+| What does a change add, alter or remove?         | references/type-architecture-delta.md   | assets/architecture-delta.html · JSON                |
+| Who may do what?                                 | references/type-dp-security-matrix.md   | assets/dp-security-matrix.html · JSON                |
+| Which parts are there, and who calls whom?       | references/type-architecture.md         | assets/architecture.html · JSON                      |
+| What breaks when one part changes?               | references/type-dependency.md           | assets/dependency.html · JSON                        |
+| Where does each part run, and what faces outside? | references/type-deployment.md           | assets/deployment.html · JSON                        |
+| How does one goal split into parts?              | references/type-tree.md                 | assets/tree.html · JSON                              |
+| Who answers to whom?                             | references/type-org-chart.md            | assets/org-chart.html · JSON                         |
+| What happened or happens on which date?          | references/type-timeline.md             | assets/timeline.html · JSON                          |
+| Which work runs when, and what overlaps?         | references/type-gantt.md                | assets/gantt.html · JSON                             |
+| Where does work stand, and what is over its limit? | references/type-kanban.md               | assets/kanban.html · JSON                            |
 
 Architecture and charting explain supplied evidence; they do not authorize infrastructure,
 invent metrics or change the source specification.

@@ -78,6 +78,15 @@ Record it with `scripts/illustration_check.py FEAT-NNN --dismiss "reason"`. It w
 two keys and leaves the body, criteria, rules and approval alone.
 A reason is required. An empty reason is not a dismissal.
 
+## Is the picture worth it
+
+The chip counts; it cannot judge. Before drawing, finish this sentence: "After this picture the
+reader knows that ...". The rest of the sentence becomes the title. No sentence, no picture:
+dismiss it with that reason.
+
+After drawing, cover the picture and read the feature. If nothing got harder to follow, the picture
+repeats the text; remove it or draw the part the text does not carry.
+
 ## Existing illustration
 
 Compare the current feature and its linked cards with the picture's visible labels, nodes,
