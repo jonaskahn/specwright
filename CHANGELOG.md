@@ -2,6 +2,19 @@
 
 ## Unreleased (2.2.1)
 
+### Diagrams
+- **New look.** White pieces on flat areas of colour. The colour names the owner and stays the same
+  in every picture; stripes mean refused and nothing else. Dark theme has its own colours.
+- **Canvas.** A drawing without owner areas gets one plain canvas under it. `canvas` in the JSON
+  turns it on or off.
+- **Checked when finished.** The renderer draws several layouts, measures each one (cut text,
+  contrast, labels on lines or boxes, hidden arrowheads, crossings) and keeps the best. When none
+  is clean it writes the file, names each fault and exits 4.
+- **Refusals stand aside.** In a flowchart the main path runs one way and refusals have their own
+  lane. IDs sit inside their box.
+- New optional fields `canvas`, `direction` and `refused`. Existing JSON works unchanged.
+- All type references are rewritten, with refund-shop examples.
+
 ### sw-explain
 - New read-only skill and `/sw-explain` command: answers what, why, how and what if about any
   item (feature, criterion, task, rule, question, decision, group) in six parts: what is asked,
