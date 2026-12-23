@@ -1,59 +1,61 @@
 {
   "type": "journey",
-  "title": "Refund journey example",
+  "title": "The wait for a decision is where customers lose trust",
   "actors": [
-    "Refund service"
+    "Customer"
   ],
   "nodes": [
     {
-      "id": "submitted",
-      "label": "Submitted",
-      "spec_ids": [],
+      "id": "find",
+      "label": "Find the refund offer",
+      "spec_ids": [
+        "AC-001-4"
+      ],
       "feeling": "neutral",
-      "touchpoint": "Refund portal",
-      "owner": "Customer care",
+      "touchpoint": "Order page",
+      "owner": "Shop",
       "pain": false
     },
     {
-      "id": "pending",
-      "label": "Pending approval",
+      "id": "ask",
+      "label": "Ask for the refund",
       "spec_ids": [
-        "BR-001"
+        "AC-001-1"
+      ],
+      "feeling": "high",
+      "touchpoint": "Order page",
+      "owner": "Shop",
+      "pain": false
+    },
+    {
+      "id": "wait",
+      "label": "Wait for a decision",
+      "spec_ids": [
+        "AC-002-1"
       ],
       "feeling": "low",
-      "touchpoint": "Refund portal",
-      "owner": "Customer care",
+      "touchpoint": "No message",
+      "owner": "Finance",
       "pain": true
     },
     {
-      "id": "approved",
-      "label": "Approved",
+      "id": "read",
+      "label": "Read the decision",
       "spec_ids": [
-        "BR-001"
+        "AC-003-1"
       ],
-      "feeling": "high",
-      "touchpoint": "Refund portal",
-      "owner": "Customer care",
+      "feeling": "neutral",
+      "touchpoint": "Order page",
+      "owner": "Shop",
       "pain": false
     },
     {
-      "id": "rejected",
-      "label": "Rejected",
-      "spec_ids": [
-        "AC-001-3"
-      ],
-      "feeling": "low",
-      "touchpoint": "Refund portal",
-      "owner": "Customer care",
-      "pain": false
-    },
-    {
-      "id": "paid",
-      "label": "Paid",
+      "id": "money",
+      "label": "Get the money",
       "spec_ids": [],
       "feeling": "high",
-      "touchpoint": "Refund portal",
-      "owner": "Customer care",
+      "touchpoint": "Bank statement",
+      "owner": "Bank",
       "pain": false
     }
   ],

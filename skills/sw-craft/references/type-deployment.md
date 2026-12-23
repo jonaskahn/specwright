@@ -1,108 +1,48 @@
 # deployment
 
-## Best for
+## Use it for
 
-Hosts, zones and replicas.
+Where the parts run, and which network they face.
 
-## Not this type
+## Use another type
 
-Use architecture for conceptual components.
+Parts without machines → architecture.
 
-## Layout and meaning
+## What the reader sees
 
-Placement cards name hosts, trust zones and replica counts.
-Meaning comes from labels, shape, relationships and source IDs, not decoration.
-Compare the complete source values below the figure before hand-off.
+One coloured area per network zone. Each part names its host and the number of copies.
 
-## Complexity budget
+## Limits
 
-At most 9 items, fourteen connections where applicable, two focal source-linked cards.
-Split by business boundary rather than shrink labels. The paragraph gate still
-refuses fewer than five items and one actor; never invent an actor to bypass it.
+Nine parts, fourteen lines, two focal parts. Past that, split where the business splits.
 
-## JSON additions
+## Input
 
-Common contract: references/style.md. The input below is illustrative and shows every
-required field. Source order is kept unless a calendar or parent relation sets position.
-Resolve omitted observations; never replace them with policy. Unknown fields are rejected.
+`host`, `zone` and `replicas` on every node. Draw only what runs or is agreed.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
 ```json
 {
   "type": "deployment",
-  "title": "Refund example \u00b7 deployment",
-  "actors": [
-    "Customer",
-    "Reviewer"
-  ],
+  "title": "Only the web hosts face the internet; the records stay inside",
+  "actors": ["Customer", "Reviewer"],
   "nodes": [
-    {
-      "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "host": "Approved local host",
-      "zone": "Internal",
-      "replicas": 1
-    },
-    {
-      "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "host": "Approved local host",
-      "zone": "Internal",
-      "replicas": 1
-    },
-    {
-      "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "host": "Approved local host",
-      "zone": "Internal",
-      "replicas": 1
-    },
-    {
-      "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "host": "Approved local host",
-      "zone": "Internal",
-      "replicas": 1
-    },
-    {
-      "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "host": "Approved local host",
-      "zone": "Internal",
-      "replicas": 1
-    }
+    {"id": "n1", "label": "Web front", "spec_ids": [], "host": "edge-1", "zone": "Public web", "replicas": 2},
+    {"id": "n2", "label": "Shop app", "spec_ids": ["FEAT-001"], "host": "app-1", "zone": "Shop network", "replicas": 3},
+    {"id": "n3", "label": "Refund worker", "spec_ids": ["FEAT-002"], "host": "app-2", "zone": "Shop network", "replicas": 1},
+    {"id": "n4", "label": "Orders", "spec_ids": ["BR-002"], "host": "database db-1", "zone": "Data network", "replicas": 2},
+    {"id": "n5", "label": "Backups", "spec_ids": [], "host": "storage s-1", "zone": "Data network", "replicas": 1}
   ],
   "edges": [
-    {
-      "from": "n1",
-      "to": "n2",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n2",
-      "to": "n3",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n3",
-      "to": "n4",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n4",
-      "to": "n5",
-      "label": "supplies evidence"
-    }
+    {"from": "n1", "to": "n2", "label": "HTTPS"},
+    {"from": "n2", "to": "n4", "label": "SQL"},
+    {"from": "n3", "to": "n4", "label": "SQL"},
+    {"from": "n4", "to": "n5", "label": "nightly copy"},
+    {"from": "n2", "to": "n3", "label": "jobs"}
   ]
 }
 ```
 
-## Output
+## Files
 
-Shell: `assets/deployment.html`. Run and checks: `style.md`.
+Example page: `assets/deployment.html`. Run and check it as `references/style.md` says.

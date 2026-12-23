@@ -1,6 +1,6 @@
 {
   "type": "process",
-  "title": "Refund example \u00b7 process",
+  "title": "Each step hands over one thing the next step needs",
   "actors": [
     "Customer",
     "Reviewer"
@@ -8,62 +8,68 @@
   "nodes": [
     {
       "id": "n1",
-      "label": "Request",
+      "label": "Take the request",
       "spec_ids": [
-        "BR-001"
+        "AC-001-1"
       ],
-      "input": "Saved request",
-      "output": "Recorded result"
+      "input": "Order number",
+      "output": "Request with date"
     },
     {
       "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "input": "Saved request",
-      "output": "Recorded result"
+      "label": "Work out the amount",
+      "spec_ids": [
+        "BR-001"
+      ],
+      "input": "Request with date",
+      "output": "Fixed amount"
     },
     {
       "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "input": "Saved request",
-      "output": "Recorded result"
+      "label": "Decide",
+      "spec_ids": [
+        "AC-002-1"
+      ],
+      "input": "Fixed amount",
+      "output": "Decision and reason"
     },
     {
       "id": "n4",
-      "label": "Settlement",
+      "label": "Pay the money back",
       "spec_ids": [],
-      "input": "Saved request",
-      "output": "Recorded result"
+      "input": "Approved request",
+      "output": "Bank reference"
     },
     {
       "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "input": "Saved request",
-      "output": "Recorded result"
+      "label": "Close the request",
+      "spec_ids": [
+        "AC-003-4"
+      ],
+      "input": "Bank reference",
+      "output": "Status Paid"
     }
   ],
   "edges": [
     {
       "from": "n1",
       "to": "n2",
-      "label": "supplies evidence"
+      "label": "request"
     },
     {
       "from": "n2",
       "to": "n3",
-      "label": "supplies evidence"
+      "label": "amount"
     },
     {
       "from": "n3",
       "to": "n4",
-      "label": "supplies evidence"
+      "label": "approval"
     },
     {
       "from": "n4",
       "to": "n5",
-      "label": "supplies evidence"
+      "label": "reference"
     }
   ]
 }

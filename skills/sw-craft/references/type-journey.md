@@ -1,28 +1,43 @@
 # journey
 
-## Best for
+## Use it for
 
-One persona moving through actions and touchpoints.
+One person going through stages, with what they touch and how it feels.
 
-## Not this type
+## Use another type
 
-Use flowchart when feelings lack evidence; blueprint for internal delivery.
+No evidence for the feelings → flowchart. Work behind the counter → service-blueprint.
 
-## Layout conventions
+## What the reader sees
 
-Stage columns cross actions, touchpoints and owner rows, followed by a mandatory feeling curve. Levels are high,
-neutral, low, never numeric ratings.
+One column per stage, coloured by who owns the stage, with the feeling curve below. A mark and its
+height show high, neutral or low; there is no score.
 
-## Complexity budget
+## Limits
 
-Six stages, three content rows, two pain markers at low points.
+Six stages, two pain marks, and pain only on a low stage.
 
-## JSON additions
+## Input
 
-Each node needs feeling, touchpoint and owner. Optional pain is true only at low feeling. One actors entry names the
-persona. Mermaid syntax requires ordinal scores; HTML displays named feelings.
-Common contract and CLI codes: references/style.md. Examples are illustrative, not approved policy.
+Each node needs `feeling`, `touchpoint` and `owner`; `pain: true` is optional. `actors` holds
+exactly one persona. The Mermaid copy needs numbers, the picture does not show them.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
-## Output
+```json
+{
+  "type": "journey",
+  "title": "The wait for a decision is where customers lose trust",
+  "actors": ["Customer"],
+  "nodes": [
+    {"id": "find", "label": "Find the refund offer", "spec_ids": ["AC-001-4"], "feeling": "neutral", "touchpoint": "Order page", "owner": "Shop", "pain": false},
+    {"id": "ask", "label": "Ask for the refund", "spec_ids": ["AC-001-1"], "feeling": "high", "touchpoint": "Order page", "owner": "Shop", "pain": false},
+    {"id": "wait", "label": "Wait for a decision", "spec_ids": ["AC-002-1"], "feeling": "low", "touchpoint": "No message", "owner": "Finance", "pain": true},
+    {"id": "read", "label": "Read the decision", "spec_ids": ["AC-003-1"], "feeling": "neutral", "touchpoint": "Order page", "owner": "Shop", "pain": false},
+    {"id": "money", "label": "Get the money", "spec_ids": [], "feeling": "high", "touchpoint": "Bank statement", "owner": "Bank", "pain": false}
+  ]
+}
+```
 
-Shell: `assets/journey.html`. Run and checks: `style.md`.
+## Files
+
+Example page: `assets/journey.html`. Run and check it as `references/style.md` says.

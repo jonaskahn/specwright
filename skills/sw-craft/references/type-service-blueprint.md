@@ -1,33 +1,43 @@
 # service-blueprint
 
-## Best for
+## Use it for
 
-Visible delivery linked to internal support.
+What the customer meets, and the work behind it that makes it happen.
 
-## Not this type
+## Use another type
 
-Use journey for feelings; swimlane for sequential ownership.
+Feelings → journey. One chain of handoffs → swimlane.
 
-## Layout conventions
+## What the reader sees
 
-Stages cross evidence, customer, frontstage, backstage and support rows. A heavy visibility line separates frontstage
-and backstage. Internal rows are tinted; no arrows.
+Stages across, five layers down, one colour per layer. The heavy line of visibility runs between the
+counter and the back office. An empty layer says n/a.
 
-## Focal rule
+## Limits
 
-Use shape and visible source IDs before accent. Keep at most one spec-linked
-cell accented; never invent a source reference for emphasis.
+Nine stages. Six or more stages get narrow cells, so keep cell text to three or four words.
 
-## Complexity budget
+## Input
 
-Nine stages, five layers; one focal cell at most during manual editing.
+`cells` maps evidence, customer, frontstage, backstage and support to text. Leave a cell out only
+when it does not apply; ask when it is unknown.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
-## JSON additions
+```json
+{
+  "type": "service-blueprint",
+  "title": "Three layers of work stand behind one refund button",
+  "actors": ["Shop"],
+  "nodes": [
+    {"id": "ask", "label": "Ask", "spec_ids": ["AC-001-1"], "cells": {"evidence": "Order page", "customer": "Presses Refund", "frontstage": "Shows the amount", "backstage": "Checks the window", "support": "Order records"}},
+    {"id": "wait", "label": "Wait", "spec_ids": ["AC-003-1"], "cells": {"evidence": "Status block", "customer": "Looks at the status", "frontstage": "Shows Pending approval", "backstage": "Lists open requests"}},
+    {"id": "decide", "label": "Decide", "spec_ids": ["AC-002-1"], "cells": {"frontstage": "Shows the decision", "backstage": "Clerk approves or rejects", "support": "Audit log"}},
+    {"id": "pay", "label": "Pay", "spec_ids": [], "cells": {"evidence": "Bank statement", "customer": "Gets the money", "backstage": "Sends the payment", "support": "Bank transfer"}},
+    {"id": "close", "label": "Close", "spec_ids": ["AC-003-4"], "cells": {"evidence": "Order page", "customer": "Sees Paid", "frontstage": "Shows the date", "backstage": "Closes the request"}}
+  ]
+}
+```
 
-Node cells map layer names to text. Omitted cells display n/a; ask before treating unknown as not applicable. HTML or
-standalone SVG.
-Common contract and CLI codes: references/style.md. Examples are illustrative, not approved policy.
+## Files
 
-## Output
-
-Shell: `assets/service-blueprint.html`. Run and checks: `style.md`.
+Example page: `assets/service-blueprint.html`. Run and check it as `references/style.md` says.

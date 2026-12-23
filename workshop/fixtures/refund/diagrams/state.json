@@ -1,18 +1,75 @@
 {
   "type": "state",
-  "title": "FEAT-001 refund status",
-  "actors": ["Refund service"],
+  "title": "Finance decides once; an approved refund ends when it is paid",
+  "actors": [
+    "Customer",
+    "Finance"
+  ],
   "nodes": [
-    {"id": "submitted", "label": "Submitted", "spec_ids": []},
-    {"id": "pending", "label": "Pending approval", "spec_ids": ["BR-001"]},
-    {"id": "approved", "label": "Approved", "spec_ids": ["BR-001"]},
-    {"id": "rejected", "label": "Rejected", "spec_ids": ["AC-001-3"]},
-    {"id": "paid", "label": "Paid", "spec_ids": []}
+    {
+      "id": "submitted",
+      "label": "Submitted",
+      "spec_ids": [
+        "AC-001-1"
+      ],
+      "actor": "Customer"
+    },
+    {
+      "id": "pending",
+      "label": "Pending approval",
+      "spec_ids": [
+        "BR-001"
+      ],
+      "actor": "Customer"
+    },
+    {
+      "id": "rejected",
+      "label": "Rejected",
+      "spec_ids": [
+        "AC-001-3"
+      ],
+      "actor": "Finance"
+    },
+    {
+      "id": "approved",
+      "label": "Approved",
+      "spec_ids": [
+        "AC-002-2"
+      ],
+      "actor": "Finance"
+    },
+    {
+      "id": "paid",
+      "label": "Paid",
+      "spec_ids": [],
+      "actor": "Finance"
+    }
   ],
   "edges": [
-    {"from": "submitted", "to": "pending", "label": "submit [8..14 days] / queue"},
-    {"from": "pending", "to": "approved", "label": "approve / record decision"},
-    {"from": "submitted", "to": "rejected", "label": "submit [over 14 days] / reject"},
-    {"from": "approved", "to": "paid", "label": "settle / record payment"}
+    {
+      "from": "submitted",
+      "to": "pending",
+      "label": "send [day 0 to 14] / fix amount"
+    },
+    {
+      "from": "pending",
+      "to": "approved",
+      "label": "approve / record who"
+    },
+    {
+      "from": "pending",
+      "to": "rejected",
+      "label": "reject [reason given]"
+    },
+    {
+      "from": "approved",
+      "to": "paid",
+      "label": "settle / record payment"
+    },
+    {
+      "from": "rejected",
+      "to": "pending",
+      "label": "ask once more [day 0 to 14]"
+    }
   ]
 }

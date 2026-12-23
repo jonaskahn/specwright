@@ -1,6 +1,6 @@
 {
   "type": "dependency",
-  "title": "Refund example \u00b7 dependency",
+  "title": "Refund rules is the one part that everything waits for",
   "actors": [
     "Customer",
     "Reviewer"
@@ -8,57 +8,74 @@
   "nodes": [
     {
       "id": "n1",
-      "label": "Request",
+      "label": "Refund rules",
       "spec_ids": [
         "BR-001"
       ],
-      "version": "Baseline"
+      "version": "v1.2"
     },
     {
       "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "version": "Baseline"
+      "label": "Order page",
+      "spec_ids": [
+        "FEAT-001"
+      ],
+      "version": "v3.0"
     },
     {
       "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "version": "Baseline"
+      "label": "Refund list",
+      "spec_ids": [
+        "FEAT-002"
+      ],
+      "version": "v1.0"
     },
     {
       "id": "n4",
-      "label": "Settlement",
+      "label": "Order store",
       "spec_ids": [],
-      "version": "Baseline"
+      "version": "v2.4"
     },
     {
       "id": "n5",
-      "label": "Notice",
+      "label": "Shop clock",
       "spec_ids": [],
-      "version": "Baseline"
+      "version": "v1.0"
+    },
+    {
+      "id": "n6",
+      "label": "Status block",
+      "spec_ids": [
+        "FEAT-003"
+      ],
+      "version": "v0.9"
     }
   ],
   "edges": [
     {
-      "from": "n1",
-      "to": "n2",
-      "label": "supplies evidence"
-    },
-    {
       "from": "n2",
-      "to": "n3",
-      "label": "supplies evidence"
+      "to": "n1",
+      "label": "asks for the amount"
     },
     {
       "from": "n3",
-      "to": "n4",
-      "label": "supplies evidence"
+      "to": "n1",
+      "label": "records decisions"
     },
     {
-      "from": "n4",
+      "from": "n6",
+      "to": "n1",
+      "label": "reads the status"
+    },
+    {
+      "from": "n1",
+      "to": "n4",
+      "label": "loads orders"
+    },
+    {
+      "from": "n1",
       "to": "n5",
-      "label": "supplies evidence"
+      "label": "asks the day"
     }
   ]
 }

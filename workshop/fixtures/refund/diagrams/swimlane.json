@@ -1,68 +1,87 @@
 {
   "type": "swimlane",
-  "title": "Refund swimlane example",
+  "title": "Finance decides; the customer never waits for a phone call",
   "actors": [
     "Customer",
-    "Reviewer"
+    "Shop",
+    "Finance"
   ],
   "nodes": [
     {
-      "id": "submitted",
-      "label": "Submitted",
+      "id": "ask",
+      "label": "Ask for a refund",
+      "spec_ids": [
+        "AC-001-1"
+      ],
+      "actor": "Customer"
+    },
+    {
+      "id": "amount",
+      "label": "Fix the amount",
+      "spec_ids": [
+        "BR-001"
+      ],
+      "actor": "Shop"
+    },
+    {
+      "id": "decide",
+      "label": "Decide the request",
+      "spec_ids": [
+        "AC-002-1"
+      ],
+      "actor": "Finance"
+    },
+    {
+      "id": "pay",
+      "label": "Pay the money back",
       "spec_ids": [],
-      "actor": "Customer"
+      "actor": "Finance"
     },
     {
-      "id": "pending",
-      "label": "Pending approval",
+      "id": "tell",
+      "label": "Show the result",
       "spec_ids": [
-        "BR-001"
+        "AC-003-1"
       ],
-      "actor": "Reviewer"
+      "actor": "Shop"
     },
     {
-      "id": "approved",
-      "label": "Approved",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "actor": "Customer"
-    },
-    {
-      "id": "rejected",
-      "label": "Rejected",
-      "spec_ids": [
-        "AC-001-3"
-      ],
-      "actor": "Reviewer"
-    },
-    {
-      "id": "paid",
-      "label": "Paid",
+      "id": "read",
+      "label": "Read the result",
       "spec_ids": [],
       "actor": "Customer"
     }
   ],
   "edges": [
     {
-      "from": "submitted",
-      "to": "pending",
-      "label": "handoff"
+      "from": "ask",
+      "to": "amount",
+      "label": "order and day"
     },
     {
-      "from": "pending",
-      "to": "approved",
-      "label": "handoff"
+      "from": "amount",
+      "to": "decide",
+      "label": "pending request"
     },
     {
-      "from": "approved",
-      "to": "rejected",
-      "label": "handoff"
+      "from": "decide",
+      "to": "pay",
+      "label": "approved"
     },
     {
-      "from": "rejected",
-      "to": "paid",
-      "label": "handoff"
+      "from": "decide",
+      "to": "tell",
+      "label": "rejected, with a reason"
+    },
+    {
+      "from": "pay",
+      "to": "tell",
+      "label": "paid"
+    },
+    {
+      "from": "tell",
+      "to": "read",
+      "label": "status"
     }
   ]
 }

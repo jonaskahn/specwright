@@ -1,6 +1,6 @@
 {
   "type": "org-chart",
-  "title": "Refund example \u00b7 org-chart",
+  "title": "Refund questions end with the head of finance",
   "actors": [
     "Customer",
     "Reviewer"
@@ -8,57 +8,68 @@
   "nodes": [
     {
       "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "role": "Requirement owner"
+      "label": "Head of shop",
+      "spec_ids": [],
+      "role": "Owns the product"
     },
     {
       "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "role": "Requirement owner"
+      "label": "Head of finance",
+      "spec_ids": [
+        "AC-002-1"
+      ],
+      "role": "Owns refund policy"
     },
     {
       "id": "n3",
-      "label": "Decision",
+      "label": "Head of support",
       "spec_ids": [],
-      "role": "Requirement owner"
+      "role": "Owns customer contact"
     },
     {
       "id": "n4",
-      "label": "Settlement",
+      "label": "Refund clerks",
       "spec_ids": [],
-      "role": "Requirement owner"
+      "role": "Decide requests"
     },
     {
       "id": "n5",
-      "label": "Notice",
+      "label": "Payment clerk",
       "spec_ids": [],
-      "role": "Requirement owner"
+      "role": "Sends the money"
+    },
+    {
+      "id": "n6",
+      "label": "Support agents",
+      "spec_ids": [],
+      "role": "Answer customers"
     }
   ],
   "edges": [
     {
       "from": "n1",
       "to": "n2",
-      "label": "supplies evidence"
+      "label": "leads"
+    },
+    {
+      "from": "n1",
+      "to": "n3",
+      "label": "leads"
     },
     {
       "from": "n2",
-      "to": "n3",
-      "label": "supplies evidence"
+      "to": "n4",
+      "label": "leads"
+    },
+    {
+      "from": "n2",
+      "to": "n5",
+      "label": "leads"
     },
     {
       "from": "n3",
-      "to": "n4",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n4",
-      "to": "n5",
-      "label": "supplies evidence"
+      "to": "n6",
+      "label": "leads"
     }
   ]
 }

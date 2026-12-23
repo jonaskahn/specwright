@@ -1,107 +1,53 @@
 # architecture
 
-## Best for
+## Use it for
 
-Components and explicit zones.
+The parts of a system, the zones they live in and who calls whom.
 
-## Not this type
+## Use another type
 
-Use deployment for host placement.
+Machines and copies → deployment.
 
-## Layout and meaning
+## What the reader sees
 
-Components sit in zone columns and flow top to bottom; every connector carries its relation as a masked label.
-Meaning comes from labels, shape, relationships and source IDs, not decoration.
-Compare the complete source values below the figure before hand-off.
+One coloured area per zone, stores drawn as drums, and a verb on every line.
 
-## Complexity budget
+## Limits
 
-At most 9 items, fourteen connections where applicable, two focal source-linked cards.
-Split by business boundary rather than shrink labels. The paragraph gate still
-refuses fewer than five items and one actor; never invent an actor to bypass it.
+Nine parts, fourteen lines, two focal parts. Past that, split where the business splits.
 
-## JSON additions
+## Input
 
-Common contract: references/style.md. The input below is illustrative and shows every
-required field. Source order is kept unless a calendar or parent relation sets position.
-Resolve omitted observations; never replace them with policy. Unknown fields are rejected.
+Declare `zones`; each node names its `zone` and its `kind`. A kind that says table, database or
+store is drawn as a drum.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
 ```json
 {
   "type": "architecture",
-  "title": "Refund example \u00b7 architecture",
-  "actors": [
-    "Customer",
-    "Reviewer"
-  ],
+  "title": "Both pages go through one set of refund rules; neither writes the table itself",
+  "actors": ["Customer", "Reviewer"],
+  "zones": ["Customer", "Finance", "Shop app", "Storage"],
   "nodes": [
-    {
-      "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "zone": "Service",
-      "kind": "component"
-    },
-    {
-      "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "zone": "Operations",
-      "kind": "component"
-    },
-    {
-      "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "zone": "Service",
-      "kind": "component"
-    },
-    {
-      "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "zone": "Operations",
-      "kind": "component"
-    },
-    {
-      "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "zone": "Service",
-      "kind": "component"
-    }
+    {"id": "n1", "label": "Customer", "spec_ids": [], "zone": "Customer", "kind": "Person"},
+    {"id": "n2", "label": "Finance clerk", "spec_ids": [], "zone": "Finance", "kind": "Person"},
+    {"id": "n3", "label": "Order page", "spec_ids": ["FEAT-001"], "zone": "Shop app", "kind": "Web page"},
+    {"id": "n4", "label": "Refund list", "spec_ids": ["FEAT-002"], "zone": "Shop app", "kind": "Web page"},
+    {"id": "n5", "label": "Refund rules", "spec_ids": ["BR-001"], "zone": "Shop app", "kind": "Module"},
+    {"id": "n6", "label": "Orders", "spec_ids": [], "zone": "Storage", "kind": "Database table"},
+    {"id": "n7", "label": "Refund requests", "spec_ids": ["BR-002"], "zone": "Storage", "kind": "Database table"}
   ],
   "edges": [
-    {
-      "from": "n1",
-      "to": "n2",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n2",
-      "to": "n3",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n3",
-      "to": "n4",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n4",
-      "to": "n5",
-      "label": "supplies evidence"
-    }
-  ],
-  "zones": [
-    "Service",
-    "Operations"
+    {"from": "n1", "to": "n3", "label": "asks"},
+    {"from": "n2", "to": "n4", "label": "decides"},
+    {"from": "n3", "to": "n5", "label": "checks"},
+    {"from": "n4", "to": "n5", "label": "records"},
+    {"from": "n5", "to": "n6", "label": "reads"},
+    {"from": "n5", "to": "n7", "label": "writes"}
   ]
 }
 ```
 
-## Output
+## Files
 
-Shell: `assets/architecture.html`. Run and checks: `style.md`.
+Example page: `assets/architecture.html`. Run and check it as `references/style.md` says.

@@ -1,6 +1,6 @@
 {
   "type": "architecture-delta",
-  "title": "Refund example \u00b7 architecture-delta",
+  "title": "One set of refund rules replaces two copies in the pages",
   "actors": [
     "Customer",
     "Reviewer"
@@ -8,63 +8,79 @@
   "nodes": [
     {
       "id": "n1",
-      "label": "Request",
+      "label": "Order page",
       "spec_ids": [
-        "BR-001"
+        "FEAT-001"
       ],
       "status": "unchanged"
     },
     {
       "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "status": "added"
+      "label": "Refund list",
+      "spec_ids": [
+        "FEAT-002"
+      ],
+      "status": "unchanged"
     },
     {
       "id": "n3",
       "label": "Decision",
-      "spec_ids": [],
+      "spec_ids": [
+        "BR-001"
+      ],
       "status": "changed",
       "before_label": "Manual decision",
       "after_label": "Evidence-backed decision"
     },
     {
       "id": "n4",
-      "label": "Settlement",
+      "label": "Rules in the page",
       "spec_ids": [],
       "status": "removed"
     },
     {
       "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "status": "unchanged"
+      "label": "Refund rules",
+      "spec_ids": [
+        "BR-001"
+      ],
+      "status": "added"
     }
   ],
   "edges": [
     {
       "from": "n1",
-      "to": "n2",
-      "label": "supplies evidence"
+      "to": "n4",
+      "label": "checks",
+      "snapshot": "before"
+    },
+    {
+      "from": "n1",
+      "to": "n5",
+      "label": "asks",
+      "snapshot": "after"
+    },
+    {
+      "from": "n5",
+      "to": "n3",
+      "label": "amount",
+      "snapshot": "after"
+    },
+    {
+      "from": "n4",
+      "to": "n3",
+      "label": "amount",
+      "snapshot": "before"
     },
     {
       "from": "n2",
       "to": "n3",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n3",
-      "to": "n4",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n4",
-      "to": "n5",
-      "label": "supplies evidence"
+      "label": "shows",
+      "snapshot": "both"
     }
   ],
   "changes": [
-    "Add policy review endpoint",
-    "Retire legacy settlement handoff"
+    "Refund rules move out of the page into one module.",
+    "A decision now stores its reason."
   ]
 }

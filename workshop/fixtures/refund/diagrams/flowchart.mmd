@@ -1,10 +1,14 @@
 flowchart TD
-    n0(["Submitted"])
-    n1["Pending approval #40;BR#45;001#41;"]
-    n2{"Approved #40;BR#45;001#41;"}
-    n3(["Rejected #40;AC#45;001#45;3#41;"])
-    n4(["Paid"])
-    n0 -->|"request"| n1
-    n1 -->|"check age"| n2
-    n2 -->|"within policy"| n4
-    n2 -->|"outside policy"| n3
+    n0(["Ask on the order page #40;AC#45;001#45;4#41;"])
+    n1{"Earlier request#63; #40;BR#45;002#41;"}
+    n2{"Day since delivery#63; #40;BR#45;001#41;"}
+    n3(["100#37; waits for approval #40;AC#45;001#45;1#41;"])
+    n4(["50#37; waits for approval #40;AC#45;001#45;2#41;"])
+    n5(["Refused#58; one is open #40;AC#45;001#45;6#41;"])
+    n6(["Refused#58; too late #40;AC#45;001#45;3#41;"])
+    n0 -->|"order"| n1
+    n1 -->|"none#44; or one rejected"| n2
+    n1 -->|"open#44; approved#44; or two rejected"| n5
+    n2 -->|"day 0 to 7"| n3
+    n2 -->|"day 8 to 14"| n4
+    n2 -->|"day 15 or later"| n6

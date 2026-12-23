@@ -1,6 +1,6 @@
 {
   "type": "dp-security-matrix",
-  "title": "Refund example \u00b7 dp-security-matrix",
+  "title": "Only finance can decide, and nobody can change an amount",
   "actors": [
     "Customer",
     "Reviewer"
@@ -8,61 +8,71 @@
   "nodes": [
     {
       "id": "n1",
-      "label": "Request",
+      "label": "Customer",
       "spec_ids": [
-        "BR-001"
+        "AC-001-9"
       ],
       "permissions": [
         "allow",
+        "allow",
         "deny",
-        "unknown"
+        "deny"
       ]
     },
     {
       "id": "n2",
-      "label": "Policy",
+      "label": "Support agent",
       "spec_ids": [],
       "permissions": [
+        "deny",
         "allow",
         "deny",
-        "unknown"
+        "deny"
       ]
     },
     {
       "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
+      "label": "Finance clerk",
+      "spec_ids": [
+        "AC-002-1"
+      ],
       "permissions": [
-        "allow",
         "deny",
-        "unknown"
+        "allow",
+        "allow",
+        "deny"
       ]
     },
     {
       "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
+      "label": "Shop system",
+      "spec_ids": [
+        "BR-001"
+      ],
       "permissions": [
+        "deny",
         "allow",
         "deny",
-        "unknown"
+        "allow"
       ]
     },
     {
       "id": "n5",
-      "label": "Notice",
+      "label": "Payment partner",
       "spec_ids": [],
       "permissions": [
-        "allow",
         "deny",
-        "unknown"
+        "unknown",
+        "deny",
+        "deny"
       ]
     }
   ],
-  "edges": [],
   "columns": [
-    "Policy",
-    "Draft",
-    "Evidence"
-  ]
+    "Ask for a refund",
+    "See the status",
+    "Decide",
+    "Set the amount"
+  ],
+  "edges": []
 }

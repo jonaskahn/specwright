@@ -1,22 +1,33 @@
 erDiagram
-    n0["Request"] {
+    n0["Customer"] {
         string id PK
-        string request_id FK
+        string name
+        string email
     }
     n1["Order #40;BR#45;001#41;"] {
         string id PK
-        string request_id FK
+        string customer_id FK
+        string paid_total
+        string delivered_on
     }
-    n2["Decision #40;BR#45;001#41;"] {
+    n2["Refund request #40;BR#45;002#41;"] {
+        string id PK
+        string order_id FK
+        string amount
+        string status
+    }
+    n3["Decision #40;AC#45;002#45;1#41;"] {
         string id PK
         string request_id FK
-    }
-    n3["Customer #40;AC#45;001#45;3#41;"] {
-        string id PK
-        string request_id FK
+        string reason
+        string decided_by
     }
     n4["Payment"] {
         string id PK
         string request_id FK
+        string paid_on
     }
-    n0 }o--|| n1 : "references"
+    n0 ||--o{ n1 : "places"
+    n1 ||--o{ n2 : "is refunded by"
+    n2 ||--o| n3 : "is decided by"
+    n2 ||--o| n4 : "is paid by"

@@ -1,12 +1,13 @@
 stateDiagram-v2
-    state "Submitted" as n0
+    state "Submitted #40;AC#45;001#45;1#41;" as n0
     state "Pending approval #40;BR#45;001#41;" as n1
-    state "Approved #40;BR#45;001#41;" as n2
-    state "Rejected #40;AC#45;001#45;3#41;" as n3
+    state "Rejected #40;AC#45;001#45;3#41;" as n2
+    state "Approved #40;AC#45;002#45;2#41;" as n3
     state "Paid" as n4
     [*] --> n0
-    n0 --> n1: submit #91;8#46;#46;14 days#93; #47; queue
-    n1 --> n2: approve #47; record decision
-    n0 --> n3: submit #91;over 14 days#93; #47; reject
-    n2 --> n4: settle #47; record payment
+    n0 --> n1: send #91;day 0 to 14#93; #47; fix amount
+    n1 --> n3: approve #47; record who
+    n1 --> n2: reject #91;reason given#93;
+    n3 --> n4: settle #47; record payment
+    n2 --> n1: ask once more #91;day 0 to 14#93;
     n4 --> [*]

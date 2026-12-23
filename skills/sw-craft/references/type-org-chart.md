@@ -1,98 +1,51 @@
 # org-chart
 
-## Best for
+## Use it for
 
-Reporting and named role ownership.
+Who answers to whom, and what each one owns.
 
-## Not this type
+## Use another type
 
-Use swimlane for work handoffs.
+How work moves → swimlane.
 
-## Layout and meaning
+## What the reader sees
 
-Reporting edges form a rooted tree; role text does not imply approval.
-Meaning comes from labels, shape, relationships and source IDs, not decoration.
-Compare the complete source values below the figure before hand-off.
+The top role stands alone, each line below it has its own coloured area, and the role text stands
+under the name.
 
-## Complexity budget
+## Limits
 
-At most 9 items, fourteen connections where applicable, two focal source-linked cards.
-Split by business boundary rather than shrink labels. The paragraph gate still
-refuses fewer than five items and one actor; never invent an actor to bypass it.
+Nine parts, fourteen lines, two focal parts. Past that, split where the business splits.
 
-## JSON additions
+## Input
 
-Common contract: references/style.md. The input below is illustrative and shows every
-required field. Source order is kept unless a calendar or parent relation sets position.
-Resolve omitted observations; never replace them with policy. Unknown fields are rejected.
+`role` on every node, edges from the lead to the report. Use roles, not private names, in a public
+spec. A line shows reporting, never approval.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
 ```json
 {
   "type": "org-chart",
-  "title": "Refund example \u00b7 org-chart",
-  "actors": [
-    "Customer",
-    "Reviewer"
-  ],
+  "title": "Refund questions end with the head of finance",
+  "actors": ["Customer", "Reviewer"],
   "nodes": [
-    {
-      "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "role": "Requirement owner"
-    },
-    {
-      "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "role": "Requirement owner"
-    },
-    {
-      "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "role": "Requirement owner"
-    },
-    {
-      "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "role": "Requirement owner"
-    },
-    {
-      "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "role": "Requirement owner"
-    }
+    {"id": "n1", "label": "Head of shop", "spec_ids": [], "role": "Owns the product"},
+    {"id": "n2", "label": "Head of finance", "spec_ids": ["AC-002-1"], "role": "Owns refund policy"},
+    {"id": "n3", "label": "Head of support", "spec_ids": [], "role": "Owns customer contact"},
+    {"id": "n4", "label": "Refund clerks", "spec_ids": [], "role": "Decide requests"},
+    {"id": "n5", "label": "Payment clerk", "spec_ids": [], "role": "Sends the money"},
+    {"id": "n6", "label": "Support agents", "spec_ids": [], "role": "Answer customers"}
   ],
   "edges": [
-    {
-      "from": "n1",
-      "to": "n2",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n2",
-      "to": "n3",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n3",
-      "to": "n4",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n4",
-      "to": "n5",
-      "label": "supplies evidence"
-    }
+    {"from": "n1", "to": "n2", "label": "leads"},
+    {"from": "n1", "to": "n3", "label": "leads"},
+    {"from": "n2", "to": "n4", "label": "leads"},
+    {"from": "n2", "to": "n5", "label": "leads"},
+    {"from": "n3", "to": "n6", "label": "leads"}
   ]
 }
 ```
 
-## Output
+## Files
 
-Shell: `assets/org-chart.html`. Run and checks: `style.md`.
+Example page: `assets/org-chart.html`. Run and check it as `references/style.md` says.

@@ -1,61 +1,77 @@
 {
   "type": "kanban",
-  "title": "Refund example \u00b7 kanban",
+  "title": "One blocked decision holds the review column above its limit",
   "actors": [
     "Customer",
     "Reviewer"
   ],
-  "nodes": [
-    {
-      "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "column": "Queue",
-      "state": "queued",
-      "owner": "Reviewer"
-    },
-    {
-      "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "column": "Review",
-      "state": "doing",
-      "owner": "Reviewer"
-    },
-    {
-      "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "column": "Done",
-      "state": "done",
-      "owner": "Reviewer"
-    },
-    {
-      "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "column": "Queue",
-      "state": "blocked",
-      "owner": "Reviewer"
-    },
-    {
-      "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "column": "Review",
-      "state": "waiting",
-      "owner": "Reviewer"
-    }
-  ],
-  "edges": [],
   "columns": [
-    "Queue",
-    "Review",
+    "To do",
+    "In review",
     "Done"
   ],
   "limits": {
-    "Review": 1
-  }
+    "In review": 2
+  },
+  "nodes": [
+    {
+      "id": "n1",
+      "label": "Refund one item",
+      "spec_ids": [],
+      "column": "To do",
+      "state": "queued",
+      "owner": "Lan"
+    },
+    {
+      "id": "n2",
+      "label": "Send decision mail",
+      "spec_ids": [
+        "FEAT-003"
+      ],
+      "column": "To do",
+      "state": "waiting",
+      "owner": "Minh"
+    },
+    {
+      "id": "n3",
+      "label": "Decide a refund",
+      "spec_ids": [
+        "FEAT-002"
+      ],
+      "column": "In review",
+      "state": "doing",
+      "owner": "Lan"
+    },
+    {
+      "id": "n4",
+      "label": "Second request rule",
+      "spec_ids": [
+        "BR-002"
+      ],
+      "column": "In review",
+      "state": "blocked",
+      "owner": "Hoa"
+    },
+    {
+      "id": "n5",
+      "label": "See refund status",
+      "spec_ids": [
+        "AC-003-1"
+      ],
+      "column": "In review",
+      "state": "doing",
+      "owner": "Minh"
+    },
+    {
+      "id": "n6",
+      "label": "Request a refund",
+      "spec_ids": [
+        "FEAT-001"
+      ],
+      "column": "Done",
+      "state": "done",
+      "owner": "Hoa"
+    }
+  ],
+  "edges": []
 }

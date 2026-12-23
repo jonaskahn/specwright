@@ -1,47 +1,58 @@
 {
   "type": "gantt",
-  "title": "Refund example \u00b7 gantt",
+  "title": "Customers can ask in week 1; the whole refund story ships in week 4",
   "actors": [
-    "Customer",
-    "Reviewer"
+    "Shop",
+    "Finance"
   ],
   "nodes": [
     {
       "id": "n1",
-      "label": "Request",
+      "label": "Agree the policy",
       "spec_ids": [
         "BR-001"
       ],
-      "start": "2026-01-01",
-      "end": "2026-01-04"
+      "start": "2026-11-02",
+      "end": "2026-11-04",
+      "actor": "Finance"
     },
     {
       "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "start": "2026-01-04",
-      "end": "2026-01-07"
+      "label": "Request a refund",
+      "spec_ids": [
+        "FEAT-001"
+      ],
+      "start": "2026-11-04",
+      "end": "2026-11-10",
+      "actor": "Shop"
     },
     {
       "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "start": "2026-01-07",
-      "end": "2026-01-10"
+      "label": "Decide a refund",
+      "spec_ids": [
+        "FEAT-002"
+      ],
+      "start": "2026-11-10",
+      "end": "2026-11-17",
+      "actor": "Shop"
     },
     {
       "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "start": "2026-01-10",
-      "end": "2026-01-13"
+      "label": "See refund status",
+      "spec_ids": [
+        "FEAT-003"
+      ],
+      "start": "2026-11-16",
+      "end": "2026-11-20",
+      "actor": "Shop"
     },
     {
       "id": "n5",
-      "label": "Notice",
+      "label": "Trial with real requests",
       "spec_ids": [],
-      "start": "2026-01-13",
-      "end": "2026-01-16"
+      "start": "2026-11-23",
+      "end": "2026-11-27",
+      "actor": "Finance"
     }
   ],
   "edges": []

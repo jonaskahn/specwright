@@ -1,6 +1,6 @@
 {
   "type": "tree",
-  "title": "Refund example \u00b7 tree",
+  "title": "The refund goal splits into three features and four criteria",
   "actors": [
     "Customer",
     "Reviewer"
@@ -8,52 +8,96 @@
   "nodes": [
     {
       "id": "n1",
-      "label": "Request",
+      "label": "Refunds without a call",
       "spec_ids": [
         "BR-001"
       ]
     },
     {
       "id": "n2",
-      "label": "Policy",
-      "spec_ids": []
+      "label": "Request a refund",
+      "spec_ids": [
+        "FEAT-001"
+      ]
     },
     {
       "id": "n3",
-      "label": "Decision",
-      "spec_ids": []
+      "label": "Decide a refund",
+      "spec_ids": [
+        "FEAT-002"
+      ]
     },
     {
       "id": "n4",
-      "label": "Settlement",
-      "spec_ids": []
+      "label": "See refund status",
+      "spec_ids": [
+        "FEAT-003"
+      ]
     },
     {
       "id": "n5",
-      "label": "Notice",
-      "spec_ids": []
+      "label": "Amount by day",
+      "spec_ids": [
+        "AC-001-1"
+      ]
+    },
+    {
+      "id": "n6",
+      "label": "Refusals say why",
+      "spec_ids": [
+        "AC-001-3"
+      ]
+    },
+    {
+      "id": "n7",
+      "label": "Approve or reject",
+      "spec_ids": [
+        "AC-002-1"
+      ]
+    },
+    {
+      "id": "n8",
+      "label": "Latest status",
+      "spec_ids": [
+        "AC-003-1"
+      ]
     }
   ],
   "edges": [
     {
       "from": "n1",
       "to": "n2",
-      "label": "supplies evidence"
+      "label": "needs"
+    },
+    {
+      "from": "n1",
+      "to": "n3",
+      "label": "needs"
+    },
+    {
+      "from": "n1",
+      "to": "n4",
+      "label": "needs"
     },
     {
       "from": "n2",
-      "to": "n3",
-      "label": "supplies evidence"
+      "to": "n5",
+      "label": "covers"
+    },
+    {
+      "from": "n2",
+      "to": "n6",
+      "label": "covers"
     },
     {
       "from": "n3",
-      "to": "n4",
-      "label": "supplies evidence"
+      "to": "n7",
+      "label": "covers"
     },
     {
       "from": "n4",
-      "to": "n5",
-      "label": "supplies evidence"
+      "to": "n8",
+      "label": "covers"
     }
   ]
 }

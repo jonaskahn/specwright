@@ -1,74 +1,96 @@
 {
   "type": "sequence",
-  "title": "Refund sequence example",
+  "title": "The amount is checked and stored in one step, so two clicks make one request",
   "actors": [
     "Refund service"
   ],
   "nodes": [
     {
-      "id": "submitted",
+      "id": "customer",
       "label": "Customer",
       "spec_ids": []
     },
     {
-      "id": "pending",
-      "label": "Portal",
+      "id": "page",
+      "label": "Order page",
+      "spec_ids": [
+        "FEAT-001"
+      ]
+    },
+    {
+      "id": "rules",
+      "label": "Refund rules",
       "spec_ids": [
         "BR-001"
       ]
     },
     {
-      "id": "approved",
-      "label": "Policy",
-      "spec_ids": [
-        "BR-001"
-      ]
+      "id": "orders",
+      "label": "Orders database",
+      "spec_ids": []
     },
     {
-      "id": "rejected",
-      "label": "Reviewer",
-      "spec_ids": [
-        "AC-001-3"
-      ]
-    },
-    {
-      "id": "paid",
-      "label": "Payments",
+      "id": "mail",
+      "label": "Mail partner",
       "spec_ids": []
     }
   ],
   "edges": [
     {
-      "from": "submitted",
-      "to": "pending",
-      "label": "request check",
+      "from": "customer",
+      "to": "page",
+      "label": "asks for a refund",
       "kind": "call"
     },
     {
-      "from": "pending",
-      "to": "approved",
-      "label": "request check",
+      "from": "page",
+      "to": "rules",
+      "label": "request(order, now)",
       "kind": "call"
     },
     {
-      "from": "approved",
-      "to": "rejected",
-      "label": "request check",
+      "from": "rules",
+      "to": "rules",
+      "label": "works out the day",
       "kind": "call"
     },
     {
-      "from": "rejected",
-      "to": "paid",
-      "label": "request check",
+      "from": "rules",
+      "to": "orders",
+      "label": "checks, then saves",
+      "kind": "call"
+    },
+    {
+      "from": "orders",
+      "to": "rules",
+      "label": "one row, 600,000 VND",
+      "kind": "return"
+    },
+    {
+      "from": "rules",
+      "to": "page",
+      "label": "Pending approval",
+      "kind": "return"
+    },
+    {
+      "from": "page",
+      "to": "customer",
+      "label": "request sent",
+      "kind": "return"
+    },
+    {
+      "from": "page",
+      "to": "mail",
+      "label": "confirmation",
       "kind": "async"
     }
   ],
   "frames": [
     {
       "kind": "opt",
-      "label": "Approval required",
-      "start": 1,
-      "end": 2
+      "label": "no open request",
+      "start": 3,
+      "end": 4
     }
   ]
 }

@@ -1,60 +1,74 @@
 {
   "type": "feature-map",
-  "title": "Refund feature-map example",
+  "title": "The first release lets a customer ask and finance answer",
   "actors": [
-    "Refund service"
+    "Shop"
   ],
   "nodes": [
     {
-      "id": "submitted",
-      "label": "Submitted",
-      "spec_ids": [],
-      "activity": "Request",
-      "slice": "Request to decision"
+      "id": "ask",
+      "label": "Request a refund",
+      "spec_ids": [
+        "FEAT-001"
+      ],
+      "activity": "Ask",
+      "slice": "Ask and answer"
     },
     {
-      "id": "pending",
-      "label": "Pending approval",
+      "id": "decide",
+      "label": "Decide a refund",
       "spec_ids": [
-        "BR-001"
+        "FEAT-002"
       ],
       "activity": "Decide",
-      "slice": "Request to decision"
+      "slice": "Ask and answer"
     },
     {
-      "id": "approved",
-      "label": "Approved",
+      "id": "status",
+      "label": "See refund status",
       "spec_ids": [
-        "BR-001"
+        "FEAT-003"
       ],
-      "activity": "Settle",
-      "slice": "Request to decision"
+      "activity": "Follow up",
+      "slice": "Ask and answer"
     },
     {
-      "id": "rejected",
-      "label": "Rejected",
-      "spec_ids": [
-        "AC-001-3"
-      ],
-      "activity": "Request",
-      "slice": "Decision to payment"
+      "id": "part",
+      "label": "Refund one item",
+      "spec_ids": [],
+      "activity": "Ask",
+      "slice": "Less manual work"
     },
     {
-      "id": "paid",
-      "label": "Paid",
+      "id": "bulk",
+      "label": "Decide several at once",
       "spec_ids": [],
       "activity": "Decide",
-      "slice": "Decision to payment"
+      "slice": "Less manual work"
+    },
+    {
+      "id": "mail",
+      "label": "Send the decision by mail",
+      "spec_ids": [],
+      "activity": "Follow up",
+      "slice": "Less manual work"
+    },
+    {
+      "id": "export",
+      "label": "Export the month",
+      "spec_ids": [],
+      "activity": "Decide",
+      "slice": "Less manual work"
     }
   ],
   "edges": [],
   "activities": [
-    "Request",
+    "Ask",
     "Decide",
-    "Settle"
+    "Follow up"
   ],
   "slices": [
-    "Request to decision",
-    "Decision to payment"
+    "Ask and answer",
+    "Less manual work"
   ]
 }

@@ -1,26 +1,26 @@
 # scatter
 
-## Best for
+## Use it for
 
 Two normalized variables or distributions.
 
-## Not this type
+## Use another type
 
 Use quadrant for strategic placement.
 
-## Layout and meaning
+## What the reader sees
 
 Coordinates use named 0–1 axes. Bubble area maps size; box plots show five supplied ordered statistics.
 Meaning comes from labels, shape, relationships and source IDs, not decoration.
 Compare the complete source values below the figure before hand-off.
 
-## Complexity budget
+## Limits
 
 At most 9 items, fourteen connections where applicable, two focal source-linked cards.
 Split by business boundary rather than shrink labels. The paragraph gate still
 refuses fewer than five items and one actor; never invent an actor to bypass it.
 
-## JSON additions
+## Input
 
 The common contract in references/style.md applies. This complete illustrative
 input shows every required field. Source order is retained unless a calendar or
@@ -80,10 +80,10 @@ silently replaced with policy. Unknown fields are rejected.
 }
 ```
 
-## Output
+## Files
 
 Shell: `assets/scatter.html`. Run and checks: `style.md`.
 
-## Anti-patterns
+## Avoid
 
 Variants: scatter; bubble (positive size, circle area proportional to size); beeswarm (quantized x with collision-aware packing); box-plot (samples is a sorted five-value array: min, q1, median, q3, max). All coordinates/statistics are normalized to named 0–1 axes.

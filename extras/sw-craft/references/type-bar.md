@@ -1,26 +1,26 @@
 # bar
 
-## Best for
+## Use it for
 
 Category amounts or paired comparisons.
 
-## Not this type
+## Use another type
 
 Use line for trends.
 
-## Layout and meaning
+## What the reader sees
 
 Bars start at zero. Dumbbells compare two supplied values on one shared scale.
 Meaning comes from labels, shape, relationships and source IDs, not decoration.
 Compare the complete source values below the figure before hand-off.
 
-## Complexity budget
+## Limits
 
 At most 9 items, fourteen connections where applicable, two focal source-linked cards.
 Split by business boundary rather than shrink labels. The paragraph gate still
 refuses fewer than five items and one actor; never invent an actor to bypass it.
 
-## JSON additions
+## Input
 
 The common contract in references/style.md applies. This complete illustrative
 input shows every required field. Source order is retained unless a calendar or
@@ -74,10 +74,10 @@ silently replaced with policy. Unknown fields are rejected.
 }
 ```
 
-## Output
+## Files
 
 Shell: `assets/bar.html`. Run and checks: `style.md`.
 
-## Anti-patterns
+## Avoid
 
 Set variant to dumbbell and provide compare on each node. The solid point is value; the comparison point is explicitly labelled.

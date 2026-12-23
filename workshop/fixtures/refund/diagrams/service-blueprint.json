@@ -1,64 +1,71 @@
 {
   "type": "service-blueprint",
-  "title": "Refund service-blueprint example",
+  "title": "Three layers of work stand behind one refund button",
   "actors": [
-    "Refund service"
+    "Shop"
   ],
   "nodes": [
     {
-      "id": "submitted",
-      "label": "Submitted",
+      "id": "ask",
+      "label": "Ask",
+      "spec_ids": [
+        "AC-001-1"
+      ],
+      "cells": {
+        "evidence": "Order page",
+        "customer": "Presses Refund",
+        "frontstage": "Shows the amount",
+        "backstage": "Checks the window",
+        "support": "Order records"
+      }
+    },
+    {
+      "id": "wait",
+      "label": "Wait",
+      "spec_ids": [
+        "AC-003-1"
+      ],
+      "cells": {
+        "evidence": "Status block",
+        "customer": "Looks at the status",
+        "frontstage": "Shows Pending approval",
+        "backstage": "Lists open requests"
+      }
+    },
+    {
+      "id": "decide",
+      "label": "Decide",
+      "spec_ids": [
+        "AC-002-1"
+      ],
+      "cells": {
+        "frontstage": "Shows the decision",
+        "backstage": "Clerk approves or rejects",
+        "support": "Audit log"
+      }
+    },
+    {
+      "id": "pay",
+      "label": "Pay",
       "spec_ids": [],
       "cells": {
-        "customer": "Check status",
-        "frontstage": "Show status",
-        "backstage": "Read request"
+        "evidence": "Bank statement",
+        "customer": "Gets the money",
+        "backstage": "Sends the payment",
+        "support": "Bank transfer"
       }
     },
     {
-      "id": "pending",
-      "label": "Pending approval",
+      "id": "close",
+      "label": "Close",
       "spec_ids": [
-        "BR-001"
+        "AC-003-4"
       ],
       "cells": {
-        "customer": "Check status",
-        "frontstage": "Show status",
-        "backstage": "Read request"
-      }
-    },
-    {
-      "id": "approved",
-      "label": "Approved",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "cells": {
-        "customer": "Check status",
-        "frontstage": "Show status",
-        "backstage": "Read request"
-      }
-    },
-    {
-      "id": "rejected",
-      "label": "Rejected",
-      "spec_ids": [
-        "AC-001-3"
-      ],
-      "cells": {
-        "customer": "Check status",
-        "frontstage": "Show status",
-        "backstage": "Read request"
-      }
-    },
-    {
-      "id": "paid",
-      "label": "Paid",
-      "spec_ids": [],
-      "cells": {
-        "customer": "Check status",
-        "frontstage": "Show status",
-        "backstage": "Read request"
+        "evidence": "Order page",
+        "customer": "Sees Paid",
+        "frontstage": "Shows the date",
+        "backstage": "Closes the request"
       }
     }
   ],

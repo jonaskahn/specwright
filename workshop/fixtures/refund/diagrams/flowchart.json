@@ -1,67 +1,106 @@
 {
   "type": "flowchart",
-  "title": "Refund flowchart example",
+  "title": "A refund can be asked for up to day 14, if no earlier request blocks it",
   "actors": [
-    "Refund service"
+    "Customer",
+    "Shop",
+    "Finance"
   ],
   "nodes": [
     {
-      "id": "submitted",
-      "label": "Submitted",
-      "spec_ids": [],
-      "kind": "start"
+      "id": "ask",
+      "label": "Ask on the order page",
+      "spec_ids": [
+        "AC-001-4"
+      ],
+      "kind": "start",
+      "actor": "Customer"
     },
     {
-      "id": "pending",
-      "label": "Pending approval",
+      "id": "earlier",
+      "label": "Earlier request?",
+      "spec_ids": [
+        "BR-002"
+      ],
+      "kind": "decision",
+      "actor": "Shop"
+    },
+    {
+      "id": "day",
+      "label": "Day since delivery?",
       "spec_ids": [
         "BR-001"
       ],
-      "kind": "step"
+      "kind": "decision",
+      "actor": "Shop"
     },
     {
-      "id": "approved",
-      "label": "Approved",
+      "id": "full",
+      "label": "100% waits for approval",
       "spec_ids": [
-        "BR-001"
+        "AC-001-1"
       ],
-      "kind": "decision"
+      "kind": "end",
+      "actor": "Finance"
     },
     {
-      "id": "rejected",
-      "label": "Rejected",
+      "id": "half",
+      "label": "50% waits for approval",
+      "spec_ids": [
+        "AC-001-2"
+      ],
+      "kind": "end",
+      "actor": "Finance"
+    },
+    {
+      "id": "open",
+      "label": "Refused: one is open",
+      "spec_ids": [
+        "AC-001-6"
+      ],
+      "kind": "end",
+      "actor": "Shop"
+    },
+    {
+      "id": "late",
+      "label": "Refused: too late",
       "spec_ids": [
         "AC-001-3"
       ],
-      "kind": "end"
-    },
-    {
-      "id": "paid",
-      "label": "Paid",
-      "spec_ids": [],
-      "kind": "end"
+      "kind": "end",
+      "actor": "Shop"
     }
   ],
   "edges": [
     {
-      "from": "submitted",
-      "to": "pending",
-      "label": "request"
+      "from": "ask",
+      "to": "earlier",
+      "label": "order"
     },
     {
-      "from": "pending",
-      "to": "approved",
-      "label": "check age"
+      "from": "earlier",
+      "to": "day",
+      "label": "none, or one rejected"
     },
     {
-      "from": "approved",
-      "to": "paid",
-      "label": "within policy"
+      "from": "earlier",
+      "to": "open",
+      "label": "open, approved, or two rejected"
     },
     {
-      "from": "approved",
-      "to": "rejected",
-      "label": "outside policy"
+      "from": "day",
+      "to": "full",
+      "label": "day 0 to 7"
+    },
+    {
+      "from": "day",
+      "to": "half",
+      "label": "day 8 to 14"
+    },
+    {
+      "from": "day",
+      "to": "late",
+      "label": "day 15 or later"
     }
   ]
 }

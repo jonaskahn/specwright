@@ -1,6 +1,6 @@
 {
   "type": "data-flow",
-  "title": "Refund example \u00b7 data-flow",
+  "title": "Card data never leaves the bank; the shop only keeps a reference",
   "actors": [
     "Customer",
     "Reviewer"
@@ -8,62 +8,73 @@
   "nodes": [
     {
       "id": "n1",
-      "label": "Request",
+      "label": "Order page",
       "spec_ids": [
-        "BR-001"
+        "AC-001-1"
       ],
-      "lane": "Operations",
-      "payload": "Refund record"
+      "lane": "Shop",
+      "payload": "Order number, day"
     },
     {
       "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "lane": "Operations",
-      "payload": "Refund record"
+      "label": "Refund rules",
+      "spec_ids": [
+        "BR-001"
+      ],
+      "lane": "Shop",
+      "payload": "Amount in VND"
     },
     {
       "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "lane": "Operations",
-      "payload": "Refund record"
+      "label": "Refund list",
+      "spec_ids": [
+        "AC-002-1"
+      ],
+      "lane": "Finance",
+      "payload": "Decision, reason"
     },
     {
       "id": "n4",
-      "label": "Settlement",
+      "label": "Payment",
       "spec_ids": [],
-      "lane": "Operations",
-      "payload": "Refund record"
+      "lane": "Bank",
+      "payload": "Amount, reference"
     },
     {
       "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "lane": "Operations",
-      "payload": "Refund record"
+      "label": "Request table",
+      "spec_ids": [
+        "BR-002"
+      ],
+      "lane": "Shop",
+      "payload": "Status, reference"
     }
   ],
   "edges": [
     {
       "from": "n1",
       "to": "n2",
-      "label": "supplies evidence"
+      "label": "request"
     },
     {
       "from": "n2",
       "to": "n3",
-      "label": "supplies evidence"
+      "label": "pending request"
     },
     {
       "from": "n3",
       "to": "n4",
-      "label": "supplies evidence"
+      "label": "approved amount"
     },
     {
       "from": "n4",
       "to": "n5",
-      "label": "supplies evidence"
+      "label": "bank reference"
+    },
+    {
+      "from": "n3",
+      "to": "n5",
+      "label": "rejection"
     }
   ]
 }

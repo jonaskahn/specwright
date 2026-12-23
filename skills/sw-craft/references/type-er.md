@@ -1,28 +1,49 @@
 # er
 
-## Best for
+## Use it for
 
-Conceptual entities and relationship multiplicity.
+The things a feature remembers, and how many of one belong to another.
 
-## Not this type
+## Use another type
 
-Use sw-craft for physical storage requirements; state for lifecycles.
+Column types and indexes belong to the technical design, not to this picture. States → state.
 
-## Layout conventions
+## What the reader sees
 
-Entity boxes have headers and fields. PK marks a key, FK a reference. Cardinalities appear at both ends. Accent can
-identify a spec-linked aggregate root.
+One table per thing, its fields listed, key and reference marked at the right. The line ends show
+one, none or many.
 
-## Complexity budget
+## Limits
 
-Nine entities, four fields each; split by aggregate.
+Nine things with four fields each. Split around the thing the rest belongs to.
 
-## JSON additions
+## Input
 
-Nodes add fields as identifiers optionally prefixed PK or FK. Edges need from_card and to_card, each 1, N, 0..1 or 1..*.
-Never infer physical settings.
-Common contract and CLI codes: references/style.md. Examples are illustrative, not approved policy.
+`fields` are names, with PK or FK in front where it applies. Each edge needs `from_card` and
+`to_card`: 1, N, 0..1 or 1..*. Never guess storage details.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
-## Output
+```json
+{
+  "type": "er",
+  "title": "An order can hold two refund requests, but only one of them open",
+  "actors": ["Refund service"],
+  "nodes": [
+    {"id": "customer", "label": "Customer", "spec_ids": [], "fields": ["PK id", "name", "email"]},
+    {"id": "order", "label": "Order", "spec_ids": ["BR-001"], "fields": ["PK id", "FK customer_id", "paid_total", "delivered_on"]},
+    {"id": "request", "label": "Refund request", "spec_ids": ["BR-002"], "fields": ["PK id", "FK order_id", "amount", "status"]},
+    {"id": "decision", "label": "Decision", "spec_ids": ["AC-002-1"], "fields": ["PK id", "FK request_id", "reason", "decided_by"]},
+    {"id": "payment", "label": "Payment", "spec_ids": [], "fields": ["PK id", "FK request_id", "paid_on"]}
+  ],
+  "edges": [
+    {"from": "customer", "to": "order", "label": "places", "from_card": "1", "to_card": "N"},
+    {"from": "order", "to": "request", "label": "is refunded by", "from_card": "1", "to_card": "N"},
+    {"from": "request", "to": "decision", "label": "is decided by", "from_card": "1", "to_card": "0..1"},
+    {"from": "request", "to": "payment", "label": "is paid by", "from_card": "1", "to_card": "0..1"}
+  ]
+}
+```
 
-Shell: `assets/er.html`. Run and checks: `style.md`.
+## Files
+
+Example page: `assets/er.html`. Run and check it as `references/style.md` says.

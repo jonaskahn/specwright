@@ -1,102 +1,44 @@
 # dp-security-matrix
 
-## Best for
+## Use it for
 
-Role-to-resource permission decisions.
+Who may do what.
 
-## Not this type
+## Use another type
 
-Use heatmap for measured intensity.
+Measured amounts → heatmap or a table.
 
-## Layout and meaning
+## What the reader sees
 
-Permission cells show ALLOW, DENY or UNKNOWN as text and symbols; unknown is never silently denied.
-Meaning comes from labels, shape, relationships and source IDs, not decoration.
-Compare the complete source values below the figure before hand-off.
+One coloured row per role, one column per action. Every cell says Allow, Deny or Unknown with a mark
+and the word; a denial is hatched and an unknown is dashed.
 
-## Complexity budget
+## Limits
 
-At most 9 items, fourteen connections where applicable, two focal source-linked cards.
-Split by business boundary rather than shrink labels. The paragraph gate still
-refuses fewer than five items and one actor; never invent an actor to bypass it.
+Nine roles, two focal rows. Past that, split by area of work.
 
-## JSON additions
+## Input
 
-Common contract: references/style.md. The input below is illustrative and shows every
-required field. Source order is kept unless a calendar or parent relation sets position.
-Resolve omitted observations; never replace them with policy. Unknown fields are rejected.
+`columns` are the actions; `permissions` holds one value per column in that order. Write unknown
+when nobody has decided, never deny.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
 ```json
 {
   "type": "dp-security-matrix",
-  "title": "Refund example \u00b7 dp-security-matrix",
-  "actors": [
-    "Customer",
-    "Reviewer"
-  ],
+  "title": "Only finance can decide, and nobody can change an amount",
+  "actors": ["Customer", "Reviewer"],
   "nodes": [
-    {
-      "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "permissions": [
-        "allow",
-        "deny",
-        "unknown"
-      ]
-    },
-    {
-      "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "permissions": [
-        "allow",
-        "deny",
-        "unknown"
-      ]
-    },
-    {
-      "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "permissions": [
-        "allow",
-        "deny",
-        "unknown"
-      ]
-    },
-    {
-      "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "permissions": [
-        "allow",
-        "deny",
-        "unknown"
-      ]
-    },
-    {
-      "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "permissions": [
-        "allow",
-        "deny",
-        "unknown"
-      ]
-    }
+    {"id": "n1", "label": "Customer", "spec_ids": ["AC-001-9"], "permissions": ["allow", "allow", "deny", "deny"]},
+    {"id": "n2", "label": "Support agent", "spec_ids": [], "permissions": ["deny", "allow", "deny", "deny"]},
+    {"id": "n3", "label": "Finance clerk", "spec_ids": ["AC-002-1"], "permissions": ["deny", "allow", "allow", "deny"]},
+    {"id": "n4", "label": "Shop system", "spec_ids": ["BR-001"], "permissions": ["deny", "allow", "deny", "allow"]},
+    {"id": "n5", "label": "Payment partner", "spec_ids": [], "permissions": ["deny", "unknown", "deny", "deny"]}
   ],
-  "edges": [],
-  "columns": [
-    "Policy",
-    "Draft",
-    "Evidence"
-  ]
+  "columns": ["Ask for a refund", "See the status", "Decide", "Set the amount"]
 }
 ```
 
-## Output
+## Files
 
-Shell: `assets/dp-security-matrix.html`. Run and checks: `style.md`.
+Example page: `assets/dp-security-matrix.html`. Run and check it as `references/style.md` says.

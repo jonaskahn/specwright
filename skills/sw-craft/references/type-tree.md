@@ -1,93 +1,54 @@
 # tree
 
-## Best for
+## Use it for
 
-Traceable parent-child decomposition.
+How one goal or scope splits into parts.
 
-## Not this type
+## Use another type
 
-Use dependency for multiple parents or cycles.
+A part with two parents, or a circle → dependency.
 
-## Layout and meaning
+## What the reader sees
 
-Depth encodes parentage. Each node has one parent except the root.
-Meaning comes from labels, shape, relationships and source IDs, not decoration.
-Compare the complete source values below the figure before hand-off.
+The root stands alone and each main branch has its own coloured area, so the eye finds the branch
+before the leaf.
 
-## Complexity budget
+## Limits
 
-At most 9 items, fourteen connections where applicable, two focal source-linked cards.
-Split by business boundary rather than shrink labels. The paragraph gate still
-refuses fewer than five items and one actor; never invent an actor to bypass it.
+Nine parts, fourteen lines, two focal parts. Past that, split where the business splits.
 
-## JSON additions
+## Input
 
-Common contract: references/style.md. The input below is illustrative and shows every
-required field. Source order is kept unless a calendar or parent relation sets position.
-Resolve omitted observations; never replace them with policy. Unknown fields are rejected.
+Edges go from parent to child. Every node but the root has exactly one parent.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
 ```json
 {
   "type": "tree",
-  "title": "Refund example \u00b7 tree",
-  "actors": [
-    "Customer",
-    "Reviewer"
-  ],
+  "title": "The refund goal splits into three features and four criteria",
+  "actors": ["Customer", "Reviewer"],
   "nodes": [
-    {
-      "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ]
-    },
-    {
-      "id": "n2",
-      "label": "Policy",
-      "spec_ids": []
-    },
-    {
-      "id": "n3",
-      "label": "Decision",
-      "spec_ids": []
-    },
-    {
-      "id": "n4",
-      "label": "Settlement",
-      "spec_ids": []
-    },
-    {
-      "id": "n5",
-      "label": "Notice",
-      "spec_ids": []
-    }
+    {"id": "n1", "label": "Refunds without a call", "spec_ids": ["BR-001"]},
+    {"id": "n2", "label": "Request a refund", "spec_ids": ["FEAT-001"]},
+    {"id": "n3", "label": "Decide a refund", "spec_ids": ["FEAT-002"]},
+    {"id": "n4", "label": "See refund status", "spec_ids": ["FEAT-003"]},
+    {"id": "n5", "label": "Amount by day", "spec_ids": ["AC-001-1"]},
+    {"id": "n6", "label": "Refusals say why", "spec_ids": ["AC-001-3"]},
+    {"id": "n7", "label": "Approve or reject", "spec_ids": ["AC-002-1"]},
+    {"id": "n8", "label": "Latest status", "spec_ids": ["AC-003-1"]}
   ],
   "edges": [
-    {
-      "from": "n1",
-      "to": "n2",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n2",
-      "to": "n3",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n3",
-      "to": "n4",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n4",
-      "to": "n5",
-      "label": "supplies evidence"
-    }
+    {"from": "n1", "to": "n2", "label": "needs"},
+    {"from": "n1", "to": "n3", "label": "needs"},
+    {"from": "n1", "to": "n4", "label": "needs"},
+    {"from": "n2", "to": "n5", "label": "covers"},
+    {"from": "n2", "to": "n6", "label": "covers"},
+    {"from": "n3", "to": "n7", "label": "covers"},
+    {"from": "n4", "to": "n8", "label": "covers"}
   ]
 }
 ```
 
-## Output
+## Files
 
-Shell: `assets/tree.html`. Run and checks: `style.md`.
+Example page: `assets/tree.html`. Run and check it as `references/style.md` says.

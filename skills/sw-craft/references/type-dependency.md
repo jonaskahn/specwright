@@ -1,98 +1,50 @@
 # dependency
 
-## Best for
+## Use it for
 
-Fan-in, shared dependencies and cycles.
+What breaks when one part changes.
 
-## Not this type
+## Use another type
 
-Use tree for single-parent decomposition.
+One parent each → tree.
 
-## Layout and meaning
+## What the reader sees
 
-Directed connections retain shared dependencies and cycles; a dashed return closes a cycle and each card shows its fan-in.
-Meaning comes from labels, shape, relationships and source IDs, not decoration.
-Compare the complete source values below the figure before hand-off.
+Parts above depend on parts below. Each part shows how many depend on it, and a dashed line closes a
+circle.
 
-## Complexity budget
+## Limits
 
-At most 9 items, fourteen connections where applicable, two focal source-linked cards.
-Split by business boundary rather than shrink labels. The paragraph gate still
-refuses fewer than five items and one actor; never invent an actor to bypass it.
+Nine parts, fourteen lines, two focal parts. Past that, split where the business splits.
 
-## JSON additions
+## Input
 
-Common contract: references/style.md. The input below is illustrative and shows every
-required field. Source order is kept unless a calendar or parent relation sets position.
-Resolve omitted observations; never replace them with policy. Unknown fields are rejected.
+The edge goes from the part that needs to the part that is needed. `version` is optional.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
 ```json
 {
   "type": "dependency",
-  "title": "Refund example \u00b7 dependency",
-  "actors": [
-    "Customer",
-    "Reviewer"
-  ],
+  "title": "Refund rules is the one part that everything waits for",
+  "actors": ["Customer", "Reviewer"],
   "nodes": [
-    {
-      "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "version": "Baseline"
-    },
-    {
-      "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "version": "Baseline"
-    },
-    {
-      "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "version": "Baseline"
-    },
-    {
-      "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "version": "Baseline"
-    },
-    {
-      "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "version": "Baseline"
-    }
+    {"id": "n1", "label": "Refund rules", "spec_ids": ["BR-001"], "version": "v1.2"},
+    {"id": "n2", "label": "Order page", "spec_ids": ["FEAT-001"], "version": "v3.0"},
+    {"id": "n3", "label": "Refund list", "spec_ids": ["FEAT-002"], "version": "v1.0"},
+    {"id": "n4", "label": "Order store", "spec_ids": [], "version": "v2.4"},
+    {"id": "n5", "label": "Shop clock", "spec_ids": [], "version": "v1.0"},
+    {"id": "n6", "label": "Status block", "spec_ids": ["FEAT-003"], "version": "v0.9"}
   ],
   "edges": [
-    {
-      "from": "n1",
-      "to": "n2",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n2",
-      "to": "n3",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n3",
-      "to": "n4",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n4",
-      "to": "n5",
-      "label": "supplies evidence"
-    }
+    {"from": "n2", "to": "n1", "label": "asks for the amount"},
+    {"from": "n3", "to": "n1", "label": "records decisions"},
+    {"from": "n6", "to": "n1", "label": "reads the status"},
+    {"from": "n1", "to": "n4", "label": "loads orders"},
+    {"from": "n1", "to": "n5", "label": "asks the day"}
   ]
 }
 ```
 
-## Output
+## Files
 
-Shell: `assets/dependency.html`. Run and checks: `style.md`.
+Example page: `assets/dependency.html`. Run and check it as `references/style.md` says.

@@ -1,10 +1,10 @@
 # medallion
 
-## Best for
+## Use it for
 
 Explicit maturity boundaries and refinement stages.
 
-## Not this type
+## Use another type
 
 Not a measured CAD model, UI mockup, approval record or executable workflow.
 
@@ -24,7 +24,7 @@ Do not generate or download runtime code. No JavaScript, fonts or remote images.
 For a standalone SVG, preserve the SVG title, description, namespace, stylesheet,
 background and all traceability text when extracting the one svg element.
 
-## Anti-patterns
+## Avoid
 
 Do not treat oblique area as quantity, infer chronology from depth, or imply human
 approval from a layer name. Do not hide missing evidence with decorative shapes.

@@ -1,103 +1,49 @@
 # data-flow
 
-## Best for
+## Use it for
 
-Payloads moving across roles.
+Which data goes where, and who holds it on the way.
 
-## Not this type
+## Use another type
 
-Use swimlane for non-data handoffs.
+Handoffs without data → swimlane.
 
-## Layout and meaning
+## What the reader sees
 
-Each step names its lane and payload. Connectors explain movement, not approval.
-Meaning comes from labels, shape, relationships and source IDs, not decoration.
-Compare the complete source values below the figure before hand-off.
+One area per holder; a line that crosses an edge is data that leaves its owner. The payload stands
+under each name.
 
-## Complexity budget
+## Limits
 
-At most 9 items, fourteen connections where applicable, two focal source-linked cards.
-Split by business boundary rather than shrink labels. The paragraph gate still
-refuses fewer than five items and one actor; never invent an actor to bypass it.
+Nine parts, fourteen lines, two focal parts. Past that, split where the business splits.
 
-## JSON additions
+## Input
 
-Common contract: references/style.md. The input below is illustrative and shows every
-required field. Source order is kept unless a calendar or parent relation sets position.
-Resolve omitted observations; never replace them with policy. Unknown fields are rejected.
+`lane` is the holder and `payload` is what is kept there. A line shows movement, never permission.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
 ```json
 {
   "type": "data-flow",
-  "title": "Refund example \u00b7 data-flow",
-  "actors": [
-    "Customer",
-    "Reviewer"
-  ],
+  "title": "Card data never leaves the bank; the shop only keeps a reference",
+  "actors": ["Customer", "Reviewer"],
   "nodes": [
-    {
-      "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "lane": "Operations",
-      "payload": "Refund record"
-    },
-    {
-      "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "lane": "Operations",
-      "payload": "Refund record"
-    },
-    {
-      "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "lane": "Operations",
-      "payload": "Refund record"
-    },
-    {
-      "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "lane": "Operations",
-      "payload": "Refund record"
-    },
-    {
-      "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "lane": "Operations",
-      "payload": "Refund record"
-    }
+    {"id": "n1", "label": "Order page", "spec_ids": ["AC-001-1"], "lane": "Shop", "payload": "Order number, day"},
+    {"id": "n2", "label": "Refund rules", "spec_ids": ["BR-001"], "lane": "Shop", "payload": "Amount in VND"},
+    {"id": "n3", "label": "Refund list", "spec_ids": ["AC-002-1"], "lane": "Finance", "payload": "Decision, reason"},
+    {"id": "n4", "label": "Payment", "spec_ids": [], "lane": "Bank", "payload": "Amount, reference"},
+    {"id": "n5", "label": "Request table", "spec_ids": ["BR-002"], "lane": "Shop", "payload": "Status, reference"}
   ],
   "edges": [
-    {
-      "from": "n1",
-      "to": "n2",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n2",
-      "to": "n3",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n3",
-      "to": "n4",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n4",
-      "to": "n5",
-      "label": "supplies evidence"
-    }
+    {"from": "n1", "to": "n2", "label": "request"},
+    {"from": "n2", "to": "n3", "label": "pending request"},
+    {"from": "n3", "to": "n4", "label": "approved amount"},
+    {"from": "n4", "to": "n5", "label": "bank reference"},
+    {"from": "n3", "to": "n5", "label": "rejection"}
   ]
 }
 ```
 
-## Output
+## Files
 
-Shell: `assets/data-flow.html`. Run and checks: `style.md`.
+Example page: `assets/data-flow.html`. Run and check it as `references/style.md` says.

@@ -1,82 +1,43 @@
 # gantt
 
-## Best for
+## Use it for
 
-Dated work intervals.
+Work with a start and an end.
 
-## Not this type
+## Use another type
 
-Use timeline for isolated milestones.
+Single dates → timeline.
 
-## Layout and meaning
+## What the reader sees
 
-Interval bars use a shared calendar scale; end dates cannot precede start dates.
-Meaning comes from labels, shape, relationships and source IDs, not decoration.
-Compare the complete source values below the figure before hand-off.
+Bars on week or month bands, coloured by who does the work. The dates are written on the bar or
+beside it.
 
-## Complexity budget
+## Limits
 
-At most 9 items, fourteen connections where applicable, two focal source-linked cards.
-Split by business boundary rather than shrink labels. The paragraph gate still
-refuses fewer than five items and one actor; never invent an actor to bypass it.
+Nine parts, two focal parts. Past that, split where the business splits.
 
-## JSON additions
+## Input
 
-Common contract: references/style.md. The input below is illustrative and shows every
-required field. Source order is kept unless a calendar or parent relation sets position.
-Resolve omitted observations; never replace them with policy. Unknown fields are rejected.
+`start` and `end` as YYYY-MM-DD, both included. Name the `actor` when more than one party works on
+the plan.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
 ```json
 {
   "type": "gantt",
-  "title": "Refund example \u00b7 gantt",
-  "actors": [
-    "Customer",
-    "Reviewer"
-  ],
+  "title": "Customers can ask in week 1; the whole refund story ships in week 4",
+  "actors": ["Shop", "Finance"],
   "nodes": [
-    {
-      "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "start": "2026-01-01",
-      "end": "2026-01-04"
-    },
-    {
-      "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "start": "2026-01-04",
-      "end": "2026-01-07"
-    },
-    {
-      "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "start": "2026-01-07",
-      "end": "2026-01-10"
-    },
-    {
-      "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "start": "2026-01-10",
-      "end": "2026-01-13"
-    },
-    {
-      "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "start": "2026-01-13",
-      "end": "2026-01-16"
-    }
-  ],
-  "edges": []
+    {"id": "n1", "label": "Agree the policy", "spec_ids": ["BR-001"], "start": "2026-11-02", "end": "2026-11-04", "actor": "Finance"},
+    {"id": "n2", "label": "Request a refund", "spec_ids": ["FEAT-001"], "start": "2026-11-04", "end": "2026-11-10", "actor": "Shop"},
+    {"id": "n3", "label": "Decide a refund", "spec_ids": ["FEAT-002"], "start": "2026-11-10", "end": "2026-11-17", "actor": "Shop"},
+    {"id": "n4", "label": "See refund status", "spec_ids": ["FEAT-003"], "start": "2026-11-16", "end": "2026-11-20", "actor": "Shop"},
+    {"id": "n5", "label": "Trial with real requests", "spec_ids": [], "start": "2026-11-23", "end": "2026-11-27", "actor": "Finance"}
+  ]
 }
 ```
 
-## Output
+## Files
 
-Shell: `assets/gantt.html`. Run and checks: `style.md`.
+Example page: `assets/gantt.html`. Run and check it as `references/style.md` says.

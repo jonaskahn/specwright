@@ -1,26 +1,26 @@
 # pyramid
 
-## Best for
+## Use it for
 
 Ordinal tiers or conversion funnel.
 
-## Not this type
+## Use another type
 
 Use treemap for part-to-whole area.
 
-## Layout and meaning
+## What the reader sees
 
 Hierarchy tiers are ordinal. In funnel mode width is proportional to value; widths are not probabilities.
 Meaning comes from labels, shape, relationships and source IDs, not decoration.
 Compare the complete source values below the figure before hand-off.
 
-## Complexity budget
+## Limits
 
 At most 9 items, fourteen connections where applicable, two focal source-linked cards.
 Split by business boundary rather than shrink labels. The paragraph gate still
 refuses fewer than five items and one actor; never invent an actor to bypass it.
 
-## JSON additions
+## Input
 
 The common contract in references/style.md applies. This complete illustrative
 input shows every required field. Source order is retained unless a calendar or
@@ -74,10 +74,10 @@ silently replaced with policy. Unknown fields are rejected.
 }
 ```
 
-## Output
+## Files
 
 Shell: `assets/pyramid.html`. Run and checks: `style.md`.
 
-## Anti-patterns
+## Avoid
 
 Set variant to funnel for proportional widths. Pyramid tiers are ordinal, not area-proportional.

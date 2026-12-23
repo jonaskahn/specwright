@@ -1,103 +1,49 @@
 # process
 
-## Best for
+## Use it for
 
-Inputs and outputs across ordered stages.
+What each stage takes in and what it leaves behind.
 
-## Not this type
+## Use another type
 
-Use swimlane for ownership.
+Who does it → swimlane.
 
-## Layout and meaning
+## What the reader sees
 
-Stages show named inputs and outputs with explicit connections.
-Meaning comes from labels, shape, relationships and source IDs, not decoration.
-Compare the complete source values below the figure before hand-off.
+Stages in one direction, each with its input and output. One plain canvas lies underneath, or owner
+areas when the nodes name two or more actors.
 
-## Complexity budget
+## Limits
 
-At most 9 items, fourteen connections where applicable, two focal source-linked cards.
-Split by business boundary rather than shrink labels. The paragraph gate still
-refuses fewer than five items and one actor; never invent an actor to bypass it.
+Nine parts, fourteen lines, two focal parts. Past that, split where the business splits.
 
-## JSON additions
+## Input
 
-Common contract: references/style.md. The input below is illustrative and shows every
-required field. Source order is kept unless a calendar or parent relation sets position.
-Resolve omitted observations; never replace them with policy. Unknown fields are rejected.
+`input` and `output` on every node. What one stage puts out should be what the next takes in; a gap
+there is a finding.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
 ```json
 {
   "type": "process",
-  "title": "Refund example \u00b7 process",
-  "actors": [
-    "Customer",
-    "Reviewer"
-  ],
+  "title": "Each step hands over one thing the next step needs",
+  "actors": ["Customer", "Reviewer"],
   "nodes": [
-    {
-      "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "input": "Saved request",
-      "output": "Recorded result"
-    },
-    {
-      "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "input": "Saved request",
-      "output": "Recorded result"
-    },
-    {
-      "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "input": "Saved request",
-      "output": "Recorded result"
-    },
-    {
-      "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "input": "Saved request",
-      "output": "Recorded result"
-    },
-    {
-      "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "input": "Saved request",
-      "output": "Recorded result"
-    }
+    {"id": "n1", "label": "Take the request", "spec_ids": ["AC-001-1"], "input": "Order number", "output": "Request with date"},
+    {"id": "n2", "label": "Work out the amount", "spec_ids": ["BR-001"], "input": "Request with date", "output": "Fixed amount"},
+    {"id": "n3", "label": "Decide", "spec_ids": ["AC-002-1"], "input": "Fixed amount", "output": "Decision and reason"},
+    {"id": "n4", "label": "Pay the money back", "spec_ids": [], "input": "Approved request", "output": "Bank reference"},
+    {"id": "n5", "label": "Close the request", "spec_ids": ["AC-003-4"], "input": "Bank reference", "output": "Status Paid"}
   ],
   "edges": [
-    {
-      "from": "n1",
-      "to": "n2",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n2",
-      "to": "n3",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n3",
-      "to": "n4",
-      "label": "supplies evidence"
-    },
-    {
-      "from": "n4",
-      "to": "n5",
-      "label": "supplies evidence"
-    }
+    {"from": "n1", "to": "n2", "label": "request"},
+    {"from": "n2", "to": "n3", "label": "amount"},
+    {"from": "n3", "to": "n4", "label": "approval"},
+    {"from": "n4", "to": "n5", "label": "reference"}
   ]
 }
 ```
 
-## Output
+## Files
 
-Shell: `assets/process.html`. Run and checks: `style.md`.
+Example page: `assets/process.html`. Run and check it as `references/style.md` says.

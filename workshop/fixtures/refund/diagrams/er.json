@@ -1,69 +1,98 @@
 {
   "type": "er",
-  "title": "Refund er example",
+  "title": "An order can hold two refund requests, but only one of them open",
   "actors": [
     "Refund service"
   ],
   "nodes": [
     {
-      "id": "submitted",
-      "label": "Request",
+      "id": "customer",
+      "label": "Customer",
       "spec_ids": [],
       "fields": [
         "PK id",
-        "FK request_id"
+        "name",
+        "email"
       ]
     },
     {
-      "id": "pending",
+      "id": "order",
       "label": "Order",
       "spec_ids": [
         "BR-001"
       ],
       "fields": [
         "PK id",
-        "FK request_id"
+        "FK customer_id",
+        "paid_total",
+        "delivered_on"
       ]
     },
     {
-      "id": "approved",
+      "id": "request",
+      "label": "Refund request",
+      "spec_ids": [
+        "BR-002"
+      ],
+      "fields": [
+        "PK id",
+        "FK order_id",
+        "amount",
+        "status"
+      ]
+    },
+    {
+      "id": "decision",
       "label": "Decision",
       "spec_ids": [
-        "BR-001"
+        "AC-002-1"
       ],
       "fields": [
         "PK id",
-        "FK request_id"
+        "FK request_id",
+        "reason",
+        "decided_by"
       ]
     },
     {
-      "id": "rejected",
-      "label": "Customer",
-      "spec_ids": [
-        "AC-001-3"
-      ],
-      "fields": [
-        "PK id",
-        "FK request_id"
-      ]
-    },
-    {
-      "id": "paid",
+      "id": "payment",
       "label": "Payment",
       "spec_ids": [],
       "fields": [
         "PK id",
-        "FK request_id"
+        "FK request_id",
+        "paid_on"
       ]
     }
   ],
   "edges": [
     {
-      "from": "submitted",
-      "to": "pending",
-      "label": "references",
-      "from_card": "N",
-      "to_card": "1"
+      "from": "customer",
+      "to": "order",
+      "label": "places",
+      "from_card": "1",
+      "to_card": "N"
+    },
+    {
+      "from": "order",
+      "to": "request",
+      "label": "is refunded by",
+      "from_card": "1",
+      "to_card": "N"
+    },
+    {
+      "from": "request",
+      "to": "decision",
+      "label": "is decided by",
+      "from_card": "1",
+      "to_card": "0..1"
+    },
+    {
+      "from": "request",
+      "to": "payment",
+      "label": "is paid by",
+      "from_card": "1",
+      "to_card": "0..1"
     }
   ]
 }

@@ -1,12 +1,16 @@
 sequenceDiagram
     participant n0 as Customer
-    participant n1 as Portal #40;BR#45;001#41;
-    participant n2 as Policy #40;BR#45;001#41;
-    participant n3 as Reviewer #40;AC#45;001#45;3#41;
-    participant n4 as Payments
-    n0->>n1: request check
-    opt Approval required
-    n1->>n2: request check
-    n2->>n3: request check
+    participant n1 as Order page #40;FEAT#45;001#41;
+    participant n2 as Refund rules #40;BR#45;001#41;
+    participant n3 as Orders database
+    participant n4 as Mail partner
+    n0->>n1: asks for a refund
+    n1->>n2: request#40;order#44; now#41;
+    n2->>n2: works out the day
+    opt no open request
+    n2->>n3: checks#44; then saves
+    n3-->>n2: one row#44; 600#44;000 VND
     end
-    n3--)n4: request check
+    n2-->>n1: Pending approval
+    n1-->>n0: request sent
+    n1--)n4: confirmation

@@ -1,95 +1,46 @@
 # kanban
 
-## Best for
+## Use it for
 
-A snapshot of work and WIP limits.
+Where work stands today, and which column is over its limit.
 
-## Not this type
+## Use another type
 
-Use feature-map for release outcomes.
+Release contents → feature-map.
 
-## Layout and meaning
+## What the reader sees
 
-Cards are grouped by explicit column, with text states and count/limit headers. No arrows.
-Meaning comes from labels, shape, relationships and source IDs, not decoration.
-Compare the complete source values below the figure before hand-off.
+One canvas per column with its count and limit. The rim shows who holds the card, a mark and a word
+show its state, and a blocked card is hatched.
 
-## Complexity budget
+## Limits
 
-At most 12 items, fourteen connections where applicable, two focal source-linked cards.
-Split by business boundary rather than shrink labels. The paragraph gate still
-refuses fewer than five items and one actor; never invent an actor to bypass it.
+Twelve cards.
 
-## JSON additions
+## Input
 
-Common contract: references/style.md. The input below is illustrative and shows every
-required field. Source order is kept unless a calendar or parent relation sets position.
-Resolve omitted observations; never replace them with policy. Unknown fields are rejected.
+Declare `columns`, and `limits` for those that have one. Each node needs `column`, `owner` and
+`state`: queued, doing, waiting, blocked or done.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
 ```json
 {
   "type": "kanban",
-  "title": "Refund example \u00b7 kanban",
-  "actors": [
-    "Customer",
-    "Reviewer"
-  ],
+  "title": "One blocked decision holds the review column above its limit",
+  "actors": ["Customer", "Reviewer"],
+  "columns": ["To do", "In review", "Done"],
+  "limits": {"In review": 2},
   "nodes": [
-    {
-      "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "column": "Queue",
-      "state": "queued",
-      "owner": "Reviewer"
-    },
-    {
-      "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "column": "Review",
-      "state": "doing",
-      "owner": "Reviewer"
-    },
-    {
-      "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "column": "Done",
-      "state": "done",
-      "owner": "Reviewer"
-    },
-    {
-      "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "column": "Queue",
-      "state": "blocked",
-      "owner": "Reviewer"
-    },
-    {
-      "id": "n5",
-      "label": "Notice",
-      "spec_ids": [],
-      "column": "Review",
-      "state": "waiting",
-      "owner": "Reviewer"
-    }
-  ],
-  "edges": [],
-  "columns": [
-    "Queue",
-    "Review",
-    "Done"
-  ],
-  "limits": {
-    "Review": 1
-  }
+    {"id": "n1", "label": "Refund one item", "spec_ids": [], "column": "To do", "state": "queued", "owner": "Lan"},
+    {"id": "n2", "label": "Send decision mail", "spec_ids": ["FEAT-003"], "column": "To do", "state": "waiting", "owner": "Minh"},
+    {"id": "n3", "label": "Decide a refund", "spec_ids": ["FEAT-002"], "column": "In review", "state": "doing", "owner": "Lan"},
+    {"id": "n4", "label": "Second request rule", "spec_ids": ["BR-002"], "column": "In review", "state": "blocked", "owner": "Hoa"},
+    {"id": "n5", "label": "See refund status", "spec_ids": ["AC-003-1"], "column": "In review", "state": "doing", "owner": "Minh"},
+    {"id": "n6", "label": "Request a refund", "spec_ids": ["FEAT-001"], "column": "Done", "state": "done", "owner": "Hoa"}
+  ]
 }
 ```
 
-## Output
+## Files
 
-Shell: `assets/kanban.html`. Run and checks: `style.md`.
+Example page: `assets/kanban.html`. Run and check it as `references/style.md` says.

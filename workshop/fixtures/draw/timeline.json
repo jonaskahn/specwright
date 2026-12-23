@@ -1,42 +1,60 @@
 {
   "type": "timeline",
-  "title": "Refund example \u00b7 timeline",
+  "title": "Four weeks from the agreed policy to the first paid refund",
   "actors": [
-    "Customer",
-    "Reviewer"
+    "Shop",
+    "Finance"
   ],
   "nodes": [
     {
       "id": "n1",
-      "label": "Request",
+      "label": "Policy agreed",
       "spec_ids": [
         "BR-001"
       ],
-      "date": "2026-01-01"
+      "date": "2026-11-02",
+      "actor": "Finance"
     },
     {
       "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "date": "2026-01-04"
+      "label": "Customers can ask",
+      "spec_ids": [
+        "FEAT-001"
+      ],
+      "date": "2026-11-09",
+      "actor": "Shop"
     },
     {
       "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "date": "2026-01-12"
+      "label": "Finance can decide",
+      "spec_ids": [
+        "FEAT-002"
+      ],
+      "date": "2026-11-13",
+      "actor": "Shop"
     },
     {
       "id": "n4",
-      "label": "Settlement",
+      "label": "First decision",
       "spec_ids": [],
-      "date": "2026-02-01"
+      "date": "2026-11-16",
+      "actor": "Finance"
     },
     {
       "id": "n5",
-      "label": "Notice",
+      "label": "Status on the order page",
+      "spec_ids": [
+        "FEAT-003"
+      ],
+      "date": "2026-11-20",
+      "actor": "Shop"
+    },
+    {
+      "id": "n6",
+      "label": "First refund paid",
       "spec_ids": [],
-      "date": "2026-02-05"
+      "date": "2026-11-30",
+      "actor": "Finance"
     }
   ],
   "edges": []

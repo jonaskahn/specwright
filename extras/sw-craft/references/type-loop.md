@@ -1,26 +1,26 @@
 # loop
 
-## Best for
+## Use it for
 
 A reinforcing closed feedback cycle.
 
-## Not this type
+## Use another type
 
 Use state for legal lifecycle events.
 
-## Layout and meaning
+## What the reader sees
 
 One connected cycle of arcs feeds back into its starting point; numerals inside the stages give their order.
 Meaning comes from labels, shape, relationships and source IDs, not decoration.
 Compare the complete source values below the figure before hand-off.
 
-## Complexity budget
+## Limits
 
 At most 9 items, fourteen connections where applicable, two focal source-linked cards.
 Split by business boundary rather than shrink labels. The paragraph gate still
 refuses fewer than five items and one actor; never invent an actor to bypass it.
 
-## JSON additions
+## Input
 
 The common contract in references/style.md applies. This complete illustrative
 input shows every required field. Source order is retained unless a calendar or
@@ -94,6 +94,6 @@ silently replaced with policy. Unknown fields are rejected.
 }
 ```
 
-## Output
+## Files
 
 Shell: `assets/loop.html`. Run and checks: `style.md`.

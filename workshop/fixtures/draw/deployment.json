@@ -1,6 +1,6 @@
 {
   "type": "deployment",
-  "title": "Refund example \u00b7 deployment",
+  "title": "Only the web hosts face the internet; the records stay inside",
   "actors": [
     "Customer",
     "Reviewer"
@@ -8,44 +8,48 @@
   "nodes": [
     {
       "id": "n1",
-      "label": "Request",
-      "spec_ids": [
-        "BR-001"
-      ],
-      "host": "Approved local host",
-      "zone": "Internal",
-      "replicas": 1
+      "label": "Web front",
+      "spec_ids": [],
+      "host": "edge-1",
+      "zone": "Public web",
+      "replicas": 2
     },
     {
       "id": "n2",
-      "label": "Policy",
-      "spec_ids": [],
-      "host": "Approved local host",
-      "zone": "Internal",
-      "replicas": 1
+      "label": "Shop app",
+      "spec_ids": [
+        "FEAT-001"
+      ],
+      "host": "app-1",
+      "zone": "Shop network",
+      "replicas": 3
     },
     {
       "id": "n3",
-      "label": "Decision",
-      "spec_ids": [],
-      "host": "Approved local host",
-      "zone": "Internal",
+      "label": "Refund worker",
+      "spec_ids": [
+        "FEAT-002"
+      ],
+      "host": "app-2",
+      "zone": "Shop network",
       "replicas": 1
     },
     {
       "id": "n4",
-      "label": "Settlement",
-      "spec_ids": [],
-      "host": "Approved local host",
-      "zone": "Internal",
-      "replicas": 1
+      "label": "Orders",
+      "spec_ids": [
+        "BR-002"
+      ],
+      "host": "database db-1",
+      "zone": "Data network",
+      "replicas": 2
     },
     {
       "id": "n5",
-      "label": "Notice",
+      "label": "Backups",
       "spec_ids": [],
-      "host": "Approved local host",
-      "zone": "Internal",
+      "host": "storage s-1",
+      "zone": "Data network",
       "replicas": 1
     }
   ],
@@ -53,22 +57,27 @@
     {
       "from": "n1",
       "to": "n2",
-      "label": "supplies evidence"
+      "label": "HTTPS"
     },
     {
       "from": "n2",
-      "to": "n3",
-      "label": "supplies evidence"
+      "to": "n4",
+      "label": "SQL"
     },
     {
       "from": "n3",
       "to": "n4",
-      "label": "supplies evidence"
+      "label": "SQL"
     },
     {
       "from": "n4",
       "to": "n5",
-      "label": "supplies evidence"
+      "label": "nightly copy"
+    },
+    {
+      "from": "n2",
+      "to": "n3",
+      "label": "jobs"
     }
   ]
 }

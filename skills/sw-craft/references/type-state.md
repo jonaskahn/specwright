@@ -1,28 +1,51 @@
 # state
 
-## Best for
+## Use it for
 
-Legal lifecycle transitions of one object.
+The life of one object: its states and what moves it on.
 
-## Not this type
+## Use another type
 
-Use flowchart for work steps; sequence for participant messages.
+Steps that people do → flowchart. Messages between parties → sequence.
 
-## Layout conventions
+## What the reader sees
 
-Rounded states, filled start dot, ringed terminal dot. Transitions read event [guard] / action. Self-loops route above
-the state.
+A dot starts it, a ringed dot ends it. Lines read event [guard] / action, a line back is dashed.
+When states name who holds the object, their areas form the ground; a refused state has the hatched
+rim.
 
-## Complexity budget
+## Limits
 
-Nine states; at most twice as many transitions.
+Nine states, twice as many transitions.
 
-## JSON additions
+## Input
 
-Edges are transitions; first node is initial, last is terminal. Avoid duplicated error arrows: record one shared * to
-Error condition in source context instead. Ask before assuming guards or terminal status.
-Common contract and CLI codes: references/style.md. Examples are illustrative, not approved policy.
+The first node is where it starts and the last is where it ends. When every state can fail the same
+way, say so in the text once instead of drawing the same arrow from each.
+Shared fields, colours and checks: `references/style.md`. The example is illustrative, not policy.
 
-## Output
+```json
+{
+  "type": "state",
+  "title": "Finance decides once; an approved refund ends when it is paid",
+  "actors": ["Customer", "Finance"],
+  "nodes": [
+    {"id": "submitted", "label": "Submitted", "spec_ids": ["AC-001-1"], "actor": "Customer"},
+    {"id": "pending", "label": "Pending approval", "spec_ids": ["BR-001"], "actor": "Customer"},
+    {"id": "rejected", "label": "Rejected", "spec_ids": ["AC-001-3"], "actor": "Finance"},
+    {"id": "approved", "label": "Approved", "spec_ids": ["AC-002-2"], "actor": "Finance"},
+    {"id": "paid", "label": "Paid", "spec_ids": [], "actor": "Finance"}
+  ],
+  "edges": [
+    {"from": "submitted", "to": "pending", "label": "send [day 0 to 14] / fix amount"},
+    {"from": "pending", "to": "approved", "label": "approve / record who"},
+    {"from": "pending", "to": "rejected", "label": "reject [reason given]"},
+    {"from": "approved", "to": "paid", "label": "settle / record payment"},
+    {"from": "rejected", "to": "pending", "label": "ask once more [day 0 to 14]"}
+  ]
+}
+```
 
-Shell: `assets/state.html`. Run and checks: `style.md`.
+## Files
+
+Example page: `assets/state.html`. Run and check it as `references/style.md` says.
