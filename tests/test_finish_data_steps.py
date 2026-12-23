@@ -42,6 +42,25 @@ class FinishDataSteps(unittest.TestCase):
                     )
 
 
+class GapTableItems(unittest.TestCase):
+    def test_a_new_feature_has_no_gap_table_to_check(self):
+        import tempfile
+
+        path = ROOT / "skills" / "_shared" / "scripts" / "finish.py"
+        spec = importlib.util.spec_from_file_location("kit_finish_items", path)
+        finish = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(finish)
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            self.assertEqual(finish._analysed(base, ["FEAT-001", "REF:FEAT-002"]), [])
+            self.assertEqual(finish._analysed(base, ["refund"]), ["refund"])
+            folder = base / "analysis/as-is"
+            folder.mkdir(parents=True)
+            (folder / "FEAT-002.analysis.md").write_text("x")
+            found = finish._analysed(base, ["FEAT-001", "REF:FEAT-002"])
+            self.assertEqual(found, ["REF:FEAT-002"])
+
+
 class ToolingSurvivesMerge(unittest.TestCase):
     def test_effective_keeps_the_project_tooling(self):
         """`tooling` names ci, hooks and per-layer commands; losing it makes them look stray."""

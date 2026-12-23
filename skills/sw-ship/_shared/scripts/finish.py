@@ -21,6 +21,7 @@ if str(_here) not in sys.path:
 
 import argparse  # noqa: E402
 import json  # noqa: E402
+import re  # noqa: E402
 import subprocess  # noqa: E402
 
 from kitlib import (  # noqa: E402
@@ -187,6 +188,18 @@ def _handback(skill: str, label: str, why: list[str]) -> dict:
         "recommended": True,
         "why": "; ".join(why),
     }
+
+
+def _analysed(base: Path, items: list[str]) -> list[str]:
+    """The items whose gap table decides the hand-off: any item with an as-is analysis, and any
+    that is not a feature (a slug is only ever named for its analysis)."""
+    folder = base / paths.ANALYSIS / "as-is"
+    return [
+        item
+        for item in items
+        if not re.fullmatch(r"(?:[A-Z]{2,5}:)?FEAT-\d{3,}", item)
+        or (folder / f"{item.split(':')[-1]}.analysis.md").is_file()
+    ]
 
 
 def _not_started(base: Path, scope: str, items: list[str]) -> list[str]:
@@ -380,10 +393,12 @@ def main(argv=None):
 
     # sw-craft: the gap table for the named items, not the board, decides what comes next.
     # No item was given, so the phase gates alone decide; fall through to the text hand-off.
-    if conf.get("analyze") and a.item:
+    # A feature written without an as-is analysis (a new one) has no table to check.
+    analysed = _analysed(base, a.item) if conf.get("analyze") else []
+    if analysed:
         scripts = _skill_scripts(a.skill)
         results = {}
-        for item in a.item:
+        for item in analysed:
             done = _run([str(scripts / "analyze.py"), "check", item, "--cwd", str(base), *sc], base)
             try:
                 results[item] = json.loads(done.stdout)

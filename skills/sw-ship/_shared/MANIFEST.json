@@ -25,7 +25,7 @@
   "scripts/agents.py": "0ca25956a067",
   "scripts/checkpoint.py": "4833f8652636",
   "scripts/data.py": "a935e6490fff",
-  "scripts/finish.py": "40cec5fe5132",
+  "scripts/finish.py": "fa60d3543a72",
   "scripts/graph.py": "df3c27f482fc",
   "scripts/handoff.py": "73fe5f0f9d78",
   "scripts/history.py": "bb41ee00ea60",
