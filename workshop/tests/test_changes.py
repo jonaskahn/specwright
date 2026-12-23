@@ -18,6 +18,7 @@ from kitlib import (
     lifecycle,
     paths,
     progress,
+    recap,
     recordops,
     review,
 )
@@ -837,6 +838,7 @@ class SeveralStoriesTests(Stories):
         self.assertTrue(increment.built(self.base, "FEAT-001"))
         for feat in ("FEAT-001", "FEAT-002", "FEAT-003"):
             self.assertEqual([s["id"] for s in changes.states(self.base, feat)], [cr])
+            self.assertEqual(recap.feature(self.base, feat)["changes"][0]["status"], "applied")
 
     def test_a_change_of_stories_nobody_started_is_done_on_accept(self):
         cr = self.rename("FEAT-002", "FEAT-003")

@@ -50,6 +50,12 @@ def _short(body: str) -> str:
     return hashing.short(hashing.body_hash(body))
 
 
+def brief_hash(text: str) -> str:
+    """What a brief was written for. A feature's Tasks section is left out, so a task that moves
+    on does not make the feature's brief look old."""
+    return hashing.short(hashing.draft_hash(text))
+
+
 body_short = _short
 
 
@@ -229,7 +235,8 @@ def brief_state(path: Path) -> str | None:
     stored = stored if isinstance(stored, dict) else {}
     if not str(stored.get("brief") or "").strip():
         return "missing"
-    return "current" if stored.get("brief_for") == _short(parsed.body) else "stale"
+    fits = (brief_hash(path.read_text(encoding="utf-8")), _short(parsed.body))
+    return "current" if stored.get("brief_for") in fits else "stale"
 
 
 def write_brief(path: Path, brief: str | None = None) -> dict[str, Any]:
@@ -251,7 +258,7 @@ def write_brief(path: Path, brief: str | None = None) -> dict[str, Any]:
     problems = brief_problems(brief, parsed.body)
     if problems:
         raise ValueError("; ".join(problems))
-    fresh = {"brief": brief, "brief_for": _short(parsed.body), **_counted(path, kind, parsed)}
+    fresh = {"brief": brief, "brief_for": brief_hash(text), **_counted(path, kind, parsed)}
     fsio.atomic_write(path, frontmatter.update(text, {KEY: fresh}))
     return {"file": path.name, "kind": kind, "brief": brief}
 
@@ -384,6 +391,14 @@ def feature(base: Path, feat: str) -> dict[str, Any]:
         plans.append({"file": path.relative_to(base).as_posix(), **_without_body(recap)})
     if plans:
         out["plans"] = plans
+    from kitlib import changes  # changes reads the chain; import here keeps it acyclic
+
+    requests = [
+        {k: item[k] for k in ("id", "title", "status", "stage", "stories", "next", "path")}
+        for item in changes.states(base, feat)
+    ]
+    if requests:
+        out["changes"] = requests
     return out
 
 

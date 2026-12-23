@@ -90,6 +90,9 @@ class FeatureRecap(unittest.TestCase):
         before = self.feature_doc.read_text()
         self.assertEqual(recap.read(self.feature_doc)["brief"], text)
         self.assertEqual(recap.brief_state(self.feature_doc), "current")
+        self.feature_doc.write_text(before + "\nStatus: planned\n")
+        self.assertEqual(recap.brief_state(self.feature_doc), "current", "a task moved, no more")
+        self.feature_doc.write_text(before)
         recap.stamp(self.feature_doc)
         self.assertEqual(recap.read(self.feature_doc)["brief"], text, "a stamp keeps the brief")
         self.assertEqual(

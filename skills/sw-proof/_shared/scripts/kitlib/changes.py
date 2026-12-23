@@ -1061,8 +1061,8 @@ def _recap(doc: Path, before: str, after: str, rows: list[landing.Row]) -> dict[
     fresh = recap.build(doc, after) if isinstance(stored, dict) else None
     if fresh and fresh.get("brief") and all(row.action == "reword" for row in rows):
         fresh["brief"] = _reword_values(fresh["brief"], rows)
-        if stored.get("brief_for") == stored.get("body"):
-            fresh["brief_for"] = fresh["body"]
+        if stored.get("brief_for") in (recap.brief_hash(before), stored.get("body")):
+            fresh["brief_for"] = recap.brief_hash(after)
     return fresh
 
 
