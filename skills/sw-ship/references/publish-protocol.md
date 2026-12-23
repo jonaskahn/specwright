@@ -5,7 +5,7 @@ confirmation of the exact plan shown.
 
 ## Preconditions (all must hold)
 
-- Feature front matter `status` is accepted (`ready-to-publish`, `published`,
+- Feature front matter `status` is accepted (`accepted`, `published`,
   `ready-for-dev`) or later (`in-development`, `done`): a published item keeps updating while
   it is built.
 - Approval is current: a fresh accept line or sign-off for the current draft hash

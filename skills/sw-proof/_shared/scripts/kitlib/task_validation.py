@@ -16,7 +16,7 @@ from kitlib import (
     workspace,
 )
 
-APPROVED = ("ready-to-publish", "published", "ready-for-dev", "in-development", "done")
+APPROVED = ("accepted", "published", "ready-for-dev", "in-development", "done")
 # A task says what must happen; the plan says which code changes. A code file name in a task is
 # a sign the two are mixed up.
 CODE_FILE = re.compile(

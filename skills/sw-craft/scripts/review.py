@@ -187,7 +187,7 @@ def main(argv=None):
             fsio.atomic_write(args.draft, updated)
             digest = hashing.short(hashing.draft_hash(updated))
             result = {
-                "status": "ready-to-publish",
+                "status": "accepted",
                 "accepted": True,
                 "sha256": digest,
                 "confirmed_by": args.by,

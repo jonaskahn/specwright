@@ -34,7 +34,7 @@ approver is allowed but never needed.
 | Who confirmed | Every Purpose agreement, split accept, feature accept, tasks confirm and question close records `confirmed_by` (`--by`, always given): `human` (the person said yes), `both` (the agent checked, the person agreed) or `agent`. `agent` only when the owner handed that decision to the agent in this session, and never for a blocking question. It is shown as `agent`, never relabelled as the person's yes. Never record `human` without the person's yes. |
 | Clarity gate | No blocking question open on the idea before the split; no open question, conflict or clarification marker on the feature at review. |
 | Independent review | One critic reviews each feature at either depth, and the accept waits for it to pass (`sw-craft` debate procedure). A lens or persona joins only for a real risk. The only exception is an explicit recorded skip reason. |
-| Review | Lint and DoR pass, then the owner confirms in plain words. `review.py accept` writes `ready-to-publish` and `self \| accept \| sha256:<12> \| <date>`. |
+| Review | Lint and DoR pass, then the owner confirms in plain words. `review.py accept` writes `accepted` and `self \| accept \| sha256:<12> \| <date>`. |
 | Formal sign-off | Allowed and shown as `signed-off` (`review.py verify` and `promote` with an approver's evidence); never needed. |
 | Active approval | A fresh accept line or a fresh verified sign-off. |
 | Content changes after approval | The line goes stale; one plain re-accept restores it. |
@@ -44,9 +44,6 @@ approver is allowed but never needed.
 | Lint L-045 | Met by a fresh accept line or fresh sign-offs. |
 | Plan | Needs an accepted feature with a current approval. |
 | Publish | Needs an accepted feature and a clean publish lint. A plan is not required; the user explicitly chooses the level published (feature, tasks). |
-
-`ready-to-publish` is the stored status value. Show it as **accepted** everywhere
-(`status-map.md`).
 
 ## Never relaxed
 

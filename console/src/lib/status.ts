@@ -9,12 +9,12 @@ export interface Look {
   label: string;
 }
 
-export const RUNGS = ['draft', 'in-review', 'ready-to-publish', 'published', 'ready-for-dev'] as const;
+export const RUNGS = ['draft', 'in-review', 'accepted', 'published', 'ready-for-dev'] as const;
 
 const LABELS: Record<string, string> = {
   draft: 'Draft',
   'in-review': 'In review',
-  'ready-to-publish': 'Accepted',
+  accepted: 'Accepted',
   published: 'Published',
   'ready-for-dev': 'Ready for development',
   'in-development': 'In development',
@@ -41,7 +41,7 @@ export function stateLook(state: string, condition: string | null = null): Look 
       return { shape: 'check', tone: 'ok', label: text };
     case 'published':
       return { shape: 'circle', tone: 'ok', label: text };
-    case 'ready-to-publish':
+    case 'accepted':
       return { shape: 'circle', tone: 'accent', label: text };
     case 'in-review':
       return { shape: 'diamond', tone: 'warn', label: text };

@@ -20,7 +20,7 @@ class ReportNameTests(WorkflowTestCase):
     def setUp(self):
         super().setUp()
         text = self.draft.read_text()
-        fields = {"title": "Request a refund", "aliases": ["LEG-100"], "status": "ready-to-publish"}
+        fields = {"title": "Request a refund", "aliases": ["LEG-100"], "status": "accepted"}
         self.draft.write_text(frontmatter.update(text, fields))
         rtm.registry_upsert(
             self.base / ".metadata/id-registry.md",

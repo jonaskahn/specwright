@@ -212,9 +212,7 @@ class LifecycleTests(WorkflowTestCase):
                     lifecycle.transition(self.base, "REF:FEAT-001", action)
         put_tasks(tasks, text)
         feature_doc = self.draft.read_text()
-        self.draft.write_text(
-            feature_doc.replace("status: ready-to-publish", "status: in-development")
-        )
+        self.draft.write_text(feature_doc.replace("status: accepted", "status: in-development"))
         for action in ("return-spec", "return-review"):
             with (
                 self.subTest(action=action, how="in-development"),

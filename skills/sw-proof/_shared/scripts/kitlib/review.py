@@ -99,7 +99,7 @@ def verify_evidence(draft: str, scope_id: str, manifest: Path, evidence: Evidenc
     signoff = f"{evidence.author} | {evidence.kind} | sha256:{digest} | {evidence.url}"
     if evidence.kind in OPT_IN:
         signoff += f" | session:{' '.join(evidence.session_ref.split())}"
-    return {"status": "ready-to-publish", "signoff": signoff, "verified": evidence.verified}
+    return {"status": "accepted", "signoff": signoff, "verified": evidence.verified}
 
 
 def _guard(manifest: Path, scope_id: str) -> dict | None:
@@ -122,7 +122,7 @@ def _record(text: str, line: str, invalidation: dict | None) -> str:
     fm, body = frontmatter.split(text)
     if invalidation:
         fm["approval_after"] = invalidation["id"]
-    fm["status"] = "ready-to-publish"
+    fm["status"] = "accepted"
     fm["signoffs"] = [*(fm.get("signoffs") or []), line]
     return frontmatter.render(fm, body)
 

@@ -2,7 +2,7 @@
 id: FEAT-001
 type: feature
 scope: APP
-status: ready-to-publish
+status: accepted
 bo: [BO-001]
 ---
 # Submit a refund request

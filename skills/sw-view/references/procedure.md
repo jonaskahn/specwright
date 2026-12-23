@@ -64,7 +64,6 @@ packed console fails its checksum (reinstall the skill). Questions follow
   documents.
 - The data files hold metadata only: identifiers, titles, statuses, paths and links. Body text and
   names of approvers are not in them.
-- The stored status `ready-to-publish` is shown as **accepted**; say accepted to readers.
 - `docs/console/` sits inside a docs folder. A docs-site generator that scans the folder
   should exclude `console/`.
 - If another process already uses the port, the server takes the next free one and prints it.

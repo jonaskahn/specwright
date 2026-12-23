@@ -17,7 +17,7 @@ sys.modules[spec.name] = embed
 spec.loader.exec_module(embed)
 
 DRAW = (ROOT / "workshop/fixtures/lint/illustration-draw.md").read_text()
-APPROVED = frontmatter.update(DRAW, {"status": "ready-to-publish"})
+APPROVED = frontmatter.update(DRAW, {"status": "accepted"})
 SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><title>Pay</title></svg>\n'
 PICTURE = "work/general/FEAT-009/diagrams/FEAT-009.flow.svg"
 ALT = "Payment flow from cashier to seller (AC-009-1, AC-009-2)"

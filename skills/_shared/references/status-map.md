@@ -15,11 +15,10 @@ done) is computed from its features (station skills: `chain.md`).
 
 ## Repository feature statuses
 
-`draft`, `in-review`, `ready-to-publish`, `published`, `ready-for-dev`, `in-development`,
+`draft`, `in-review`, `accepted`, `published`, `ready-for-dev`, `in-development`,
 `done`, `superseded`, `withdrawn` (`schema.STATUSES`).
 
-`ready-to-publish` is the stored value; readers see it as **accepted**. The approval reads
-`accepted` (the owner's accept) or `signed-off` (a formal sign-off).
+The approval reads `accepted` (the owner's accept) or `signed-off` (a formal sign-off).
 
 ## Tracker mapping
 
@@ -30,7 +29,7 @@ and GitLab are in sw-ship `tracker.md` (Status).
 
 | Delivery state | From the files | Jira |
 | --- | --- | --- |
-| accepted | `ready-to-publish`, `published` or `ready-for-dev`; tasks not ready yet | To Do |
+| accepted | `accepted`, `published` or `ready-for-dev`; tasks not ready yet | To Do |
 | planned | accepted, and its tasks are `ready` | Ready for Dev |
 | in-development | feature `in-development` | In Progress |
 | done | feature `done` | Done |
@@ -78,7 +77,7 @@ A `draft`, `in-review`, `superseded` or `withdrawn` item never moves by itself.
 | --- | --- |
 | `draft` | sw-craft when it creates the feature; sw-start's `return-spec` transition |
 | `in-review` | sw-start's `submit-review` transition, after a passing review lint gate |
-| `ready-to-publish` (accepted) | sw-craft only |
+| `accepted` | sw-craft only |
 | `published` | No skill writes it now. sw-ship records a publish in the registry (`State: published`) and leaves the feature status unchanged |
 | `ready-for-dev` | No skill writes it. It is recognised when a feature already carries it (for example mirrored from Jira); planning treats it like accepted |
 | `in-development`, `done` | sw-forge (`forge.py status`), from the tasks |
@@ -89,5 +88,5 @@ A `draft`, `in-review`, `superseded` or `withdrawn` item never moves by itself.
 
 The mapping is the built-in table per tracker (`kitlib/tracker.py`) plus the project's
 overrides in the manifest `status_map`. sw-ship checks drift against it. The lint capability
-checks status validity. Only sw-craft moves a draft to `ready-to-publish`. A status change
+checks status validity. Only sw-craft moves a draft to `accepted`. A status change
 never implies approval; approval is a hash-bound accept or named evidence (station skills: `governance.md`).

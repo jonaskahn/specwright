@@ -110,7 +110,7 @@ class ReviewTests(WorkflowTestCase):
 
     def test_valid_marker_binds_to_the_current_draft(self):
         result = review.verify_evidence(DRAFT, "REF:FEAT-001", self.manifest, self.evidence())
-        self.assertEqual(result["status"], "ready-to-publish")
+        self.assertEqual(result["status"], "accepted")
         self.assertIn("712020:aa11", result["signoff"])
 
     def test_wrong_hash_or_author_is_rejected(self):
@@ -134,7 +134,7 @@ class ReviewTests(WorkflowTestCase):
         ok = self.evidence(role="po", name="LAN")
         self.assertEqual(
             review.verify_evidence(DRAFT, "REF:FEAT-001", self.manifest, ok)["status"],
-            "ready-to-publish",
+            "accepted",
         )
         for wrong in ({"role": "Dev"}, {"name": "Someone Else"}):
             with self.assertRaisesRegex(review.ApprovalError, "does not match"):
@@ -210,7 +210,7 @@ class ReviewTests(WorkflowTestCase):
         before = hashing.draft_hash(DRAFT)
         updated = review.promote(self.draft, "REF:FEAT-001", self.manifest, self.evidence())
         fm, _ = frontmatter.split(updated)
-        self.assertEqual(fm["status"], "ready-to-publish")
+        self.assertEqual(fm["status"], "accepted")
         self.assertEqual(hashing.draft_hash(updated), before)
         self.assertFalse(review.stale(updated, fm["signoffs"]))
 

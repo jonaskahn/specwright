@@ -201,7 +201,7 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
                 result["available"].append("request-publish")
                 if action == "request-publish":
                     result.update(station="publish", condition="in-progress", available=["sw-ship"])
-        elif status in ("ready-to-publish", "published", "ready-for-dev", "in-development"):
+        elif status in ("accepted", "published", "ready-for-dev", "in-development"):
             from kitlib import task_validation
 
             planning = task_validation.planning(base, feat)

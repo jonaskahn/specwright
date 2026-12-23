@@ -154,7 +154,7 @@ class MenuTests(Base):
         (prompts / "SESSION-001.md").write_text("# Session 1\n")
         rows = [
             row("REF:FEAT-001", "plan", "complete", "ready-for-dev"),
-            row("REF:FEAT-002", "plan", "in-progress", "ready-to-publish"),
+            row("REF:FEAT-002", "plan", "in-progress", "accepted"),
             row("REF:FEAT-003", "spec", "not-started"),
         ]
         answer = handoff.decide(rows, done="sw-forge")
@@ -172,7 +172,7 @@ class MenuTests(Base):
 
     def test_after_craft_plan_craft_or_later(self):
         rows = [
-            row("REF:FEAT-001", "plan", "blocked", "ready-to-publish"),
+            row("REF:FEAT-001", "plan", "blocked", "accepted"),
             row("REF:FEAT-002", "spec", "not-started"),
         ]
         answer = {
@@ -192,7 +192,7 @@ class MenuTests(Base):
                 "REF:FEAT-002",
                 "plan",
                 "blocked",
-                "ready-to-publish",
+                "accepted",
                 ["TASK-002-1 traces AC-002-9, which the feature lacks"],
             )
         ]
@@ -334,9 +334,7 @@ class ChangeTests(Base):
             recordops.nested_change(self.ctx(), "FEAT-001", "x change", "", {})
 
     def test_a_draft_is_edited_directly(self):
-        self.draft.write_text(
-            self.draft.read_text().replace("status: ready-to-publish", "status: draft")
-        )
+        self.draft.write_text(self.draft.read_text().replace("status: accepted", "status: draft"))
         with self.assertRaisesRegex(recordops.RecordError, "edit its feature directly"):
             recordops.change_of(self.ctx(), "FEAT-001", "x change", "", {})
 

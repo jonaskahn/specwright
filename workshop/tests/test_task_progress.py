@@ -46,7 +46,7 @@ class TaskProgressTests(WorkflowTestCase):
             ),
         )
 
-    def accepted(self, status="ready-to-publish"):
+    def accepted(self, status="accepted"):
         """Put the draft in an accepted status with a sign-offs entry bound to its body hash."""
         text = self.draft.read_text()
         head, sep, body = text.partition("\n---\n")

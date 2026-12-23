@@ -292,7 +292,7 @@ class JiraStateTests(unittest.TestCase):
         cases = {
             ("draft", False): "spec",
             ("in-review", False): "review",
-            ("ready-to-publish", False): "accepted",
+            ("accepted", False): "accepted",
             ("published", True): "planned",
             ("in-development", True): "in-development",
             ("done", True): "done",

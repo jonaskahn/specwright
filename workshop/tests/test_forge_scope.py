@@ -51,7 +51,7 @@ class ForgeScopeTests(WorkflowTestCase):
         )
         return taskdoc.write(self.base, feat, text)
 
-    def accepted(self, status="ready-to-publish"):
+    def accepted(self, status="accepted"):
         text = self.draft.read_text()
         head, sep, body = text.partition("\n---\n")
         head = __import__("re").sub(r"^status:.*$", f"status: {status}", head, count=1, flags=8)

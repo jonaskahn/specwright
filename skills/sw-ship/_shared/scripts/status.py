@@ -126,7 +126,7 @@ def recommend(state, lint, drift, signoff, questions, changes):
         return "trace capability", "BA"
     if state == "ready-for-dev":
         return "implementation", "Dev and QA"
-    if state == "ready-to-publish":
+    if state == "accepted":
         return ("sw-ship", "BA (after PO OK)") if signoff in FRESH_LABELS else ("sw-craft", "PO")
     if state == "in-review":
         return "sw-craft", "PO"
@@ -193,7 +193,7 @@ def build_report(root: Path, scopes=None, today=None):
             board_item = lifecycle.feature(base, key)
             next_skill, turn = recommend(state, lint, drift, signoff, questions, changes)
             if (
-                state in ("draft", "ready-to-publish", "published", "ready-for-dev")
+                state in ("draft", "accepted", "published", "ready-for-dev")
                 and not changes
                 and drift in (UNKNOWN, "none", "—", "clean")
             ):
@@ -206,7 +206,6 @@ def build_report(root: Path, scopes=None, today=None):
                 {
                     "id": key,
                     "state": state,
-                    "state_label": schema.STATE_LABELS.get(state, state),
                     "station": board_item["station"],
                     "condition": board_item["condition"],
                     "blockers": board_item["blockers"],
@@ -234,7 +233,7 @@ def render(report):
         records = [f"{key.split(':')[-1]} open" for key in item["open_questions"]]
         records += [f"{key.split(':')[-1]} open" for key in item["open_changes"]]
         lines.append(
-            f"{item['id']} | {item['state_label']} | lint {item['lint']} | Jira: "
+            f"{item['id']} | {item['state']} | lint {item['lint']} | Jira: "
             f"{item['tracker']} | "
             + (", ".join(records) or "open records: none")
             + f" | next: {item['next']} ({item['turn']})"

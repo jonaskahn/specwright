@@ -755,7 +755,7 @@ class Stories(Nested):
 
     def setUp(self):
         super().setUp()
-        self.twin("FEAT-002", "ready-to-publish")
+        self.twin("FEAT-002", "accepted")
         self.twin("FEAT-003", "draft")
 
     def twin(self, feat, status):

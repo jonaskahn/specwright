@@ -171,7 +171,7 @@ class AcceptTests(SoloTestCase):
     def test_accept_needs_no_approver_and_no_url(self):
         updated = self.accept()
         fm, _ = frontmatter.split(updated)
-        self.assertEqual(fm["status"], "ready-to-publish")
+        self.assertEqual(fm["status"], "accepted")
         digest = hashing.short(hashing.draft_hash(updated))
         self.assertEqual(fm["signoffs"], [f"self | accept | sha256:{digest} | {date.today()}"])
         self.assertEqual(lifecycle.approval_state(self.base, "FEAT-001", updated), "fresh")
@@ -291,7 +291,7 @@ class AcceptTests(SoloTestCase):
         done = run("accept", *common, "--hash", shown)
         self.assertEqual(done.returncode, 0, done.stderr)
         self.assertTrue(json.loads(done.stdout)["accepted"])
-        self.assertEqual(frontmatter.split(self.draft.read_text())[0]["status"], "ready-to-publish")
+        self.assertEqual(frontmatter.split(self.draft.read_text())[0]["status"], "accepted")
         self.assertEqual(run("verify", *common).returncode, 2)
 
     def test_a_refused_accept_leaves_no_skip_note_behind(self):
@@ -521,7 +521,7 @@ class LintTests(unittest.TestCase):
         self.assertEqual(self.findings(owner, {"approvers": approvers}), [])
 
     def test_l045_is_met_by_a_fresh_accept(self):
-        base = update(GOOD, status="ready-to-publish")
+        base = update(GOOD, status="accepted")
         digest = hashing.short(hashing.draft_hash(base))
         accepted = doc(update(base, signoffs=[f"self | accept | sha256:{digest} | 2026-11-12"]))
         manifest = {}
@@ -538,7 +538,7 @@ class StatusTests(SoloTestCase):
         graph.build(self.root, "REF")
         feature = self.status.build_report(self.root)["features"][0]
         self.assertEqual(feature["signoff"], "accepted")
-        self.assertEqual(feature["state_label"], "accepted")
+        self.assertEqual(feature["state"], "accepted")
         # Accepted with no tasks yet: the BA writes them next, never told to wait for forge.
         self.assertEqual(feature["next"], "sw-craft")
 

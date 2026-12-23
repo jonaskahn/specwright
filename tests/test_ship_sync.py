@@ -43,7 +43,7 @@ class Workspace(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def feature_doc(self, status="ready-to-publish", extra=""):
+    def feature_doc(self, status="accepted", extra=""):
         self.put(
             self.base / "work/general/FEAT-003/FEAT-003.feature.md",
             FEATURE.format(status=status, extra=extra),

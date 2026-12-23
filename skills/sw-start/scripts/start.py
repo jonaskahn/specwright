@@ -326,7 +326,7 @@ def route(state):
         return ("sw-craft", "drafts remain in specification")
     if feats.get("in-review"):
         return ("sw-craft", "a feature was submitted to review")
-    if feats.get("ready-to-publish"):
+    if feats.get("accepted"):
         return (
             "sw-forge",
             "reviewed requirements have no implementation plan yet; forge plans one feature",

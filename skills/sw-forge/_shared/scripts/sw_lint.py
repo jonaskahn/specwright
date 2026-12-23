@@ -826,7 +826,7 @@ def lint_document(doc, ctx):
             or questions == "None"
             or feature_lint.is_reasoned_none(questions)
         )
-        if fm["status"] in {"ready-to-publish", "published", "ready-for-dev"} and not resolved:
+        if fm["status"] in {"accepted", "published", "ready-for-dev"} and not resolved:
             emit("L-018", "resolve Open questions to None", doc.line("Open questions"))
     markers = doc.body.count("[NEEDS CLARIFICATION")
     if doc.feature_doc or fm["type"] in {"br", "nfr"}:
@@ -979,7 +979,7 @@ def lint_document(doc, ctx):
             emit("L-044", f"Jira status differs from mapped repository status ({expected})")
     if fm["type"] == "feature" and not doc.card:
         if fm["status"] in {
-            "ready-to-publish",
+            "accepted",
             "published",
             "ready-for-dev",
             "in-development",

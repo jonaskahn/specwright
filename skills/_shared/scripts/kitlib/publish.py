@@ -26,7 +26,7 @@ CONFIRM = re.compile(r"^PUBLISH ([A-Z]{2,5}:FEAT-\d{3}) ([0-9a-f]{8})$")
 
 
 # Every accepted state publishes, and so do the build states: a published item keeps updating.
-PUBLISHABLE = ("ready-to-publish", "published", "ready-for-dev", "in-development", "done")
+PUBLISHABLE = ("accepted", "published", "ready-for-dev", "in-development", "done")
 
 
 class PublishError(ValueError):

@@ -15,7 +15,7 @@ rest of this file covers a formal sign-off, which a project may add; it is never
 | Content hash | `sha256:<12>` of the current draft. |
 
 `scripts/review.py verify` enforces all four. Only after verification passes, `promote` also
-writes `status: ready-to-publish` and appends the sign-off line.
+writes `status: accepted` and appends the sign-off line.
 
 ## Kinds
 

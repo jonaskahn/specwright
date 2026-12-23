@@ -996,7 +996,7 @@ class RuleTests(unittest.TestCase):
         self.assertNotIn("L-080", {f.rule for f in self.findings(doc())})
 
     def test_l082(self):
-        text = GOOD.replace("status: ready-to-publish", "status: ready-for-dev")
+        text = GOOD.replace("status: accepted", "status: ready-for-dev")
         document = doc(text)
         put(self.base / "work/general/FEAT-001/FEAT-001.feature.md", text)
         self.assertIn("L-082", {f.rule for f in self.findings(document)})

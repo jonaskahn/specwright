@@ -12,7 +12,7 @@ rules SKILL.md reads first (`_shared/references/kernel.md` and the others its Re
    confirm). How forge is entered: `_shared/references/handoff.md`, The role
    boundary.
 1. Resolve scope before any write. Refuse a feature that is not accepted (status
-   ready-to-publish, published, ready-for-dev, in-development or done); point to sw-craft. The
+   accepted, published, ready-for-dev, in-development or done); point to sw-craft. The
    approval must also be current (`_shared/references/governance.md`), and the tasks must not
    be stale: run `scripts/tasks.py --feat FEAT-NNN` and stop on its findings.
 2. Read the graph context for the feature (`_shared/references/query-cookbook.md`) and only the

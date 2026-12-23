@@ -23,7 +23,7 @@ Run before recording or promoting an approval. Evidence shapes: `approval-eviden
 
 - [ ] The user said yes in plain words to the displayed feature and hash, now, or handed this
       accept to the agent (`--by`: `_shared/references/governance.md`, Who confirmed).
-- [ ] `scripts/review.py accept` wrote `ready-to-publish` (shown as accepted) and the line
+- [ ] `scripts/review.py accept` wrote `accepted` and the line
       `self | accept | sha256:<12> | <date>`.
 
 ## Formal sign-off (optional, never needed)

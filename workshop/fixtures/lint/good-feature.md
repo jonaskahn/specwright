@@ -4,7 +4,7 @@ type: feature
 scope: REF
 title: Submit a return request
 aliases: []
-status: ready-to-publish
+status: accepted
 bo: [BO-001]
 signoffs:
   - PO | Mira Chen | 2026-11-10 | https://approval.example/returns/1 | sha256:635df67d3285689a4350d1891ce59836ceefb6ddb4f9d2db9e534ad46a7e530c

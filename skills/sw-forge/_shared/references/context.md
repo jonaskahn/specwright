@@ -44,7 +44,7 @@ external key mappings in the ID registry. Use qualified IDs (`SCOPE:FEAT-NNN`) a
 | Scope | The short name of one project, for example `REF`. Pass it as `--scope`; a program needs it for every write. |
 | Scope root | One project's folder (the spec root when flat, `projects/<SCOPE>/` in a program). Its folders are `inputs/`, `analysis/`, `work/`, `records/`, each with an `INDEX.md` board, and `.metadata/`, which has no board (`sw-start/references/layouts.md`). |
 | Active approval | An accept line or formal sign-off whose hash still matches the current feature. A content change makes it stale. |
-| Accepted | Stored status `ready-to-publish`, always shown as accepted. The approval then reads `accepted` or `signed-off`. |
+| Accepted | Status `accepted`. The approval then reads `accepted` or `signed-off`. |
 | Lead, worker | In a parallel batch the lead is the session agent that guards the writes and saves shared state; a worker is a sub-agent that writes one item's files. |
 | Lint gate | `sw_lint.py --root <project> --gate draft\|review\|publish` (in `_shared/scripts` of the skills that lint). Exit 0 clean; 10, 20 or 30 means blocking findings at that gate. |
 | DoR | The definition of ready for review: `dor.md`. |

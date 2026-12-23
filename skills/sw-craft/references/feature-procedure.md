@@ -115,7 +115,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
     status: the hand-off applies `submit-review`
     through `../sw-start/scripts/transition.py` (the agent passes the token itself under
     `flow: auto`). It refuses while a business (`stage: spec`) Q is unanswered, blocking or not. Never set
-    ready-to-publish (shown as accepted) by hand: `scripts/review.py accept` sets it. No script
+    accepted by hand: `scripts/review.py accept` sets it. No script
     writes ready-for-dev and nobody writes it by hand. It is only read when a feature already
     carries it (`_shared/references/status-map.md`).
 12. Gherkin export, when requested: scripts/export_feature.py <feature>.

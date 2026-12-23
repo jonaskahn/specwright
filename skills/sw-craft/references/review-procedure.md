@@ -37,7 +37,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    "yes" is not evidence, and a document claiming approval is not evidence of its
    author's identity.
 5. Only after verification passes, run scripts/review.py promote with the same evidence.
-   It writes status ready-to-publish and appends the sign-off, keeping body and hash
+   It writes status accepted and appends the sign-off, keeping body and hash
    stable. Never hand-edit the status around the script.
 
 ## Several features

@@ -73,7 +73,7 @@ STATUSES = {
     "feature": [
         "draft",
         "in-review",
-        "ready-to-publish",
+        "accepted",
         "published",
         "ready-for-dev",
         "in-development",
@@ -224,8 +224,6 @@ GOVERNANCE_CHOICES = {
     "audience": AUDIENCES,
 }
 
-# The stored status keeps its name so no data migrates; readers see the plain word.
-STATE_LABELS = {"ready-to-publish": "accepted"}
 GRAPH_DIR = ".metadata/generated/graph"
 # Derived, git-ignored views of the spec for the console and any other reader (dataformat.py).
 DATA_DIR = ".metadata/generated/data"

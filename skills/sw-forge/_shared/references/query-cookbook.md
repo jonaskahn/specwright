@@ -14,7 +14,7 @@ and --offset.
 | What sits under FEAT-001?                 | down FEAT-001 --depth 3                                      |
 | How are TASK-001-1 and BO-001 connected?  | path TASK-001-1 BO-001                                       |
 | What does changing BR-001 reach?          | impact BR-001 (also accepts a Tracker key)                      |
-| Which features are ready to publish?      | find --kind feat --status ready-to-publish                   |
+| Which features are accepted?              | find --kind feat --status accepted                           |
 | What assets support FEAT-001?             | neighbors FEAT-001 --dir in --rel supports                   |
 | Which spec items use ASSET-001?           | neighbors ASSET-001 --dir out --rel supports                 |
 | What should an agent read for TASK-001-1? | context TASK-001-1, add --with-text --budget 4000 for slices |
@@ -22,7 +22,7 @@ and --offset.
 
 Per-item resume uses `board --item REF:FEAT-001 --format json`. `board --station spec` filters stations. This query requires
 a fresh graph and returns items separately from rendered lines. A status
-ready-to-publish is not proof that plan/task checks or remote-write gates pass.
+`accepted` is not proof that plan/task checks or remote-write gates pass.
 
 Output reading:
 

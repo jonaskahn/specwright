@@ -69,7 +69,7 @@ class ChainTests(WorkflowTestCase):
 
     def accept(self, feat, group="general"):
         path = self.base / f"work/{group}/{feat}/{feat}.feature.md"
-        text = path.read_text().replace("status: draft", "status: ready-to-publish", 1)
+        text = path.read_text().replace("status: draft", "status: accepted", 1)
         head, sep, body = text.partition("\n---\n")
         digest = hashing.short(hashing.draft_hash(text))
         head += f"\nsignoffs:\n  - self | accept | sha256:{digest} | 2026-01-01"

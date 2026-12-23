@@ -514,7 +514,7 @@ class PromotionDebateGate(unittest.TestCase):
         done = self.run_cli("promote", *self.evidence_args(), "--skip-debate", "owner decided")
         self.assertEqual(done.returncode, 0, done.stderr)
         fm, _ = frontmatter.split(self.draft.read_text())
-        self.assertEqual(fm["status"], "ready-to-publish")
+        self.assertEqual(fm["status"], "accepted")
         record = self.draft.parent / "review/FEAT-001.debate.md"
         self.assertIn("owner decided", record.read_text(encoding="utf-8"))
 
@@ -526,7 +526,7 @@ class PromotionDebateGate(unittest.TestCase):
         done = self.run_cli("promote", *self.evidence_args())
         self.assertEqual(done.returncode, 0, done.stderr)
         fm, _ = frontmatter.split(self.draft.read_text())
-        self.assertEqual(fm["status"], "ready-to-publish")
+        self.assertEqual(fm["status"], "accepted")
 
     def test_verify_stays_read_only(self):
         before = self.draft.read_text()

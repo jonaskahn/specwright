@@ -89,7 +89,7 @@ def guard(base: Path, feat: str, what: str = "change") -> None:
         raise ValueError(refusal(feat, what))
 
 
-ACCEPTED = ("ready-to-publish", "published", "ready-for-dev")
+ACCEPTED = ("accepted", "published", "ready-for-dev")
 DELTA_STUB = (
     "| Target | Action | Source |\n| --- | --- | --- |\n"
     "| AC-<n>-1 | change | <the new wording's source> |\n"

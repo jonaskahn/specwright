@@ -16,7 +16,7 @@ describe('the model of the trace project', async () => {
     expect(stageOf({ state: 'done', station: 'plan' })).toBe('done');
     expect(stageOf({ state: 'in-development', station: 'plan' })).toBe('build');
     expect(stageOf({ state: 'draft', station: 'shape' })).toBe('shape');
-    expect(stageOf({ state: 'ready-to-publish', station: 'publish' })).toBe('plan'); // publishing is not done
+    expect(stageOf({ state: 'accepted', station: 'publish' })).toBe('plan'); // publishing is not done
     expect(stageOf({ state: 'in-development', station: 'publish' })).toBe('build');
   });
 
