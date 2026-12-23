@@ -168,7 +168,7 @@ export function hoist(items: Criterion[]): { items: Criterion[]; background: Sec
 type Table = Extract<Block, { t: 'table' }>;
 const COLUMN = /^(given|when|then)\b\s*(.*)$/i;
 
-/** A table whose first column is the criterion ID: `| ID | Case | Given order | When | Then |`. */
+/** A table whose first column is the number of the criterion, then its case and its steps. */
 function isCriteriaTable(block: Block): block is Table {
   return block.t === 'table' && /^(id|ac)$/i.test(plainOf(block.head[0] ?? []).trim());
 }

@@ -1,5 +1,5 @@
 {
- "bytes": 624229,
+ "bytes": 624224,
  "console": "2.2.1",
  "files": {
   ".nvmrc": "sha256:68ca3fba3b7e864770cb61aeb306d4bd4354b68ab4dd38450860c5d823e42a53",
@@ -64,7 +64,7 @@
   "src/lib/format.ts": "sha256:6856504ea3fe78c8ec09f193469ab2316c725e74ed191ba217efb625217c277f",
   "src/lib/listkit.ts": "sha256:ba390310d0a94a729886c7a1db96e669f08b3a0d7c8252c3b0775c66bb22144c",
   "src/lib/live.ts": "sha256:592f365c245ea77448aea2f64593b915ceee57a46544e8f86fccac71e45933d6",
-  "src/lib/markdown/criteria.ts": "sha256:419eba69b673ef223bce702e9a2355ec98a4d6440aa18b172247e0bb6b9953aa",
+  "src/lib/markdown/criteria.ts": "sha256:dff167061959c783f2d3237e9fa896e284bbfbfa0de8811b89ce2dbe75feb9e5",
   "src/lib/markdown/links.ts": "sha256:8c844e2526c0b5c4d0a5e9b1c5e39e424d889ad61563401e5cb914a09018ed33",
   "src/lib/markdown/parse.ts": "sha256:db84b275cdfa9ef636a365af7c300999233869cb624b037b48424c554199b589",
   "src/lib/markdown/tasks.ts": "sha256:5e70f89d9aafa382b28872655bdc26696c7a101f9d8f4b990ab1672b727e73a0",
@@ -122,6 +122,6 @@
   "vite.config.ts": "sha256:4de61798e95d9ea3cf3879ff2b4973a72f5b7938a31272670eb177a9c319709c"
  },
  "formatVersion": 1,
- "tree": "sha256:3c56eba839724d401b905a486e0ae9275ebc2f519dd339b074f7b69b39260233",
- "zip": "sha256:e4ebf4618c3987a55ee2e0fb0a51b7676f83189ca6e4c96162cc8aa59b2e1d46"
+ "tree": "sha256:6f6e915326b59fe1787c69229f738d7448f5cfc77969337327248009bff3e3eb",
+ "zip": "sha256:546e0f0511b7defe60b178da591567ba54647da1282f7d90987e3ddde2b7027d"
 }
