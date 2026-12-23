@@ -68,8 +68,8 @@ Stop, say why in one line, and ask (limits: `stop-and-ask.md`) when:
    (station skills: `completion.md`, Repair). Never weaken a rule to keep moving.
 4. **The state is unknown**: conflicting decisions, an incomplete transaction, an unknown
    station. Inspect; never guess.
-5. **The next step is outside the local pipeline**: publication, a runtime install, a workspace
-   upgrade, rewinding published text. These keep their own explicit confirmations.
+5. **The next step is outside the local pipeline**: publication, a runtime install, rewinding
+   published text. These keep their own explicit confirmations.
 6. **The user asked to stop**: "only spec FEAT-004", "stop after review", "pause". Pass
    `--until <station>` to `handoff.py` and stop there.
 7. **The pipeline is finished**: every requested item reached the end of
@@ -208,7 +208,7 @@ checkpoint, and stop with "Say continue to pick up at <next skill>". The files c
 - Approve, sign off or accept a split. Those come from the user's answer to what was shown.
 - Publish, write to a tracker (Jira, GitHub, GitLab) or Confluence, or enter sw-ship. A stored tracker preference is no
   request.
-- Install a runtime or upgrade a workspace without the exact command confirmed this session.
+- Install a runtime without the exact command confirmed this session.
 - Skip lint, DoR or the task check, or retry past the one repair pass.
 - Loop: when the same skill would run again on the same items with nothing changed, `handoff.py`
   answers `stop` with "no progress". Inspect and report instead of retrying.

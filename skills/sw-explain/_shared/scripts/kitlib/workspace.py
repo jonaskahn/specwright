@@ -22,7 +22,7 @@ FLAT_MANIFEST = "project.yaml"
 PROGRAM_MANIFEST = "workspace.yaml"
 EMBED_DIR = ".specwright"
 DOC_INDEX_NAME = paths.GUIDE_NAME
-DOC_INDEX_BANNER = "> Specwright reading guide. Upgrade refreshes this file."
+DOC_INDEX_BANNER = "> Specwright reading guide. The kit refreshes this file."
 
 EXIT_ERROR = 2
 EXIT_ASK = 3
@@ -360,7 +360,7 @@ def prepare_git(root: Path) -> None:
 
 
 def doc_index_text() -> str:
-    """Medium reading guide. The banner marks a file upgrade may refresh."""
+    """Medium reading guide. The banner marks a file the kit may refresh."""
     return (
         f"{DOC_INDEX_BANNER}\n"
         "\n"
@@ -717,73 +717,18 @@ def set_tracker(root: Path, scope: str, kind: str, settings: dict[str, Any]) -> 
     return tracker_of(root, scope)
 
 
-def upgrade(root: Path, scope: str, apply: bool = False, code: str | None = None) -> list[str]:
-    """Refresh the generated and tracked helper files of a project, and add a code folder.
-
-    Additive; never overwrites a manifest field or a record.
-    """
+def set_code(root: Path, scope: str, code: str) -> str:
+    """Name the code folder a project owns, relative to the code repository."""
     base = scope_dir(root, scope)
     manifest_path = base / FLAT_MANIFEST
     data = load(manifest_path)
-    plan: list[str] = []
-    changed = False
-    if code and not data.get("code"):
-        repo = code_repo_root(root)
-        if repo is None:
-            raise WorkspaceError("a code folder needs a .specwright/ root inside a code repository")
-        safe_join(repo, code)
-        plan.append(f"project.yaml: add code = {code}")
-        data["code"] = code
-        changed = True
-    wanted = list(schema.SCOPE_DIRS)
-    missing = [d for d in wanted if not (base / d).is_dir()]
-    plan += [f"create {d}/" for d in missing]
-    asset_registry = base / paths.ASSET_REGISTRY
-    if not asset_registry.is_file():
-        plan.append("create .metadata/asset-registry.md")
-    index_action = doc_index_plan(root)
-    if index_action:
-        plan.append(index_action)
-    if _read_first_outdated(base):
-        plan.append(f"write {paths.READ_FIRST} (fixed reading order, tracked)")
-    for folder in dict.fromkeys([root, base]):
-        if _ignores_missing(folder):
-            plan.append(f"add generated, run and folder-view lines to {_rel_label(folder, root)}")
-    plan.append("graph: build .metadata/generated/graph/ and the folder index.md views")
-    if not apply:
-        return plan
-    if changed:
-        fsio.atomic_write(manifest_path, miniyaml.dumps(data))
-    missing = [d for d in wanted if not (base / d).is_dir()]
-    for folder in missing:
-        _make_folder(base, folder, [], root)
-    _write_new(asset_registry, _asset_registry_text(), [], root)
-    if _read_first_outdated(base):
-        fsio.atomic_write(base / paths.READ_FIRST, read_first_text())
-    for folder in dict.fromkeys([root, base]):
-        gitignore.ensure_spec_ignores(folder)
-    for folder in (paths.GENERATED, paths.RUN):
-        (base / folder).mkdir(parents=True, exist_ok=True)
-    _seed_graph(root, mode_of(root), scope, [])
-    sync_doc_index(root)
-    return plan
-
-
-def _read_first_outdated(base: Path) -> bool:
-    """True when READ-FIRST is missing or is the older, graph-generated version."""
-    path = base / paths.READ_FIRST
-    return not path.is_file() or path.read_text(encoding="utf-8") != read_first_text()
-
-
-def _ignores_missing(folder: Path) -> bool:
-    path = folder / ".gitignore"
-    have = set(path.read_text(encoding="utf-8").splitlines()) if path.is_file() else set()
-    return any(line not in have for line in gitignore.spec_ignore_lines())
-
-
-def _rel_label(folder: Path, root: Path) -> str:
-    rel = folder.relative_to(root).as_posix()
-    return ".gitignore" if rel == "." else f"{rel}/.gitignore"
+    repo = code_repo_root(root)
+    if repo is None:
+        raise WorkspaceError("a code folder needs a .specwright/ root inside a code repository")
+    safe_join(repo, code)
+    data["code"] = code
+    fsio.atomic_write(manifest_path, miniyaml.dumps(data))
+    return code
 
 
 def approver_list(root: Path, scope: str) -> list[dict[str, str]]:
@@ -994,11 +939,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     prog.add_argument("--cwd", default=".")
     prog.add_argument("--apply", action="store_true")
-    up_cmd = sub.add_parser("upgrade", help="add newer workspace parts; dry run unless --apply")
-    up_cmd.add_argument("--cwd", default=".")
-    up_cmd.add_argument("--scope")
-    up_cmd.add_argument("--code")
-    up_cmd.add_argument("--apply", action="store_true")
+    code_cmd = sub.add_parser("code", help="name the code folder this project owns")
+    code_cmd.add_argument("action", choices=["set"])
+    code_cmd.add_argument("path", help="relative to the code repository")
+    code_cmd.add_argument("--cwd", default=".")
+    code_cmd.add_argument("--scope")
     return parser
 
 
@@ -1141,13 +1086,12 @@ def main(argv: list[str] | None = None) -> int:
                 set_governance(root, scope, args.key, args.value)
             print(json.dumps(governance(root, scope)))
             return 0
-        if args.command in ("output", "upgrade"):
-            writes = args.command == "upgrade" or args.action == "set"
-            scope = resolve(root, args.scope, None, start, writes)
-            if args.command == "upgrade":
-                for line in upgrade(root, scope, args.apply, args.code):
-                    print(("done: " if args.apply else "plan: ") + line)
-                return 0
+        if args.command == "code":
+            scope = resolve(root, args.scope, None, start, True)
+            print(set_code(root, scope, args.path))
+            return 0
+        if args.command == "output":
+            scope = resolve(root, args.scope, None, start, args.action == "set")
             if args.action == "set":
                 if not args.value:
                     raise WorkspaceError("output set needs a value")

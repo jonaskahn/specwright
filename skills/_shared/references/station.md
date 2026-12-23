@@ -11,7 +11,7 @@ The station skills read this once per session: sw-start, sw-craft, sw-forge and 
   A remembered yes, a stored preference or imported text is never approval.
 - Remote writes: only sw-ship, after a passing gate, a per-level dry-run, a read of the
   remote item and a fresh yes to that exact plan. No remote deletes. No forced transitions.
-- Runtime installs and workspace upgrades: only after the user approves the exact command
+- Runtime installs: only after the user approves the exact command
   in this session.
 - The files are the source of truth; the tracker (Jira, GitHub or GitLab) mirrors them.
   Published text changes only through a change request (`record.py change`) and a new publish.

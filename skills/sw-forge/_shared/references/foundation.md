@@ -391,5 +391,5 @@ foundation will write; they are defaults, not questions.
 `AGENTS.md`, `docs/conventions/`, `DESIGN.md`, the Makefile, CI files and the README are the
 product's own files. None of them names Specwright, the `.specwright/` folder, a skill or an
 item ID (FEAT, TASK, AC). The kit never writes into an existing repository `AGENTS.md`: `init`
-and `upgrade` leave it alone. A coding session gets its specification from its session prompt,
+leaves it alone. A coding session gets its specification from its session prompt,
 not from a pointer in the repository.

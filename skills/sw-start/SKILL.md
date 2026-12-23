@@ -118,8 +118,8 @@ Never a product feature, task, plan or tracker issue.
 
 ## Stop when
 
-A scope or spec-root choice, setup answers, a stack lock, a runtime install, a workspace
-upgrade, a spec-history switch (the dry run is shown, `--apply` waits for a yes), or
+A scope or spec-root choice, setup answers, a stack lock, a runtime install, a spec-history
+switch (the dry run is shown, `--apply` waits for a yes), or
 `handoff.mode` is `stop` (question limits: `_shared/references/stop-and-ask.md`).
 
 ## Finish

@@ -60,26 +60,22 @@ class FlatTests(WorkspaceTestCase):
         taken = ids.taken_ids(self.root)
         self.assertNotIn("FEAT-001", taken)
 
-    def test_init_and_upgrade_never_touch_the_repository_agent_files(self):
+    def test_init_never_touches_the_repository_agent_files(self):
         repo = self.root.parent / "with-agents"
         repo.mkdir()
         (repo / "AGENTS.md").write_text("# Rules\n\nKeep this.\n")
         workspace.init(repo, "flat", "REF", "Refunds")
-        workspace.upgrade(repo / ".specwright", "REF", apply=True)
         self.assertEqual((repo / "AGENTS.md").read_text(), "# Rules\n\nKeep this.\n")
 
-    def test_upgrade_refreshes_a_banner_index_and_leaves_a_foreign_one(self):
-        self.init_flat()
-        path = self.root / "GUIDE.md"
-        path.write_text(workspace.DOC_INDEX_BANNER + "\n\nstale\n")
-        plan = workspace.upgrade(self.root, "REF")
-        self.assertIn("refresh GUIDE.md", plan)
-        self.assertIn("stale", path.read_text())
-        workspace.upgrade(self.root, "REF", apply=True)
-        self.assertEqual(path.read_text(), workspace.doc_index_text())
-        path.write_text("# Mine\n")
-        workspace.upgrade(self.root, "REF", apply=True)
-        self.assertEqual(path.read_text(), "# Mine\n")
+    def test_code_set_names_the_folder_inside_the_repository(self):
+        repo = self.root.parent / "with-code"
+        repo.mkdir()
+        workspace.init(repo, "flat", "REF", "Refunds")
+        spec = repo / ".specwright"
+        self.assertEqual(workspace.set_code(spec, "REF", "services/api"), "services/api")
+        self.assertEqual(workspace.load(spec / "project.yaml")["code"], "services/api")
+        with self.assertRaises(workspace.WorkspaceError):
+            workspace.set_code(spec, "REF", "../outside")
 
     def test_init_always_creates_the_spec_root_under_dot_specwright(self):
         repo = self.root.parent / "plain"
@@ -181,15 +177,6 @@ class FlatTests(WorkspaceTestCase):
         (self.root / "README.md").write_text("a file, not a folder")
         self.assertEqual(workspace.stray_folders(self.root), ["old-notes", "scratch"])
         self.assertEqual(workspace.stray_folders(self.root, ["scratch/"]), ["old-notes"])
-
-    def test_upgrade_adds_the_new_folders_to_an_older_workspace(self):
-        self.init_flat()
-        import shutil
-
-        shutil.rmtree(self.root / "inputs/sources/imports")
-        plan = workspace.upgrade(self.root, "REF", apply=True)
-        self.assertIn("create inputs/sources/imports/", plan)
-        self.assertTrue((self.root / "inputs/sources/imports/.gitkeep").is_file())
 
     def test_init_refuses_to_overwrite(self):
         self.init_flat()

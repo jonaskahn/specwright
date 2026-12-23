@@ -56,8 +56,6 @@ anything else; every other step needs it.
    show `runtime.sh plan node`, and ask once whether to install it. Run
    `runtime.sh install node --yes` only after the user approves that exact plan in this
    session (`_shared/references/runtime.md`). If they decline, everything else keeps working.
-8. Workspace older than the graph schema: show the scripts/workspace.py upgrade dry-run; run
-   with --apply only after the user agrees.
 
 ## Consumer check
 

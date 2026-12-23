@@ -74,7 +74,7 @@
   "scripts/kitlib/tracker.py": "109e2c6f00d3",
   "scripts/kitlib/verify.py": "00f7a97ab888",
   "scripts/kitlib/waves.py": "1e629eb7e9a6",
-  "scripts/kitlib/workspace.py": "80b31234a01d",
+  "scripts/kitlib/workspace.py": "10e55e682a94",
   "scripts/kitlib/writelog.py": "0fd690e30bcb",
   "scripts/recap.py": "0ee7f5d96756",
   "scripts/runtime-pins.tsv": "171edd1c7961",
