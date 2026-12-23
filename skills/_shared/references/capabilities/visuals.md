@@ -11,15 +11,17 @@ actors to bypass the gate. No diagram creates policy or approval.
 
 ## Workflow triggers
 
+Only sw-craft draws; the other skills read the pictures it made.
+
 - Shape: render only when a process or context picture resolves a concrete ambiguity.
-- Specify: run illustration_check.py and act on the chip. Render and embed when the chip says a
+- Features: run illustration_check.py and act on the chip. Render and embed when the chip says a
   picture is needed: complex behavior, state transitions, meaningful UI relationships
   or a stale picture.
-- Plan: render dependencies or architecture only when supported by evidence and useful.
-  Read a diagram when one exists; note no illustration when the chip says so.
 - Review: report the illustration chip. A warning does not block approval. Repair a
   stale picture within scope before the final hash.
-- Publish: validate referenced assets and visuals before the final dry-run.
+- Any station: draw when the person asks for a picture.
+- Plan (sw-forge) and publish (sw-ship) read the embedded pictures; they never draw. A picture
+  they need goes back to sw-craft.
 
 ## Rendering
 
