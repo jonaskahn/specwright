@@ -7,7 +7,7 @@ pack has nothing for it; say "none" for gaps.
 | --- | --- | --- |
 | 1. What you ask | The question in one line, in plain words, and the item it is about (ID and title). For a "what if", the change it assumes. | `item`, `features` |
 | 2. Where it stands | Station and condition, status, approval, tasks and their status, plans, open questions, concerns. For a group, one line per feature. | `state`, `feature_states` |
-| 3. What to do | The next step and the skill that owns it, with its command. A change to an accepted feature: in place while untouched, else a nested change request (say why: the started tasks). The person decides; the answer only names the step. | `next` |
+| 3. What to do | The next step and the skill that owns it, with its command. A change to an accepted feature: in place while untouched, else a nested change request (say why: the started tasks). A picture would help the person see it: name sw-craft's draw on request ("draw FEAT-NNN"). The person decides; the answer only names the step. | `next` |
 | 4. What helps | The records that answer the question: objective, rules, decisions, questions, change requests, sources, diagrams, design files, conventions, code paths. Then the scripts that read more. Cite sources as `SRC-NNNN:Lnn#hash`, copied, never retyped. | `helps`, `design`, `conventions`, `scripts` |
 | 5. What it reaches | Features, criteria, tasks and Tracker keys a change would touch. | `impact` |
 | 6. What is missing | Each gap with its fix and owner. Add what the question needs and the workspace does not hold (no rule, no source, no screen): name it as an open question for sw-craft, or a concern for sw-forge. | `gaps` |
