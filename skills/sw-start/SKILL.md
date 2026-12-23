@@ -42,12 +42,13 @@ Never a product feature, task, plan or tracker issue.
 3. **New workspace** (`fresh_setup`). Read `surface`. If the message already names the change,
    that is the idea; never ask for it again. Ask only the `intake` questions the message and the
    surface left open, in the listed order (limits: `_shared/references/stop-and-ask.md`), each
-   with options and a recommendation (`references/intake.md`): the material they have (always asked; an empty
+   with options and a recommendation (`references/intake.md`): who the spec is for
+   (`--audience`, right after the idea), the material they have (always asked; an empty
    surface drops the document and live-system options), how far (`--until`), how heavy
    (`--depth`, recommended from the idea, saying what you saw), where the spec history lives
    (`--repo`). In the same turn, propose the project name and a 2–5 letter scope. Read back one
-   line ("I will: …") with the `intake_defaults` (audience, session size) the user may change,
-   then `scripts/workspace.py init`. Do not ask for groups or milestones here: sw-craft
+   line ("I will: …") with the audience and the `intake_defaults` (session size) the user may
+   change, then `scripts/workspace.py init`. Do not ask for groups or milestones here: sw-craft
    proposes them with the first split. A raw idea or mockup goes to sw-craft Discover first.
 4. **Existing project** (a feature added or changed, with or without `.specwright/`). Read
    `surface` and offer `context_intake`; the options name what the glance found. Scan only on

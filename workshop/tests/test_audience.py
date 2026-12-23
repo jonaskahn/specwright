@@ -186,14 +186,18 @@ class LintTests(unittest.TestCase):
 
 
 class StartTests(unittest.TestCase):
-    def test_the_audience_and_session_are_read_back_defaults_not_questions(self):
+    def test_the_audience_is_asked_right_after_the_idea(self):
+        apps = [{"scope": "MOB", "folder": "mobile"}, {"scope": "WEB", "folder": "web"}]
+        for surface in ({"empty": True}, {"apps": apps}):
+            question = start.intake_questions({}, surface)[1]
+            self.assertEqual(question["q"], "Who is the spec presented for?")
+            self.assertEqual(question["sets"], "workspace.py init --audience fusion|agents")
+
+    def test_the_session_size_is_a_read_back_default_not_a_question(self):
         asked = [q["q"] for q in start.intake_questions({}, {"empty": True})]
         shown = [q["q"] for q in start.INTAKE_DEFAULTS]
-        self.assertIn("Who is the spec presented for?", shown)
         self.assertTrue(any("one session" in q for q in shown))
         self.assertFalse(set(asked) & set(shown))
-        sets = " ".join(q["sets"] for q in start.INTAKE_DEFAULTS)
-        self.assertIn("workspace.py governance set audience fusion|agents", sets)
 
     def test_the_capability_card_drops_proof_only_when_every_project_is_agents(self):
         data = {"kit_version": "x", "scopes_state": []}

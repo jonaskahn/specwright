@@ -5,8 +5,8 @@
 user message names the work, it is the change; do not ask them to type it again. Ask only the
 questions the message and the surface left open, in the order `intake` lists them (the most
 needed first; the rest in the next message; limits: `_shared/references/stop-and-ask.md`), with
-options and a default. Defaults are recommendations only. `intake_defaults` (2b', 2c) are not asked: the
-read-back states them and the user may change them there.
+options and a default. Defaults are recommendations only. `intake_defaults` (2c) is not asked: the
+read-back states it and the user may change it there.
 
 0. No question about how the work is broken down: there is one model. Features are worked in
    groups; each feature carries its own tasks, written with it. Each feature is
@@ -20,6 +20,12 @@ read-back states them and the user may change them there.
    or a register. It does not offer discover-docs or an existing system. A surface with files
    names them (README, `docs/`, a code marker) and may offer a scan. `context_intake` uses the
    same glance. No document-body scan without consent.
+1a. Audience (`--audience`), asked right after the idea: who the spec is presented for.
+   `fusion` (the default) presents it for the owner, the team and the coding agent; `agents`
+   keeps every gate and the whole Discover conversation, and presents less for people
+   (`_shared/references/audience.md`). Recommend agents only when the user says coding agents
+   build it and no one else reads the spec; otherwise fusion. Skip when the message already
+   says it. Switchable later (`workspace.py governance set audience`).
 1b. Material (always ask, even when the message names the idea): "What material do you have
    for this?" with several picks allowed: mockups or designs, documents, tickets or a backlog,
    an app or code that already runs, links, or nothing yet. For each pick, ask the user to
@@ -46,11 +52,6 @@ read-back states them and the user may change them there.
    inside `.specwright/`, hidden from the code repository, nothing pushed). Recommend shared
    unless the user says the spec must not go to the remote with the code. Publishing to a
    tracker works in both. Switchable later (`workspace.py repo set`).
-2b'. Audience (`--audience`, read-back default): who the spec is presented for. `fusion` (the default) presents it
-   for the owner, the team and the coding agent; `agents` keeps every gate and the whole
-   Discover conversation, and presents less for people (`_shared/references/audience.md`).
-   Default agents only when the user says coding agents build it and no one else reads the
-   spec; otherwise fusion. Switchable later (`workspace.py governance set audience`).
 2c. Session size (`--session`, read-back default): how much one coding-agent prompt may carry
    (small ≈ 4 files, medium ≈ 8, large ≈ 15). Default medium.
 2d. Name and scope: propose both from the message ("Coffee pre-order", `CPO`); the user may

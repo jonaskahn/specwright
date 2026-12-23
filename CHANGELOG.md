@@ -133,8 +133,8 @@ Workspaces and files written by earlier releases are no longer read or migrated.
 - **Files.** `rtm.md` is tracked truth in `.metadata/`. Checkpoint, layout and manifest docs
   match the code; one ignore list in the kernel. Stale record templates and the unused forge
   tasks template removed.
-- **Intake** asks at most five questions per message; audience and session are read-back
-  defaults. Depth sets Discover and Value, not lenses or personas.
+- **Intake** asks at most five questions per message, the audience right after the idea; session
+  size is a read-back default. Depth sets Discover and Value, not lenses or personas.
 
 ### Conventions follow the project
 - Generated `docs/conventions/` files start from what the project already does (linter and

@@ -685,23 +685,26 @@ REPO_QUESTION = {
 }
 
 
-# Not asked at setup: the read-back states each default and the user may change it there.
+# Asked right after the idea: it decides what is made for people (audience.md).
+AUDIENCE_QUESTION = {
+    "q": "Who is the spec presented for?",
+    "options": [
+        "fusion: you, your team and the coding agent (cards, test cases, console, tracker)",
+        "agents: the coding agent; you still agree, accept and decide every step, with "
+        "less written for people",
+    ],
+    "default": "fusion: you, your team and the coding agent (cards, test cases, console, tracker)",
+    "recommend_from": (
+        "the message. Recommend agents when the owner says coding agents build it and no "
+        "one else reads the spec; otherwise fusion."
+    ),
+    "sets": "workspace.py init --audience fusion|agents",
+    "change_later": "workspace.py governance set audience fusion|agents",
+}
+
+
+# Not asked at setup: the read-back states the default and the user may change it there.
 INTAKE_DEFAULTS = [
-    {
-        "q": "Who is the spec presented for?",
-        "options": [
-            "fusion: you, your team and the coding agent (cards, test cases, console, tracker)",
-            "agents: the coding agent; you still agree, accept and decide every step, with "
-            "less written for people",
-        ],
-        "default": "fusion: you, your team and the coding agent (cards, test cases, console, "
-        "tracker)",
-        "recommend_from": (
-            "the message. Recommend agents when the owner says coding agents build it and no "
-            "one else reads the spec; otherwise fusion."
-        ),
-        "sets": "workspace.py governance set audience fusion|agents",
-    },
     {
         "q": "How much work can your coding agent take in one session?",
         "options": [
@@ -718,7 +721,7 @@ INTAKE_DEFAULTS = [
 def intake_questions(detected, surface=None):
     """First-run questions, most needed first; ask at most five per message, in this order.
 
-    Defaults are suggestions, never applied silently (`INTAKE_DEFAULTS` are shown in the
+    Defaults are suggestions, never applied silently (`INTAKE_DEFAULTS` is shown in the
     read-back instead of asked).
 
     An empty glance drops discover-docs and existing-system options. The user's message, when it
@@ -754,7 +757,7 @@ def intake_questions(detected, surface=None):
             ],
             "default": "an idea in words",
         }
-    questions = [start]
+    questions = [start, AUDIENCE_QUESTION]
     found = seen.get("apps") or []
     if found:
         listed = ", ".join(f"{a['scope']} → {a['folder']}/" for a in found)
