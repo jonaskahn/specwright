@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/diagrams/traditional-vs-specwright.svg" alt="两种构建方式。常规方式：想法、会议和聊天、工单、智能体猜测、评审发现缺口、返工回到工单。Specwright：想法、把问题谈清楚的对话、你确认的功能、任务、会话计划、智能体实现、按验收标准验证。" width="920" />
+  <img src="docs/diagrams/how-it-works.svg" alt="Specwright 的工作方式，从左到右：描述想法，把问题谈清楚，确认功能（还不行就退回修改），规划会话，实现一个会话，检查验收标准（未达标就进入下一个会话），完成并留下证据。" width="960" />
 </p>
 
 ## 演示
@@ -21,33 +21,15 @@ https://github.com/user-attachments/assets/88707ef3-d205-4041-a97b-2bf1fd80fccc
 
 ## 为什么
 
-- **编码智能体会按猜测去实现。** 需求只是一条聊天消息时，空白会在代码里被补上，直到评审时你才发现。
-- **留在聊天里的规格，第二天就没了。** 下一次会话或下一个人只能从头再来。
-- **没人说得清到底确认了什么。** 工单写的是有人想要什么，而不是你确认了什么。
+<p align="center">
+  <img src="docs/diagrams/two-ways.svg" alt="两种构建方式。常规方式：想法写在一条聊天消息里，智能体猜测空白，评审发现问题，工作再绕一圈。用 Specwright：先把问题谈清楚，你确认确切的文本，规划会话，智能体实现一个会话，代码按验收标准检查。" width="820" />
+</p>
 
-Specwright 先提问，把答案写进带验收标准和任务的功能文件，并把你的确认绑定到确切的文本。智能体据此一次一个会话地实现，结果按同一套验收标准检查。
-
-## 什么时候用
-
-| 你手上有 | Specwright 给你 |
-| --- | --- |
-| 一个新产品想法 | 一段简短的对话、一份你认可的简报、按里程碑拆分的功能 |
-| 要加到现有仓库里的功能 | 先弄清代码现在做什么，再把改动写成功能 |
-| 对已上线内容的修改 | 同一功能上的变更请求，带自己的任务 |
-| 要交给编码智能体的工作 | 会话计划和提示词，每份都带自己的检查 |
-| 使用 Jira、GitHub 或 GitLab 的团队 | 只在你要求时发布已确认的功能和任务 |
+编码智能体会按它猜的去实现。需求只是一条聊天消息时，空白就在代码里被填上，你要到评审时才发现。Specwright 先提问，把答案写进带验收标准和任务的功能文件，并把你的确认绑定到确切的文本。智能体据此一次一个会话地实现，代码按同一套验收标准检查。一切都留在你仓库的 `.specwright/` 里，是可以阅读、比较和提交的 Markdown，并可在 Claude Code、Codex、Cursor、Gemini CLI、GitHub Copilot 等环境中使用。
 
 一行代码的修复就不必用了，直接让智能体改。
 
-## 在哪里运行
-
-- **在你的仓库里，** 位于 `.specwright/`。纯 Markdown，可阅读、可比对、可提交。
-- **在你的编码智能体里：** Claude Code、Codex、Cursor、Gemini CLI、GitHub Copilot 等，安装程序会询问装到哪些。
-- **在你的电脑上：** 控制台是本地页面，只有在你发布时，工具才会写入 Jira、GitHub 或 GitLab。
-
-## 怎么用
-
-### 安装
+## 安装
 
 ```sh
 # macOS 和 Linux
@@ -66,55 +48,119 @@ npx skills add jonaskahn/specwright -g
 
 安装程序会询问要设置哪些智能体，默认对所有项目生效（只装到当前项目用 `--project` / `-Project`）。再次运行即可更新技能。技能需要 Python 3.10+ 和 Git，不需要额外的包；控制台需要 Node 24+。更多内容见[安装选项](docs/install.md)。
 
-### 开始
+## 使用场景
 
-在你的仓库里，对编码智能体说：
+在你的仓库里，用你自己的话对编码智能体说。下面几行只是示例；凡是该由你决定的地方，Specwright 都会停下来。
+
+### 把想法变成功能
 
 ```text
 start a spec for the refunds flow
 ```
 
+Specwright 提出那些智能体本来会靠猜的问题，每次几个，并把答案写进一份由你认可的简报。然后把工作拆成里程碑和功能，每个功能都有验收标准和任务。想要更短的对话，就说 `make the process light`。
+
+### 修改现有仓库已有的行为
+
 <p align="center">
-  <img src="docs/diagrams/chat-session.svg" alt="从退款想法到确认功能的示例对话" width="920" />
+  <img src="docs/diagrams/existing-repository.svg" alt="在现有仓库中：你提出功能，Specwright 读取代码现在做什么，你确认哪些已完成，Specwright 写出版本 1，再写出改动，你确认改动。" width="720" />
 </p>
 
-### 日常使用
+```text
+add partial refunds to the checkout
+```
 
-接着用平常的话说，或者直接调用技能名（`/sw-start`、`/sw-craft` 等）：
+当需求要修改、修复或补全代码已有的行为时，Specwright 会先读代码，并请你确认哪些已经完成。这成为该功能的版本 1，你的需求则作为在它之上的改动，这样今天能用的东西不会被意外覆盖。
 
-| 你说 | 会发生什么 |
-| --- | --- |
-| `continue` | 从上次停下的地方继续，遇到需要你决定的事会再停下 |
-| `accept FEAT-001` | 把你的确认绑定到功能的确切文本；之后的修改会再次请你确认 |
-| `change FEAT-001: allow refunds up to 30 days` | 直接修改，或在已开工后打开一个变更请求 |
-| `draw FEAT-001` | 按项目风格画出该功能的图 |
-| `explain FEAT-001` | 说明它的状态、缺什么、一次修改会影响到哪里 |
-| `plan FEAT-001` | 编码会话，每个都带给智能体的提示词 |
-| `verify FEAT-001` | 按完成定义检查实现后的代码 |
-| `open the console` | 一个本地页面，用来浏览、回答问题和确认 |
-| `publish FEAT-001 to Jira` | 先演练一遍，再执行你确认的发布 |
+### 确认的就是要实现的
 
-计划就绪后，把 `plans/prompts/SESSION-1.md` 交给编码智能体，一次一个会话。代码完成后运行 `verify FEAT-001`。
+```text
+accept FEAT-001
+```
 
-### 给人看，还是给智能体看
+你的确认绑定到功能的确切文本。之后改动一个词，Specwright 都会再次请你确认。计划只会根据已确认的功能编写。
+
+### 开工之后再修改
+
+<p align="center">
+  <img src="docs/diagrams/change-request.svg" alt="对已实现工作的修改：你提出修改，Specwright 打开一个变更请求，你确认它，编码智能体完成它的任务，然后 Specwright 更新功能文本。" width="820" />
+</p>
+
+```text
+change FEAT-001: allow refunds up to 30 days
+```
+
+在任何人开工之前，功能会直接修改，你再确认一次。开工之后，修改会成为一个变更请求，有自己的任务和计划，等其中最后一个任务完成时，功能才换成新的文本。一次修改会覆盖所有写着相同字句的功能。
+
+### 把工作交给编码智能体
+
+```text
+plan FEAT-001
+```
+
+sw-forge 把已确认的功能切成多个编码会话，每个会话在 `plans/prompts/SESSION-1.md` 里有一个提示词。一次交给智能体一个会话。多人可以同时规划不同的任务，设置里的 `session` 决定一个会话的大小。
+
+### 检查工作是否完成
+
+```text
+verify FEAT-001
+```
+
+按功能的验收标准和完成定义（Definition of Done）检查已实现的代码，记录证据，并提出可以把功能运行起来给你看。
+
+### 从上次停下的地方继续，并问为什么
+
+```text
+continue
+explain FEAT-001
+what if we allow 30 days?
+```
+
+`continue` 读取保存的状态，从工作停下的地方继续。`explain` 回答任何功能、规则、任务或决定的是什么、为什么、如果怎样：它的状态、缺什么、一次修改会影响到哪里。它从不修改任何东西。
+
+### 需要时画一张图
+
+```text
+draw FEAT-001
+draw the refund flow as a swimlane in Rail
+```
+
+sw-craft 为一个功能、一个分组或你描述的任何内容画一张图，使用项目的风格或你指定的十种风格之一，并检查它。图会放进草稿状态的功能；已确认的功能则把图放在文本旁边。在 `audience: agents` 下，由你决定是否保存以及存在哪里。这个 README 里的每张图都是这样画的，用的是 Rail 风格。
+
+### 和团队共享
+
+```text
+open the console
+publish FEAT-001 to Jira
+```
+
+控制台是 `http://127.0.0.1:4173` 上的本地页面，你的团队可以在上面浏览工作、回答待定问题、确认功能和确认任务。只有在你要求时，才会在你确认试运行结果后发布到 Jira、GitHub 或 GitLab。
+
+### 编写手工测试用例
+
+```text
+/sw-proof FEAT-001
+```
+
+sw-proof 根据已确认的功能为测试人员编写测试用例，覆盖每条验收标准、每个规则边界和每种界面状态，输出 CSV 或 JSON。只有你点名时它才运行。
+
+### 只和智能体一起工作
 
 `audience: fusion`（默认）为你、你的团队和编码智能体书写。`audience: agents` 保留每个问题和每次确认，但为人写的内容更少：没有控制台、不发布到工单系统，只有你要求时才画图。
 
 ## 七个技能
 
-<p align="center">
-  <img src="docs/diagrams/lifecycle.svg" alt="功能生命周期：从塑形、规格、确认到规划，以及可选的发布" width="920" />
-</p>
+你很少需要记住它们的名字：sw-start 会把你的话交给合适的那个。也可以用 `/sw-start`、`/sw-craft` 等直接调用。
 
 | 技能 | 作用 |
 | --- | --- |
 | `sw-start` | 创建 `.specwright/`，保存设置，恢复工作（`continue`、`resume REF:FEAT-004`）。 |
-| `sw-craft` | 导入资料、塑形想法、拆分功能、编写验收标准和任务、画图、组织评审。 |
-| `sw-forge` | 规划下一次编码会话，记录进度，验证完成。 |
+| `sw-craft` | 导入资料、塑形想法、拆分功能、编写验收标准和任务、画图、组织评审、应用修改。 |
+| `sw-forge` | 规划编码会话，记录进度，验证已完成的功能。 |
 | `sw-ship` | 只在你要求时发布到 Jira、GitHub 或 GitLab，先演练并由你确认。 |
-| `sw-view` | 本地控制台 `http://127.0.0.1:4173`：浏览、回答问题、确认、确认任务。 |
-| `sw-proof` | 只在你要求时，从已确认的功能生成手工测试用例（CSV 或 JSON）。 |
-| `sw-explain` | 只读地回答任何条目的是什么、为什么、如果怎样：状态、下一步、缺什么。 |
+| `sw-view` | 本地控制台：浏览、回答问题、确认功能、确认任务。 |
+| `sw-proof` | 从已确认的功能生成手工测试用例（CSV 或 JSON），只在点名时运行。 |
+| `sw-explain` | 只读地回答任何条目的是什么、为什么、如果怎样。 |
 
 ## 工作区
 
