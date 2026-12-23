@@ -6,6 +6,9 @@ Run `scripts/illustration_check.py FEAT-NNN` first.
 - **no illustration** → write the paragraph. A dismissal already records the reason.
 - **illustrated** → keep the picture.
 - **check illustration** → the count is on the line, or a picture cites a withdrawn or missing ID. Decide, then draw or dismiss.
+- **ON REQUEST** (the `agents` audience) → draw only when the person asks (`references/draw-on-request.md`).
+
+A type the person named wins over this table.
 
 Prose or a picture follows the chip (`references/illustration-need.md`). Draw a picture as SVG
 and embed it in the feature with `scripts/embed_diagram.py`.

@@ -63,6 +63,9 @@ is authoritative.
 | no illustration | Verdict PROSE, or the author recorded a dismissal with a reason |
 | check illustration | Verdict UNSURE, or a picture cites a withdrawn or missing ID |
 
+In the `agents` audience the verdict reads ON REQUEST: no warning, and a picture only when the
+person asks for one (`references/draw-on-request.md`).
+
 A picture wins over a dismissal. A stale citation wins over a current one.
 
 ## Dismissal

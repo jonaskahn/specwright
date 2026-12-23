@@ -19,7 +19,7 @@ Only sw-craft draws; the other skills read the pictures it made.
   or a stale picture.
 - Review: report the illustration chip. A warning does not block approval. Repair a
   stale picture within scope before the final hash.
-- Any station: draw when the person asks for a picture.
+- Any station: draw when the person asks for a picture (sw-craft references/draw-on-request.md).
 - Plan (sw-forge) and publish (sw-ship) read the embedded pictures; they never draw. A picture
   they need goes back to sw-craft.
 

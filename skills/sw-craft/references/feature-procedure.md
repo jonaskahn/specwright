@@ -78,6 +78,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    - **illustrated**: leave the picture. When the line `not embedded:` appears, run
      `embed_diagram.py` for it. A line `image not found:` means fix the path.
    - **no illustration**: keep the paragraph.
+   - **ON REQUEST** (`agents`): draw nothing unasked; a request follows references/draw-on-request.md.
    - **Approved feature** (accepted, published or ready-for-dev): draw the picture, never edit the
      feature. `embed_diagram.py` refuses (exit 3); report "picture drawn at <path>; embedding changes
      the hash, so it goes through a change request".
