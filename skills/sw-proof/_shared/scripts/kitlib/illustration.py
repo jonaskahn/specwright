@@ -191,7 +191,7 @@ class Signals:
         }
 
 
-def _roles_in(text: str) -> set[str]:
+def roles(text: str) -> set[str]:
     found = set()
     for match in _ROLE.finditer(text):
         word = match.group(0).casefold()
@@ -230,7 +230,7 @@ def _clause(line: str, word: str) -> bool:
 
 
 def _branchy(text: str) -> bool:
-    return bool(_BRANCH.search(text) or _roles_in(text))
+    return bool(_BRANCH.search(text) or roles(text))
 
 
 def _edge_error(line: str) -> bool:
@@ -270,7 +270,7 @@ def count_signals(feature_doc: str, aliases: tuple[str, ...] | None = None) -> S
         *(line for block in criteria if block.row for line in block.text.splitlines()),
     ]
     actor_lines = [line for line in ac_lines if _clause(line, "Given") or _clause(line, "When")]
-    actors = _roles_in(_section_text(sections, _ACTOR_SECTIONS) + "\n" + "\n".join(actor_lines))
+    actors = roles(_section_text(sections, _ACTOR_SECTIONS) + "\n" + "\n".join(actor_lines))
     titles = [block.title for block in criteria if block.title]
     rule_rows = [line for line in _section_lines(sections, "Business rules") if line.strip()]
     edge_rows = [

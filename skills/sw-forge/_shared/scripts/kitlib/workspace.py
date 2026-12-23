@@ -657,6 +657,26 @@ def set_output(root: Path, scope: str, value: str) -> None:
     fsio.atomic_write(path, miniyaml.dumps(data))
 
 
+def diagrams_of(base: Path) -> dict[str, Any]:
+    """The `diagrams:` block of one project folder: its drawing `style`, `ink` and `picked`."""
+    path = base / FLAT_MANIFEST
+    found = load(path).get("diagrams") if path.is_file() else None
+    if found is not None and not isinstance(found, dict):
+        raise WorkspaceError(f"{path}: diagrams must hold settings such as style: ticket")
+    return {k: v for k, v in (found or {}).items() if v is not None}
+
+
+def set_diagrams(base: Path, settings: dict[str, Any]) -> None:
+    """Replace the `diagrams:` block; no settings at all takes the block away."""
+    path = base / FLAT_MANIFEST
+    data = load(path)
+    data.pop("diagrams", None)
+    kept = {k: v for k, v in settings.items() if v is not None}
+    if kept:
+        data["diagrams"] = kept
+    fsio.atomic_write(path, miniyaml.dumps(data))
+
+
 def tracker_of(root: Path, scope: str) -> dict[str, Any]:
     """The project's tracker settings, with `kind` (kitlib/tracker.py)."""
     from kitlib import tracker
