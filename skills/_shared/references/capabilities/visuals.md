@@ -30,4 +30,6 @@ sw-craft's scripts/embed_diagram.py; .html is an optional companion for the exac
 table and local navigation, never the only file. Run sw-craft's scripts/check_borders.py and
 scripts/check_offline.py on every artifact. Escape external text before putting it in
 HTML. Generated diagrams are offline.
+How pictures look is the person's choice, saved as `diagrams.style` in project.yaml: sw-craft's
+scripts/drawing_style.py recommends, previews, saves and redraws (references/style.md).
 Exit 4 means the drawing has faults a reader will see: shorten or split it before embedding.

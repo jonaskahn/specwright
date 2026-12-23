@@ -3,7 +3,7 @@
 ## Unreleased (2.2.1)
 
 ### Diagrams
-- **New look.** White pieces on flat areas of colour. The colour names the owner and stays the same
+- **New look, Field.** White pieces on flat areas of colour. The colour names the owner and stays the same
   in every picture; stripes mean refused and nothing else. Dark theme has its own colours.
 - **Canvas.** A drawing without owner areas gets one plain canvas under it. `canvas` in the JSON
   turns it on or off.
@@ -13,6 +13,15 @@
 - **Refusals stand aside.** In a flowchart the main path runs one way and refusals have their own
   lane. IDs sit inside their box.
 - New optional fields `canvas`, `direction` and `refused`. Existing JSON works unchanged.
+- **Ten styles.** Field stays the default and draws as before. New: Ticket, Manifest, Draft, Ink,
+  Sketch, Overprint, Rail, Bento and Objects. Every style draws every type and passes the same
+  checks in light and dark.
+- **You choose the style, once per project and again whenever you like.** `drawing_style.py`
+  recommends three with reasons, shows one drawing in all ten on one page, saves the choice as
+  `diagrams.style` in project.yaml and redraws all pictures. Feature text does not change, so an
+  accepted feature stays accepted. An automatic run takes the first pick and says so.
+- New optional fields `style` and `ink` for one drawing, `fact` (a stated number, drawn small in
+  Bento) and `object` (the picture in Objects) for a node.
 - All type references are rewritten, with refund-shop examples.
 
 ### Shorter documents

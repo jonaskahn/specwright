@@ -248,9 +248,9 @@ its `menu` (plan with sw-forge, craft the next feature, or later; The role bound
 | Mockups, links, images in a batch | _shared/references/capabilities/assets.md |
 | Remote read tools | _shared/references/capabilities/remote.md |
 | How to read code for behaviour, statuses, confidence | references/method.md |
-| Existing repository docs, root plans, new features and reconciliation | references/repository-context.md |
+| Repository docs, root plans, reconciliation | references/repository-context.md |
 | Writing ACs, rules, NFR thresholds | references/ac-writing.md; references/ears.md; references/business-rules.md; references/nfr-defaults.md |
-| Drawing (chip says needs or check) | references/illustration-need.md; references/type-picker.md; the chosen references/type-<kind>.md |
+| Drawing (chip says needs or check); its style | references/illustration-need.md; references/type-picker.md; the chosen references/type-<kind>.md; scripts/drawing_style.py |
 | Source provenance, original bytes | scripts/provenance.py --help |
 | Gherkin or card export; diagram render and embed | scripts/export_feature.py --help; scripts/card_gen.py; scripts/render_diagram.py --help; scripts/embed_diagram.py --help |
 | A technical concern: discussion, outcomes, technical tasks and features | _shared/references/concern.md |
