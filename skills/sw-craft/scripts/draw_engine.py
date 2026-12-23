@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 
+import draw_ground
 from draw_graphs import FLOW_KINDS, class_graph, delta, flow_graph, tree_graph
 from draw_types import LEGACY
 
@@ -34,8 +35,11 @@ BOARDS = (
 )
 
 
-def build(spec):
-    """Return the Canvas for a validated structured spec."""
+# Charts bring their own frame and scale; a canvas under them would only add a box.
+NO_CANVAS = frozenset(PLOTS)
+
+
+def _draw(spec):
     kind = spec["type"]
     if kind in LEGACY:
         return importlib.import_module("draw_legacy").build(spec)
@@ -52,6 +56,14 @@ def build(spec):
     if kind in BOARDS:
         return importlib.import_module("draw_boards").build(spec)
     raise ValueError("unknown structured type")
+
+
+def build(spec):
+    """Return the finished Canvas for a validated spec, canvas rule applied."""
+    cv = _draw(spec)
+    if spec["type"] in NO_CANVAS or spec["type"] == "fishbone":
+        cv.node_rects = []  # chart marks carry their names outside, so they are not boxes to fill
+    return draw_ground.lay_canvas(cv, spec, spec["type"] not in NO_CANVAS)
 
 
 def render_geometry(spec):

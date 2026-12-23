@@ -34,13 +34,13 @@ def measure(value, size=15, mono=False, bold=False):
         elif ch in "→↑·—":
             total += 1.0
         else:
-            total += 0.55
+            total += 0.58
     return total * size * (1.07 if bold else 1.0)
 
 
-def micro_width(value, size=12):
-    """Width of an uppercase letter-spaced micro label."""
-    return measure(str(value).upper(), size, bold=True) + len(str(value)) * 0.08 * size
+def micro_width(value, size=13):
+    """Width of a heading set in the small semibold size."""
+    return measure(value, size, bold=True)
 
 
 def ceil4(value):
@@ -68,6 +68,18 @@ def wrap(value, width, size=15, bold=False):
             lines.append(current[:cut])
             current = current[cut:]
     lines.append(current)
+    return lines
+
+
+def balanced(value, width, size=13):
+    """Wrap into as few lines as `wrap` needs, but of similar length: no lonely last word."""
+    lines = wrap(value, width, size)
+    while len(lines) > 1:
+        width -= 6
+        tighter = wrap(value, width, size)
+        if len(tighter) > len(lines) or " ".join(tighter) != " ".join(lines):
+            break
+        lines = tighter
     return lines
 
 
@@ -211,7 +223,7 @@ def ids_text(node):
 
 def tab_width(node):
     text = ids_text(node)
-    return measure(text, 12, mono=True) + 16 if text else 0
+    return measure(text, 11) if text else 0
 
 
 def overlaps(a, b, pad=0):
@@ -243,12 +255,42 @@ class Placer:
         return rect
 
 
+PAD_X = 14  # text inset of a piece; pills and hexagons need PAD_ROUND
+PAD_ROUND = 20
+RIM = 7  # width of the coloured rim that shows an owner or a refusal around a piece
+
+
+def hexagon(x, y, w, h, notch=16):
+    return [
+        (x + notch, y),
+        (x + w - notch, y),
+        (x + w, y + h / 2),
+        (x + w - notch, y + h),
+        (x + notch, y + h),
+        (x, y + h / 2),
+    ]
+
+
+def drum(x, y, w, h, q=7):
+    """Outline of a store: a box whose top and bottom edges bulge."""
+    x2, y1, y2 = num(x + w), num(y + q), num(y + h - q)
+    top, low = num(y - 2), num(y + h + 2)
+    return (
+        f"M {num(x)} {y1} C {num(x)} {top} {x2} {top} {x2} {y1} V {y2} "
+        f"C {x2} {low} {num(x)} {low} {num(x)} {y2} Z"
+    )
+
+
 class Canvas:
-    """Ordered SVG layers plus the geometry the tests and the page builder need."""
+    """Ordered SVG layers plus the geometry that the checks, tests and page builder need.
 
-    LAYERS = ("under", "edges", "tickets", "nodes", "over")
+    Every text, filled shape, piece, area and connector is recorded as it is drawn, so
+    ``draw_check`` can judge the finished drawing instead of the intention.
+    """
 
-    def __init__(self, margin=32):
+    LAYERS = ("canvas", "under", "edges", "tickets", "nodes", "over")
+
+    def __init__(self, margin=28):
         self.margin = margin
         self.layers = {name: [] for name in self.LAYERS}
         self.boxes = {}
@@ -257,6 +299,65 @@ class Canvas:
         self.bounds = [1e9, 1e9, -1e9, -1e9]
         self.flows = []
         self.routes = []
+        self.ends = []  # routes that close with an arrowhead, in arrow direction
+        self.areas = []  # rects of named owner or group areas
+        self.texts = []  # (rect, value, class, role)
+        self.fills = []  # (layer rank, order, rect, class)
+        self.grounded = False
+
+    # ---- what the checks read -------------------------------------------------------------
+
+    def _wrote(self, rect, value, cls, role):
+        self.texts.append((rect, str(value), cls, role))
+
+    def _filled(self, layer, rect, cls):
+        self.fills.append((self.LAYERS.index(layer), len(self.fills), tuple(rect), cls))
+
+    # ---- Field primitives -----------------------------------------------------------------
+
+    def area(self, x, y, w, h, zone, title="", anchor="start", radius=18):
+        """A big coloured area that names who (or what group) owns the pieces on it."""
+        self.areas.append((x, y, w, h))
+        self.rect(x, y, w, h, zone, radius, "under")
+        if title:
+            tx = x + 18 if anchor == "start" else x + w - 18
+            self.text(tx, y + 25, title, "micro", anchor, 13, layer="under", role="title")
+
+    def rim(self, shape, x, y, w, h, cls):
+        """The coloured edge around one piece; a refusal also gets the stripes."""
+        x, y, w, h = x - RIM, y - RIM, w + 2 * RIM, h + 2 * RIM
+        looks = [cls, "hatch"] if cls == "refused" else [cls]
+        return "".join(self.shape(shape, x, y, w, h, look, 17) for look in looks)
+
+    def shape(self, shape, x, y, w, h, cls="box", r=12):
+        if shape == "decision":
+            return self.tpoly(hexagon(x, y, w, h), cls)
+        if shape == "store":
+            self.grow(x, y, x + w, y + h)
+            self._filled("nodes", (x, y, w, h), cls)
+            return f'<path d="{drum(x, y, w, h)}" class="{cls}"/>'
+        return self.trect(x, y, w, h, cls, h / 2 if shape == "pill" else r)
+
+    def piece(self, shape, x, y, w, h, focal=False, rim=None):
+        """One white piece with its optional rim; the text goes on top of it."""
+        out = self.rim(shape, x, y, w, h, rim) if rim else ""
+        out += self.shape(shape, x, y, w, h, "box focal" if focal else "box")
+        if shape == "store":
+            lid = f"M {num(x)} {num(y + 7)} C {num(x)} {num(y + 16)} {num(x + w)} {num(y + 16)}"
+            out += f'<path d="{lid} {num(x + w)} {num(y + 7)}" class="lid"/>'
+        return out
+
+    def ground(self, zone="canvas", title="", pad=22):
+        """Lay one plain canvas under everything drawn so far."""
+        x0, y0, x1, y1 = self.bounds
+        head = 22 if title else 0
+        rect = (x0 - pad, y0 - pad - head, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad + head)
+        self.grounded = True
+        self.rect(*rect, zone, 18, "canvas")
+        if title:
+            self.text(
+                rect[0] + 18, rect[1] + 25, title, "micro", layer="canvas", size=13, role="title"
+            )
 
     def grow(self, x0, y0, x1, y1):
         b = self.bounds
@@ -275,6 +376,7 @@ class Canvas:
             f'<rect x="{num(x)}" y="{num(y)}" width="{num(w)}" height="{num(h)}" '
             f'rx="{num(r)}" class="{cls}"{" " + extra if extra else ""}/>'
         )
+        self._filled(layer, (x, y, w, h), cls)
         self.put(layer, svg, (x, y, w, h))
 
     def line(self, x1, y1, x2, y2, cls="rule", layer="under", extra=""):
@@ -301,7 +403,17 @@ class Canvas:
         self.put(layer, f'<path d="{d}" class="{cls}"{" " + extra if extra else ""}/>', box)
 
     def text(
-        self, x, y, value, cls="", anchor="start", size=15, mono=False, bold=False, layer="nodes"
+        self,
+        x,
+        y,
+        value,
+        cls="",
+        anchor="start",
+        size=15,
+        mono=False,
+        bold=False,
+        layer="nodes",
+        role="free",
     ):
         width = (
             micro_width(value, size)
@@ -313,21 +425,13 @@ class Canvas:
             f"{esc(value)}</text>"
         )
         left = x if anchor == "start" else x - width / 2 if anchor == "middle" else x - width
+        self._wrote((left, y - size * 0.8, width, size), value, cls, role)
         self.put(layer, svg, (left, y - size, width, size * 1.3))
 
-    def tab(self, node, right, top, layer="nodes"):
-        """Source-ID tab: a small mono tag straddling the card's top edge."""
-        label = ids_text(node)
-        if not label:
-            return ""
-        w = tab_width(node)
-        out = (
-            f'<rect x="{num(right - w)}" y="{num(top - 10)}" width="{num(w)}" height="20" '
-            f'rx="4" class="tab"/>'
-            f'<text x="{num(right - w + 8)}" y="{num(top + 4)}" class="ids">{esc(label)}</text>'
-        )
-        self.grow(right - w, top - 10, right, top + 10)
-        return out
+    def tab(self, node, right, baseline):
+        """Source IDs inside a piece, right-aligned on the given baseline."""
+        text = ids_text(node)
+        return self.ttext(right, baseline, text, "ids", "end", 11) if text else ""
 
     def ttext(self, x, y, value, cls="", anchor="start", size=15, mono=False, bold=False):
         """Text SVG string for a node group; the canvas bounds still grow."""
@@ -337,6 +441,7 @@ class Canvas:
             else measure(value, size, mono=mono, bold=bold)
         )
         left = x if anchor == "start" else x - width / 2 if anchor == "middle" else x - width
+        self._wrote((left, y - size * 0.8, width, size), value, cls, "piece")
         self.grow(left, y - size, left + width, y + size * 0.3)
         return (
             f'<text x="{num(x)}" y="{num(y)}" class="{cls}" text-anchor="{anchor}">'
@@ -344,6 +449,7 @@ class Canvas:
         )
 
     def trect(self, x, y, w, h, cls="box", r=0, extra=""):
+        self._filled("nodes", (x, y, w, h), cls)
         self.grow(x, y, x + w, y + h)
         return (
             f'<rect x="{num(x)}" y="{num(y)}" width="{num(w)}" height="{num(h)}" '
@@ -373,22 +479,14 @@ class Canvas:
     def tpoly(self, points, cls="box", extra=""):
         xs, ys = [p[0] for p in points], [p[1] for p in points]
         self.grow(min(xs), min(ys), max(xs), max(ys))
+        self._filled("nodes", (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)), cls)
         coords = " ".join(f"{num(px)},{num(py)}" for px, py in points)
         return f'<polygon points="{coords}" class="{cls}"{" " + extra if extra else ""}/>'
 
     def chip(self, node, x, yc, anchor="start"):
-        """Inline source-ID tag centred on yc; returns its SVG (empty without IDs)."""
-        label = ids_text(node)
-        if not label:
-            return ""
-        w = tab_width(node)
-        left = x if anchor == "start" else x - w
-        self.grow(left, yc - 9, left + w, yc + 9)
-        return (
-            f'<rect x="{num(left)}" y="{num(yc - 9)}" width="{num(w)}" height="18" rx="4" '
-            f'class="tab"/><text x="{num(left + 8)}" y="{num(yc + 4)}" class="ids">'
-            f"{esc(label)}</text>"
-        )
+        """Inline source IDs centred on yc; returns the SVG (empty without IDs)."""
+        text = ids_text(node)
+        return self.ttext(x, yc + 4, text, "ids", anchor, 11) if text else ""
 
     def label(self, node, x, yc, anchor="start", value=None, name=None, halo=False):
         """Direct label: name, optional value, then the ID chip; returns (svg, width)."""
@@ -400,16 +498,13 @@ class Canvas:
         total = lw + (8 + vw if vtext else 0) + (8 + cw if cw else 0)
         left = x if anchor == "start" else x - total if anchor == "end" else x - total / 2
         cls = "node-name halo" if halo else "node-name"
-        out = f'<text x="{num(left)}" y="{num(yc + 5)}" class="{cls}">{esc(name)}</text>'
+        out = self.ttext(left, yc + 5, name, cls, bold=True)
         cursor = left + lw
         if vtext:
-            out += (
-                f'<text x="{num(cursor + 8)}" y="{num(yc + 5)}" class="value">{esc(vtext)}</text>'
-            )
+            out += self.ttext(cursor + 8, yc + 5, vtext, "value", bold=True)
             cursor += 8 + vw
         if cw:
             out += self.chip(node, cursor + 8, yc)
-        self.grow(left, yc - 10, left + total, yc + 10)
         return out, total
 
     def node(self, node, content, box=None, prefix="node"):

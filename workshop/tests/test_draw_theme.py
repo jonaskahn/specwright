@@ -47,18 +47,26 @@ class ThemeContrast(unittest.TestCase):
                 self.assertGreaterEqual(
                     ratio(theme[f"ramp-tx-{step}"], theme[f"ramp-{step}"]), 4.5, ("ramp", step)
                 )
-            for tint, ink in (("sw-focal-tint", "sw-focal"), ("sw-fail-tint", "sw-fail")):
-                self.assertGreaterEqual(ratio(theme[ink], theme[tint]), 4.5, tint)
             ramp = [luminance(theme[f"ramp-{step}"]) for step in range(1, 6)]
             self.assertEqual(
                 ramp, sorted(ramp) if ramp[0] < ramp[-1] else sorted(ramp, reverse=True)
             )
 
+    def test_text_is_readable_on_every_owner_colour(self):
+        text = CSS.read_text(encoding="utf-8")
+        light, dark = re.split(r"@media[^{]*dark[^{]*", text, maxsplit=1)
+        for theme in (tokens(light), tokens(re.split(r"\bbody\s*\{", dark, maxsplit=1)[0])):
+            zones = ["sw-canvas"] + [f"zone-{n}" for n in range(1, 7)]
+            self.assertEqual(len({theme[z] for z in zones}), 7)
+            for zone in zones:
+                for ink in ("sw-ink", "sw-muted", "sw-line"):
+                    self.assertGreaterEqual(ratio(theme[ink], theme[zone]), 4.5, (ink, zone))
+
     def test_theme_follows_system_and_explicit_choice(self):
         text = CSS.read_text(encoding="utf-8")
         self.assertIn(':root:not([data-theme="light"])', text)
         self.assertIn(':root[data-theme="dark"]', text)
-        self.assertNotRegex(text, r"drop-shadow|box-shadow:\s*0 ")
+        self.assertNotRegex(text, r"drop-shadow|box-shadow:\s*0 |gradient")
 
     def test_only_the_decorative_token_is_hidden_at_rest(self):
         text = CSS.read_text(encoding="utf-8")

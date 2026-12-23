@@ -123,7 +123,9 @@ class DrawRenderTests(unittest.TestCase):
             self.assertEqual(before, output.read_bytes())
             small = self.fixture()
             small["nodes"] = small["nodes"][:3]
-            small["edges"] = []
+            small["edges"], small["actors"] = [], ["Reader"]
+            for node in small["nodes"]:
+                node.pop("actor", None)
             source.write_text(json.dumps(small))
             refused = root / "refused.html"
             code, stdout, stderr = self.run_main([str(source), str(refused)])

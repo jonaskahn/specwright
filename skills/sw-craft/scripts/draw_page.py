@@ -11,11 +11,11 @@ from draw_layout import measure, num
 from draw_types import LEGACY, MERMAID
 
 MARKERS = """<defs>
-<marker id="arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="8" markerHeight="8"
+<marker id="arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="6" markerHeight="6"
  orient="auto-start-reverse">
 <path d="M 0 0 L 11 6 L 0 12 Z" class="solid"/>
 </marker>
-<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="8" markerHeight="8"
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="6" markerHeight="6"
  orient="auto-start-reverse">
 <path d="M 0 1 L 10 6 L 0 11" class="open"/>
 </marker>
@@ -32,6 +32,10 @@ MARKERS = """<defs>
  orient="auto-start-reverse">
 <path d="M 0 6 L 8 0 L 15 6 L 8 12 Z" class="hollow"/>
 </marker>
+<pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse"
+ patternTransform="rotate(45)">
+<rect width="2.2" height="9" class="stripe"/>
+</pattern>
 </defs>"""
 
 # Motion is on by default only where order or flow is part of the meaning.
@@ -53,6 +57,7 @@ AUTO_MOTION = {
     "line": "pop",
 }
 FLOW_SPEED = 180.0
+TITLE_ROW = 40
 
 PAGE = """<!doctype html>
 <html lang="en">
@@ -128,7 +133,7 @@ def evidence(spec):
     for n in spec["nodes"]:
         parts = []
         for k, v in n.items():
-            if k in {"id", "label", "spec_ids", "actor", "focal"}:
+            if k in {"id", "label", "spec_ids", "actor", "focal", "refused"}:
                 continue
             if isinstance(v, list):
                 v = ", ".join(str(x) for x in v)
@@ -233,7 +238,7 @@ def table(spec):
 def render(spec, theme=None):
     kind = spec["type"]
     canvas = build(spec)
-    width, height, body, (dx, dy) = canvas.finish(measure(spec["title"], 22, bold=True) + 64)
+    width, height, body, (dx, dy) = canvas.finish(measure(spec["title"], 20, bold=True) + 60)
     motion = resolve_motion(spec, canvas)
     order = [n["id"] for n in spec["nodes"]]
     token = '<circle class="flow-token" cx="0" cy="0" r="5" aria-hidden="true"/>'
@@ -241,14 +246,15 @@ def render(spec, theme=None):
     theme = theme if theme is not None else (ASSETS / "theme.css").read_text(encoding="utf-8")
     desc = esc(draw_notes.DESCRIPTIONS[kind])
     style = theme + (("\n" + dynamic) if dynamic else "")
+    bare = "" if canvas.areas or canvas.grounded else " no-ground"
     svg = (
         f'<svg viewBox="0 0 {width} {height}" '
         f'width="{width}" role="img" aria-labelledby="diagram-title diagram-desc">'
         f'<title id="diagram-title">{esc(spec["title"])}</title>'
         f'<desc id="diagram-desc">{desc}</desc>'
         f"<style>{style}</style>{MARKERS}"
-        f'<rect width="100%" height="100%" class="paper" data-bg="1"/>'
-        f'<g transform="translate({dx} {dy})"><g class="drawing motion-{motion}">{body}'
+        f'<rect width="100%" height="100%" class="paper"/>'
+        f'<g transform="translate({dx} {dy})"><g class="drawing motion-{motion}{bare}">{body}'
         f"{token if motion == 'loop' and canvas.flows else ''}</g></g></svg>"
     )
     page = PAGE.format(
@@ -278,28 +284,21 @@ def standalone(page):
 
 
 def _framed(svg):
-    """Frame an exported SVG: a flat ground, one hairline sheet and a title row."""
+    """Give an exported SVG its title row; the drawing brings its own ground."""
     head = re.match(r"<svg\b[^>]*>", svg).group(0)
     box = re.search(r'viewBox="0 0 ([0-9.]+) ([0-9.]+)"', head)
     if not box or "data-framed" in head:
         return svg
     w, h = float(box.group(1)), float(box.group(2))
-    pad, bar = 32, 72
     title = re.search(r'<title id="diagram-title">(.*?)</title>', svg, re.S).group(1)
-    total_w, total_h = w + pad * 2, h + pad * 2 + bar
-    new_head = head.replace(box.group(0), f'viewBox="0 0 {total_w:g} {total_h:g}"')
-    new_head = re.sub(r'width="[0-9.]+"', f'width="{total_w:g}"', new_head, count=1)
+    new_head = head.replace(box.group(0), f'viewBox="0 0 {w:g} {h + TITLE_ROW:g}"')
     new_head = new_head.replace("<svg ", '<svg data-framed="1" ', 1)
     inner = svg[len(head) : svg.rindex("</svg>")]
-    style_end = inner.index("</style>") + len("</style>")
-    prelude, rest = inner[:style_end], inner[style_end:]
-    rest = re.sub(r'<rect\b[^>]*width="100%"[^>]*\bclass="paper"[^>]*/>', "", rest, count=1)
-    rest = re.sub(r'<rect\b[^>]*\bclass="paper"[^>]*width="100%"[^>]*/>', "", rest, count=1)
-    card = (
-        '<rect width="100%" height="100%" class="ground"/>'
-        f'<rect x="{pad}" y="{pad}" width="{w:g}" height="{h + bar:g}" rx="8" class="sheet"/>'
-        f'<text x="{pad + 28}" y="{pad + 46}" class="title-bar">{title}</text>'
-        f'<line x1="{pad}" y1="{pad + bar - 8}" x2="{pad + w:g}" y2="{pad + bar - 8}" '
-        'class="rule"/>'
+    split = inner.index("</style>") + len("</style>")
+    prelude, rest = inner[:split], inner[split:]
+    rest = re.sub(r'<rect\b(?=[^>]*\bclass="paper")[^>]*/>', "", rest, count=1)
+    return (
+        f'{new_head}{prelude}<rect width="100%" height="100%" class="paper"/>'
+        f'<text x="28" y="42" class="title-bar">{title}</text>'
+        f'<g transform="translate(0 {TITLE_ROW})">{rest}</g></svg>'
     )
-    return f'{new_head}{prelude}{card}<g transform="translate({pad} {pad + bar})">{rest}</g></svg>'

@@ -118,6 +118,8 @@ class CatalogTests(unittest.TestCase):
             spec = fixture(kind)
             spec["actors"] = ["Reader"]
             spec["nodes"] = spec["nodes"][:2]
+            for node in spec["nodes"]:
+                node.pop("actor", None)
             spec["edges"] = []
             with self.subTest(kind=kind), self.assertRaises(DRAW.ParagraphRequired):
                 DRAW.render(spec)
@@ -250,8 +252,8 @@ class CatalogTests(unittest.TestCase):
         spec = fixture("architecture-delta")
         spec["edges"][0]["snapshot"] = "after"
         page, _ = DRAW.render(spec)
-        self.assertIn("BEFORE", page)
-        self.assertIn("AFTER", page)
+        self.assertIn(">Before<", page)
+        self.assertIn(">After<", page)
         self.assertIn("Manual decision", page)
         self.assertIn("Evidence-backed decision", page)
         self.assertIn('id="after-node-n3"', page)
@@ -292,7 +294,7 @@ class CatalogTests(unittest.TestCase):
                 self.assertIn(code, codes())
                 target.write_text(content)
             target = skill / "assets/data-flow.html"
-            target.write_text(target.read_text().replace("--sw-bg: #f3f4f7", "--sw-bg: #eeeeee"))
+            target.write_text(target.read_text().replace("--sw-bg: #ffffff", "--sw-bg: #eeeeee"))
             self.assertIn("V124", codes())
 
     def test_validator_keeps_extras_out_of_the_skill_and_tolerates_a_core_build(self):
@@ -354,7 +356,7 @@ class CatalogTests(unittest.TestCase):
             for value in re.findall(r'<marker[^>]*viewBox="([^"]+)"', page):
                 self.assertLessEqual(float(value.split()[2]), 16)
 
-    def test_standalone_svg_is_one_flat_framed_sheet(self):
+    def test_standalone_svg_has_one_title_row_and_one_flat_ground(self):
         import xml.dom.minidom
 
         for kind in DRAW.STRUCTURED:
@@ -362,11 +364,11 @@ class CatalogTests(unittest.TestCase):
             svg = DRAW.standalone(page)
             self.assertIn('data-framed="1"', svg, kind)
             self.assertIn("--sw-surface", svg, kind)
-            self.assertIn("translate(32 104)", svg, kind)
+            self.assertEqual(svg.count('class="title-bar"'), 1, kind)
             self.assertNotIn("drop-shadow", svg, kind)
             self.assertNotIn("<filter", svg, kind)
-            self.assertEqual(svg.count('class="sheet"'), 1, kind)
-            self.assertNotIn('class="paper"', svg, kind)
+            self.assertNotIn("Gradient", svg, kind)
+            self.assertEqual(svg.count('class="paper"'), 1, kind)
             xml.dom.minidom.parseString(svg)
 
 

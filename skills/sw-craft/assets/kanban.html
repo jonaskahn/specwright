@@ -8,113 +8,132 @@
 <style>
 :root {
     color-scheme: light dark;
-    --sw-bg: #f3f4f7;
+    --sw-bg: #ffffff;
     --sw-surface: #ffffff;
-    --sw-tint: #eceef3;
-    --sw-ink: #1b1f27;
-    --sw-muted: #565e6c;
-    --sw-hair: #7a8393;
-    --sw-edge: #c6cbd6;
-    --sw-rule: #e2e5ec;
-    --sw-focal: #3a44c4;
-    --sw-focal-tint: #eceeff;
-    --sw-link: #3a44c4;
-    --sw-focus: #3a44c4;
-    --sw-fail: #c0283a;
-    --sw-fail-tint: #fdecee;
-    --sw-ok: #0e6f3e;
-    --sw-warn: #8a5600;
+    --sw-canvas: #dce4e7;
+    --sw-ink: #20303a;
+    --sw-muted: #4a5a65;
+    --sw-hair: #6f7f8a;
+    --sw-edge: #b9c4ca;
+    --sw-rule: #d3dbdf;
+    --sw-line: #20303a;
+    --zone-1: #ffd591;
+    --zone-2: #b5dcf2;
+    --zone-3: #c9e6a8;
+    --zone-4: #e3d9c6;
+    --zone-5: #e2cfe3;
+    --zone-6: #a9ddd0;
+    --sw-refuse: #f9bdb4;
+    --sw-stripe: #c0574a;
+    --sw-focal: #14567d;
+    --sw-link: #14567d;
+    --sw-focus: #14567d;
+    --sw-fail: #a32d1f;
+    --sw-ok: #3b6410;
+    --sw-warn: #7d5200;
     --sw-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --sw-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
-    --series-1: #2c5bd0;
-    --series-2: #b25a00;
-    --series-3: #0a7a58;
-    --series-4: #a23c8c;
-    --series-5: #5a6376;
-    --ramp-1: #e9ebff;
-    --ramp-2: #c3c8f7;
-    --ramp-3: #8d96e8;
-    --ramp-4: #5963d3;
-    --ramp-5: #2c34a0;
-    --ramp-tx-1: #1b1f27;
-    --ramp-tx-2: #1b1f27;
-    --ramp-tx-3: #11142b;
+    --series-1: #14567d;
+    --series-2: #a85a00;
+    --series-3: #4f7a1c;
+    --series-4: #a3344f;
+    --series-5: #655a43;
+    --ramp-1: #e3f1f9;
+    --ramp-2: #b5dcf2;
+    --ramp-3: #7cbbdf;
+    --ramp-4: #2a749f;
+    --ramp-5: #114766;
+    --ramp-tx-1: #20303a;
+    --ramp-tx-2: #20303a;
+    --ramp-tx-3: #10222d;
     --ramp-tx-4: #ffffff;
     --ramp-tx-5: #ffffff;
     --sw-motion-fast: 600ms;
-    --sw-motion-cycle: 8s;
 }
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
         color-scheme: dark;
-        --sw-bg: #0e1015;
-        --sw-surface: #161a21;
-        --sw-tint: #1f242d;
-        --sw-ink: #e8ebf0;
-        --sw-muted: #a5adbb;
-        --sw-hair: #78818f;
-        --sw-edge: #394050;
-        --sw-rule: #272c37;
-        --sw-focal: #a3acff;
-        --sw-focal-tint: #232859;
-        --sw-link: #a3acff;
-        --sw-focus: #a3acff;
-        --sw-fail: #ff8d97;
-        --sw-fail-tint: #3a1c22;
-        --sw-ok: #6fd49b;
-        --sw-warn: #f1b85c;
-        --series-1: #7ea5ff;
-        --series-2: #ffa24f;
-        --series-3: #4fd6a6;
-        --series-4: #f08cd3;
-        --series-5: #aab4c8;
-        --ramp-1: #222754;
-        --ramp-2: #323a82;
-        --ramp-3: #4f5bb8;
-        --ramp-4: #7f8bef;
-        --ramp-5: #b4bcff;
-        --ramp-tx-1: #e8ebf0;
-        --ramp-tx-2: #e8ebf0;
+        --sw-bg: #10171b;
+        --sw-surface: #0d1316;
+        --sw-canvas: #29363d;
+        --sw-ink: #f0f4f6;
+        --sw-muted: #bac5cc;
+        --sw-hair: #82919b;
+        --sw-edge: #46555e;
+        --sw-rule: #37454d;
+        --sw-line: #e2e9ed;
+        --zone-1: #6b4a12;
+        --zone-2: #1c4a66;
+        --zone-3: #38561c;
+        --zone-4: #4c4536;
+        --zone-5: #58405a;
+        --zone-6: #1d534a;
+        --sw-refuse: #722f2a;
+        --sw-stripe: #d98a7f;
+        --sw-focal: #9bd2f3;
+        --sw-link: #9bd2f3;
+        --sw-focus: #9bd2f3;
+        --sw-fail: #ffab9f;
+        --sw-ok: #b3dc7a;
+        --sw-warn: #f4c266;
+        --series-1: #7cc0e8;
+        --series-2: #f2ab4e;
+        --series-3: #a6cf5e;
+        --series-4: #f492a6;
+        --series-5: #cdbf9f;
+        --ramp-1: #17303f;
+        --ramp-2: #1c4a66;
+        --ramp-3: #2f7099;
+        --ramp-4: #72b9e2;
+        --ramp-5: #b5dcf2;
+        --ramp-tx-1: #f0f4f6;
+        --ramp-tx-2: #f0f4f6;
         --ramp-tx-3: #ffffff;
-        --ramp-tx-4: #0e1015;
-        --ramp-tx-5: #0e1015;
+        --ramp-tx-4: #10171b;
+        --ramp-tx-5: #10171b;
     }
 }
 
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --sw-bg: #0e1015;
-    --sw-surface: #161a21;
-    --sw-tint: #1f242d;
-    --sw-ink: #e8ebf0;
-    --sw-muted: #a5adbb;
-    --sw-hair: #78818f;
-    --sw-edge: #394050;
-    --sw-rule: #272c37;
-    --sw-focal: #a3acff;
-    --sw-focal-tint: #232859;
-    --sw-link: #a3acff;
-    --sw-focus: #a3acff;
-    --sw-fail: #ff8d97;
-    --sw-fail-tint: #3a1c22;
-    --sw-ok: #6fd49b;
-    --sw-warn: #f1b85c;
-    --series-1: #7ea5ff;
-    --series-2: #ffa24f;
-    --series-3: #4fd6a6;
-    --series-4: #f08cd3;
-    --series-5: #aab4c8;
-    --ramp-1: #222754;
-    --ramp-2: #323a82;
-    --ramp-3: #4f5bb8;
-    --ramp-4: #7f8bef;
-    --ramp-5: #b4bcff;
-    --ramp-tx-1: #e8ebf0;
-    --ramp-tx-2: #e8ebf0;
+    --sw-bg: #10171b;
+    --sw-surface: #0d1316;
+    --sw-canvas: #29363d;
+    --sw-ink: #f0f4f6;
+    --sw-muted: #bac5cc;
+    --sw-hair: #82919b;
+    --sw-edge: #46555e;
+    --sw-rule: #37454d;
+    --sw-line: #e2e9ed;
+    --zone-1: #6b4a12;
+    --zone-2: #1c4a66;
+    --zone-3: #38561c;
+    --zone-4: #4c4536;
+    --zone-5: #58405a;
+    --zone-6: #1d534a;
+    --sw-refuse: #722f2a;
+    --sw-stripe: #d98a7f;
+    --sw-focal: #9bd2f3;
+    --sw-link: #9bd2f3;
+    --sw-focus: #9bd2f3;
+    --sw-fail: #ffab9f;
+    --sw-ok: #b3dc7a;
+    --sw-warn: #f4c266;
+    --series-1: #7cc0e8;
+    --series-2: #f2ab4e;
+    --series-3: #a6cf5e;
+    --series-4: #f492a6;
+    --series-5: #cdbf9f;
+    --ramp-1: #17303f;
+    --ramp-2: #1c4a66;
+    --ramp-3: #2f7099;
+    --ramp-4: #72b9e2;
+    --ramp-5: #b5dcf2;
+    --ramp-tx-1: #f0f4f6;
+    --ramp-tx-2: #f0f4f6;
     --ramp-tx-3: #ffffff;
-    --ramp-tx-4: #0e1015;
-    --ramp-tx-5: #0e1015;
+    --ramp-tx-4: #10171b;
+    --ramp-tx-5: #10171b;
 }
 
 body {
@@ -154,20 +173,15 @@ p, caption {
 
 .eyebrow {
     margin: 0;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: var(--sw-focal);
+    color: var(--sw-muted);
 }
 
 figure {
     margin: 20px 0 0;
-    padding: 8px;
     overflow-x: auto;
-    background: var(--sw-surface);
-    border: 1px solid var(--sw-rule);
-    border-radius: 8px;
+    background: var(--sw-bg);
 }
 
 svg {
@@ -194,65 +208,71 @@ text {
     fill: var(--sw-muted);
 }
 
+.link {
+    font-size: 13px;
+}
+
 .value {
     font-size: 15px;
     font-weight: 600;
 }
 
 .ids {
-    font: 12px var(--sw-mono);
+    font-size: 11px;
     fill: var(--sw-muted);
 }
 
 .micro {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    fill: var(--sw-muted);
 }
 
 .title-bar {
-    font-size: 22px;
-    font-weight: 650;
-    letter-spacing: -.01em;
+    font-size: 20px;
+    font-weight: 600;
 }
 
 .frame {
     fill: none;
-    stroke: var(--sw-edge);
-    stroke-width: 1;
+    stroke: var(--sw-hair);
+    stroke-width: 1.25;
 }
 
 .lane {
-    fill: var(--sw-tint);
-    fill-opacity: .55;
-    stroke: var(--sw-rule);
-    stroke-width: 1;
+    fill: var(--sw-canvas);
 }
 
 .paper {
-    fill: var(--sw-surface);
-}
-
-.ground {
     fill: var(--sw-bg);
 }
 
-.sheet {
-    fill: var(--sw-surface);
-    stroke: var(--sw-edge);
-    stroke-width: 1;
+.canvas {
+    fill: var(--sw-canvas);
 }
 
-.tint {
-    fill: var(--sw-tint);
+.zone-1 { fill: var(--zone-1); }
+.zone-2 { fill: var(--zone-2); }
+.zone-3 { fill: var(--zone-3); }
+.zone-4 { fill: var(--zone-4); }
+.zone-5 { fill: var(--zone-5); }
+.zone-6 { fill: var(--zone-6); }
+.refused { fill: var(--sw-refuse); }
+
+.stripe {
+    fill: var(--sw-stripe);
+    fill-opacity: .7;
+}
+
+.hatch { fill: url(#hatch); }
+
+.lid {
+    fill: none;
+    stroke: var(--sw-line);
+    stroke-width: 1.25;
 }
 
 .box {
     fill: var(--sw-surface);
-    stroke: var(--sw-edge);
-    stroke-width: 1.25;
 }
 
 .ghost {
@@ -262,28 +282,40 @@ text {
     stroke-dasharray: 4 4;
 }
 
-.focal {
-    fill: var(--sw-focal-tint);
-    stroke: var(--sw-focal);
-    stroke-width: 1.75;
+.dark {
+    stroke: var(--sw-line);
 }
 
-.fail-box {
-    fill: var(--sw-fail-tint);
-    stroke: var(--sw-fail);
-    stroke-width: 1.75;
+.outline {
+    fill: none;
+    stroke: var(--sw-line);
+    stroke-width: 2.5;
+}
+
+.line {
+    stroke: var(--sw-line);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.level {
+    stroke: var(--sw-line);
+    stroke-width: 1;
+    stroke-opacity: .28;
+}
+
+.focal {
+    fill: var(--sw-surface);
+    stroke: var(--sw-line);
+    stroke-width: 2.5;
 }
 
 .tab {
-    fill: var(--sw-tint);
-    stroke: var(--sw-hair);
-    stroke-width: 1;
+    fill: var(--sw-surface);
 }
 
 .ticket {
     fill: var(--sw-surface);
-    stroke: var(--sw-edge);
-    stroke-width: 1;
 }
 
 .rule {
@@ -302,45 +334,49 @@ text {
 }
 
 .visibility {
-    stroke: var(--sw-ink);
-    stroke-width: 2.5;
+    stroke: var(--sw-line);
+    stroke-width: 3;
+    stroke-linecap: round;
 }
 
 .edge, .open, .curve {
     fill: none;
-    stroke: var(--sw-muted);
-    stroke-width: 1.5;
+    stroke: var(--sw-line);
+    stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
 .edge.mark, .curve.mark {
-    stroke: var(--sw-focal);
+    stroke: var(--sw-line);
 }
 
 .solid {
-    fill: var(--sw-muted);
+    fill: var(--sw-line);
 }
 
 .hollow {
     fill: var(--sw-surface);
-    stroke: var(--sw-muted);
+    stroke: var(--sw-line);
     stroke-width: 1.5;
 }
 
-.dashed, .lifeline {
+.dashed {
     stroke-dasharray: 6 5;
 }
 
 .lifeline {
-    stroke: var(--sw-hair);
-    stroke-width: 1;
+    stroke: var(--sw-line);
+    stroke-width: 1.5;
+    stroke-opacity: .55;
+    stroke-linecap: round;
+    stroke-dasharray: 2 6;
 }
 
 .act {
-    fill: var(--sw-tint);
-    stroke: var(--sw-hair);
-    stroke-width: 1;
+    fill: var(--sw-surface);
+    stroke: var(--sw-line);
+    stroke-width: 1.25;
 }
 
 .set {
@@ -348,9 +384,15 @@ text {
     stroke-width: 1.75;
 }
 
+/* Without a canvas a white piece needs an edge to be seen on white paper. */
+.no-ground .box, .no-ground .ticket {
+    stroke: var(--sw-hair);
+    stroke-width: 1.25;
+}
+
 .halo {
     paint-order: stroke;
-    stroke: var(--sw-surface);
+    stroke: var(--sw-canvas);
     stroke-width: 5px;
     stroke-linejoin: round;
 }
@@ -481,9 +523,9 @@ caption {
 }
 
 @keyframes sw-pulse {
-    0% { stroke: var(--sw-muted); stroke-width: 1.5; }
-    35%, 65% { stroke: var(--sw-focal); stroke-width: 3; }
-    100% { stroke: var(--sw-muted); stroke-width: 1.5; }
+    0% { stroke-width: 2; }
+    35%, 65% { stroke-width: 4; }
+    100% { stroke-width: 2; }
 }
 
 .motion-reveal {
@@ -547,124 +589,143 @@ caption {
     }
 }
 
-svg { min-width: 732px; }
+svg { min-width: 724px; }
 </style>
 </head>
 <body>
 <main>
 <p class="eyebrow">Kanban</p>
 <h1>Refund example · kanban</h1>
-<p>Cards sit in explicit columns with text states and count/limit headers; an over- limit column says so.</p>
-<figure aria-label="Scrollable diagram"><svg viewBox="0 0 732 298" width="732" role="img" aria-labelledby="diagram-title diagram-desc"><title id="diagram-title">Refund example · kanban</title><desc id="diagram-desc">Cards sit in explicit columns with text states and count/limit headers; an over- limit column says so.</desc><style>
+<p>Cards sit in their column under its count and limit; a column over its limit says so. The rim names who holds the card.</p>
+<figure aria-label="Scrollable diagram"><svg viewBox="0 0 724 359" width="724" role="img" aria-labelledby="diagram-title diagram-desc"><title id="diagram-title">Refund example · kanban</title><desc id="diagram-desc">Cards sit in their column under its count and limit; a column over its limit says so. The rim names who holds the card.</desc><style>
 :root {
     color-scheme: light dark;
-    --sw-bg: #f3f4f7;
+    --sw-bg: #ffffff;
     --sw-surface: #ffffff;
-    --sw-tint: #eceef3;
-    --sw-ink: #1b1f27;
-    --sw-muted: #565e6c;
-    --sw-hair: #7a8393;
-    --sw-edge: #c6cbd6;
-    --sw-rule: #e2e5ec;
-    --sw-focal: #3a44c4;
-    --sw-focal-tint: #eceeff;
-    --sw-link: #3a44c4;
-    --sw-focus: #3a44c4;
-    --sw-fail: #c0283a;
-    --sw-fail-tint: #fdecee;
-    --sw-ok: #0e6f3e;
-    --sw-warn: #8a5600;
+    --sw-canvas: #dce4e7;
+    --sw-ink: #20303a;
+    --sw-muted: #4a5a65;
+    --sw-hair: #6f7f8a;
+    --sw-edge: #b9c4ca;
+    --sw-rule: #d3dbdf;
+    --sw-line: #20303a;
+    --zone-1: #ffd591;
+    --zone-2: #b5dcf2;
+    --zone-3: #c9e6a8;
+    --zone-4: #e3d9c6;
+    --zone-5: #e2cfe3;
+    --zone-6: #a9ddd0;
+    --sw-refuse: #f9bdb4;
+    --sw-stripe: #c0574a;
+    --sw-focal: #14567d;
+    --sw-link: #14567d;
+    --sw-focus: #14567d;
+    --sw-fail: #a32d1f;
+    --sw-ok: #3b6410;
+    --sw-warn: #7d5200;
     --sw-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --sw-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
-    --series-1: #2c5bd0;
-    --series-2: #b25a00;
-    --series-3: #0a7a58;
-    --series-4: #a23c8c;
-    --series-5: #5a6376;
-    --ramp-1: #e9ebff;
-    --ramp-2: #c3c8f7;
-    --ramp-3: #8d96e8;
-    --ramp-4: #5963d3;
-    --ramp-5: #2c34a0;
-    --ramp-tx-1: #1b1f27;
-    --ramp-tx-2: #1b1f27;
-    --ramp-tx-3: #11142b;
+    --series-1: #14567d;
+    --series-2: #a85a00;
+    --series-3: #4f7a1c;
+    --series-4: #a3344f;
+    --series-5: #655a43;
+    --ramp-1: #e3f1f9;
+    --ramp-2: #b5dcf2;
+    --ramp-3: #7cbbdf;
+    --ramp-4: #2a749f;
+    --ramp-5: #114766;
+    --ramp-tx-1: #20303a;
+    --ramp-tx-2: #20303a;
+    --ramp-tx-3: #10222d;
     --ramp-tx-4: #ffffff;
     --ramp-tx-5: #ffffff;
     --sw-motion-fast: 600ms;
-    --sw-motion-cycle: 8s;
 }
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
         color-scheme: dark;
-        --sw-bg: #0e1015;
-        --sw-surface: #161a21;
-        --sw-tint: #1f242d;
-        --sw-ink: #e8ebf0;
-        --sw-muted: #a5adbb;
-        --sw-hair: #78818f;
-        --sw-edge: #394050;
-        --sw-rule: #272c37;
-        --sw-focal: #a3acff;
-        --sw-focal-tint: #232859;
-        --sw-link: #a3acff;
-        --sw-focus: #a3acff;
-        --sw-fail: #ff8d97;
-        --sw-fail-tint: #3a1c22;
-        --sw-ok: #6fd49b;
-        --sw-warn: #f1b85c;
-        --series-1: #7ea5ff;
-        --series-2: #ffa24f;
-        --series-3: #4fd6a6;
-        --series-4: #f08cd3;
-        --series-5: #aab4c8;
-        --ramp-1: #222754;
-        --ramp-2: #323a82;
-        --ramp-3: #4f5bb8;
-        --ramp-4: #7f8bef;
-        --ramp-5: #b4bcff;
-        --ramp-tx-1: #e8ebf0;
-        --ramp-tx-2: #e8ebf0;
+        --sw-bg: #10171b;
+        --sw-surface: #0d1316;
+        --sw-canvas: #29363d;
+        --sw-ink: #f0f4f6;
+        --sw-muted: #bac5cc;
+        --sw-hair: #82919b;
+        --sw-edge: #46555e;
+        --sw-rule: #37454d;
+        --sw-line: #e2e9ed;
+        --zone-1: #6b4a12;
+        --zone-2: #1c4a66;
+        --zone-3: #38561c;
+        --zone-4: #4c4536;
+        --zone-5: #58405a;
+        --zone-6: #1d534a;
+        --sw-refuse: #722f2a;
+        --sw-stripe: #d98a7f;
+        --sw-focal: #9bd2f3;
+        --sw-link: #9bd2f3;
+        --sw-focus: #9bd2f3;
+        --sw-fail: #ffab9f;
+        --sw-ok: #b3dc7a;
+        --sw-warn: #f4c266;
+        --series-1: #7cc0e8;
+        --series-2: #f2ab4e;
+        --series-3: #a6cf5e;
+        --series-4: #f492a6;
+        --series-5: #cdbf9f;
+        --ramp-1: #17303f;
+        --ramp-2: #1c4a66;
+        --ramp-3: #2f7099;
+        --ramp-4: #72b9e2;
+        --ramp-5: #b5dcf2;
+        --ramp-tx-1: #f0f4f6;
+        --ramp-tx-2: #f0f4f6;
         --ramp-tx-3: #ffffff;
-        --ramp-tx-4: #0e1015;
-        --ramp-tx-5: #0e1015;
+        --ramp-tx-4: #10171b;
+        --ramp-tx-5: #10171b;
     }
 }
 
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --sw-bg: #0e1015;
-    --sw-surface: #161a21;
-    --sw-tint: #1f242d;
-    --sw-ink: #e8ebf0;
-    --sw-muted: #a5adbb;
-    --sw-hair: #78818f;
-    --sw-edge: #394050;
-    --sw-rule: #272c37;
-    --sw-focal: #a3acff;
-    --sw-focal-tint: #232859;
-    --sw-link: #a3acff;
-    --sw-focus: #a3acff;
-    --sw-fail: #ff8d97;
-    --sw-fail-tint: #3a1c22;
-    --sw-ok: #6fd49b;
-    --sw-warn: #f1b85c;
-    --series-1: #7ea5ff;
-    --series-2: #ffa24f;
-    --series-3: #4fd6a6;
-    --series-4: #f08cd3;
-    --series-5: #aab4c8;
-    --ramp-1: #222754;
-    --ramp-2: #323a82;
-    --ramp-3: #4f5bb8;
-    --ramp-4: #7f8bef;
-    --ramp-5: #b4bcff;
-    --ramp-tx-1: #e8ebf0;
-    --ramp-tx-2: #e8ebf0;
+    --sw-bg: #10171b;
+    --sw-surface: #0d1316;
+    --sw-canvas: #29363d;
+    --sw-ink: #f0f4f6;
+    --sw-muted: #bac5cc;
+    --sw-hair: #82919b;
+    --sw-edge: #46555e;
+    --sw-rule: #37454d;
+    --sw-line: #e2e9ed;
+    --zone-1: #6b4a12;
+    --zone-2: #1c4a66;
+    --zone-3: #38561c;
+    --zone-4: #4c4536;
+    --zone-5: #58405a;
+    --zone-6: #1d534a;
+    --sw-refuse: #722f2a;
+    --sw-stripe: #d98a7f;
+    --sw-focal: #9bd2f3;
+    --sw-link: #9bd2f3;
+    --sw-focus: #9bd2f3;
+    --sw-fail: #ffab9f;
+    --sw-ok: #b3dc7a;
+    --sw-warn: #f4c266;
+    --series-1: #7cc0e8;
+    --series-2: #f2ab4e;
+    --series-3: #a6cf5e;
+    --series-4: #f492a6;
+    --series-5: #cdbf9f;
+    --ramp-1: #17303f;
+    --ramp-2: #1c4a66;
+    --ramp-3: #2f7099;
+    --ramp-4: #72b9e2;
+    --ramp-5: #b5dcf2;
+    --ramp-tx-1: #f0f4f6;
+    --ramp-tx-2: #f0f4f6;
     --ramp-tx-3: #ffffff;
-    --ramp-tx-4: #0e1015;
-    --ramp-tx-5: #0e1015;
+    --ramp-tx-4: #10171b;
+    --ramp-tx-5: #10171b;
 }
 
 body {
@@ -704,20 +765,15 @@ p, caption {
 
 .eyebrow {
     margin: 0;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-    color: var(--sw-focal);
+    color: var(--sw-muted);
 }
 
 figure {
     margin: 20px 0 0;
-    padding: 8px;
     overflow-x: auto;
-    background: var(--sw-surface);
-    border: 1px solid var(--sw-rule);
-    border-radius: 8px;
+    background: var(--sw-bg);
 }
 
 svg {
@@ -744,65 +800,71 @@ text {
     fill: var(--sw-muted);
 }
 
+.link {
+    font-size: 13px;
+}
+
 .value {
     font-size: 15px;
     font-weight: 600;
 }
 
 .ids {
-    font: 12px var(--sw-mono);
+    font-size: 11px;
     fill: var(--sw-muted);
 }
 
 .micro {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    fill: var(--sw-muted);
 }
 
 .title-bar {
-    font-size: 22px;
-    font-weight: 650;
-    letter-spacing: -.01em;
+    font-size: 20px;
+    font-weight: 600;
 }
 
 .frame {
     fill: none;
-    stroke: var(--sw-edge);
-    stroke-width: 1;
+    stroke: var(--sw-hair);
+    stroke-width: 1.25;
 }
 
 .lane {
-    fill: var(--sw-tint);
-    fill-opacity: .55;
-    stroke: var(--sw-rule);
-    stroke-width: 1;
+    fill: var(--sw-canvas);
 }
 
 .paper {
-    fill: var(--sw-surface);
-}
-
-.ground {
     fill: var(--sw-bg);
 }
 
-.sheet {
-    fill: var(--sw-surface);
-    stroke: var(--sw-edge);
-    stroke-width: 1;
+.canvas {
+    fill: var(--sw-canvas);
 }
 
-.tint {
-    fill: var(--sw-tint);
+.zone-1 { fill: var(--zone-1); }
+.zone-2 { fill: var(--zone-2); }
+.zone-3 { fill: var(--zone-3); }
+.zone-4 { fill: var(--zone-4); }
+.zone-5 { fill: var(--zone-5); }
+.zone-6 { fill: var(--zone-6); }
+.refused { fill: var(--sw-refuse); }
+
+.stripe {
+    fill: var(--sw-stripe);
+    fill-opacity: .7;
+}
+
+.hatch { fill: url(#hatch); }
+
+.lid {
+    fill: none;
+    stroke: var(--sw-line);
+    stroke-width: 1.25;
 }
 
 .box {
     fill: var(--sw-surface);
-    stroke: var(--sw-edge);
-    stroke-width: 1.25;
 }
 
 .ghost {
@@ -812,28 +874,40 @@ text {
     stroke-dasharray: 4 4;
 }
 
-.focal {
-    fill: var(--sw-focal-tint);
-    stroke: var(--sw-focal);
-    stroke-width: 1.75;
+.dark {
+    stroke: var(--sw-line);
 }
 
-.fail-box {
-    fill: var(--sw-fail-tint);
-    stroke: var(--sw-fail);
-    stroke-width: 1.75;
+.outline {
+    fill: none;
+    stroke: var(--sw-line);
+    stroke-width: 2.5;
+}
+
+.line {
+    stroke: var(--sw-line);
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.level {
+    stroke: var(--sw-line);
+    stroke-width: 1;
+    stroke-opacity: .28;
+}
+
+.focal {
+    fill: var(--sw-surface);
+    stroke: var(--sw-line);
+    stroke-width: 2.5;
 }
 
 .tab {
-    fill: var(--sw-tint);
-    stroke: var(--sw-hair);
-    stroke-width: 1;
+    fill: var(--sw-surface);
 }
 
 .ticket {
     fill: var(--sw-surface);
-    stroke: var(--sw-edge);
-    stroke-width: 1;
 }
 
 .rule {
@@ -852,45 +926,49 @@ text {
 }
 
 .visibility {
-    stroke: var(--sw-ink);
-    stroke-width: 2.5;
+    stroke: var(--sw-line);
+    stroke-width: 3;
+    stroke-linecap: round;
 }
 
 .edge, .open, .curve {
     fill: none;
-    stroke: var(--sw-muted);
-    stroke-width: 1.5;
+    stroke: var(--sw-line);
+    stroke-width: 2;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
 .edge.mark, .curve.mark {
-    stroke: var(--sw-focal);
+    stroke: var(--sw-line);
 }
 
 .solid {
-    fill: var(--sw-muted);
+    fill: var(--sw-line);
 }
 
 .hollow {
     fill: var(--sw-surface);
-    stroke: var(--sw-muted);
+    stroke: var(--sw-line);
     stroke-width: 1.5;
 }
 
-.dashed, .lifeline {
+.dashed {
     stroke-dasharray: 6 5;
 }
 
 .lifeline {
-    stroke: var(--sw-hair);
-    stroke-width: 1;
+    stroke: var(--sw-line);
+    stroke-width: 1.5;
+    stroke-opacity: .55;
+    stroke-linecap: round;
+    stroke-dasharray: 2 6;
 }
 
 .act {
-    fill: var(--sw-tint);
-    stroke: var(--sw-hair);
-    stroke-width: 1;
+    fill: var(--sw-surface);
+    stroke: var(--sw-line);
+    stroke-width: 1.25;
 }
 
 .set {
@@ -898,9 +976,15 @@ text {
     stroke-width: 1.75;
 }
 
+/* Without a canvas a white piece needs an edge to be seen on white paper. */
+.no-ground .box, .no-ground .ticket {
+    stroke: var(--sw-hair);
+    stroke-width: 1.25;
+}
+
 .halo {
     paint-order: stroke;
-    stroke: var(--sw-surface);
+    stroke: var(--sw-canvas);
     stroke-width: 5px;
     stroke-linejoin: round;
 }
@@ -1031,9 +1115,9 @@ caption {
 }
 
 @keyframes sw-pulse {
-    0% { stroke: var(--sw-muted); stroke-width: 1.5; }
-    35%, 65% { stroke: var(--sw-focal); stroke-width: 3; }
-    100% { stroke: var(--sw-muted); stroke-width: 1.5; }
+    0% { stroke-width: 2; }
+    35%, 65% { stroke-width: 4; }
+    100% { stroke-width: 2; }
 }
 
 .motion-reveal {
@@ -1097,11 +1181,11 @@ caption {
     }
 }
 </style><defs>
-<marker id="arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="8" markerHeight="8"
+<marker id="arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="6" markerHeight="6"
  orient="auto-start-reverse">
 <path d="M 0 0 L 11 6 L 0 12 Z" class="solid"/>
 </marker>
-<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="8" markerHeight="8"
+<marker id="open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="6" markerHeight="6"
  orient="auto-start-reverse">
 <path d="M 0 1 L 10 6 L 0 11" class="open"/>
 </marker>
@@ -1118,7 +1202,11 @@ caption {
  orient="auto-start-reverse">
 <path d="M 0 6 L 8 0 L 15 6 L 8 12 Z" class="hollow"/>
 </marker>
-</defs><rect width="100%" height="100%" class="paper" data-bg="1"/><g transform="translate(32 32)"><g class="drawing motion-none"><rect x="0" y="0" width="212" height="234" rx="8" class="lane"/><text x="14" y="28" class="micro" text-anchor="start">Queue · 2</text><rect x="228" y="0" width="212" height="234" rx="8" class="lane"/><text x="242" y="28" class="micro" text-anchor="start">Review · 2/1</text><polygon points="248,40 254,51 242,51" class="mk-fail"/><text x="264" y="51" class="micro" text-anchor="start">OVER LIMIT</text><rect x="456" y="0" width="212" height="156" rx="8" class="lane"/><text x="470" y="28" class="micro" text-anchor="start">Done · 1</text><g class="node" id="node-n1" data-node="n1" data-spec="BR-001" data-spec-ids="BR-001"><rect x="12" y="72" width="188" height="64" rx="6" class="box"/><text x="28" y="98" class="node-name">Request</text><rect x="128.8" y="62" width="59.2" height="20" rx="4" class="tab"/><text x="136.8" y="76" class="ids">BR-001</text><rect x="32" y="117" width="8" height="8" class="mk-stop"/><text x="50" y="126" class="small">QUEUED · Reviewer</text></g><g class="node" id="node-n4" data-node="n4" data-spec="" data-spec-ids=""><rect x="12" y="150" width="188" height="64" rx="6" class="box fail-box"/><text x="28" y="176" class="node-name">Settlement</text><polygon points="36,193 42,204 30,204" class="mk-fail"/><text x="50" y="204" class="small">BLOCKED · Reviewer</text></g><g class="node" id="node-n2" data-node="n2" data-spec="" data-spec-ids=""><rect x="240" y="72" width="188" height="64" rx="6" class="box"/><text x="256" y="98" class="node-name">Policy</text><polygon points="264,116 269,121 264,126 259,121" class="mk-run"/><text x="278" y="126" class="small">DOING · Reviewer</text></g><g class="node" id="node-n5" data-node="n5" data-spec="" data-spec-ids=""><rect x="240" y="150" width="188" height="64" rx="6" class="box"/><text x="256" y="176" class="node-name">Notice</text><rect x="260" y="195" width="8" height="8" class="mk-stop"/><text x="278" y="204" class="small">WAITING · Reviewer</text></g><g class="node" id="node-n3" data-node="n3" data-spec="" data-spec-ids=""><rect x="468" y="72" width="188" height="64" rx="6" class="box"/><text x="484" y="98" class="node-name">Decision</text><circle cx="492" cy="121" r="5" class="mk-ok"/><text x="506" y="126" class="small">DONE · Reviewer</text></g></g></g></svg></figure>
+<pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse"
+ patternTransform="rotate(45)">
+<rect width="2.2" height="9" class="stripe"/>
+</pattern>
+</defs><rect width="100%" height="100%" class="paper"/><g transform="translate(28 67)"><g class="drawing motion-none"><rect x="0" y="0" width="216" height="264" rx="18" class="zone-3"/><text x="18" y="25" class="micro" text-anchor="start">Queue: 2</text><rect x="226" y="0" width="216" height="264" rx="18" class="zone-3"/><text x="244" y="25" class="micro" text-anchor="start">Review: 2 of 1</text><polygon points="250,36 256,47 244,47" class="mk-fail"/><text x="262" y="47" class="link" text-anchor="start">Over the limit</text><rect x="452" y="0" width="216" height="264" rx="18" class="zone-3"/><text x="470" y="25" class="micro" text-anchor="start">Done: 1</text><rect x="0" y="-37" width="22" height="14" rx="5" class="refused"/><rect x="0" y="-37" width="22" height="14" rx="5" class="hatch"/><text x="30" y="-26" class="small" text-anchor="start">Blocked</text><g class="node" id="node-n1" data-node="n1" data-spec="BR-001" data-spec-ids="BR-001"><rect x="20" y="68" width="176" height="80" rx="12" class="box"/><text x="34" y="95" class="node-name" text-anchor="start">Request</text><text x="34" y="114" class="small" text-anchor="start">Queued, Reviewer</text><text x="34" y="131" class="ids" text-anchor="start">BR-001</text><rect x="172" y="105" width="8" height="8" class="mk-stop"/></g><g class="node" id="node-n4" data-node="n4" data-spec="" data-spec-ids=""><rect x="13" y="165" width="190" height="78" rx="17" class="refused"/><rect x="13" y="165" width="190" height="78" rx="17" class="hatch"/><rect x="20" y="172" width="176" height="64" rx="12" class="box"/><text x="34" y="199" class="node-name" text-anchor="start">Settlement</text><text x="34" y="218" class="small" text-anchor="start">Blocked, Reviewer</text><polygon points="176,207 182,218 170,218" class="mk-fail"/></g><g class="node" id="node-n2" data-node="n2" data-spec="" data-spec-ids=""><rect x="246" y="68" width="176" height="64" rx="12" class="box"/><text x="260" y="95" class="node-name" text-anchor="start">Policy</text><text x="260" y="114" class="small" text-anchor="start">Doing, Reviewer</text><polygon points="402,104 407,109 402,114 397,109" class="mk-run"/></g><g class="node" id="node-n5" data-node="n5" data-spec="" data-spec-ids=""><rect x="246" y="156" width="176" height="64" rx="12" class="box"/><text x="260" y="183" class="node-name" text-anchor="start">Notice</text><text x="260" y="202" class="small" text-anchor="start">Waiting, Reviewer</text><rect x="398" y="193" width="8" height="8" class="mk-stop"/></g><g class="node" id="node-n3" data-node="n3" data-spec="" data-spec-ids=""><rect x="472" y="68" width="176" height="64" rx="12" class="box"/><text x="486" y="95" class="node-name" text-anchor="start">Decision</text><text x="486" y="114" class="small" text-anchor="start">Done, Reviewer</text><circle cx="628" cy="109" r="5" class="mk-ok"/></g></g></g></svg></figure>
 <h2>Spec links and exact data</h2>
 <table><caption>Exact source values and spec links, in drawing order.</caption><tr><th>Item</th><th>Spec IDs and data</th></tr><tr><th><a href="#node-n1">Request</a></th><td>BR-001; column: Queue; state: queued; owner: Reviewer</td></tr><tr><th><a href="#node-n2">Policy</a></th><td>no spec IDs; column: Review; state: doing; owner: Reviewer</td></tr><tr><th><a href="#node-n3">Decision</a></th><td>no spec IDs; column: Done; state: done; owner: Reviewer</td></tr><tr><th><a href="#node-n4">Settlement</a></th><td>no spec IDs; column: Queue; state: blocked; owner: Reviewer</td></tr><tr><th><a href="#node-n5">Notice</a></th><td>no spec IDs; column: Review; state: waiting; owner: Reviewer</td></tr></table>
 </main>

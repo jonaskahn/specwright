@@ -1,10 +1,22 @@
-"""Cards and connector diagrams: flow graphs, trees, UML classes and database schemas."""
+"""Pieces and connector drawings: flow graphs, trees, tables and before/after pairs."""
 
 from __future__ import annotations
 
-from draw_common import esc
-from draw_flow import FEdge, FNode, draw, layout
-from draw_layout import Canvas, ceil4, glyph, measure, num, tab_width, wrap
+import re
+
+import draw_ground
+from draw_flow import FEdge, FNode, best, draw, family_area, layout
+from draw_layout import (
+    PAD_ROUND,
+    PAD_X,
+    Canvas,
+    ceil4,
+    ids_text,
+    measure,
+    num,
+    tab_width,
+    wrap,
+)
 from draw_schema import tree_parents
 
 FLOW_KINDS = (
@@ -23,43 +35,73 @@ LANE_KEY = {
     "deployment": "zone",
     "dp-integration": "zone",
 }
+ROUND = ("pill", "decision")
+WIDEST = 224  # a piece wraps its text before it grows past this
+_STORE = re.compile(r"\b(database|db|store|storage|bucket|table|queue|cache|warehouse)\b", re.I)
 
 
-def card_dims(node, rows=(), min_w=188, label=None, mono_rows=False):
+def ids_lines(node, width):
+    """Source IDs as one or more short lines, split only between IDs."""
+    lines = []
+    for ref in filter(None, ids_text(node).split(" · ")):
+        trial = f"{lines[-1]} · {ref}" if lines else ref
+        if lines and measure(trial, 11) <= width:
+            lines[-1] = trial
+        else:
+            lines.append(ref)
+    return lines
+
+
+def piece_text(node, rows=(), label=None, shape="step", min_w=132, max_w=WIDEST):
+    """(width, height, text lines): each line is (class, size, bold, baseline, text)."""
     label = node["label"] if label is None else label
-    name_w = measure(label, 15, bold=True)
-    row_w = max((measure(r, 12 if mono_rows else 13, mono=mono_rows) for r in rows), default=0)
-    w = ceil4(max(min_w, 32 + max(name_w, row_w), tab_width(node) + 24))
-    w = min(w, 336)
-    name_lines = wrap(label, w - 32, 15, True)
-    last = 26 + 22 * (len(name_lines) - 1) + (20 + 20 * (len(rows) - 1) if rows else 0)
-    return w, ceil4(last + 16), name_lines
+    pad = PAD_ROUND if shape in ROUND else PAD_X
+    max_w += 2 * (pad - PAD_X) if max_w == WIDEST else 0
+    natural = max(
+        [measure(label, 15, bold=True)]
+        + [measure(r, 13) for r in rows]
+        + [min(measure(ids_text(node), 11), 130)]
+    )
+    width = ceil4(min(max(min_w, natural + 2 * pad + 4), max_w))
+    room = width - 2 * pad
+    out, y = [], 27 + (8 if shape == "store" else 0)
+    for k, line in enumerate(wrap(label, room, 15, True)):
+        y += 19 if k else 0
+        out.append(("node-name", 15, True, y, line))
+    for row in rows:
+        for k, line in enumerate(wrap(row, room, 13)):
+            y += 16 if k else 19
+            out.append(("small", 13, False, y, line))
+    for k, line in enumerate(ids_lines(node, room)):
+        y += 14 if k else 17
+        out.append(("ids", 11, False, y, line))
+    return width, ceil4(y + 15 + (3 if shape == "store" else 0)), out
 
 
 def draw_card(
-    cv, node, x, y, w, h, rows=(), label=None, prefix="node", extra="", mono_rows=False, cls=None
+    cv,
+    node,
+    x,
+    y,
+    w,
+    h,
+    rows=(),
+    label=None,
+    prefix="node",
+    extra="",
+    shape="step",
+    rim=None,
+    middle=False,
 ):
-    label = node["label"] if label is None else label
-    lines = wrap(label, w - 32, 15, True)
-    cls = cls or ("box focal" if node.get("focal") is True else "box")
-    out = [
-        f'<rect x="{num(x)}" y="{num(y)}" width="{num(w)}" height="{num(h)}" rx="6" class="{cls}"/>'
-    ]
-    ty = y + 26
-    for line in lines:
-        out.append(f'<text x="{num(x + 16)}" y="{num(ty)}" class="node-name">{esc(line)}</text>')
-        ty += 22
-    ty -= 2
-    for row in rows:
-        out.append(
-            f'<text x="{num(x + 16)}" y="{num(ty)}" class="{"ids" if mono_rows else "small"}">'
-            f"{esc(row)}</text>"
-        )
-        ty += 20
-    out.append(cv.tab(node, x + w - 12, y))
+    """One piece at its final size: rim, shape, then its lines centred in the height."""
+    pad = PAD_ROUND if shape in ROUND else PAD_X
+    _, tall, lines = piece_text(node, rows, label, shape, w, w)
+    lift = (h - tall) / 2 if middle or shape in ROUND else 0
+    out = [cv.piece(shape, x, y, w, h, node.get("focal") is True, rim)]
+    for cls, size, bold, base, text in lines:
+        out.append(cv.ttext(x + pad, y + base + lift, text, cls, size=size, bold=bold))
     out.append(extra)
     cv.node(node, "".join(out), (x, y, w, h), prefix)
-    cv.grow(x, y, x + w, y + h)
 
 
 def _rows(spec, node, kind):
@@ -82,33 +124,40 @@ def _rows(spec, node, kind):
 
 def lane_names(spec, kind):
     if kind not in LANE_KEY:
-        return None
-    if kind == "architecture":
-        return list(spec["zones"])
-    return list(dict.fromkeys(n[LANE_KEY[kind]] for n in spec["nodes"]))
+        return []
+    found = dict.fromkeys(n[LANE_KEY[kind]] for n in spec["nodes"])
+    return [z for z in spec["zones"] if z in found] if kind == "architecture" else list(found)
 
 
-def flow_nodes(spec, rows_of, lanes=None, key=None, label_of=None, prefix="node"):
-    dims = {}
-    for n in spec["nodes"]:
-        label = label_of(n) if label_of else n["label"]
-        dims[n["id"]] = card_dims(n, rows_of(n), label=label)
-    width = max(d[0] for d in dims.values())
+def flow_nodes(spec, rows_of, lane_of=None, rim_of=None, shape_of=None, aside=False):
+    """Nodes for the layout, all as wide as the widest so that rows and columns line up."""
+    shape_of = shape_of or (lambda n: "step")
+    rim_of = rim_of or (lambda n: None)
+    sizes = {n["id"]: piece_text(n, rows_of(n), shape=shape_of(n)) for n in spec["nodes"]}
+    width = max(s[0] for s in sizes.values())
+    tall = {
+        n["id"]: piece_text(n, rows_of(n), None, shape_of(n), width, width)[1]
+        for n in spec["nodes"]
+    }
+    if max(tall.values()) - min(tall.values()) <= 24:
+        tall = dict.fromkeys(tall, max(tall.values()))  # one height reads as one row
     out = []
     for n in spec["nodes"]:
-        _, h, _ = dims[n["id"]]
-        label = label_of(n) if label_of else None
+        shape, rim, height = shape_of(n), rim_of(n), tall[n["id"]]
 
-        def render(cv, x, y, w, hh, n=n, label=label):
-            draw_card(cv, n, x, y, w, hh, rows_of(n), label, prefix)
+        def render(cv, x, y, w, h, n=n, shape=shape, rim=rim):
+            draw_card(cv, n, x, y, w, h, rows_of(n), shape=shape, rim=rim)
 
         out.append(
             FNode(
                 n["id"],
                 width,
-                h,
+                height,
                 render,
-                lanes.index(n[key]) if lanes and key else 0,
+                lane_of(n) if lane_of else 0,
+                exits="tip" if shape == "decision" else "ports",
+                rim=bool(rim),
+                aside=aside and draw_ground.refused(n, spec["type"]),
             )
         )
     return out
@@ -118,221 +167,288 @@ def flow_edges(spec, **extra):
     return [FEdge(e["from"], e["to"], e["label"], **extra) for e in spec.get("edges", [])]
 
 
+def compose(spec, make_nodes, edges, lanes=(), lane_of=None, side=False):
+    """Try the drawings this source allows and keep the best one.
+
+    Owner areas when the source groups its pieces (`lanes`) or its nodes name two or more
+    owners; else rims with a key; else plain pieces. Each comes in both reading directions.
+    `make_nodes(lane_of, rim_of, aside)` returns the layout nodes.
+    """
+    direction = spec.get("direction", "auto")
+    ways = ("right", "down") if direction == "auto" else (direction,)
+    named = draw_ground.owners(spec)
+    grouped = bool(lanes)
+    if not lanes and named:
+        lanes, lane_of = named, lambda n: named.index(n.get("actor", named[0]))
+    lanes = list(lanes)
+    zones = draw_ground.colours(lanes)
+    plain = {} if grouped or not named else zones
+
+    def attempt(way, bands, rims, aside):
+        def rim_of(n):
+            if draw_ground.refused(n, spec["type"]):
+                return "refused"
+            return rims.get(n.get("actor", lanes[0])) if rims else None
+
+        def make():
+            nodes = make_nodes(lane_of if bands else None, rim_of, aside)
+            plan = layout(nodes, edges, way, bands, lanes if bands else None, aside=aside)
+            cv = Canvas()
+            draw(cv, plan, nodes, edges, [zones[k] for k in lanes], lanes)
+            cv.handicap = 60 * sum(r.back for r in plan.routes)
+            if rims:
+                cv.handicap += 90
+                used = [k for k in lanes if any(n.get("actor") == k for n in spec["nodes"])]
+                draw_ground.key(cv, [(rims[k], k) for k in used])
+            return cv
+
+        return make
+
+    tries = []
+    for way in ways:
+        if lanes:
+            for bands in ("along", "across"):
+                tries.append(attempt(way, bands, None, False))
+                if side and bands == "along":
+                    tries.append(attempt(way, bands, None, True))
+        if not grouped:
+            for aside in (False, True) if side else (False,):
+                tries.append(attempt(way, None, plain, aside))
+    return best(tries)
+
+
 def flow_graph(spec):
     kind = spec["type"]
-    cv = Canvas()
     lanes = lane_names(spec, kind)
-    nodes = flow_nodes(spec, lambda n: _rows(spec, n, kind), lanes, LANE_KEY.get(kind))
-    edges = flow_edges(spec)
-    plan = layout(nodes, edges, lanes)
-    draw(cv, plan, nodes, edges)
-    return cv
+    lane_of = (lambda n: lanes.index(n[LANE_KEY[kind]])) if lanes else None
+
+    def shape_of(n):
+        words = " ".join(str(n.get(k, "")) for k in ("kind", "host"))
+        return (
+            "store" if kind in ("architecture", "deployment") and _STORE.search(words) else "step"
+        )
+
+    def make_nodes(lane_of, rim_of, aside):
+        return flow_nodes(spec, lambda n: _rows(spec, n, kind), lane_of, rim_of, shape_of, aside)
+
+    return compose(
+        spec, make_nodes, flow_edges(spec), lanes, lane_of, side=kind in ("process", "dependency")
+    )
 
 
-STATUS_MARK = {
-    "added": ("circle", "mk-ok"),
-    "removed": ("triangle", "mk-fail"),
-    "changed": ("diamond", "mk-run"),
-    "unchanged": ("square", "mk-stop"),
-}
-
-
-def _glyph(status, x, y):
-    shape, cls = STATUS_MARK[status]
-    return glyph(shape, x, y, cls, 5)
+# What happened to a part: its rim, and the word under its name.
+STATUS_RIM = {"added": "zone-3", "changed": "zone-2", "removed": "refused", "unchanged": None}
 
 
 def delta(spec):
-    cv = Canvas()
-    nodes_spec = spec["nodes"]
-
-    def widest(n):
-        labels = [n["label"]]
-        if n["status"] == "changed":
-            labels = [n["before_label"], n["after_label"]]
-        return max(labels, key=lambda s: measure(s, 15, True))
-
-    dims = {n["id"]: card_dims(n, ["CHANGED"], label=widest(n), min_w=204) for n in nodes_spec}
-    width = max(d[0] for d in dims.values()) + 20
-    union = [FNode(n["id"], width, dims[n["id"]][1], None, 0) for n in nodes_spec]
+    """Before and after on two canvases with one layout, then the list of changes."""
+    parts = spec["nodes"]
     edges = flow_edges(spec)
-    plan = layout(union, edges)
-    panel_w = plan.right - plan.left + 48
-    panel_h = plan.bottom - plan.top + 56
-    changes = spec["changes"]
-    for side, hidden, title in ((0, "added", "BEFORE"), (1, "removed", "AFTER")):
-        ox = side * (panel_w + 32)
-        cv.rect(ox, 0, panel_w, panel_h, "frame", 8, "under")
-        cv.text(ox + 20, 28, title, "micro", layer="under", size=12)
-        side_nodes = []
-        visible = set()
-        for n in nodes_spec:
-            if n["status"] == hidden:
-                continue
-            visible.add(n["id"])
-            label = n["label"]
-            if n["status"] == "changed":
-                label = n["before_label" if side == 0 else "after_label"]
-            prefix = "after-node" if side == 1 and n["status"] != "added" else "node"
+    direction = spec.get("direction", "auto")
 
-            def render(cv_, x, y, w, h, n=n, label=label, prefix=prefix):
-                glyph = _glyph(n["status"], x + 22, y + h - 16)
-                text_ = (
-                    f'<text x="{num(x + 36)}" y="{num(y + h - 11)}" class="small">'
-                    f"{n['status'].upper()}</text>"
-                )
-                draw_card(cv_, n, x, y, w, h, [], label, prefix, glyph + text_)
+    def label_of(n, after):
+        if n["status"] != "changed":
+            return n["label"]
+        return n["after_label" if after else "before_label"]
 
-            side_nodes.append(FNode(n["id"], width, dims[n["id"]][1], render, 0))
-        by_id = {n.id: n for n in side_nodes}
-        ordered = [by_id[n["id"]] for n in nodes_spec if n["id"] in visible]
+    def rows(n):
+        return [n["status"].capitalize()]
 
-        def show(i, e, side=side, visible=visible):
-            snap = spec["edges"][i].get("snapshot", "both")
-            return (
-                e.src in visible
-                and e.dst in visible
-                and snap in {"both", "before" if side == 0 else "after"}
+    sizes = [piece_text(n, rows(n), label_of(n, side)) for n in parts for side in (False, True)]
+    width = max(s[0] for s in sizes)
+    height = max(
+        piece_text(n, rows(n), label_of(n, side), max_w=width, min_w=width)[1]
+        for n in parts
+        for side in (False, True)
+    )
+
+    def attempt(way, beside):
+        def make():
+            cv = Canvas()
+            union = [FNode(n["id"], width, height, rim=n["status"] != "unchanged") for n in parts]
+            plan = layout(union, edges, way)
+            left = min(
+                [p[0] for p in plan.place.values()]
+                + [x for r in plan.routes for x, _ in r.points]
+                + [r.label_at[0][0] for r in plan.routes if r.label_at]
             )
+            right = max(
+                [p[0] + p[2] for p in plan.place.values()]
+                + [x for r in plan.routes for x, _ in r.points]
+                + [r.label_at[0][0] + r.label_at[0][2] for r in plan.routes if r.label_at]
+            )
+            top = min(p[1] for p in plan.place.values())
+            low = max(p[1] + p[3] for p in plan.place.values())
+            panel = (right - left + 60, low - top + 82)
+            for after in (False, True):
+                ox = after * (panel[0] + 12) if beside else 0
+                oy = 0 if beside else after * (panel[1] + 12)
+                cv.area(ox, oy, *panel, "canvas", "After" if after else "Before")
+                dx, dy = ox + 30 - left, oy + 50 - top
+                gone = "removed" if after else "added"
+                shown = {n["id"] for n in parts if n["status"] != gone}
 
-        draw(
-            cv,
-            plan,
-            ordered,
-            edges,
-            dx=ox + 24,
-            dy=44 - plan.top,
-            visible=visible,
-            edge_visible=show,
-            ghosts=False,
-        )
-        for n in nodes_spec:
-            if n["id"] not in visible:
-                x, y, w, h = plan.place[n["id"]]
-                cv.rect(x + ox + 24, y + 44 - plan.top, w, h, "ghost", 6, "under")
-                cv.text(
-                    x + ox + 24 + w / 2,
-                    y + 44 - plan.top + h / 2 + 4,
-                    "not in this snapshot",
-                    "small",
-                    "middle",
-                    13,
-                    layer="under",
-                )
-    base = panel_h + 28
-    cv.text(0, base, "Changes", "micro", layer="over", size=12)
-    for i, row in enumerate(changes):
-        cv.text(0, base + 26 + i * 22, f"{i + 1}. {row}", "small", size=13, layer="over")
-    return cv
+                def there(i, e, shown=shown, after=after):
+                    when = spec["edges"][i].get("snapshot", "both")
+                    return {e.src, e.dst} <= shown and when in (
+                        "both",
+                        "after" if after else "before",
+                    )
 
+                pieces = []
+                for n in parts:
+                    x, y, w, h = plan.place[n["id"]]
+                    if n["id"] not in shown:
+                        word = "Not there yet" if gone == "added" else "Gone"
+                        cv.rect(x + dx, y + dy, w, h, "ghost", 12, "under")
+                        cv.text(x + dx + PAD_X, y + dy + 27, word, "small", size=13, layer="under")
+                        continue
+                    prefix = "after-node" if after and n["status"] != "added" else "node"
 
-def _tidy(spec, nodes_by_id):
-    parent = tree_parents(spec)
-    children = {n["id"]: [] for n in spec["nodes"]}
-    for n in spec["nodes"]:
-        if n["id"] in parent:
-            children[parent[n["id"]]].append(n["id"])
-    root = next(n["id"] for n in spec["nodes"] if n["id"] not in parent)
-    pitch = max(d.w for d in nodes_by_id.values()) + 56
-    pos, cursor = {}, [0.0]
+                    def render(cv, x, y, w, h, n=n, after=after, prefix=prefix):
+                        rim = STATUS_RIM[n["status"]]
+                        draw_card(cv, n, x, y, w, h, rows(n), label_of(n, after), prefix, rim=rim)
 
-    def place(i):
-        kids = children[i]
-        if not kids:
-            pos[i] = cursor[0] + pitch / 2
-            cursor[0] += pitch
-        else:
-            for k in kids:
-                place(k)
-            pos[i] = (pos[kids[0]] + pos[kids[-1]]) / 2
+                    pieces.append(FNode(n["id"], width, height, render))
+                draw(cv, plan, pieces, edges, only=there, dx=dx, dy=dy)
+            base = cv.bounds[3] + 34
+            cv.text(0, base, "Changes", "node-name", bold=True, layer="over")
+            for i, row in enumerate(spec["changes"]):
+                cv.text(0, base + 24 + i * 20, f"{i + 1}. {row}", "small", size=13, layer="over")
+            return cv
 
-    place(root)
-    return pos
+        return make
+
+    ways = ("right", "down") if direction == "auto" else (direction,)
+    return best([attempt(way, beside) for way in ways for beside in (True, False)])
 
 
 def tree_graph(spec):
+    """A tree whose main branches each stand on their own coloured area."""
     kind = spec["type"]
-    cv = Canvas()
     rows_of = (lambda n: [n["role"]]) if kind == "org-chart" else (lambda n: [])
-    nodes = flow_nodes(spec, rows_of)
-    by = {n.id: n for n in nodes}
-    edges = flow_edges(spec)
-    plan = layout(nodes, edges, fixed_x=_tidy(spec, by))
-    draw(cv, plan, nodes, edges)
-    return cv
+    parent = tree_parents(spec)
+    children = {
+        n["id"]: [m["id"] for m in spec["nodes"] if parent.get(m["id"]) == n["id"]]
+        for n in spec["nodes"]
+    }
+    root = next(n["id"] for n in spec["nodes"] if n["id"] not in parent)
+    names = {n["id"]: n["label"] for n in spec["nodes"]}
+    branches = children[root] if 2 <= len(children[root]) <= draw_ground.ZONES else []
+    zones = draw_ground.colours([names[b] for b in branches])
+    direction = spec.get("direction", "auto")
+
+    def family(i):
+        return [i] + [k for c in children[i] for k in family(c)]
+
+    def attempt(way):
+        def make():
+            nodes = flow_nodes(
+                spec, rows_of, rim_of=lambda n: "canvas" if branches and n["id"] == root else None
+            )
+            for n in nodes:
+                n.exits = "tip"
+            size = max(n.h if way == "right" else n.w for n in nodes)
+            across, cursor = {}, [0.0]
+
+            def spread(i):
+                for c in children[i]:
+                    spread(c)
+                    if c in branches:
+                        cursor[0] += 34
+                if children[i]:
+                    across[i] = (across[children[i][0]] + across[children[i][-1]]) / 2
+                else:
+                    across[i] = cursor[0] + size / 2
+                    cursor[0] += size + 24
+
+            spread(root)
+            groups = [family(b) for b in branches]
+            plan = layout(nodes, flow_edges(spec), way, fixed_v=across, families=groups)
+            cv = Canvas()
+            for branch, group in zip(branches, groups, strict=True):
+                cv.area(*family_area(plan, group), zones[names[branch]])
+            return draw(cv, plan, nodes, flow_edges(spec))
+
+        return make
+
+    return best([attempt(w) for w in (("down", "right") if direction == "auto" else (direction,))])
 
 
-def cardinality(cv, point, sign, kind):
-    """Crow's-foot notation at one end of a vertical stub; sign points away from the box."""
+def cardinality(cv, point, away, kind):
+    """How many can stand at this end; `away` points from the table along the line."""
     x, y = point
-    out = []
+    ux, uy = away
 
-    def bar(d):
-        out.append(f"M {num(x - 6)} {num(y + sign * d)} H {num(x + 6)}")
+    def at(along, side):
+        return (x + ux * along + uy * side, y + uy * along + ux * side)
 
-    def foot(d):
-        out.append(f"M {num(x)} {num(y + sign * d)} L {num(x - 7)} {num(y)}")
-        out.append(f"M {num(x)} {num(y + sign * d)} L {num(x + 7)} {num(y)}")
+    def stroke(a, b):
+        return f"M {num(a[0])} {num(a[1])} L {num(b[0])} {num(b[1])}"
 
+    parts = []
+    if kind in ("N", "1..*"):
+        parts += [stroke(at(13, 0), at(0, -7)), stroke(at(13, 0), at(0, 7))]
+    if kind == "1..*":
+        parts.append(stroke(at(18, -7), at(18, 7)))
+    if kind in ("1", "0..1"):
+        parts.append(stroke(at(9, -7), at(9, 7)))
     if kind == "1":
-        bar(10)
-        bar(15)
-    elif kind == "N":
-        foot(14)
-    elif kind == "1..*":
-        foot(14)
-        bar(19)
-    else:  # 0..1
-        bar(10)
-        cv.circle(x, y + sign * 17, 4, "hollow", layer="edges")
-    if out:
-        cv.path(" ".join(out), "edge", "edges")
-    cv.grow(x - 8, y - 20, x + 8, y + 20)
+        parts.append(stroke(at(14, -7), at(14, 7)))
+    cv.path(" ".join(parts), "edge", "edges")
+    if kind == "0..1":
+        cv.circle(*at(17, 0), 4.5, "hollow", layer="edges")
 
 
 def card_glyphs(from_card, to_card):
-    def deco(cv, pts, back):
-        first, last = pts[0], pts[-1]
-        src_at_start = not back
-        a, b = (from_card, to_card) if src_at_start else (to_card, from_card)
-        cardinality(cv, first, 1, a)
-        cardinality(cv, last, -1, b)
+    def deco(cv, points, back):
+        marks = (to_card, from_card) if back else (from_card, to_card)
+        for (here, there), kind in zip(
+            ((points[0], points[1]), (points[-1], points[-2])), marks, strict=True
+        ):
+            length = abs(there[0] - here[0]) + abs(there[1] - here[1]) or 1
+            away = ((there[0] - here[0]) / length, (there[1] - here[1]) / length)
+            cardinality(cv, here, away, kind)
 
     return deco
 
 
-def compartments(node, groups):
-    rows = [row for group in groups for row in group]
-    name_w = measure(node["label"], 15, True)
-    w = ceil4(max(220, 32 + max([name_w] + [measure(r, 12, mono=True) for r in rows])))
-    w = max(w, tab_width(node) + 24)
-    h = ceil4(40 + sum(max(1, len(g)) * 20 + 10 for g in groups) + 6)
-    return w, h
+def _field(row):
+    """(name, mark): a key or reference marker moves to the right edge of its row."""
+    word, _, rest = row.partition(" ")
+    return (rest, {"PK": "key", "FK": "reference"}[word]) if word in ("PK", "FK") else (row, "")
 
 
-def draw_compartment_card(cv, node, x, y, w, h, groups, prefix="node"):
-    cls = "box focal" if node.get("focal") is True else "box"
-    out = [
-        f'<rect x="{num(x)}" y="{num(y)}" width="{num(w)}" height="{num(h)}" '
-        f'rx="6" class="{cls}"/>',
-        f'<text x="{num(x + 16)}" y="{num(y + 26)}" class="node-name">{esc(node["label"])}</text>',
-    ]
-    cy = y + 38
+def table_size(node, groups):
+    """Width and height of a table piece: a name, its IDs, then grouped rows."""
+    rows = [_field(row) for group in groups for row in group]
+    widest = max([measure(a, 13) + (measure(b, 13) + 28 if b else 0) for a, b in rows], default=0)
+    width = max(150, measure(node["label"], 15, bold=True), widest, tab_width(node))
+    height = 40 + (15 if ids_text(node) else 0)
+    height += sum(max(1, len(g)) * 24 + 8 for g in groups)
+    return ceil4(width + 2 * PAD_X + 4), ceil4(height)
+
+
+def draw_table(cv, node, x, y, w, h, groups, rim=None):
+    out = [cv.piece("step", x, y, w, h, node.get("focal") is True, rim)]
+    out.append(cv.ttext(x + PAD_X, y + 26, node["label"], "node-name", bold=True))
+    cy = y + 36
+    if ids_text(node):
+        out.append(cv.ttext(x + PAD_X, y + 42, ids_text(node), "ids", size=11))
+        cy += 15
     for group in groups:
-        out.append(
-            f'<line x1="{num(x)}" y1="{num(cy)}" x2="{num(x + w)}" y2="{num(cy)}" class="rule"/>'
-        )
-        cy += 6
-        for row in group or [""]:
-            cy += 20
-            if row:
-                out.append(
-                    f'<text x="{num(x + 16)}" y="{num(cy - 5)}" class="ids">{esc(row)}</text>'
-                )
+        out.append(cv.tline(x + PAD_X, cy, x + w - PAD_X, cy, "rule"))
         cy += 4
-    out.append(cv.tab(node, x + w - 12, y))
-    cv.node(node, "".join(out), (x, y, w, h), prefix)
-    cv.grow(x, y, x + w, y + h)
+        for row in group or [""]:
+            cy += 24
+            if not row:
+                continue
+            name, mark = _field(row)
+            out.append(cv.ttext(x + PAD_X, cy - 7, name, "link", size=13))
+            if mark:
+                out.append(cv.ttext(x + w - PAD_X, cy - 7, mark, "small", "end", 13))
+        cy += 4
+    cv.node(node, "".join(out), (x, y, w, h))
 
 
 UML_MARKS = {
@@ -347,40 +463,32 @@ UML_MARKS = {
 
 def class_graph(spec):
     kind = spec["type"]
-    cv = Canvas()
-    groups = {
-        n["id"]: (
-            [n["attributes"], n["operations"]]
-            if kind == "uml-class"
-            else [n.get("fields", [])]
-            if kind == "er"
-            else [n["columns"]]
-        )
-        for n in spec["nodes"]
-    }
-    dims = {n["id"]: compartments(n, groups[n["id"]]) for n in spec["nodes"]}
-    width = max(d[0] for d in dims.values())
-    nodes = []
-    for n in spec["nodes"]:
 
-        def render(cv_, x, y, w, h, n=n):
-            draw_compartment_card(cv_, n, x, y, w, h, groups[n["id"]])
+    def groups(n):
+        if kind == "uml-class":
+            return [n["attributes"], n["operations"]]
+        return [n.get("fields", [])] if kind == "er" else [n["columns"]]
 
-        nodes.append(FNode(n["id"], width, dims[n["id"]][1], render))
+    width = max(table_size(n, groups(n))[0] for n in spec["nodes"])
+
+    def make_nodes(lane_of, rim_of, aside):
+        out = []
+        for n in spec["nodes"]:
+            rim = rim_of(n)
+
+            def render(cv, x, y, w, h, n=n, rim=rim):
+                draw_table(cv, n, x, y, w, h, groups(n), rim)
+
+            height = table_size(n, groups(n))[1]
+            lane = lane_of(n) if lane_of else 0
+            out.append(FNode(n["id"], width, height, render, lane, rim=bool(rim)))
+        return out
+
     edges = []
     for e in spec.get("edges", []):
         if kind == "uml-class":
-            edges.append(FEdge(e["from"], e["to"], e["label"], **UML_MARKS[e["kind"]]))
+            looks = UML_MARKS[e["kind"]]
         else:
-            edges.append(
-                FEdge(
-                    e["from"],
-                    e["to"],
-                    e["label"],
-                    end=None,
-                    deco=card_glyphs(e["from_card"], e["to_card"]),
-                )
-            )
-    plan = layout(nodes, edges)
-    draw(cv, plan, nodes, edges)
-    return cv
+            looks = dict(end=None, deco=card_glyphs(e["from_card"], e["to_card"]))
+        edges.append(FEdge(e["from"], e["to"], e["label"], **looks))
+    return compose(spec, make_nodes, edges)

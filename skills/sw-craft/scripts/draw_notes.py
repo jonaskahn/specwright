@@ -11,7 +11,7 @@ NAMES = {
 
 DESCRIPTIONS = {
     "architecture": (
-        "Cards are components grouped into zone columns; each connector names its relation."
+        "Boxes are components on the coloured area of their zone; each line names its relation."
     ),
     "architecture-delta": (
         "Before and after share one layout. Each card states added, removed, changed or "
@@ -32,10 +32,10 @@ DESCRIPTIONS = {
     "dependency": (
         "Directed connections keep shared dependencies and cycles; a dashed return closes a cycle."
     ),
-    "deployment": "Placement cards name hosts, trust zones and replica counts.",
+    "deployment": "Each box names its host and number of copies, on the area of its network zone.",
     "dp-integration": "Zones group integration endpoints; each card names its protocol.",
     "dp-security-matrix": (
-        "Each cell shows allow, deny or unknown as a glyph and a word; unknown is never "
+        "Each cell shows allow, deny or unknown as a mark and a word; unknown is never "
         "read as deny."
     ),
     "er": (
@@ -46,12 +46,10 @@ DESCRIPTIONS = {
         "Category branches meet the effect on the spine; causes stay hypotheses until verified."
     ),
     "flowchart": (
-        "Rounded terminals start or end a path, rectangles are steps and diamonds are "
-        "decisions. Each branch carries its condition."
+        "Pills start or end a path, boxes are steps and hexagons are questions. Each way out "
+        "carries its condition; a striped rim marks a refusal."
     ),
-    "gantt": (
-        "Bars share one calendar scale with month ticks; an end date never precedes its start."
-    ),
+    "gantt": ("Bars share one calendar, week by week or month by month; both dates are included."),
     "heatmap": (
         "Cell shade follows an ordered ramp and every cell prints its value, so colour is "
         "never the only signal."
@@ -65,8 +63,8 @@ DESCRIPTIONS = {
         "feelings; Pain marks a trough, not a measurement."
     ),
     "kanban": (
-        "Cards sit in explicit columns with text states and count/limit headers; an over- "
-        "limit column says so."
+        "Cards sit in their column under its count and limit; a column over its limit says so. "
+        "The rim names who holds the card."
     ),
     "layer-stack": "Layers are stacked in supplied order, each with its named responsibility.",
     "line": (
@@ -95,15 +93,15 @@ DESCRIPTIONS = {
         "arrows return, open heads are asynchronous; frames bound alternatives and loops."
     ),
     "service-blueprint": (
-        "Columns are stages. The heavy line separates frontstage from backstage; empty "
-        "cells say n/a."
+        "Columns are stages, rows are layers of work. The heavy line is where the customer's "
+        "view ends; empty cells say n/a."
     ),
     "state": (
         "Rounded boxes are states; the filled dot starts the path and the ringed dot ends "
         "it. Transitions name event, guard and action."
     ),
     "feature-map": (
-        "Columns form the activity backbone; heavy lines cut outcome-based release slices."
+        "Columns are activities; each coloured area is one release with the outcome it brings."
     ),
     "swimlane": "Each lane belongs to one actor; an arrow that crosses lanes is a handoff.",
     "timeline": "Event positions are proportional to elapsed days.",

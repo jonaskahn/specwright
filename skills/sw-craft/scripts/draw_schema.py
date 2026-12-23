@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from datetime import date
 
-from draw_common import ParagraphRequired, label, number, refs
+from draw_common import ParagraphRequired, label, look, number, refs
 from draw_types import CHARTS, GRAPHS, HIERARCHIES, OTHER
 
 LIMITS = dict.fromkeys(GRAPHS + HIERARCHIES + CHARTS + OTHER, 9)
@@ -20,7 +20,9 @@ NO_EDGES = set(CHARTS) - {"wardley"} | {
     "layer-stack",
     "fishbone",
 }
-COMMON_NODE = {"id", "label", "spec_ids", "actor", "focal"}
+COMMON_NODE = {"id", "label", "spec_ids", "actor", "focal", "refused"}
+COMMON_TOP = {"type", "title", "actors", "nodes", "edges", "motion", "canvas"}
+DIRECTED = set(GRAPHS) | {"tree", "org-chart", "uml-class", "db-schema"}
 EXTRA_NODE = {
     "architecture": {"zone", "kind"},
     "architecture-delta": {"status", "before_label", "after_label"},
@@ -109,11 +111,11 @@ def names(value, key, minimum=1, maximum=9):
     return value
 
 
-def strings(value, key, maximum=5):
+def strings(value, key, maximum=5, width=32):
     if not isinstance(value, list) or len(value) > maximum:
         raise ValueError(f"{key} needs at most {maximum} text rows")
     for row in value:
-        label(row, 32)
+        label(row, width)
 
 
 def iso(value, key):
@@ -151,7 +153,7 @@ def validate(spec, kind):
         raise ValueError(f"expected type {kind}")
     fields(
         spec,
-        {"type", "title", "actors", "nodes", "edges", "motion"} | EXTRA_TOP.get(kind, set()),
+        COMMON_TOP | ({"direction"} if kind in DIRECTED else set()) | EXTRA_TOP.get(kind, set()),
         kind,
     )
     label(spec.get("title"), 96)
@@ -179,6 +181,7 @@ def validate(spec, kind):
             raise ValueError("node actor is not declared")
         if "focal" in node and not isinstance(node["focal"], bool):
             raise ValueError("focal must be true or false")
+    look(spec)
     if sum(n.get("focal") is True for n in nodes) > 2:
         raise ValueError("at most two focal nodes; emphasis loses meaning beyond that")
     if len(nodes) < 5 and len(actors) == 1:
@@ -257,7 +260,7 @@ def validate(spec, kind):
     if kind == "architecture":
         names(spec.get("zones"), "zones", 1, 5)
     if kind == "architecture-delta":
-        strings(spec.get("changes"), "changes", 6)
+        strings(spec.get("changes"), "changes", 6, 80)
         if not spec["changes"]:
             raise ValueError("architecture delta needs an explicit change ledger")
     if kind == "fishbone":

@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import re
 
-from draw_common import ParagraphRequired, label
-from draw_flow import FEdge, FNode, draw, layout
+import draw_ground
+from draw_common import ParagraphRequired, label, look
+from draw_flow import FEdge, FNode
 from draw_graphs import (
-    card_dims,
     class_graph,
+    compose,
     draw_card,
     flow_edges,
+    flow_nodes,
+    ids_lines,
+    piece_text,
 )
-from draw_layout import Canvas, ceil4, glyph, measure, micro_width, tab_width, wrap
+from draw_layout import Canvas, ceil4, glyph, measure, num, rounded, wrap
 
 from kitlib.ids import parse_ref
 
@@ -106,6 +110,7 @@ def validate(spec):
                 label(field, 30)
                 if not re.fullmatch(r"(?:PK |FK )?[A-Za-z][A-Za-z0-9_]*", field):
                     raise ValueError("fields use identifiers with optional PK or FK marker")
+    look(spec)
     if sum(n.get("focal") is True for n in nodes) > 2:
         raise ValueError("at most two focal nodes; emphasis loses meaning beyond that")
     if kind == "journey" and sum(n.get("pain", False) is True for n in nodes) > 2:
@@ -170,190 +175,142 @@ def validate(spec):
     return spec
 
 
-def _flow(spec, nodes, edges, lanes=None):
-    cv = Canvas()
-    plan = layout(nodes, edges, lanes)
-    draw(cv, plan, nodes, edges)
-    return cv, plan
-
-
-def _plain_nodes(spec, lane_of=None, lanes=None):
-    dims = {n["id"]: card_dims(n) for n in spec["nodes"]}
-    width = max(d[0] for d in dims.values())
-    out = []
-    for n in spec["nodes"]:
-        h = max(52, dims[n["id"]][1])
-
-        def render(cv, x, y, w, hh, n=n):
-            draw_card(cv, n, x, y, w, hh)
-
-        out.append(FNode(n["id"], width, h, render, lane_of(n) if lane_of else 0))
-    return out
+def _plain(n):
+    return []
 
 
 def swimlane(spec):
     lanes = spec.get("actors", ["Reader"])
-    nodes = _plain_nodes(spec, lambda n: lanes.index(n.get("actor", lanes[0])))
-    cv, _ = _flow(spec, nodes, flow_edges(spec), lanes)
-    return cv
+    used = {n.get("actor", lanes[0]) for n in spec["nodes"]}
+    lanes = [a for a in lanes if a in used]
+
+    def make_nodes(lane_of, rim_of, aside):
+        return flow_nodes(spec, _plain, lane_of, rim_of)
+
+    return compose(
+        spec, make_nodes, flow_edges(spec), lanes, lambda n: lanes.index(n.get("actor", lanes[0]))
+    )
 
 
-def _diamond_dims(label):
-    lines = wrap(label, 132, 15, True)
-    tw = max(measure(line, 15, bold=True) for line in lines)
-    w = max(160, ceil4(2 * (tw + 12)))
-    h = max(88, ceil4(2 * (18 * len(lines) + 12)))
-    return w, h, lines
-
-
-def _shape_node(n):
-    kind = n.get("kind", "step")
-    if kind == "decision":
-        w, h, lines = _diamond_dims(n["label"])
-
-        def render(cv, x, y, ww, hh, n=n, lines=lines):
-            cx, cy = x + ww / 2, y + hh / 2
-            shape = cv.tpoly(
-                [(cx, y), (x + ww, cy), (cx, y + hh), (x, cy)],
-                "box focal" if n.get("focal") is True else "box",
-            )
-            text = "".join(
-                cv.ttext(
-                    cx,
-                    cy - 9 * (len(lines) - 1) + 18 * k + 5,
-                    line,
-                    "node-name",
-                    "middle",
-                    bold=True,
-                )
-                for k, line in enumerate(lines)
-            )
-            tab = cv.tab(n, cx + ww / 4 + tab_width(n) / 2, y + hh / 4)
-            cv.node(n, shape + text + tab, (x, y, ww, hh))
-
-        return FNode(n["id"], w, h, render, exits="sides")
-    if kind == "merge":
-
-        def render(cv, x, y, ww, hh, n=n):
-            body = cv.tcircle(x + 9, y + 9, 9, "solid") + cv.ttext(
-                x + 26, y + 14, n["label"], "small", size=13
-            )
-            cv.node(n, body, (x, y, 18, 18))
-
-        return FNode(n["id"], 18, 18, render)
-    w, h, _ = card_dims(n, min_w=204)
-    h = max(52, h)
-
-    def render(cv, x, y, ww, hh, n=n, kind=kind):
-        radius = hh / 2 if kind in {"start", "end"} else 6
-        cls = "box focal" if n.get("focal") is True else "box"
-        lines = wrap(n["label"], ww - 32, 15, True)
-        body = [cv.trect(x, y, ww, hh, cls, radius)]
-        for k, line in enumerate(lines):
-            body.append(
-                cv.ttext(
-                    x + ww / 2,
-                    y + hh / 2 - 9 * (len(lines) - 1) + 18 * k + 5,
-                    line,
-                    "node-name",
-                    "middle",
-                    bold=True,
-                )
-            )
-        body.append(cv.tab(n, x + ww - 12, y))
-        cv.node(n, "".join(body), (x, y, ww, hh))
-
-    return FNode(n["id"], w, h, render)
+FLOW_SHAPES = {"start": "pill", "end": "pill", "decision": "decision", "merge": "merge"}
 
 
 def flowchart(spec):
-    nodes = [_shape_node(n) for n in spec["nodes"]]
-    cv, _ = _flow(spec, nodes, flow_edges(spec))
-    return cv
+    def shape_of(n):
+        shape = FLOW_SHAPES.get(n.get("kind", "step"), "step")
+        return "step" if shape == "pill" and draw_ground.refused(n, "flowchart") else shape
+
+    def make_nodes(lane_of, rim_of, aside):
+        nodes = flow_nodes(spec, _plain, lane_of, rim_of, shape_of, aside)
+        for i, n in enumerate(spec["nodes"]):
+            if shape_of(n) == "merge":
+                nodes[i] = _merge(n, nodes[i].lane)
+        return nodes
+
+    return compose(spec, make_nodes, flow_edges(spec), side=True)
+
+
+def _merge(n, lane):
+    """Paths that join: a dot with its name beside it."""
+
+    def render(cv, x, y, w, h):
+        dot = cv.tcircle(x + w / 2, y + 9, 9, "solid")
+        name = cv.ttext(x + w / 2, y + 34, n["label"], "link", "middle", 13)
+        cv.node(n, dot + name, (x, y, w, h))
+
+    return FNode(n["id"], ceil4(max(20, measure(n["label"], 13) + 12)), 40, render, lane)
 
 
 def state(spec):
-    base = card_dims
-    dims = {n["id"]: base(n, min_w=188) for n in spec["nodes"]}
-    width = max(d[0] for d in dims.values())
-    nodes = []
-    for n in spec["nodes"]:
-        h = max(52, dims[n["id"]][1])
+    first, last = spec["nodes"][0]["id"], spec["nodes"][-1]["id"]
 
-        def render(cv, x, y, w, hh, n=n):
-            draw_card(cv, n, x, y, w, hh, cls=None)
+    def start(cv, x, y, w, h):
+        cv.circle(x + w / 2, y + h / 2, 8, "solid")
 
-        nodes.append(FNode(n["id"], width, h, render))
+    def stop(cv, x, y, w, h):
+        cv.circle(x + w / 2, y + h / 2, 10, "hollow")
+        cv.circle(x + w / 2, y + h / 2, 5, "solid")
 
-    def dot(cv, x, y, w, h):
-        cv.add("nodes", cv.tcircle(x + 10, y + 10, 8, "solid"))
+    def make_nodes(lane_of, rim_of, aside):
+        nodes = flow_nodes(spec, _plain, lane_of, rim_of)
+        lane = {n.id: n.lane for n in nodes}
+        nodes.insert(0, FNode("~start", 18, 18, start, lane[first]))
+        return [*nodes, FNode("~end", 22, 22, stop, lane[last])]
 
-    def ring(cv, x, y, w, h):
-        cv.add(
-            "nodes",
-            cv.tcircle(x + 12, y + 12, 11, "hollow") + cv.tcircle(x + 12, y + 12, 6, "solid"),
-        )
-
-    nodes += [FNode("~start", 20, 20, dot), FNode("~end", 24, 24, ring)]
-    edges = flow_edges(spec)
-    edges += [FEdge("~start", spec["nodes"][0]["id"]), FEdge(spec["nodes"][-1]["id"], "~end")]
-    cv = Canvas()
-    plan = layout(nodes, edges)
-    draw(cv, plan, nodes, edges)
-    return cv
+    edges = [FEdge("~start", first), *flow_edges(spec), FEdge(last, "~end")]
+    return compose(spec, make_nodes, edges)
 
 
 def sequence(spec):
+    """Participants on their own coloured columns; time runs down."""
     cv = Canvas()
     nodes, edges = spec["nodes"], spec.get("edges", [])
-    dims = {n["id"]: card_dims(n, min_w=164) for n in nodes}
-    width = max(d[0] for d in dims.values())
-    height = max(d[1] for d in dims.values())
+    names = [n.get("actor") if draw_ground.owners(spec) else n["label"] for n in nodes]
+    zones = draw_ground.colours([a or n["label"] for a, n in zip(names, nodes, strict=True)], True)
+    sizes = [piece_text(n, min_w=120, max_w=180) for n in nodes]
+    width = max(s[0] for s in sizes)
+    height = max(piece_text(n, min_w=width, max_w=width)[1] for n in nodes)
     index = {n["id"]: i for i, n in enumerate(nodes)}
-    pitch = width + 28
-    for e in edges:
+    lines = [wrap(e["label"], 190, 13) for e in edges]
+    pitch = width + 36
+    for e, text in zip(edges, lines, strict=True):
         a, b = index[e["from"]], index[e["to"]]
-        if a != b:
-            pitch = max(pitch, (measure(e["label"], 13) + 56) / abs(a - b))
+        wide = max(measure(t, 13) for t in text)
+        pitch = max(pitch, wide + 74 if a == b else (wide + 36) / abs(a - b))
     pitch = ceil4(pitch)
-    cx = {n["id"]: i * pitch + width / 2 for i, n in enumerate(nodes)}
-    row = 72
-    first = height + 76
-    bottom = first + row * len(edges) + 24
-    for n in nodes:
-        draw_card(cv, n, cx[n["id"]] - width / 2, 0, width, height)
-        cv.line(cx[n["id"]], height, cx[n["id"]], bottom, "lifeline", "under")
-    for f in spec.get("frames", []):
-        top = first + f["start"] * row - 52
-        low = first + (f["end"] + 1) * row - 28
-        left, right = -12, cx[nodes[-1]["id"]] + width / 2 + 12
-        cv.rect(left, top, right - left, low - top, "frame", 6, "under")
-        tag = f"{f['kind'].upper()} · {f['label']}"
-        tw = micro_width(tag) + 24
-        cv.rect(left, top, tw, 24, "tab", 6, "under")
-        cv.text(left + 12, top + 17, tag, "micro", layer="under", size=12)
+    cx = {n["id"]: i * pitch for i, n in enumerate(nodes)}
+    frames = spec.get("frames", [])
+    rows, y = [], height + 24
+    for k, text in enumerate(lines):
+        y += 34 + 16 * len(text) + (26 if any(f["start"] == k for f in frames) else 0)
+        rows.append(y)
+        y += 22 if edges[k]["from"] == edges[k]["to"] else 0
+        y += 14 if any(f["end"] == k for f in frames) else 0
+    bottom = y + 40
+    for i, n in enumerate(nodes):
+        zone = zones[names[i] or n["label"]]
+        cv.area(cx[n["id"]] - pitch / 2 + 1, -20, pitch - 2, bottom + 20, zone)
+        draw_card(cv, n, cx[n["id"]] - width / 2, 0, width, height, middle=True)
+        cv.line(cx[n["id"]], height, cx[n["id"]], bottom - 14, "lifeline", "under")
+    busy = {}
     for k, e in enumerate(edges):
-        y = first + k * row
-        a, b = cx[e["from"]], cx[e["to"]]
+        if e.get("kind", "call") != "return":
+            busy.setdefault(e["to"], []).append(k)
+    for i, ks in busy.items():
+        for k in ks:
+            later = [j for j, e in enumerate(edges) if j > k and e["from"] == i]
+            answer = next((j for j in later if edges[j].get("kind") == "return"), None)
+            end = rows[answer] + 6 if answer is not None else rows[k] + 28
+            cv.rect(cx[i] - 6, rows[k] - 8, 12, end - rows[k] + 8, "act", 6, "edges")
+    for f in frames:
+        top = rows[f["start"]] - 16 * len(lines[f["start"]]) - 36
+        inside = [
+            cx[edges[k][end]] for k in range(f["start"], f["end"] + 1) for end in ("from", "to")
+        ]
+        left, right = min(inside) - 40, max(inside) + 40
+        tag = f"{f['kind']}: {f['label']}"
+        write = min(inside) + 14  # past the bar that shows the first one at work
+        right = max(right, write + measure(tag, 13, bold=True) + 18)
+        cv.rect(left, top, right - left, rows[f["end"]] + 24 - top, "frame", 12, "edges")
+        cv.text(write, top + 20, tag, "micro", layer="tickets", size=13, role="label")
+    for k, (e, text) in enumerate(zip(edges, lines, strict=True)):
+        a, b, y = cx[e["from"]], cx[e["to"]], rows[k]
         kind = e.get("kind", "call")
-        cls = "edge dashed" if kind in {"return", "async"} else "edge"
-        cls += f" step d{min(k + 1, 8)}"
-        marker = "open" if kind == "async" else "arrow"
+        looks = f"edge step d{min(k + 1, 8)}" + ("" if kind == "call" else " dashed")
+        mark = f'marker-end="url(#{"open" if kind == "async" else "arrow"})"'
         if a == b:
-            d = f"M {a:g} {y:g} H {a + 48:g} V {y + 28:g} H {a:g}"
-            cv.path(d, cls, "edges", f'marker-end="url(#{marker})"', (a, y, 48, 28))
-            cv.text(a + 58, y + 18, e["label"], "small", size=13, layer="tickets")
+            points = [(a + 6, y), (a + 44, y), (a + 44, y + 22), (a + 8, y + 22)]
+            at, anchor, base = a + 52, "start", y + 15 - 8 * (len(text) - 1)
         else:
-            cv.path(
-                f"M {a:g} {y:g} H {b:g}",
-                cls,
-                "edges",
-                f'marker-end="url(#{marker})"',
-                (min(a, b), y, abs(b - a), 1),
-            )
-            cv.text((a + b) / 2, y - 10, e["label"], "small", "middle", 13, layer="tickets")
-        if kind != "return":
-            cv.rect(b - 5, y - 6, 10, 30, "act", 2, "tickets")
+            way = 1 if b > a else -1
+            points = [(a + 7 * way, y), (b - 8 * way, y)]
+            at, anchor, base = (a + b) / 2, "middle", y - 9 - 16 * (len(text) - 1)
+        d, _ = rounded(points, 10)
+        cv.path(d, looks, "edges", mark, (min(a, b), y, abs(b - a), 1))
+        cv.routes.append(points)
+        cv.ends.append(points)
+        for j, line in enumerate(text):
+            cv.text(at, base + 16 * j, line, "link", anchor, 13, layer="tickets", role="label")
     return cv
 
 
@@ -361,127 +318,131 @@ def er(spec):
     return class_graph(spec)
 
 
-FEELING = {"high": ("mk-ok", 0), "neutral": ("mk-stop", 1), "low": ("mk-fail", 2)}
-
-
-def _glyph(kind, cls, x, y):
-    shape = {"high": "circle", "low": "triangle"}.get(kind, "square")
-    return glyph(shape, x, y, cls, 6)
+FEELING = {
+    "high": ("circle", "mk-ok"),
+    "neutral": ("square", "mk-stop"),
+    "low": ("triangle", "mk-fail"),
+}
 
 
 def journey(spec):
+    """One column per stage, coloured by who owns it; the feeling curve runs underneath."""
     cv = Canvas()
     nodes = spec["nodes"]
-    dims = {n["id"]: card_dims(n, min_w=188) for n in nodes}
-    cw = max(
-        [d[0] for d in dims.values()]
-        + [measure(n["touchpoint"], 13) + 32 for n in nodes]
-        + [measure(n["owner"], 13) + 32 for n in nodes]
+    zones = draw_ground.colours([n["owner"] for n in nodes])
+    width = max(
+        [piece_text(n, min_w=120)[0] for n in nodes]
+        + [ceil4(measure(n[k], 13) + 8) for n in nodes for k in ("touchpoint", "owner")]
     )
-    cw = ceil4(cw)
-    hh = max(d[1] for d in dims.values())
-    lw, gap = 112, 16
-    rows = {"touchpoint": hh + 40, "owner": hh + 84}
-    top, band = hh + 112, 120
-    levels = {"high": top + 28, "neutral": top + 60, "low": top + 92}
-    for name, y in rows.items():
-        cv.text(0, y + 5, name, "micro", layer="under", size=12)
-    cv.text(0, top + 28, "high", "micro", layer="under", size=12)
-    cv.text(0, top + 60, "neutral", "micro", layer="under", size=12)
-    cv.text(0, top + 92, "low", "micro", layer="under", size=12)
-    for y in levels.values():
-        cv.line(lw, y, lw + len(nodes) * (cw + gap) - gap, y, "grid", "under")
-    pts = []
+    height = max(piece_text(n, min_w=width, max_w=width)[1] for n in nodes)
+    left, step = 86, width + 34
+    touch, owner = height + 32, height + 58
+    levels = {"high": height + 104, "neutral": height + 144, "low": height + 184}
+    low = height + 218
+    for name, y in (("Touchpoint", touch), ("Owner", owner)):
+        cv.text(0, y, name, "small", size=13, layer="under")
+    for name, y in levels.items():
+        cv.text(0, y + 4, name.capitalize(), "small", size=13, layer="under")
+    points = []
     for i, n in enumerate(nodes):
-        x = lw + i * (cw + gap)
-        out = []
-        draw_card_group = []
-        draw_card(cv, n, x, 0, cw, hh)
-        for name, y in rows.items():
-            draw_card_group.append(cv.ttext(x + cw / 2, y + 5, n[name], "small", "middle", 13))
-        cls, _ = FEELING[n["feeling"]]
-        py = levels[n["feeling"]]
-        pts.append((x + cw / 2, py, n))
-        out.append(_glyph(n["feeling"], cls, x + cw / 2, py))
-        cv.grow(x + cw / 2 - 8, py - 8, x + cw / 2 + 8, py + 8)
-        if n.get("pain"):
-            out.append(cv.ttext(x + cw / 2 + 14, py + 5, "Pain", "value halo", bold=True))
-        cv.add("nodes", "".join(draw_card_group) + "".join(out))
-    d = "M " + " L ".join(f"{px:g} {py:g}" for px, py, _ in pts)
-    cv.path(d, "curve", "edges", box=(lw, top, cw * len(nodes), band))
-    for (ax, ay, _), (bx, by, nb) in zip(pts, pts[1:], strict=False):
+        x = left + i * step
+        cv.area(x, -16, step - 4, low + 16, zones[n["owner"]])
+        mid = x + (step - 4) / 2
+        draw_card(cv, n, mid - width / 2, 0, width, height)
+        cv.text(mid - width / 2, touch, n["touchpoint"], "link", size=13)
+        cv.text(mid - width / 2, owner, n["owner"], "link", size=13)
+        points.append((mid, levels[n["feeling"]], n))
+    for y in levels.values():
+        cv.line(left, y, left + len(nodes) * step - 4, y, "level", "under")
+    d = f"M {num(points[0][0])} {num(points[0][1])}"
+    for (ax, ay, _), (bx, by, _n) in zip(points, points[1:], strict=False):
+        half = (ax + bx) / 2
+        d += f" C {num(half)} {num(ay)} {num(half)} {num(by)} {num(bx)} {num(by)}"
         cv.flows.append(
-            (f"M {ax:g} {ay:g} L {bx:g} {by:g}", ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5, nb["id"])
+            (f"M {ax:g} {ay:g} L {bx:g} {by:g}", ((bx - ax) ** 2 + (by - ay) ** 2) ** 0.5, _n["id"])
         )
+    cv.path(d, "curve", "edges", box=(left, levels["high"], step * len(nodes), 80))
+    for x, y, n in points:
+        cv.circle(x, y, 13, "box")
+        cv.add("nodes", glyph(FEELING[n["feeling"]][0], x, y, FEELING[n["feeling"]][1], 6))
+        if n.get("pain"):
+            cv.text(x + 20, y + 22, "Pain", "value", bold=True)
     return cv
 
 
 BLUEPRINT = ("evidence", "customer", "frontstage", "backstage", "support")
+LAYER_ZONE = dict(zip(BLUEPRINT, ("zone-4", "zone-1", "zone-2", "zone-3", "zone-5"), strict=True))
 
 
 def service_blueprint(spec):
+    """Stages across, layers down; every filled cell is a piece on its layer's colour."""
     cv = Canvas()
     nodes = spec["nodes"]
-    dims = {n["id"]: card_dims(n, min_w=188) for n in nodes}
-    cw = ceil4(
-        max(
-            [d[0] for d in dims.values()]
-            + [measure(v, 13) + 32 for n in nodes for v in n.get("cells", {}).values()]
-        )
-    )
-    hh = max(d[1] for d in dims.values())
-    lw, gap, rh = 112, 12, 52
-    top = hh + 24
-    total_w = lw + len(nodes) * (cw + gap) - gap
+    values = [v for n in nodes for v in n.get("cells", {}).values()]
+    most = 176 if len(nodes) <= 5 else 132
+    cell = ceil4(min(most, max([measure(v, 13) for v in values] + [100]) + 28))
+    tall = 24 + 16 * max((len(wrap(v, cell - 26, 13)) for v in values), default=1)
+    left, step, row = 104, cell + 18, tall + 26
+    heads = [wrap(n["label"], cell - 6, 15, True) for n in nodes]
+    ids = [ids_lines(n, cell) for n in nodes]
+    head = max(19 * len(h) + 14 * len(i) for h, i in zip(heads, ids, strict=True)) + 14
+    wide = left + len(nodes) * step + 4
     for r, name in enumerate(BLUEPRINT):
-        y = top + r * rh
-        internal = name in {"backstage", "support"}
-        cv.rect(0, y, total_w, rh, "lane" if internal else "frame", 4, "under")
-        cv.text(12, y + rh / 2 + 4, name, "micro", layer="under", size=12)
-        if name == "backstage":
-            cv.line(0, y, total_w, y, "visibility", "over")
-            pw = micro_width("line of visibility") + 20
-            cv.rect(lw - pw - 8, y - 11, pw, 22, "ticket", 11, "over")
-            cv.text(lw - pw + 2, y + 4, "line of visibility", "micro", layer="over", size=12)
+        gap = 16 if r > BLUEPRINT.index("frontstage") else 0
+        y = head + r * (row + 4) + gap
+        cv.area(0, y, wide, row, LAYER_ZONE[name])
+        cv.text(16, y + row / 2 + 4, name.capitalize(), "micro", layer="under", role="title")
+        for i, n in enumerate(nodes):
+            x = left + i * step
+            value = n.get("cells", {}).get(name)
+            if value is None:
+                cv.text(x + cell / 2, y + row / 2 + 4, "n/a", "small", "middle", 13)
+                continue
+            lines = wrap(value, cell - 26, 13)
+            cv.rect(x, y + 13, cell, tall, "box", 12)
+            cv.node_rects.append((x, y + 13, cell, tall))
+            base = y + 13 + tall / 2 + 5 - 8 * (len(lines) - 1)
+            for k, line in enumerate(lines):
+                cv.text(x + 13, base + 16 * k, line, "link", size=13, role="piece")
+        if name == "frontstage":
+            line = y + row + 10
+            cv.line(0, line, wide - 142, line, "visibility", "over")
+            cv.text(wide, line + 4, "Line of visibility", "link", "end", 13, layer="over")
     for i, n in enumerate(nodes):
-        x = lw + i * (cw + gap)
-        draw_card(cv, n, x, 0, cw, hh)
+        x, y = left + i * step + 2, 15
         out = []
-        for r, name in enumerate(BLUEPRINT):
-            value = n.get("cells", {}).get(name, "n/a")
-            cls = "small" if value != "n/a" else "small"
-            out.append(cv.ttext(x + cw / 2, top + r * rh + rh / 2 + 5, value, cls, "middle", 13))
-        cv.add("nodes", "".join(out))
+        for line in heads[i]:
+            out.append(cv.ttext(x, y, line, "node-name", bold=True))
+            y += 19
+        for line in ids[i]:
+            out.append(cv.ttext(x, y - 2, line, "ids", size=11))
+            y += 14
+        cv.node(n, "".join(out))
     return cv
 
 
 def feature_map(spec):
+    """Activities across; each release slice is a coloured area with its cards."""
     cv = Canvas()
     nodes, acts, slices = spec["nodes"], spec["activities"], spec["slices"]
-    dims = {n["id"]: card_dims(n, min_w=188) for n in nodes}
-    cw = max(d[0] for d in dims.values()) + 24
-    lw = ceil4(max(micro_width(s) for s in slices) + 24)
-    stacks = {}
-    for n in nodes:
-        stacks.setdefault((n["activity"], n["slice"]), []).append(n)
-    heights = []
-    for s in slices:
-        cells = [sum(dims[n["id"]][1] + 14 for n in stacks.get((a, s), [])) for a in acts]
-        heights.append(max(max(cells), 72) + 28)
-    for i, a in enumerate(acts):
-        cv.text(lw + i * cw + cw / 2, 0, a, "node-name", "middle", bold=True, layer="under")
-    y = 24
-    for si, s in enumerate(slices):
-        cv.line(0, y, lw + len(acts) * cw, y, "visibility", "under")
-        cv.text(0, y + 20, s, "micro", layer="under", size=12)
-        for ai, a in enumerate(acts):
-            cy = y + 24
-            for n in stacks.get((a, s), []):
-                h = dims[n["id"]][1]
-                draw_card(cv, n, lw + ai * cw + 12, cy, cw - 24, h)
-                cy += h + 14
-        y += heights[si]
-    cv.line(0, y, lw + len(acts) * cw, y, "visibility", "under")
+    width = max([piece_text(n, max_w=184)[0] for n in nodes] + [measure(a, 15, True) for a in acts])
+    width = ceil4(width)
+    tall = {n["id"]: piece_text(n, min_w=width, max_w=width)[1] for n in nodes}
+    step = width + 28
+    for i, name in enumerate(acts):
+        cv.text(24 + i * step, 0, name, "node-name", bold=True, layer="under")
+    y = 18
+    for k, name in enumerate(slices):
+        stacks = [[n for n in nodes if (n["activity"], n["slice"]) == (a, name)] for a in acts]
+        deep = max([sum(tall[n["id"]] + 14 for n in s) - 14 for s in stacks if s] or [40])
+        wide = max(24 * 2 + step * len(acts) - 28, measure(name, 13, bold=True) + 40)
+        cv.area(0, y, wide, deep + 66, f"zone-{k + 1}", name)
+        for i, stack in enumerate(stacks):
+            cy = y + 42
+            for n in stack:
+                draw_card(cv, n, 24 + i * step, cy, width, tall[n["id"]])
+                cy += tall[n["id"]] + 14
+        y += deep + 66 + 8
     return cv
 
 

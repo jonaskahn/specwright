@@ -10,6 +10,8 @@ from check_offline import check_text
 
 from kitlib.ids import parse_ref
 
+CANVAS = ("auto", "on", "off")
+DIRECTIONS = ("auto", "right", "down")
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 
 
@@ -48,6 +50,16 @@ def refs(node):
     if len(" · ".join(values)) > 36:
         raise ValueError("split spec IDs across nodes: chip exceeds 36 characters")
     return values
+
+
+def look(spec):
+    """The optional drawing wishes: the canvas, the reading direction, a refusal on a node."""
+    if spec.get("canvas", "auto") not in CANVAS:
+        raise ValueError("canvas must be auto, on or off")
+    if spec.get("direction", "auto") not in DIRECTIONS:
+        raise ValueError("direction must be auto, right or down")
+    if any(not isinstance(n.get("refused", False), bool) for n in spec["nodes"]):
+        raise ValueError("refused must be true or false")
 
 
 def quote_mermaid(value):

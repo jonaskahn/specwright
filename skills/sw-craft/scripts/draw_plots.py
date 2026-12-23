@@ -411,7 +411,7 @@ def polar(spec):
     n = len(nodes)
     for f in (0.25, 0.5, 0.75, 1):
         cv.circle(cx, cy, R * f, "frame", "under")
-        cv.text(cx + 6, cy - R * f - 4, tick_text(mx * f), "small", size=13, layer="under")
+        cv.text(cx + 6, cy - R * f + 15, tick_text(mx * f), "small", size=13, layer="under")
     for i, node in enumerate(nodes):
         a = -math.pi / 2 + i * 2 * math.pi / n
         r = R * node["value"] / mx

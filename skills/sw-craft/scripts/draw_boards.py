@@ -5,10 +5,22 @@ from __future__ import annotations
 import math
 from datetime import date, timedelta
 
+import draw_ground
 from draw_common import esc
-from draw_graphs import card_dims, draw_card
-from draw_layout import Canvas, Placer, ceil4, glyph, measure, num, overlaps, tab_width, wrap
-from draw_plots import d_cls, legend
+from draw_graphs import draw_card, piece_text
+from draw_layout import (
+    PAD_X,
+    Canvas,
+    ceil4,
+    glyph,
+    ids_text,
+    measure,
+    num,
+    overlaps,
+    tab_width,
+    wrap,
+)
+from draw_plots import d_cls
 
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -31,20 +43,6 @@ def nested(spec):
             p[1] + 12 for p in parts
         ) + 4
 
-    def draw(n, x, y, depth):
-        w, h = size(n)
-        cls = "focal" if n.get("focal") is True else "box" if depth % 2 == 0 else "lane"
-        body = [cv.trect(x, y, w, h, cls, 8 if kids[n["id"]] else 6)]
-        body.append(cv.ttext(x + 16, y + 26, n["label"], "node-name", bold=True))
-        body.append(cv.tab(n, x + w - 12, y))
-        leaf = not kids[n["id"]]
-        cv.node(n, "".join(body), (x, y, w, h) if leaf else None)
-        cy = y + 44
-        for c in kids[n["id"]]:
-            cw = size(c)[0]
-            draw(c, x + (w - max(cw, w - 32)) / 2 if False else x + 16, cy, depth + 1)
-            cy += size(c)[1] + 12
-
     # Children fill their parent's width so every boundary stays visibly nested.
     def fit(n, x, y, depth, width):
         h = size(n)[1]
@@ -52,7 +50,7 @@ def nested(spec):
         body = [
             cv.trect(x, y, width, h, cls, 8 if kids[n["id"]] else 6),
             cv.ttext(x + 16, y + 26, n["label"], "node-name", bold=True),
-            cv.tab(n, x + width - 12, y),
+            cv.tab(n, x + width - 16, y + 26),
         ]
         cv.node(n, "".join(body), None if kids[n["id"]] else (x, y, width, h))
         cy = y + 44
@@ -60,7 +58,6 @@ def nested(spec):
             fit(c, x + 16, cy, depth + 1, width - 32)
             cy += size(c)[1] + 12
 
-    _ = draw
     fit(root, 0, 0, 0, size(root)[0])
     return cv
 
@@ -82,7 +79,7 @@ def layer_stack(spec):
             cv.ttext(32, y + 41, str(i + 1), "value", "middle", bold=True),
             cv.ttext(64, y + 32, n["label"], "node-name", bold=True),
             cv.ttext(64, y + 54, n["responsibility"], "small", size=13),
-            cv.tab(n, width - 12, y),
+            cv.tab(n, width - 16, y + 32),
         ]
         cv.node(n, "".join(body), (0, y, width, 72))
     return cv
@@ -188,48 +185,57 @@ STATE_MARK = {
 }
 
 
-def state_glyph(state, x, y):
-    shape, cls = STATE_MARK[state]
-    return glyph(shape, x, y, cls, 5)
-
-
 def kanban(spec):
+    """Columns of work; a card's rim names who holds it, stripes mark a blocked one."""
     cv = Canvas()
     cols, nodes = spec["columns"], spec["nodes"]
     limits = spec.get("limits", {})
-    dims = {n["id"]: card_dims(n, [f"{n['state'].upper()} · {n['owner']}"]) for n in nodes}
-    cw = max(d[0] for d in dims.values()) + 24
-    gap = 16
-    head = 72
+    people = list(dict.fromkeys(n["owner"] for n in nodes))
+    zones = draw_ground.colours(people)
+    solo = len(people) == 1
+
+    def rows(n):
+        return [f"{n['state'].capitalize()}, {n['owner']}"]
+
+    def rim(n):
+        return "refused" if n["state"] == "blocked" else None if solo else zones[n["owner"]]
+
+    width = max([piece_text(n, rows(n), min_w=176)[0] for n in nodes])
+    tall = {n["id"]: piece_text(n, rows(n), min_w=width, max_w=width)[1] for n in nodes}
+    wide, head, gap = width + 40, 46, 24
+    held = {c: [n for n in nodes if n["column"] == c] for c in cols}
+    over = {c for c in cols if limits.get(c) and len(held[c]) > limits[c]}
+    if over:
+        head += 22
+    low = max(head + sum(tall[n["id"]] + gap for n in held[c]) + 4 for c in cols)
     for i, c in enumerate(cols):
-        members = [n for n in nodes if n["column"] == c]
-        count, limit = len(members), limits.get(c)
-        over = bool(limit and count > limit)
-        x = i * (cw + gap)
-        bottom = head + sum(dims[n["id"]][1] + 14 for n in members) + 6
-        cv.rect(x, 0, cw, max(bottom, 120), "lane", 8, "under")
-        cv.text(
-            x + 14,
-            28,
-            f"{c} · {count}" + (f"/{limit}" if limit else ""),
-            "micro",
-            layer="under",
-            size=12,
-        )
-        if over:
-            cv.add("under", glyph("triangle", x + 20, 46, "mk-fail", 5))
-            cv.text(x + 36, 51, "OVER LIMIT", "micro", layer="under", size=12)
+        x, limit = i * (wide + 10), limits.get(c)
+        title = f"{c}: {len(held[c])}" + (f" of {limit}" if limit else "")
+        cv.area(x, 0, wide, max(low, 120), zones[people[0]] if solo else "canvas", title)
+        if c in over:
+            cv.add("under", glyph("triangle", x + 24, 42, "mk-fail", 5))
+            cv.text(x + 36, 47, "Over the limit", "link", size=13, layer="under")
         y = head
-        for n in members:
-            h = dims[n["id"]][1]
-            mark = state_glyph(n["state"], x + 36, y + h - 15)
-            label = (
-                f'<text x="{num(x + 50)}" y="{num(y + h - 10)}" class="small">'
-                f"{esc(n['state'].upper())} · {esc(n['owner'])}</text>"
+        for n in held[c]:
+            h = tall[n["id"]]
+            shape, mark = STATE_MARK[n["state"]]
+            base = y + 41 + 19 * (len(wrap(n["label"], width - 2 * PAD_X, 15, True)) - 1)
+            draw_card(
+                cv,
+                n,
+                x + 20,
+                y,
+                width,
+                h,
+                rows(n),
+                rim=rim(n),
+                extra=glyph(shape, x + 20 + width - PAD_X - 6, base, mark, 5),
             )
-            cls = "box fail-box" if n["state"] == "blocked" else None
-            draw_card(cv, n, x + 12, y, cw - 24, h, [], None, "node", mark + label, cls=cls)
-            y += h + 14
+            y += h + gap
+    entries = [] if solo else [(zones[p], p) for p in people]
+    if any(n["state"] == "blocked" for n in nodes):
+        entries.append(("refused", "Blocked"))
+    draw_ground.key(cv, entries)
     return cv
 
 
@@ -287,145 +293,208 @@ def venn(spec):
     return cv
 
 
-def _month_ticks(lo, hi):
-    ticks, cur = [], date(lo.year, lo.month, 1)
+def _periods(lo, hi):
+    """Calendar bands that cover the span: (first day, first day after, name)."""
+    days = (hi - lo).days + 1
+    out = []
+    if days > 70:
+        cur = date(lo.year, lo.month, 1)
+        while cur <= hi:
+            nxt = date(cur.year + (cur.month == 12), cur.month % 12 + 1, 1)
+            year = f" {cur.year}" if cur.month == 1 or not out else ""
+            out.append((cur, nxt, MONTHS[cur.month - 1] + year))
+            cur = nxt
+        return out
+    step = 1 if days <= 10 else 7
+    cur = lo if step == 1 else lo - timedelta(days=lo.weekday())
     while cur <= hi:
-        if cur >= lo:
-            ticks.append((cur, f"{MONTHS[cur.month - 1]} {cur.year}"))
-        cur = date(cur.year + (cur.month == 12), cur.month % 12 + 1, 1)
-    return ticks
-
-
-def _ticks(lo, hi):
-    span = (hi - lo).days
-    if span >= 75:
-        ticks = _month_ticks(lo, hi)
-        if ticks:
-            return ticks
-    step = 1 if span <= 14 else 7
-    out, cur = [], lo
-    while cur <= hi:
-        out.append((cur, f"{MONTHS[cur.month - 1]} {cur.day}"))
-        cur += timedelta(days=step)
+        nxt = cur + timedelta(days=step)
+        out.append((cur, nxt, _day(cur)))
+        cur = nxt
     return out
 
 
-def timeline(spec):
-    cv = Canvas()
-    nodes = spec["nodes"]
-    dates = [date.fromisoformat(n["date"]) for n in nodes]
-    lo, hi = min(dates), max(dates)
-    span = max(1, (hi - lo).days)
-    pw, axis = 760, 270
-    xx = lambda d: (d - lo).days / span * pw  # noqa: E731
-    cv.line(0, axis, pw, axis, "axis", "under")
-    for d, text in _ticks(lo, hi):
-        cv.line(xx(d), axis - 5, xx(d), axis + 5, "axis", "under")
-        cv.text(xx(d), axis + 24, text, "small", "middle", 13, layer="under")
-    placer = Placer()
-    levels = [44, 92, 140, 188, 236]
-    # Right to left: a label extends rightwards, so it may only span later events' stems
-    # when it sits above them; the nearest free level then never crosses a stem.
-    for i, (n, d) in enumerate(
-        sorted(zip(nodes, dates, strict=True), key=lambda p: -p[1].toordinal())
+def _day(d):
+    return f"{d.day} {MONTHS[d.month - 1]}"
+
+
+def _span(start, end):
+    """A date range without saying the shared month twice."""
+    if start == end:
+        return _day(start)
+    if (start.year, start.month) == (end.year, end.month):
+        return f"{start.day} to {_day(end)}"
+    return f"{_day(start)} to {_day(end)}"
+
+
+def _calendar(cv, periods, x0, wide, top, low):
+    """Period bands on the canvas colour; returns the day -> x scale."""
+    lo, hi = periods[0][0], periods[-1][1]
+    days = (hi - lo).days
+
+    def at(d):
+        return x0 + (d - lo).days / days * wide
+
+    skip = 1
+    while any(
+        measure(name, 13, bold=True) + 12 > at(b) - at(a) + (skip - 1) * (at(b) - at(a))
+        for a, b, name in periods
     ):
-        x = xx(d)
-        w = (
-            measure(n["label"], 15, True)
-            + 8
-            + measure(n["date"], 15, True)
-            + (tab_width(n) + 8 if tab_width(n) else 0)
-            + 12
+        skip += 1
+    for k, (a, b, name) in enumerate(periods):
+        cv.area(
+            at(a), top, at(b) - at(a) - 4, low - top, "canvas", radius=min(14, (at(b) - at(a)) / 3)
         )
-        level = levels[-1]
-        for candidate in levels:
-            label_rect = (x + 6, axis - candidate - 14, w, 24)
-            stem_rect = (x - 2, axis - candidate - 14, 4, candidate + 14)
-            if not any(
-                overlaps(label_rect, o, 4) or overlaps(stem_rect, o, 4) for o in placer.rects
+        if k % skip == 0:
+            cv.text(at(a) + 10, top + 24, name, "micro", layer="under", size=13, role="title")
+    return at
+
+
+def _stand(xs, widths, tall, wide):
+    """Rects for the events: as few levels as possible, no card or stem over another."""
+
+    def spots(x, w, reach):
+        for level in range(1, reach + 1):
+            for y in (-level * (tall + 26), level * (tall + 26) - tall):
+                for back in (22, w / 2, w - 22):
+                    left = min(max(x - back, 8), wide - w - 12)
+                    yield (left, y, w, tall), (x - 3, min(y, 0), 6, abs(y))
+
+    def fill(k, placed, reach, budget):
+        if k == len(xs):
+            return placed
+        for rect, stem in spots(xs[k], widths[k], reach):
+            budget[0] -= 1
+            if budget[0] < 0:
+                return None
+            if any(
+                overlaps(rect, r, 20) or overlaps(stem, r, 8) or overlaps(rect, s, 8)
+                for r, s in placed
             ):
-                level = candidate
-                break
-        placer.reserve((x + 6, axis - level - 14, w, 24))
-        placer.reserve((x - 2, axis - level - 14, 4, level + 14))
-        y = axis - level
-        stem = cv.tline(x, axis, x, y, "edge")
-        dot = cv.tcircle(x, axis, 6, f"series-1 pop {d_cls(i)}")
-        text, _w = cv.label(n, x + 8, y, "start", value=n["date"])
-        cv.node(n, stem + dot + text)
+                continue
+            done = fill(k + 1, [*placed, (rect, stem)], reach, budget)
+            if done:
+                return done
+        return None
+
+    for reach in range(1, len(xs) + 1):
+        found = fill(0, [], reach, [4000])
+        if found:
+            return [rect for rect, _ in found]
+    return [next(spots(x, w, 1))[0] for x, w in zip(xs, widths, strict=True)]
+
+
+def timeline(spec):
+    """Events on a proportional axis: pieces above and below, joined to their day."""
+    cv = Canvas()
+    nodes = sorted(spec["nodes"], key=lambda n: n["date"])
+    people = draw_ground.owners(spec)
+    zones = draw_ground.colours(people)
+    days = [date.fromisoformat(n["date"]) for n in nodes]
+    periods = _periods(days[0], days[-1])
+    sizes = [piece_text(n, [_day(d)], max_w=196) for n, d in zip(nodes, days, strict=True)]
+    wide = max(780, 74 * len(periods) if len(periods) <= 12 else 780)
+    tall = max(s[1] for s in sizes)
+    lo, hi = periods[0][0], periods[-1][1]
+    xs = [(d - lo).days / (hi - lo).days * wide + wide / (hi - lo).days / 2 for d in days]
+    spots = _stand(xs, [s[0] for s in sizes], tall, wide)
+    top = min(r[1] for r in spots) - 46
+    low = max(max(r[1] + r[3] for r in spots), 24) + 22
+    _calendar(cv, periods, 0, wide, top, low)
+    cv.line(4, 0, wide - 8, 0, "line", "edges")
+    for i, (n, d, x, rect) in enumerate(zip(nodes, days, xs, spots, strict=True)):
+        end = rect[1] + rect[3] if rect[1] < 0 else rect[1]
+        cv.line(x, 0, x, end, "line", "edges")
+        rim = zones[n.get("actor", people[0])] if people else None
+        dot = cv.tcircle(x, 0, 6, f"solid pop {d_cls(i)}")
+        draw_card(cv, n, rect[0], rect[1], rect[2], rect[3], [_day(d)], rim=rim, extra=dot)
+    if people:
+        draw_ground.key(cv, [(zones[p], p) for p in people])
     return cv
 
 
 def gantt(spec):
+    """Bars on calendar bands, coloured by who does the work."""
     cv = Canvas()
     nodes = spec["nodes"]
+    people = draw_ground.owners(spec)
+    zones = draw_ground.colours(people)
+    one = draw_ground.sole_owner(spec)
+    plain = draw_ground.colours([one])[one] if one else "zone-2"
     starts = [date.fromisoformat(n["start"]) for n in nodes]
     ends = [date.fromisoformat(n["end"]) for n in nodes]
-    lo, hi = min(starts), max(ends) + timedelta(days=1)
-    span = max(1, (hi - lo).days)
-    lw = max(measure(n["label"], 15, True) for n in nodes)
-    x0, pw, top, rh = lw + 20, 560, 44, 48
-    xx = lambda d: x0 + (d - lo).days / span * pw  # noqa: E731
-    for d, text in _ticks(lo, hi):
-        cv.line(xx(d), top - 10, xx(d), top + rh * len(nodes), "grid", "under")
-        cv.text(xx(d), top - 18, text, "small", "middle", 13, layer="under")
-    cv.line(x0, top - 10, x0, top + rh * len(nodes), "axis", "under")
+    periods = _periods(min(starts), max(ends))
+    left = max(max(measure(n["label"], 15, True), tab_width(n)) for n in nodes) + 28
+    wide, row, top = 640, 58, 44
+    low = top + row * len(nodes) + 6
+    at = _calendar(cv, periods, left, wide, 0, low)
     for i, (n, s, e) in enumerate(zip(nodes, starts, ends, strict=True)):
-        y = top + i * rh
-        x, x2 = xx(s), xx(e + timedelta(days=1))
-        span_text = f"{n['start']} → {n['end']}"
-        out = [
-            cv.ttext(x0 - 14, y + 26, n["label"], "node-name", "end", bold=True),
-            cv.trect(x, y + 8, max(4, x2 - x), 26, f"series-1 enter {d_cls(i)}", 3),
-            cv.ttext(max(x2, x + 4) + 10, y + 26, span_text, "small", size=13),
-        ]
-        out.append(cv.chip(n, max(x2, x + 4) + 10 + measure(span_text, 13) + 10, y + 21))
-        cv.node(n, "".join(out), (x0 - lw - 14, y, lw + 14 + pw, rh - 6))
+        y = top + i * row
+        x, x2 = at(s), at(e + timedelta(days=1)) - 4
+        ids = ids_text(n)
+        text = _span(s, e)
+        need = measure(text, 13)
+        out = [cv.ttext(0, y + (20 if ids else 28), n["label"], "node-name", bold=True)]
+        if ids:
+            out.append(cv.ttext(0, y + 37, ids, "ids", size=11))
+        zone = zones[n.get("actor", people[0])] if people else plain
+        out.append(cv.trect(x, y + 4, max(8, x2 - x), 38, f"{zone} enter {d_cls(i)}", 12))
+        if n.get("focal") is True:
+            out.append(cv.trect(x, y + 4, max(8, x2 - x), 38, "outline", 12))
+        if need + 20 <= x2 - x:
+            out.append(cv.ttext(x + 12, y + 28, text, "link", size=13))
+        elif x2 + 8 + need <= left + wide - 6:
+            out.append(cv.ttext(x2 + 8, y + 28, text, "link", size=13))
+        else:
+            out.append(cv.ttext(x - 8, y + 28, text, "link", "end", 13))
+        cv.node(n, "".join(out))
+        cv.boxes[n["id"]] = (0, y, left + wide, row - 6)
+    if people:
+        draw_ground.key(cv, [(zones[p], p) for p in people])
     return cv
 
 
 MATRIX = {
-    "allow": ("mk-ok", "Allow"),
-    "deny": ("mk-fail", "Deny"),
-    "unknown": ("mk-run", "Unknown"),
+    "allow": ("circle", "mk-ok", "Allow"),
+    "deny": ("triangle", "mk-fail", "Deny"),
+    "unknown": ("diamond", "mk-run", "Unknown"),
 }
 
 
 def matrix(spec):
+    """Roles down, resources across; each role's row is its own coloured area."""
     cv = Canvas()
     nodes, cols = spec["nodes"], spec["columns"]
-    lw = max(measure(n["label"], 15, True) + tab_width(n) + 24 for n in nodes)
-    cw, rh, top = 148, 52, 40
-    for j, c in enumerate(cols):
-        cv.text(lw + j * cw + cw / 2, top - 14, c, "node-name", "middle", bold=True, layer="under")
+    zones = draw_ground.colours([n["label"] for n in nodes])
+    left = max(max(measure(n["label"], 15, True), tab_width(n)) for n in nodes) + 40
+    heads = [wrap(c, 124, 13, True) for c in cols]
+    cell, row, apart = 134, 62, 24
+    top = 16 * max(len(h) for h in heads) + 6
+    for j, lines in enumerate(heads):
+        for k, line in enumerate(lines):
+            y = top - 14 - 16 * (len(lines) - 1 - k)
+            cv.text(left + j * cell + 2, y, line, "micro", layer="under", size=13)
     for i, n in enumerate(nodes):
-        y = top + i * rh
-        text, _w = cv.label(n, 0, y + rh / 2 - 4)
-        out = [text]
+        y = top + i * (row + 6)
+        cv.area(0, y, left + cell * len(cols) - 6, row, zones[n["label"]])
+        ids = ids_text(n)
+        out = [cv.ttext(18, y + (27 if ids else 35), n["label"], "node-name", bold=True)]
+        if ids:
+            out.append(cv.ttext(18, y + 44, ids, "ids", size=11))
         for j, value in enumerate(n["permissions"]):
-            cls, word = MATRIX[value]
-            x = lw + j * cw
-            box = {"deny": "fail-box", "unknown": "ghost"}.get(value, "box")
-            out.append(cv.trect(x + 4, y, cw - 8, rh - 8, box, 6))
-            gx, gy = x + 28, y + (rh - 8) / 2
-            if value == "allow":
-                out.append(cv.tcircle(gx, gy, 6, cls))
-            elif value == "deny":
-                out.append(cv.tpoly([(gx, gy - 7), (gx + 7, gy + 6), (gx - 7, gy + 6)], cls))
+            shape, mark, word = MATRIX[value]
+            x, w, h = left + j * cell, cell - apart, row - 28
+            if value == "unknown":
+                out.append(cv.trect(x, y + 14, w, h, "ghost dark", 10))
             else:
-                out.append(cv.tpoly([(gx, gy - 7), (gx + 7, gy), (gx, gy + 7), (gx - 7, gy)], cls))
-            out.append(cv.ttext(x + 46, gy + 5, word, "node-name", bold=True))
-        cv.node(n, "".join(out), (0, y, lw + cw * len(cols), rh - 8))
-    legend(
-        cv,
-        0,
-        top + rh * len(nodes) + 12,
-        [
-            ("dot", "mk-ok", "allow"),
-            ("dot", "mk-fail", "deny"),
-            ("dot", "mk-run", "unknown, never read as deny"),
-        ],
-    )
+                out.append(
+                    cv.piece("step", x, y + 14, w, h, rim="refused" if value == "deny" else None)
+                )
+                cv.node_rects.append((x, y + 14, w, h))
+            out.append(glyph(shape, x + 20, y + 14 + h / 2, mark, 5))
+            out.append(cv.ttext(x + 34, y + 14 + h / 2 + 5, word, "link", size=13))
+        cv.node(n, "".join(out))
+        cv.boxes[n["id"]] = (0, y, left + cell * len(cols) - 6, row)
     return cv
 
 

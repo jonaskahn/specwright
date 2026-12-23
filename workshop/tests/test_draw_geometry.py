@@ -1,4 +1,4 @@
-"""Geometry, encoding and drift checks for the trace-sheet drawing renderer."""
+"""Geometry, encoding and drift checks for the drawing renderer."""
 
 import copy
 import json
@@ -110,7 +110,7 @@ class FlowGeometry(unittest.TestCase):
                                 )
                                 self.assertFalse(inside, (name, seg, rect))
 
-    def test_connectors_are_orthogonal_and_never_stack(self):
+    def test_connectors_are_orthogonal_and_only_ways_out_of_one_point_share_a_stem(self):
         for name, spec in self.specs():
             cv = draw_engine.build(spec)
             with self.subTest(kind=name):
@@ -120,7 +120,7 @@ class FlowGeometry(unittest.TestCase):
                 flat = [(i, s) for i, p in enumerate(cv.routes) for s in segments(p)]
                 for i, (ei, a) in enumerate(flat):
                     for ej, b in flat[i + 1 :]:
-                        if ei == ej:
+                        if ei == ej or cv.routes[ei][0] == cv.routes[ej][0]:
                             continue
                         for axis in (0, 1):
                             other = 1 - axis
