@@ -338,6 +338,47 @@ class RuleTests(unittest.TestCase):
             "L-085", doc(built.replace("the original price", "the paid price")), doc(built)
         )
 
+    def test_l088(self):
+        def feature(number, rule):
+            text = GOOD.replace("FEAT-001", f"FEAT-00{number}")
+            text = text.replace("AC-001-", f"AC-00{number}-")
+            head, tail = text.split("## Business rules\n", 1)
+            text = f"{head}## Business rules\n\n- {rule}\n{tail}"
+            return lint.Doc.from_text(
+                f"work/general/FEAT-00{number}/FEAT-00{number}.feature.md", text
+            )
+
+        first = feature(1, "BR-009 A rejection needs a reason of ten characters. Example: a.")
+        same = feature(2, "BR-009 A rejection needs a reason of ten characters. Example: b.")
+        other = feature(2, "BR-009 Finance writes at least ten words. Example: b.")
+
+        def found(docs):
+            ctx = self.context(docs)
+            return [f for f in lint.lint_document(docs[1], ctx) if f.rule == "L-088"]
+
+        self.assertEqual(found([first, same]), [])
+        self.assertEqual([f.sev for f in found([first, other])], ["warn"])
+
+    def test_l089(self):
+        def rules(answer):
+            table = (
+                f"\n## Decisions\n\n| Question | Answer |\n|---|---|\n| Messages? | {answer} |\n"
+            )
+            return {f.rule for f in self.findings(doc(GOOD.rstrip() + "\n" + table))}
+
+        self.assertIn("L-089", rules("As worded in AC-001-3 and AC-001-5"))
+        self.assertNotIn("L-089", rules("The request day; the amount never changes after that"))
+
+    def test_l090(self):
+        line = (
+            "The request day fixes the amount and a slow decision by the finance team never "
+            "lowers it for the customer who asked"
+        )
+        once = GOOD.rstrip() + f"\n\n## Decisions\n\n- {line}.\n"
+        self.assertNotIn("L-090", {f.rule for f in self.findings(doc(once))})
+        twice = once.replace("## Business rules\n", f"## Business rules\n\n{line}.\n", 1)
+        self.assertIn("L-090", {f.rule for f in self.findings(doc(twice))})
+
     def test_l086(self):
         # An accepted nested change request must still hold; a proposal is not checked yet.
         path = "work/general/FEAT-001/changes/CR-001/CR-001.md"

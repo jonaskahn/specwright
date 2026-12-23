@@ -6,7 +6,17 @@ import json
 import re
 from pathlib import Path
 
-from kitlib import audience, cite, ids, paths, schema, task_validation, workspace
+from kitlib import (
+    audience,
+    cite,
+    ids,
+    markdown,
+    paths,
+    rtm,
+    schema,
+    task_validation,
+    workspace,
+)
 from kitlib import compile as compiler
 
 _FILLER = (
@@ -42,6 +52,7 @@ def checks(doc, ctx, emit) -> None:
         _filler(doc.raw, doc, emit)
     _links(doc, ctx, emit)
     _brief(doc, emit, ctx)
+    _repeats(doc, ctx, emit)
 
 
 def _brief(doc, emit, ctx=None) -> None:
@@ -81,6 +92,96 @@ def _feature(doc, ctx, emit) -> None:
     _coverage(doc, ctx, emit)
     _size(doc, ctx, emit)
     _plan(doc, ctx, emit)
+    _two_texts(doc, ctx, emit)
+    _pointers(doc, emit)
+
+
+# A run of words this long, in two places, was copied (L-090). Shorter runs are how people name
+# the same thing twice.
+COPIED_WORDS = 14
+_WORD = re.compile(r"[^\W_]+(?:[-.,/][^\W_]+)*", re.U)
+_CITATION = re.compile(r"\([^()]*\b[A-Z]{2,}-\d{3,}[^()]*\)|\b[A-Z]{2,}-\d{3}(?:-\d+)*\b")
+_POINTER = re.compile(
+    r"(?i)\b(?:as|per|see|like|same as)\b[^|.]{0,40}\b(?:AC|BR|NFR)-|\bworded in\b"
+)
+
+
+def _plain(line: str) -> str:
+    return _CITATION.sub(" ", line.replace("**", "").replace("`", ""))
+
+
+def _two_texts(doc, ctx, emit) -> None:
+    """L-088: one rule ID with two wordings. The first feature that states it keeps the text; the
+    others name the ID."""
+
+    def key(text: str) -> str:
+        return " ".join(_WORD.findall(re.split(r"\bExample:", _plain(text))[0].lower()))
+
+    mine = rtm.rule_texts(doc.body)
+    for other in ctx.docs if mine else []:
+        if not other.feature_doc or other.card or other.spec_id >= doc.spec_id:
+            continue
+        if str(other.fm.get("status")) in ("withdrawn", "superseded"):
+            continue
+        theirs = rtm.rule_texts(other.body)
+        for rule in sorted(mine.keys() & theirs.keys()):
+            here, there = key(mine[rule]), key(theirs[rule])
+            if here and there and here != there:
+                line = _line_of(doc.raw, doc.raw.find(mine[rule][:40]))
+                emit("L-088", f"{rule} reads differently in {other.spec_id}", line, rule)
+
+
+def _pointers(doc, emit) -> None:
+    """L-089: a decision or a choice whose answer only points at a criterion or a rule."""
+    for name in ("Decisions", schema.CHECK_SECTION):
+        for number, line in doc.sec[name].lines if name in doc.sec else []:
+            text = line.strip()
+            if text.startswith("|"):
+                found = markdown.cells(text)
+                text = found[1] if len(found) > 1 else ""
+            elif not text.startswith(("-", "*")):
+                continue
+            if _POINTER.search(text) and len(_WORD.findall(_plain(_POINTER.sub("", text)))) < 6:
+                emit("L-089", "says only where the answer is; delete the row", number)
+
+
+def _units(body: str, first_line: int) -> list[tuple[str, int, list[str]]]:
+    """(section, line, words) of every prose line; pictures, code and links are left out."""
+    out = []
+    for section in markdown.iter_sections(body, first_line=first_line):
+        for number, line in section.lines:
+            if line.lstrip().startswith(("#", "![", "- diagram", ">")):
+                continue
+            words = [w.lower() for w in _WORD.findall(_plain(line))]
+            if len(words) >= COPIED_WORDS:
+                out.append((section.name, number, words))
+    return out
+
+
+def _repeats(doc, ctx, emit) -> None:
+    """L-090: the same long wording in two sections of a feature, or in its plan."""
+    is_plan = str(doc.path).endswith(".plan.md")
+    if not is_plan and not (doc.feature_doc and not doc.card and not doc.snapshot):
+        return
+    seen: dict[tuple[str, ...], tuple[str, str]] = {}
+
+    def runs(words: list[str]):
+        return (tuple(words[i : i + COPIED_WORDS]) for i in range(len(words) - COPIED_WORDS + 1))
+
+    if is_plan:
+        feat = str(doc.fm.get("feat") or "").split(":")[-1]
+        for other in ctx.docs:
+            if other.spec_id == feat and other.feature_doc and not other.card:
+                for section, _, words in _units(other.body, other.parsed.body_line):
+                    for run in runs(words):
+                        seen.setdefault(run, (feat, section))
+    for section, number, words in _units(doc.body, doc.parsed.body_line):
+        hit = next((seen[r] for r in runs(words) if r in seen and seen[r][1] != section), None)
+        if hit:
+            place = f"{hit[0]}, {hit[1]}" if hit[0] else hit[1]
+            emit("L-090", f"repeats {place}; keep one and name its ID", number)
+        for run in runs(words):
+            seen.setdefault(run, ("", section))
 
 
 def _filler(text: str, doc, emit) -> None:
@@ -210,10 +311,13 @@ def _coverage(doc, ctx, emit) -> None:
 
 
 def _size(doc, ctx, emit) -> None:
-    if len(doc.ac) > 7:
+    # One table is one shape, however many rows it has.
+    shapes = sum(not ac.row for ac in doc.ac.values())
+    shapes += len(markdown.ac_tables(doc.sec.get("Acceptance criteria")))
+    if shapes > 7:
         emit(
             "L-080",
-            f"{len(doc.ac)} acceptance criteria; the sizer target is 7",
+            f"{shapes} acceptance criteria; the sizer target is 7 (a table counts once)",
             doc.line("Acceptance criteria"),
             doc.spec_id,
             "warn",

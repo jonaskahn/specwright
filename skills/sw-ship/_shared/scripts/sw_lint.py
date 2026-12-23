@@ -69,6 +69,9 @@ REVIEW = {f"L-{n:03}" for n in range(5, 16)} | {
     "L-085",
     "L-086",
     "L-087",
+    "L-088",
+    "L-089",
+    "L-090",
 }
 WARN_ONLY = {
     "L-009",
@@ -79,6 +82,9 @@ WARN_ONLY = {
     "L-065",
     "L-067",
     "L-070",
+    "L-088",
+    "L-089",
+    "L-090",
 }
 PUBLISH = {"L-018", "L-037", "L-045"}
 TITLE_MAX = 100  # L-046 only warns: any wording, any first word
@@ -99,9 +105,7 @@ RULE_IDS = {
         80,
         82,
         83,
-        85,
-        86,
-        87,
+        *range(85, 91),
     )
 }
 RULE_HELP = {
@@ -174,6 +178,9 @@ RULE_HELP = {
         "The recap's brief says what the document is for and what it delivers: one or two "
         "sentences, at most 240 characters, never copied from the body (missing or stale warns)."
     ),
+    "L-088": "A rule ID has one text: two features never word it differently (warning).",
+    "L-089": "A decision states its answer; a row that only points at a criterion goes (warning).",
+    "L-090": "Long wording stands in one place of a feature and its plan (warning).",
 }
 # Artifacts a reader looks up by name; each needs a title and an alias list (possibly empty).
 NAMED_TYPES = {
