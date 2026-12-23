@@ -141,6 +141,20 @@ UI_STATES = ("default", "empty", "loading", "error")
 MIN_CRITERIA = 2
 
 
+def rules_without_example(rules: str, criteria: str) -> list[str]:
+    """Rules nobody can check by example: no `Example:` on the rule, and no criterion, table row
+    or table heading that names it. Each is returned as its first words."""
+    found = []
+    for item in re.split(r"\n(?=\s*[-*] (?:\*\*)?BR-)", rules):
+        text = item.strip().lstrip("-* ").replace("**", "")
+        if not text or text.lower().startswith("none") or re.search(r"\bExample:\s*\S", text, re.I):
+            continue
+        rule = re.match(r"BR-\d{3}", text)
+        if rule is None or not re.search(rf"\b{rule.group(0)}\b", criteria):
+            found.append(" ".join(text.split()[:6]))
+    return found
+
+
 def ui_ready(ui: str) -> bool:
     """UI/UX names the four states, or the section itself starts with None."""
     return all(word in ui.lower() for word in UI_STATES) or ui.strip().lower().startswith("none")
@@ -162,8 +176,8 @@ def _write_dor(draft_path: Path, text: str) -> None:
     checks = [
         ("At least two acceptance criteria", len(ac) >= MIN_CRITERIA),
         (
-            "Rules have a worked example or an explicit none",
-            "Example:" in rules or rules.strip().lower().startswith("none"),
+            "Rules have a worked example, a criterion that names them or an explicit none",
+            not rules_without_example(rules, section("Acceptance criteria")),
         ),
         (
             "Non-functional states a measure or an explicit none",

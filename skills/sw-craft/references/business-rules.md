@@ -2,7 +2,9 @@
 
 Keep a rule separate from its implementation. State the amount basis, boundary
 inclusivity, dates and time zone, currency and rounding. Link the defining BR card and the
-source decision. One worked example per rule is the minimum, not full coverage.
+source decision. Every rule can be checked by example, once: a criterion that shows it names
+the rule (`### BR-001 Window and amount` over its table), or, when none does, the rule carries
+its own `Example:`. Never both. The rule holds the numbers; a criterion holds one case.
 
 BR-001 candidate: elapsed local calendar dates 0..7 yield 100% of the whole-order paid
 amount; 8..14 yield 50%; later dates refuse a refund. For a 1,200,000 VND order delivered

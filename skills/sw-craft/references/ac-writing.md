@@ -80,6 +80,8 @@ and the steps in the layout above (`change-fix.md`, Nested CR).
 
 ## Coverage
 
+- Name the rule a table proves in its heading: `### BR-001 Window and amount`. The rule then
+  needs no example of its own.
 - Cover every rule row and each defined error. For BR-001 test ages 0, 7, 8, 14 and 15.
 - A negative age is invalid delivery evidence, not a fourth tier. Decide whether it can occur
   and who rejects it before promising error behaviour.

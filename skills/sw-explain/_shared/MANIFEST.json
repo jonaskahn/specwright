@@ -60,7 +60,7 @@
   "scripts/kitlib/readiness.py": "886cc8cfff71",
   "scripts/kitlib/recap.py": "906f747d6c07",
   "scripts/kitlib/recordops.py": "e1ae907287b1",
-  "scripts/kitlib/review.py": "c51cd94130ff",
+  "scripts/kitlib/review.py": "eddc79dca437",
   "scripts/kitlib/rtm.py": "40eaea6c0a8d",
   "scripts/kitlib/runapp.py": "43f7c2eff483",
   "scripts/kitlib/schema.py": "1b8c88638e2f",

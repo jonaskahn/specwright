@@ -115,7 +115,7 @@ RULE_HELP = {
     "L-008": "Each AC needs an observable detail: a number or a quoted literal.",
     "L-009": "Vague words (fast, robust, some) need an actor, threshold and condition.",
     "L-010": "An NFR needs a metric, a numeric threshold and a condition; no NFR, no section.",
-    "L-011": "Each business rule needs a worked `Example:` line.",
+    "L-011": "A business rule needs a worked `Example:` or a criterion that names it.",
     "L-012": "A UI/UX section lists the four UI states, or starts with `None`.",
     "L-013": "An Out of scope section lists at least one exclusion with a `reason:`.",
     "L-014": "Resolve `[NEEDS CLARIFICATION]`: over three block a draft, any blocks review.",
@@ -922,11 +922,12 @@ def lint_document(doc, ctx):
     br_text = (
         doc.text("Business rules") if doc.feature_doc else doc.body if fm["type"] == "br" else ""
     )
-    for item in re.split(r"\n(?=\s*[-*] BR-)", br_text):
-        if item.strip() and not re.search(r"\bExample:\s*\S", item, re.I):
-            emit(
-                "L-011", "add a worked Example: for each business rule", doc.line("Business rules")
-            )
+    for rule in review.rules_without_example(br_text, doc.text("Acceptance criteria")):
+        emit(
+            "L-011",
+            f"'{rule}…' has no worked Example: and no criterion names it",
+            doc.line("Business rules"),
+        )
     if doc.snapshot:
         names = [section.name for section in markdown.iter_sections(doc.body)]
         if not schema.feature_section_names(names):
