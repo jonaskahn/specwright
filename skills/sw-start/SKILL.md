@@ -1,6 +1,6 @@
 ---
 name: sw-start
-description: Routes Specwright work from saved workspace state. Use when starting, requesting help, continuing or resuming, setting the stack, naming or reordering work groups or milestones, labelling features, or naming no sw- skill. Handles setup and routes to sw-craft, sw-forge, sw-ship, sw-view or sw-explain; stops for decisions and blockers. Never crosses from BA to Dev without a request. Do NOT use for requirements, changes or approval (use sw-craft), implementation plans (use sw-forge), or writes to Jira, GitHub or GitLab (use sw-ship).
+description: Routes Specwright work from saved workspace state. Use when starting, requesting help, continuing or resuming, setting the stack, naming or reordering work groups or milestones, labelling features, asking for a drawing, or naming no sw- skill. Handles setup and routes to sw-craft, sw-forge, sw-ship, sw-view or sw-explain; stops for decisions and blockers. Never crosses from BA to Dev without a request. Do NOT use for requirements, changes or approval (use sw-craft), implementation plans (use sw-forge), or writes to Jira, GitHub or GitLab (use sw-ship).
 ---
 
 # sw-start
@@ -91,7 +91,8 @@ Never a product feature, task, plan or tracker issue.
    the listed files, run its station. `stop` with a `menu` → ask one question with its options;
    picking plan loads sw-forge with that option's `args` (`_shared/references/handoff.md`, The
    role boundary). `stop` → show the board, `ranking` as advice, ask.
-   Explicit "forge", "plan" or a task-progress request → sw-forge. "Show me" or "see it" →
+   Explicit "forge", "plan" or a task-progress request → sw-forge. "Draw", "diagram" or "a
+   picture of" → sw-craft `../sw-craft/references/draw-on-request.md`. "Show me" or "see it" →
    `../sw-forge/scripts/forge.py preview --feat FEAT-NNN`. A change to a feature → sw-craft
    (`record.py change`). Publish or "ship" → in `agents`, say publishing is off
    (`_shared/references/audience.md`); else sw-ship when `workspace.py tracker get` names a
