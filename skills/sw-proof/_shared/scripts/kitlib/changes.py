@@ -406,14 +406,16 @@ def check(base: Path, feat: str, cr: str) -> dict[str, Any]:
     rows = landing.rows(delta_rows(body), affected(fm, feat), bodies)
     known = {row.feat for row in rows}
     findings += [f"Delta: {s} is not in affects" for s in sorted(known - {"", *bodies})]
-    rows = [row for row in rows if not row.feat or row.feat in stories]
     blocks = criteria(body)
+    # Table and criteria must match for every story, also one that has its new text already.
+    unmatched = _check_criteria(cr, rows, blocks)
+    rows = [row for row in rows if not row.feat or row.feat in stories]
     if not known:
         findings.append(
             "Delta table is empty: name the criteria this change adds, changes or removes"
         )
     findings += [f"Delta names nothing of {s}" for s in stories if known and s not in known]
-    held = _check_rows(cr, rows, bodies) + _check_criteria(cr, rows, blocks)
+    held = _check_rows(cr, rows, bodies) + unmatched
     findings += held
     if not held:
         for story in stories:

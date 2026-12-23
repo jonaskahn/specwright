@@ -886,6 +886,36 @@ class SeveralStoriesTests(Stories):
         self.assertIn(f"~~AC-001-2~~ withdrawn, {cr}", text)
         self.assertIn("### AC-001-3 — Logged", text)
 
+    def test_an_accepted_request_stays_sound_when_one_story_has_its_text(self):
+        cr = self.rename("FEAT-001", "FEAT-002")
+        path = paths.cr_file(self.base, "FEAT-001", cr)
+        fm = frontmatter.parse(path.read_text()).fm
+        body = (
+            "# Two stories\n\n## Why\n\nAudit asked.\n\n## Delta\n\n"
+            "| Story | Target | Action | Was | Now | Source |\n|---|---|---|---|---|---|\n"
+            '| FEAT-001 | BR-001 | reword | "50%" | "60%" | |\n'
+            "| FEAT-002 | AC-002-1 | change | | | audit 5 |\n\n## Delta criteria\n\n"
+            f"### {cr}-AC-1 — Stored once\nChanges: AC-002-1\n"
+            "Given a refund\nWhen it is sent twice\nThen one is stored\n"
+        )
+        path.write_text(frontmatter.render(fm, body))
+        self.accept(cr)
+        self.assertIn("one is stored", self.body("FEAT-002"), "not started: it has the text")
+        self.assertEqual(changes.check(self.base, "FEAT-001", cr)["findings"], [])
+        good = path.read_text()
+        for old, new, said in (
+            ("Changes: AC-002-1", "Changes: AC-002-2", "Changes must be `new` or a criterion"),
+            (
+                f"### {cr}-AC-1 — Stored once\nChanges: AC-002-1\n",
+                "",
+                "write its changed criterion",
+            ),
+            ('"50%"', '"never said"', "does not say"),
+        ):
+            path.write_text(good.replace(old, new))
+            found = " ".join(changes.check(self.base, "FEAT-001", cr)["findings"])
+            self.assertIn(said, found, "a real gap is still named")
+
     def test_a_request_of_the_earlier_shape_still_lands(self):
         """One story, no Story column, a Must not change list and one task per criterion."""
         cr = self.open()
