@@ -40,6 +40,7 @@ from kitlib import (  # noqa: E402
     paths,
     progress,
     review,
+    rtm,
     schema,
     tables,
     task_validation,
@@ -781,8 +782,11 @@ def lint_document(doc, ctx):
                 if line.startswith("### ") and not re.match(r"### AC-\d{3}-\d+\b", line):
                     emit("L-017", "acceptance heading needs a numbered AC ID", number)
         for acid, ac in doc.ac.items():
+            # A step opens its line; the same word inside a sentence is only a word.
             positions = [
-                re.search(rf"\b{word}\b", ac.text, re.I) for word in ("Given", "When", "Then")
+                re.search(rf"^\s*(?:[-*]\s+)?(?:\*\*)?{word}\b", ac.text, re.I | re.M)
+                or re.search(rf"\b{word}\b", ac.text)
+                for word in ("Given", "When", "Then")
             ]
             unanswered = schema.UNKNOWN_MARKER.search(ac.text)
             if unanswered and positions[1] is None:
@@ -1066,9 +1070,12 @@ def definitions_for(docs, scope):
         if doc.spec_id:
             defined.add(ids.qualify(scope, doc.spec_id))
         if not doc.snapshot:
-            defined.update(
-                ids.qualify(scope, acid) for acid in [*doc.ac, *ids.tombstones(doc.body)]
-            )
+            stated = [*doc.ac, *ids.tombstones(doc.body)]
+            if doc.feature_doc:
+                # A feature defines the rules it states and the tasks it holds; neither waits for
+                # a registry row or a rebuild.
+                stated += [*rtm.rule_texts(doc.body), *markdown.task_blocks(doc.body)]
+            defined.update(ids.qualify(scope, item) for item in stated)
     return defined
 
 
@@ -1354,6 +1361,9 @@ def graph_findings(ctx):
     for e in built.edges:
         if not e.src.startswith(prefix) or e.cls == "mentioned":
             continue
+        rule = e.dst.split(":")[-1].startswith(("BR-", "NFR-")) and e.dst in ctx.definitions
+        if e.rel == "implements" and e.res == "unresolved" and rule:
+            continue  # stated in a feature; the registry row comes with the next rebuild
         if e.rel == "implements" and e.res in ("unresolved", "withdrawn"):
             add(
                 "L-048", "error", e.file, e.line, f"task traces to {e.dst}, which is {e.res}", e.src
@@ -1368,6 +1378,8 @@ def graph_findings(ctx):
                     severity = "warn"
             # A plan names the files its task will create; those are not drift until it starts.
             if graph.unbuilt_plan_file(built, e):
+                if _marked_new(ctx.base / e.file, e.dst):
+                    continue
                 severity = "warn"
             add("L-052", severity, e.file, e.line, f"plan file is {e.res}: {e.dst}", e.src)
 
@@ -1393,6 +1405,13 @@ def graph_findings(ctx):
     if root is not None:
         out.extend(_graph_state(ctx, root, add))
     return out
+
+
+def _marked_new(plan, target):
+    """True when the plan says it creates the file: `shop/refunds.py (new)`."""
+    name = re.escape(target.split("code/", 1)[-1])
+    text = plan.read_text(encoding="utf-8") if plan.is_file() else ""
+    return re.search(rf"{name}`?\s*\(new\)", text) is not None
 
 
 def _graph_state(ctx, root, add):

@@ -132,7 +132,7 @@
   "scripts/status.py": "f3f7cd1afade",
   "scripts/store.py": "7e4f12407563",
   "scripts/style_check.py": "fc3a1dbd2575",
-  "scripts/sw_lint.py": "e54f11659fe6",
+  "scripts/sw_lint.py": "9d601d2cb472",
   "scripts/trace.py": "48a7a9892a3f"
  },
  "kit_version": "2.2.1"

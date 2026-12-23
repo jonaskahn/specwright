@@ -87,6 +87,17 @@ class RuleTests(unittest.TestCase):
     def test_l004(self):
         self.check_rule("L-004", doc(GOOD + "\nBR-999\n"))
 
+    def test_l004_a_feature_defines_the_rules_and_tasks_it_holds(self):
+        text = GOOD + "\n## Tasks\n\n### TASK-001-7 — [backend] Store it\nTraces to: AC-001-1\n"
+        text = text.replace(
+            "## Business rules\n", "## Business rules\n- BR-777 One open request.\n"
+        )
+        text += "Do: keep BR-777, then TASK-001-7 is done\n"
+        page = doc(text)
+        ctx = self.context([page], definitions=lint.definitions_for([page], "REF"))
+        unresolved = [f.msg for f in lint.lint_document(page, ctx) if f.rule == "L-004"]
+        self.assertFalse([m for m in unresolved if "BR-777" in m or "TASK-001-7" in m], unresolved)
+
     def test_l005(self):
         self.check_rule("L-005", doc(update(bo=[])))
 
@@ -97,6 +108,13 @@ class RuleTests(unittest.TestCase):
 
     def test_l007(self):
         self.check_rule("L-007", doc(GOOD.replace("Given a parcel", "When a parcel")))
+
+    def test_l007_reads_the_word_that_opens_a_step(self):
+        text = GOOD.replace("Given a parcel", "Given a refusal, then a parcel", 1)
+        self.assertNotEqual(text, GOOD)
+        page = doc(text)
+        found = {f.rule for f in lint.lint_document(page, self.context([page]))}
+        self.assertNotIn("L-007", found)
 
     def test_l008(self):
         self.check_rule(
