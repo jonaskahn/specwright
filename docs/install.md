@@ -43,7 +43,7 @@ Tags pushed after the release commit only exist when they are pushed: check `htt
 
 macOS and Linux need `curl` or `wget`, plus `tar`. Windows needs PowerShell and `tar`. When the script file itself sits inside a Specwright checkout, that checkout is the source. A piped download uses GitHub `main` unless a source flag or the variables above say otherwise.
 
-On macOS and Linux, one destination is a real copy (preferring `.agents/skills` when it is selected) and other destinations on the same disk become relative symlinks. Windows always copies. Each destination also gets the `sw-*` command wrappers from `commands/`, written into the sibling `commands/` folder (`~/.claude/commands/`, `<project>/.claude/commands/`, …) with `${CLAUDE_PLUGIN_ROOT}/skills/` rewritten to the absolute path of that destination's skills, so `/sw-start`, `/sw-continue` and the rest work outside the plugin. Wrappers are always copies, never symlinks, and a wrapper your own file replaced is refused rather than overwritten. The installer writes skill folders and command wrappers only. It does not write `AGENTS.md`, `CLAUDE.md` or plugin files.
+On macOS and Linux, one destination is a real copy (preferring `.agents/skills` when it is selected) and other destinations on the same disk become relative symlinks. Windows always copies. Each skill is its own slash command (`/sw-start`, `/sw-craft`, …). Each destination also gets the extra command from `commands/`, `sw-continue`, written into the sibling `commands/` folder (`~/.claude/commands/`, `<project>/.claude/commands/`, …) with `${CLAUDE_PLUGIN_ROOT}/skills/` rewritten to the absolute path of that destination's skills, so `/sw-continue` works outside the plugin. It is always a copy, never a symlink. Up to 2.2.0 every skill also had a command file with its own name; an update removes those. The installer writes skill folders and this command only. It does not write `AGENTS.md`, `CLAUDE.md` or plugin files.
 
 Every selected destination is a clean replacement, not a file overlay: the installer removes
 the entire previous Specwright skill folders, including retired names, stale scripts, caches
@@ -95,11 +95,11 @@ copy; do not leave two managers publishing the same skill names. For manual ZIP 
 remove the previous Specwright skill folders (including retired skills) before extracting
 the new set; never unzip over old folders. Never delete the whole shared skills directory.
 
-The plugin manifests declare all seven public skills and eight command wrappers (the seven
-skills plus `sw-continue`). Commands carry Claude-specific `${CLAUDE_PLUGIN_ROOT}` paths;
-skill folders themselves remain host-neutral. A local install rewrites those paths to
-absolute ones, so the same wrappers work without the plugin — see above. Installation writes
-skill files, command wrappers and client metadata. It never writes to Jira, Confluence or a
+The plugin manifests declare all seven public skills and one command, `sw-continue`. The skills
+are slash commands by themselves. The command carries a Claude-specific `${CLAUDE_PLUGIN_ROOT}`
+path; skill folders remain host-neutral. A local install rewrites that path to an
+absolute one, so the command works without the plugin — see above. Installation writes
+skill files, the command and client metadata. It never writes to Jira, Confluence or a
 Specwright workspace.
 
 A workspace always lives under `.specwright/` in the repository, for one project or a program
@@ -136,7 +136,7 @@ The installer does not write `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or Copilot i
 files. An existing project `AGENTS.md` is left untouched. The source-code `AGENTS.md` is
 produced later by the foundation feature, for the repository being built.
 Re-running the offline installer performs the same clean replacement for both project skill
-locations, removes retired Specwright skills and wrappers, and writes current command wrappers.
+locations, removes retired Specwright skills and wrappers, and writes the current command.
 Every `sw-*` entry in those skills and commands directories is replaced. New files are staged first; failed skill or
 wrapper writes restore the old install. Existing project instruction files are preserved.
 Do not install duplicate names at user scope.

@@ -28,6 +28,7 @@ ALLOWED_KEYS = {"name", "description"}
 OPTIONAL_KEYS = {"disable-model-invocation"}
 NAME_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 MAX_NAME, MAX_DESCRIPTION, DESCRIPTION_BUDGET = 64, 1024, 900
+MAX_COMMAND_DESCRIPTION = 500
 MAX_BODY_LINES, WARN_BODY_LINES, MAX_BODY_TOKENS = 500, 400, 5000
 # Past this many files, a skill reaches its references through the *-procedure.md files its
 # SKILL.md names (the BA skill holds the whole craft line in one folder).
@@ -1024,32 +1025,18 @@ def _check_manifests(root: Path, report: Report) -> None:
 def _check_commands(root: Path, report: Report) -> None:
     command_dir = root / "commands"
     actual = {path.stem for path in command_dir.glob("sw-*.md")} if command_dir.is_dir() else set()
-    for name in sorted(EXPECTED_SKILLS - actual):
-        report.add(command_dir / f"{name}.md", 1, "V090", f"missing command wrapper for {name}")
+    # A skill is its own slash command, so a wrapper with the same name makes two parts answer
+    # to one name, and a host can run the wrong one.
     for name in sorted(EXPECTED_SKILLS & actual):
-        wrapper = command_dir / f"{name}.md"
-        skill_md = root / "skills" / name / "SKILL.md"
-        if not skill_md.is_file():
-            continue
-        parsed_wrapper = frontmatter.parse(wrapper.read_text(encoding="utf-8"))
-        parsed_skill = frontmatter.parse(skill_md.read_text(encoding="utf-8"))
-        if parsed_wrapper.error or parsed_wrapper.fm is None:
-            report.add(wrapper, 1, "V092", "command wrapper needs front matter")
-            continue
-        if set(parsed_wrapper.fm) != ALLOWED_KEYS:
-            report.add(
-                wrapper, 1, "V093", "command front matter must hold only name and description"
-            )
-        for key in ALLOWED_KEYS:
-            if parsed_wrapper.fm.get(key) != (parsed_skill.fm or {}).get(key):
-                report.add(wrapper, 1, "V094", f"command {key} must match {name}/SKILL.md")
-        body = parsed_wrapper.body
-        expected = f"${{CLAUDE_PLUGIN_ROOT}}/skills/{name}/SKILL.md"
-        if expected not in body:
-            report.add(wrapper, 1, "V095", f"command must load {expected}")
+        report.add(
+            command_dir / f"{name}.md",
+            1,
+            "V090",
+            f"command shares its name with the skill {name}; /{name} already runs the skill",
+        )
     for name in sorted(actual - EXPECTED_SKILLS):
-        # An extra wrapper is allowed only when it is a real entry point into a
-        # public skill, such as sw-continue loading sw-start. A wrapper that
+        # A wrapper is allowed only when it is another entry point into a public
+        # skill, such as sw-continue loading sw-start. A wrapper that
         # loads nothing, or loads a folder that is not a public skill, is a typo.
         wrapper = command_dir / f"{name}.md"
         parsed = frontmatter.parse(wrapper.read_text(encoding="utf-8"))
@@ -1062,6 +1049,15 @@ def _check_commands(root: Path, report: Report) -> None:
             )
         if parsed.fm.get("name") != name:
             report.add(wrapper, 1, "V091", f"command name must be '{name}'")
+        size = len(str(parsed.fm.get("description") or ""))
+        if size > MAX_COMMAND_DESCRIPTION:
+            report.add(
+                wrapper,
+                1,
+                "V094",
+                f"command description is {size} chars; claude.ai cuts it at "
+                f"{MAX_COMMAND_DESCRIPTION}",
+            )
         loaded = re.findall(r"\$\{CLAUDE_PLUGIN_ROOT\}/skills/([a-z0-9-]+)/SKILL\.md", parsed.body)
         if not loaded:
             report.add(

@@ -336,7 +336,7 @@ Usage: install.ps1 [options]
   -Help             this text
 
 Every public skill is installed: $($Skills -join ' ').
-The sw-* command wrappers in commands/ are installed beside them.
+The extra commands in commands/ (sw-continue) are installed beside them.
 
 Environment: SPECWRIGHT_REPO, SPECWRIGHT_BRANCH, SPECWRIGHT_TAG, SPECWRIGHT_VERSION,
 SPECWRIGHT_REF, SPECWRIGHT_URL, SPECWRIGHT_ROOT, SPECWRIGHT_TARGET,

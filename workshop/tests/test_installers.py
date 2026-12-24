@@ -37,10 +37,10 @@ class InstallerCases:
         for skill in SKILLS:
             put(self.source / f"skills/{skill}/SKILL.md", f"---\nname: {skill}\n---\nnew\n")
             put(self.source / f"skills/{skill}/_shared/new.py", "new")
-            put(
-                self.source / f"commands/{skill}.md",
-                f"---\nname: {skill}\n---\nLoad ${{CLAUDE_PLUGIN_ROOT}}/skills/{skill}/SKILL.md\n",
-            )
+        put(
+            self.source / "commands/sw-continue.md",
+            "---\nname: sw-continue\n---\nLoad ${CLAUDE_PLUGIN_ROOT}/skills/sw-start/SKILL.md\n",
+        )
         self.env = {k: v for k, v in os.environ.items() if not k.startswith("SPECWRIGHT_")}
         self.env.update(
             {
@@ -61,10 +61,12 @@ class InstallerCases:
         for skill in (*SKILLS, "sw-spec", "sw-review", "sw-analyze"):
             put(self.skills / skill / "SKILL.md", f"---\nname: {skill}\n---\nold\n")
             put(self.skills / skill / "_shared/stale.py", "stale")
-        put(
-            self.target / ".agents/commands/sw-spec.md",
-            "name: sw-spec\nLoad /old/skills/sw-spec/SKILL.md\n",
-        )
+        # sw-spec is retired; sw-start is a wrapper an older release wrote beside its skill.
+        for name in ("sw-spec", "sw-start"):
+            put(
+                self.target / f".agents/commands/{name}.md",
+                f"name: {name}\nLoad /old/skills/{name}/SKILL.md\n",
+            )
         put(self.target / ".agents/commands/custom.md", "keep")
         put(self.skills / "custom/SKILL.md", "keep")
         put(self.target / ".specwright/keep.md", "keep")
@@ -74,9 +76,9 @@ class InstallerCases:
         for skill in SKILLS:
             self.assertTrue((self.skills / skill / "_shared/new.py").is_file())
             self.assertFalse((self.skills / skill / "_shared/stale.py").exists())
-            command = self.target / f".agents/commands/{skill}.md"
-            self.assertIn(self.skills.as_posix() + "/", command.read_text())
-        self.assertFalse((self.target / ".agents/commands/sw-spec.md").exists())
+        commands = self.target / ".agents/commands"
+        self.assertEqual([p.name for p in commands.glob("sw-*")], ["sw-continue.md"])
+        self.assertIn(self.skills.as_posix() + "/", (commands / "sw-continue.md").read_text())
         self.assertEqual((self.target / ".agents/commands/custom.md").read_text(), "keep")
         self.assertEqual((self.skills / "custom/SKILL.md").read_text(), "keep")
         self.assertEqual((self.target / ".specwright/keep.md").read_text(), "keep")

@@ -353,9 +353,12 @@ class ReleaseSurfaceTests(unittest.TestCase):
             validate._check_draw_contract(built, repo, report, packaged=True)
         self.assertNotIn("V124", {finding.code for finding in report.errors})
 
-    def test_missing_command_wrapper(self):
-        (self.root / "commands/sw-start.md").unlink()
-        self.assertIn("V090", self.check(lambda r: validate._check_commands(self.root, r)))
+    def test_a_command_never_shares_a_skills_name(self):
+        (self.root / "commands/sw-start.md").write_text(
+            "---\nname: sw-start\ndescription: Start.\n---\n\n"
+            "Load ${CLAUDE_PLUGIN_ROOT}/skills/sw-start/SKILL.md\n"
+        )
+        self.assertEqual(self.check(lambda r: validate._check_commands(self.root, r)), {"V090"})
 
     def test_mismatched_plugin_version(self):
         path = self.root / ".claude-plugin/plugin.json"
@@ -364,18 +367,12 @@ class ReleaseSurfaceTests(unittest.TestCase):
         path.write_text(json.dumps(data))
         self.assertIn("V076", self.check(lambda r: validate._check_manifests(self.root, r)))
 
-    def test_mismatched_command_description(self):
-        path = self.root / "commands/sw-start.md"
-        text = path.read_text()
-        lines = text.splitlines(keepends=True)
-        for index, line in enumerate(lines):
-            if line.startswith("description:"):
-                lines[index] = "description: Intentionally mismatched command description.\n"
-                break
-        modified = "".join(lines)
-        self.assertNotEqual(text, modified, "fixture must contain a description to mutate")
-        path.write_text(modified)
-        self.assertIn("V094", self.check(lambda r: validate._check_commands(self.root, r)))
+    def test_a_long_command_description(self):
+        (self.root / "commands/sw-continue.md").write_text(
+            f"---\nname: sw-continue\ndescription: {'a' * 501}\n---\n\n"
+            "Load ${CLAUDE_PLUGIN_ROOT}/skills/sw-start/SKILL.md\n"
+        )
+        self.assertEqual(self.check(lambda r: validate._check_commands(self.root, r)), {"V094"})
 
     def test_extra_wrapper_may_load_another_public_skill(self):
         (self.root / "commands/sw-continue.md").write_text(

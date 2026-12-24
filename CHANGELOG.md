@@ -68,6 +68,12 @@
 - "Use design-engine" is saved without a second question. A design review only reports: it no
   longer claims to mark screens in the library.
 
+### Commands
+- Seven command files shared a name with a skill, so `/sw-start` had two owners, and claude.ai cut
+  their long descriptions. They are gone: each skill is its own command. `/sw-continue` stays. An
+  update with the installer removes the old files.
+- The marketplace file no longer has a `skills` key that Claude Code does not know.
+
 ### Fixes
 - The card no longer fails on a feature without business rules.
 - A new feature no longer asks for an analysis of existing code.

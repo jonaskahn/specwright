@@ -30,14 +30,5 @@
         "./commands/"
       ]
     }
-  ],
-  "skills": [
-    "./skills/sw-start",
-    "./skills/sw-craft",
-    "./skills/sw-forge",
-    "./skills/sw-ship",
-    "./skills/sw-view",
-    "./skills/sw-proof",
-    "./skills/sw-explain"
   ]
 }

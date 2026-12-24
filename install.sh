@@ -8,8 +8,9 @@
 # No Node and no Python. Agent directories match `npx skills add`
 # (vercel-labs/skills agents.ts). Every public skill is installed; there is
 # no skill picker. The agent table below is the copy this script ships with.
-# Each destination also gets the `sw-*` command wrappers from commands/, in the
-# sibling `commands/` folder, rewritten to load the skills by absolute path.
+# Each skill is its own slash command. Each destination also gets the extra
+# commands from commands/ (`sw-continue`), in the sibling `commands/` folder,
+# rewritten to load the skills by absolute path.
 set -eu
 
 REPO="${SPECWRIGHT_REPO:-jonaskahn/specwright}"
@@ -415,7 +416,7 @@ Usage: install.sh [options]
   --help            this text
 
 Every public skill is installed: ${SKILLS}.
-The sw-* command wrappers in commands/ are installed beside them.
+The extra commands in commands/ (sw-continue) are installed beside them.
 
 Environment: SPECWRIGHT_REPO, SPECWRIGHT_BRANCH, SPECWRIGHT_TAG, SPECWRIGHT_VERSION,
 SPECWRIGHT_REF, SPECWRIGHT_URL, SPECWRIGHT_ROOT, SPECWRIGHT_TARGET,
