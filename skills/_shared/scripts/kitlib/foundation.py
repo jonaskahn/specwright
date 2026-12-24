@@ -447,7 +447,10 @@ def decision(tooling: dict[str, Any] | None) -> str:
 
 
 def questions(
-    profile: dict[str, Any] | None, design: bool = False, mockups: bool = True
+    profile: dict[str, Any] | None,
+    design: bool = False,
+    mockups: bool = True,
+    tree: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """The foundation questions, options first-is-default, prefilled from the stack.
 
@@ -456,26 +459,18 @@ def questions(
     `design` (the stack has a UI layer) widens the last question so DESIGN.md is offered with
     AGENTS.md instead of costing a sixth question. Without `mockups` the screens cannot be
     written now, so only the design rules are offered, with each screen left to its feature.
+
+    `tree` (kitlib/filetree.py `look`) says whether the file structure is clear; the questions
+    about it come first, because they decide where every other file lands.
     """
-    out = []
+    from kitlib import filetree
+
+    # Without a look at the repository, only the stack can say what the structure is.
+    tree = tree or filetree.look(None, profile, None)
+    out = filetree.questions(profile, tree, design)
     layers = code_layers(profile)
-    if len(layers) > 1:
-        single = suggested_shape(profile) == "single"
-        options = [
-            "one app at the repo root (one language and framework, e.g. Next.js, Django, "
-            "Rails, Laravel, one web or mobile app)",
-            "separate apps, each in its own folder (e.g. api/ and web/)",
-        ]
-        out.append(
-            {
-                "key": "shape",
-                "q": "Is this one app, or separate apps in their own folders?",
-                "options": options if single else options[::-1],
-                "default": 0,
-            }
-        )
-        if single:
-            layers = [primary_layer(profile)]
+    if tree["shape"] == "single" and len(layers) > 1:
+        layers = [primary_layer(profile)]
     for layer in layers:
         lang = language_of(profile, layer)
         cat = CATALOG[lang]
@@ -742,7 +737,7 @@ def agents_md(
     """
     layer, entry = next(iter((tooling.get("layers") or {}).items()), ("", {}))
     lang = str(entry.get("language") or "")
-    values = ((profile or {}).get("layers") or {}).get(layer) or {}
+    values = ((profile or {}).get("layers") or {}).get(layer) or entry
     named = [n.lower() for n, _ in stacknames.frameworks(values)]
     e2e = e2e_of(tooling)
     design = tooling.get("design", "none") != "none"

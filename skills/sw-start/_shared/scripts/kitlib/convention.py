@@ -118,7 +118,7 @@ def targets(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) -> l
         tools = " ".join(str(entry.get(key) or "") for key in ("format", "lint", "test"))
         if lang:
             add(lang, "language", lang, tools)
-        values = ((profile or {}).get("layers") or {}).get(layer) or {}
+        values = ((profile or {}).get("layers") or {}).get(layer) or entry
         for framework in re.split(r"\s*[,;+]\s*", str(values.get("framework") or "")):
             if framework and framework.lower() != lang:
                 add(framework, "framework", lang, tools)

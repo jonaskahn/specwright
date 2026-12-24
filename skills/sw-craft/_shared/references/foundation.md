@@ -148,10 +148,40 @@ declares is a git submodule: its `AGENTS.md` works when cloned alone, so it poin
 outside, and says to commit there first, then the new pointer in the parent.
 `repo-check` reads the guide, the shared docs and every app folder.
 
-`foundation.py questions` asks this first whenever the stack lists more than one layer, and
-recommends one app unless the layers use different languages without a full-stack framework.
-Save the answer with `foundation.py set --shape single|split`. Do not invent layers: a stack
-entry exists for each app the user has, not for each part of one app.
+### Ask when the structure is not clear
+
+A wrong structure touches every file, so it is clear before any file is written
+(`kitlib/filetree.py`). Facts decide first:
+
+| What is found | What happens |
+| --- | --- |
+| One app | one project, no question |
+| Apps in their own folders, read from there by `stack.py detect` or declared as git submodules | several projects, no question |
+| An API and a UI in the stack, and no folder yet | ask |
+| A folder with its own package file that the stack does not name, shared code such as `packages/ui` included | ask whether it is a project of its own |
+| An `AGENTS.md` where the structure would have none | ask, and keep the file until the answer |
+
+`foundation.py questions` puts these questions first. Show each option with its `trees` entry in
+a code block, so the person sees the files they will get, then the pick and `why`:
+
+```text
+A. Two projects inside one repository (my pick)
+   AGENTS.md            index of the projects
+   docs/                how the projects fit together
+   backend/AGENTS.md    complete rules, docs/conventions/
+   frontend/AGENTS.md   complete rules, docs/conventions/, DESIGN.md
+B. One project
+   AGENTS.md            complete rules
+   docs/conventions/    rules for the code
+   DESIGN.md            the design
+```
+
+- Save the answer with the `save` command of the option: `foundation.py set --shape single|split`,
+  `set --part packages/ui=own|part` (`own`: it gets its own files; `part`: it follows an app).
+- The answer is kept with the folders seen then. Only a new folder asks again.
+- While a question is open, `foundation.py draft` writes nothing and names it. With nobody there
+  to answer, report the question and stop there.
+- Do not invent layers: a stack entry exists for each app the user has, not for each part of one.
 
 ## Several projects (a program)
 

@@ -12,7 +12,7 @@
                       [--e2e yes|<tool>|none] [--e2e-command CMD]
                       [--dev CMD] [--dev-url URL]
                       [--design none|foundation|per-feature] [--design-skill NAME|self]
-                      [--conventions docs|none]
+                      [--conventions docs|none] [--shape single|split] [--part FOLDER=own|part]
     foundation.py analyze                        what each code folder already has (names only)
     foundation.py scan [--write]                 existing code: read each code folder and say, per
                                                  concern (stack, AGENTS.md, DESIGN.md, conventions,
@@ -76,6 +76,7 @@ from kitlib import (  # noqa: E402
     convention,
     design,
     designflow,
+    filetree,
     foundation,
     frontmatter,
     fsio,
@@ -155,6 +156,13 @@ def main(argv=None):
         choices=["single", "split"],
         help="single: one app at the repo root; split: separate apps in their own folders",
     )
+    parser.add_argument(
+        "--part",
+        action="append",
+        metavar="FOLDER=own|part",
+        help="a folder the stack does not name: a project of its own, or part of an app; "
+        "may be given more than once",
+    )
     for opt in ("build", "format", "lint", "test", "ci", "hooks", "ai-workflow"):
         parser.add_argument(f"--{opt}")
     parser.add_argument("--coverage", type=int)
@@ -203,7 +211,8 @@ def main(argv=None):
         mockups = design.has_mockups(base)
         if a.command == "questions":
             saved = (stack.load(_profile_path(root, scope)) or {}).get("tooling") or {}
-            out = {"questions": foundation.questions(profile, ui, mockups)}
+            tree = filetree.look(_repo(root, scope), profile, saved)
+            out = {"questions": foundation.questions(profile, ui, mockups, tree)}
             if ui:
                 # The design question depends on the stack. Asked before the stack had a UI
                 # layer, it was never shown: `undecided` says it still has to be asked.
@@ -214,7 +223,7 @@ def main(argv=None):
                     "undecided": "design" not in saved,
                     "skill": design.skill_of(saved),
                 }
-            shown = dict(saved if saved.get("layers") else foundation.default_tooling(profile))
+            shown = dict(saved if saved.get("layers") else _defaults(profile, tree))
             if "conventions" in saved:
                 shown["conventions"] = saved["conventions"]
             out["agent_files"] = {
@@ -229,7 +238,8 @@ def main(argv=None):
             return 0
         if a.command == "scan":
             saved = (stack.load(_profile_path(root, scope)) or {}).get("tooling") or {}
-            shown = saved if saved.get("layers") else foundation.default_tooling(profile)
+            tree = filetree.look(_repo(root, scope), profile, saved)
+            shown = saved if saved.get("layers") else _defaults(profile, tree)
             shown = {
                 **shown,
                 **{k: saved[k] for k in ("design", "conventions") if k in saved},
@@ -317,15 +327,18 @@ def main(argv=None):
                     "outside page"
                 )
             tooling = data.get("tooling") or {}
+            tree = filetree.look(_repo(root, scope), profile, tooling)
             if not set(tooling) - {"deferred", "declined"}:
                 # Only a decision flag so far, no answers: start from the stack's defaults.
-                tooling = {**foundation.default_tooling(profile), **tooling}
+                tooling = {**_defaults(profile, tree), **tooling}
             if a.defaults:
-                tooling = foundation.default_tooling(profile)
+                tooling = _defaults(profile, tree)
             if a.shape:
                 # Rebuild the per-app tools for the new shape; keep every other answer.
                 rest = {k: v for k, v in tooling.items() if k not in ("layers", "shape", "folders")}
-                tooling = {**foundation.default_tooling(profile, a.shape), **rest}
+                tooling = {**_defaults(profile, {**tree, "shape": a.shape}), **rest}
+            if a.defaults or a.shape or a.part:
+                _settle_tree(tooling, tree, a.part or [], _repo(root, scope))
             if a.decline and a.defer:
                 raise ValueError("--decline and --defer exclude each other")
             if a.decline:
@@ -417,8 +430,11 @@ def main(argv=None):
             tooling.pop("deferred")
             data["tooling"] = tooling
             stack.save(path, data)
+        tree = filetree.look(_repo(root, scope), profile, tooling)
+        if tree["open"]:
+            raise ValueError(filetree.refusal(tree))
         if not tooling:
-            tooling = foundation.default_tooling(profile)
+            tooling = _defaults(profile, tree)
             data["tooling"] = tooling
             stack.save(path, data)
         if design.undecided(profile, tooling):
@@ -607,6 +623,55 @@ def _convention_files(profile, tooling) -> list[str]:
 def layout_shared(name: str) -> dict[str, str]:
     """The shared big-picture documents of a repository with several apps."""
     return {rel: layout.shared_doc_md(rel, name) for rel, _, _ in layout.SHARED_DOCS}
+
+
+def _repo(root, scope) -> Path | None:
+    """The folder whose files the foundation writes: the repository, or in a program the
+    project's own folder (None until it has one)."""
+    try:
+        spot = program.place(root, scope)
+    except program.NoCodeFolder:
+        return None
+    repo = workspace.code_repo_root(root) or root.parent
+    return repo / spot["folder"] if spot else repo
+
+
+def _defaults(profile, tree) -> dict:
+    """The stack's default answers for the structure `tree` (kitlib/filetree.py) found."""
+    tooling = foundation.default_tooling(profile, tree["shape"])
+    if tree["shape"] == "split" and tree["folders"]:
+        tooling["folders"] = {k: v for k, v in tree["folders"].items() if k in tooling["layers"]}
+    return tooling
+
+
+def _settle_tree(tooling, tree, parts, repo) -> None:
+    """Keep the owner's answer about the structure with the folders it was given for, so it is
+    asked again only when a new one appears."""
+    kept = filetree.parts_of(tooling)
+    for item in parts:
+        folder, _, what = item.partition("=")
+        folder = folder.replace("\\", "/").strip().strip("/")
+        if what not in ("own", "part") or folder not in tree["seen"]:
+            raise ValueError(
+                "--part is FOLDER=own or FOLDER=part, for a folder with a package file: "
+                + (", ".join(tree["seen"]) or "none found")
+            )
+        kept[folder] = what
+        if what == "part":
+            continue
+        found = stack.detect(repo / folder)
+        values = next((found[k] for k in foundation.code_layers({"layers": found})), None)
+        if values is None:
+            raise ValueError(f"no language of the kit is found in {folder}/")
+        layer = re.sub(r"[^A-Za-z0-9]+", "-", folder.split("/")[-1]).strip("-")
+        one = foundation.default_tooling({"layers": {"backend": values}})["layers"]["backend"]
+        for name in tooling["layers"]:
+            home = tree["folders"].get(name, "." if len(tooling["layers"]) == 1 else name)
+            tooling.setdefault("folders", {}).setdefault(name, home)
+        tooling["layers"][layer] = {**one, "framework": values.get("framework") or ""}
+        tooling["folders"][layer] = folder
+        tooling["shape"] = "split"
+    tooling["tree"] = {"seen": tree["seen"], "parts": [f"{k}={v}" for k, v in kept.items()]}
 
 
 def _roots(root, scope) -> list[Path]:

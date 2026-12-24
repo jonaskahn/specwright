@@ -174,7 +174,7 @@ def stack_words(profile: dict[str, Any] | None, tooling: dict[str, Any], tools: 
 
     entries = tooling.get("layers") or {}
     for layer, entry in entries.items():
-        values = layers.get(layer) or {}
+        values = layers.get(layer) or entry
         lang = str(entry.get("language") or values.get("language") or "")
         version = str(values.get("version") or "")
         if lang == "javascript" and version:
