@@ -207,7 +207,8 @@ def change_step(base: Path, feat: str, cr: str, skill: str | None) -> str | None
     return (
         f"{cr} changes a feature with screens and {skill} draws them: before the tasks, run "
         f"design_handoff.py gate --feat {feat} --set plan, design_handoff.py redesign --feat "
-        f'{feat} --notes "<the change, in the owner\'s words>", then brief --mode redesign '
+        f'{feat} --notes "<the change, in the owner\'s words>" --depth keep (screen when they '
+        "want a new look for these screens), then brief --mode redesign "
         f"--feat {feat} through {skill}, check the result and confirm; the CR's tasks build "
         "the confirmed design and never draw it"
     )

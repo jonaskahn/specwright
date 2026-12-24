@@ -18,7 +18,7 @@ the step; follow it before you write any task:
 
 | The change touches | First |
 | --- | --- |
-| screens, layout, look or a component | `design_handoff.py gate --feat FEAT-NNN --set plan`, `redesign --feat FEAT-NNN --notes "<the change>"`, then `brief --mode redesign` through the named skill, `result`, `confirm` (`_shared/references/design-handoff.md`) |
+| screens, layout, look or a component | `design_handoff.py gate --feat FEAT-NNN --set plan`, `redesign --feat FEAT-NNN --notes "<the change>" --depth keep` (`screen` when they want a new look for these screens), then `brief --mode redesign` through the named skill, `result`, `confirm` (`_shared/references/design-handoff.md`) |
 | rules or data only | nothing: no design step |
 
 The CR's tasks build the confirmed design. No task of a CR draws a screen, writes DESIGN.md or

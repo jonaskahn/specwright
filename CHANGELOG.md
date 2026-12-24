@@ -62,6 +62,8 @@
   place for each. A feature without its Final Prompt goes back, since the coding plan builds on it.
 - **Your yes counts.** The brief says that the answers in it are yours and that nobody is away, so
   a confirmed pilot gives a confirmed DESIGN.md and not a draft.
+- **Redesign depth.** `redesign --depth keep|screen|product`: keep the look, a new look for these
+  screens, or for the whole product. design-engine gets no brief until it is set.
 - **Plugin installs** (`design-engine:design-engine`) are treated like any other install.
 - "Use design-engine" is saved without a second question. A design review only reports: it no
   longer claims to mark screens in the library.

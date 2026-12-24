@@ -209,9 +209,17 @@ class HandoffTests(unittest.TestCase):
         self.choose("design-engine")
         self.design_set()
         self.assertEqual(self.run_cli("confirm", "--feat", "FEAT-001")[0], 1)
-        self.assertEqual(
-            self.run_cli("redesign", "--feat", "FEAT-001", "--notes", "Bigger total")[0], 0
+        code, data, _ = self.run_cli("redesign", "--feat", "FEAT-001", "--notes", "Bigger total")
+        self.assertEqual(code, 0)
+        self.assertIn("--depth", data["next"])
+        # A small change or a new look: never guessed, so design-engine gets no brief yet.
+        code, _, err = self.run_cli("brief", "--mode", "redesign", "--feat", "FEAT-001")
+        self.assertEqual(code, 1)
+        self.assertIn("--depth: keep", err)
+        code, data, _ = self.run_cli(
+            "redesign", "--feat", "FEAT-001", "--notes", "Bigger total", "--depth", "keep"
         )
+        self.assertNotIn("next", data)
         code, data, _ = self.run_cli("brief", "--mode", "redesign", "--feat", "FEAT-001")
         self.assertEqual(code, 0)
         self.assertEqual((data["notes"], data["skill_mode"]), ("Bigger total", "tune"))
@@ -549,6 +557,53 @@ Details: inline
         self.core_set()
         code, out = self.check_result(body)
         self.assertEqual((code, out["design"]), (0, "confirmed"))
+
+    def test_the_depth_picks_the_engines_mode(self):
+        self.choose("design-engine")
+        self.core_set()
+        feat = ("--feat", "FEAT-001")
+        notes = ("--notes", "A completely new look")
+        self.run_cli("redesign", *feat, *notes, "--depth", "screen")
+        _, data, _ = self.run_cli("brief", "--mode", "redesign", *feat)
+        self.assertEqual((data["skill_mode"], data["depth"]), ("reshape · screen", "screen"))
+        self.assertEqual(data["notes"], "A completely new look")
+        self.assertIn("new look", data["request"])
+        self.run_cli("answer", *feat, "--text", "The second one")
+        _, data, _ = self.run_cli("brief", "--mode", "redesign", *feat)
+        self.assertEqual(data["skill_mode"], "reshape · screen (resume at the open turn)")
+        # The whole product is the set's redesign, never one feature's.
+        code, _, err = self.run_cli("redesign", *feat, *notes, "--depth", "product")
+        self.assertEqual(code, 1)
+        self.assertIn("without --feat", err)
+        self.assertEqual(self.run_cli("redesign", *notes, "--depth", "screen")[0], 1)
+        self.assertEqual(self.run_cli("redesign", *notes, "--depth", "product")[0], 0)
+        _, data, _ = self.run_cli("brief", "--mode", "redesign")
+        self.assertEqual(data["skill_mode"], "reshape")
+        self.assertEqual(data["outputs"]["want"], ["mockup", "docs"])
+        self.assertTrue(any("settings are its to change" in r for r in data["rules"]))
+
+    def test_a_new_product_look_names_the_features_that_follow(self):
+        self.choose("design-engine")
+        self.core_set()
+        designflow.update(self.root, "FEAT-001", {"design": "confirmed"})
+        self.run_cli("redesign", "--notes", "New look", "--depth", "product")
+        self.write("design/previews/home.html", "<html></html>")
+        body = {
+            "status": "done",
+            "skill": "design-engine",
+            "mode": "redesign",
+            "pictures": [{"screen": "Home", "path": "design/previews/home.html"}],
+        }
+        code, out = self.check_result(body)
+        self.assertEqual((code, out["follow"]), (0, ["FEAT-001"]), out)
+
+    def test_another_skill_needs_no_depth(self):
+        self.choose("another-skill")
+        self.design_set()
+        self.run_cli("redesign", "--feat", "FEAT-001", "--notes", "Bigger total")
+        code, data, err = self.run_cli("brief", "--mode", "redesign", "--feat", "FEAT-001")
+        self.assertEqual(code, 0, err)
+        self.assertEqual((data["skill_mode"], data["depth"]), (None, None))
 
     def test_a_plugin_install_is_the_same_skill(self):
         self.choose("design-engine:design-engine")

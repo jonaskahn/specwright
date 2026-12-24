@@ -83,9 +83,24 @@ A set drawn by core and later run with full stays valid: the files come as scree
 `screens` are refused until the project design set is confirmed (with a named skill: the
 skill's own DESIGN.md, with its `settings:` block). They never wait for FEAT-000.
 
+**Redesign depth.** `redesign` and `brief --mode redesign` take `--depth`: how far the owner wants
+to go. A small change and a new look are different work, so it is never guessed.
+
+| `--depth` | The owner wants | design-engine runs |
+| --- | --- | --- |
+| `keep` | the same look, with the named things changed or fixed | `tune` |
+| `screen` | a new look for this feature's screens; the others stay (needs `--feat`) | `reshape · screen` |
+| `product` | a new look for the whole product (the design set, no `--feat`) | `reshape` |
+
+Take it from the owner's words. "Make the total bigger" is `keep`; "a completely new look" is
+`screen` or `product`. Words that name no depth ("redesign it", "make it better"): ask once, with
+the smallest one that fits their reason as Recommended. For design-engine the brief is refused
+until a depth is set. After a `product` redesign, `follow` in the result lists the features whose
+screens still wear the old look: the owner says which of them follow, and when.
+
 **A change request with screens.** `record.py change` and `chain.py draft --cr` print the design
 step when the feature has screens: set the gate (`gate --set plan`), keep the change as the
-owner's notes (`redesign --notes`), run `brief --mode redesign` through the
+owner's notes (`redesign --notes`, with its `--depth`), run `brief --mode redesign` through the
 skill, check the `result`, `confirm`. The CR's tasks then build the confirmed design. Its plan waits for the
 confirm (`chain.py gate plans --cr`).
 
@@ -108,7 +123,8 @@ same `design` state, its answers and its handoff in `design/system/`.
 
 ## The brief
 
-`design_handoff.py brief --mode <mode> [--feat FEAT-NNN] [--notes "..."] [--platform <p>]`
+`design_handoff.py brief --mode <mode> [--feat FEAT-NNN] [--notes "..."] [--depth <d>]
+[--platform <p>]`
 prints it as JSON. No `--feat` means the project design set; `result`, `answer`, `confirm` and
 `redesign` take the same rule.
 Pass it to the design subagent whole, with its `say`: "You are the design subagent. Do the
@@ -128,7 +144,7 @@ JSON, and nothing else." With no subagent, follow `say_without_subagent` yoursel
 | `code_roots` | where the app's code lives, for a skill that reads code (design-engine's detection) |
 | `scope` | the screens to draw (names from the screen map or the feature), or the components |
 | `intent` | what the agreed spec already decides, with its source: the UI `targets` (the locked stack's UI layers with their frameworks; before the lock, only the platform), the scoped `screens` with route, entry, sign-in and milestone, the feature's acceptance `criteria` (Given/When/Then), and its Goal, Context, rules, edge cases, NFRs, UI/UX, out of scope and Decisions |
-| `notes` | the user's words for a redesign, verbatim |
+| `notes`, `depth` | the user's words for a redesign, verbatim, and how far it goes (Redesign depth) |
 | `answers` | the owner's answers to the skill's own questions in this run, in their words ([The skill's own turns](#the-skills-own-turns)) |
 | `rules` | the hard rules below; with a named skill, first "load and run the skill, draw nothing by hand" |
 | `save` | named skill only: design only, no code, and this brief is the owner's ask to write every file the run makes to disk, with the handoff in the feature's `design/handoff.md` |
@@ -167,7 +183,7 @@ confirmed library writes nothing to disk unless asked; `outputs` and `save` are 
 previews, the Final Prompt and DESIGN.md are there for the check and for the coding plan.
 
 **Skill modes.** For design-engine: `system` runs `sketch` (design only, no code), `shell` and
-`screens` run `continue`, `redesign` runs `tune` with the notes, `review` runs
+`screens` run `continue`, `redesign` runs the mode of its depth with the notes, `review` runs
 `review`. For any other skill, name the goal in plain words and let the skill choose. For `self`, follow
 [design-docs.md](design-docs.md) and draw each screen as a static HTML preview.
 

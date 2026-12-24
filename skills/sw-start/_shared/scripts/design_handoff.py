@@ -7,7 +7,8 @@ named skill in its own conversation; then it checks the result file
 (references/design-handoff.md).
 
     design_handoff.py brief --mode system|shell|screens|redesign|review [--feat FEAT-NNN]
-                            [--notes TEXT] [--platform web|mobile|desktop ...]
+                            [--notes TEXT] [--depth keep|screen|product]
+                            [--platform web|mobile|desktop ...]
                                                        the brief, as JSON
     design_handoff.py result [--feat FEAT-NNN] --file RESULT.json
                                                        check the result; register the pictures
@@ -15,8 +16,11 @@ named skill in its own conversation; then it checks the result file
     design_handoff.py gate --feat FEAT-NNN --set accept|plan|none [--reason TEXT]
                                                        what waits for the design (owner decides)
     design_handoff.py confirm [--feat FEAT-NNN]        the owner confirmed the pictures
-    design_handoff.py redesign [--feat FEAT-NNN] --notes TEXT
-                                                       the owner asked for changes
+    design_handoff.py redesign [--feat FEAT-NNN] --notes TEXT [--depth keep|screen|product]
+                                                       the owner asked for changes; the depth
+                                                       is how far they go: keep the look, a
+                                                       new look for these screens, or (no
+                                                       --feat) for the whole product
     design_handoff.py answer [--feat FEAT-NNN] --text TEXT [--confirms]
                                                        the owner's answer to the skill's own
                                                        question; --confirms when it confirms
@@ -74,10 +78,12 @@ ENGINE_MODES = {
     "system": "sketch (design only, no code)",
     "shell": "continue",
     "screens": "continue",
-    "redesign": "tune",
     "review": "review",
 }
+# How far a redesign goes, and design-engine's mode for it (design-handoff.md, Redesign depth).
+DEPTHS = {"keep": "tune", "screen": "reshape · screen", "product": "reshape"}
 NOTES = "redesign-notes.md"
+_DEPTH = re.compile(r"^<!-- depth: (\w+) -->\n+")
 RULES = (
     "Draw what the spec says. Add no feature, step or field it does not have; when it is "
     "silent, choose and list the choice under assumptions.",
@@ -161,6 +167,12 @@ REQUEST = {
     "screens": 'Design the screens {screens} for the feature "{title}".',
     "redesign": 'Change the design of {target} for "{title}" as the owner\'s notes say.',
     "review": 'Review the design of {target} for "{title}" against DESIGN.md; no new screens.',
+}
+# A redesign that goes past the current look says so.
+REQUEST_DEPTH = {
+    "screen": 'Give {target} a new look for "{title}", as the owner\'s notes say. The other '
+    "screens stay as they are.",
+    "product": "Give the whole of {title} a new look, as the owner's notes say.",
 }
 SAVE = (
     "Design only: no application code. This brief is the owner's ask to save, so write every "
@@ -436,6 +448,46 @@ def _prepare_self(base: Path, root: Path, scope: str, found: dict) -> list[str]:
     return [f"{found['root']}/{w}" for w in written]
 
 
+def _save_notes(folder: Path, notes: str, depth: str | None) -> None:
+    """The owner's words for a redesign, with the depth on a comment line above them."""
+    folder.mkdir(parents=True, exist_ok=True)
+    head = f"<!-- depth: {depth} -->\n\n" if depth else ""
+    (folder / NOTES).write_text(head + notes.strip() + "\n", encoding="utf-8")
+
+
+def _saved_notes(folder: Path) -> tuple[str | None, str | None]:
+    """(notes, depth) of the last redesign, or (None, None)."""
+    path = folder / NOTES
+    if not path.is_file():
+        return None, None
+    text = path.read_text(encoding="utf-8")
+    found = _DEPTH.match(text)
+    depth = found.group(1) if found and found.group(1) in DEPTHS else None
+    return _DEPTH.sub("", text).strip() or None, depth
+
+
+def _depth_problem(depth: str | None, feat: str | None) -> str | None:
+    """Why this depth does not fit what is redesigned, or None."""
+    if depth == "product" and feat:
+        return (
+            "a new look for the whole product changes the project design set: run redesign and "
+            "brief without --feat, then bring each feature along"
+        )
+    if depth == "screen" and not feat:
+        return "--depth screen names a feature's screens: add --feat FEAT-NNN"
+    return None
+
+
+def _ask_depth(feat: str | None) -> str:
+    """What the lead does when a redesign for design-engine has no depth yet."""
+    other = "screen (a new look for these screens only)" if feat else "product (a new look)"
+    return (
+        "settle how far the redesign goes and pass --depth: keep (the look stays, the named "
+        f"things change) or {other}. Take it from the owner's words; when they name no depth, "
+        "ask once, with the smallest one that fits their reason as Recommended"
+    )
+
+
 def _engine_outputs(mode: str, kind: str, found: dict, handoff: str) -> dict:
     """What design-engine makes in this run, and where. Naming it leaves its own output
     questions with nothing to ask, in either edition (design-handoff.md, The brief)."""
@@ -478,6 +530,7 @@ def brief(
     feat: str | None,
     notes: str | None,
     platforms: list[str] | None = None,
+    depth: str | None = None,
 ):
     skill = _skill(root, scope)
     if not skill:
@@ -503,11 +556,19 @@ def brief(
         _prepare_self(base, root, scope, found) if skill == design.SELF and kind == "system" else []
     )
     engine = design.is_engine(skill)
-    if mode == "redesign" and not notes:
-        saved = designflow.folder(base, feat) / NOTES
-        notes = saved.read_text(encoding="utf-8").strip() if saved.is_file() else None
+    if mode == "redesign":
+        saved, saved_depth = _saved_notes(designflow.folder(base, feat))
+        if not notes:
+            notes, depth = saved, depth or saved_depth
         if not notes:
             raise Refused("a redesign needs the owner's notes: --notes TEXT")
+        problem = _depth_problem(depth, feat)
+        if problem:
+            raise Refused(problem)
+        if engine and not depth:
+            raise Refused(_ask_depth(feat))
+    else:
+        depth = None
     context = ["project.yaml"]
     # The agreed idea briefs hold the People and the Purpose: who the design is for.
     context += [p.relative_to(base).as_posix() for p in sorted(base.glob(f"{paths.IDEAS}/*.md"))]
@@ -546,7 +607,7 @@ def brief(
     )
     skill_mode = None
     if engine:
-        skill_mode = ENGINE_MODES[mode]
+        skill_mode = DEPTHS[depth] if mode == "redesign" else ENGINE_MODES[mode]
         # A run that stopped at the owner's turn picks up there (design-engine: Continue).
         if mode == "system" and (owner or _draft(found)):
             skill_mode = "continue (resume at the open turn)"
@@ -563,7 +624,7 @@ def brief(
         )
     elif skill != design.SELF:
         save = SAVE.format(handoff=handoff)
-    request = REQUEST[mode].format(
+    request = REQUEST_DEPTH.get(depth or "", REQUEST[mode]).format(
         title=fm.get("title") or feat,
         screens=listed,
         target=listed if kind != "system" else "the design system",
@@ -572,6 +633,7 @@ def brief(
         "mode": mode,
         "skill": skill,
         "skill_mode": skill_mode,
+        "depth": depth,
         "audience": who["audience"],
         "request": request,
         "feature": None
@@ -763,6 +825,19 @@ def result(root: Path, scope: str, base: Path, feat: str | None, file: Path) -> 
             "show the owner the pictures; confirm with design_handoff.py confirm, or ask for "
             "changes with design_handoff.py redesign --notes"
         )
+    redrawn = feat is None and data.get("mode") == "redesign"
+    if redrawn and _saved_notes(designflow.folder(base, None))[1] == "product":
+        # The whole product got a new look: the screens drawn before still wear the old one.
+        out["follow"] = [
+            r["feature"]
+            for r in _status(base)
+            if r["feature"] and r["design"] in ("drawn", "confirmed")
+        ]
+        if out["follow"]:
+            out["next"] += (
+                "; once the set is confirmed, ask which features under follow take the new look "
+                "now (each: redesign --depth keep, with that as the notes)"
+            )
     return 0, out
 
 
@@ -793,6 +868,7 @@ def main(argv=None):
     parser.add_argument("--feat")
     parser.add_argument("--mode", choices=MODES)
     parser.add_argument("--notes")
+    parser.add_argument("--depth", choices=list(DEPTHS))
     parser.add_argument("--file")
     parser.add_argument("--set", dest="gate", choices=designflow.GATES)
     parser.add_argument("--reason")
@@ -814,7 +890,7 @@ def main(argv=None):
         if a.command == "brief":
             if not a.mode:
                 raise ValueError("brief needs --mode")
-            out = brief(root, scope, base, a.mode, feat, a.notes, a.platform)
+            out = brief(root, scope, base, a.mode, feat, a.notes, a.platform, a.depth)
             print(json.dumps(out, indent=2))
             return 0
         if a.command == "gate" and not feat:
@@ -862,12 +938,16 @@ def main(argv=None):
         # redesign
         if not a.notes:
             raise ValueError("redesign needs --notes TEXT, the owner's words")
-        folder = designflow.folder(base, feat)
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / NOTES).write_text(a.notes.strip() + "\n", encoding="utf-8")
+        problem = _depth_problem(a.depth, feat)
+        if problem:
+            raise Refused(problem)
+        _save_notes(designflow.folder(base, feat), a.notes, a.depth)
         designflow.close_answers(base, feat)
         designflow.update(base, feat, {"design": "redesign"})
-        print(json.dumps({"feature": feat, **designflow.state(base, feat)}))
+        row = {"feature": feat, **designflow.state(base, feat), "depth": a.depth}
+        if design.is_engine(_skill(root, scope)) and not a.depth:
+            row["next"] = _ask_depth(feat)
+        print(json.dumps(row))
         return 0
     except Refused as exc:
         print(f"refused: {exc}", file=sys.stderr)
