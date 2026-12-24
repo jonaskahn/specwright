@@ -205,6 +205,7 @@ that cannot be built, tasks that contradict the feature) back to sw-craft, never
 | Agent prompt layout | references/task-prompts.md |
 | Scope detection, gate, milestones and waves | references/scope-gate.md |
 | Deferred foundation decision; `make dev`, `make e2e` | _shared/references/foundation.md |
+| FEAT-000: rules that fit the app, conventions files | _shared/references/conventions.md |
 | A technical concern found while building; technical tasks | _shared/references/concern.md |
 | Skeleton features: what they hold, why business features wait for them | _shared/references/skeleton.md |
 | Groups, milestones, plan coverage (`covers:`), what makes a plan stale, changes | _shared/references/chain.md |

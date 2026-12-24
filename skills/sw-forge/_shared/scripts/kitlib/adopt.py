@@ -106,6 +106,8 @@ def _agents(code: Path, tooling: dict[str, Any], targets: list[dict[str, str]]) 
         actions.append("bring it to the current sections, each rule in one place")
     else:
         said = agentfile.repeats(text)
+        if "UNKNOWN" in text:
+            actions.append("fill the places still UNKNOWN from the facts about the app")
         if said:
             actions.append(f"say each thing once ({len(said)} repeated phrases)")
     if OLD_CREDIT in text or OLD_SOURCE.search(text):

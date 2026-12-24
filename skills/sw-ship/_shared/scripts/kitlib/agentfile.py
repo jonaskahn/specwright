@@ -7,7 +7,7 @@ it (`kitlib/foundation.py` `repo_findings` checks this).
 
 | Section | Owns |
 | --- | --- |
-| opening lines | which rule wins |
+| opening lines | what the app is, what a mistake costs, which rule wins |
 | Stack | the versions |
 | Where things are | the folders |
 | Read before you write | which file to open for which change |
@@ -61,8 +61,18 @@ def joined(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def priority() -> list[str]:
-    return [f"When two rules conflict, follow this order: {PRIORITY}."]
+def opening(one_of_several: bool = False) -> list[str]:
+    """What the app is, then which rule wins. The words come from the facts about the app
+    (conventions.md), so they are left to fill."""
+    lines = [
+        "UNKNOWN — two to four short sentences: who uses the app and for what, what a mistake "
+        "costs, who keeps it.",
+        "",
+        f"When two rules conflict, follow this order: {PRIORITY}.",
+    ]
+    if one_of_several:
+        lines += ["", "UNKNOWN — what this project does in the whole, in one or two sentences."]
+    return lines
 
 
 def stack(words: str, versioned: bool) -> list[str]:

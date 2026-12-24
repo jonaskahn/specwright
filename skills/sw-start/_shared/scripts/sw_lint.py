@@ -1090,10 +1090,13 @@ def registry_definitions(registry, scope):
 
 
 def _foundation_product_file(parts):
-    """True for `FEAT-NNN/foundation/DESIGN.md` and everything under its `docs/`."""
+    """True for `FEAT-NNN/foundation/` DESIGN.md, notes.md and everything under its `docs/`."""
     for i in range(1, len(parts) - 1):
         if parts[i] == paths.FOUNDATION and parts[i - 1].startswith("FEAT-"):
-            return parts[i + 1] == "docs" or parts[i + 1 :] == (design.DESIGN_FILE,)
+            return parts[i + 1] == "docs" or parts[i + 1 :] in (
+                (design.DESIGN_FILE,),
+                (paths.FOUNDATION_NOTES,),
+            )
     return False
 
 
@@ -1125,8 +1128,8 @@ def discover(base, ignore=()):
             continue
         if path.name in {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md"}:
             continue
-        # Product files the foundation feature holds for the repository, checked by
-        # `foundation.py repo-check`, and the project design set, checked by
+        # Product files the foundation feature holds for the repository and the notes behind
+        # their rules, checked by `foundation.py repo-check`, and the project design set, checked by
         # `design_handoff.py result` and `design-check`: never specification records.
         if _foundation_product_file(parts) or parts[0] == paths.DESIGN_SET:
             continue

@@ -48,6 +48,7 @@ PROMPTS = "prompts"
 REVIEW = "review"
 DIAGRAMS = "diagrams"
 FOUNDATION = "foundation"
+FOUNDATION_NOTES = "notes.md"  # why the product's rules are what they are (kitlib/appnotes.py)
 # The project design set: DESIGN.md and the library, drawn and confirmed on the BA line
 # (design-handoff.md). FEAT-000 only brings it into the repository.
 DESIGN_SET = "design"

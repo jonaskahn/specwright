@@ -254,8 +254,8 @@ its `menu` (plan with sw-forge, craft the next feature, or later; The role bound
 | Source provenance, original bytes | scripts/provenance.py --help |
 | Gherkin or card export; diagram render and embed | scripts/export_feature.py --help; scripts/card_gen.py; scripts/render_diagram.py --help; scripts/embed_diagram.py --help |
 | A technical concern: discussion, outcomes, technical tasks and features | _shared/references/concern.md |
-| Foundation feature (structure, lint, format, coverage, e2e, `make dev`, CI, AGENTS.md) | _shared/references/foundation.md; _shared/scripts/foundation.py --help |
-| Skeleton per app (layout, navigation, shared parts; screen map; sign-in boundary) | _shared/references/skeleton.md; _shared/scripts/skeleton.py --help |
+| Foundation feature (checks, CI, AGENTS.md) | _shared/references/foundation.md; _shared/references/conventions.md; _shared/scripts/foundation.py --help |
+| Skeleton per app (layout, navigation, screen map, sign-in) | _shared/references/skeleton.md; _shared/scripts/skeleton.py --help |
 | Design: the project set, who draws, modes, brief, result, gate; `self` format | _shared/references/design-handoff.md; _shared/references/design-docs.md; _shared/scripts/design_handoff.py --help |
 | Debate roles, lenses and personas picked per feature, replies, severity, independence | references/debate.md |
 | Formal sign-off evidence | references/approval-evidence.md |

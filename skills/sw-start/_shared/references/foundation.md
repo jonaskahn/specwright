@@ -270,7 +270,8 @@ run `foundation.py draft --feat FEAT-000` again (a changed accepted feature goes
    items or another group is refused, and a second foundation is refused.
 3. `new_feature.py --reserved FEAT-000`, set `links:`, then `foundation.py draft --feat FEAT-000`.
    It fills the feature sections and writes reference files: `work/foundation/FEAT-000/foundation/Makefile`,
-   `AGENTS.md` and a skeleton per language and framework under `docs/conventions/`
+   `AGENTS.md`, `notes.md` (facts about the app and the rules they change; it stays in the kit,
+   `conventions.md`) and a skeleton per language and framework under `docs/conventions/`
    (see "Agent files are written when the feature is implemented"). It does not write `CLAUDE.md`, `GEMINI.md` or `DESIGN.md`;
    with a UI stack and no saved design decision it refuses. Before the foundation's **plan**,
    `foundation.py design-check --feat FEAT-000` prints no findings: the project design set is
@@ -331,7 +332,7 @@ says each thing once (`kitlib/agentfile.py`). Each section owns one topic:
 
 | Section | Owns, and no other section says it |
 | --- | --- |
-| Opening lines | which rule wins when two conflict |
+| Opening lines | what the app is, what a mistake costs, which rule wins when two conflict |
 | Stack | the versions code is written for |
 | Where things are | the folders, and what each may hold (`kitlib/structures.py`) |
 | Read before you write | which file to open for which change: conventions, `DESIGN.md` with a UI |
@@ -347,7 +348,8 @@ says each thing once (`kitlib/agentfile.py`). Each section owns one topic:
   without that test, no table of files with `--conventions none`.
 - Rules about code, the comment rule included, are in `docs/conventions/`.
 - Every rule is an order with one meaning. Do not write "should", "try to" or "if possible".
-- When you add a rule for this app, put it in the section that owns its topic.
+- Which rules this app needs comes from facts about it: `conventions.md`, before you write one.
+  A rule for this app goes in the section that owns its topic.
 - `foundation.py repo-check` lists under `warnings` each phrase of six words or more that stands
   twice, in `AGENTS.md` or in it and a conventions file. Code, commands and tables do not count.
   Say it once, or tell the owner why it stays.
@@ -415,6 +417,9 @@ feature, so the tasks trace to them and the session prompt carries them:
 every conventions file, every conventions file has sources and no `UNKNOWN`, holds at most 20 rules
 in at most 120 lines, every rule has a source tag or an example, and no file names the
 specification tool.
+
+Run it with `--feat FEAT-000` too and it also checks the notes: each fact has an answer, each
+rule that was added, changed or left out has a reason.
 
 Tell the owner in the read-back which conventions files the
 foundation will write; they are defaults, not questions.

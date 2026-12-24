@@ -102,7 +102,9 @@ class SplitLayoutTests(unittest.TestCase):
         self.assertFalse([n for n in names if n.endswith("DESIGN.md")], names)
         ref = self.ref()
         guide = (ref / "AGENTS.md").read_text()
-        self.assertIn("| `api/` | Backend | Go |", guide)
+        self.assertIn(
+            "| `api/` | UNKNOWN — what the backend does, in one or two sentences | Go |", guide
+        )
         self.assertIn("This repository holds two projects.", guide)
         self.assertIn("`web/AGENTS.md`", guide)
         self.assertIn("`web/DESIGN.md`", guide)
@@ -136,6 +138,8 @@ class SplitLayoutTests(unittest.TestCase):
         self.assertIn("api/docs/conventions/go.md: ", found)
         self.assertIn("web/docs/conventions/react.md: ", found)
         self.assertNotIn("AGENTS.md does not point", found)
+        self.assertIn("AGENTS.md: 2 place(s) still UNKNOWN", found)
+        self.assertIn("api/AGENTS.md: 2 place(s) still UNKNOWN", found)
         code, out, _ = self.cli("design-check", "--feat", "FEAT-000")
         self.assertTrue(out["dir"].endswith("/design"), out)
         self.assertTrue(any("not confirmed" in f for f in out["findings"]), out)
@@ -152,7 +156,7 @@ class SplitLayoutTests(unittest.TestCase):
         self.assertNotIn("also `DESIGN.md`", root, "the app at the root has no screens")
         self.assertIn("`web/`", root)
         self.assertIn("## Stack", root)
-        self.assertNotIn("| Backend |", root, "the root is not listed as another project")
+        self.assertNotIn("the backend does", root, "the root is not listed as another project")
 
 
 class LayoutPieces(unittest.TestCase):

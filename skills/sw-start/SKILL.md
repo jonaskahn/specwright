@@ -138,7 +138,7 @@ resulting state.
 | Register or legacy baseline present | references/brownfield.md |
 | Adopt an existing repository or add a feature; discovery and reconciliation | ../sw-craft/references/repository-context.md |
 | Existing code or feature; gap shapes | ../sw-craft/references/method.md |
-| Foundation feature: tooling, e2e tests, `make dev`, AGENTS.md | _shared/references/foundation.md |
+| Foundation feature: tooling, e2e tests, `make dev`, AGENTS.md | _shared/references/foundation.md; _shared/references/conventions.md (facts about the app) |
 | Skeleton per app: kinds, items, screen map, sign-in boundary | _shared/references/skeleton.md; _shared/scripts/skeleton.py --help |
 | Project or program; folders; boards; manifest fields | references/layouts.md; references/manifest-schema.md |
 | Groups, milestones, tags, rounds, waves, changes | _shared/references/chain.md |

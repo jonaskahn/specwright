@@ -1,5 +1,6 @@
 """An existing codebase is adopted: what it has is kept or migrated, only the rest is created."""
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +17,11 @@ OLD_DESIGN = (
     '---\nversion: alpha\nname: Demo\ncolors:\n  primary: "#3A80F5"\n---\n\n## Overview\n\n'
     "Calm.\n\n## Map\n\n| File | What |\n|---|---|\n| components/button.md | Button |\n"
 )
+
+
+def filled(text):
+    """The generated file once an agent wrote the opening lines."""
+    return re.sub(r"UNKNOWN — .*", "Shop staff pay refunds.", text)
 
 
 class AdoptTests(unittest.TestCase):
@@ -92,7 +98,7 @@ class AdoptTests(unittest.TestCase):
 
     def test_a_current_agents_file_needs_nothing(self):
         tooling = foundation.default_tooling(None)
-        self.put("AGENTS.md", foundation.agents_md(tooling, "Demo"))
+        self.put("AGENTS.md", filled(foundation.agents_md(tooling, "Demo")))
         self.assertEqual(adopt.scan(self.code, None, None)["agents"]["state"], "current")
 
     def test_an_old_design_set_is_migrated_and_a_missing_one_reads_the_code(self):

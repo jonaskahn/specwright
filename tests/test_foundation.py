@@ -137,9 +137,9 @@ class Foundation(unittest.TestCase):
         s = foundation.feature_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
-        # 9 base criteria, plus `make dev` and the chosen end-to-end tests, plus three for
+        # 10 base criteria, plus `make dev` and the chosen end-to-end tests, plus three for
         # the two apps: the root guide, each app on its own and the shared docs.
-        self.assertEqual(len(acs), 14)
+        self.assertEqual(len(acs), 15)
         self.assertIn("Example: 84.9% fails, 85.0% passes", s["Business rules"])
         t["ci"], t["ai_workflow"], t["e2e"] = "none", "none", "none"
         acs = re.findall(

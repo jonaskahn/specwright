@@ -761,7 +761,7 @@ def agents_md(
     folders = structures.rows(lang, framework, screens=screens, e2e=e2e)
     return agentfile.render(
         name,
-        agentfile.priority(),
+        agentfile.opening(one_of_several=bool(program)),
         [
             (
                 "Stack",
@@ -822,6 +822,9 @@ def repo_findings(
             text = agents.read_text(encoding="utf-8")
             if agentfile.WAY_OF_WORK not in text:
                 findings.append("AGENTS.md has no 'How to make a change' section")
+            left = len(re.findall(r"\bUNKNOWN\b", text))
+            if left:
+                findings.append(f"AGENTS.md: {left} place(s) still UNKNOWN")
             for target in conventions:
                 rel = f"{convention.DIR}/{target['slug']}.md"
                 if rel not in text:
@@ -922,6 +925,9 @@ def layout_findings(
         findings.append("AGENTS.md (the guide to the apps) is missing")
     elif agents:
         text = guide.read_text(encoding="utf-8")
+        left = len(re.findall(r"\bUNKNOWN\b", text))
+        if left and "." not in [layer_folder(tooling, k) for k in subs]:
+            findings.append(f"AGENTS.md: {left} place(s) still UNKNOWN")
         for layer in subs:
             at = layer_folder(tooling, layer)
             if at != "." and f"`{at}/AGENTS.md`" not in text:
@@ -1242,6 +1248,18 @@ def feature_sections(
                 "the `make` commands, the commit format and how to reply; no rule stands twice, "
                 "nothing links outside the repository, and the file names no specification tool, "
                 "folder or item ID",
+            )
+        )
+        acs.append(
+            ac(
+                "The rules fit this app",
+                "the facts in `foundation/notes.md`: what the app does and for whom, what a "
+                "mistake costs, the data it holds, who keeps it and for how long",
+                "`AGENTS.md` and the conventions are written",
+                "the opening lines say what the app is, what a mistake costs and which rule wins "
+                "in a conflict; every rule that was added, changed or left out for this app has "
+                "the fact behind it in the notes; checks on outside data, protection of data and "
+                "security are there whatever the facts say; the notes stay out of the repository",
             )
         )
         acs.append(

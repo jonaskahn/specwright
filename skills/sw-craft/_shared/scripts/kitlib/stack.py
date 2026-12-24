@@ -597,7 +597,10 @@ def _profile_words(profile: dict[str, Any]) -> set[str]:
     # `tooling` names the stack a project really runs on (ci, hooks, ai_workflow, per-layer
     # build/format/lint/test). A plan that says `github-actions` is naming the locked
     # profile, so those values count as known, exactly like a layer value.
-    tooling = profile.get("tooling") or {}
+    # Facts about the app and folder names are words about it, not technology it uses.
+    tooling = {
+        k: v for k, v in (profile.get("tooling") or {}).items() if k not in ("facts", "tree")
+    }
     for value in tooling.values():
         for item in value.values() if isinstance(value, dict) else [value]:
             for leaf in item if isinstance(item, list) else [item]:

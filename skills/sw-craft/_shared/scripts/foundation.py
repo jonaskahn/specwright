@@ -12,7 +12,8 @@
                       [--e2e yes|<tool>|none] [--e2e-command CMD]
                       [--dev CMD] [--dev-url URL]
                       [--design none|foundation|per-feature] [--design-skill NAME|self]
-                      [--conventions docs|none] [--shape single|split] [--part FOLDER=own|part]
+                      [--conventions docs|none] [--fact KEY=ANSWER]
+                      [--shape single|split] [--part FOLDER=own|part]
     foundation.py analyze                        what each code folder already has (names only)
     foundation.py scan [--write]                 existing code: read each code folder and say, per
                                                  concern (stack, AGENTS.md, DESIGN.md, conventions,
@@ -23,6 +24,8 @@
     foundation.py draft --feat FEAT-NNN [--bo BO-NNN]
                                                  fill the reserved feature; write reference files
                                                  beside it: foundation/{Makefile,AGENTS.md},
+                                                 foundation/notes.md (facts about the app and
+                                                 the rules they change; stays in the kit),
                                                  foundation/docs/conventions/<language|framework>.md.
                                                  Never DESIGN.md: the project design set
                                                  (design/) is the BA line's. Several apps
@@ -36,13 +39,16 @@
                                                  write the skeleton of one component or screen
                                                  file in the project design set (or PATH): its
                                                  sections, each a question to answer (`self`)
-    foundation.py repo-check [--feat FEAT-NNN | --dir PATH]
+    foundation.py repo-check [--feat FEAT-NNN] [--dir PATH]
                                                  are the agent files done: AGENTS.md sends to
                                                  every conventions file, each of them has
                                                  sources and nothing UNKNOWN, and no file names
                                                  the specification tool; `warnings` lists what
                                                  AGENTS.md says twice, alone or with a
-                                                 conventions file (exit code 0)
+                                                 conventions file (exit code 0). --feat also
+                                                 checks foundation/notes.md: every fact has an
+                                                 answer, every rule in it a reason. Both: the
+                                                 repository, with that feature's notes
     foundation.py design-check [--feat FEAT-000 | --dir PATH]
                                                  is the design set complete, confirmed and isolated
                                                  (no UNKNOWN, CSS only in a component block,
@@ -72,6 +78,7 @@ import re  # noqa: E402
 
 from kitlib import (  # noqa: E402
     adopt,
+    appnotes,
     coderoots,
     convention,
     design,
@@ -189,6 +196,14 @@ def main(argv=None):
         choices=["docs", "none"],
         help="docs: one docs/conventions/<language|framework>.md per language and framework",
     )
+    parser.add_argument(
+        "--fact",
+        action="append",
+        metavar="KEY=ANSWER",
+        help="something known about the app that changes its rules: "
+        + ", ".join(appnotes.KEYS)
+        + "; may be given more than once",
+    )
     parser.add_argument("--write", action="store_true", help="scan: keep the result")
     parser.add_argument("--dir", help="design-check, design-new, repo-check: a repository folder")
     parser.add_argument("--component", help="design-new: the component's name, e.g. button")
@@ -229,6 +244,12 @@ def main(argv=None):
             out["agent_files"] = {
                 "conventions": _convention_files(profile, shown),
                 "note": "written when the feature is implemented; not a question, tell the owner",
+            }
+            facts = {k: v[0] for k, v in appnotes.known(profile, shown).items()}
+            out["facts"] = {
+                "known": facts,
+                "ask": appnotes.questions(saved),
+                "note": "ask one only when the brief does not answer it; save with --fact",
             }
             print(json.dumps(out, indent=2))
             return 0
@@ -297,12 +318,12 @@ def main(argv=None):
             return 0
         if a.command == "repo-check":
             saved = (stack.load(_profile_path(root, scope)) or {}).get("tooling") or {}
+            if not (a.dir or a.feat):
+                raise ValueError("repo-check needs --feat FEAT-NNN or --dir PATH")
             if a.dir:
                 folder = Path(a.dir).resolve()
-            elif a.feat:
-                folder = paths.foundation_dir(base, a.feat.split(":")[-1])
             else:
-                raise ValueError("repo-check needs --feat FEAT-NNN or --dir PATH")
+                folder = paths.foundation_dir(base, a.feat.split(":")[-1])
             spot = None if a.dir else program.place(root, scope)
             findings = foundation.layout_findings(folder, saved, profile, shared=not spot)
             if spot and saved.get("ai_workflow", "none") != "none":
@@ -311,6 +332,9 @@ def main(argv=None):
                     f"{program.MAP_DIR}/{f}"
                     for f in foundation.shared_doc_findings(folder / program.MAP_DIR)
                 ]
+            if a.feat and saved.get("ai_workflow", "none") != "none":
+                notes = paths.foundation_dir(base, a.feat.split(":")[-1]) / appnotes.FILE
+                findings += appnotes.findings(notes)
             out = {
                 "dir": str(folder),
                 "findings": findings,
@@ -401,6 +425,11 @@ def main(argv=None):
                 run["by"] = "owner"
                 tooling["run"] = run
             tooling.pop("guidelines", None)
+            for item in a.fact or []:
+                key, _, answer = item.partition("=")
+                if key not in appnotes.KEYS or not answer.strip():
+                    raise ValueError(f"--fact is KEY=ANSWER; keys: {', '.join(appnotes.KEYS)}")
+                tooling.setdefault("facts", {})[key] = " ".join(answer.split())
             if a.conventions:
                 tooling["conventions"] = a.conventions
             if a.design:
@@ -513,6 +542,8 @@ def _draft_files(root, base, out, profile, tooling, name, targets, spot) -> list
             )
 
     write("Makefile", foundation.makefile(tooling, name))
+    if agents:
+        write(appnotes.FILE, appnotes.skeleton(name, profile, tooling), keep=True)
     if spot and agents:
         # The one file of the parent folder: the guide to every project, no rules; and the
         # big-picture documents every project shares.

@@ -276,7 +276,7 @@ def guide_md(
     projects = [
         (
             f"`{e['folder']}/`" if e["folder"] else "not set yet",
-            e["name"],
+            f"UNKNOWN — what {KINDS.get(e['name'], e['name'])} does, in one or two sentences",
             e["stack"],
         )
         for e in others

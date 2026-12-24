@@ -144,6 +144,22 @@ class NothingIsWrittenWhileItIsOpen(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(self.files(), ["AGENTS.md", "packages/ui/AGENTS.md"])
 
+    def test_the_notes_stay_in_the_kit_and_survive_a_second_draft(self):
+        self.cli("set", "--design", "none", "--part", "packages/ui=part")
+        self.cli("set", "--fact", "cost=an order is paid twice")
+        self.assertEqual(self.cli("set", "--fact", "mood=good")[0], 2)
+        code, out, _ = self.cli("draft", "--feat", "FEAT-000")
+        notes = workspace.scope_dir(self.root, "REF") / next(
+            f for f in out["files"] if f.endswith("notes.md")
+        )
+        self.assertIn("an order is paid twice", notes.read_text())
+        notes.write_text(notes.read_text().replace("UNKNOWN", "not known"))
+        self.cli("draft", "--feat", "FEAT-000")
+        self.assertNotIn("UNKNOWN", notes.read_text())
+        code, out, _ = self.cli("repo-check", "--feat", "FEAT-000", "--dir", str(self.repo))
+        self.assertEqual(out["dir"], str(self.repo.resolve()))
+        self.assertFalse([f for f in out["findings"] if f.startswith("notes.md")])
+
     def test_a_folder_that_holds_nothing_is_refused(self):
         code, _, err = self.cli("set", "--part", "nowhere=own")
         self.assertEqual(code, 2)

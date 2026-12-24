@@ -24,6 +24,11 @@ def app(profile, layer):
     return foundation.sub_tooling(foundation.default_tooling(profile, "split"), layer)
 
 
+def filled(text):
+    """The generated file once an agent wrote the opening lines."""
+    return re.sub(r"UNKNOWN — .*", "Shop staff pay refunds.", text)
+
+
 class Foundation(unittest.TestCase):
     def test_rust_tooling_and_coverage_gate(self):
         profile = {"layers": {"backend": {"language": "Rust"}}}
@@ -216,7 +221,11 @@ class Foundation(unittest.TestCase):
             self.assertIn(
                 "AGENTS.md does not tell the agent to read docs/conventions/python.md", found
             )
-            (folder / "AGENTS.md").write_text(foundation.agents_md(t, "Demo", profile, targets))
+            text = foundation.agents_md(t, "Demo", profile, targets)
+            (folder / "AGENTS.md").write_text(text)
+            found = foundation.repo_findings(folder, t, targets)
+            self.assertIn("AGENTS.md: 1 place(s) still UNKNOWN", found)
+            (folder / "AGENTS.md").write_text(filled(text))
             (folder / "docs/conventions").mkdir(parents=True)
             page = folder / "docs/conventions/python.md"
             page.write_text(convention.page(targets[0]))
@@ -299,9 +308,9 @@ class Foundation(unittest.TestCase):
         s = foundation.feature_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
-        # 9 base criteria, plus `make dev` and the chosen end-to-end tests, plus three for
+        # 10 base criteria, plus `make dev` and the chosen end-to-end tests, plus three for
         # the two apps: the root guide, each app on its own and the shared docs.
-        self.assertEqual(len(acs), 14)
+        self.assertEqual(len(acs), 15)
         self.assertIn("The root guide maps every sub-project", s["Acceptance criteria"])
         self.assertIn("`make dev`", s["Acceptance criteria"])
         self.assertIn("End-to-end tests walk the business flows", s["Acceptance criteria"])
@@ -332,9 +341,8 @@ class FoundationOffer(WorkflowTestCase):
         repo = self.root.parent
         for name in ("Makefile", ".prettierrc", "eslint.config.js", ".gitignore"):
             (repo / name).write_text("x\n")
-        (repo / "AGENTS.md").write_text(
-            foundation.agents_md(foundation.default_tooling(None), "Demo")
-        )
+        text = foundation.agents_md(foundation.default_tooling(None), "Demo")
+        (repo / "AGENTS.md").write_text(filled(text))
         (repo / "README.md").write_text("x\n")
         for name in ("tests", ".github/workflows", ".githooks"):
             (repo / name).mkdir(parents=True)
