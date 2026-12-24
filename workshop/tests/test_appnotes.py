@@ -28,7 +28,9 @@ class Notes(unittest.TestCase):
     def write(self, *rules):
         text = appnotes.skeleton("Shop", NEXT, self.tooling)
         text = text.replace("| UNKNOWN |", "| not known |")
-        self.path.write_text(text + "".join(f"| {' | '.join(r)} |\n" for r in rules))
+        head, pages = text.split("\n## Pages read")
+        table = "".join(f"| {' | '.join(r)} |\n" for r in rules)
+        self.path.write_text(f"{head.rstrip()}\n{table}\n## Pages read{pages}")
         return appnotes.findings(self.path)
 
     def test_what_the_stack_says_is_filled_and_the_rest_is_open(self):
@@ -50,6 +52,20 @@ class Notes(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn('rule "Long lists load in parts" has no reason', found[0])
         self.assertIn("needs a decision", self.write(("Cache", "maybe", "speed"))[0])
+
+    def test_each_file_needs_a_page_about_its_version(self):
+        files = [{"slug": "typescript", "version": "5.9"}, {"slug": "next", "version": "15.2"}]
+        self.write()
+        self.assertEqual(len(appnotes.findings(self.path, files)), 2)
+        for rows, left in (
+            (("ts | typescript | any", "docs | next | 15"), 0),
+            (("ts | typescript | 5.9", "docs | next | 16"), 1),
+            (("ts | typescript | 5", "docs | next | 15.2"), 0),
+        ):
+            self.write()
+            text = self.path.read_text() + "".join(f"| {r} | 2026-12-24 |\n" for r in rows)
+            self.path.write_text(text)
+            self.assertEqual(len(appnotes.findings(self.path, files)), left, rows)
 
     def test_a_bare_language_is_no_fact_about_the_kind(self):
         profile = {"layers": {"backend": {"language": "go"}}}

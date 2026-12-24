@@ -42,13 +42,15 @@
                                                  sections, each a question to answer (`self`)
     foundation.py repo-check [--feat FEAT-NNN] [--dir PATH]
                                                  are the agent files done: AGENTS.md sends to
-                                                 every conventions file, each of them has
-                                                 sources and nothing UNKNOWN, and no file names
+                                                 every conventions file, each of them has no
+                                                 source or link, a Good and a Bad example per
+                                                 rule and nothing UNKNOWN, and no file names
                                                  the specification tool; `warnings` lists what
                                                  AGENTS.md says twice, alone or with a
                                                  conventions file (exit code 0). --feat also
                                                  checks foundation/notes.md: every fact has an
-                                                 answer, every rule in it a reason. Both: the
+                                                 answer, every rule in it a reason, every
+                                                 conventions file a page for its version. Both: the
                                                  repository, with that feature's notes
     foundation.py design-check [--feat FEAT-000 | --dir PATH]
                                                  is the design set complete, confirmed and isolated
@@ -58,8 +60,8 @@
                                                  the foundation brings in is there and
                                                  confirmed (before its plan, Dev side)
 
-The coding agent writes the conventions from the current official guides when it implements the
-feature. An existing AGENTS.md is merged.
+The coding agent writes the conventions from the official pages for the chosen versions when it
+implements the feature. An existing AGENTS.md is merged.
 
 Common: --cwd <project> [--scope S]. Tooling lives in stack.yaml `tooling` (outside the stack
 lock hash). Exit codes: 0 ok, 2 usage or file error.
@@ -341,7 +343,14 @@ def main(argv=None):
                 ]
             if a.feat and saved.get("ai_workflow", "none") != "none":
                 notes = paths.foundation_dir(base, a.feat.split(":")[-1]) / appnotes.FILE
-                findings += appnotes.findings(notes)
+                files = [
+                    t
+                    for k in foundation.sub_projects(saved) or [None]
+                    for t in convention.targets(
+                        profile, foundation.sub_tooling(saved, k) if k else saved
+                    )
+                ]
+                findings += appnotes.findings(notes, files)
             out = {
                 "dir": str(folder),
                 "findings": findings,

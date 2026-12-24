@@ -190,7 +190,11 @@ def _conventions(code: Path, tooling: dict[str, Any], targets: list[dict[str, st
     if missing:
         actions.append("write " + ", ".join(missing))
     if stale:
-        actions.append("complete " + ", ".join(stale) + " (sources, sections still open)")
+        actions.append(
+            "complete "
+            + ", ".join(stale)
+            + " (sections still open, rules without examples, sources)"
+        )
     if other and (missing or stale):
         actions.append(
             f"keep the rules already written in {', '.join(other)}; trusted guides fill "

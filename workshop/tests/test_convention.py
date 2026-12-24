@@ -82,5 +82,45 @@ class Which(unittest.TestCase):
         self.assertIn("--layer frontend", asked[1]["save"][0])
 
 
+RULE = "- Name the unit.\n  - Good: `timeout_ms = 5`\n  - Bad: `timeout = 5`\n"
+
+
+class Page(unittest.TestCase):
+    def pages(self, **more):
+        profile, tooling = project(**more)
+        return [convention.page(t) for t in convention.targets(profile, tooling)]
+
+    def test_the_page_opens_with_the_chosen_version(self):
+        language, framework = self.pages()
+        self.assertIn("How we write TypeScript 5.9 in this repository.", language)
+        self.assertIn("How we use Next.js 15 in this repository (TypeScript).", framework)
+        self.assertIn("for the version in the lockfile.", self.pages(version="")[0])
+        node = {"name": "javascript", "version": "22"}
+        self.assertEqual(convention.versioned(node), "JavaScript for Node.js 22")
+
+    def test_the_page_tells_nothing_about_how_it_is_made(self):
+        for text in self.pages():
+            for word in ("source", "http", "[1]", "At most", "locked"):
+                self.assertNotIn(word, text)
+
+    def test_a_rule_needs_both_examples(self):
+        self.assertEqual(convention.rule_findings(RULE), [])
+        self.assertEqual(
+            convention.rule_findings(RULE.replace("  - Bad: `timeout = 5`\n", "")),
+            ["1 rule(s) without both a Good and a Bad example"],
+        )
+        block = "- Leave early.\n  - Good:\n    ```ts\n    if (!ok) return\n\n    run()\n    ```\n"
+        self.assertEqual(convention.rule_findings(block + "  - Bad: `if (ok) { run() }`\n"), [])
+
+    def test_a_source_or_an_outside_link_is_refused(self):
+        self.assertIn("names its sources", convention.rule_findings(RULE + "\n## Sources\n")[0])
+        tagged = RULE.replace("unit.", "unit. [1]")
+        self.assertIn("names its sources", convention.rule_findings(tagged)[0])
+        linked = RULE + "\nSee https://nextjs.org/docs.\n"
+        self.assertIn("links outside", convention.rule_findings(linked)[0])
+        shown = RULE.replace("`timeout = 5`", "`fetch('https://api.shop.test')`")
+        self.assertEqual(convention.rule_findings(shown), [])
+
+
 if __name__ == "__main__":
     unittest.main()

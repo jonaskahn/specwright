@@ -29,7 +29,7 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 | Diagram distribution | bundle map and roster | 10 core, 20 full, 25 parked; package inventories tested, parked content preserved |
 | Remote operations | ship publish-protocol/status-sync; shared remote capability | Explicit request, selected levels, any accepted state, exact-plan confirmation, INTENT/RESULT around every call, no deletes/forced transitions |
 | Console | view procedure | Metadata plus selected local document previews; the person-run actions listed in sw-view SKILL.md, each checked by the kit's scripts; the agent never advances a stage or accepts through it |
-| Product repo conventions | shared foundation (Conventions follow the project) | Project rules first, at most three trusted sources, 10 to 20 checkable rules with examples; `repo-check` enforces size and format |
+| Product repo conventions | shared conventions (facts, choice of rules, research); shared foundation (which files, when) | Project rules first, then official pages for the chosen version; a Good and a Bad example per rule; no source in the product file; `repo-check` enforces size, format and the notes |
 | Reference pointers | validate.py (V141) | A reference a shipped file names is in that skill's bundle, or the line names the skill that holds it (`station skills: x.md`, `sw-craft x.md`) |
 | Authoring and verification | conventions; Makefile | Compact entry points, conditional specialist loads, format/lint then both suites in Docker |
 

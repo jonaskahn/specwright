@@ -814,9 +814,9 @@ def repo_findings(
 ) -> list[str]:
     """What is still wrong with the agent files of a folder (the reference set or the repo).
 
-    AGENTS.md exists and sends to every conventions file; each of those exists, lists at
-    least one source address, has no value left UNKNOWN, stays within the rule and line caps
-    and tags or illustrates every rule; and no file names the spec tool.
+    AGENTS.md exists and sends to every conventions file; each of those exists, has no value
+    left UNKNOWN, stays within the rule and line caps, shows a Good and a Bad example for every
+    rule and names no source; and no file names the spec tool.
     """
     findings: list[str] = []
     checked: list[Path] = []
@@ -844,9 +844,6 @@ def repo_findings(
             continue
         checked.append(path)
         text = path.read_text(encoding="utf-8")
-        sources = re.search(r"^## Sources\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-        if not sources or not re.search(r"https?://", sources.group(1)):
-            findings.append(f"{rel}: Sources lists no address")
         left = len(re.findall(r"\bUNKNOWN\b", text))
         if left:
             findings.append(f"{rel}: {left} section(s) still UNKNOWN")
@@ -1153,7 +1150,7 @@ def _adoption_acs(existing: dict[str, Any] | None, ac) -> list[str]:
                 "the rules the team already wrote in " + ", ".join(existing["convention_docs"]),
                 "the conventions files are written",
                 "each of those rules appears in the file of its language or framework with "
-                "its origin as source; trusted guides only fill what is missing; where a "
+                "its origin in the notes; trusted guides only fill what is missing; where a "
                 "team rule differs from a guide the team's rule stays and says so; only two "
                 "team sources that disagree, or a team rule that is unsafe or deprecated, go "
                 "to the owner",
@@ -1296,18 +1293,20 @@ def feature_sections(
             ac(
                 "Conventions per language and framework",
                 "the project's formatter and linter config, its written rules and a few typical "
-                "files, and after them at most three trusted pages per language and framework "
-                "for the locked versions (official guide, a widely used guide or a known "
-                "book), read while this feature is implemented",
+                "files, and after them the official pages for exactly these versions: "
+                + "; ".join(sorted({convention.versioned(t) for t in conventions}))
+                + ", read on the web while this feature is implemented",
                 f"a developer opens `{convention.DIR}/`",
-                f"it holds {files}; each names its formatter and linter once and holds 10 to "
-                f"{convention.MAX_RULES} rules a reviewer can check and no tool enforces, each "
-                "one imperative line with a source tag and a Good and a Bad example, in at most "
-                f"{convention.MAX_LINES} lines; Sources numbers every page and project file used "
-                "with the date read; a project rule wins over a guide and says so; no section "
-                "is left UNKNOWN, the comment rule stands in each language's file (no comment, "
-                "except one that a tool reads), no file names a specification tool, and an "
-                "existing conventions file keeps every rule no tool enforces",
+                f"it holds {files}; each names the version it is for and its formatter and linter "
+                f"once, and holds at most {convention.MAX_RULES} rules a reviewer can check and no "
+                "tool enforces, each one imperative line with a Good and a Bad example in the "
+                f"project's language, in at most {convention.MAX_LINES} lines; no rule needs a "
+                "feature the chosen version lacks; a project rule wins over a guide; no file "
+                "holds a source, a link or the name of a specification tool, no section is left "
+                "UNKNOWN, and the comment rule stands in each language's file (no comment, "
+                "except one that a tool reads); each page read is in `foundation/notes.md` with "
+                "its version and the date; an existing conventions file keeps every rule no tool "
+                "enforces",
             )
         )
     design = tooling.get("design", "none")

@@ -72,7 +72,7 @@ or `none` (does not apply):
 | stack | build and pin files (`Cargo.toml` + `rust-toolchain.toml`, `package.json`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, …) against `stack.yaml` | record the stack the code uses (`stack.py detect --write`); settle any difference with the owner; lock it |
 | agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | bring it to the current sections, each rule in one place; remove what an earlier version left (a lock hash, a `Source:` line) and any pointer to the spec folder; link the conventions; carry over rules that only another file has |
 | design | `DESIGN.md` and `docs/design/` through the design check; design facts in the code (Tailwind config, token files, Featurebook) | the project design set adopts them (`design-handoff.md`): old files keep every token, component and screen; or the set is drawn from the values the code already defines |
-| conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files from the project's own rules first, then trusted guides (see Conventions follow the project); the project's rule wins |
+| conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files from the project's own rules first, then the official pages (`conventions.md`); the project's rule wins |
 | tooling | Makefile, formatter, linter, tests, CI, hooks | add only what is missing; `make check` calls the commands that already exist |
 
 `--write` keeps one line per concern under `foundation:` in `project.yaml` (`mode: adopt`,
@@ -320,7 +320,7 @@ Do not pin tool versions from memory. Verify supported releases and setup before
 `make setup | fmt | fmt-check | lint | typecheck | test | build | check | dev` (and `e2e` when
 chosen); coverage below the floor fails; CI runs `make check` (and `make e2e`) and blocks merges; `AGENTS.md` holds the
 rules an agent follows, each in one place;
-`docs/conventions/` holds one sourced file per language and framework; structure follows the
+`docs/conventions/` holds one file per language, main framework and picked library; structure follows the
 stack convention. With design
 documents, `DESIGN.md` and its library are the confirmed set, copied unchanged, its tokens are
 code, and `AGENTS.md` sends UI work to `DESIGN.md` first.
@@ -373,56 +373,17 @@ feature, so the tasks trace to them and the session prompt carries them:
    rule and a new one disagree, change neither: show both to the owner and ask
    (`_shared/references/stop-and-ask.md`). An existing file under `docs/conventions/` keeps
    every rule no tool enforces; rule 3 says when it wins and when to ask.
-3. **Conventions follow the project, then trusted sources.** One file per language, one for the
-   main framework and one for each library the owner picked (`conventions.md`, Several
-   frameworks): `docs/conventions/<language>.md`, `docs/conventions/<framework>.md`
-   (`foundation.py questions` lists them under `agent_files`). The basis is *Software
-   Engineering at Google*, ch. 8 "Style Guides and Rules": a rule must pull its weight,
-   optimize for the reader, stay consistent with the code, and leave to a tool what a tool
-   can enforce.
-   1. **Read the project first**: formatter and linter config, `.editorconfig`,
-      `CONTRIBUTING.md`, existing `docs/conventions/` and a few typical code files. The
-      project's rule wins over a guide; the rule then says `differs from <guide>`.
-   2. **Light research for the locked versions**: at most three trusted pages per language or
-      framework: the official guide (PEP 8, Effective Go and Go Code Review Comments, Rust API
-      Guidelines, Kotlin coding conventions, Effective Dart, the framework's own docs), a widely
-      used guide (Google style guides) or a known book for a principle. No blogs, no AI
-      summaries.
-   3. **Keep a rule only if it pulls its weight**: a reviewer can check it, no tool enforces it,
-      and it can happen in this project. Name the formatter and linter once on the `Tooling:`
-      line instead of copying their rules. A principle (SOLID, KISS, DRY, YAGNI) appears only as
-      a concrete rule where it changes code in this stack, never as its own section.
-   4. **One rule is one imperative line** of at most about 15 words with a source tag, then a
-      Good and a Bad example of at most three lines each. A tag points to `## Sources`, which
-      numbers every page and project file used, each with the date read.
-   5. **Short**: 10 to 20 rules and at most 120 lines per file.
-   6. **No comments in code.** Each language file already holds the finished `## Comments` part:
-      no comment, except one a linter, a formatter, a type checker or the build reads
-      (`kitlib/codenotes.py`). A framework file points to it. With `--conventions none` the rule
-      stands in `AGENTS.md`. Existing comments on lines that do not change stay.
-   7. **Ask the owner only** when two project sources disagree, a project rule is unsafe or
-      deprecated, or the project's own rules alone pass 20
-      (`_shared/references/stop-and-ask.md`).
+3. **Conventions follow the project, then the official pages of the chosen version.** One file
+   per language, one for the main framework and one for each library the owner picked:
+   `docs/conventions/<language>.md`, `docs/conventions/<framework>.md` (`foundation.py questions`
+   lists them under `agent_files`). `conventions.md` says how to choose, research and write the
+   rules. `foundation.py set --conventions none` drops the files; the comment rule then stands in
+   `AGENTS.md`.
 
-   ```markdown
-   ## Errors
-   - Wrap an error with context; never drop it. [1]
-     - Good: `return fmt.Errorf("load user %d: %w", id, err)`
-     - Bad: `if err != nil { return nil }`
-
-   ## Sources
-   1. Go Code Review Comments, https://go.dev/wiki/CodeReviewComments, read 2026-12-21
-   ```
-
-   `foundation.py set --conventions none` drops the files.
-
-`foundation.py repo-check --dir <repo>` passes before the task is done: `AGENTS.md` names
-every conventions file, every conventions file has sources and no `UNKNOWN`, holds at most 20 rules
-in at most 120 lines, every rule has a source tag or an example, and no file names the
-specification tool.
-
-Run it with `--feat FEAT-000` too and it also checks the notes: each fact has an answer, each
-rule that was added, changed or left out has a reason.
+Before the task is done, `foundation.py repo-check --dir <repo> --feat FEAT-000` prints no
+findings: `AGENTS.md` names every conventions file, no place is left `UNKNOWN`, every rule has a
+Good and a Bad example, no file holds a source, a link or the name of the specification tool, and
+the notes give each fact an answer, each decision a reason and each file a page for its version.
 
 Tell the owner in the read-back which conventions files the
 foundation will write; they are defaults, not questions.

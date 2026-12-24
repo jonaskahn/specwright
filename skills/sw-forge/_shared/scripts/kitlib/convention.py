@@ -1,8 +1,8 @@
 """The coding conventions of the product repository: which files there are, the skeleton of
-each, and what a finished one must hold.
+each for the chosen version, and what a finished one must hold.
 
 One file per language and per framework of the stack, `docs/conventions/<slug>.md`. The coding
-agent fills them when it implements the foundation (references/foundation.md). Nothing here
+agent fills them when it implements the foundation (conventions.md). Nothing here
 names the specification tool: the files belong to the product.
 """
 
@@ -263,87 +263,96 @@ def pick(profile: dict[str, Any] | None, entry: dict[str, Any], layer: str, name
     return [have[n] for n in asked]
 
 
+def versioned(target: dict[str, str]) -> str:
+    """`TypeScript 5.9`, `JavaScript for Node.js 22`, or the name alone."""
+    name, version = stacknames.written(target["name"]), target.get("version") or ""
+    if not version:
+        return name
+    if target["name"] == "javascript":
+        return f"{name} for Node.js {version}"
+    return f"{name} {version}"
+
+
 def page(target: dict[str, str]) -> str:
-    """The skeleton of one conventions file. The coding agent fills it when it implements the
-    foundation: the project's own rules first, then a few trusted pages for the locked
-    versions. Each rule is one line with a source tag and a Good/Bad example; nothing here
-    names the spec tool."""
-    name, kind, lang = target["name"], target["kind"], target["language"]
+    """The skeleton of one conventions file, for the version the project uses.
+
+    The coding agent fills it when it implements the foundation (conventions.md): the
+    project's own rules first, then what the pages of that version say. The finished file holds
+    rules and examples only: no source, no link, no word about how it was made."""
+    kind, lang = target["kind"], target["language"]
     seed = [f"- {rule}" for rule in clean_code(lang)] if kind == "language" else []
+    shown = versioned(target)
+    pinned = "" if target.get("version") else ", for the version in the lockfile"
     if kind == "language":
+        opening = f"How we write {shown} in this repository{pinned}."
         sections = [
-            ("Naming", "Files, types, functions, tests: only what the linter does not check."),
-            ("Errors", "How failure is raised, wrapped and shown."),
-            ("Tests", "What a unit test looks like here and what to fake."),
-            (
-                "Idioms",
-                "Keep a rule above only where a source backs it. Add the idioms this project "
-                "needs; a principle such as DRY or YAGNI only as a concrete rule.",
-            ),
+            ("Naming", "files, types, functions, tests: only what the linter does not check"),
+            ("Errors", "how failure is raised, wrapped and shown"),
+            ("Tests", "what a unit test looks like here and what to fake"),
+            ("Idioms", "the idioms of this version that this code needs"),
         ]
     else:
+        opening = (
+            f"How we use {shown} in this repository{pinned} ({stacknames.written(lang)}). The "
+            f"rules of `{lang}.md` hold here too, the comment rule included."
+        )
         sections = [
-            ("How we use it", "Which parts of the framework are used and which are not."),
-            ("Idioms", "The framework's own way to do state, data and errors."),
-            ("Tests", "How framework code is tested here."),
+            ("How we use it", "which parts are used and which are not"),
+            ("Idioms", "its own way to do state, data and errors in this version"),
+            ("Tests", "how code that uses it is tested here"),
         ]
     lines = [
-        f"# {name} conventions",
+        f"# {stacknames.written(target['name'])} conventions",
         "",
-        f"How we write {name} in this repository"
-        + (f" ({lang})." if kind == "framework" and lang else ".")
-        + " A rule that differs from a cited guide says so.",
+        opening,
         "",
-        "Tooling: UNKNOWN — the formatter and linter and their config files. What they enforce "
-        "is not repeated here.",
-        "",
-        "Each rule: one imperative line with a source tag, then a Good and a Bad example of at "
-        f"most three lines each. At most {MAX_RULES} rules.",
+        "Tooling: UNKNOWN — the formatter and the linter, their config files, and what they "
+        "already refuse. That is not repeated here.",
         "",
     ]
     if kind == "language":
         lines += codenotes.section(target)
-    else:
-        lines += [f"The rules of `{lang}.md` hold here too, the comment rule included.", ""]
     for title, hint in sections:
-        body = [f"UNKNOWN — {hint}"]
+        body = [f"UNKNOWN — {hint}."]
         if title == "Idioms" and seed:
             body = [*seed, "", *body]
         lines += [f"## {title}", "", *body, ""]
-    lines += [
-        "## Sources",
-        "",
-        "UNKNOWN — number each page and project file the tags cite: `1. <title>, <address or "
-        "path>, read <date>`.",
-        "",
-    ]
-    return "\n".join(lines)
+    return "\n".join(lines).rstrip() + "\n"
+
+
+OUTSIDE = re.compile(r"\bhttps?://(?!localhost|127\.0\.0\.1)[^\s)>`]+")
 
 
 def rule_findings(text: str) -> list[str]:
-    """Size and rule format of one conventions file. A rule is a top-level `- ` line outside
-    Sources; it needs a source tag (`[1]`) or an indented Good/Bad example under it."""
+    """What is wrong with one conventions file: its size, a rule without both examples, a source
+    or an outside link. A rule is a top-level `- ` line."""
     findings: list[str] = []
     lines = text.splitlines()
     if len(lines) > MAX_LINES:
         findings.append(f"{len(lines)} lines, over {MAX_LINES}; keep the rules that matter")
-    rules, bare, section = 0, 0, ""
+    rules, bare = 0, 0
     for i, line in enumerate(lines):
-        if line.startswith("## "):
-            section = line[3:].strip()
-        if section == "Sources" or not line.startswith("- "):
+        if not line.startswith("- "):
             continue
         rules += 1
         below = []
         for nxt in lines[i + 1 :]:
-            if not nxt.startswith((" ", "\t")):
+            if nxt.strip() and not nxt.startswith((" ", "\t")):
                 break
             below.append(nxt)
-        example = any(re.match(r"\s+[-*]\s*(Good|Bad)\b", b) for b in below)
-        if not example and not re.search(r"\[\d+\]", line):
+        said = "\n".join(below)
+        if not all(re.search(rf"^\s+[-*]\s*{word}\b", said, re.M) for word in ("Good", "Bad")):
             bare += 1
     if rules > MAX_RULES:
         findings.append(f"{rules} rules, over {MAX_RULES}; keep the rules that matter")
     if bare:
-        findings.append(f"{bare} rule(s) with neither a source tag nor a Good/Bad example")
+        findings.append(f"{bare} rule(s) without both a Good and a Bad example")
+    # An example may show an address in code; a link to a page never belongs here.
+    prose = re.sub(r"^\s*```.*?^\s*```", "", text, flags=re.M | re.S)
+    prose = re.sub(r"`[^`\n]*`", "", prose)
+    if re.search(r"^## Sources\b", text, re.M) or re.search(r"\s\[\d+\]\s*$", prose, re.M):
+        findings.append("names its sources; the pages read go in foundation/notes.md")
+    links = OUTSIDE.findall(prose)
+    if links:
+        findings.append(f"links outside the repository ({links[0]}); the page goes in the notes")
     return findings

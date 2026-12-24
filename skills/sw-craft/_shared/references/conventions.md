@@ -84,3 +84,45 @@ Each rule that a fact added, changed or left out gets a row in the notes: the ru
 the fact. `foundation.py repo-check --feat FEAT-000` fails while a fact has no answer or a rule
 has no reason. When a fact changes later ("we now take payments"), change that row's rules and
 nothing else.
+
+## 5. Read the pages of the chosen version
+
+Do this on the web when the feature is implemented, never from memory: a rule from memory often
+belongs to another version.
+
+1. **The project first.** Formatter and linter config, `CONTRIBUTING.md`, existing
+   `docs/conventions/` and a few typical code files. The project's rule wins over a guide.
+2. **The version.** Take it from the page's first line (the stack put it there). Not known: read
+   the package files, else ask. Never take the newest because it is the newest, and never suggest
+   an upgrade here.
+3. **Search with the version in the words**: "Next.js 15 caching", "TypeScript 5.9 release notes".
+   Open the documentation of that version. Official pages first (the language's or framework's own
+   guide, style guide and release notes), then a guide a large team maintains. No blogs, no AI
+   summaries.
+4. **Only newer documentation exists?** Keep a rule only when the chosen version has the feature;
+   the release notes say when it came.
+5. **No page, no rule.** Say in the report which part has none.
+
+List each page in the notes under Pages read: address, the conventions file it is for, the version
+it is about (or `any`), the day. Nothing of it goes into the product repository.
+
+## 6. Write a rule
+
+A rule pulls its weight when a reviewer can check it, no tool enforces it, and it can happen in
+this app. The `Tooling:` line names once what the tools already refuse.
+
+- One order of about 15 words, then a Good and a Bad example in the project's language, with
+  names from the app.
+- Longer Good code must pass the project's own type check or compiler: run it.
+- A project rule stays when it differs from a guide. Ask the owner only when two project sources
+  disagree or a project rule is unsafe or deprecated (`_shared/references/stop-and-ask.md`).
+- The `## Comments` part is already complete (`kitlib/codenotes.py`). Leave it as it is.
+- The file holds rules and examples. No source, tag, link or word about how it was written.
+
+```markdown
+## Errors
+
+- Wrap an error with what you were doing.
+  - Good: `return fmt.Errorf("load order %d: %w", id, err)`
+  - Bad: `if err != nil { return nil }`
+```

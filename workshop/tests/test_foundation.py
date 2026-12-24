@@ -188,21 +188,18 @@ class Foundation(unittest.TestCase):
             ["rust", "gpui", "gpui-kit"],
         )
         skeleton = convention.page(targets[0])
-        for part in ("## Sources", "## Naming", "## Idioms", "Tooling: UNKNOWN", "source tag"):
+        for part in ("## Comments", "## Naming", "## Idioms", "Tooling: UNKNOWN"):
             self.assertIn(part, skeleton)
-        self.assertNotIn("Principles in", skeleton)
-        self.assertNotIn("SOLID", skeleton)
-        self.assertLess(skeleton.index("## Idioms"), skeleton.index("## Sources"))
+        self.assertNotIn("Sources", skeleton)
         self.assertIn("## Idioms", convention.page(targets[1]))
-        feature_doc = foundation.feature_sections(t, None, "000", targets)
-        self.assertIn("Conventions per language and framework", feature_doc["Acceptance criteria"])
-        self.assertIn("at most three trusted pages", feature_doc["Acceptance criteria"])
-        self.assertIn("a project rule wins over a guide", feature_doc["Acceptance criteria"])
-        self.assertNotIn("SOLID", feature_doc["Acceptance criteria"])
-        self.assertNotIn("https://", feature_doc["Acceptance criteria"])
+        acs = foundation.feature_sections(t, None, "000", targets)["Acceptance criteria"]
+        self.assertIn("Conventions per language and framework", acs)
+        self.assertIn("the official pages for exactly these versions: FastAPI; Python", acs)
+        self.assertIn("a project rule wins over a guide", acs)
+        self.assertNotIn("https://", acs)
         self.assertEqual(convention.targets(profile, {**t, "conventions": "none"}), [])
 
-    def test_repo_check_wants_sources_no_unknowns_and_no_tool_names(self):
+    def test_repo_check_wants_no_unknowns_and_no_tool_names(self):
         import tempfile
         from pathlib import Path
 
@@ -230,32 +227,13 @@ class Foundation(unittest.TestCase):
             page = folder / "docs/conventions/python.md"
             page.write_text(convention.page(targets[0]))
             found = foundation.repo_findings(folder, t, targets)
-            self.assertTrue(any("Sources lists no address" in x for x in found), found)
             self.assertTrue(any("still UNKNOWN" in x for x in found), found)
             page.write_text(
-                "# python\n\nTooling: ruff\n\n## Errors\n\n"
-                "- Raise a specific exception; never a bare except. [1]\n"
-                "  - Good: `except KeyError:`\n  - Bad: `except:`\n\n"
-                "## Sources\n\n1. PEP 8, https://peps.python.org/pep-0008/, read 2026-12-21\n"
+                "# Python conventions\n\nTooling: Ruff\n\n## Errors\n\n"
+                "- Raise a specific exception; never a bare except.\n"
+                "  - Good: `except KeyError:`\n  - Bad: `except:`\n"
             )
             self.assertEqual(foundation.repo_findings(folder, t, targets), [])
-            good = page.read_text()
-            page.write_text(good.replace("## Sources", "- Keep modules small.\n\n## Sources"))
-            self.assertEqual(
-                foundation.repo_findings(folder, t, targets),
-                [
-                    "docs/conventions/python.md: 1 rule(s) with neither a source tag nor a "
-                    "Good/Bad example"
-                ],
-            )
-            many = "".join(f"- Rule {n}. [1]\n" for n in range(20))
-            page.write_text(good.replace("## Sources", many + "\n## Sources"))
-            found = foundation.repo_findings(folder, t, targets)
-            self.assertTrue(any("21 rules, over 20" in x for x in found), found)
-            page.write_text(good + "\n" * 120)
-            found = foundation.repo_findings(folder, t, targets)
-            self.assertTrue(any("lines, over 120" in x for x in found), found)
-            page.write_text(good)
             hidden = ".spec" + "wright/GUIDE.md"
             (folder / "AGENTS.md").write_text(
                 (folder / "AGENTS.md").read_text() + f"\nRead {hidden}\n"

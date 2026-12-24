@@ -107,6 +107,11 @@ def skeleton(name: str, profile: dict[str, Any] | None, tooling: dict[str, Any])
             f"Decision: {', '.join(DECISIONS)}. Because: the fact, in a few words.",
             "",
             tables.Table(["Rule", "Decision", "Because"], []).render(),
+            "## Pages read",
+            "",
+            "For: the name of the conventions file. Version: the one the page is about, or `any`.",
+            "",
+            tables.Table(["Page", "For", "Version", "Read"], []).render(),
         ]
     )
 
@@ -121,8 +126,17 @@ def _empty(cell: str) -> bool:
     return cell.strip() in ("", tables.EMPTY, "-", UNSET)
 
 
-def findings(path: Path) -> list[str]:
-    """What the notes still lack: a fact without an answer, a rule without a reason."""
+def _fits(read: str, chosen: str) -> bool:
+    """A page about 15 fits 15.2, and one about 15.2 fits 15; `any` always fits."""
+    if read.strip().lower() == "any" or not chosen:
+        return bool(read.strip())
+    a, b = (re.findall(r"\d+", v) for v in (read, chosen))
+    return bool(a and b) and all(x == y for x, y in zip(a, b, strict=False))
+
+
+def findings(path: Path, targets: list[dict[str, str]] | None = None) -> list[str]:
+    """What the notes still lack: a fact without an answer, a rule without a reason, a
+    conventions file (`targets`, kitlib/convention.py) without a page for its version."""
     if not path.is_file():
         return [f"{FILE} is missing: run foundation.py draft"]
     text = path.read_text(encoding="utf-8")
@@ -138,4 +152,12 @@ def findings(path: Path) -> list[str]:
             out.append(f'{FILE}: rule "{rule}" needs a decision: {", ".join(DECISIONS)}')
         if _empty(because):
             out.append(f'{FILE}: rule "{rule}" has no reason; name the fact, or drop the rule')
+    pages = section(text, "Pages read")
+    for target in targets or []:
+        slug, chosen = target["slug"], target.get("version") or ""
+        rows = [r for r in (pages.rows if pages else []) if r[1].strip() == slug]
+        if not rows:
+            out.append(f"{FILE}: no page read for {slug}; read the official one for its version")
+        elif not any(_fits(r[2], chosen) for r in rows):
+            out.append(f"{FILE}: no page read for {slug} is about version {chosen}")
     return out

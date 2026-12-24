@@ -158,7 +158,7 @@ class NothingIsWrittenWhileItIsOpen(unittest.TestCase):
         self.assertNotIn("UNKNOWN", notes.read_text())
         code, out, _ = self.cli("repo-check", "--feat", "FEAT-000", "--dir", str(self.repo))
         self.assertEqual(out["dir"], str(self.repo.resolve()))
-        self.assertFalse([f for f in out["findings"] if f.startswith("notes.md")])
+        self.assertFalse([f for f in out["findings"] if "has no answer" in f])
 
     def test_the_draft_waits_for_the_pick_of_frameworks(self):
         path = stack.path_for(self.root, "REF")
