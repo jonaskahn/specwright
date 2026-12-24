@@ -42,7 +42,7 @@ work and track with. What a person would only read is not made.
 | Task recap (`recap.py task`) | One task's recap | Refused; `recap.py feature` lists the tasks, the session prompt holds the task |
 | Plan brief (`recap.py brief`, L-087) | Features and plans | Features only |
 | Spec wording (station skills: `agent-style.md`, Terse lines) | Features in whole sentences; tasks and plans terse | Features, tasks and plans terse |
-| Design files of a named design skill (`design_handoff.py`) | No spec IDs anywhere | Each screen file lists the features and criteria it serves by ID; DESIGN.md and shared files stay ID-free |
+| Design files of a named design skill (`design_handoff.py`) | No spec IDs anywhere | Each screen file (without one, the handoff) lists the features and criteria it serves by ID; DESIGN.md and shared files stay ID-free |
 
 The table is `kitlib/audience.py` (Spec wording aside: no script reads it); scripts ask it (`profile`, `refusal`), never the manifest.
 Each key has a value for both audiences. A refused step says why and what to read instead.

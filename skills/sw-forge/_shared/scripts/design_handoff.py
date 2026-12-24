@@ -46,6 +46,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 import os  # noqa: E402
+import re  # noqa: E402
 
 import batch  # noqa: E402
 import parallel_guard  # noqa: E402
@@ -91,8 +92,11 @@ RULES = (
 # only a token change outside `system` needs the owner (it reaches every screen).
 SKILL_LIBRARY_RULE = (
     "Keep the library by {skill}'s own rules: reuse before create, and add the components and "
-    "screen files this scope needs, listing each under library. A change to a DESIGN.md token "
-    "or setting goes under asks, unless the mode is system."
+    "screen files this scope needs, listing each under library. "
+)
+TOKENS_RULE = "A change to a DESIGN.md token or setting goes under asks."
+SET_TOKENS_RULE = (
+    "This run draws the design set, so DESIGN.md's tokens and settings are its to change."
 )
 # The agents audience: screen files name what they serve, so a coding agent can trace them.
 TRACE_RULE = (
@@ -131,6 +135,25 @@ TURNS = (
     "questions with its options and the Recommended one, and the previews under pictures. The "
     "lead asks the owner and runs a new brief with the answers; resume at that turn."
 )
+# design-engine only: what its host file asks about this place, answered. A subagent looks
+# unattended to it, and an unattended run locks nothing.
+ENGINE_OWNER_RULE = (
+    "This is not an unattended run. The owner is reached through the lead: a question ends the "
+    "run with needs_input and comes back answered in the next brief. Storage is permanent. "
+    "intent, notes and answers are the owner's own decisions, passed on by the lead: tag them "
+    "[user]. An answer with confirms: true is the owner's yes to what the last run showed: lock "
+    "it and set settings.status in DESIGN.md to `confirmed <the date of that answer>`. A new "
+    "design or a new look with no such answer stays a draft and ends with the confirmation "
+    "question."
+)
+ENGINE_PLACES_RULE = (
+    "Write nothing outside allowed: no .design-engine/ folder in the project and nothing in "
+    "the owner's home folder. The answer to both questions is no for this run. Captures, probe "
+    "files and scan output go in a temp folder that you delete at the end."
+)
+ENGINE_TRACE = (
+    " Without screen files (the core edition), that list goes in the handoff, under `Serves`."
+)
 # Said in the skill's own words, so it routes without a routing question.
 REQUEST = {
     "system": "Design the design system for {title}: direction, DESIGN.md and the library.",
@@ -145,6 +168,18 @@ SAVE = (
     "(screen files, component files, previews), and the handoff (direction or change "
     "summary, Final Prompt, Build Notes) to {handoff}."
 )
+# design-engine makes only the outputs it is asked for, so the brief names them (`outputs`).
+ENGINE_SAVE = (
+    "Design only: no application code. This brief is the owner's ask to save, so write every "
+    "file named under outputs to disk inside `allowed`, and the handoff ({parts}) to {handoff}."
+)
+ENGINE_REVIEW = (
+    "Report only: write nothing but the result JSON. The score line and the open findings go "
+    "in checks. Save nothing under Learn, and ask no next step."
+)
+
+
+PROMPT_WHY = "the coding plan builds from it, so run the brief's prompt output"
 
 
 class Refused(ValueError):
@@ -325,9 +360,9 @@ def _design_set(base: Path, skill: str | None) -> dict | None:
     if skill == design.SELF:
         library = design.DOCS
     elif (folder / design.DESIGN_FILE).is_file():
-        library = design.library_of(folder)
+        library = design.library_of(folder, skill)
     else:
-        library = design.ENGINE_LIBRARY if skill == "design-engine" else design.DOCS
+        library = design.ENGINE_LIBRARY if design.is_engine(skill) else design.DOCS
     rel = folder.relative_to(base).as_posix()
     return {
         "root": rel,
@@ -345,7 +380,7 @@ def allowed(base: Path, feat: str | None, skill: str | None) -> list[str]:
     """The paths a design run may write: the feature's own design folder (the set's system/
     folder for the set itself) and result file, and DESIGN.md with the library, since the
     skill keeps its screens and previews there (design-engine: `settings.library`, default
-    docs/designs/)."""
+    docs/designs/, or `previews/` beside a DESIGN.md that has no library)."""
     if feat is None:
         rel = designflow.folder(base, None).relative_to(base).as_posix()
         out = [f"{rel}/**", _result_path(None)]
@@ -353,7 +388,10 @@ def allowed(base: Path, feat: str | None, skill: str | None) -> list[str]:
         out = batch.allow_patterns(base, feat, "design")
     found = _design_set(base, skill)
     if found:
-        for extra in (found["design_md"], f"{found['library']}/**"):
+        extras = [found["design_md"], f"{found['library']}/**"]
+        if design.is_engine(skill):
+            extras.append(f"{found['root']}/previews/**")
+        for extra in extras:
             if extra not in out:
                 out.append(extra)
     return out
@@ -398,6 +436,40 @@ def _prepare_self(base: Path, root: Path, scope: str, found: dict) -> list[str]:
     return [f"{found['root']}/{w}" for w in written]
 
 
+def _engine_outputs(mode: str, kind: str, found: dict, handoff: str) -> dict:
+    """What design-engine makes in this run, and where. Naming it leaves its own output
+    questions with nothing to ask, in either edition (design-handoff.md, The brief)."""
+    if mode == "review":
+        return {"want": ["report"]}
+    out = {
+        "want": ["mockup", "docs"] if kind == "system" else ["mockup", "prompt", "docs"],
+        "mockup": (
+            "one self-contained HTML page per screen "
+            + ("of the pilot: " if kind == "system" else "in scope: ")
+            + f"{found['library']}/previews/<screen>.html"
+        ),
+        "docs": (
+            f"{found['design_md']} with its tokens, settings, and Components and Screens index rows"
+            if kind == "system"
+            else f"{found['design_md']}, with a Components and a Screens index row for all this "
+            "run draws. Read it again just before you change it, and touch only this run's "
+            "rows: another run may work on the same file"
+        ),
+        "library": (
+            "full edition (extras/ is installed): yes, the full library, one file per "
+            f"foundation, component and screen in {found['library']}/. Core edition: DESIGN.md "
+            "alone is complete; put `—` in the file column and link to no library file"
+        ),
+        "settled": "this is the whole choice: ask no output question, first or last",
+    }
+    if kind != "system":
+        out["prompt"] = (
+            f"the Final Prompt, in {handoff}, under a heading that says `Final Prompt` in "
+            "English: the coding plan builds from it"
+        )
+    return out
+
+
 def brief(
     root: Path,
     scope: str,
@@ -430,6 +502,7 @@ def brief(
     prepared = (
         _prepare_self(base, root, scope, found) if skill == design.SELF and kind == "system" else []
     )
+    engine = design.is_engine(skill)
     if mode == "redesign" and not notes:
         saved = designflow.folder(base, feat) / NOTES
         notes = saved.read_text(encoding="utf-8").strip() if saved.is_file() else None
@@ -453,11 +526,14 @@ def brief(
     rules = list(RULES)
     if skill != design.SELF:
         rules[1] = SKILL_LIBRARY_RULE.format(skill=skill)
+        rules[1] += SET_TOKENS_RULE if kind == "system" else TOKENS_RULE
         rules.insert(0, SKILL_RULE.format(skill=skill))
         rules.append(SKILL_CHECKS_RULE.format(skill=skill))
         if who["design_trace"]:
-            rules[rules.index(RULES[2])] = TRACE_RULE
+            rules[rules.index(RULES[2])] = TRACE_RULE + (ENGINE_TRACE if engine else "")
     rules.append(TURNS)
+    if engine:
+        rules += [ENGINE_OWNER_RULE, ENGINE_PLACES_RULE]
     scope_rows = _scope(base, feat, kind)
     owner = (
         designflow.answers(base, feat)
@@ -468,12 +544,25 @@ def brief(
         )
         else []
     )
-    skill_mode = ENGINE_MODES[mode] if skill == "design-engine" else None
-    if skill == "design-engine" and mode == "system" and (owner or _draft(found)):
+    skill_mode = None
+    if engine:
+        skill_mode = ENGINE_MODES[mode]
         # A run that stopped at the owner's turn picks up there (design-engine: Continue).
-        skill_mode = "continue (resume at the open turn)"
+        if mode == "system" and (owner or _draft(found)):
+            skill_mode = "continue (resume at the open turn)"
+        elif mode == "redesign" and owner:
+            skill_mode += " (resume at the open turn)"
     handoff = (designflow.folder(base, feat) / designflow.HANDOFF).relative_to(base).as_posix()
     listed = ", ".join(scope_rows) or "in scope"
+    save = None
+    if engine:
+        parts = "Selected direction or Result report, "
+        parts += "Build Notes" if kind == "system" else "Final Prompt, Build Notes"
+        save = (
+            ENGINE_REVIEW if mode == "review" else ENGINE_SAVE.format(parts=parts, handoff=handoff)
+        )
+    elif skill != design.SELF:
+        save = SAVE.format(handoff=handoff)
     request = REQUEST[mode].format(
         title=fm.get("title") or feat,
         screens=listed,
@@ -501,7 +590,8 @@ def brief(
         "notes": notes,
         "answers": owner,
         "rules": rules,
-        "save": SAVE.format(handoff=handoff) if skill != design.SELF else None,
+        "save": save,
+        "outputs": _engine_outputs(mode, kind, found, handoff) if engine else None,
         "design_set": {
             "root": found["root"],
             "design_md": found["design_md"],
@@ -561,7 +651,7 @@ def result(root: Path, scope: str, base: Path, feat: str | None, file: Path) -> 
     skill = design.skill_of(tooling)
     if not skill:
         findings.append("no design skill is chosen: foundation.py set --design-skill <name>|self")
-    elif data.get("skill") != skill:
+    elif not design.same_skill(data.get("skill"), skill):
         findings.append(
             f"the result names skill {data.get('skill')!r}, but {skill} must draw this project; "
             "run the brief through it"
@@ -589,13 +679,23 @@ def result(root: Path, scope: str, base: Path, feat: str | None, file: Path) -> 
             # Every mode: the skill's set stays sound, and the screens asked for are indexed.
             screens = None if kind == "system" else _scope(base, feat, kind)
             trace = audience.profile(base)["design_trace"]
-            findings += design.check_external(found["folder"], screens, skill, trace)
+            checked = design.check_external(found["folder"], screens, skill, trace)
+            yes = [a for a in designflow.answers(base, feat) if a["confirms"]]
+            for n, finding in enumerate(checked):
+                if yes and "settings.status is" in finding:
+                    checked[n] = finding + (
+                        f": the owner said yes on {yes[-1]['at'][:10]} "
+                        f'("{yes[-1]["text"]}"), so set it to confirmed {yes[-1]["at"][:10]}'
+                    )
+            findings += checked
         elif kind == "system" and found:
             mode = tooling.get("design", "foundation")
             findings += design.check(
                 found["folder"], mode if mode in design.SCREEN_MODES else "foundation"
             )
     handoff = str(data.get("handoff") or "").strip("/")
+    # A feature's coding plan builds from design-engine's Final Prompt, so it cannot be missing.
+    builds = status == "done" and not review and feat is not None and design.is_engine(skill)
     if handoff:
         if ".." in handoff.split("/") or not any(
             parallel_guard._matches(handoff, a) for a in allowed_paths
@@ -603,6 +703,12 @@ def result(root: Path, scope: str, base: Path, feat: str | None, file: Path) -> 
             findings.append(f"{handoff} is outside the allowed paths")
         elif not (base / handoff).is_file():
             findings.append(f"{handoff} does not exist")
+        elif builds and not re.search(
+            r"^#+ .*Final Prompt", (base / handoff).read_text(encoding="utf-8"), re.M | re.I
+        ):
+            findings.append(f"{handoff} has no `Final Prompt` section; {PROMPT_WHY}")
+    elif builds:
+        findings.append(f"no handoff with the Final Prompt; {PROMPT_WHY}")
     out = {
         "feature": feat,
         "status": status,

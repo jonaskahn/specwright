@@ -55,6 +55,17 @@
   changed a feature first, `chain.py rebase` binds this one again.
 - Data format: change rows gain `features` and `changes`.
 
+### design-engine, core and full
+- **Both editions work.** Core keeps the whole design in DESIGN.md, and that is now a complete
+  design set; full adds its library files. The files show which one drew, so there is no setting.
+- **The brief names the outputs:** a mockup per screen, the Final Prompt and DESIGN.md, with the
+  place for each. A feature without its Final Prompt goes back, since the coding plan builds on it.
+- **Your yes counts.** The brief says that the answers in it are yours and that nobody is away, so
+  a confirmed pilot gives a confirmed DESIGN.md and not a draft.
+- **Plugin installs** (`design-engine:design-engine`) are treated like any other install.
+- "Use design-engine" is saved without a second question. A design review only reports: it no
+  longer claims to mark screens in the library.
+
 ### Fixes
 - The card no longer fails on a feature without business rules.
 - A new feature no longer asks for an analysis of existing code.

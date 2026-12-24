@@ -83,7 +83,7 @@ plan.
   project design set into the repository, with the task that does it, or `None — reason`. No
   task draws or changes a design file (`_shared/references/design-handoff.md`).
   A UI skeleton built close to the design (`_shared/references/skeleton.md`) reads
-  `DESIGN.md`, every component file and the screen files before its first task. The theme
+  `DESIGN.md`, and every component and screen file there is, before its first task. The theme
   task maps the tokens. One task per related set of shared components builds them with every
   variant and state. The catalogue task shows them. The screen tasks lay out each placeholder
   as its screen file says. The task that completes the screens carries the mockup comparison
@@ -91,11 +91,12 @@ plan.
   A feature whose design was drawn by a design subagent lists its pictures in `mockups:`;
   the screen tasks read them as references (`_shared/references/design-handoff.md`).
   With a named design skill, the screen tasks build from the skill's own record: the
-  feature's `design/handoff.md` (Final Prompt and Build Notes), the library's screen file for
-  each screen, the component files it lists, and DESIGN.md's tokens; name them in `Change:` and
-  write no design file. The task that completes the screens runs `design_handoff.py brief
+  feature's `design/handoff.md` (Final Prompt and Build Notes), DESIGN.md's tokens and, when the
+  library has them, the screen file for each screen and the component files it lists; name them
+  in `Change:` and write no design file. A set that is DESIGN.md alone is complete
+  (`_shared/references/design-handoff.md`, design-engine's two editions). The task that completes the screens runs `design_handoff.py brief
   --mode review` through the skill on the built screens and carries the skill's score line in
-  its `Evidence:`; the skill marks its screens `built` or `verified` itself.
+  its `Evidence:`; a review only reports, so no design file changes.
 - `## Open Dev questions` — `None`, or Q records (`--stage dev`); a blocking one stops forge
   from marking its tasks planned. An answered one becomes `- Q-001 answered by DEC-004: <answer>`.
 - One `### TASK-…` section per task that is `planned` or beyond, in dependency order, with:

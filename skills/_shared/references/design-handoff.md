@@ -50,6 +50,24 @@ UI direction). If one is found, offer it. If none is found, suggest design-engin
 (github.com/jonaskahn/design-engine) once, and say that any design skill works, or that
 specwright can draw on its own (`self`). The user picks. Never install a skill.
 
+**The user names one** ("use design-engine"): that is the pick. Save it at once with the name it
+is installed under and do not ask again. A plugin install is called `<plugin>:<skill>`
+(`design-engine:design-engine`); both names mean the same skill. Not installed: say so.
+
+## design-engine's two editions
+
+design-engine comes as **core** (uploads, the plugin, `npx`) and **full** (its installers). Both
+work here. Nobody picks or saves an edition: the files a run leaves show which one drew.
+
+| | Core | Full |
+| --- | --- | --- |
+| Design set | DESIGN.md alone; index rows show `—` as the file | DESIGN.md, and a file per foundation, component and screen in `docs/designs/` |
+| A feature | mockups, the handoff with its Final Prompt, DESIGN.md's rows | the same, and its component and screen files |
+| Trace IDs (agents audience) | in the handoff, under `Serves` | in each screen file |
+| Emails, GNOME, KDE, Qt | not covered: tell the owner that these need the full edition | covered |
+
+A set drawn by core and later run with full stays valid: the files come as screens are drawn.
+
 ## Where it runs
 
 | Target | Mode | What it makes |
@@ -67,8 +85,8 @@ skill's own DESIGN.md, with its `settings:` block). They never wait for FEAT-000
 
 **A change request with screens.** `record.py change` and `chain.py draft --cr` print the design
 step when the feature has screens: set the gate (`gate --set plan`), keep the change as the
-owner's notes (`redesign --notes`), run `brief --mode redesign` through the skill, check the
-`result`, `confirm`. The CR's tasks then build the confirmed design. Its plan waits for the
+owner's notes (`redesign --notes`), run `brief --mode redesign` through the
+skill, check the `result`, `confirm`. The CR's tasks then build the confirmed design. Its plan waits for the
 confirm (`chain.py gate plans --cr`).
 
 ## Does the feature wait for its design?
@@ -114,6 +132,7 @@ JSON, and nothing else." With no subagent, follow `say_without_subagent` yoursel
 | `answers` | the owner's answers to the skill's own questions in this run, in their words ([The skill's own turns](#the-skills-own-turns)) |
 | `rules` | the hard rules below; with a named skill, first "load and run the skill, draw nothing by hand" |
 | `save` | named skill only: design only, no code, and this brief is the owner's ask to write every file the run makes to disk, with the handoff in the feature's `design/handoff.md` |
+| `outputs` | design-engine only: what it makes in this run and where (a mockup per screen, the Final Prompt, DESIGN.md; the full edition also its library files), so it asks no output question. A `review` wants a report only |
 | `design_set` | where DESIGN.md and the library live (`design/`). A named skill treats that folder as the project root; design-engine looks for DESIGN.md only at the repository root, `docs/` and `design/` |
 | `allowed` | the only paths the subagent may write: the feature's `design/` folder (the set's `design/system/` for `system`) and `design_set`'s DESIGN.md and library |
 | `result` | where to write the result JSON, and its shape |
@@ -128,24 +147,28 @@ JSON, and nothing else." With no subagent, follow `say_without_subagent` yoursel
   screen files the scope needs and lists them under `library`. Only a change to a DESIGN.md
   token or setting goes under `asks`, since it reaches every screen.
 - No spec IDs, story numbers or source paths in design files. **Agents audience, named skill:**
-  each screen file lists the features and criteria it serves by ID, in its own section; DESIGN.md
-  and shared library files stay free of IDs.
+  each screen file lists the features and criteria it serves by ID, in its own section (with no
+  screen files, the handoff does); DESIGN.md and shared library files stay free of IDs.
 - Pictures (PNG, or a static HTML preview) go in the library's screens or previews folder.
 - Stop and put a question under `questions` rather than guess at something the user must decide.
 - **Named skill:** run its own gate and verify steps and put the score line and open findings in
   `checks`. The lead trusts them: it never redoes the skill's checks another way.
 - Ask nothing `intent` or `answers` settles: they are the owner's decisions. A turn only the
   owner can settle stops the run with `needs_input` (below).
+- **design-engine:** this is not an unattended run, storage is permanent, and an answer marked
+  `confirms` is the owner's yes, so it locks DESIGN.md as `confirmed <date>`. No probe files in
+  the project, nothing in the owner's home folder.
 
 **Why the brief says this much.** design-engine asks only what the request, the codebase and
 the library leave open, and takes intent from the request with its source. `intent` is that
 request, so the routing question shrinks to what the spec really leaves open (usually the
-look and the market). And a design-only run on a confirmed library writes nothing to disk
-unless asked; `save` is the ask, so the screens, previews and handoff are there for the check.
+look and the market). It makes only the outputs it is asked for, and a design-only run on a
+confirmed library writes nothing to disk unless asked; `outputs` and `save` are that ask, so the
+previews, the Final Prompt and DESIGN.md are there for the check and for the coding plan.
 
 **Skill modes.** For design-engine: `system` runs `sketch` (design only, no code), `shell` and
-`screens` run `continue`, `redesign` runs `tune` with the notes, `review` runs `review`. For any
-other skill, name the goal in plain words and let the skill choose. For `self`, follow
+`screens` run `continue`, `redesign` runs `tune` with the notes, `review` runs
+`review`. For any other skill, name the goal in plain words and let the skill choose. For `self`, follow
 [design-docs.md](design-docs.md) and draw each screen as a static HTML preview.
 
 ## The skill's own turns
@@ -165,8 +188,10 @@ default is not an answer.
 **One confirmation.** When the owner confirms what the skill showed (its pilot, or a redesign),
 keep that answer with `--confirms`. A `done` result that passes its check is then saved as
 `design: confirmed`, with no second confirmation; the owner already said yes to those
-pictures. Without such an answer, or when the result carries `asks`, it stays `drawn` and the
-owner confirms as before. Either way the run's answers move to `design/answers-log.md`.
+pictures. A named skill's DESIGN.md must then say `confirmed` too; when it still says `draft`, the
+check names the answer and its date, and the finding goes back to the skill. Without such an
+answer, or when the result carries `asks`, it stays `drawn` and the owner confirms as before.
+Either way the run's answers move to `design/answers-log.md`.
 
 ## The result
 
@@ -194,16 +219,20 @@ folder; the design system lives in the project design set (`design/`: DESIGN.md 
 library beside it). A `system` result names no feature. `status` is `done`, `needs_input`
 (questions block the rest) or `failed` (say why in `checks`).
 
-`skill` names the skill that made the files, and must match `tooling.design_skill`.
+`skill` names the skill that made the files, and must match `tooling.design_skill` (with or
+without its plugin).
 `handoff` (named skill) is the skill's own handoff, saved inside `allowed`: for design-engine
-the direction or change summary, the Final Prompt and the Build Notes. `library` lists the
-library files the run wrote, each with the skill's status. `checks` is the skill's own score.
+the direction or change summary, the Final Prompt and the Build Notes. A feature drawn by
+design-engine is refused without a `Final Prompt` section there. `library` lists the
+library files the run wrote, each with the skill's status; empty in the core edition. `checks` is
+the skill's own score.
 
 `design_handoff.py result [--feat FEAT-NNN] --file <result.json>` checks it: `skill` matches,
 every path inside `allowed`, every picture present, every scoped screen covered. With a named
 skill it also runs `check_external` on the design set in every mode: DESIGN.md carries the
 skill's `settings:` block (a set with none, or with specwright's own `## Map`, was written by
-hand and is refused), is confirmed, and indexes every scoped screen. It registers each picture as a
+hand and is refused), is confirmed, and indexes every scoped screen. A set with no library file
+passes for design-engine when DESIGN.md links to none. It registers each picture as a
 `mockup` asset, sets `design: drawn` and `mockups: [ASSET-NNN, ...]` in the feature's front
 matter, and prints the questions and asks. Then the lead shows the user the pictures and asks:
 confirm, or redesign with notes.
@@ -223,17 +252,18 @@ state. Its `checks` go in the task's Evidence.
   brief to run. Draw while the owner is in the conversation, since the skill's turns need them.
 - A change request's `redesign` before its tasks (above).
 - After the build: the task that completes a feature's screens runs `brief --mode review`
-  through the skill on the built screens. The skill marks its screens `built` or `verified`
-  with their source paths in its own library, and the score line goes in the task's Evidence.
+  through the skill on the built screens. The review only reports: its score line goes in the
+  task's Evidence, and each open finding becomes a fix in the task or a redesign the owner asks
+  for. The set keeps its own statuses (`designed`); what is built is read from the tasks.
 
 ## What the code builds from
 
 The repository's copy of the set comes from FEAT-000's tasks. With a named skill, a feature's
 screen tasks build from the skill's own record, not from the pictures alone: the feature's
 `design/handoff.md` (its Final Prompt holds the content, states, motion, acceptance and Avoid
-list), the library's screen file for each screen and the component files it lists, and
-DESIGN.md's tokens. A task copies the confirmed set files its screens add into the repository;
-no task draws or changes them. The coding plan names them (sw-forge `plan-detail.md`, Design
+list), DESIGN.md's tokens and conventions, and, when the library has them, the screen file for
+each screen and the component files it lists. A task copies the confirmed set files its screens
+add into the repository; no task draws or changes them. The coding plan names them (sw-forge `plan-detail.md`, Design
 docs).
 
 ## Several features at once

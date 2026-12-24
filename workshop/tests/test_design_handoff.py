@@ -229,6 +229,58 @@ class HandoffTests(unittest.TestCase):
         (self.root / "design/docs/designs/screens").mkdir(parents=True, exist_ok=True)
         return "design/docs/designs"
 
+    CORE = """---
+version: alpha
+name: Shop
+colors:
+  primary: "#000000"
+settings:
+  status: {status}
+  library: docs/designs/
+---
+
+## Overview
+Direction: Quiet counter
+
+Details: inline
+
+## Components
+| component | file | source | status |
+|---|---|---|---|
+| button | — | none | designed |
+| old-toast | — | none | removed |
+
+## Screens
+| screen | file | source | status |
+|---|---|---|---|
+| Home | — | / | designed |
+| Refund form | — | /refund | designed |
+"""
+
+    def core_set(self, status="confirmed 2026-12-20"):
+        """The set as design-engine's core edition leaves it: DESIGN.md alone, no library."""
+        self.write("design/DESIGN.md", self.CORE.format(status=status))
+
+    def drawn(self, skill="design-engine", folder="work/general/FEAT-001/design"):
+        """A done result for FEAT-001, with its picture and the handoff on disk."""
+        self.write(f"{folder}/refund-form.html", "<html></html>")
+        rel = "work/general/FEAT-001/design/handoff.md"
+        self.write(rel, "# Handoff\n\n## 2. Final Prompt\n\nBuild the form.\n")
+        picture = {"screen": "Refund form", "path": f"{folder}/refund-form.html"}
+        return {
+            "status": "done",
+            "skill": skill,
+            "mode": "screens",
+            "feature": "FEAT-001",
+            "pictures": [picture],
+            "handoff": rel,
+        }
+
+    def check_result(self, body, *feat):
+        self.write("res.json", json.dumps(body))
+        code, out, _ = self.run_cli("result", *feat, "--file", str(self.root / "res.json"))
+        return code, out
+
     def agents(self):
         workspace.set_governance(workspace.find_root(self.root), "REF", "audience", "agents")
 
@@ -266,9 +318,7 @@ class HandoffTests(unittest.TestCase):
         )
         self.assertTrue(any("Each screen file lists" in r for r in data["rules"]))
         self.write(f"{library}/screens/refund-form.md", "# Refund form\n\nServes AC-001-1.\n")
-        self.write("work/general/FEAT-001/design/refund-form.png", "png")
-        picture = {"screen": "Refund form", "path": "work/general/FEAT-001/design/refund-form.png"}
-        body = {"status": "done", "skill": "design-engine", "pictures": [picture]}
+        body = self.drawn()
         self.write("res.json", json.dumps(body))
         code, out, _ = self.run_cli(
             "result", "--feat", "FEAT-001", "--file", str(self.root / "res.json")
@@ -336,12 +386,7 @@ class HandoffTests(unittest.TestCase):
         self.choose("design-engine")
         self.design_set()
         self.run_cli("answer", "--feat", "FEAT-001", "--text", "Cards, not a table")
-        self.write("work/general/FEAT-001/design/refund-form.png", "png")
-        picture = {"screen": "Refund form", "path": "work/general/FEAT-001/design/refund-form.png"}
-        self.write(
-            "res.json",
-            json.dumps({"status": "done", "skill": "design-engine", "pictures": [picture]}),
-        )
+        self.write("res.json", json.dumps(self.drawn()))
         code, out, _ = self.run_cli(
             "result", "--feat", "FEAT-001", "--file", str(self.root / "res.json")
         )
@@ -420,6 +465,102 @@ class HandoffTests(unittest.TestCase):
         designflow.update(self.root, None, {"design": "confirmed"})
         self.assertIsNone(designflow.waits(self.root, "FEAT-001", "accept"))
         self.assertFalse((self.root / "work/foundation").exists())
+
+    # ---- design-engine, core and full editions ------------------------------------------
+
+    def test_a_core_set_carries_a_feature_from_brief_to_confirmed(self):
+        self.choose("design-engine")
+        self.core_set()
+        feat = ("--feat", "FEAT-001")
+        code, data, err = self.run_cli("brief", "--mode", "screens", *feat)
+        self.assertEqual(code, 0, err)
+        previews = f"{data['design_set']['library']}/previews"
+        self.assertEqual(previews, "design/docs/designs/previews")
+        code, out = self.check_result(self.drawn(folder=previews), *feat)
+        self.assertEqual((code, out["findings"]), (0, []))
+        self.assertEqual(self.run_cli("confirm", *feat)[0], 0)
+        # Core may also put its previews beside DESIGN.md.
+        code, out = self.check_result(self.drawn(folder="design/previews"), *feat)
+        self.assertEqual((code, out["findings"]), (0, []))
+
+    def test_a_full_set_passes_the_same_way(self):
+        self.choose("design-engine")
+        library = self.design_set()
+        self.write(f"{library}/components/button.md", "# Button\n")
+        self.write(f"{library}/screens/refund-form.md", "# Refund form\n")
+        body = self.drawn(folder=f"{library}/previews")
+        body["library"] = [{"path": f"{library}/screens/refund-form.md", "status": "designed"}]
+        code, out = self.check_result(body, "--feat", "FEAT-001")
+        self.assertEqual((code, out["findings"]), (0, []))
+
+    def test_the_brief_names_the_outputs_and_where_they_go(self):
+        self.choose("design-engine")
+        self.core_set()
+        feat = ("--feat", "FEAT-001")
+        _, data, _ = self.run_cli("brief", "--mode", "screens", *feat)
+        self.assertEqual(data["outputs"]["want"], ["mockup", "prompt", "docs"])
+        self.assertIn("work/general/FEAT-001/design/handoff.md", data["outputs"]["prompt"])
+        self.assertIn("design/DESIGN.md", data["outputs"]["docs"])
+        self.assertIn("full edition", data["outputs"]["library"])
+        _, data, _ = self.run_cli("brief", "--mode", "system")
+        self.assertEqual(data["outputs"]["want"], ["mockup", "docs"])
+        _, data, _ = self.run_cli("brief", "--mode", "review", *feat)
+        self.assertEqual(data["outputs"], {"want": ["report"]})
+        self.assertIn("Report only", data["save"])
+        self.choose("another-skill")
+        self.design_set()
+        _, data, _ = self.run_cli("brief", "--mode", "screens", *feat)
+        self.assertIsNone(data["outputs"])
+        self.assertIn("write every file", data["save"])
+
+    def test_a_feature_without_the_final_prompt_goes_back(self):
+        self.choose("design-engine")
+        self.core_set()
+        body = self.drawn()
+        self.write(body["handoff"], "# Handoff\n\n## Build Notes\n\nNone.\n")
+        code, out = self.check_result(body, "--feat", "FEAT-001")
+        self.assertEqual(code, 1)
+        self.assertTrue(any("`Final Prompt`" in f for f in out["findings"]), out)
+        body.pop("handoff")
+        code, out = self.check_result(body, "--feat", "FEAT-001")
+        self.assertEqual(code, 1)
+        self.assertTrue(any("no handoff" in f for f in out["findings"]), out)
+
+    def test_a_confirmed_answer_must_confirm_the_set(self):
+        self.choose("design-engine")
+        _, data, _ = self.run_cli("brief", "--mode", "system")
+        owner = next(r for r in data["rules"] if "not an unattended run" in r)
+        self.assertIn("confirms: true", owner)
+        self.assertTrue(any(".design-engine/" in r for r in data["rules"]))
+        self.core_set(status="draft")
+        self.run_cli("answer", "--text", "Yes, this one", "--confirms")
+        self.write("design/previews/home.html", "<html></html>")
+        body = {
+            "status": "done",
+            "skill": "design-engine",
+            "mode": "system",
+            "pictures": [{"screen": "Home", "path": "design/previews/home.html"}],
+        }
+        code, out = self.check_result(body)
+        self.assertEqual(code, 1)
+        finding = next(f for f in out["findings"] if "settings.status is draft" in f)
+        self.assertIn('"Yes, this one"', finding)
+        self.assertIn("set it to confirmed 20", finding)
+        self.core_set()
+        code, out = self.check_result(body)
+        self.assertEqual((code, out["design"]), (0, "confirmed"))
+
+    def test_a_plugin_install_is_the_same_skill(self):
+        self.choose("design-engine:design-engine")
+        self.core_set()
+        code, data, err = self.run_cli("brief", "--mode", "screens", "--feat", "FEAT-001")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(data["skill_mode"], "continue")
+        self.assertIn("Load the skill design-engine:design-engine", data["rules"][0])
+        self.assertTrue(data["outputs"])
+        for name in ("design-engine", "design-engine:design-engine"):
+            code, out = self.check_result(self.drawn(skill=name), "--feat", "FEAT-001")
+            self.assertEqual((code, out["findings"]), (0, []))
 
 
 if __name__ == "__main__":
