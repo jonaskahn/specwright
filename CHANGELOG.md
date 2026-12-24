@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (2.2.1)
+## 2.2.1
 
 ### Diagrams
 - **New look, Field.** White pieces on flat areas of colour. The colour names the owner and stays the same
