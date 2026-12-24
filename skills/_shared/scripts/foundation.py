@@ -82,6 +82,7 @@ import re  # noqa: E402
 from kitlib import (  # noqa: E402
     adopt,
     appnotes,
+    audience,
     coderoots,
     convention,
     design,
@@ -260,6 +261,9 @@ def main(argv=None):
                 "ask": appnotes.questions(saved),
                 "note": "ask one only when the brief does not answer it; save with --fact",
             }
+            if not audience.profile(base)["question_reasons"]:
+                for part, key in ((out, "questions"), (out["facts"], "ask")):
+                    part[key] = [{k: v for k, v in q.items() if k != "why"} for q in part[key]]
             print(json.dumps(out, indent=2))
             return 0
         if a.command == "analyze":
@@ -335,6 +339,7 @@ def main(argv=None):
                 folder = paths.foundation_dir(base, a.feat.split(":")[-1])
             spot = None if a.dir else program.place(root, scope)
             findings = foundation.layout_findings(folder, saved, profile, shared=not spot)
+            rules = {}
             if spot and saved.get("ai_workflow", "none") != "none":
                 # The parent folder's shared documents, beside the project's own reference set.
                 findings += [
@@ -351,10 +356,15 @@ def main(argv=None):
                     )
                 ]
                 findings += appnotes.findings(notes, files)
+                rules = {
+                    "rules": appnotes.counts(notes),
+                    "show_rules": audience.profile(base)["rules_shown"],
+                }
             out = {
                 "dir": str(folder),
                 "findings": findings,
                 "warnings": foundation.file_warnings(folder, saved, profile),
+                **rules,
             }
             print(json.dumps(out, indent=2))
             return 1 if findings else 0

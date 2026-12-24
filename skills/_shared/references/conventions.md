@@ -85,6 +85,11 @@ the fact. `foundation.py repo-check --feat FEAT-000` fails while a fact has no a
 has no reason. When a fact changes later ("we now take payments"), change that row's rules and
 nothing else.
 
+`repo-check --feat` also returns `rules` (how many of each decision) and `show_rules`. When that
+is true (`audience.md`), show the person the table before you write the files, one line per rule,
+and change what they ask. When it is false, go on and report the counts. Questions are asked
+either way.
+
 ## 5. Read the pages of the chosen version
 
 Do this on the web when the feature is implemented, never from memory: a rule from memory often

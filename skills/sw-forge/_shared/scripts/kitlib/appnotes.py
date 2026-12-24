@@ -126,6 +126,16 @@ def _empty(cell: str) -> bool:
     return cell.strip() in ("", tables.EMPTY, "-", UNSET)
 
 
+def counts(path: Path) -> dict[str, int]:
+    """How many rules each decision has, for the report."""
+    if not path.is_file():
+        return {}
+    rules = section(path.read_text(encoding="utf-8"), "Rules that")
+    said = [(row + ["", ""])[1].strip().lower() for row in (rules.rows if rules else [])]
+    found = {d: sum(1 for word in said if word.startswith(d)) for d in DECISIONS}
+    return {d: n for d, n in found.items() if n}
+
+
 def _fits(read: str, chosen: str) -> bool:
     """A page about 15 fits 15.2, and one about 15.2 fits 15; `any` always fits."""
     if read.strip().lower() == "any" or not chosen:

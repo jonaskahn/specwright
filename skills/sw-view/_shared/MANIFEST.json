@@ -1,6 +1,6 @@
 {
  "files": {
-  "references/audience.md": "0c5228b3e3ba",
+  "references/audience.md": "2a1376457a5c",
   "references/capabilities/knowledge.md": "4e4bbd686366",
   "references/data-format.md": "c81d3de75eb0",
   "references/graph-model.md": "f95baedb29ed",
@@ -19,7 +19,7 @@
   "scripts/kitlib/__init__.py": "bff2f23bd7d1",
   "scripts/kitlib/activity.py": "1aea9767014a",
   "scripts/kitlib/agentfile.py": "61fd071a7b77",
-  "scripts/kitlib/audience.py": "b2a47eac37a6",
+  "scripts/kitlib/audience.py": "e3645cc55d5b",
   "scripts/kitlib/blockers.py": "30603713cdd3",
   "scripts/kitlib/boards.py": "b5f4b914a57d",
   "scripts/kitlib/chain.py": "93de8c594ed1",

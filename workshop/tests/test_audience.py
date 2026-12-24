@@ -55,7 +55,14 @@ class ProfileTests(unittest.TestCase):
         fusion = audience.profile_of("fusion")
         on = [k for k, v in fusion.items() if v is True]
         self.assertEqual(
-            set(on), set(audience.REFUSALS) | {"illustration_warning", "review_record_tracked"}
+            set(on),
+            set(audience.REFUSALS)
+            | {
+                "illustration_warning",
+                "review_record_tracked",
+                "question_reasons",
+                "rules_shown",
+            },
         )
         self.assertFalse(fusion["design_trace"])
         for key in audience.REFUSALS:

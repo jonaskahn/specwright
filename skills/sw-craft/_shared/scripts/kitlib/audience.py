@@ -45,6 +45,11 @@ PROFILES: dict[str, dict[str, Any]] = {
         "plan_brief": True,
         # debate.py: the review record (findings table) is tracked in git with the feature.
         "review_record_tracked": True,
+        # foundation.py questions: each option comes with the reason for the pick.
+        "question_reasons": True,
+        # Agent files: the person sees which rules the app's facts added, changed or left out
+        # before the files are written (conventions.md, Keep the reason).
+        "rules_shown": True,
         # Design handoff: screen files of a named design skill list the features and criteria
         # they serve by ID (design-handoff.md, Audience). Fusion keeps design files ID-free.
         "design_trace": False,
@@ -62,6 +67,8 @@ PROFILES: dict[str, dict[str, Any]] = {
         "task_recap": False,
         "plan_brief": False,
         "review_record_tracked": False,
+        "question_reasons": False,
+        "rules_shown": False,
         "design_trace": True,
         "drawing_save": "ask",
     },

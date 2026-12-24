@@ -67,6 +67,10 @@ class Notes(unittest.TestCase):
             self.path.write_text(text)
             self.assertEqual(len(appnotes.findings(self.path, files)), left, rows)
 
+    def test_the_report_counts_the_rules_by_decision(self):
+        self.write(("a", "added", "x"), ("b", "left out", "y"), ("c", "Added", "z"))
+        self.assertEqual(appnotes.counts(self.path), {"added": 2, "left out": 1})
+
     def test_a_bare_language_is_no_fact_about_the_kind(self):
         profile = {"layers": {"backend": {"language": "go"}}}
         self.assertNotIn("kind", appnotes.known(profile, foundation.default_tooling(profile)))

@@ -160,6 +160,27 @@ class NothingIsWrittenWhileItIsOpen(unittest.TestCase):
         self.assertEqual(out["dir"], str(self.repo.resolve()))
         self.assertFalse([f for f in out["findings"] if "has no answer" in f])
 
+    def test_both_audiences_get_the_same_files_and_the_same_questions(self):
+        seen = {}
+        for name in ("fusion", "agents"):
+            workspace.set_governance(self.root, "REF", "audience", name)
+            asked = self.cli("questions")[1]["questions"]
+            self.assertEqual("why" in asked[0], name == "fusion")
+            self.cli("set", "--design", "none", "--part", "packages/ui=part")
+            code, out, err = self.cli("draft", "--feat", "FEAT-000")
+            self.assertEqual(code, 0, err)
+            base = workspace.scope_dir(self.root, "REF")
+            files = {f: (base / f).read_bytes() for f in out["files"]}
+            checked = self.cli("repo-check", "--feat", "FEAT-000")[1]
+            self.assertEqual(checked["show_rules"], name == "fusion")
+            self.assertEqual(checked["rules"], {})
+            path = stack.path_for(self.root, "REF")
+            data = stack.load(path)
+            data.pop("tooling")
+            stack.save(path, data)
+            seen[name] = ([q["key"] for q in asked], files)
+        self.assertEqual(seen["fusion"], seen["agents"])
+
     def test_the_draft_waits_for_the_pick_of_frameworks(self):
         path = stack.path_for(self.root, "REF")
         data = stack.load(path)
