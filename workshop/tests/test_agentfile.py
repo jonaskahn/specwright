@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kitlib import agentfile, convention, foundation
+from kitlib import agentfile, convention, foundation, layout
 
 SHOP = {
     "layers": {
@@ -125,6 +125,44 @@ class SeveralProjects(unittest.TestCase):
         self.assertIn("Commit here first", text)
 
 
+class KitWords(unittest.TestCase):
+    OLD = (
+        "# Shop — instructions for coding agents\n\nSource: https://example.test/rules.md\n\n"
+        "## Stack (locked sha256:abcdef123456)\n\n- No new dependency outside the fixed stack.\n"
+    )
+
+    def test_what_an_earlier_version_left_is_named_once(self):
+        found = agentfile.kit_phrases(self.OLD)
+        self.assertEqual(len(found), 4)
+        self.assertIn("## Stack (locked sha256:abcdef123456)", found)
+
+    def test_a_team_may_use_the_same_words(self):
+        text = "- Ask the code owner before you change a lock file.\n- The price is fixed.\n"
+        self.assertEqual(agentfile.kit_phrases(text), [])
+
+    def test_nothing_the_kit_writes_now_is_one_of_them(self):
+        rows = [layout.entry("Backend", "backend", "Go", [], False)]
+        texts = [written(WEB, design="per-feature"), written(API), layout.guide_md("Shop", rows)]
+        texts += [layout.shared_doc_md(rel, "Shop") for rel, _, _ in layout.SHARED_DOCS]
+        texts += [layout.architecture_md("Shop", "backend")]
+        for text in texts:
+            self.assertEqual(agentfile.kit_phrases(text), [])
+            self.assertIsNone(foundation.TOOL_WORDS.search(text))
+            for word in ("sha256", "locked", "confirmed scope", "acceptance criteri", "https://"):
+                self.assertNotIn(word, text)
+
+    def test_repo_check_names_the_old_line_and_an_outside_link(self):
+        tooling = foundation.default_tooling(API)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "AGENTS.md").write_text(self.OLD)
+            found = "\n".join(foundation.repo_findings(folder, tooling, []))
+            warned = foundation.file_warnings(folder, tooling, API)
+        self.assertIn("still holds '## Stack (locked sha256:abcdef123456)'", found)
+        self.assertEqual(len(warned), 1)
+        self.assertIn("links to https://example.test/rules.md", warned[0])
+
+
 class Repeats(unittest.TestCase):
     def test_a_phrase_of_six_words_is_found_once_as_one_quote(self):
         text = (
@@ -153,7 +191,7 @@ class Repeats(unittest.TestCase):
             for at, text in (("backend", rule * 2), ("frontend", rule)):
                 (folder / at).mkdir()
                 (folder / at / "AGENTS.md").write_text(text)
-            found = foundation.repeat_warnings(folder, tooling, SHOP)
+            found = foundation.file_warnings(folder, tooling, SHOP)
         self.assertEqual(
             found, ['backend/AGENTS.md says twice: "ask the team before you change a price"']
         )

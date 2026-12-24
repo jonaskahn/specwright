@@ -278,6 +278,32 @@ def render(title: str, opening: list[str], sections: list[tuple[str, list[str]]]
     return "\n".join(lines).rstrip() + "\n"
 
 
+# ---- words that only make sense in the kit ------------------------------------------------
+
+# Whole phrases an earlier version of this file held. Single words such as "owner" or "lock" are
+# not listed: a team may use them in its own rules.
+KIT_PHRASES = (
+    r"^## Stack \((?:fixed|locked|proposed)[^\n]*",
+    r"\(locked sha256[^\n)]*\)?",
+    r"\bsha256:[0-9a-f]{6,}",
+    r"^Source: https?://\S+",
+    r"Principles adapted from[^\n]*",
+    r"^# .* — (?:instructions|guide) for coding agents$",
+    r"outside the fixed stack",
+    r"Every acceptance criterion [^\n]* has a test",
+    r"is a question for the owner, never drawn in a task",
+    r"^## Definition of done$",
+    r"^## Code describes itself$",
+)
+
+
+def kit_phrases(text: str) -> list[str]:
+    """What an earlier version left in a product file, as it stands there."""
+    found = [m.group(0) for p in KIT_PHRASES for m in re.finditer(p, text, re.M)]
+    # The hash inside a heading is part of that heading: name it once.
+    return [f for f in found if not any(f != other and f in other for other in found)]
+
+
 # ---- the same thing said twice ------------------------------------------------------------
 
 PHRASE = 6

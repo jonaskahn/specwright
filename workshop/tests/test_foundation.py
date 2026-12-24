@@ -363,7 +363,7 @@ class FoundationOffer(WorkflowTestCase):
         self.assertTrue(offer["suggest"])
         self.assertEqual(offer["mode"], "adopt")
         self.assertIn("agents", offer["missing"])
-        self.assertTrue(any("lock hash" in line for line in offer["work"]))
+        self.assertTrue(any("(locked sha256:abc)" in line for line in offer["work"]))
         self.assertIn("scan --write", offer["action"])
 
     def test_a_partial_repository_is_offered_only_what_is_missing(self):

@@ -82,8 +82,8 @@ class AdoptTests(unittest.TestCase):
         text = "\n".join(found["actions"])
         for part in (
             "each rule in one place",
-            "names an outside source",
-            "lock hash",
+            "'Principles adapted from somewhere.'",
+            "'## Stack (locked sha256:abc)'",
             "specification tool",
             "docs/conventions/rust.md",
             "CLAUDE.md",

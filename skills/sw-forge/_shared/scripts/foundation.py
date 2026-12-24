@@ -338,7 +338,7 @@ def main(argv=None):
             out = {
                 "dir": str(folder),
                 "findings": findings,
-                "warnings": foundation.repeat_warnings(folder, saved, profile),
+                "warnings": foundation.file_warnings(folder, saved, profile),
             }
             print(json.dumps(out, indent=2))
             return 1 if findings else 0

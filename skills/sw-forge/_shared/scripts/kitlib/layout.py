@@ -132,7 +132,7 @@ def shared_doc_md(rel: str, project: str) -> str:
             "",
         ]
     else:
-        lines += ["UNKNOWN — write this from the confirmed scope and the projects' code.", ""]
+        lines += ["UNKNOWN — write this from what the projects are for and from their code.", ""]
     return "\n".join(lines)
 
 

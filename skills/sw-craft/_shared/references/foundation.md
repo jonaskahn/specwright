@@ -70,7 +70,7 @@ or `none` (does not apply):
 | Concern | What the scan reads | Typical work |
 | --- | --- | --- |
 | stack | build and pin files (`Cargo.toml` + `rust-toolchain.toml`, `package.json`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, …) against `stack.yaml` | record the stack the code uses (`stack.py detect --write`); settle any difference with the owner; lock it |
-| agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | bring it to the current sections, each rule in one place; remove an old lock hash, a line that names an outside source or a pointer to the spec folder; link the conventions; carry over rules that only another file has |
+| agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | bring it to the current sections, each rule in one place; remove what an earlier version left (a lock hash, a `Source:` line) and any pointer to the spec folder; link the conventions; carry over rules that only another file has |
 | design | `DESIGN.md` and `docs/design/` through the design check; design facts in the code (Tailwind config, token files, Featurebook) | the project design set adopts them (`design-handoff.md`): old files keep every token, component and screen; or the set is drawn from the values the code already defines |
 | conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files from the project's own rules first, then trusted guides (see Conventions follow the project); the project's rule wins |
 | tooling | Makefile, formatter, linter, tests, CI, hooks | add only what is missing; `make check` calls the commands that already exist |
@@ -351,8 +351,10 @@ says each thing once (`kitlib/agentfile.py`). Each section owns one topic:
 - Which rules this app needs comes from facts about it: `conventions.md`, before you write one.
   A rule for this app goes in the section that owns its topic.
 - `foundation.py repo-check` lists under `warnings` each phrase of six words or more that stands
-  twice, in `AGENTS.md` or in it and a conventions file. Code, commands and tables do not count.
-  Say it once, or tell the owner why it stays.
+  twice, in `AGENTS.md` or in it and a conventions file, and each link to an outside page. Code,
+  commands and tables do not count. Say it once, or tell the owner why it stays.
+- No word that only makes sense in the kit: no lock, hash, acceptance criterion or item ID.
+  `repo-check` fails on the exact lines an earlier version wrote; a team's own words are free.
 
 With several apps each app folder gets this complete file for itself, and the root file is an
 index of them (One app or separate apps). The generator does not write `CLAUDE.md`.

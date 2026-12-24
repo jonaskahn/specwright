@@ -17,7 +17,6 @@ the project file, so later sessions know the project was adopted and what was fo
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any
 
@@ -76,9 +75,6 @@ PINS = (
     "global.json",
     "go.mod",
 )
-OLD_LOCK = "(locked sha256"
-OLD_CREDIT = "Principles adapted from"
-OLD_SOURCE = re.compile(r"^Source: https?://", re.M)
 
 
 def _present(code: Path, names: tuple[str, ...]) -> list[str]:
@@ -110,10 +106,9 @@ def _agents(code: Path, tooling: dict[str, Any], targets: list[dict[str, str]]) 
             actions.append("fill the places still UNKNOWN from the facts about the app")
         if said:
             actions.append(f"say each thing once ({len(said)} repeated phrases)")
-    if OLD_CREDIT in text or OLD_SOURCE.search(text):
-        actions.append("remove the line that names an outside source; the rules stay")
-    if OLD_LOCK in text:
-        actions.append("remove the lock hash from the Stack heading")
+    old = agentfile.kit_phrases(text)
+    if old:
+        actions.append("remove what an earlier version left: " + "; ".join(f"'{o}'" for o in old))
     if foundation.TOOL_WORDS.search(text):
         actions.append("remove the lines that name the specification tool or its folder")
     missing = [

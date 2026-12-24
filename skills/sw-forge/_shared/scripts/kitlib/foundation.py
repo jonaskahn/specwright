@@ -849,7 +849,13 @@ def repo_findings(
             checked.append(folder / extra)
     checked += sorted(folder.glob("*/AGENTS.md"))
     for path in checked:
-        hit = TOOL_WORDS.search(path.read_text(encoding="utf-8", errors="replace"))
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if path.name == "AGENTS.md":
+            findings += [
+                f"{path.relative_to(folder).as_posix()} still holds '{old}' from an earlier version"
+                for old in agentfile.kit_phrases(text)
+            ]
+        hit = TOOL_WORDS.search(text)
         if hit:
             findings.append(
                 f"{path.relative_to(folder).as_posix()} names the specification tool "
@@ -858,11 +864,12 @@ def repo_findings(
     return findings
 
 
-def repeat_warnings(
+def file_warnings(
     folder: Path, tooling: dict[str, Any], profile: dict[str, Any] | None
 ) -> list[str]:
-    """What each project's `AGENTS.md` says twice, alone or with one of its conventions files.
-    A child is compared with itself only: every project's file is complete on its own."""
+    """What each project's `AGENTS.md` says twice, alone or with one of its conventions files,
+    and where it links outside the repository. A child is compared with itself only: every
+    project's file is complete on its own."""
     out: list[str] = []
     subs = sub_projects(tooling)
     places = [(layer_folder(tooling, k), sub_tooling(tooling, k)) for k in subs]
@@ -874,6 +881,10 @@ def repeat_warnings(
         name = "AGENTS.md" if at == "." else f"{at}/AGENTS.md"
         text = agents.read_text(encoding="utf-8")
         out += [f'{name} says twice: "{said}"' for said in agentfile.repeats(text)]
+        out += [
+            f"{name} links to {link}: keep it only when the team wrote it"
+            for link in re.findall(r"https://[^\s)>`]+", text)
+        ]
         for target in convention.targets(profile, own):
             rel = f"{convention.DIR}/{target['slug']}.md"
             if (here / rel).is_file():
