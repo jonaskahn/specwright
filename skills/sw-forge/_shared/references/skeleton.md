@@ -59,7 +59,8 @@ the BA line, `design-handoff.md`) and the mockups registered as assets (`status`
 - **The layout** follows the Layout of `DESIGN.md` and what the mockups draw: the same regions
   in the same order, sized and spaced with the tokens.
 - **Each placeholder screen** shows its regions and components in the order its screen file
-  lists (without one, as its mockup arranges them), with sample content and no business logic.
+  lists (without one, as its mockup arranges them: design-engine's core edition keeps the whole
+  design in DESIGN.md and writes no screen files), with sample content and no business logic.
 - **Each screen with a mockup is compared with it**: captured at the mockup's width and set
   beside it. The evidence lists every difference with its reason, and the owner accepts each.
 - The feature's `assets:` lists the mockups and its UI/UX cites each, so review sees them.

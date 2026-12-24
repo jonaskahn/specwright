@@ -44,6 +44,7 @@ MODES = ("none", *SCREEN_MODES)
 # the design subagent with the model's own skill. A named skill keeps its own library format,
 # so `check` is replaced by `check_external` for it (design-handoff.md).
 SELF = "self"
+ENGINE = "design-engine"
 _SKILL_NAME = re.compile(r"^[a-z0-9][a-z0-9._:-]{0,63}$")
 
 # Canonical section order of the DESIGN.md format; Specwright's Map comes last.
@@ -219,6 +220,24 @@ def skill_of(tooling: dict[str, Any] | None) -> str | None:
     """The design skill that draws the project design set, `self`, or None when not chosen."""
     value = (tooling or {}).get("design_skill")
     return str(value) if value else None
+
+
+def plain_name(skill: str | None) -> str:
+    """The skill's own name, without the plugin it was installed with: a plugin install is
+    called `<plugin>:<skill>`, so `design-engine:design-engine` is `design-engine`."""
+    return str(skill or "").rsplit(":", 1)[-1]
+
+
+def same_skill(a: str | None, b: str | None) -> bool:
+    """Both name one skill; a name without its plugin matches the full one."""
+    if not a or not b:
+        return False
+    return a == b or (plain_name(a) == plain_name(b) and not (":" in a and ":" in b))
+
+
+def is_engine(skill: str | None) -> bool:
+    """design-engine, in either edition and however it was installed."""
+    return plain_name(skill) == ENGINE
 
 
 def external(tooling: dict[str, Any] | None) -> bool:
@@ -589,22 +608,50 @@ def check(root: Path, screens: str = "foundation") -> list[str]:
 
 
 # design-engine's default library folder. Its DESIGN.md names the folder in `settings.library`;
-# this default is only read when that key is missing.
+# this default is only read when that key is missing. Only its full edition fills the folder:
+# the core edition keeps the whole design in DESIGN.md, and its index rows name no file.
 ENGINE_LIBRARY = "docs/designs"
 
 
-def library_of(root: Path) -> str:
+def library_of(root: Path, skill: str | None = None) -> str:
     """Where a named design skill keeps its files: `settings.library`, else design-engine's
-    `docs/designs` when that folder exists, else docs/design."""
+    `docs/designs` when that skill draws or the folder exists, else docs/design."""
     design = root / DESIGN_FILE
     fm = frontmatter.parse(design.read_text(encoding="utf-8")).fm if design.is_file() else None
-    fallback = ENGINE_LIBRARY if (root / ENGINE_LIBRARY).is_dir() else DOCS
+    engine = is_engine(skill) or (root / ENGINE_LIBRARY).is_dir()
+    fallback = ENGINE_LIBRARY if engine else DOCS
     value = str(((fm or {}).get("settings") or {}).get("library") or fallback)
     return value.strip().strip("/") or fallback
 
 
 def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
+def index_names(root: Path, section: str) -> list[str]:
+    """The names in one index table of DESIGN.md (`Components`, `Screens`): the first cell of
+    each row, without parts that were removed from the product."""
+    path = root / DESIGN_FILE
+    if not path.is_file():
+        return []
+    names, header = [], True
+    for line in _section_body(path.read_text(encoding="utf-8"), section).splitlines():
+        if not line.strip().startswith("|"):
+            header = True
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header or set("".join(cells)) <= set("-: "):
+            header = False
+            continue
+        if cells[0] and cells[-1].lower() != "removed":
+            names.append(cells[0].strip("`"))
+    return names
+
+
+def _dead_links(root: Path, text: str) -> list[str]:
+    """Design files DESIGN.md links to that are not on disk."""
+    targets = {t.split("#", 1)[0] for t in _LINK.findall(text) if "://" not in t}
+    return sorted(t for t in targets if t.endswith(".md") and not (root / t).is_file())
 
 
 def check_external(
@@ -617,6 +664,9 @@ def check_external(
     specwright's own `## Map`), has its tokens and is confirmed, nothing is UNKNOWN or TBD, no
     design file names a specification item, the library stays inside the folder, and every
     screen asked for is in the Screens index or has its own file.
+
+    design-engine's core edition writes DESIGN.md alone, so for that skill a set with no
+    library file is complete when DESIGN.md links to none.
 
     `trace` (the agents audience): a screen file in the library's screens/ folder may name the
     stories and criteria it serves; every other design file stays free of specification IDs.
@@ -652,15 +702,22 @@ def check_external(
             f"{DESIGN_FILE}: has specwright's own '## {MAP}' section, the self route's layout; "
             f"{who} keeps its own indexes"
         )
-    library = library_of(root)
+    library = library_of(root, skill)
     folder = (root / library).resolve()
     if folder != root.resolve() and root.resolve() not in folder.parents:
         found.append(f"{DESIGN_FILE}: settings.library {library} leaves the folder")
         folder = None
     elif not folder.is_dir():
-        found.append(f"{library}/ is missing")
+        if not is_engine(skill):
+            found.append(f"{library}/ is missing")
         folder = None
     files = [design] + (sorted(p for p in folder.rglob("*.md") if p.is_file()) if folder else [])
+    if is_engine(skill) and len(files) == 1:
+        for rel in _dead_links(root, text):
+            found.append(
+                f"{DESIGN_FILE}: links to {rel}, which does not exist; write the file, or keep "
+                "the design in DESIGN.md alone (no link, `—` in the index)"
+            )
     for path in files:
         rel = path.relative_to(root).as_posix()
         body = path.read_text(encoding="utf-8")

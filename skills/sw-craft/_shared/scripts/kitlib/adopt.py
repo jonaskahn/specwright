@@ -139,9 +139,16 @@ def _design(code: Path, ui: bool, tooling: dict[str, Any]) -> dict[str, Any]:
                 + ", ".join(sources)
             ]
         return {"state": "create", "sources": sources, "actions": actions}
-    findings = design.check(code)
-    components = len(list((code / design.COMPONENTS).glob("*.md")))
-    screens = len(list((code / design.SCREENS).glob("*.md")))
+    if design.external(tooling):
+        # A named design skill keeps its own format; it is never rewritten into the self one.
+        skill = design.skill_of(tooling)
+        library = code / design.library_of(code, skill)
+        findings = design.check_external(code, skill=skill)
+        folders = (library / "components", library / "screens")
+    else:
+        findings = design.check(code)
+        folders = (code / design.COMPONENTS, code / design.SCREENS)
+    components, screens = (len(list(f.glob("*.md"))) for f in folders)
     out = {
         "sources": sources,
         "components": components,

@@ -664,7 +664,7 @@ def _design_check(a, base, data, ui=False) -> int:
     mode = mode if mode in design.SCREEN_MODES else "foundation"
     # A named design skill keeps its own library format: check only what specwright needs.
     if design.external(tooling):
-        findings = design.check_external(folder)
+        findings = design.check_external(folder, skill=design.skill_of(tooling))
     else:
         findings = design.check(folder, mode)
     if a.feat and not a.dir:

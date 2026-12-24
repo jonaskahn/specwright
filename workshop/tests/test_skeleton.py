@@ -215,6 +215,33 @@ class DesignTests(unittest.TestCase):
         qs = skeleton.questions(PROFILE, None, found)
         self.assertIn("1 component file(s)", qs[2]["q"])
 
+    def test_a_named_skill_with_or_without_library_files(self):
+        tooling = {"design_skill": "design-engine"}
+        out = paths.design_set_dir(self.base)
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "DESIGN.md").write_text(
+            "---\nname: Shop\ncolors:\n  primary: '#000'\n---\n\n## Components\n\n"
+            "| component | file | source | status |\n|---|---|---|---|\n"
+            "| button | — | none | designed |\n\n## Screens\n\n"
+            "| screen | file | source | status |\n|---|---|---|---|\n| Home | — | / | designed |\n"
+        )
+        entry = {"kind": "web", "items": ["layout", "components"]}
+        found = skeleton.design_of(self.base, tooling=tooling)
+        self.assertEqual((found["components"], found["screens"]), (["button"], ["Home"]))
+        self.assertTrue(found["has"])
+        self.assertIsNone(found["library"])
+        text = "\n".join(skeleton.feature_sections("web", entry, "FEAT-001", design=found).values())
+        self.assertIn("1 components in `DESIGN.md` (button)", text)
+        self.assertNotIn("docs/design", text)
+        # The full edition: the files are read, and the feature names their real folder.
+        (out / "docs/designs/components").mkdir(parents=True)
+        (out / "docs/designs/components/card.md").write_text("# Card\n")
+        found = skeleton.design_of(self.base, tooling=tooling)
+        self.assertEqual((found["components"], found["library"]), (["card"], "docs/designs"))
+        text = "\n".join(skeleton.feature_sections("web", entry, "FEAT-001", design=found).values())
+        self.assertIn("`docs/designs/components/`", text)
+        self.assertNotIn("docs/design/", text)
+
     def test_the_draft_adds_design_items_once_and_respects_the_owner(self):
         found = {"has": True}
         entry = {"kind": "web", "items": ["layout"]}

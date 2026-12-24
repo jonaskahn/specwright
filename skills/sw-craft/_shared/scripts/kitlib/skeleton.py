@@ -749,21 +749,29 @@ def design_of(
     library, in the project design set, else in a code root) and the mockups registered as
     assets. `has` is true when either exists. With a named design skill
     (`tooling.design_skill`), the components and screens are read from the skill's own
-    library (`settings.library`), and `skill` names it."""
+    library (`settings.library`), and `skill` names it. A set without library files
+    (design-engine's core edition) gives the names in DESIGN.md's own indexes instead.
+    `library` is the folder that holds the files, or None when DESIGN.md is all there is."""
     folders = [paths.design_set_dir(base), *(roots or [])]
     found = next((f for f in folders if (f / design_lib.DESIGN_FILE).is_file()), None)
     components: list[str] = []
     screens: list[str] = []
     tokens = False
+    where: str | None = design_lib.DOCS
     skill = design_lib.skill_of(tooling) if design_lib.external(tooling) else None
     if found is not None:
         if skill:
-            library = found / design_lib.library_of(found)
+            where = design_lib.library_of(found, skill)
+            library = found / where
             comp_dir, screen_dir = library / "components", library / "screens"
         else:
             comp_dir, screen_dir = found / design_lib.COMPONENTS, found / design_lib.SCREENS
         components = sorted(p.stem for p in comp_dir.glob("*.md"))
         screens = sorted(p.stem for p in screen_dir.glob("*.md"))
+        if skill and not components and not screens:
+            components = design_lib.index_names(found, "Components")
+            screens = design_lib.index_names(found, "Screens")
+            where = None
         fm = frontmatter.parse((found / design_lib.DESIGN_FILE).read_text(encoding="utf-8")).fm
         tokens = bool(fm) and "UNKNOWN" not in str(fm)
     mockups = [a for a, _k, _p in design_lib.visual_assets(base) if a.startswith("ASSET-")]
@@ -774,6 +782,7 @@ def design_of(
         "tokens": tokens,
         "components": components,
         "screens": screens,
+        "library": where,
         "mockups": mockups,
         "pictures": pictures,
         "has": bool(components) or pictures,
@@ -865,7 +874,9 @@ def questions(
         if design and design.get("has") and kind in UI_KINDS:
             seen = (
                 f" Found: {len(design['mockups'])} mockup(s), "
-                f"{len(design['components'])} component file(s); the skeleton builds the "
+                f"{len(design['components'])} "
+                + ("component file(s)" if design.get("library") else "component(s) in DESIGN.md")
+                + "; the skeleton builds the "
                 "shared components close to them."
             )
         out.append(
@@ -1139,6 +1150,8 @@ def feature_sections(
     styled = bool(ui and design and design.get("has"))
     comps = (design or {}).get("components") or []
     mocks = (design or {}).get("mockups") or []
+    # Where the design set keeps its files; None: DESIGN.md holds the whole design.
+    library = (design or {}).get("library", design_lib.DOCS)
     acs = []
     for n, (key, label, _, (given, when, then)) in enumerate(chosen, 1):
         if styled and key == "layout":
@@ -1150,8 +1163,11 @@ def feature_sections(
             )
         if styled and key == "components" and comps:
             given = (
-                f"the {len(comps)} component files in `docs/design/components/` "
+                f"the {len(comps)} component files in `{library}/components/` "
                 f"({', '.join(comps)}) and the tokens in `DESIGN.md`"
+                if library
+                else f"the {len(comps)} components in `DESIGN.md` ({', '.join(comps)}) and its "
+                "tokens"
             )
         acs.append(
             f"### AC-{num}-{n} — {label[0].upper()}{label[1:]}\n\n- **Given** {given}\n"
@@ -1160,9 +1176,14 @@ def feature_sections(
     if ui:
         n = len(acs) + 1
         look = (
-            "with its regions and components in the order its screen file in "
-            "`docs/design/screens/` lists (without one, as its mockup arranges them), filled "
-            "with sample content, and the features that will fill it named"
+            (
+                "with its regions and components in the order its screen file in "
+                f"`{library}/screens/` lists (without one, as its mockup arranges them), filled "
+                if library
+                else "with its regions and components in the order its mockup arranges them, "
+                "filled "
+            )
+            + "with sample content, and the features that will fill it named"
             if styled
             else "shows its name and the features that will fill it"
         )
@@ -1226,10 +1247,11 @@ def feature_sections(
         design_lines = (
             "\n\nDesign: "
             + (
-                f"shared components {', '.join(comps)} (`docs/design/components/`)"
+                f"shared components {', '.join(comps)} "
+                + (f"(`{library}/components/`)" if library else "(`DESIGN.md`)")
                 if comps
                 else "the shared components are documented before they are built "
-                "(`docs/design/components/`)"
+                + (f"(`{library}/components/`)" if library else "(`DESIGN.md`)")
             )
             + "; layout and tokens in `DESIGN.md`."
             + (f"\n\nVisuals:{visuals}" if visuals else "")
@@ -1244,9 +1266,14 @@ def feature_sections(
         "Context": (
             f"App: `{layer}` ({kind}). Holds: {', '.join(k for k, *_ in chosen)}. "
             + (
-                "Design source: `DESIGN.md` and `docs/design/` ("
-                f"{len(comps)} component files, {len((design or {}).get('screens') or [])} "
-                "screen files), from the confirmed project design set that FEAT-000 brings in"
+                (
+                    f"Design source: `DESIGN.md` and `{library}/` ({len(comps)} component "
+                    f"files, {len((design or {}).get('screens') or [])} screen files)"
+                    if library
+                    else f"Design source: `DESIGN.md` ({len(comps)} components, "
+                    f"{len((design or {}).get('screens') or [])} screens)"
+                )
+                + ", from the confirmed project design set that FEAT-000 brings in"
                 + (f"; mockups {', '.join(mocks)} are references" if mocks else "")
                 + ". The words decide where a picture differs. "
                 if styled

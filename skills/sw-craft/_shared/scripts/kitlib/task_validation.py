@@ -467,8 +467,8 @@ def plan_findings(base: Path, feat: str) -> list[str]:
     ui = any(markdown.task_layer(blocks[t].title) in schema.UI_TASK_LAYERS for t in planned)
     if ui and _design_mode(base) != "none" and plan_doc.DESIGN_SECTION not in plan.sections:
         out.append(
-            f"{feat}: plan section '{plan_doc.DESIGN_SECTION}' is missing; name the docs/design "
-            "files the UI tasks add or update, or None with a reason"
+            f"{feat}: plan section '{plan_doc.DESIGN_SECTION}' is missing; name the design "
+            "files the UI tasks bring in or build from, or None with a reason"
         )
     files = {t: plan.tasks[t].touches() for t in plan.tasks if t in planned}
     out += overlap_findings(files, blocks)

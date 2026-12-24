@@ -1,5 +1,6 @@
 """Design documents: DESIGN.md + docs/design/, complete, confirmed and isolated from code."""
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -355,6 +356,31 @@ class ExternalCheckTests(unittest.TestCase):
         empty = self.root / "other"
         empty.mkdir()
         self.assertEqual(design.library_of(empty), "docs/design")
+
+    def test_a_set_that_is_design_md_alone_passes_for_the_engine(self):
+        shutil.rmtree(self.root / "docs")
+        # The index still links to library files: they have to be there.
+        found = design.check_external(self.root, ["Checkout"], "design-engine")
+        self.assertEqual(len(found), 1, found)
+        self.assertIn("links to docs/designs/screens/checkout.md", found[0])
+        core = ENGINE.replace("[screens/checkout.md](docs/designs/screens/checkout.md)", "—")
+        put(self.root / "DESIGN.md", core)
+        for skill in ("design-engine", "design-engine:design-engine"):
+            self.assertEqual(design.check_external(self.root, ["Checkout"], skill), [])
+        # A previews folder alone changes nothing; another skill still needs its library.
+        put(self.root / "docs/designs/previews/checkout.html", "<html></html>")
+        self.assertEqual(design.check_external(self.root, ["Checkout"], "design-engine"), [])
+        shutil.rmtree(self.root / "docs")
+        self.assertIn("docs/designs/ is missing", design.check_external(self.root, skill="other"))
+        self.assertEqual(design.index_names(self.root, "Screens"), ["Checkout", "Orders"])
+
+    def test_a_skill_keeps_its_name_with_and_without_its_plugin(self):
+        engine, plugin = "design-engine", "design-engine:design-engine"
+        self.assertTrue(design.is_engine(engine) and design.is_engine(plugin))
+        self.assertTrue(design.same_skill(engine, plugin) and design.same_skill(plugin, engine))
+        self.assertFalse(design.same_skill("a:draw", "b:draw"))
+        self.assertFalse(design.same_skill(None, engine))
+        self.assertFalse(design.is_engine("self"))
 
     def test_the_skill_setting_names_who_draws(self):
         self.assertFalse(design.external({}))
