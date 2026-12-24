@@ -11,7 +11,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from kitlib import foundation, paths, review, skeleton, stack, workspace
+from kitlib import convention, foundation, paths, review, skeleton, stack, workspace
 from tests.support import put
 from tests.test_design import BUTTON, CHECKOUT, DESIGN
 
@@ -148,11 +148,11 @@ class GeneratedFeatureTests(unittest.TestCase):
         self.assertIn("`cargo-llvm-cov` when it is missing", acs)
 
     def test_convention_seed_rules_appear_once_under_idioms(self):
-        text = foundation.convention_md(
+        text = convention.page(
             {"slug": "rust", "name": "rust", "kind": "language", "language": "rust"}
         )
         idioms = text.split("## Idioms\n")[1].split("\n## ")[0]
-        for rule in foundation.clean_code("rust"):
+        for rule in convention.clean_code("rust"):
             self.assertIn(rule, idioms)
             self.assertEqual(text.count(rule), 1)
         self.assertIn("UNKNOWN", idioms)

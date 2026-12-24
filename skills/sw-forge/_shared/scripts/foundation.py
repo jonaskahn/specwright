@@ -71,6 +71,7 @@ import re  # noqa: E402
 from kitlib import (  # noqa: E402
     adopt,
     coderoots,
+    convention,
     design,
     designflow,
     foundation,
@@ -423,7 +424,7 @@ def main(argv=None):
         text = feature_doc.read_text(encoding="utf-8")
         fm = frontmatter.parse(text).fm or {}
         bo = a.bo or next(iter(fm.get("bo") or []), None)
-        targets = foundation.convention_targets(profile, tooling)
+        targets = convention.targets(profile, tooling)
         # Existing code: the feature adopts what the repository already has instead of replacing it.
         scans = _scans(root, scope, profile, tooling, ui)
         found = adopt.summary(scans) if any(s["mode"] == "adopt" for s in scans) else None
@@ -484,8 +485,8 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
     def conventions(at: str, items: list[dict]) -> None:
         for target in items:
             write(
-                layout._at(at, f"{foundation.CONVENTIONS_DIR}/{target['slug']}.md"),
-                foundation.convention_md(target),
+                layout._at(at, f"{convention.DIR}/{target['slug']}.md"),
+                convention.page(target),
                 keep=True,
             )
 
@@ -517,7 +518,7 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
     for layer in subs:
         folder = folders[layer]
         sub = foundation.sub_tooling(tooling, layer)
-        items = foundation.convention_targets(profile, sub)
+        items = convention.targets(profile, sub)
         title = f"{name} {layer}"
         draws = mode != "none" and layer in ui
         at = os.path.normpath(os.path.join(home, folder)).replace(os.sep, "/") if home else folder
@@ -527,7 +528,7 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
                 layer.title(),
                 folder,
                 lines.get(layer, ""),
-                [layout._at(folder, f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md") for t in items]
+                [layout._at(folder, f"{convention.DIR}/{t['slug']}.md") for t in items]
                 if agents
                 else [],
                 draws,
@@ -572,7 +573,7 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
                 name,
                 {root_layer: lines.get(root_layer, "")},
                 lock,
-                foundation.convention_targets(profile, sub),
+                convention.targets(profile, sub),
                 program=spot,
             )
             others = [folders[k] for k in subs if folders[k] != "."]
@@ -585,9 +586,7 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
             )
         write("AGENTS.md", guide)
     if root_layer:
-        conventions(
-            ".", foundation.convention_targets(profile, foundation.sub_tooling(tooling, root_layer))
-        )
+        conventions(".", convention.targets(profile, foundation.sub_tooling(tooling, root_layer)))
     if not spot:
         for rel, text in layout_shared(name).items():
             write(rel, text, keep=True)
@@ -598,16 +597,11 @@ def _convention_files(profile, tooling) -> list[str]:
     """The conventions files the foundation writes, each under its app's folder."""
     subs = foundation.sub_projects(tooling)
     if not subs:
-        return [
-            f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md"
-            for t in foundation.convention_targets(profile, tooling)
-        ]
+        return [f"{convention.DIR}/{t['slug']}.md" for t in convention.targets(profile, tooling)]
     return [
-        layout._at(
-            foundation.layer_folder(tooling, layer), f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md"
-        )
+        layout._at(foundation.layer_folder(tooling, layer), f"{convention.DIR}/{t['slug']}.md")
         for layer in subs
-        for t in foundation.convention_targets(profile, foundation.sub_tooling(tooling, layer))
+        for t in convention.targets(profile, foundation.sub_tooling(tooling, layer))
     ]
 
 

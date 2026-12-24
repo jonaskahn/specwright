@@ -15,7 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from kitlib import coderoots, deps, layout, paths, stack, workspace
+from kitlib import coderoots, convention, deps, layout, paths, stack, workspace
 
 MAP_DIR = "program"  # the parent folder's reference copies, beside a project's foundation
 MAP_FILE = f"{MAP_DIR}/AGENTS.md"
@@ -106,10 +106,7 @@ def _conventions(profile: dict[str, Any] | None, tooling: dict[str, Any]) -> lis
     if tooling.get("declined") or tooling.get("ai_workflow") == "none":
         return []
     shown = tooling if tooling.get("layers") else {**foundation.default_tooling(profile), **tooling}
-    return [
-        f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md"
-        for t in foundation.convention_targets(profile, shown)
-    ]
+    return [f"{convention.DIR}/{t['slug']}.md" for t in convention.targets(profile, shown)]
 
 
 def map_md(root: Path) -> str:

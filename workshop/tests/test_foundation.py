@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "_shared" / "scripts"))
 
-from kitlib import foundation  # noqa: E402
+from kitlib import convention, foundation  # noqa: E402
 from tests.test_workflow import WorkflowTestCase  # noqa: E402
 
 PROFILE = {
@@ -165,7 +165,7 @@ class Foundation(unittest.TestCase):
             }
         }
         t = foundation.default_tooling(profile, "split")
-        targets = foundation.convention_targets(profile, t)
+        targets = convention.targets(profile, t)
         self.assertEqual([x["slug"] for x in targets], ["python", "fastapi", "typescript", "react"])
         root = foundation.agents_md(t, "Demo", {}, None, targets)
         self.assertIn("- FastAPI: `docs/conventions/fastapi.md`", root)
@@ -180,33 +180,31 @@ class Foundation(unittest.TestCase):
         self.assertIn("Write no comment that explains what the code does", root)
         for allowed in ("doc comment the linter", "# noqa: E501", "// SAFETY:", "license header"):
             self.assertIn(allowed, root)
-        self.assertNotIn("unless a comment proves", "\n".join(foundation.clean_code("rust")))
+        self.assertNotIn("unless a comment proves", "\n".join(convention.clean_code("rust")))
         self.assertIn("what you skipped or did not check", root)
         several = {"layers": {"desktop": {"language": "rust", "framework": "GPUI, gpui-kit"}}}
         self.assertEqual(
             [
                 x["slug"]
-                for x in foundation.convention_targets(
-                    several, {"layers": {"desktop": {"language": "rust"}}}
-                )
+                for x in convention.targets(several, {"layers": {"desktop": {"language": "rust"}}})
             ],
             ["rust", "gpui", "gpui-kit"],
         )
         self.assertNotIn("Per-language rules live", root)
-        skeleton = foundation.convention_md(targets[0])
+        skeleton = convention.page(targets[0])
         for part in ("## Sources", "## Naming", "## Idioms", "Tooling: UNKNOWN", "source tag"):
             self.assertIn(part, skeleton)
         self.assertNotIn("Principles in", skeleton)
         self.assertNotIn("SOLID", skeleton)
         self.assertLess(skeleton.index("## Idioms"), skeleton.index("## Sources"))
-        self.assertIn("## Idioms", foundation.convention_md(targets[1]))
+        self.assertIn("## Idioms", convention.page(targets[1]))
         feature_doc = foundation.feature_sections(t, None, "000", targets)
         self.assertIn("Conventions per language and framework", feature_doc["Acceptance criteria"])
         self.assertIn("at most three trusted pages", feature_doc["Acceptance criteria"])
         self.assertIn("a project rule wins over a guide", feature_doc["Acceptance criteria"])
         self.assertNotIn("SOLID", feature_doc["Acceptance criteria"])
         self.assertNotIn("https://", feature_doc["Acceptance criteria"])
-        self.assertEqual(foundation.convention_targets(profile, {**t, "conventions": "none"}), [])
+        self.assertEqual(convention.targets(profile, {**t, "conventions": "none"}), [])
 
     def test_repo_check_wants_sources_no_unknowns_and_no_tool_names(self):
         import tempfile
@@ -214,7 +212,7 @@ class Foundation(unittest.TestCase):
 
         profile = {"layers": {"backend": {"language": "python"}}}
         t = foundation.default_tooling(profile)
-        targets = foundation.convention_targets(profile, t)
+        targets = convention.targets(profile, t)
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             found = foundation.repo_findings(folder, t, targets)
@@ -230,7 +228,7 @@ class Foundation(unittest.TestCase):
             (folder / "AGENTS.md").write_text(foundation.agents_md(t, "Demo", {}, None, targets))
             (folder / "docs/conventions").mkdir(parents=True)
             page = folder / "docs/conventions/python.md"
-            page.write_text(foundation.convention_md(targets[0]))
+            page.write_text(convention.page(targets[0]))
             found = foundation.repo_findings(folder, t, targets)
             self.assertTrue(any("Sources lists no address" in x for x in found), found)
             self.assertTrue(any("still UNKNOWN" in x for x in found), found)
@@ -285,7 +283,7 @@ class Foundation(unittest.TestCase):
         self.assertIn("bare except", foundation.agents_md(single, "Demo", {}))
         for lang in foundation.CATALOG:
             if "alias" not in foundation.CATALOG[lang]:
-                self.assertTrue(foundation.clean_code(lang), lang)
+                self.assertTrue(convention.clean_code(lang), lang)
 
     def test_existing_setup_names_what_the_folder_has(self):
         import tempfile

@@ -21,7 +21,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import design, foundation, stack
+from kitlib import convention, design, foundation, stack
 
 # Files other tools read for agent rules. AGENTS.md is the one the foundation keeps.
 AGENT_FILES = (
@@ -111,9 +111,9 @@ def _agents(code: Path, tooling: dict[str, Any], targets: list[dict[str, str]]) 
     if foundation.TOOL_WORDS.search(text):
         actions.append("remove the lines that name the specification tool or its folder")
     missing = [
-        f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md"
+        f"{convention.DIR}/{t['slug']}.md"
         for t in targets
-        if f"{foundation.CONVENTIONS_DIR}/{t['slug']}.md" not in text
+        if f"{convention.DIR}/{t['slug']}.md" not in text
     ]
     if missing:
         actions.append("tell the agent to read " + ", ".join(missing))
@@ -174,7 +174,7 @@ def _conventions(code: Path, tooling: dict[str, Any], targets: list[dict[str, st
         return {"state": "none", "present": [], "missing": [], "other": other, "actions": []}
     present, missing, stale = [], [], []
     for target in targets:
-        rel = f"{foundation.CONVENTIONS_DIR}/{target['slug']}.md"
+        rel = f"{convention.DIR}/{target['slug']}.md"
         if (code / rel).is_file():
             present.append(rel)
         else:
@@ -184,7 +184,7 @@ def _conventions(code: Path, tooling: dict[str, Any], targets: list[dict[str, st
         for f in foundation.repo_findings(code, {**tooling, "ai_workflow": "none"}, targets)
         if not f.endswith("is missing")
     ]
-    stale = sorted({p.split(":")[0] for p in problems if p.startswith(foundation.CONVENTIONS_DIR)})
+    stale = sorted({p.split(":")[0] for p in problems if p.startswith(convention.DIR)})
     actions = []
     if missing:
         actions.append("write " + ", ".join(missing))
@@ -258,7 +258,7 @@ def scan(
     if not tooling.get("layers"):
         given = {k: v for k, v in tooling.items() if k not in ("layers", "shape")}
         tooling = {**foundation.default_tooling(profile), **given}
-    targets = foundation.convention_targets(profile, tooling)
+    targets = convention.targets(profile, tooling)
     setup = foundation.existing_setup(code)
     if not ui:
         setup.pop("design", None)

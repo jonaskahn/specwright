@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import runapp, schema
+from kitlib import convention, runapp, schema
 
 # Per language: options per concern, first option is the default.
 CATALOG: dict[str, dict[str, Any]] = {
@@ -321,7 +321,6 @@ COMMON = {
     "hooks": ["pre-commit (fmt-check + lint)", "none"],
     "ai_workflow": ["AGENTS.md", "none"],
 }
-CONVENTIONS_DIR = "docs/conventions"
 # The ladder a coding agent climbs before it writes anything new; it stops at the first step
 # that fully works.
 BEFORE_CODE = (
@@ -383,82 +382,10 @@ COMMIT_RULES = (
     "footer), a security fix, a data migration or a revert.",
     "No tool or AI attribution and no emoji, unless this project's own rules ask for them.",
 )
-# A conventions file stays short enough to read before every change.
-CONVENTION_MAX_RULES = 20
-CONVENTION_MAX_LINES = 120
 # Words no file written for the product repository may contain: those files stand alone.
 TOOL_WORDS = re.compile(r"specwright|\bsw-(?:start|craft|forge|ship|view)\b", re.I)
 
 
-# Per language: the few rules that differ from the shared rules. Kept short on purpose; a rule a
-# formatter or linter already enforces is not repeated here.
-CLEAN_CODE: dict[str, list[str]] = {
-    "java": [
-        "Prefer immutable types (records, final fields); no null returns where Optional fits.",
-        "Constructor injection only; no static mutable state.",
-        "Throw specific exceptions; never catch Exception to hide a failure.",
-    ],
-    "kotlin": [
-        "Prefer val and immutable collections; avoid !! outside tests.",
-        "Model states with sealed types, not flags and nulls.",
-        "Keep coroutines structured; never use GlobalScope.",
-    ],
-    "typescript": [
-        "Enable strict mode; no `any`; narrow unknown input at the boundary.",
-        "Prefer small pure functions and named exports; no default exports.",
-        "Handle every promise; no floating promises.",
-    ],
-    "javascript": [
-        "Use const and let, strict equality, and named exports.",
-        "Handle every promise; no floating promises.",
-        "Validate input at the boundary; keep functions small and pure where possible.",
-    ],
-    "python": [
-        "Type-annotate public functions; keep modules small with one purpose.",
-        "Raise specific exceptions; never use a bare except.",
-        "Prefer dataclasses and pure functions; no mutable default arguments.",
-    ],
-    "go": [
-        "Return errors and wrap them with context; no panics for expected failures.",
-        "Accept interfaces, return concrete types; keep interfaces small.",
-        "Pass context.Context first; no package-level mutable state.",
-    ],
-    "dart": [
-        "Prefer const constructors and immutable models.",
-        "Keep widgets small; move logic out of build methods.",
-        "Await every Future or mark it unawaited on purpose.",
-    ],
-    "rust": [
-        "Return Result and use `?`; no unwrap or expect outside tests.",
-        "Prefer borrowing over cloning; avoid `unsafe`, and give each block a `// SAFETY:` note.",
-        "Derive and implement standard traits instead of ad hoc helpers.",
-    ],
-    "c": [
-        "Check every return value and allocation; free what you allocate in one place.",
-        "Keep functions short; no global mutable state.",
-        "Compile with warnings as errors.",
-    ],
-    "php": [
-        "Declare strict_types in every file and type every parameter and return.",
-        "Constructor injection only; no static helpers with state.",
-        "Throw specific exceptions; never suppress errors with @.",
-    ],
-    "ruby": [
-        "Keep methods short and objects single-purpose.",
-        "Rescue specific errors only; never a bare rescue.",
-        "Prefer plain objects and explicit dependencies over metaprogramming.",
-    ],
-    "swift": [
-        "Prefer structs and let; avoid force unwraps outside tests.",
-        "Model failure with throws and Result, not optionals alone.",
-        "Keep types small; mark classes final unless designed for subclassing.",
-    ],
-    "csharp": [
-        "Enable nullable reference types and treat warnings as errors.",
-        "Constructor injection only; async all the way, no .Result or .Wait().",
-        "Throw specific exceptions; never swallow them.",
-    ],
-}
 SHARED_CLEAN_CODE = [
     "Name things for what they mean; a function does one thing and fits on a screen.",
     "No duplicated logic: extract it the second time it is needed, not before.",
@@ -466,11 +393,6 @@ SHARED_CLEAN_CODE = [
     "Handle errors at the boundary with a clear message; never swallow them.",
     "No comment that says what the code does (see Code describes itself).",
 ]
-
-
-def clean_code(language: str) -> list[str]:
-    """The language's own rules; a language without an entry has none beyond the shared ones."""
-    return CLEAN_CODE.get(language, [])
 
 
 def language_of(profile: dict[str, Any] | None, layer: str) -> str | None:
@@ -885,91 +807,6 @@ def _dev_targets(tooling: dict[str, Any], layers: list[str]) -> list[str]:
     ]
 
 
-def convention_targets(
-    profile: dict[str, Any] | None, tooling: dict[str, Any] | None
-) -> list[dict[str, str]]:
-    """One conventions file per language and per framework of the stack, in layer order.
-
-    Each entry: `slug` (the file is docs/conventions/<slug>.md), `name`, `kind` (language or
-    framework) and the `language` it is written in. Empty when the owner chose `none`.
-    """
-    if (tooling or {}).get("conventions", "docs") == "none":
-        return []
-    out: list[dict[str, str]] = []
-
-    def add(name: str, kind: str, language: str) -> None:
-        slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-        if slug and all(t["slug"] != slug for t in out):
-            out.append({"slug": slug, "name": name, "kind": kind, "language": language})
-
-    for layer, entry in ((tooling or {}).get("layers") or {}).items():
-        lang = str(entry.get("language") or "")
-        if lang:
-            add(lang, "language", lang)
-        values = ((profile or {}).get("layers") or {}).get(layer) or {}
-        for framework in re.split(r"\s*[,;+]\s*", str(values.get("framework") or "")):
-            if framework and framework.lower() != lang:
-                add(framework, "framework", lang)
-    return out
-
-
-def convention_md(target: dict[str, str]) -> str:
-    """The skeleton of one conventions file. The coding agent fills it when it implements the
-    foundation: the project's own rules first, then a few trusted pages for the locked
-    versions. Each rule is one line with a source tag and a Good/Bad example; nothing here
-    names the spec tool."""
-    name, kind, lang = target["name"], target["kind"], target["language"]
-    seed = [f"- {rule}" for rule in clean_code(lang)] if kind == "language" else []
-    if kind == "language":
-        sections = [
-            ("Naming", "Files, types, functions, tests: only what the linter does not check."),
-            ("Structure", "Where each kind of code lives."),
-            ("Errors", "How failure is raised, wrapped and shown."),
-            ("Tests", "What a unit test looks like here and what to fake."),
-            (
-                "Idioms",
-                "Keep a rule above only where a source backs it. Add the idioms this project "
-                "needs; a principle such as DRY or YAGNI only as a concrete rule.",
-            ),
-        ]
-    else:
-        sections = [
-            ("How we use it", "Which parts of the framework are used and which are not."),
-            ("Structure", "Where routes, components, services, models and configuration live."),
-            ("Idioms", "The framework's own way to do state, data and errors."),
-            ("Tests", "How framework code is tested here."),
-        ]
-    lines = [
-        f"# {name} conventions",
-        "",
-        f"How we write {name} in this repository"
-        + (f" ({lang})." if kind == "framework" and lang else ".")
-        + " A rule that differs from a cited guide says so.",
-        "",
-        "Tooling: UNKNOWN — the formatter and linter and their config files. What they enforce "
-        "is not repeated here.",
-        "",
-        "Each rule: one imperative line with a source tag, then a Good and a Bad example of at "
-        f"most three lines each. At most {CONVENTION_MAX_RULES} rules.",
-        "",
-    ]
-    for title, hint in sections:
-        body = [f"UNKNOWN — {hint}"]
-        if title == "Structure" and kind == "language" and lang in CATALOG:
-            body = [f"- Keep this layout: {CATALOG[lang]['structure']}."]
-        if title == "Idioms" and seed:
-            body = [*seed, "", *body]
-        lines += [f"## {title}", "", *body, ""]
-    lines += [
-        "## Sources",
-        "",
-        "UNKNOWN — number each page and project file the tags cite: `1. <title>, <address or "
-        "path>, read <date>`.",
-        "",
-    ]
-    return "\n".join(lines)
-
-
 def agents_md(
     tooling: dict[str, Any],
     name: str,
@@ -999,17 +836,19 @@ def agents_md(
             "Before the first line of code, read the conventions of what you are about to "
             "write. They are rules, not background:",
             "",
-            *(f"- {t['name']}: `{CONVENTIONS_DIR}/{t['slug']}.md`" for t in conventions),
+            *(f"- {t['name']}: `{convention.DIR}/{t['slug']}.md`" for t in conventions),
             "",
         ]
         rules.append(
-            f"- The rules per language and framework are in `{CONVENTIONS_DIR}/` (list above, "
+            f"- The rules per language and framework are in `{convention.DIR}/` (list above, "
             "under Before writing code). A rule that is missing or wrong is fixed in that "
             "file in the same change, with its source."
         )
     elif len(tooling.get("layers") or {}) == 1:
         rules += [
-            f"- {lang} — {rule}" for lang in languages_of(tooling) for rule in clean_code(lang)
+            f"- {lang} — {rule}"
+            for lang in languages_of(tooling)
+            for rule in convention.clean_code(lang)
         ]
     elif tooling.get("layers"):
         rules.append("- Per-language rules live in each app folder's own AGENTS.md.")
@@ -1131,37 +970,6 @@ def agents_md(
     )
 
 
-def convention_rule_findings(text: str) -> list[str]:
-    """Size and rule format of one conventions file. A rule is a top-level `- ` line outside
-    Sources; it needs a source tag (`[1]`) or an indented Good/Bad example under it."""
-    findings: list[str] = []
-    lines = text.splitlines()
-    if len(lines) > CONVENTION_MAX_LINES:
-        findings.append(
-            f"{len(lines)} lines, over {CONVENTION_MAX_LINES}; keep the rules that matter"
-        )
-    rules, bare, section = 0, 0, ""
-    for i, line in enumerate(lines):
-        if line.startswith("## "):
-            section = line[3:].strip()
-        if section == "Sources" or not line.startswith("- "):
-            continue
-        rules += 1
-        below = []
-        for nxt in lines[i + 1 :]:
-            if not nxt.startswith((" ", "\t")):
-                break
-            below.append(nxt)
-        example = any(re.match(r"\s+[-*]\s*(Good|Bad)\b", b) for b in below)
-        if not example and not re.search(r"\[\d+\]", line):
-            bare += 1
-    if rules > CONVENTION_MAX_RULES:
-        findings.append(f"{rules} rules, over {CONVENTION_MAX_RULES}; keep the rules that matter")
-    if bare:
-        findings.append(f"{bare} rule(s) with neither a source tag nor a Good/Bad example")
-    return findings
-
-
 def repo_findings(
     folder: Path, tooling: dict[str, Any], conventions: list[dict[str, str]]
 ) -> list[str]:
@@ -1183,11 +991,11 @@ def repo_findings(
             if "## Before writing code" not in text:
                 findings.append("AGENTS.md has no 'Before writing code' section")
             for target in conventions:
-                rel = f"{CONVENTIONS_DIR}/{target['slug']}.md"
+                rel = f"{convention.DIR}/{target['slug']}.md"
                 if rel not in text:
                     findings.append(f"AGENTS.md does not tell the agent to read {rel}")
     for target in conventions:
-        path = folder / CONVENTIONS_DIR / f"{target['slug']}.md"
+        path = folder / convention.DIR / f"{target['slug']}.md"
         rel = path.relative_to(folder).as_posix()
         if not path.is_file():
             findings.append(f"{rel} is missing")
@@ -1200,7 +1008,7 @@ def repo_findings(
         left = len(re.findall(r"\bUNKNOWN\b", text))
         if left:
             findings.append(f"{rel}: {left} section(s) still UNKNOWN")
-        findings += [f"{rel}: {f}" for f in convention_rule_findings(text)]
+        findings += [f"{rel}: {f}" for f in convention.rule_findings(text)]
     for extra in ("Makefile", "DESIGN.md", "README.md"):
         if (folder / extra).is_file():
             checked.append(folder / extra)
@@ -1247,7 +1055,7 @@ def layout_findings(
     One app: exactly `repo_findings` of the folder."""
     subs = sub_projects(tooling)
     if not subs:
-        return repo_findings(folder, tooling, convention_targets(profile, tooling))
+        return repo_findings(folder, tooling, convention.targets(profile, tooling))
     from kitlib import layout
 
     findings: list[str] = []
@@ -1272,7 +1080,7 @@ def layout_findings(
     for layer in subs:
         at = layer_folder(tooling, layer)
         sub = sub_tooling(tooling, layer)
-        targets = convention_targets(profile, sub)
+        targets = convention.targets(profile, sub)
         if at == ".":
             own = repo_findings(folder, sub, targets)
             # The root file is also the guide: its own checks above cover the rest.
@@ -1639,11 +1447,11 @@ def feature_sections(
                 "files, and after them at most three trusted pages per language and framework "
                 "for the locked versions (official guide, a widely used guide or a known "
                 "book), read while this feature is implemented",
-                f"a developer opens `{CONVENTIONS_DIR}/`",
+                f"a developer opens `{convention.DIR}/`",
                 f"it holds {files}; each names its formatter and linter once and holds 10 to "
-                f"{CONVENTION_MAX_RULES} rules a reviewer can check and no tool enforces, each "
+                f"{convention.MAX_RULES} rules a reviewer can check and no tool enforces, each "
                 "one imperative line with a source tag and a Good and a Bad example, in at most "
-                f"{CONVENTION_MAX_LINES} lines; Sources numbers every page and project file used "
+                f"{convention.MAX_LINES} lines; Sources numbers every page and project file used "
                 "with the date read; a project rule wins over a guide and says so; no section "
                 "is left UNKNOWN, no file names a specification tool, and an existing "
                 "conventions file keeps every rule no tool enforces",
@@ -1757,7 +1565,7 @@ def feature_sections(
             "Reference files, beside this feature: "
             "`foundation/Makefile`"
             + (", `foundation/AGENTS.md`" if agent_file else "")
-            + (f", `foundation/{CONVENTIONS_DIR}/`" if conventions else "")
+            + (f", `foundation/{convention.DIR}/`" if conventions else "")
             + (
                 ". Design: the confirmed project design set `design/` (`DESIGN.md` and its "
                 "library), drawn on the BA line; copied in, never redrawn"

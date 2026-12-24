@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kitlib import adopt, foundation, stack
+from kitlib import adopt, convention, foundation, stack
 
 OLD_AGENTS = (
     "# Demo — instructions for coding agents\n\n## 1. Think before coding\n\nState it.\n\n"
@@ -138,7 +138,7 @@ class AdoptTests(unittest.TestCase):
         profile = {"layers": stack.detect(self.code)}
         tooling = {**foundation.default_tooling(profile), "design": "per-feature"}
         found = adopt.summary([adopt.scan(self.code, profile, tooling, ui=True)])
-        targets = foundation.convention_targets(profile, tooling)
+        targets = convention.targets(profile, tooling)
         feature_doc = foundation.feature_sections(tooling, None, "000", targets, existing=found)
         self.assertIn(
             "This is an existing codebase: nothing that works is replaced", feature_doc["Context"]
