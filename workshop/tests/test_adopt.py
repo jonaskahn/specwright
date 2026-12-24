@@ -75,7 +75,7 @@ class AdoptTests(unittest.TestCase):
         self.assertEqual(found["state"], "migrate")
         text = "\n".join(found["actions"])
         for part in (
-            "Before writing code",
+            "each rule in one place",
             "names an outside source",
             "lock hash",
             "specification tool",
@@ -92,7 +92,7 @@ class AdoptTests(unittest.TestCase):
 
     def test_a_current_agents_file_needs_nothing(self):
         tooling = foundation.default_tooling(None)
-        self.put("AGENTS.md", foundation.agents_md(tooling, "Demo", {}))
+        self.put("AGENTS.md", foundation.agents_md(tooling, "Demo"))
         self.assertEqual(adopt.scan(self.code, None, None)["agents"]["state"], "current")
 
     def test_an_old_design_set_is_migrated_and_a_missing_one_reads_the_code(self):

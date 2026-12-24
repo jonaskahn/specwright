@@ -28,11 +28,11 @@ class CommentRule(unittest.TestCase):
         self.assertNotIn("license", part.lower())
         self.assertIn("The rules of `python.md` hold here too", framework)
         self.assertNotIn(codenotes.RULE, framework)
-        self.assertNotIn(codenotes.RULE, foundation.agents_md(tooling, "Demo", {}, None, targets))
+        self.assertNotIn(codenotes.RULE, foundation.agents_md(tooling, "Demo", None, targets))
 
     def test_without_conventions_files_the_rule_stands_in_agents_md(self):
         tooling, _ = project("go")
-        text = foundation.agents_md(tooling, "Demo", {}, None, [])
+        text = foundation.agents_md(tooling, "Demo")
         self.assertIn("one that a tool reads, such as `//nolint:<linter> // <reason>`.", text)
 
     def test_only_the_tools_the_project_uses_are_listed(self):

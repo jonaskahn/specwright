@@ -21,7 +21,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import convention, design, foundation, stack
+from kitlib import agentfile, convention, design, foundation, stack
 
 # Files other tools read for agent rules. AGENTS.md is the one the foundation keeps.
 AGENT_FILES = (
@@ -102,8 +102,12 @@ def _agents(code: Path, tooling: dict[str, Any], targets: list[dict[str, str]]) 
         return {"state": "create", "files": [], "actions": ["write AGENTS.md"]}
     text = (code / "AGENTS.md").read_text(encoding="utf-8", errors="replace")
     actions = []
-    if "## Before writing code" not in text:
-        actions.append("add the 'Before writing code' section")
+    if agentfile.WAY_OF_WORK not in text:
+        actions.append("bring it to the current sections, each rule in one place")
+    else:
+        said = agentfile.repeats(text)
+        if said:
+            actions.append(f"say each thing once ({len(said)} repeated phrases)")
     if OLD_CREDIT in text or OLD_SOURCE.search(text):
         actions.append("remove the line that names an outside source; the rules stay")
     if OLD_LOCK in text:

@@ -40,7 +40,9 @@
                                                  are the agent files done: AGENTS.md sends to
                                                  every conventions file, each of them has
                                                  sources and nothing UNKNOWN, and no file names
-                                                 the specification tool
+                                                 the specification tool; `warnings` lists what
+                                                 AGENTS.md says twice, alone or with a
+                                                 conventions file (exit code 0)
     foundation.py design-check [--feat FEAT-000 | --dir PATH]
                                                  is the design set complete, confirmed and isolated
                                                  (no UNKNOWN, CSS only in a component block,
@@ -70,6 +72,7 @@ import re  # noqa: E402
 
 from kitlib import (  # noqa: E402
     adopt,
+    agentfile,
     coderoots,
     convention,
     design,
@@ -84,6 +87,7 @@ from kitlib import (  # noqa: E402
     runapp,
     schema,
     stack,
+    stacknames,
     workspace,
 )
 
@@ -298,7 +302,12 @@ def main(argv=None):
                     f"{program.MAP_DIR}/{f}"
                     for f in foundation.shared_doc_findings(folder / program.MAP_DIR)
                 ]
-            print(json.dumps({"dir": str(folder), "findings": findings}, indent=2))
+            out = {
+                "dir": str(folder),
+                "findings": findings,
+                "warnings": foundation.repeat_warnings(folder, saved, profile),
+            }
+            print(json.dumps(out, indent=2))
             return 1 if findings else 0
         path = _profile_path(root, scope)
         data = stack.load(path) or stack.empty()
@@ -440,9 +449,8 @@ def main(argv=None):
             text = _set_fm(text, "bo", f"[{bo}]")
         fsio.atomic_write(feature_doc, text)
         name = str(workspace.load(base / workspace.FLAT_MANIFEST).get("name") or scope)
-        lines = {k: stack.layer_line(profile, k) for k in foundation.code_layers(profile)}
         out = paths.foundation_dir(base, feat)
-        written = _draft_files(root, base, out, profile, tooling, name, lines, targets, spot)
+        written = _draft_files(root, base, out, profile, tooling, name, targets, spot)
         print(
             json.dumps(
                 {
@@ -461,14 +469,13 @@ def main(argv=None):
         return 2
 
 
-def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) -> list[str]:
+def _draft_files(root, base, out, profile, tooling, name, targets, spot) -> list[str]:
     """Write the reference files of the foundation under `out`; return their paths there.
 
     One app: Makefile, AGENTS.md, conventions and design at the top. Several apps (layers):
     the top is the guide to them plus the shared big-picture docs, and every app folder gets
     its own AGENTS.md, Makefile, architecture, conventions and design (kitlib/layout.py)."""
     agents = tooling.get("ai_workflow", "none") != "none"
-    lock = ((profile or {}).get("locked") or {}).get("hash")
     mode = tooling.get("design", "none")
     if mode != "none":
         problem = design.mode_problem(mode, profile, base)
@@ -500,10 +507,14 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
     subs = foundation.sub_projects(tooling)
     if not subs:
         if agents:
-            write(
-                "AGENTS.md",
-                foundation.agents_md(tooling, name, lines, lock, targets, program=spot),
-            )
+            if spot:
+                rows = program.entries(root)
+                spot = {
+                    **spot,
+                    **layout.relations(rows, name),
+                    "scope_word": spot["folder"].split("/")[-1],
+                }
+            write("AGENTS.md", foundation.agents_md(tooling, name, profile, targets, spot))
         conventions(".", targets)
         if spot:
             kind = next(iter(tooling.get("layers") or {}), "app")
@@ -514,72 +525,70 @@ def _draft_files(root, base, out, profile, tooling, name, lines, targets, spot) 
     home = (spot or {}).get("folder") or ""
     ui = set(schema.UI_TASK_LAYERS)
     folders = {layer: foundation.layer_folder(tooling, layer) for layer in subs}
-    entries, root_layer = [], None
-    for layer in subs:
-        folder = folders[layer]
-        sub = foundation.sub_tooling(tooling, layer)
-        items = convention.targets(profile, sub)
-        title = f"{name} {layer}"
-        draws = mode != "none" and layer in ui
+    root_layer = next((layer for layer in subs if folders[layer] == "."), None)
+
+    def answers(layer: str) -> dict:
+        """One app's own tooling; only an app that draws a user interface has a design."""
+        own = foundation.sub_tooling(tooling, layer)
+        return own if layer in ui else {**own, "design": "none"}
+
+    def files(layer: str) -> list[dict]:
+        return convention.targets(profile, answers(layer))
+
+    def submodule(folder: str) -> bool:
         at = os.path.normpath(os.path.join(home, folder)).replace(os.sep, "/") if home else folder
-        submodule = folder != "." and layout.is_submodule(repo, at)
-        entries.append(
-            layout.entry(
-                layer.title(),
-                folder,
-                lines.get(layer, ""),
-                [layout._at(folder, f"{convention.DIR}/{t['slug']}.md") for t in items]
-                if agents
-                else [],
-                draws,
-                submodule=submodule,
-                needs=["Backend"] if layer in ui and "backend" in subs else [],
-            )
+        return folder != "." and layout.is_submodule(repo, at)
+
+    entries = [
+        layout.entry(
+            layer.title(),
+            folder,
+            stacknames.stack_words(profile, answers(layer), tools=False),
+            [layout._at(folder, f"{convention.DIR}/{t['slug']}.md") for t in files(layer)]
+            if agents
+            else [],
+            mode != "none" and layer in ui,
+            submodule=submodule(folder),
+            needs=["Backend"] if layer in ui and "backend" in subs else [],
         )
+        for layer, folder in folders.items()
+    ]
+    for layer, folder in folders.items():
         if folder == ".":
-            root_layer = layer
             continue
-        depth = "../" * len(folder.split("/"))
+        sub = answers(layer)
+        title = f"{name}: {layer}"
         if agents:
+            here = {
+                "folder": folder,
+                "parent": "../" * len(folder.split("/")),
+                "submodule": submodule(folder),
+                "scope_word": folder.split("/")[-1],
+                **layout.relations(entries, layer.title()),
+            }
             write(
                 f"{folder}/AGENTS.md",
-                foundation.agents_md(
-                    sub,
-                    title,
-                    {layer: lines.get(layer, "")},
-                    lock,
-                    items,
-                    program={
-                        "folder": folder,
-                        "parent": depth,
-                        "program": name,
-                        "submodule": submodule,
-                    },
-                ),
+                foundation.agents_md(sub, title, profile, files(layer), here),
             )
         write(f"{folder}/Makefile", foundation.makefile(sub, title))
         write(
             f"{folder}/{layout.ARCHITECTURE_FILE}", layout.architecture_md(title, layer), keep=True
         )
-        conventions(folder, items)
+        conventions(folder, files(layer))
     if agents:
-        guide = layout.guide_md(name, entries, foundation.COMMIT_RULES, root_rules=bool(root_layer))
+        guide = layout.guide_md(
+            name, entries, agentfile.commit_rules(), root_rules=bool(root_layer)
+        )
         if root_layer:
-            # One app sits at the root itself: its own rules first, scoped to the root, then
-            # the guide to the other apps.
-            sub = foundation.sub_tooling(tooling, root_layer)
-            own = foundation.agents_md(
-                sub,
-                name,
-                {root_layer: lines.get(root_layer, "")},
-                lock,
-                convention.targets(profile, sub),
-                program=spot,
-            )
-            others = [folders[k] for k in subs if folders[k] != "."]
+            # One app sits at the root itself: its own complete rules first, then the guide to
+            # the other apps.
+            sub = answers(root_layer)
+            here = {**(spot or {}), **layout.relations(entries, root_layer.title())}
+            own = foundation.agents_md(sub, name, profile, files(root_layer), here)
+            others = [folder for folder in folders.values() if folder != "."]
             guide = (
-                own.rstrip()
-                + "\n\n"
+                own
+                + "\n"
                 + layout.scope_note(others)
                 + "\n## Projects in this repository\n\n"
                 + guide

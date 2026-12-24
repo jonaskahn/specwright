@@ -30,8 +30,8 @@ service with the language's own runner. The owner answers yes, names another too
     foundation.py set --e2e none                unit and integration tests only
 
 Chosen, they become `make e2e` (in CI too, never in `make check`: they need the running app),
-an acceptance criterion of the foundation feature (one sample flow), a Definition of done line in
-`AGENTS.md`, and an `E2E:` line in every plan's Verify (`sw-forge/references/plan-detail.md`):
+an acceptance criterion of the foundation feature (one sample flow), a step in `AGENTS.md` (How
+to make a change), and an `E2E:` line in every plan's Verify (`sw-forge/references/plan-detail.md`):
 each acceptance criterion that is a user or API flow gets its e2e test, and `forge.py verify`
 needs `--check e2e=0`. Declined, the feature's Out of scope says so with the reason. Never set it
 without the owner's answer.
@@ -70,7 +70,7 @@ or `none` (does not apply):
 | Concern | What the scan reads | Typical work |
 | --- | --- | --- |
 | stack | build and pin files (`Cargo.toml` + `rust-toolchain.toml`, `package.json`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, …) against `stack.yaml` | record the stack the code uses (`stack.py detect --write`); settle any difference with the owner; lock it |
-| agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | add the Before writing code section; remove an old lock hash, a line that names an outside source or a pointer to the spec folder; link the conventions; carry over rules that only another file has |
+| agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | bring it to the current sections, each rule in one place; remove an old lock hash, a line that names an outside source or a pointer to the spec folder; link the conventions; carry over rules that only another file has |
 | design | `DESIGN.md` and `docs/design/` through the design check; design facts in the code (Tailwind config, token files, Featurebook) | the project design set adopts them (`design-handoff.md`): old files keep every token, component and screen; or the set is drawn from the values the code already defines |
 | conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files from the project's own rules first, then trusted guides (see Conventions follow the project); the project's rule wins |
 | tooling | Makefile, formatter, linter, tests, CI, hooks | add only what is missing; `make check` calls the commands that already exist |
@@ -128,24 +128,24 @@ language or build (for example `api/` in Go and `web/` in TypeScript). Then each
 **sub-project**, plain folder or git submodule alike, laid out like this:
 
 ```text
-AGENTS.md            guide: each app, its folder, stack, AGENTS.md, conventions, design;
-                     the structure, shared commit rules, how the apps call each other
+AGENTS.md            index: each app, its folder and stack, which file to read for which
+                     change, how a contract between apps changes, the commands for all
 Makefile             runs every app's own Makefile (`$(MAKE) -C api check` ...)
 docs/                the big picture shared by every app: overview.md, architecture.md,
                      integration.md (contracts), getting-started.md, deployment.md,
                      glossary.md, decisions/ (cross-app ADRs)
-api/                 AGENTS.md (full rules for this app only, "Part of <name>" section),
+api/                 AGENTS.md (complete rules for this app, "Work with the frontend"),
                      Makefile, docs/architecture.md, docs/conventions/<lang|framework>.md
 web/                 the same, plus DESIGN.md and docs/design/ when it draws a UI
 ```
 
-The root guide holds no language or framework rule. Every app's rules, conventions and design
+The root guide repeats no rule of an app. Every app's rules, conventions and design
 are its own, never copied from another app. An app's folder defaults to its layer name; save
 another with `foundation.py set --layer backend --folder services/api` (`.` puts an
-app at the root: its own rules then open the root `AGENTS.md`, under "Where these rules apply",
-which stops them at the other app folders, and the guide follows). A folder that `.gitmodules`
-declares is a git submodule: its `AGENTS.md` says it is its own repository, works when cloned
-alone, and is committed inside itself first, then the parent records the new pointer.
+app at the root: its complete rules then open the root `AGENTS.md`, and "Other projects in this
+repository" follows them). A folder that `.gitmodules`
+declares is a git submodule: its `AGENTS.md` works when cloned alone, so it points to nothing
+outside, and says to commit there first, then the new pointer in the parent.
 `repo-check` reads the guide, the shared docs and every app folder.
 
 `foundation.py questions` asks this first whenever the stack lists more than one layer, and
@@ -160,15 +160,13 @@ project's code folder, never in the parent: `mobile/AGENTS.md`, `mobile/DESIGN.m
 `mobile/docs/conventions/`, `mobile/docs/design/`, `mobile/docs/architecture.md`,
 `mobile/Makefile`, its CI and hooks. The feature says so ("Where: every file lands in
 `mobile/`"), and the plan's `Files:` paths start with that folder. Each project's `AGENTS.md`
-gains a short "Part of <program>" section that points to the parent guide and the parent's
-`docs/`, says its rules stop at its folder and, for a git submodule, that it stands alone.
+gains a "Work with ..." section from the features that wait for another project: who owns the
+contract and in which order it changes.
 
 The parent folder holds one file of its own: the **program map** `AGENTS.md`
 (`foundation/program/AGENTS.md` beside each project's feature, `kitlib/program.py`): every
-project with its folder, what it is built with and its own `AGENTS.md`, which project builds on
-which, its conventions and design files, the shared commit rules and the rules for working
-across them (one project at a time, contracts, each project's own gate). It holds no language
-or framework rule. Beside it, `foundation/program/docs/` holds the parent's shared big-picture
+project with its folder, what it does and what it is built with, which file to read for which
+change, and the order in which a contract changes. It repeats no rule of a project. Beside it, `foundation/program/docs/` holds the parent's shared big-picture
 documents (the same set as for separate apps). Each project's foundation adds or refreshes its
 own line in that map; an existing map or document is merged, never replaced.
 
@@ -289,32 +287,43 @@ Do not pin tool versions from memory. Verify supported releases and setup before
 
 ## What the feature guarantees
 `make setup | fmt | fmt-check | lint | typecheck | test | build | check | dev` (and `e2e` when
-chosen); coverage below the floor fails; CI runs `make check` (and `make e2e`) and blocks merges; `AGENTS.md` holds how to work
-here, the fixed stack, commands, structure, coding conventions and definition of done;
+chosen); coverage below the floor fails; CI runs `make check` (and `make e2e`) and blocks merges; `AGENTS.md` holds the
+rules an agent follows, each in one place;
 `docs/conventions/` holds one sourced file per language and framework; structure follows the
 stack convention. With design
 documents, `DESIGN.md` and its library are the confirmed set, copied unchanged, its tokens are
 code, and `AGENTS.md` sends UI work to `DESIGN.md` first.
 
-## One root file, small nested files
-The root `AGENTS.md` opens with how to work here, then **Before writing code**: read the
-conventions file of the language and framework first (each is listed with its path), then the
-six-step ladder that stops at the first option that fully works (need it at all → already in
-the codebase → standard library or platform → an installed dependency → one readable line →
-the minimum new code), the rules that make a small change complete (every caller, test and
-fixture it breaks; a bug fixed once at its cause after finding every caller; moved code keeps
-its checks; the edge-case-safe option between equals; one small test for new non-trivial
-logic; delete before you add; nothing speculative), what is never cut (validation at trust
-boundaries, error and data-loss handling, security, accessibility), and the closing one or two
-lines on what was skipped and any risk. Then **Replies**: result first, no ceremony, payload copied exactly, never a
-dropped negation, full sentences for warnings, irreversible actions and questions; persisted
-text keeps complete wording. Then the shared
-rules: stack (no lock hash, no credit line), commands, **Commits** (Conventional Commits, why
-over what, a body for breaking, security, migration and revert changes, no tool attribution
-unless the project asks), structure, coding conventions, definition of done.
-`foundation.py repo-check` fails when the section or a conventions path is missing. With
-several apps the root file is the guide instead, and each app folder gets the full file for
-its own stack only (One app or separate apps). The generator does not write `CLAUDE.md`.
+## One rule, one place
+
+An agent that meets a rule in two places has to work out whether they differ, so `AGENTS.md`
+says each thing once (`kitlib/agentfile.py`). Each section owns one topic:
+
+| Section | Owns, and no other section says it |
+| --- | --- |
+| Opening lines | which rule wins when two conflict |
+| Stack | the versions code is written for |
+| Where things are | the folders, and what each may hold (`kitlib/structures.py`) |
+| Read before you write | which file to open for which change: conventions, `DESIGN.md` with a UI |
+| How to make a change | the order of work: understand, define done, choose, change, verify, report |
+| Work with the ... | several projects only: who owns the contract, in which order it changes |
+| Limits | what never to do |
+| Stop and ask | when to ask, how to ask, what to do with no answer |
+| Commands | what each command does, the coverage number |
+| Commits | the message format |
+| Replies | the wording of answers and reports |
+
+- A section with nothing to say is left out: no `DESIGN.md` row without a design, no `make e2e`
+  without that test, no table of files with `--conventions none`.
+- Rules about code, the comment rule included, are in `docs/conventions/`.
+- Every rule is an order with one meaning. Do not write "should", "try to" or "if possible".
+- When you add a rule for this app, put it in the section that owns its topic.
+- `foundation.py repo-check` lists under `warnings` each phrase of six words or more that stands
+  twice, in `AGENTS.md` or in it and a conventions file. Code, commands and tables do not count.
+  Say it once, or tell the owner why it stays.
+
+With several apps each app folder gets this complete file for itself, and the root file is an
+index of them (One app or separate apps). The generator does not write `CLAUDE.md`.
 
 ## Agent files are written when the feature is implemented
 

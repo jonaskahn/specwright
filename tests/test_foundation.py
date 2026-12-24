@@ -18,6 +18,11 @@ PROFILE = {
 }
 
 
+def app(profile, layer):
+    """The tooling of one project out of a stack with several."""
+    return foundation.sub_tooling(foundation.default_tooling(profile, "split"), layer)
+
+
 class Foundation(unittest.TestCase):
     def test_rust_tooling_and_coverage_gate(self):
         profile = {"layers": {"backend": {"language": "Rust"}}}
@@ -37,7 +42,7 @@ class Foundation(unittest.TestCase):
         self.assertIn("cargo clippy", mk)
         self.assertIn("cargo check", mk)
         self.assertIn("--fail-under-lines 85", mk)
-        self.assertIn("Cargo.toml", foundation.agents_md(tooling, "Desktop", {}))
+        self.assertIn("below 85% line coverage", foundation.agents_md(tooling, "Desktop", profile))
 
     def test_popular_language_presets_and_aliases(self):
         cases = {
@@ -106,25 +111,25 @@ class Foundation(unittest.TestCase):
         self.assertFalse(re.search(r"^ {2,}\S", mk, re.M), "recipes must use tabs")
 
     def test_agents_md_stands_alone(self):
-        t = foundation.default_tooling(PROFILE)
-        unlocked = foundation.agents_md(t, "Demo", {"backend": "java 21"})
-        self.assertIn("not fixed yet", unlocked)
-        locked = foundation.agents_md(t, "Demo", {"backend": "java 21"}, "sha256:abc")
-        self.assertIn("## Stack (fixed;", locked)
-        self.assertNotIn("sha256:abc", locked)
-        self.assertNotIn("Source:", locked)
-        self.assertNotIn("https://", locked)
-        for heading in (
-            "## 1. Think before coding",
-            "## 2. Simplicity first",
-            "## 3. Surgical changes",
-            "## 4. Goal-driven execution",
-            "## Coding conventions",
-            "`make lint`",
-        ):
-            self.assertIn(heading, locked)
-        self.assertIsNone(foundation.TOOL_WORDS.search(locked))
-        self.assertNotIn("Don't assume. Don't hide confusion.", locked)
+        text = foundation.agents_md(app(PROFILE, "backend"), "Demo", PROFILE)
+        self.assertNotIn("https://", text)
+        self.assertNotIn("sha256", text)
+        for word in ("not fixed", "(fixed", "proposed", "Source:", "acceptance criteri", "owner"):
+            self.assertNotIn(word, text)
+        self.assertIsNone(foundation.TOOL_WORDS.search(text))
+        self.assertEqual(
+            re.findall(r"^## (.+)$", text, re.M),
+            [
+                "Stack",
+                "Where things are",
+                "How to make a change",
+                "Limits",
+                "Stop and ask",
+                "Commands",
+                "Commits",
+                "Replies",
+            ],
+        )
 
     def test_feature_sections(self):
         t = foundation.default_tooling(PROFILE)

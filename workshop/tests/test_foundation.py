@@ -19,6 +19,11 @@ PROFILE = {
 }
 
 
+def app(profile, layer):
+    """The tooling of one project out of a stack with several."""
+    return foundation.sub_tooling(foundation.default_tooling(profile, "split"), layer)
+
+
 class Foundation(unittest.TestCase):
     def test_rust_tooling_and_coverage_gate(self):
         profile = {"layers": {"backend": {"language": "Rust"}}}
@@ -38,7 +43,7 @@ class Foundation(unittest.TestCase):
         self.assertIn("cargo clippy", mk)
         self.assertIn("cargo check", mk)
         self.assertIn("--fail-under-lines 85", mk)
-        self.assertIn("Cargo.toml", foundation.agents_md(tooling, "Desktop", {}))
+        self.assertIn("below 85% line coverage", foundation.agents_md(tooling, "Desktop", profile))
 
     def test_popular_language_presets_and_aliases(self):
         cases = {
@@ -123,36 +128,30 @@ class Foundation(unittest.TestCase):
         self.assertFalse(re.search(r"^ {2,}\S", mk, re.M), "recipes must use tabs")
 
     def test_agents_md_stands_alone(self):
-        t = foundation.default_tooling(PROFILE)
-        unlocked = foundation.agents_md(t, "Demo", {"backend": "java 21"})
-        self.assertIn("not fixed yet", unlocked)
-        locked = foundation.agents_md(t, "Demo", {"backend": "java 21"}, "sha256:abc")
-        self.assertIn("## Stack (fixed;", locked)
-        self.assertNotIn("sha256:abc", locked)
-        self.assertNotIn("Source:", locked)
-        self.assertNotIn("https://", locked)
-        for heading in (
-            "## 1. Think before coding",
-            "## 2. Simplicity first",
-            "## 3. Surgical changes",
-            "## 4. Goal-driven execution",
-            "## Coding conventions",
-            "## Replies",
-            "## Commits",
-            "`make lint`",
-        ):
-            self.assertIn(heading, locked)
-        self.assertIn("never drop not, never, no, only or except", locked)
-        self.assertIn("No tool or AI attribution", locked)
-        self.assertLess(locked.index("## Replies"), locked.index("## Stack"))
-        self.assertLess(locked.index("## Commands"), locked.index("## Commits"))
-        self.assertIsNone(foundation.TOOL_WORDS.search(locked))
-        self.assertNotIn("Don't assume. Don't hide confusion.", locked)
+        text = foundation.agents_md(app(PROFILE, "backend"), "Demo", PROFILE)
+        self.assertNotIn("https://", text)
+        self.assertNotIn("sha256", text)
+        for word in ("not fixed", "(fixed", "proposed", "Source:", "acceptance criteri", "owner"):
+            self.assertNotIn(word, text)
+        self.assertIsNone(foundation.TOOL_WORDS.search(text))
+        self.assertEqual(
+            re.findall(r"^## (.+)$", text, re.M),
+            [
+                "Stack",
+                "Where things are",
+                "How to make a change",
+                "Limits",
+                "Stop and ask",
+                "Commands",
+                "Commits",
+                "Replies",
+            ],
+        )
 
     def test_a_guidelines_address_saved_by_an_older_kit_is_ignored(self):
         t = foundation.default_tooling(PROFILE)
         old = {**t, "guidelines": "https://e.test/rules.md"}
-        self.assertEqual(foundation.agents_md(old, "Demo", {}), foundation.agents_md(t, "Demo", {}))
+        self.assertEqual(foundation.agents_md(old, "Demo"), foundation.agents_md(t, "Demo"))
         acs = foundation.feature_sections(old, None, "000")["Acceptance criteria"]
         self.assertNotIn("e.test", acs)
         self.assertIn("An existing AGENTS.md is merged, not replaced", acs)
@@ -167,19 +166,14 @@ class Foundation(unittest.TestCase):
         t = foundation.default_tooling(profile, "split")
         targets = convention.targets(profile, t)
         self.assertEqual([x["slug"] for x in targets], ["python", "fastapi", "typescript", "react"])
-        root = foundation.agents_md(t, "Demo", {}, None, targets)
-        self.assertIn("- FastAPI: `docs/conventions/fastapi.md`", root)
-        self.assertIn("Before the first line of code, read the conventions", root)
-        self.assertLess(root.index("## Before writing code"), root.index("## Stack"))
-        for step in foundation.BEFORE_CODE:
-            self.assertIn(step, root)
-        for rule in foundation.CHANGE_RULES:
-            self.assertIn(rule, root)
-        self.assertNotIn("comment that states its limit", root)
-        self.assertNotIn("Comments say why", root)
+        backend = foundation.sub_tooling(t, "backend")
+        files = convention.targets(profile, backend)
+        root = foundation.agents_md(backend, "Demo", profile, files)
+        self.assertIn("| Any code | `docs/conventions/python.md` |", root)
+        self.assertIn("| An endpoint or a dependency | also `docs/conventions/fastapi.md` |", root)
+        self.assertLess(root.index("## Read before you write"), root.index("## How to make"))
         self.assertNotIn("Write no comment", root, "the rule stands in the conventions file")
         self.assertNotIn("unless a comment proves", "\n".join(convention.clean_code("rust")))
-        self.assertIn("what you skipped or did not check", root)
         several = {"layers": {"desktop": {"language": "rust", "framework": "GPUI, gpui-kit"}}}
         self.assertEqual(
             [
@@ -188,7 +182,6 @@ class Foundation(unittest.TestCase):
             ],
             ["rust", "gpui", "gpui-kit"],
         )
-        self.assertNotIn("Per-language rules live", root)
         skeleton = convention.page(targets[0])
         for part in ("## Sources", "## Naming", "## Idioms", "Tooling: UNKNOWN", "source tag"):
             self.assertIn(part, skeleton)
@@ -219,11 +212,11 @@ class Foundation(unittest.TestCase):
             )
             (folder / "AGENTS.md").write_text("# Rules\n")
             found = foundation.repo_findings(folder, t, targets)
-            self.assertIn("AGENTS.md has no 'Before writing code' section", found)
+            self.assertIn("AGENTS.md has no 'How to make a change' section", found)
             self.assertIn(
                 "AGENTS.md does not tell the agent to read docs/conventions/python.md", found
             )
-            (folder / "AGENTS.md").write_text(foundation.agents_md(t, "Demo", {}, None, targets))
+            (folder / "AGENTS.md").write_text(foundation.agents_md(t, "Demo", profile, targets))
             (folder / "docs/conventions").mkdir(parents=True)
             page = folder / "docs/conventions/python.md"
             page.write_text(convention.page(targets[0]))
@@ -262,23 +255,7 @@ class Foundation(unittest.TestCase):
             self.assertEqual(len(found), 1)
             self.assertIn("names the specification tool", found[0])
 
-    def test_clean_code_rules_are_per_language_and_nested_files_hold_only_the_difference(self):
-        t = foundation.default_tooling(PROFILE)
-        root = foundation.agents_md(t, "Demo", {})
-        self.assertIn("## Coding conventions", root)
-        self.assertIn("Per-language rules live in each app folder", root)
-        self.assertNotIn("Constructor injection", root)
-        spot = {"folder": "backend", "parent": "../", "program": "Demo", "submodule": False}
-        backend = foundation.agents_md(
-            foundation.sub_tooling(t, "backend"), "Demo backend", {}, program=spot
-        )
-        self.assertIn("Constructor injection", backend)
-        self.assertIn("## Part of Demo", backend)
-        self.assertIn("`../AGENTS.md`", backend)
-        self.assertNotIn("frontend", backend.split("## Part of Demo")[0])
-        self.assertNotIn(".specwright/GUIDE.md", backend)
-        single = foundation.default_tooling({"layers": {"backend": {"language": "python"}}})
-        self.assertIn("bare except", foundation.agents_md(single, "Demo", {}))
+    def test_every_language_has_seed_rules_for_its_conventions(self):
         for lang in foundation.CATALOG:
             if "alias" not in foundation.CATALOG[lang]:
                 self.assertTrue(convention.clean_code(lang), lang)
@@ -356,7 +333,7 @@ class FoundationOffer(WorkflowTestCase):
         for name in ("Makefile", ".prettierrc", "eslint.config.js", ".gitignore"):
             (repo / name).write_text("x\n")
         (repo / "AGENTS.md").write_text(
-            foundation.agents_md(foundation.default_tooling(None), "Demo", {})
+            foundation.agents_md(foundation.default_tooling(None), "Demo")
         )
         (repo / "README.md").write_text("x\n")
         for name in ("tests", ".github/workflows", ".githooks"):

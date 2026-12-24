@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import codenotes, convention, runapp, schema
+from kitlib import agentfile, codenotes, convention, runapp, schema, stacknames, structures
 
 # Per language: options per concern, first option is the default.
 CATALOG: dict[str, dict[str, Any]] = {
@@ -41,7 +41,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "build/reports/jacoco/test/html/index.html",
             },
         },
-        "structure": "src/main/java/<group>/<app>/{api,domain,infra}, src/test/java mirrors main",
     },
     "kotlin": {
         "build": ["gradle"],
@@ -60,7 +59,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "build/reports/kover/html/index.html",
             }
         },
-        "structure": "src/main/kotlin/<package>, src/test/kotlin mirrors main",
     },
     "typescript": {
         "build": ["pnpm", "npm"],
@@ -89,7 +87,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "coverage/index.html",
             },
         },
-        "structure": "src/{app,features/<name>,shared}, tests beside code as *.test.ts",
     },
     "javascript": {
         "build": ["npm", "pnpm"],
@@ -116,7 +113,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "coverage/index.html",
             },
         },
-        "structure": "src/{app,features,shared}, tests beside code as *.test.js",
     },
     "python": {
         "build": ["uv", "pip"],
@@ -145,7 +141,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "htmlcov/index.html",
             },
         },
-        "structure": "src/<package>/{api,domain,infra}, tests/ mirrors src",
     },
     "go": {
         "build": ["go"],
@@ -163,7 +158,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "coverage.out",
             }
         },
-        "structure": "cmd/<app>, internal/{api,domain,infra}, tests beside code as *_test.go",
     },
     "dart": {
         "build": ["flutter"],
@@ -181,7 +175,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "coverage/lcov.info",
             }
         },
-        "structure": "lib/{app,features/<name>,shared}, test/ mirrors lib",
     },
     "rust": {
         "build": ["cargo"],
@@ -212,9 +205,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "target/llvm-cov/html/index.html (cargo llvm-cov --html)",
             }
         },
-        "structure": (
-            "Cargo.toml workspace, src/ or crates/<name>/src/, tests/ for integration tests"
-        ),
     },
     "c": {
         "build": ["cmake"],
@@ -238,7 +228,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "coverage.html",
             }
         },
-        "structure": "CMakeLists.txt, CMakePresets.json, src/, include/, tests/",
     },
     "cpp": {"alias": "c"},
     "php": {
@@ -257,7 +246,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "coverage/index.html",
             }
         },
-        "structure": "composer.json, src/, tests/, phpunit.xml",
     },
     "ruby": {
         "build": ["bundler"],
@@ -275,7 +263,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "coverage/index.html",
             }
         },
-        "structure": "Gemfile, lib/<package>/, spec/ mirrors lib",
     },
     "swift": {
         "build": ["swiftpm"],
@@ -294,7 +281,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": ".build/debug/codecov/ (coverage-check exports reports)",
             }
         },
-        "structure": "Package.swift, Sources/<Target>/, Tests/<Target>Tests/",
     },
     "csharp": {
         "build": ["dotnet"],
@@ -312,7 +298,6 @@ CATALOG: dict[str, dict[str, Any]] = {
                 "coverage-report": "TestResults/**/coverage.cobertura.xml",
             }
         },
-        "structure": "src/<App>.{Api,Domain,Infrastructure}, tests/<App>.*.Tests",
     },
 }
 COMMON = {
@@ -321,66 +306,8 @@ COMMON = {
     "hooks": ["pre-commit (fmt-check + lint)", "none"],
     "ai_workflow": ["AGENTS.md", "none"],
 }
-# The ladder a coding agent climbs before it writes anything new; it stops at the first step
-# that fully works.
-BEFORE_CODE = (
-    "Does this need to exist at all?",
-    "Is it already in this codebase (a helper, a component, a pattern)?",
-    "Does the standard library or the platform already do it?",
-    "Can an already-installed dependency solve it?",
-    "Can it be written as a single readable line?",
-    "Write only the minimum new code needed.",
-)
-# Lazy about the solution, never about the change: what a small change still has to finish.
-CHANGE_RULES = (
-    "Finish the change: every caller, test, fixture and config it breaks moves with it.",
-    "A bug: find every caller of the code first, then fix the cause once, where it is shared.",
-    "Code you move or merge keeps its checks and its error handling.",
-    "Two options of the same size: take the one that holds on the edge cases.",
-    "New logic with a branch, a loop, a parser, money or security gets one small test.",
-    "Delete before you add. Keep the codebase's layers, interfaces and names.",
-    "No wrapper, option, config or 'for later' code nobody asked for. Keep values in the form "
-    "the platform gives them.",
-)
-# How a coding agent talks in chat: result first, nothing that is not information, and the
-# exact text of anything a reader may paste. Files and messages that persist keep full wording.
-REPLY_RULES = (
-    "Lead with the result or the answer. Then the reason, then the next step.",
-    "No greeting, no restating the request, no closing offer of more help.",
-    "Short words, one idea per sentence. Drop an article only when the sentence still reads "
-    "in one pass; never drop not, never, no, only or except.",
-    "Copy code, commands, paths, numbers and error lines exactly. Quote the shortest error "
-    "line that decides the issue.",
-    "Show a code change as the changed lines with one or two lines around them, unless the "
-    "file is new or most of it changed.",
-    "Use full sentences for a security warning, an action that cannot be undone, steps whose "
-    "order matters, and every question or option put to the person.",
-    "This brevity is for chat only. Code, commit messages, docs and tickets keep complete wording.",
-)
-# Conventional Commits, written for the reader of `git log` a year from now.
-COMMIT_RULES = (
-    "Subject: `<type>(<scope>): <summary>` (Conventional Commits; the scope is optional). "
-    "Types: feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert.",
-    "The summary is imperative (`add`, not `added`), about 50 characters, never over 72, "
-    "with no trailing period.",
-    "The diff shows what changed; the message says why. No `this commit`, no `I` or `we`.",
-    "Add a body only when the subject is not enough: the reason, a migration, a deliberate "
-    "shortcut and its limit, a linked issue. "
-    "Wrap it at 72 characters, use `-` bullets, put issue references last (`Closes #42`).",
-    "Always add a body for a breaking change (`!` after the type and a `BREAKING CHANGE:` "
-    "footer), a security fix, a data migration or a revert.",
-    "No tool or AI attribution and no emoji, unless this project's own rules ask for them.",
-)
 # Words no file written for the product repository may contain: those files stand alone.
 TOOL_WORDS = re.compile(r"specwright|\bsw-(?:start|craft|forge|ship|view)\b", re.I)
-
-
-SHARED_CLEAN_CODE = [
-    "Name things for what they mean; a function does one thing and fits on a screen.",
-    "No duplicated logic: extract it the second time it is needed, not before.",
-    "No dead code, commented-out code or unused dependencies.",
-    "Handle errors at the boundary with a clear message; never swallow them.",
-]
 
 
 def language_of(profile: dict[str, Any] | None, layer: str) -> str | None:
@@ -476,7 +403,9 @@ def sub_tooling(tooling: dict[str, Any], layer: str) -> dict[str, Any]:
     run = tooling.get("run") or {}
     per_layer = run.get("layers") or {}
     command = per_layer.get(layer) or (run.get("dev") if not per_layer else None)
-    out["run"] = {"dev": command, **({"url": run["url"]} if run.get("url") else {})}
+    # Each app has its own address; the one beside `dev` is the user interface's.
+    url = run["urls"].get(layer) if "urls" in run else run.get("url")
+    out["run"] = {"dev": command, **({"url": url} if url else {})}
     if not command:
         out["run"].pop("dev")
     e2e = e2e_of(tooling)
@@ -672,7 +601,10 @@ def default_tooling(profile: dict[str, Any] | None, shape: str | None = None) ->
         "dev": dev["command"],
         "url": dev["url"],
         **(
-            {"layers": {k: v["command"] for k, v in dev["per_layer"].items()}}
+            {
+                "layers": {k: v["command"] for k, v in dev["per_layer"].items()},
+                "urls": {k: v["url"] for k, v in dev["per_layer"].items() if v["url"]},
+            }
             if len(dev["per_layer"]) > 1
             else {}
         ),
@@ -798,164 +730,80 @@ def _dev_targets(tooling: dict[str, Any], layers: list[str]) -> list[str]:
 def agents_md(
     tooling: dict[str, Any],
     name: str,
-    stack_lines: dict[str, str],
-    lock: str | None = None,
+    profile: dict[str, Any] | None = None,
     conventions: list[dict[str, str]] | None = None,
     program: dict[str, Any] | None = None,
 ) -> str:
-    """How to work here, then this project's gate, layout and coding conventions.
+    """The complete rules of one project (kitlib/agentfile.py owns the words).
 
-    `program` (kitlib/program.py `place`) is set when the project is one of several: the file
-    then lives in the project's own folder and points to the parent map for the others.
-
-    The file stands alone: it never names the specification tool or its folder, and it links
-    to no page outside the repository. This function does not emit CLAUDE.md.
+    `profile` is the stack: its versions are the ones code is written for. `program` places a
+    project that is one of several: the way to the parent folder and to the projects it works
+    with (`agentfile.neighbours`). This function does not emit CLAUDE.md.
     """
-    cov = tooling.get("coverage", 80)
-    structure = [
-        f"- {'app' if len(tooling.get('layers') or {}) == 1 else layer + '/'}: "
-        f"{CATALOG[t['language']]['structure']}"
-        for layer, t in (tooling.get("layers") or {}).items()
-    ]
-    rules = [f"- {rule}" for rule in SHARED_CLEAN_CODE]
-    first = next(iter((tooling.get("layers") or {}).values()), {})
-    checks = f"{first.get('format', '')} {first.get('lint', '')}"
-    comments = [codenotes.limit(str(first.get("language") or ""), checks), ""]
-    before = []
-    if conventions:
-        before = [
-            "Before the first line of code, read the conventions of what you are about to "
-            "write. They are rules, not background:",
-            "",
-            *(f"- {t['name']}: `{convention.DIR}/{t['slug']}.md`" for t in conventions),
-            "",
-        ]
-        rules.append(
-            f"- The rules per language and framework are in `{convention.DIR}/` (list above, "
-            "under Before writing code). A rule that is missing or wrong is fixed in that "
-            "file in the same change, with its source."
-        )
-    elif len(tooling.get("layers") or {}) == 1:
-        rules += [
-            f"- {lang} — {rule}"
-            for lang in languages_of(tooling)
-            for rule in convention.clean_code(lang)
-        ]
-    elif tooling.get("layers"):
-        rules.append("- Per-language rules live in each app folder's own AGENTS.md.")
-    return "\n".join(
+    layer, entry = next(iter((tooling.get("layers") or {}).items()), ("", {}))
+    lang = str(entry.get("language") or "")
+    values = ((profile or {}).get("layers") or {}).get(layer) or {}
+    named = [n.lower() for n, _ in stacknames.frameworks(values)]
+    e2e = e2e_of(tooling)
+    design = tooling.get("design", "none") != "none"
+    rows = agentfile.reading(
         [
-            f"# {name} — instructions for coding agents",
-            "",
-            "## 1. Think before coding",
-            "",
-            "State assumptions before writing. When a request has several readings, list them "
-            "and ask. When a smaller approach meets the acceptance criteria, name it. "
-            "When something is unclear, stop and name what is unclear.",
-            "",
-            "## 2. Simplicity first",
-            "",
-            "Write only what the acceptance criteria need. No speculative features, options "
-            "or abstractions. No handler for a case that cannot happen.",
-            "",
-            "## 3. Surgical changes",
-            "",
-            "Touch only the lines the task needs. Match the existing style. Mention an unrelated "
-            "problem instead of fixing it. Remove only what your change made unused.",
-            "",
-            "## 4. Goal-driven execution",
-            "",
-            "Turn each task into a test that fails first, make that test pass, then run "
-            "`make check`. For several steps, write the plan with a check per step.",
-            "",
-            *(_part_of(program) if program else []),
-            "## Before writing code",
-            "",
-            *before,
-            "Read the task and the code it touches, then stop at the first option that fully "
-            "works:",
-            "",
-            *(f"{n}. {step}" for n, step in enumerate(BEFORE_CODE, 1)),
-            "",
-            "Then make the change complete:",
-            "",
-            *(f"- {rule}" for rule in CHANGE_RULES),
-            "",
-            "Never cut validation at trust boundaries, error and data-loss handling, security "
-            "or accessibility.",
-            "",
-            *(comments if not conventions else []),
-            "End your reply with one or two lines: what you skipped or did not check, and any "
-            "risk the user must know.",
-            "",
-            "## Replies",
-            *(f"- {rule}" for rule in REPLY_RULES),
-            "",
             (
-                "## Stack (fixed; no framework or library outside it without asking)"
-                if lock
-                else "## Stack (proposed, not fixed yet; ask before adding anything outside it)"
+                "Any code" if t["kind"] == "language" else stacknames.changed(t["name"]),
+                f"{convention.DIR}/{t['slug']}.md",
+            )
+            for t in conventions or []
+        ],
+        design,
+    )
+    extra = []
+    if not conventions:
+        extra = [codenotes.limit(lang, f"{entry.get('format', '')} {entry.get('lint', '')}")]
+    types = any("typecheck" in cmd for cmd in commands(tooling).values())
+    scope = str((program or {}).get("scope_word") or "")
+    framework = named[0] if named else ""
+    screens = design or layer in schema.UI_TASK_LAYERS or framework in FULL_STACK
+    folders = structures.rows(lang, framework, screens=screens, e2e=e2e)
+    return agentfile.render(
+        name,
+        agentfile.priority(),
+        [
+            (
+                "Stack",
+                agentfile.stack(
+                    stacknames.stack_words(profile, tooling), stacknames.versioned(profile, tooling)
+                ),
             ),
-            *(f"- {k}: {v}" for k, v in stack_lines.items()),
-            "",
-            "## Commands",
-            "- `make setup` — install dependencies from the lockfile",
-            "- `make fmt` / `make fmt-check` — format / verify formatting",
-            "- `make lint` — static checks, zero warnings",
-            "- `make typecheck` — types (where the language has them)",
-            f"- `make test` — tests with coverage; below {cov}% line coverage fails",
-            "- `make check` — the gate: run it before every commit; CI runs the same",
-            "- `make dev` — start the app in the dev environment"
-            + (
-                f" ({(tooling.get('run') or {})['url']})"
-                if (tooling.get("run") or {}).get("url")
-                else ""
+            (
+                "Where things are",
+                agentfile.table(("Path", "Holds"), folders) if folders else [],
             ),
+            (
+                "Read before you write",
+                agentfile.table(("You change", "Read first"), rows) if rows else [],
+            ),
+            ("How to make a change", agentfile.way_of_work(bool(rows), bool(e2e))),
             *(
-                [
-                    f"- `make e2e` — end-to-end tests of the business flows "
-                    f"({e2e_of(tooling)['tool']}); needs the running app; CI runs it too"
-                ]
-                if e2e_of(tooling)
-                else []
+                (heading, agentfile.bullets(body))
+                for heading, body in (agentfile.neighbours(program) if program else [])
             ),
-            "",
-            "## Commits",
-            *(f"- {rule}" for rule in COMMIT_RULES),
-            "",
-            "## Structure",
-            *(structure or ["- see the README"]),
-            "",
-            "## Coding conventions",
-            *rules,
-            "",
-            *(
-                [
-                    "## Design",
-                    "- UI work reads `DESIGN.md` first: its tokens, rules and library.",
-                    "- Use the tokens; never invent a color, size or radius. A screen or "
-                    "component the design does not have is a question for the owner, never "
-                    "drawn in a task.",
-                    "",
-                ]
-                if tooling.get("design", "none") != "none"
-                else []
+            ("Limits", agentfile.limits(screens, extra)),
+            ("Stop and ask", agentfile.asking(design)),
+            (
+                "Commands",
+                agentfile.table(
+                    ("Command", "Does"),
+                    agentfile.commands(
+                        tooling.get("coverage", 80),
+                        types,
+                        (tooling.get("run") or {}).get("url"),
+                        bool(e2e),
+                    ),
+                ),
             ),
-            "## Definition of done",
-            "- Every acceptance criterion the task covers has a test.",
-            *(
-                [
-                    "- Every acceptance criterion that is a user or API flow has an end-to-end "
-                    "test, and `make e2e` passes."
-                ]
-                if e2e_of(tooling)
-                else []
-            ),
-            f"- `make check` passes; coverage ≥ {cov}%.",
-            "- No new dependency outside the fixed stack.",
-            "- The report names the files changed, the tests added and the criteria met.",
-            "",
-        ]
+            ("Commits", agentfile.bullets(agentfile.commit_rules(scope))),
+            ("Replies", agentfile.bullets(agentfile.REPLIES)),
+        ],
     )
 
 
@@ -977,8 +825,8 @@ def repo_findings(
         else:
             checked.append(agents)
             text = agents.read_text(encoding="utf-8")
-            if "## Before writing code" not in text:
-                findings.append("AGENTS.md has no 'Before writing code' section")
+            if agentfile.WAY_OF_WORK not in text:
+                findings.append("AGENTS.md has no 'How to make a change' section")
             for target in conventions:
                 rel = f"{convention.DIR}/{target['slug']}.md"
                 if rel not in text:
@@ -1010,6 +858,31 @@ def repo_findings(
                 f"('{hit.group(0)}'); the file must stand alone"
             )
     return findings
+
+
+def repeat_warnings(
+    folder: Path, tooling: dict[str, Any], profile: dict[str, Any] | None
+) -> list[str]:
+    """What each project's `AGENTS.md` says twice, alone or with one of its conventions files.
+    A child is compared with itself only: every project's file is complete on its own."""
+    out: list[str] = []
+    subs = sub_projects(tooling)
+    places = [(layer_folder(tooling, k), sub_tooling(tooling, k)) for k in subs]
+    for at, own in places or [(".", tooling)]:
+        here = folder / at
+        agents = here / "AGENTS.md"
+        if not agents.is_file():
+            continue
+        name = "AGENTS.md" if at == "." else f"{at}/AGENTS.md"
+        text = agents.read_text(encoding="utf-8")
+        out += [f'{name} says twice: "{said}"' for said in agentfile.repeats(text)]
+        for target in convention.targets(profile, own):
+            rel = f"{convention.DIR}/{target['slug']}.md"
+            if (here / rel).is_file():
+                page = (here / rel).read_text(encoding="utf-8")
+                said = agentfile.repeats(text, page)
+                out += [f'{name} and {rel} both say: "{words}"' for words in said]
+    return out
 
 
 def shared_doc_findings(folder: Path) -> list[str]:
@@ -1165,43 +1038,6 @@ def _slash(home: str, folder: str) -> str:
     if folder == ".":
         return f"{home}" or "./"
     return f"{home}{folder}/"
-
-
-def _part_of(spot: dict[str, Any]) -> list[str]:
-    """The section of a sub-project's AGENTS.md that places it in the parent repository.
-
-    `spot`: `folder`, `parent` (the path back to the parent, `../../`), `program` (its name)
-    and `submodule` (the folder is a git submodule, its own repository)."""
-    if spot.get("folder") in (None, "", "."):
-        return []
-    lines = [
-        f"## Part of {spot['program']}",
-        "",
-        f"This folder is one project of {spot['program']}. Everything here applies inside "
-        "this folder only. The other projects, where they live, their conventions and design, "
-        f"and how they depend on each other are in `{spot['parent']}AGENTS.md`; the big "
-        f"picture is in `{spot['parent']}docs/`. Never edit their files from a task of this "
-        "project.",
-        "",
-    ]
-    if spot.get("submodule"):
-        lines += [
-            "This folder is a git submodule: its own repository. Commit changes here; the "
-            "parent repository then records the new commit. Cloned on its own, the parent "
-            "files are not there, and everything needed to work here is in this file and "
-            "this folder's `docs/`.",
-            "",
-        ]
-    return lines
-
-
-def languages_of(tooling: dict[str, Any]) -> list[str]:
-    seen: list[str] = []
-    for entry in (tooling.get("layers") or {}).values():
-        lang = str(entry.get("language") or "")
-        if lang and lang not in seen:
-            seen.append(lang)
-    return seen
 
 
 def _adoption_context(existing: dict[str, Any] | None) -> str:
@@ -1405,15 +1241,12 @@ def feature_sections(
                 "Coding agents get the rules from the repo",
                 "a coding agent opens the repository",
                 "it reads `AGENTS.md`",
-                "it finds how to work here, a Before writing code section (read the "
-                "conventions first, then the six-step ladder that stops at the first option "
-                "that works, the rules that make a change complete, what is never cut, the "
-                "closing lines on "
-                "what was skipped), how to reply "
-                "in chat, the fixed stack, the `make` commands, "
-                "the commit message rules, the structure, the coding conventions and the "
-                "definition of done; the file "
-                "stands alone and names no specification tool, folder or item ID",
+                "it finds, each in one place: the stack with its versions, what each folder "
+                "holds, which file to read for which change, how to make a change (understand, "
+                "define done, choose, change, verify, report), the limits, when to stop and ask, "
+                "the `make` commands, the commit format and how to reply; no rule stands twice, "
+                "nothing links outside the repository, and the file names no specification tool, "
+                "folder or item ID",
             )
         )
         acs.append(
@@ -1488,7 +1321,7 @@ def feature_sections(
             "Structure follows the convention",
             "the skeleton project",
             "a developer lists the source folders",
-            "they match the structure in `AGENTS.md`, with one sample module and one test",
+            "they match the table in `AGENTS.md`, with one sample module and one test",
         )
     )
     if subs and agent_file:
@@ -1499,10 +1332,9 @@ def feature_sections(
                 f"the repository root{f' `{home}`' if home else ''}, which holds "
                 + ", ".join(f"`{f}`" for f in folders),
                 "a coding agent opens the root `AGENTS.md`",
-                "it finds what each sub-project is, its folder, stack, its own `AGENTS.md`, "
-                "conventions and design files, the folder structure, the shared commit rules "
-                "and how the sub-projects call each other; the language and framework rules "
-                "are in each sub-project, not here",
+                "it finds each sub-project with its folder, what it does and its stack, which "
+                "file to read for which change, the order in which a contract changes and the "
+                "commands that run them all; it repeats no rule of a sub-project",
             )
         )
     if subs:
@@ -1511,11 +1343,12 @@ def feature_sections(
                 "Each sub-project works on its own",
                 "a coding agent or developer inside one sub-project folder",
                 "they read its `AGENTS.md` and run `make check` there",
-                "the file holds that sub-project's stack, structure and conventions only, its "
-                "conventions are in its own `docs/conventions/`, its design (when it draws a "
-                "user interface) in its own `DESIGN.md` and `docs/design/`, its architecture "
-                "in `docs/architecture.md`, and its gate passes without the other folders; "
-                "the root `make check` runs every sub-project's gate",
+                "the file holds that sub-project's complete rules and how it works with the "
+                "projects it calls or that call it; its conventions are in its own "
+                "`docs/conventions/`, its design (when it draws a user interface) in its own "
+                "`DESIGN.md` and `docs/design/`, its architecture in `docs/architecture.md`, and "
+                "its gate passes without the other folders; the root `make check` runs every "
+                "sub-project's gate",
             )
         )
     if subs and agent_file:
@@ -1536,9 +1369,9 @@ def feature_sections(
                 f"the parent folder of `{home}`, which holds the other projects of "
                 f"{program['program']}",
                 "a coding agent opens the parent folder's `AGENTS.md`",
-                f"it finds this project with its folder `{home}`, what it is, its stack and "
-                f"`{home}AGENTS.md`, and how the projects depend on each other; it holds no "
-                "language or framework rule, and an existing map is merged, never replaced",
+                f"it finds this project with its folder `{home}`, what it does, its stack and "
+                f"`{home}AGENTS.md`, and the order in which a contract between projects changes; "
+                "it repeats no rule of a project, and an existing map is merged, never replaced",
             )
         )
     return {

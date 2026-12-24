@@ -130,14 +130,11 @@ def page(target: dict[str, str]) -> str:
     foundation: the project's own rules first, then a few trusted pages for the locked
     versions. Each rule is one line with a source tag and a Good/Bad example; nothing here
     names the spec tool."""
-    from kitlib import foundation
-
     name, kind, lang = target["name"], target["kind"], target["language"]
     seed = [f"- {rule}" for rule in clean_code(lang)] if kind == "language" else []
     if kind == "language":
         sections = [
             ("Naming", "Files, types, functions, tests: only what the linter does not check."),
-            ("Structure", "Where each kind of code lives."),
             ("Errors", "How failure is raised, wrapped and shown."),
             ("Tests", "What a unit test looks like here and what to fake."),
             (
@@ -149,7 +146,6 @@ def page(target: dict[str, str]) -> str:
     else:
         sections = [
             ("How we use it", "Which parts of the framework are used and which are not."),
-            ("Structure", "Where routes, components, services, models and configuration live."),
             ("Idioms", "The framework's own way to do state, data and errors."),
             ("Tests", "How framework code is tested here."),
         ]
@@ -173,8 +169,6 @@ def page(target: dict[str, str]) -> str:
         lines += [f"The rules of `{lang}.md` hold here too, the comment rule included.", ""]
     for title, hint in sections:
         body = [f"UNKNOWN — {hint}"]
-        if title == "Structure" and kind == "language" and lang in foundation.CATALOG:
-            body = [f"- Keep this layout: {foundation.CATALOG[lang]['structure']}."]
         if title == "Idioms" and seed:
             body = [*seed, "", *body]
         lines += [f"## {title}", "", *body, ""]

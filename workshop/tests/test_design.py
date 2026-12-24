@@ -271,10 +271,10 @@ class FoundationDesignTests(unittest.TestCase):
         acs = sections["Acceptance criteria"]
         self.assertIn("The confirmed design is in the repository and its tokens are code", acs)
         self.assertIn("Drawing or changing the design", sections["Out of scope"])
-        agents = foundation.agents_md(tooling, "Shop", {})
-        self.assertIn("UI work reads `DESIGN.md` first", agents)
+        agents = foundation.agents_md(tooling, "Shop")
+        self.assertIn("| Anything a person can see | `DESIGN.md`", agents)
         plain = {**tooling, "design": "none"}
-        self.assertNotIn("DESIGN.md", foundation.agents_md(plain, "Shop", {}))
+        self.assertNotIn("DESIGN.md", foundation.agents_md(plain, "Shop"))
         self.assertNotIn(
             "confirmed design",
             foundation.feature_sections(plain, None, "000")["Acceptance criteria"],

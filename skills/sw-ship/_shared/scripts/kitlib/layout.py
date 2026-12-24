@@ -187,6 +187,25 @@ def _at(folder: str, rel: str) -> str:
     return rel if folder in ("", ".") else f"{folder}/{rel}"
 
 
+def relations(entries: list[dict[str, Any]], name: str) -> dict[str, list[dict[str, str]]]:
+    """The projects `name` calls (`owners` of the contracts) and the ones that call it
+    (`users`), as `kitlib/agentfile.py` `neighbours` reads them."""
+
+    def spot(e: dict[str, Any]) -> dict[str, str]:
+        return {"name": KINDS.get(e["name"], e["name"]), "folder": e["folder"]}
+
+    placed = [e for e in entries if e["folder"]]
+    needs = next((e["needs"] for e in entries if e["name"] == name), [])
+    return {
+        "owners": [spot(e) for e in placed if e["name"] in needs],
+        "users": [spot(e) for e in placed if name in e["needs"]],
+    }
+
+
+# A project named after what it is; any other name is a proper name and stays as it is.
+KINDS = {"Backend": "the backend", "Frontend": "the frontend", "Mobile": "the mobile app"}
+
+
 def guide_md(
     title: str,
     entries: list[dict[str, Any]],

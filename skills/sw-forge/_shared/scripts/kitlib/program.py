@@ -15,7 +15,17 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from kitlib import coderoots, convention, deps, layout, paths, stack, workspace
+from kitlib import (
+    agentfile,
+    coderoots,
+    convention,
+    deps,
+    layout,
+    paths,
+    stack,
+    stacknames,
+    workspace,
+)
 
 MAP_DIR = "program"  # the parent folder's reference copies, beside a project's foundation
 MAP_FILE = f"{MAP_DIR}/AGENTS.md"
@@ -63,6 +73,8 @@ def program_name(root: Path) -> str:
 
 def projects(root: Path) -> list[dict[str, Any]]:
     """One row per project: name, folder, stack line and what it waits for elsewhere."""
+    from kitlib import foundation
+
     rows = []
     for scope in workspace.list_scopes(root):
         base = workspace.scope_dir(root, scope)
@@ -72,16 +84,12 @@ def projects(root: Path) -> list[dict[str, Any]]:
         except NoCodeFolder:
             spot = None
         profile = stack.effective(root, scope)
-        layers = [
-            line
-            for layer in ("backend", "frontend", "mobile")
-            if (line := stack.layer_line(profile or {}, layer))
-        ]
         needs: set[str] = set()
         for feature_doc in paths.feature_documents(base):
             feat = feature_doc.name.split(".")[0]
             needs |= {d.scope for d in deps.of_feature(root, scope, feat) if d.scope != scope}
         tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling") or {}
+        shown = tooling if tooling.get("layers") else foundation.default_tooling(profile)
         conventions = _conventions(profile, tooling)
         folder = spot["folder"] if spot else None
         rows.append(
@@ -89,7 +97,7 @@ def projects(root: Path) -> list[dict[str, Any]]:
                 "scope": scope,
                 "name": str(manifest.get("name") or scope),
                 "folder": folder,
-                "stack": "; ".join(layers) or "not fixed yet",
+                "stack": stacknames.stack_words(profile, shown, tools=False),
                 "needs": sorted(needs),
                 "conventions": [f"{folder}/{c}" for c in conventions] if folder else [],
                 "design": bool(folder) and tooling.get("design", "none") != "none",
@@ -109,16 +117,11 @@ def _conventions(profile: dict[str, Any] | None, tooling: dict[str, Any]) -> lis
     return [f"{convention.DIR}/{t['slug']}.md" for t in convention.targets(profile, shown)]
 
 
-def map_md(root: Path) -> str:
-    """The parent folder's AGENTS.md: a guide to the projects, no rules of their own.
-
-    It stands alone like every agent file: no specification tool, folder or item ID is named.
-    """
-    from kitlib import foundation
-
+def entries(root: Path) -> list[dict[str, Any]]:
+    """The projects as rows of the parent's guide (`layout.entry`)."""
     rows = projects(root)
     name_of = {r["scope"]: r["name"] for r in rows}
-    entries = [
+    return [
         layout.entry(
             r["name"],
             r["folder"] or "",
@@ -130,7 +133,14 @@ def map_md(root: Path) -> str:
         )
         for r in rows
     ]
-    return layout.guide_md(program_name(root), entries, foundation.COMMIT_RULES)
+
+
+def map_md(root: Path) -> str:
+    """The parent folder's AGENTS.md: a guide to the projects, no rules of their own.
+
+    It stands alone like every agent file: no specification tool, folder or item ID is named.
+    """
+    return layout.guide_md(program_name(root), entries(root), agentfile.commit_rules())
 
 
 def shared_docs(root: Path) -> dict[str, str]:

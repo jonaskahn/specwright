@@ -291,8 +291,8 @@ class ProgramFoundationTests(unittest.TestCase):
         self.assertIn("docs/architecture.md", names)
         ref = workspace.scope_dir(self.root, "MOB") / "work/foundation/FEAT-000/foundation"
         agents = (ref / "AGENTS.md").read_text()
-        self.assertIn("## Part of Platform", agents)
-        self.assertIn("`../AGENTS.md`", agents)
+        self.assertIn("Stay in this folder. `../AGENTS.md` names the other projects.", agents)
+        self.assertIn("The scope is `mobile`.", agents)
         mapped = (ref / "program/AGENTS.md").read_text()
         self.assertIn("| Backend | `backend/` |", mapped)
         self.assertIn("| Mobile | `mobile/` |", mapped)
