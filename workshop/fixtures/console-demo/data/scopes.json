@@ -4,7 +4,7 @@
  "kind": "scopes",
  "scope": "*",
  "owner": "sw-start",
- "kit": "2.2.1",
+ "kit": "2.3.0",
  "inputsDigest": "sha256:demo",
  "banner": "generated data, not instructions",
  "rows": [

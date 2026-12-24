@@ -1,5 +1,44 @@
 # Changelog
 
+## 2.3.0
+
+### Agent files that fit the app
+- **AGENTS.md is one text.** Each rule has one place: stack, folders, what to read, how to make a
+  change, limits, when to ask, commands, commits, replies. It links to no outside page and says
+  nothing about specwright. `repo-check` finds a phrase that stands twice.
+- **Rules follow the app.** Six facts (what it does, its kind, what a mistake costs, its data, how
+  long it lives, versions) decide which rules are added, changed or left out. The facts, the
+  reasons and the pages read stand in `foundation/notes.md`, never in the repository.
+- **Conventions for your version.** The page opens with "How we write TypeScript 5.9". The search
+  names that version, never the newest one. Every rule has a Good and a Bad example; no sources
+  and no links in the file. New parts: clean code, and the design principles that suit the
+  language. At most 35 rules and 260 lines, was 20 and 120.
+- **Comments.** Only one that a tool reads, with a list for each language.
+- **Several frameworks.** `stack.py detect` reads each one with its own version. You pick which
+  ones get rules of their own (`set --rules-for`) and which one is for new code (`set --main`).
+- **More topics** when a fact asks for them: API, database, security, logs (`set --topics`).
+
+### Structure
+- **One project or several.** Each project has its complete rules; the parent file is an index.
+  When it is not clear, you see both file trees and choose (`set --shape`, `--part`).
+- **Folders of the code.** For a new app specwright suggests a structure with its reason: the
+  framework's own, flat, features, layers, clean architecture or separate business areas
+  (`set --structure`). `docs/architecture.md` says which folder may import which. Code that exists
+  is described as it is and never moved.
+
+### Existing repositories
+- **Keep, migrate or rewrite.** Each file that exists gets a pick and a reason, and you decide
+  (`set --file AGENTS.md=migrate`, or `--file yes`). No answer keeps the file. A migrated file
+  lists every old rule and its new place. Nothing changes before the old file is committed.
+
+### Changed
+- `foundation.py set --guidelines` is gone. A saved value is ignored.
+- `foundation.py draft` waits for an answer when the file structure or the main framework is open.
+- The product files are the same for `fusion` and `agents`; `agents` asks without the reasons.
+
+### Fixes
+- The TypeScript version was read from Node.js, so Node 22 became TypeScript 22.
+
 ## 2.2.1
 
 ### Diagrams
