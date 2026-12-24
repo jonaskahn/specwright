@@ -160,6 +160,22 @@ class NothingIsWrittenWhileItIsOpen(unittest.TestCase):
         self.assertEqual(out["dir"], str(self.repo.resolve()))
         self.assertFalse([f for f in out["findings"] if f.startswith("notes.md")])
 
+    def test_the_draft_waits_for_the_pick_of_frameworks(self):
+        path = stack.path_for(self.root, "REF")
+        data = stack.load(path)
+        data["layers"]["frontend"]["with"] = ["tailwind 4"]
+        stack.save(path, data)
+        self.cli("set", "--design", "none", "--part", "packages/ui=part")
+        code, _, err = self.cli("draft", "--feat", "FEAT-000")
+        self.assertEqual(code, 2)
+        self.assertIn("I found React 19.0 and Tailwind CSS 4", err)
+        self.assertEqual(self.files(), [])
+        self.assertEqual(self.cli("set", "--rules-for", "vue")[0], 2)
+        self.assertEqual(self.cli("set", "--rules-for", "none")[0], 0)
+        self.assertEqual(self.cli("draft", "--feat", "FEAT-000")[0], 0)
+        keys = [q["key"] for q in self.cli("questions")[1]["questions"]]
+        self.assertNotIn("rules_for_frontend", keys)
+
     def test_a_folder_that_holds_nothing_is_refused(self):
         code, _, err = self.cli("set", "--part", "nowhere=own")
         self.assertEqual(code, 2)

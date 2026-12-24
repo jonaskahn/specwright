@@ -13,6 +13,7 @@
                       [--dev CMD] [--dev-url URL]
                       [--design none|foundation|per-feature] [--design-skill NAME|self]
                       [--conventions docs|none] [--fact KEY=ANSWER]
+                      [--main FRAMEWORK] [--rules-for LIB,LIB|none]
                       [--shape single|split] [--part FOLDER=own|part]
     foundation.py analyze                        what each code folder already has (names only)
     foundation.py scan [--write]                 existing code: read each code folder and say, per
@@ -196,6 +197,12 @@ def main(argv=None):
         choices=["docs", "none"],
         help="docs: one docs/conventions/<language|framework>.md per language and framework",
     )
+    parser.add_argument("--main", help="the framework new code is written with")
+    parser.add_argument(
+        "--rules-for",
+        help="the libraries that get their own conventions file beside the main framework, "
+        "separated by commas, or none",
+    )
     parser.add_argument(
         "--fact",
         action="append",
@@ -227,7 +234,7 @@ def main(argv=None):
         if a.command == "questions":
             saved = (stack.load(_profile_path(root, scope)) or {}).get("tooling") or {}
             tree = filetree.look(_repo(root, scope), profile, saved)
-            out = {"questions": foundation.questions(profile, ui, mockups, tree)}
+            out = {"questions": foundation.questions(profile, ui, mockups, tree, saved)}
             if ui:
                 # The design question depends on the stack. Asked before the stack had a UI
                 # layer, it was never shown: `undecided` says it still has to be asked.
@@ -394,6 +401,20 @@ def main(argv=None):
                     raise ValueError(
                         f"build {entry['build']} not known for {entry.get('language')}"
                     )
+            if a.main or a.rules_for:
+                layer = a.layer or next(iter(tooling.get("layers") or {}), "")
+                if not a.layer and len(tooling.get("layers") or {}) > 1:
+                    raise ValueError("--main and --rules-for need --layer with several apps")
+                entry = tooling["layers"][layer]
+                if a.main:
+                    values = ((profile or {}).get("layers") or {}).get(layer) or {}
+                    found = convention.groups({}, values)
+                    have = [n.lower() for n, _ in [*found["main"], *found["rivals"]]]
+                    if a.main.lower() not in have:
+                        raise ValueError(f"--main is one of: {', '.join(have) or 'none found'}")
+                    entry["main"] = a.main.lower()
+                if a.rules_for:
+                    entry["rules_for"] = convention.pick(profile, entry, layer, a.rules_for)
             if a.coverage is not None:
                 if not 0 < a.coverage <= 100:
                     raise ValueError("--coverage must be 1-100")
@@ -466,6 +487,14 @@ def main(argv=None):
             tooling = _defaults(profile, tree)
             data["tooling"] = tooling
             stack.save(path, data)
+        asked = convention.questions(profile, tooling)
+        if asked:
+            raise ValueError(
+                "the stack names more than one framework or library: ask "
+                + "; ".join(q["q"] for q in asked)
+                + " (foundation.py questions), save the answer (set --main, --rules-for), then "
+                "draft again"
+            )
         if design.undecided(profile, tooling):
             raise ValueError(
                 f"the stack has a UI layer ({', '.join(design.ui_layers(profile))}) and the "

@@ -50,6 +50,26 @@ The same rule in four apps:
 No fact switches these off: checks where outside data enters, protection of data, security, and
 accessibility when there is a user interface. A prototype gets fewer rules, never unsafe ones.
 
+### Several frameworks
+
+`stack.py detect` lists every framework and library it knows with its own version. They fall
+into three groups:
+
+| Group | Examples | Gets |
+| --- | --- | --- |
+| Main framework | Next.js, FastAPI, Spring Boot, Flutter | its own file, always |
+| Shapes how much of the code is written | Prisma, SQLAlchemy, Tailwind CSS, TanStack Query | its own file, when the owner picks it |
+| Small or hidden | Zod, date-fns, a logger | no file; at most one rule in the file of the language or the main framework |
+
+- With something from the second group, `foundation.py questions` asks which ones get their own
+  rules, with a pick. Save it with `set --rules-for prisma,tailwind` or `--rules-for none`.
+- Two frameworks for the same job, such as Vue and Next.js: it asks which one is for new code
+  (`set --main next`). The other gets one line under Limits: change it only where the request
+  needs it, and write new code with the main one.
+- One rule stands in one file: a rule for all code in the language file, a rule for one framework
+  in its own. When two of them pull apart, the main framework wins and its file says so.
+- With several projects, each has its own list and its own answer (`--layer`).
+
 ## 3. Say which rule wins
 
 `AGENTS.md` opens with two to four short sentences: who uses the app and for what, what a mistake

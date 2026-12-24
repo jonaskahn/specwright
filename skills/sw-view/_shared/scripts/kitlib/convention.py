@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from kitlib import codenotes
+from kitlib import agentfile, codenotes, stacknames
 
 DIR = "docs/conventions"
 # A conventions file stays short enough to read before every change.
@@ -95,34 +95,172 @@ def clean_code(language: str) -> list[str]:
     return CLEAN_CODE.get(language, [])
 
 
-def targets(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) -> list[dict[str, str]]:
-    """One conventions file per language and per framework of the stack, in layer order.
+def _layers(
+    profile: dict[str, Any] | None, tooling: dict[str, Any] | None
+) -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
+    """Each app of the project: its layer, its tools and what the stack says about it."""
+    known = (profile or {}).get("layers") or {}
+    entries = ((tooling or {}).get("layers") or {}).items()
+    return [(layer, entry, known.get(layer) or entry) for layer, entry in entries]
 
-    Each entry: `slug` (the file is docs/conventions/<slug>.md), `name`, `kind` (language or
-    framework), the `language` it is written in and the `tools` that check it. Empty when the
-    owner chose `none`.
+
+def groups(entry: dict[str, Any], values: dict[str, Any]) -> dict[str, list[tuple[str, str]]]:
+    """The frameworks and libraries of one app, sorted by what they mean for its rules.
+
+    `main`: the framework new code is written with. `named`: others the owner wrote beside it.
+    `rivals`: frameworks for the same job, found in the build files. `shapes`: libraries that
+    decide how much of the code is written, the ones for data first. The rest is `small`."""
+    named = stacknames.frameworks(values)
+    more = stacknames.extras(values)
+    rivals = [x for x in more if stacknames.role(x[0]) == "framework"]
+    chosen = str(entry.get("main") or "").lower()
+    main = named[:1]
+    if chosen and main and chosen != main[0][0].lower():
+        swap = next((x for x in rivals if x[0].lower() == chosen), None)
+        if swap:
+            rivals = [main[0], *(x for x in rivals if x != swap)]
+            main = [swap]
+    data = [x for x in more if stacknames.role(x[0]) == "data"]
+    shape = [x for x in more if stacknames.role(x[0]) == "shape"]
+    return {
+        "main": main,
+        "named": named[1:],
+        "rivals": rivals,
+        "shapes": data + shape,
+        "small": [x for x in more if stacknames.role(x[0]) == "small"],
+    }
+
+
+def _words(items: list[tuple[str, str]]) -> str:
+    return agentfile.joined([f"{stacknames.written(n)} {v}".strip() for n, v in items])
+
+
+def questions(
+    profile: dict[str, Any] | None, tooling: dict[str, Any] | None
+) -> list[dict[str, Any]]:
+    """Which framework new code uses, and which ones get their own rules. Asked only when the
+    build files name more than one and no answer is saved."""
+    if (tooling or {}).get("conventions", "docs") == "none":
+        return []
+    out = []
+    several = len(_layers(profile, tooling)) > 1
+    for layer, entry, values in _layers(profile, tooling):
+        found = groups(entry, values)
+        where = f" in {layer}" if several else ""
+        flag = f" --layer {layer}" if several else ""
+        main, rivals, shapes = found["main"], found["rivals"], found["shapes"]
+        if rivals and not entry.get("main"):
+            both = [*main, *rivals]
+            out.append(
+                {
+                    "key": f"main_{layer}",
+                    "q": f"I found {_words(both)}{where}, for the same job. Which one is for new "
+                    "code?",
+                    "options": [_words([x]) for x in both],
+                    "why": "the others stay as they are and get no new code",
+                    "default": 0,
+                    "save": [f"set{flag} --main {n}" for n, _ in both],
+                }
+            )
+        if shapes and "rules_for" not in entry:
+            base = main or [(str(entry.get("language") or ""), "")]
+            data = [x for x in shapes if stacknames.role(x[0]) == "data"]
+            picks = [data, [], shapes] if data and data != shapes else [data, shapes, []]
+            if not data:
+                picks = [[], shapes]
+            picks = [p for n, p in enumerate(picks) if p not in picks[:n]]
+            out.append(
+                {
+                    "key": f"rules_for_{layer}",
+                    "q": f"I found {_words([*main, *shapes])}{where}. Which ones get their own "
+                    "rules?",
+                    "options": [
+                        _words([(n, "") for n, _ in [*base, *pick]]) + ("" if pick else " only")
+                        for pick in picks
+                    ],
+                    "why": f"{_words([(n, '') for n, _ in data])} is used in every query"
+                    if data
+                    else "each file is one more to read; its rules pay off when much of the code "
+                    "uses it",
+                    "default": 0,
+                    "save": [
+                        f"set{flag} --rules-for {','.join(n for n, _ in pick) or 'none'}"
+                        for pick in picks
+                    ],
+                }
+            )
+    return out
+
+
+def targets(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) -> list[dict[str, str]]:
+    """One conventions file per language, for the main framework and for each library the owner
+    picked, in layer order.
+
+    Each entry: `slug` (the file is docs/conventions/<slug>.md), `name`, `version` (empty when
+    not known), `kind` (language or framework), the `language` it is written in and the `tools`
+    that check it. Empty when the owner chose `none`.
     """
     if (tooling or {}).get("conventions", "docs") == "none":
         return []
     out: list[dict[str, str]] = []
 
-    def add(name: str, kind: str, language: str, tools: str) -> None:
+    def add(name: str, version: str, kind: str, language: str, tools: str) -> None:
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
         if slug and all(t["slug"] != slug for t in out):
             out.append(
-                {"slug": slug, "name": name, "kind": kind, "language": language, "tools": tools}
+                {
+                    "slug": slug,
+                    "name": name,
+                    "version": version,
+                    "kind": kind,
+                    "language": language,
+                    "tools": tools,
+                }
             )
 
-    for layer, entry in ((tooling or {}).get("layers") or {}).items():
+    for _, entry, values in _layers(profile, tooling):
         lang = str(entry.get("language") or "")
         tools = " ".join(str(entry.get(key) or "") for key in ("format", "lint", "test"))
         if lang:
-            add(lang, "language", lang, tools)
-        values = ((profile or {}).get("layers") or {}).get(layer) or entry
-        for framework in re.split(r"\s*[,;+]\s*", str(values.get("framework") or "")):
-            if framework and framework.lower() != lang:
-                add(framework, "framework", lang, tools)
+            # The version of a JavaScript app is the one of Node.js, which its page names.
+            add(lang, str(values.get("version") or ""), "language", lang, tools)
+        found = groups(entry, values)
+        picked = [str(n).lower() for n in entry.get("rules_for") or []]
+        for name, version in [
+            *found["main"],
+            *found["named"],
+            *(x for x in found["shapes"] if x[0].lower() in picked),
+        ]:
+            if name.lower() != lang:
+                add(name, version, "framework", lang, tools)
     return out
+
+
+def old_frameworks(
+    profile: dict[str, Any] | None, tooling: dict[str, Any] | None
+) -> list[tuple[str, str]]:
+    """The frameworks that get no new code, each with the one that replaces it."""
+    out = []
+    for _, entry, values in _layers(profile, tooling):
+        found = groups(entry, values)
+        if entry.get("main") and found["main"]:
+            new = stacknames.written(found["main"][0][0])
+            out += [(stacknames.written(name), new) for name, _ in found["rivals"]]
+    return out
+
+
+def pick(profile: dict[str, Any] | None, entry: dict[str, Any], layer: str, names: str) -> list:
+    """The libraries `--rules-for` names, checked against the ones the stack has."""
+    values = ((profile or {}).get("layers") or {}).get(layer) or entry
+    have = {n.lower(): n for n, _ in groups(entry, values)["shapes"]}
+    asked = [n.strip().lower() for n in names.split(",") if n.strip().lower() not in ("", "none")]
+    wrong = [n for n in asked if n not in have]
+    if wrong:
+        raise ValueError(
+            f"--rules-for: {', '.join(wrong)} is not in the stack of {layer}; it has "
+            + (", ".join(have) or "none")
+        )
+    return [have[n] for n in asked]
 
 
 def page(target: dict[str, str]) -> str:

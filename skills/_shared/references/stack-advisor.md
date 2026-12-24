@@ -40,7 +40,7 @@ Each option is a complete stack with:
 | --- | --- |
 | `id`, `name` | `A`, `B`, `C`; a short name in plain words ("One web app, phone-friendly") |
 | `summary` | two sentences a non-technical owner understands |
-| `layers` | per layer: `language`, `version`, `framework`, `framework_version`, `build`, `test` (one app with one framework is one layer) |
+| `layers` | per layer: `language`, `version`, `framework`, `framework_version`, `with` (the libraries that shape the code, `prisma 6`), `build`, `test` (one app with one framework is one layer) |
 | `hosting` | where it runs and the rough monthly cost for the stated scale |
 | `good_for` | what this choice does well, tied to the answers |
 | `tradeoffs` | `cost`, `speed` (to a first version), `hiring` (finding people), `hosting`, `lock_in`, `risk`: one plain sentence each |

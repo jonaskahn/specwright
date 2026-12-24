@@ -121,8 +121,47 @@ COVERAGE_TOOLS = re.compile(
     r"coverage|jacoco|kover|istanbul|pytest-cov|^cover$|llvm-cov|gcovr|simplecov|coverlet", re.I
 )
 
+# What a library means for the product's rules. `data`: it is in every query; `shape`: it decides
+# how much of the code is written, so it may have rules of its own; a name that is in neither
+# table and is no framework is small or hidden: at most one rule in another file.
+LIBRARIES = {
+    "bloc": "shape",
+    "celery": "shape",
+    "diesel": "data",
+    "drift": "data",
+    "drizzle": "data",
+    "gorm": "data",
+    "graphql": "shape",
+    "mongoose": "data",
+    "pandas": "shape",
+    "pinia": "shape",
+    "prisma": "data",
+    "pydantic": "shape",
+    "redux": "shape",
+    "riverpod": "shape",
+    "sqlalchemy": "data",
+    "sqlx": "data",
+    "styled-components": "shape",
+    "tailwind": "shape",
+    "tanstack-query": "shape",
+    "trpc": "shape",
+    "typeorm": "data",
+}
+
 # What a person or an agent is changing when a framework's own rules count.
 CHANGES = {
+    "bloc": "The state of a screen",
+    "celery": "A background job",
+    "graphql": "The API schema or a resolver",
+    "pandas": "Code that works on tables of data",
+    "pinia": "Shared state",
+    "pydantic": "A model of data from outside",
+    "redux": "Shared state",
+    "riverpod": "The state of a screen",
+    "styled-components": "The style of a component",
+    "tailwind": "The style of a component",
+    "tanstack-query": "Data that a screen loads",
+    "trpc": "An API procedure",
     "angular": "A component or a service",
     "aspnet": "An endpoint, a service or a query",
     "astro": "A page or a component",
@@ -156,7 +195,15 @@ def written(name: str) -> str:
     return NAMES.get(str(name).strip().lower(), str(name).strip())
 
 
+def role(name: str) -> str:
+    """`framework`, `data`, `shape` or `small`."""
+    key = str(name).strip().lower()
+    return LIBRARIES.get(key) or ("framework" if key in CHANGES else "small")
+
+
 def changed(name: str) -> str:
+    if role(name) == "data":
+        return "A query or the database schema"
     return CHANGES.get(str(name).strip().lower(), f"Code that uses {written(name)}")
 
 

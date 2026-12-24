@@ -451,6 +451,7 @@ def questions(
     design: bool = False,
     mockups: bool = True,
     tree: dict[str, Any] | None = None,
+    tooling: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """The foundation questions, options first-is-default, prefilled from the stack.
 
@@ -461,13 +462,16 @@ def questions(
     written now, so only the design rules are offered, with each screen left to its feature.
 
     `tree` (kitlib/filetree.py `look`) says whether the file structure is clear; the questions
-    about it come first, because they decide where every other file lands.
+    about it come first, because they decide where every other file lands. `tooling` holds the
+    answers saved so far; the question which frameworks get their own rules needs them.
     """
     from kitlib import filetree
 
     # Without a look at the repository, only the stack can say what the structure is.
     tree = tree or filetree.look(None, profile, None)
     out = filetree.questions(profile, tree, design)
+    shown = tooling if (tooling or {}).get("layers") else default_tooling(profile, tree["shape"])
+    out += convention.questions(profile, shown)
     layers = code_layers(profile)
     if tree["shape"] == "single" and len(layers) > 1:
         layers = [primary_layer(profile)]
@@ -738,7 +742,7 @@ def agents_md(
     layer, entry = next(iter((tooling.get("layers") or {}).items()), ("", {}))
     lang = str(entry.get("language") or "")
     values = ((profile or {}).get("layers") or {}).get(layer) or entry
-    named = [n.lower() for n, _ in stacknames.frameworks(values)]
+    named = [n.lower() for n, _ in convention.groups(entry, values)["main"]]
     e2e = e2e_of(tooling)
     design = tooling.get("design", "none") != "none"
     rows = agentfile.reading(
@@ -751,9 +755,12 @@ def agents_md(
         ],
         design,
     )
-    extra = []
+    extra = [
+        f"Change {old} code only where the request needs it. Write new code with {new}."
+        for old, new in convention.old_frameworks(profile, tooling)
+    ]
     if not conventions:
-        extra = [codenotes.limit(lang, f"{entry.get('format', '')} {entry.get('lint', '')}")]
+        extra += [codenotes.limit(lang, f"{entry.get('format', '')} {entry.get('lint', '')}")]
     types = any("typecheck" in cmd for cmd in commands(tooling).values())
     scope = str((program or {}).get("scope_word") or "")
     framework = named[0] if named else ""

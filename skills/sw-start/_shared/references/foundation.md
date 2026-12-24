@@ -373,8 +373,9 @@ feature, so the tasks trace to them and the session prompt carries them:
    rule and a new one disagree, change neither: show both to the owner and ask
    (`_shared/references/stop-and-ask.md`). An existing file under `docs/conventions/` keeps
    every rule no tool enforces; rule 3 says when it wins and when to ask.
-3. **Conventions follow the project, then trusted sources.** One file per language and per
-   framework of the stack: `docs/conventions/<language>.md`, `docs/conventions/<framework>.md`
+3. **Conventions follow the project, then trusted sources.** One file per language, one for the
+   main framework and one for each library the owner picked (`conventions.md`, Several
+   frameworks): `docs/conventions/<language>.md`, `docs/conventions/<framework>.md`
    (`foundation.py questions` lists them under `agent_files`). The basis is *Software
    Engineering at Google*, ch. 8 "Style Guides and Rules": a rule must pull its weight,
    optimize for the reader, stay consistent with the code, and leave to a tool what a tool
