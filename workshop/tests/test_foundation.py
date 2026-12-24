@@ -122,14 +122,15 @@ class Foundation(unittest.TestCase):
         self.assertNotIn("$(MAKE) -C", sub)
         self.assertFalse(re.search(r"^ {2,}\S", mk, re.M), "recipes must use tabs")
 
-    def test_agents_md_names_its_guidelines_source_and_stands_alone(self):
+    def test_agents_md_stands_alone(self):
         t = foundation.default_tooling(PROFILE)
         unlocked = foundation.agents_md(t, "Demo", {"backend": "java 21"})
         self.assertIn("not fixed yet", unlocked)
         locked = foundation.agents_md(t, "Demo", {"backend": "java 21"}, "sha256:abc")
         self.assertIn("## Stack (fixed;", locked)
         self.assertNotIn("sha256:abc", locked)
-        self.assertIn(f"Source: {foundation.GUIDELINES_URL}", locked)
+        self.assertNotIn("Source:", locked)
+        self.assertNotIn("https://", locked)
         for heading in (
             "## 1. Think before coding",
             "## 2. Simplicity first",
@@ -148,13 +149,12 @@ class Foundation(unittest.TestCase):
         self.assertIsNone(foundation.TOOL_WORDS.search(locked))
         self.assertNotIn("Don't assume. Don't hide confusion.", locked)
 
-    def test_the_guidelines_address_can_be_changed_or_dropped(self):
-        t = {**foundation.default_tooling(PROFILE), "guidelines": "https://e.test/rules.md"}
-        self.assertIn("Source: https://e.test/rules.md", foundation.agents_md(t, "Demo", {}))
-        t["guidelines"] = "none"
-        self.assertNotIn("Source:", foundation.agents_md(t, "Demo", {}))
-        acs = foundation.feature_sections(t, None, "000")["Acceptance criteria"]
-        self.assertNotIn("Working guidelines are current", acs)
+    def test_a_guidelines_address_saved_by_an_older_kit_is_ignored(self):
+        t = foundation.default_tooling(PROFILE)
+        old = {**t, "guidelines": "https://e.test/rules.md"}
+        self.assertEqual(foundation.agents_md(old, "Demo", {}), foundation.agents_md(t, "Demo", {}))
+        acs = foundation.feature_sections(old, None, "000")["Acceptance criteria"]
+        self.assertNotIn("e.test", acs)
         self.assertIn("An existing AGENTS.md is merged, not replaced", acs)
 
     def test_one_conventions_file_per_language_and_framework(self):
@@ -205,8 +205,7 @@ class Foundation(unittest.TestCase):
         self.assertIn("at most three trusted pages", feature_doc["Acceptance criteria"])
         self.assertIn("a project rule wins over a guide", feature_doc["Acceptance criteria"])
         self.assertNotIn("SOLID", feature_doc["Acceptance criteria"])
-        self.assertIn("Working guidelines are current", feature_doc["Acceptance criteria"])
-        self.assertIn(foundation.GUIDELINES_URL, feature_doc["Acceptance criteria"])
+        self.assertNotIn("https://", feature_doc["Acceptance criteria"])
         self.assertEqual(foundation.convention_targets(profile, {**t, "conventions": "none"}), [])
 
     def test_repo_check_wants_sources_no_unknowns_and_no_tool_names(self):
@@ -327,9 +326,9 @@ class Foundation(unittest.TestCase):
         s = foundation.feature_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
-        # 10 base criteria, plus `make dev` and the chosen end-to-end tests, plus three for
+        # 9 base criteria, plus `make dev` and the chosen end-to-end tests, plus three for
         # the two apps: the root guide, each app on its own and the shared docs.
-        self.assertEqual(len(acs), 15)
+        self.assertEqual(len(acs), 14)
         self.assertIn("The root guide maps every sub-project", s["Acceptance criteria"])
         self.assertIn("`make dev`", s["Acceptance criteria"])
         self.assertIn("End-to-end tests walk the business flows", s["Acceptance criteria"])

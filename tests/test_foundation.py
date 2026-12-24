@@ -105,14 +105,15 @@ class Foundation(unittest.TestCase):
         self.assertIn("\t./gradlew --quiet spotlessCheck", foundation.makefile(sub, "Demo api"))
         self.assertFalse(re.search(r"^ {2,}\S", mk, re.M), "recipes must use tabs")
 
-    def test_agents_md_names_its_guidelines_source_and_stands_alone(self):
+    def test_agents_md_stands_alone(self):
         t = foundation.default_tooling(PROFILE)
         unlocked = foundation.agents_md(t, "Demo", {"backend": "java 21"})
         self.assertIn("not fixed yet", unlocked)
         locked = foundation.agents_md(t, "Demo", {"backend": "java 21"}, "sha256:abc")
         self.assertIn("## Stack (fixed;", locked)
         self.assertNotIn("sha256:abc", locked)
-        self.assertIn(f"Source: {foundation.GUIDELINES_URL}", locked)
+        self.assertNotIn("Source:", locked)
+        self.assertNotIn("https://", locked)
         for heading in (
             "## 1. Think before coding",
             "## 2. Simplicity first",
@@ -131,9 +132,9 @@ class Foundation(unittest.TestCase):
         s = foundation.feature_sections(t, "BO-001", "007")
         self.assertIn("BO-001", s["Goal"])
         acs = re.findall(r"### (AC-007-\d+)", s["Acceptance criteria"])
-        # 10 base criteria, plus `make dev` and the chosen end-to-end tests, plus three for
+        # 9 base criteria, plus `make dev` and the chosen end-to-end tests, plus three for
         # the two apps: the root guide, each app on its own and the shared docs.
-        self.assertEqual(len(acs), 15)
+        self.assertEqual(len(acs), 14)
         self.assertIn("Example: 84.9% fails, 85.0% passes", s["Business rules"])
         t["ci"], t["ai_workflow"], t["e2e"] = "none", "none", "none"
         acs = re.findall(

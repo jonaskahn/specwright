@@ -70,7 +70,7 @@ or `none` (does not apply):
 | Concern | What the scan reads | Typical work |
 | --- | --- | --- |
 | stack | build and pin files (`Cargo.toml` + `rust-toolchain.toml`, `package.json`, `pyproject.toml`, `go.mod`, `Gemfile`, `composer.json`, …) against `stack.yaml` | record the stack the code uses (`stack.py detect --write`); settle any difference with the owner; lock it |
-| agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | add the Before writing code section and the guidelines source; remove an old lock hash, credit line or a pointer to the spec folder; link the conventions; carry over rules that only another file has |
+| agents | `AGENTS.md`, and `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot instructions | add the Before writing code section; remove an old lock hash, a line that names an outside source or a pointer to the spec folder; link the conventions; carry over rules that only another file has |
 | design | `DESIGN.md` and `docs/design/` through the design check; design facts in the code (Tailwind config, token files, Featurebook) | the project design set adopts them (`design-handoff.md`): old files keep every token, component and screen; or the set is drawn from the values the code already defines |
 | conventions | `docs/conventions/`, and `CONTRIBUTING.md`, style guides, architecture notes | write the missing language and framework files from the project's own rules first, then trusted guides (see Conventions follow the project); the project's rule wins |
 | tooling | Makefile, formatter, linter, tests, CI, hooks | add only what is missing; `make check` calls the commands that already exist |
@@ -289,15 +289,15 @@ Do not pin tool versions from memory. Verify supported releases and setup before
 
 ## What the feature guarantees
 `make setup | fmt | fmt-check | lint | typecheck | test | build | check | dev` (and `e2e` when
-chosen); coverage below the floor fails; CI runs `make check` (and `make e2e`) and blocks merges; `AGENTS.md` holds the working guidelines with
-their source, the fixed stack, commands, structure, coding conventions and definition of done;
+chosen); coverage below the floor fails; CI runs `make check` (and `make e2e`) and blocks merges; `AGENTS.md` holds how to work
+here, the fixed stack, commands, structure, coding conventions and definition of done;
 `docs/conventions/` holds one sourced file per language and framework; structure follows the
 stack convention. With design
 documents, `DESIGN.md` and its library are the confirmed set, copied unchanged, its tokens are
 code, and `AGENTS.md` sends UI work to `DESIGN.md` first.
 
 ## One root file, small nested files
-The root `AGENTS.md` opens with the working guidelines, then **Before writing code**: read the
+The root `AGENTS.md` opens with how to work here, then **Before writing code**: read the
 conventions file of the language and framework first (each is listed with its path), then the
 six-step ladder that stops at the first option that fully works (need it at all → already in
 the codebase → standard library or platform → an installed dependency → one readable line →
@@ -327,14 +327,8 @@ its own stack only (One app or separate apps). The generator does not write `CLA
 the repository, when it implements the task. Three rules are acceptance criteria of the
 feature, so the tasks trace to them and the session prompt carries them:
 
-1. **Working guidelines are read at that moment.** The top of `AGENTS.md` is the current text
-   of the guidelines address, by default
-   `https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/refs/heads/main/CLAUDE.md`
-   (think before coding, simplicity first, surgical changes, goal-driven execution). The
-   agent fetches it, adapts the wording to this project (its commands, its gate), and keeps
-   the line `Source: <address>` with the date read. The kit does not bundle the text. When the
-   address cannot be read, use the four sections of the reference file and say so in the
-   report. `foundation.py set --guidelines <https address>|none` changes or drops it.
+1. **`AGENTS.md` holds its own rules.** It is written from the reference file, in one voice.
+   It links to no page outside the repository and names no source.
 2. **An existing `AGENTS.md` is merged, never replaced.** Read it first. Keep every rule it
    has; add only the sections it lacks; do not write the same rule twice. Where an existing
    rule and a new one disagree, change neither: show both to the owner and ask
@@ -378,12 +372,12 @@ feature, so the tasks trace to them and the session prompt carries them:
 
    `foundation.py set --conventions none` drops the files.
 
-`foundation.py repo-check --dir <repo>` passes before the task is done: `AGENTS.md` names its
-guidelines source, every conventions file has sources and no `UNKNOWN`, holds at most 20 rules
+`foundation.py repo-check --dir <repo>` passes before the task is done: `AGENTS.md` names
+every conventions file, every conventions file has sources and no `UNKNOWN`, holds at most 20 rules
 in at most 120 lines, every rule has a source tag or an example, and no file names the
 specification tool.
 
-Tell the owner in the read-back which guidelines address and which conventions files the
+Tell the owner in the read-back which conventions files the
 foundation will write; they are defaults, not questions.
 
 ## Repository files stand alone

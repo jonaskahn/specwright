@@ -321,12 +321,6 @@ COMMON = {
     "hooks": ["pre-commit (fmt-check + lint)", "none"],
     "ai_workflow": ["AGENTS.md", "none"],
 }
-# The working guidelines every AGENTS.md opens with. The text is not bundled: the coding
-# agent reads this address when it writes or merges AGENTS.md, so the repository gets the
-# current version. `foundation.py set --guidelines <url>|none` changes or drops it.
-GUIDELINES_URL = (
-    "https://raw.githubusercontent.com/multica-ai/andrej-karpathy-skills/refs/heads/main/CLAUDE.md"
-)
 CONVENTIONS_DIR = "docs/conventions"
 # The ladder a coding agent climbs before it writes anything new; it stops at the first step
 # that fully works.
@@ -891,12 +885,6 @@ def _dev_targets(tooling: dict[str, Any], layers: list[str]) -> list[str]:
     ]
 
 
-def guidelines_of(tooling: dict[str, Any] | None) -> str | None:
-    """The address of the working guidelines, or None when the owner dropped them."""
-    value = str((tooling or {}).get("guidelines") or GUIDELINES_URL)
-    return None if value == "none" else value
-
-
 def convention_targets(
     profile: dict[str, Any] | None, tooling: dict[str, Any] | None
 ) -> list[dict[str, str]]:
@@ -990,18 +978,15 @@ def agents_md(
     conventions: list[dict[str, str]] | None = None,
     program: dict[str, Any] | None = None,
 ) -> str:
-    """Working guidelines, then this project's gate, layout and coding conventions.
+    """How to work here, then this project's gate, layout and coding conventions.
 
     `program` (kitlib/program.py `place`) is set when the project is one of several: the file
     then lives in the project's own folder and points to the parent map for the others.
 
-    The four opening sections are a fallback in our own words. When the file is created or
-    merged in the product repository, the coding agent replaces them with the current text of
-    the guidelines address and keeps the `Source:` line. The file stands alone: it never
-    names the specification tool or its folder. This function does not emit CLAUDE.md.
+    The file stands alone: it never names the specification tool or its folder, and it links
+    to no page outside the repository. This function does not emit CLAUDE.md.
     """
     cov = tooling.get("coverage", 80)
-    source = guidelines_of(tooling)
     structure = [
         f"- {'app' if len(tooling.get('layers') or {}) == 1 else layer + '/'}: "
         f"{CATALOG[t['language']]['structure']}"
@@ -1053,7 +1038,6 @@ def agents_md(
             "Turn each task into a test that fails first, make that test pass, then run "
             "`make check`. For several steps, write the plan with a check per step.",
             "",
-            *([f"Source: {source}", ""] if source else []),
             *(_part_of(program) if program else []),
             "## Before writing code",
             "",
@@ -1183,7 +1167,7 @@ def repo_findings(
 ) -> list[str]:
     """What is still wrong with the agent files of a folder (the reference set or the repo).
 
-    AGENTS.md exists and names its guidelines source; every conventions file exists, lists at
+    AGENTS.md exists and sends to every conventions file; each of those exists, lists at
     least one source address, has no value left UNKNOWN, stays within the rule and line caps
     and tags or illustrates every rule; and no file names the spec tool.
     """
@@ -1195,10 +1179,7 @@ def repo_findings(
             findings.append("AGENTS.md is missing")
         else:
             checked.append(agents)
-            source = guidelines_of(tooling)
             text = agents.read_text(encoding="utf-8")
-            if source and source not in text:
-                findings.append(f"AGENTS.md does not name its guidelines source ({source})")
             if "## Before writing code" not in text:
                 findings.append("AGENTS.md has no 'Before writing code' section")
             for target in conventions:
@@ -1627,7 +1608,7 @@ def feature_sections(
                 "Coding agents get the rules from the repo",
                 "a coding agent opens the repository",
                 "it reads `AGENTS.md`",
-                "it finds the working guidelines, a Before writing code section (read the "
+                "it finds how to work here, a Before writing code section (read the "
                 "conventions first, then the six-step ladder that stops at the first option "
                 "that works, the rules that make a change complete, what is never cut, the "
                 "closing lines on "
@@ -1639,19 +1620,6 @@ def feature_sections(
                 "stands alone and names no specification tool, folder or item ID",
             )
         )
-        source = guidelines_of(tooling)
-        if source:
-            acs.append(
-                ac(
-                    "Working guidelines are current when the file is written",
-                    f"the guidelines published at {source}",
-                    "`AGENTS.md` is written or merged while this feature is implemented",
-                    "its opening sections are that text as read at that moment (not a copy of "
-                    "the reference file), adapted to this project's commands, and a `Source:` "
-                    "line gives the address and the date read; when the address cannot be "
-                    "read, the reference file's four sections are used and the report says so",
-                )
-            )
         acs.append(
             ac(
                 "An existing AGENTS.md is merged, not replaced",

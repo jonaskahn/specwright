@@ -12,7 +12,7 @@
                       [--e2e yes|<tool>|none] [--e2e-command CMD]
                       [--dev CMD] [--dev-url URL]
                       [--design none|foundation|per-feature] [--design-skill NAME|self]
-                      [--guidelines URL|none] [--conventions docs|none]
+                      [--conventions docs|none]
     foundation.py analyze                        what each code folder already has (names only)
     foundation.py scan [--write]                 existing code: read each code folder and say, per
                                                  concern (stack, AGENTS.md, DESIGN.md, conventions,
@@ -37,8 +37,8 @@
                                                  file in the project design set (or PATH): its
                                                  sections, each a question to answer (`self`)
     foundation.py repo-check [--feat FEAT-NNN | --dir PATH]
-                                                 are the agent files done: AGENTS.md names its
-                                                 guidelines source, every conventions file has
+                                                 are the agent files done: AGENTS.md sends to
+                                                 every conventions file, each of them has
                                                  sources and nothing UNKNOWN, and no file names
                                                  the specification tool
     foundation.py design-check [--feat FEAT-000 | --dir PATH]
@@ -49,9 +49,8 @@
                                                  the foundation brings in is there and
                                                  confirmed (before its plan, Dev side)
 
-AGENTS.md opens with working guidelines whose text is read from --guidelines (default: the
-andrej-karpathy-skills CLAUDE.md) when the coding agent implements the feature, and the
-conventions are written then from the current official guides. An existing AGENTS.md is merged.
+The coding agent writes the conventions from the current official guides when it implements the
+feature. An existing AGENTS.md is merged.
 
 Common: --cwd <project> [--scope S]. Tooling lives in stack.yaml `tooling` (outside the stack
 lock hash). Exit codes: 0 ok, 2 usage or file error.
@@ -172,11 +171,7 @@ def main(argv=None):
         help="who draws the mockups: an installed design skill by name (e.g. design-engine), "
         "or `self` (references/design-handoff.md)",
     )
-    parser.add_argument(
-        "--guidelines",
-        help="address of the working guidelines AGENTS.md opens with, read when the feature is "
-        "implemented; `none` drops them",
-    )
+    parser.add_argument("--guidelines", help=argparse.SUPPRESS)
     parser.add_argument(
         "--conventions",
         choices=["docs", "none"],
@@ -219,7 +214,6 @@ def main(argv=None):
             if "conventions" in saved:
                 shown["conventions"] = saved["conventions"]
             out["agent_files"] = {
-                "guidelines": foundation.guidelines_of(saved),
                 "conventions": _convention_files(profile, shown),
                 "note": "written when the feature is implemented; not a question, tell the owner",
             }
@@ -234,7 +228,7 @@ def main(argv=None):
             shown = saved if saved.get("layers") else foundation.default_tooling(profile)
             shown = {
                 **shown,
-                **{k: saved[k] for k in ("design", "guidelines", "conventions") if k in saved},
+                **{k: saved[k] for k in ("design", "conventions") if k in saved},
             }
             scans = _scans(root, scope, profile, shown, ui)
             out = {
@@ -308,6 +302,11 @@ def main(argv=None):
         path = _profile_path(root, scope)
         data = stack.load(path) or stack.empty()
         if a.command == "set":
+            if a.guidelines:
+                raise ValueError(
+                    "--guidelines is gone: AGENTS.md holds its own rules and links to no "
+                    "outside page"
+                )
             tooling = data.get("tooling") or {}
             if not set(tooling) - {"deferred", "declined"}:
                 # Only a decision flag so far, no answers: start from the stack's defaults.
@@ -379,10 +378,7 @@ def main(argv=None):
                     run["url"] = a.dev_url
                 run["by"] = "owner"
                 tooling["run"] = run
-            if a.guidelines:
-                if a.guidelines != "none" and not a.guidelines.startswith("https://"):
-                    raise ValueError("--guidelines is an https address or none")
-                tooling["guidelines"] = a.guidelines
+            tooling.pop("guidelines", None)
             if a.conventions:
                 tooling["conventions"] = a.conventions
             if a.design:

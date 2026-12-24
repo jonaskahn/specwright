@@ -69,6 +69,11 @@ class SplitLayoutTests(unittest.TestCase):
         code, _, err = self.cli("set", "--layer", "backend", "--folder", "../out")
         self.assertEqual(code, 2)
 
+    def test_the_guidelines_option_says_it_is_gone(self):
+        code, _, err = self.cli("set", "--guidelines", "none")
+        self.assertEqual(code, 2)
+        self.assertIn("--guidelines is gone", err)
+
     def test_root_is_a_guide_and_each_app_has_its_own_files(self):
         names = self.draft()
         for rel in (

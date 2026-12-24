@@ -76,8 +76,7 @@ class AdoptTests(unittest.TestCase):
         text = "\n".join(found["actions"])
         for part in (
             "Before writing code",
-            "working guidelines",
-            "Principles adapted from",
+            "names an outside source",
             "lock hash",
             "specification tool",
             "docs/conventions/rust.md",

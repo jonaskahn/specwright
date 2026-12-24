@@ -17,6 +17,7 @@ the project file, so later sessions know the project was adopted and what was fo
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -77,6 +78,7 @@ PINS = (
 )
 OLD_LOCK = "(locked sha256"
 OLD_CREDIT = "Principles adapted from"
+OLD_SOURCE = re.compile(r"^Source: https?://", re.M)
 
 
 def _present(code: Path, names: tuple[str, ...]) -> list[str]:
@@ -102,11 +104,8 @@ def _agents(code: Path, tooling: dict[str, Any], targets: list[dict[str, str]]) 
     actions = []
     if "## Before writing code" not in text:
         actions.append("add the 'Before writing code' section")
-    source = foundation.guidelines_of(tooling)
-    if source and source not in text:
-        actions.append(f"add the working guidelines, read from {source} when implemented")
-    if OLD_CREDIT in text:
-        actions.append("replace the 'Principles adapted from' line with a 'Source:' line")
+    if OLD_CREDIT in text or OLD_SOURCE.search(text):
+        actions.append("remove the line that names an outside source; the rules stay")
     if OLD_LOCK in text:
         actions.append("remove the lock hash from the Stack heading")
     if foundation.TOOL_WORDS.search(text):
