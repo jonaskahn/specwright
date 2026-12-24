@@ -294,8 +294,8 @@ class ProgramFoundationTests(unittest.TestCase):
         self.assertIn("Stay in this folder. `../AGENTS.md` names the other projects.", agents)
         self.assertIn("The scope is `mobile`.", agents)
         mapped = (ref / "program/AGENTS.md").read_text()
-        self.assertIn("| Backend | `backend/` |", mapped)
-        self.assertIn("| Mobile | `mobile/` |", mapped)
+        self.assertIn("| `backend/` | Backend |", mapped)
+        self.assertIn("| `mobile/` | Mobile |", mapped)
         self.assertIn("`mobile/AGENTS.md`", mapped)
         self.assertNotRegex(mapped.lower(), r"specwright|feat-\d|\.specwright")
         feature_doc = (ref.parent / "FEAT-000.feature.md").read_text()
@@ -304,7 +304,7 @@ class ProgramFoundationTests(unittest.TestCase):
         self.assertIn("The program map names this project", feature_doc)
         self.assertNotIn("at the repo root", feature_doc)
 
-    def test_the_map_says_which_project_builds_on_which(self):
+    def test_the_map_says_in_which_order_a_contract_changes(self):
         from kitlib import program
 
         put(
@@ -312,7 +312,7 @@ class ProgramFoundationTests(unittest.TestCase):
             feature_doc("MOB", "FEAT-001", needs_contract=["API:FEAT-001"]),
         )
         self.assertIn(
-            "- Mobile (`mobile/`) builds on Backend (`backend/`)", program.map_md(self.root)
+            "`docs/integration.md`, then `backend/`, then `mobile/`.", program.map_md(self.root)
         )
 
     def test_a_program_project_without_its_own_folder_is_refused(self):

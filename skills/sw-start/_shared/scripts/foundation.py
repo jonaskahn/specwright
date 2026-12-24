@@ -72,7 +72,6 @@ import re  # noqa: E402
 
 from kitlib import (  # noqa: E402
     adopt,
-    agentfile,
     coderoots,
     convention,
     design,
@@ -576,23 +575,14 @@ def _draft_files(root, base, out, profile, tooling, name, targets, spot) -> list
         )
         conventions(folder, files(layer))
     if agents:
-        guide = layout.guide_md(
-            name, entries, agentfile.commit_rules(), root_rules=bool(root_layer)
-        )
+        guide = layout.guide_md(name, entries, root_rules=bool(root_layer))
         if root_layer:
             # One app sits at the root itself: its own complete rules first, then the guide to
             # the other apps.
             sub = answers(root_layer)
             here = {**(spot or {}), **layout.relations(entries, root_layer.title())}
             own = foundation.agents_md(sub, name, profile, files(root_layer), here)
-            others = [folder for folder in folders.values() if folder != "."]
-            guide = (
-                own
-                + "\n"
-                + layout.scope_note(others)
-                + "\n## Projects in this repository\n\n"
-                + guide
-            )
+            guide = own + "\n" + guide
         write("AGENTS.md", guide)
     if root_layer:
         conventions(".", convention.targets(profile, foundation.sub_tooling(tooling, root_layer)))

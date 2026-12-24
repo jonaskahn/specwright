@@ -55,11 +55,10 @@ A feature names what it needs in its front matter, with the prefix for another p
 
 Each project's foundation lands in its own folder: `AGENTS.md`, `DESIGN.md`,
 `docs/conventions/`, `docs/design/`, `docs/architecture.md`, the Makefile, CI and hooks are the
-project's, and its `AGENTS.md` says its rules stop at its folder. The parent folder gets one
-`AGENTS.md` and a shared `docs/` for the big picture. That `AGENTS.md` is the guide to the
-projects: their folders, what each is built with, their own `AGENTS.md`, conventions and
-design, which builds on which, and how to work across them. It holds no rule of its own
-(`foundation.md`, Several projects). A project folder may be a git submodule. A project needs its own code folder before
+project's, and its `AGENTS.md` is complete on its own. The parent folder gets one `AGENTS.md`
+and a shared `docs/` for the big picture. That `AGENTS.md` is the index of the projects: their
+folders, what each is built with, which file to read for which change, and in which order a
+contract between them changes. It repeats no rule of a project (`foundation.md`, Several projects). A project folder may be a git submodule. A project needs its own code folder before
 its foundation is drafted.
 
 ## The console

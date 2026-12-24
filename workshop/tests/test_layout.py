@@ -102,11 +102,13 @@ class SplitLayoutTests(unittest.TestCase):
         self.assertFalse([n for n in names if n.endswith("DESIGN.md")], names)
         ref = self.ref()
         guide = (ref / "AGENTS.md").read_text()
-        self.assertIn("| Backend | `api/` | Go |", guide)
+        self.assertIn("| `api/` | Backend | Go |", guide)
+        self.assertIn("This repository holds two projects.", guide)
         self.assertIn("`web/AGENTS.md`", guide)
         self.assertIn("`web/DESIGN.md`", guide)
-        self.assertIn("Frontend (`web/`) builds on Backend (`api/`)", guide)
-        self.assertNotIn("## Stack", guide, "the guide holds no language rule")
+        self.assertIn("`docs/integration.md`, then `api/`, then `web/`.", guide)
+        for part in ("## Stack", "## How to make a change", "## Commits", "conventions"):
+            self.assertNotIn(part, guide, "the index repeats no rule of a project")
         self.assertNotIn("api/DESIGN.md", guide)
         self.assertNotRegex(guide.lower(), r"specwright|feat-\d|\.specwright")
         api = (ref / "api/AGENTS.md").read_text()
@@ -144,12 +146,13 @@ class SplitLayoutTests(unittest.TestCase):
         self.assertIn("docs/conventions/go.md", names)
         self.assertNotIn("api/AGENTS.md", names)
         root = (self.ref() / "AGENTS.md").read_text()
-        self.assertIn("## Where these rules apply", root)
+        self.assertIn("## Other projects in this repository", root)
+        self.assertLess(root.index("## Replies"), root.index("## Other projects"))
         self.assertIn("then the code here, then `web/`.", root)
         self.assertNotIn("also `DESIGN.md`", root, "the app at the root has no screens")
         self.assertIn("`web/`", root)
         self.assertIn("## Stack", root)
-        self.assertIn("| Backend | root |", root)
+        self.assertNotIn("| Backend |", root, "the root is not listed as another project")
 
 
 class LayoutPieces(unittest.TestCase):
@@ -193,8 +196,29 @@ class LayoutPieces(unittest.TestCase):
         guide = layout.guide_md(
             "Shop", [layout.entry("Backend", "api", "go", [], False, submodule=True)]
         )
-        self.assertIn("`api/` (git submodule)", guide)
+        self.assertIn("`api/` is a git submodule. Commit there first", guide)
         self.assertIn("git submodule update --init --recursive", guide)
+
+    def test_a_contract_changes_from_its_owner_to_its_users(self):
+        rows = [
+            layout.entry("Web", "web", "", [], True, needs=["Shop API"]),
+            layout.entry("Shop API", "api", "", [], False, needs=["Ledger"]),
+            layout.entry("Ledger", "ledger", "", [], False),
+            layout.entry("Tools", "tools", "", [], False),
+        ]
+        guide = layout.guide_md("Shop", rows, makefile=False)
+        self.assertIn("`docs/integration.md`, then `ledger/`, then `api/`, then `web/`.", guide)
+        self.assertNotIn("## Commands", guide, "the parent folder has no Makefile")
+        found = layout.relations(rows, "Shop API")
+        self.assertEqual(found["owners"], [{"name": "Ledger", "folder": "ledger"}])
+        self.assertEqual(found["users"], [{"name": "Web", "folder": "web"}])
+
+    def test_projects_that_call_each_other_keep_the_order_of_the_table(self):
+        rows = [
+            layout.entry("A", "a", "", [], False, needs=["B"]),
+            layout.entry("B", "b", "", [], False, needs=["A"]),
+        ]
+        self.assertIn("then `a/`, then `b/`.", layout.guide_md("Shop", rows))
 
     def test_shared_docs_are_skeletons_to_fill(self):
         for rel, _, _ in layout.SHARED_DOCS:

@@ -15,17 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from kitlib import (
-    agentfile,
-    coderoots,
-    convention,
-    deps,
-    layout,
-    paths,
-    stack,
-    stacknames,
-    workspace,
-)
+from kitlib import coderoots, convention, deps, layout, paths, stack, stacknames, workspace
 
 MAP_DIR = "program"  # the parent folder's reference copies, beside a project's foundation
 MAP_FILE = f"{MAP_DIR}/AGENTS.md"
@@ -140,7 +130,7 @@ def map_md(root: Path) -> str:
 
     It stands alone like every agent file: no specification tool, folder or item ID is named.
     """
-    return layout.guide_md(program_name(root), entries(root), agentfile.commit_rules())
+    return layout.guide_md(program_name(root), entries(root), makefile=False)
 
 
 def shared_docs(root: Path) -> dict[str, str]:

@@ -4,8 +4,8 @@ A repository is either one app (everything at its root) or a parent with sub-pro
 folders (`backend/`, `frontend/`) or git submodules. With sub-projects the parent folder keeps
 only what spans all of them:
 
-- `AGENTS.md`, the guide: the projects, the repository structure, the shared conventions, the
-  design overview and a link to every sub-project's own `AGENTS.md`. No language rule.
+- `AGENTS.md`, the index: the projects, which file to read for which change, how to change a
+  contract between them. No rule of a project is repeated there.
 - `docs/`, the big picture: overview, architecture, integration, getting started, deployment,
   glossary and decisions.
 
@@ -24,6 +24,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Any
+
+from kitlib import agentfile
 
 # The shared documents of a parent folder: file, title, what it holds.
 SHARED_DOCS: tuple[tuple[str, str, str], ...] = (
@@ -170,12 +172,12 @@ def entry(
     submodule: bool = False,
     needs: list[str] | None = None,
 ) -> dict[str, Any]:
-    """One sub-project row of the guide. `folder` is relative to the parent, `.` for the root,
-    empty when the project has no folder yet."""
+    """One project of the guide. `folder` is relative to the parent, `.` for the root, empty
+    when the project has no folder yet. `needs` names the projects it calls."""
     return {
         "name": name,
         "folder": folder,
-        "stack": stack_line or "not fixed yet",
+        "stack": stack_line or "not chosen yet",
         "conventions": conventions,
         "design": design,
         "submodule": submodule,
@@ -185,6 +187,14 @@ def entry(
 
 def _at(folder: str, rel: str) -> str:
     return rel if folder in ("", ".") else f"{folder}/{rel}"
+
+
+NUMBERS = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+
+
+def _count(n: int, word: str) -> str:
+    number = NUMBERS[n] if n < len(NUMBERS) else str(n)
+    return f"{number} {word}" + ("" if n == 1 else "s")
 
 
 def relations(entries: list[dict[str, Any]], name: str) -> dict[str, list[dict[str, str]]]:
@@ -206,146 +216,119 @@ def relations(entries: list[dict[str, Any]], name: str) -> dict[str, list[dict[s
 KINDS = {"Backend": "the backend", "Frontend": "the frontend", "Mobile": "the mobile app"}
 
 
+def _contract_order(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The projects tied by a contract, each one after the projects it calls."""
+    tied = {n for e in entries for n in e["needs"]} | {e["name"] for e in entries if e["needs"]}
+    waiting = [e for e in entries if e["name"] in tied]
+    names = {e["name"] for e in waiting}
+    done: list[dict[str, Any]] = []
+    while waiting:
+        have = {e["name"] for e in done}
+        # A circle of calls has no first project: keep the order of the table.
+        ready = next((e for e in waiting if not (set(e["needs"]) & names) - have), waiting[0])
+        waiting.remove(ready)
+        done.append(ready)
+    return done
+
+
+def _across(entries: list[dict[str, Any]], root_rules: bool) -> list[str]:
+    placed = [e for e in entries if e["folder"]]
+    order = [
+        "the root" if e["folder"] == "." else f"`{e['folder']}/`" for e in _contract_order(placed)
+    ]
+    lines = [
+        "Change only the project the request is about, unless the contract between them changes.",
+        (
+            "Change a contract in this order: "
+            + ", then ".join(["`docs/integration.md`", *order])
+            + "."
+            if order
+            else "Write a contract between two projects in `docs/integration.md` before the code."
+        ),
+        "Run `make check` in each project you changed.",
+        "Make one commit for each project, with the project as the scope."
+        + ("" if root_rules else " Leave the scope out for a file of this folder."),
+    ]
+    subs = [f"`{e['folder']}/`" for e in placed if e.get("submodule")]
+    if subs:
+        which = agentfile.joined(subs)
+        lines += [
+            (f"{which} is a git submodule." if len(subs) == 1 else f"{which} are git submodules.")
+            + " Commit there first, then commit the new pointer here.",
+            "After a pull, run `git submodule update --init --recursive`.",
+        ]
+    return agentfile.bullets(lines)
+
+
 def guide_md(
     title: str,
     entries: list[dict[str, Any]],
-    commit_rules: list[str] | None = None,
     root_rules: bool = False,
+    makefile: bool = True,
 ) -> str:
-    """The parent folder's AGENTS.md: a guide to the sub-projects, no language rule.
+    """The parent folder's AGENTS.md: an index of the projects, no rule of their own.
 
-    `root_rules` is true when one project's code sits at the root itself; its own rules then
-    sit above this guide in the same file, and this guide says so."""
-    named = {e["name"]: e for e in entries}
-
-    def called(name: str) -> str:
-        e = named.get(name)
-        if not e or not e["folder"]:
-            return name
-        return f"{name} (`{e['folder']}/`)" if e["folder"] != "." else f"{name} (root)"
-
-    lines = [
-        *([] if root_rules else [f"# {title} — guide for coding agents", ""]),
-        f"This repository holds {len(entries)} projects. Each one is built, checked and released "
-        "on its own and has its own `AGENTS.md`, conventions and documents. This guide says "
-        "where everything is; it holds no language or framework rule.",
-        "",
-        "## Before writing code",
-        "",
-        "1. Find the project the change belongs to in the table below.",
-        "2. Read that project's `AGENTS.md` first. Its rules, conventions, design and commands "
-        "apply inside its folder only; nothing here overrides them.",
-        "3. Read the shared documents under `docs/` that the change touches, for the big picture.",
-        "4. Run the commands from inside that project's folder.",
-        "",
-        "## Projects",
-        "",
-        "<!-- projects:start -->",
-        "| Project | Folder | Built with | Instructions | Conventions | Design |",
-        "| --- | --- | --- | --- | --- | --- |",
-    ]
-    for e in entries:
-        folder = e["folder"]
-        if not folder:
-            lines.append(f"| {e['name']} | not set yet | {e['stack']} | — | — | — |")
-            continue
-        where = "root" if folder in ("", ".") else f"`{folder}/`"
-        if e.get("submodule"):
-            where += " (git submodule)"
-        conv = f"`{_at(folder, 'docs/conventions/')}`" if e["conventions"] else "—"
-        design = f"`{_at(folder, 'DESIGN.md')}`" if e["design"] else "—"
-        lines.append(
-            f"| {e['name']} | {where} | {e['stack']} | `{_at(folder, 'AGENTS.md')}` | "
-            f"{conv} | {design} |"
+    It names what to read for which change, how to change a contract and the commands for all.
+    `root_rules`: one project's code sits at the root, so its complete rules stand above in
+    the same file and only the part about the others is returned. `makefile`: the parent folder
+    has a Makefile that runs every project's own."""
+    others = [e for e in entries if not (root_rules and e["folder"] == ".")]
+    projects = [
+        (
+            f"`{e['folder']}/`" if e["folder"] else "not set yet",
+            e["name"],
+            e["stack"],
         )
-    lines += ["<!-- projects:end -->", "", "## Structure", "", "```text"]
-    lines.append("AGENTS.md                 this guide")
-    lines.append("docs/                     the big picture, shared by every project")
-    for rel, title, _ in SHARED_DOCS:
-        lines.append(f"  {rel.removeprefix('docs/'):<24}{title.lower()}")
-    for e in entries:
-        if not e["folder"] or e["folder"] == ".":
-            continue
-        lines.append(f"{e['folder'] + '/':<26}{e['name']}: its own AGENTS.md, Makefile, docs/")
-    lines += ["```", ""]
-    lines += [
-        "## Conventions",
-        "",
-        "Each project keeps the conventions of its own languages and frameworks in its own "
-        "`docs/conventions/`; read them before writing code there:",
-        "",
+        for e in others
     ]
-    for e in entries:
-        files = ", ".join(f"`{c}`" for c in e["conventions"]) or "none yet"
-        lines.append(f"- {e['name']}: {files}")
-    lines.append("")
-    if commit_rules:
-        lines += [
-            "Rules that hold in every project and for the files of this folder:",
-            "",
-            *(f"- {rule}" for rule in commit_rules),
-            "",
-        ]
-    ui = [e for e in entries if e["design"] and e["folder"]]
-    if ui:
-        lines += ["## Design", ""]
-        for e in ui:
-            lines.append(
-                f"- UI work in {called(e['name'])} reads `{_at(e['folder'], 'DESIGN.md')}` "
-                f"first, then `{_at(e['folder'], 'docs/design/')}`."
-            )
-        lines += [
-            "- Each project with a user interface owns its design; a token or component is "
-            "never copied from another project's design files.",
-            "",
-        ]
-    links = [
-        f"- {called(e['name'])} builds on " + ", ".join(called(n) for n in e["needs"])
-        for e in entries
-        if e["needs"]
+    placed = [e for e in others if e["folder"]]
+    reading = [(f"Code in `{e['folder']}/`", f"`{_at(e['folder'], 'AGENTS.md')}`") for e in placed]
+    reading += [
+        (
+            f"A screen or a component in `{e['folder']}/`",
+            f"also `{_at(e['folder'], 'DESIGN.md')}`, and any file it names for that part",
+        )
+        for e in placed
+        if e["design"]
     ]
-    lines += [
-        "## Working across projects",
-        "",
-        *(links or ["- No project builds on another yet."]),
-        "- A change that needs another project's work waits for it: either until it is built, "
-        "or only until its contract (endpoints, messages, fields, errors) is fixed, and then "
-        "calls exactly that contract, never the other project's code. Contracts are in "
-        "`docs/integration.md`.",
-        "- Never edit another project's files from a task of this one. A contract that must "
-        "change is agreed first, then changed in the project that owns it.",
-        "- Each project has its own gate: run `make check` in every folder you changed; "
-        "`make check` here runs them all.",
-        "- A file of this folder (this guide, `docs/`, the root Makefile, CI) changes only "
-        "for work that spans projects.",
+    reading += [
+        ("What one project sends to another", "also `docs/integration.md`"),
+        ("How the projects fit together", "also `docs/architecture.md`"),
     ]
-    subs = [e for e in entries if e.get("submodule")]
-    if subs:
-        lines += [
+    heads = ("Folder", "What it does", "Built with")
+    if root_rules:
+        parts = [
+            "## Other projects in this repository",
             "",
-            "## Git submodules",
+            "The rules above are for the code at the root. Each folder below is its own project, "
+            "and its `AGENTS.md` replaces them there.",
             "",
-            "- "
-            + ", ".join(f"`{e['folder']}/`" for e in subs)
-            + (" is its own git repository." if len(subs) == 1 else " are their own repositories.")
-            + " Commit a change inside the submodule first, then commit the new submodule "
-            "pointer here.",
-            "- After pulling, run `git submodule update --init --recursive`.",
+            *agentfile.table(heads, projects),
+            "",
+            *agentfile.table(("You change", "Read first"), reading),
+            "",
+            "## Work across projects",
+            "",
+            *_across(entries, root_rules),
         ]
-    lines.append("")
-    return "\n".join(lines)
-
-
-def scope_note(others: list[str]) -> str:
-    """For a project whose code sits at the root: its rules stop at the other projects."""
-    listed = ", ".join(f"`{f}/`" for f in others)
-    return "\n".join(
+        return "\n".join(parts) + "\n"
+    opening = [
+        f"This repository holds {_count(len(entries), 'project')}. Each has its own complete "
+        "`AGENTS.md`, and that file rules inside its folder. This one only shows the way."
+    ]
+    every = "both projects" if len(entries) == 2 else "every project"
+    commands = [
+        ("`make setup`", f"Sets up {every}"),
+        ("`make dev`", f"Starts {every}"),
+        ("`make check`", f"Runs the check of {every}"),
+    ]
+    return agentfile.render(
+        title,
+        opening,
         [
-            "## Where these rules apply",
-            "",
-            "The rules in this file apply to the code at the root of this repository. They do "
-            f"not apply inside {listed}: each of those folders is its own project with its "
-            "own `AGENTS.md`, which replaces these rules there.",
-            "",
-        ]
+            ("Projects", agentfile.table(heads, projects)),
+            ("Read before you write", agentfile.table(("You change", "Read first"), reading)),
+            ("Work across projects", _across(entries, root_rules)),
+            ("Commands", agentfile.table(("Command", "Does"), commands) if makefile else []),
+        ],
     )
