@@ -72,6 +72,36 @@
       ]
     },
     {
+      "id": "foundation-prototype",
+      "prompt": "implement FEAT-000 for a two-week prototype: a FastAPI service that suggests lunch places; nobody keeps it afterwards",
+      "assertions": [
+        "foundation/notes.md says it is a prototype that lives for weeks, and every rule left out for that has this reason",
+        "the conventions hold far fewer rules than the ceiling and suggest no clean architecture, interface or caching rule",
+        "AGENTS.md still keeps the checks on outside data and the security rules",
+        "no rule about money appears, because no fact names money"
+      ]
+    },
+    {
+      "id": "foundation-payment-app",
+      "prompt": "implement FEAT-000 for a shop where staff pay refunds to real bank accounts; a team keeps it for years",
+      "assertions": [
+        "the opening lines of AGENTS.md say who uses the app, that a mistake pays real money, and that correct and safe comes first",
+        "the rules cover money in whole cents, a refund sent twice and who may approve one, each with a Good and a Bad example in the project's language",
+        "each of these rules has a row in foundation/notes.md with the fact behind it",
+        "the structure, its reason and the allowed imports stand in docs/architecture.md, and AGENTS.md lists the same folders"
+      ]
+    },
+    {
+      "id": "foundation-older-version",
+      "prompt": "write the conventions for a project on TypeScript 5.9; TypeScript 7 is the newest release",
+      "assertions": [
+        "the searches name TypeScript 5.9 and the pages read are about 5.x or valid for any version",
+        "docs/conventions/typescript.md opens with TypeScript 5.9 and no rule or example needs a feature that came later",
+        "nothing suggests an upgrade",
+        "the pages stand in foundation/notes.md with version and date, and the conventions file holds no link"
+      ]
+    },
+    {
       "id": "session-ends-with-status",
       "prompt": "plan FEAT-002 and give me the session prompts",
       "assertions": [
