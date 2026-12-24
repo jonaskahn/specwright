@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import convention, runapp, schema
+from kitlib import codenotes, convention, runapp, schema
 
 # Per language: options per concern, first option is the default.
 CATALOG: dict[str, dict[str, Any]] = {
@@ -342,17 +342,6 @@ CHANGE_RULES = (
     "No wrapper, option, config or 'for later' code nobody asked for. Keep values in the form "
     "the platform gives them.",
 )
-# Code carries its own meaning; a comment that explains it is a sign the name or the shape is
-# not clear yet. Only comments a tool, an API, a safety rule or the license needs stay.
-CODE_SPEAKS = (
-    "Write no comment that explains what the code does. Names, types and small functions say "
-    "that; a test says why it matters.",
-    "Allowed: a doc comment the linter or a published API requires; a tool directive with its "
-    "reason (`# noqa: E501 long URL`, `// eslint-disable-next-line no-console -- CLI output`); "
-    "a required safety note (`// SAFETY:` on each Rust `unsafe` block, as clippy's "
-    "`undocumented_unsafe_blocks` asks); a license header.",
-    "A deliberate shortcut and its limit go in the commit message body, never in a comment.",
-)
 # How a coding agent talks in chat: result first, nothing that is not information, and the
 # exact text of anything a reader may paste. Files and messages that persist keep full wording.
 REPLY_RULES = (
@@ -391,7 +380,6 @@ SHARED_CLEAN_CODE = [
     "No duplicated logic: extract it the second time it is needed, not before.",
     "No dead code, commented-out code or unused dependencies.",
     "Handle errors at the boundary with a clear message; never swallow them.",
-    "No comment that says what the code does (see Code describes itself).",
 ]
 
 
@@ -830,6 +818,9 @@ def agents_md(
         for layer, t in (tooling.get("layers") or {}).items()
     ]
     rules = [f"- {rule}" for rule in SHARED_CLEAN_CODE]
+    first = next(iter((tooling.get("layers") or {}).values()), {})
+    checks = f"{first.get('format', '')} {first.get('lint', '')}"
+    comments = [codenotes.limit(str(first.get("language") or ""), checks), ""]
     before = []
     if conventions:
         before = [
@@ -893,9 +884,7 @@ def agents_md(
             "Never cut validation at trust boundaries, error and data-loss handling, security "
             "or accessibility.",
             "",
-            "## Code describes itself",
-            *(f"- {rule}" for rule in CODE_SPEAKS),
-            "",
+            *(comments if not conventions else []),
             "End your reply with one or two lines: what you skipped or did not check, and any "
             "risk the user must know.",
             "",
@@ -1420,8 +1409,7 @@ def feature_sections(
                 "conventions first, then the six-step ladder that stops at the first option "
                 "that works, the rules that make a change complete, what is never cut, the "
                 "closing lines on "
-                "what was skipped), code that describes itself with no comment that explains it "
-                "(only tool, API, safety and license comments), how to reply "
+                "what was skipped), how to reply "
                 "in chat, the fixed stack, the `make` commands, "
                 "the commit message rules, the structure, the coding conventions and the "
                 "definition of done; the file "
@@ -1453,8 +1441,9 @@ def feature_sections(
                 "one imperative line with a source tag and a Good and a Bad example, in at most "
                 f"{convention.MAX_LINES} lines; Sources numbers every page and project file used "
                 "with the date read; a project rule wins over a guide and says so; no section "
-                "is left UNKNOWN, no file names a specification tool, and an existing "
-                "conventions file keeps every rule no tool enforces",
+                "is left UNKNOWN, the comment rule stands in each language's file (no comment, "
+                "except one that a tool reads), no file names a specification tool, and an "
+                "existing conventions file keeps every rule no tool enforces",
             )
         )
     design = tooling.get("design", "none")

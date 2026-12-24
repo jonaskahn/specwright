@@ -11,6 +11,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from kitlib import codenotes
+
 DIR = "docs/conventions"
 # A conventions file stays short enough to read before every change.
 MAX_RULES = 20
@@ -97,25 +99,29 @@ def targets(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) -> l
     """One conventions file per language and per framework of the stack, in layer order.
 
     Each entry: `slug` (the file is docs/conventions/<slug>.md), `name`, `kind` (language or
-    framework) and the `language` it is written in. Empty when the owner chose `none`.
+    framework), the `language` it is written in and the `tools` that check it. Empty when the
+    owner chose `none`.
     """
     if (tooling or {}).get("conventions", "docs") == "none":
         return []
     out: list[dict[str, str]] = []
 
-    def add(name: str, kind: str, language: str) -> None:
+    def add(name: str, kind: str, language: str, tools: str) -> None:
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
         if slug and all(t["slug"] != slug for t in out):
-            out.append({"slug": slug, "name": name, "kind": kind, "language": language})
+            out.append(
+                {"slug": slug, "name": name, "kind": kind, "language": language, "tools": tools}
+            )
 
     for layer, entry in ((tooling or {}).get("layers") or {}).items():
         lang = str(entry.get("language") or "")
+        tools = " ".join(str(entry.get(key) or "") for key in ("format", "lint", "test"))
         if lang:
-            add(lang, "language", lang)
+            add(lang, "language", lang, tools)
         values = ((profile or {}).get("layers") or {}).get(layer) or {}
         for framework in re.split(r"\s*[,;+]\s*", str(values.get("framework") or "")):
             if framework and framework.lower() != lang:
-                add(framework, "framework", lang)
+                add(framework, "framework", lang, tools)
     return out
 
 
@@ -161,6 +167,10 @@ def page(target: dict[str, str]) -> str:
         f"most three lines each. At most {MAX_RULES} rules.",
         "",
     ]
+    if kind == "language":
+        lines += codenotes.section(target)
+    else:
+        lines += [f"The rules of `{lang}.md` hold here too, the comment rule included.", ""]
     for title, hint in sections:
         body = [f"UNKNOWN — {hint}"]
         if title == "Structure" and kind == "language" and lang in foundation.CATALOG:

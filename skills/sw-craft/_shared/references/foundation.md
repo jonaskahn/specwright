@@ -306,11 +306,7 @@ fixture it breaks; a bug fixed once at its cause after finding every caller; mov
 its checks; the edge-case-safe option between equals; one small test for new non-trivial
 logic; delete before you add; nothing speculative), what is never cut (validation at trust
 boundaries, error and data-loss handling, security, accessibility), and the closing one or two
-lines on what was skipped and any risk. Then **Code describes itself**: no comment that explains
-what the code does. Allowed are only a doc comment the linter or a published API requires, a
-tool directive with its reason (`# noqa: E501 long URL`), a required safety note (`// SAFETY:` on
-Rust `unsafe`, as clippy's `undocumented_unsafe_blocks` asks) and a license header; a deliberate
-shortcut's limit goes in the commit body. Then **Replies**: result first, no ceremony, payload copied exactly, never a
+lines on what was skipped and any risk. Then **Replies**: result first, no ceremony, payload copied exactly, never a
 dropped negation, full sentences for warnings, irreversible actions and questions; persisted
 text keeps complete wording. Then the shared
 rules: stack (no lock hash, no credit line), commands, **Commits** (Conventional Commits, why
@@ -356,7 +352,11 @@ feature, so the tasks trace to them and the session prompt carries them:
       Good and a Bad example of at most three lines each. A tag points to `## Sources`, which
       numbers every page and project file used, each with the date read.
    5. **Short**: 10 to 20 rules and at most 120 lines per file.
-   6. **Ask the owner only** when two project sources disagree, a project rule is unsafe or
+   6. **No comments in code.** Each language file already holds the finished `## Comments` part:
+      no comment, except one a linter, a formatter, a type checker or the build reads
+      (`kitlib/codenotes.py`). A framework file points to it. With `--conventions none` the rule
+      stands in `AGENTS.md`. Existing comments on lines that do not change stay.
+   7. **Ask the owner only** when two project sources disagree, a project rule is unsafe or
       deprecated, or the project's own rules alone pass 20
       (`_shared/references/stop-and-ask.md`).
 
