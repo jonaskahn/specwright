@@ -2,7 +2,7 @@
 
 import unittest
 
-from kitlib import convention, foundation
+from kitlib import convention, foundation, principles
 
 NEXT = {
     "language": "typescript",
@@ -102,6 +102,33 @@ class Page(unittest.TestCase):
         for text in self.pages():
             for word in ("source", "http", "[1]", "At most", "locked"):
                 self.assertNotIn(word, text)
+
+    def test_clean_code_and_principles_follow_the_language_and_the_framework(self):
+        language, framework = self.pages()
+        for text in (language, framework):
+            self.assertIn("## Clean code", text)
+            self.assertEqual(text.count(principles.LINE), 1)
+        self.assertIn("substitution", language)
+        self.assertIn("Functions first", language)
+        self.assertIn("content passed in; small props; KISS; DRY; YAGNI", framework)
+        self.assertNotIn("substitution", framework)
+        self.assertEqual(principles.fitting("java", "language"), principles.ALL)
+        for name in ("go", "rust", "c"):
+            self.assertNotIn(principles.SUBSTITUTE, principles.fitting(name, "language"))
+        self.assertNotIn("small props", principles.fitting("fastapi", "framework"))
+
+    def test_a_library_page_has_no_design_principles(self):
+        profile, tooling = project(**{"with": ["prisma 6"]})
+        tooling["layers"]["frontend"]["rules_for"] = ["prisma"]
+        library = convention.page(convention.targets(profile, tooling)[-1])
+        self.assertIn("# Prisma conventions", library)
+        self.assertNotIn(principles.HEADING, library)
+
+    def test_principles_need_the_line_against_layers(self):
+        rule = RULE.replace("Name the unit.", "**KISS:** name the unit.")
+        section = f"## Design principles\n\n{rule}"
+        self.assertIn(principles.LINE, convention.rule_findings(section)[0])
+        self.assertEqual(convention.rule_findings(f"{section}\n{principles.LINE}\n"), [])
 
     def test_a_rule_needs_both_examples(self):
         self.assertEqual(convention.rule_findings(RULE), [])

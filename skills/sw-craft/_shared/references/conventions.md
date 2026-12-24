@@ -119,6 +119,20 @@ this app. The `Tooling:` line names once what the tools already refuse.
 - The `## Comments` part is already complete (`kitlib/codenotes.py`). Leave it as it is.
 - The file holds rules and examples. No source, tag, link or word about how it was written.
 
+The three parts that need the most judgment:
+
+| Part | Holds | Leave out |
+| --- | --- | --- |
+| `## Clean code` | early returns, named numbers, few parameters, one function for one answer or one change | what the linter already refuses |
+| `## Design principles` | the principles the page lists (`kitlib/principles.py`), each tied to code of this app | a principle with no place here: no substitution rule where nothing is extended |
+| `## Idioms` | what this version does better than an older one | a feature nobody here needs |
+
+- The page lists what usually suits the language: every principle for a language of classes and
+  interfaces, small interfaces and no inheritance for Go and Rust, functions first for TypeScript
+  and Python. The facts decide in the end: a prototype may keep only KISS and YAGNI.
+- `A principle is never a reason to add a layer.` stays in the section. `repo-check` asks for it.
+- 35 rules and 260 lines are the ceiling of one file, not a goal. A small app has fewer.
+
 ```markdown
 ## Errors
 

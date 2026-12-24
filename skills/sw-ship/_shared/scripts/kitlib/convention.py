@@ -11,12 +11,12 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from kitlib import agentfile, codenotes, stacknames
+from kitlib import agentfile, codenotes, principles, stacknames
 
 DIR = "docs/conventions"
-# A conventions file stays short enough to read before every change.
-MAX_RULES = 20
-MAX_LINES = 120
+# A conventions file stays short enough to read before every change. A ceiling, not a goal.
+MAX_RULES = 35
+MAX_LINES = 260
 
 
 # Per language: the few rules that differ from the shared rules. Kept short on purpose; a rule a
@@ -49,7 +49,7 @@ CLEAN_CODE: dict[str, list[str]] = {
     ],
     "go": [
         "Return errors and wrap them with context; no panics for expected failures.",
-        "Accept interfaces, return concrete types; keep interfaces small.",
+        "Accept interfaces, return concrete types.",
         "Pass context.Context first; no package-level mutable state.",
     ],
     "dart": [
@@ -285,6 +285,7 @@ def page(target: dict[str, str]) -> str:
     pinned = "" if target.get("version") else ", for the version in the lockfile"
     if kind == "language":
         opening = f"How we write {shown} in this repository{pinned}."
+        design_after = "Naming"
         sections = [
             ("Naming", "files, types, functions, tests: only what the linter does not check"),
             ("Errors", "how failure is raised, wrapped and shown"),
@@ -296,6 +297,7 @@ def page(target: dict[str, str]) -> str:
             f"How we use {shown} in this repository{pinned} ({stacknames.written(lang)}). The "
             f"rules of `{lang}.md` hold here too, the comment rule included."
         )
+        design_after = "Idioms" if stacknames.role(target["name"]) == "framework" else ""
         sections = [
             ("How we use it", "which parts are used and which are not"),
             ("Idioms", "its own way to do state, data and errors in this version"),
@@ -317,6 +319,9 @@ def page(target: dict[str, str]) -> str:
         if title == "Idioms" and seed:
             body = [*seed, "", *body]
         lines += [f"## {title}", "", *body, ""]
+        # A library has rules for how it is used, not for how the app is built.
+        if title == design_after:
+            lines += principles.sections(target["name"], kind)
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -347,6 +352,8 @@ def rule_findings(text: str) -> list[str]:
         findings.append(f"{rules} rules, over {MAX_RULES}; keep the rules that matter")
     if bare:
         findings.append(f"{bare} rule(s) without both a Good and a Bad example")
+    if lacking := principles.finding(text):
+        findings.append(lacking)
     # An example may show an address in code; a link to a page never belongs here.
     prose = re.sub(r"^\s*```.*?^\s*```", "", text, flags=re.M | re.S)
     prose = re.sub(r"`[^`\n]*`", "", prose)
