@@ -400,6 +400,11 @@ def sub_tooling(tooling: dict[str, Any], layer: str) -> dict[str, Any]:
     """The tooling of one sub-project: its own layer, its own dev command and its e2e tests."""
     out = {k: v for k, v in tooling.items() if k not in ("layers", "folders", "run", "e2e")}
     out["layers"] = {layer: dict((tooling.get("layers") or {}).get(layer) or {})}
+    home = layer_folder(tooling, layer)
+    if out.get("existing") and home != ".":
+        out["existing"] = [
+            line[len(home) + 1 :] for line in out["existing"] if line.startswith(f"{home}/")
+        ]
     run = tooling.get("run") or {}
     per_layer = run.get("layers") or {}
     command = per_layer.get(layer) or (run.get("dev") if not per_layer else None)
@@ -813,11 +818,14 @@ def agents_md(
     entry = next(iter((tooling.get("layers") or {}).values()), {})
     lang = str(entry.get("language") or "")
     e2e = e2e_of(tooling)
-    design = tooling.get("design", "none") != "none"
-    rows = agentfile.reading(
-        [(convention.change(t), f"{convention.DIR}/{t['slug']}.md") for t in conventions or []],
-        design,
-    )
+    from kitlib import oldfiles
+
+    stays = oldfiles.answers(tooling)
+    design = tooling.get("design", "none") != "none" or stays.get("DESIGN.md") == "keep"
+    files = [(convention.change(t), f"{convention.DIR}/{t['slug']}.md") for t in conventions or []]
+    listed = [path for _, path in files]
+    files += [("Any code", d) for d in oldfiles.team_docs(tooling) if d not in listed]
+    rows = agentfile.reading(files, design)
     extra = [
         f"Change {old} code only where the request needs it. Write new code with {new}."
         for old, new in convention.old_frameworks(profile, tooling)
@@ -1188,7 +1196,46 @@ def _adoption_acs(existing: dict[str, Any] | None, ac) -> list[str]:
                 "before anything was written",
             )
         )
-    if states.get("agents") in ("migrate", "merge") and existing.get("agent_actions"):
+    choices = existing.get("choices") or {}
+    stay = [f for f, choice in choices.items() if choice == "keep"]
+    new = [f for f, choice in choices.items() if choice == "rewrite"]
+    moved = [f for f, choice in choices.items() if choice == "migrate" and f != "DESIGN.md"]
+    if stay:
+        out.append(
+            ac(
+                "Files that stay are not touched",
+                "the files the owner keeps: " + ", ".join(stay),
+                "the foundation is set up",
+                "each of them is byte for byte the same, and no other file repeats its rules",
+            )
+        )
+    if moved:
+        out.append(
+            ac(
+                "Every rule of a migrated file has a place",
+                "the old rules listed in `foundation/notes.md`, from " + ", ".join(moved),
+                "the new files are written",
+                "each rule stands in one file, which the list names, or the owner decided what "
+                "happens to it; two rules that disagree, and a rule the code does not follow, "
+                "went to the owner; an old file that another tool reads only leads to "
+                "`AGENTS.md`",
+            )
+        )
+    if new:
+        out.append(
+            ac(
+                "A rewritten file comes from the facts and the code",
+                "the old text of " + ", ".join(new) + ", which git holds",
+                "the new file is written",
+                "it follows the facts in the notes and the code as it is today; nothing is copied "
+                "from the old text without a check",
+            )
+        )
+    if (
+        states.get("agents") in ("migrate", "merge")
+        and existing.get("agent_actions")
+        and (not choices or [f for f in moved if convention.DIR not in f])
+    ):
         out.append(
             ac(
                 "The existing agent rules are brought up to date",
@@ -1221,11 +1268,13 @@ def _adoption_acs(existing: dict[str, Any] | None, ac) -> list[str]:
                 "changed it with the owner's yes",
             )
         )
-    if existing.get("convention_docs") and states.get("conventions") in ("create", "migrate"):
+    # A document that stays is linked from AGENTS.md; its rules are not copied.
+    docs = [d for d in existing.get("convention_docs") or [] if choices.get(d) != "keep"]
+    if docs and states.get("conventions") in ("create", "migrate"):
         out.append(
             ac(
                 "Existing coding rules are carried over first",
-                "the rules the team already wrote in " + ", ".join(existing["convention_docs"]),
+                "the rules the team already wrote in " + ", ".join(docs),
                 "the conventions files are written",
                 "each of those rules appears in the file of its language or framework with "
                 "its origin in the notes; trusted guides only fill what is missing; where a "
@@ -1273,7 +1322,7 @@ def feature_sections(
             "`docs/architecture.md` and conventions"
         )
     subs = sub_projects(tooling)
-    n = iter(range(1, 20))
+    n = iter(range(1, 40))
 
     def ac(title: str, given: str, when: str, then: str) -> str:
         return (
@@ -1329,7 +1378,8 @@ def feature_sections(
                 "the check is red and the merge is blocked",
             )
         )
-    if tooling.get("ai_workflow", "none") != "none":
+    rules_stay = ((existing or {}).get("choices") or {}).get("AGENTS.md") == "keep"
+    if tooling.get("ai_workflow", "none") != "none" and not rules_stay:
         acs.append(
             ac(
                 "Coding agents get the rules from the repo",
@@ -1355,16 +1405,17 @@ def feature_sections(
                 "security are there whatever the facts say; the notes stay out of the repository",
             )
         )
-        acs.append(
-            ac(
-                "An existing AGENTS.md is merged, not replaced",
-                "a repository that already has an `AGENTS.md` with its own rules",
-                "the foundation is set up",
-                "every existing rule is still there, only missing sections are added and no "
-                "rule appears twice; where an existing rule and a new one disagree, neither "
-                "is changed and both are shown to the owner to decide",
+        if not (existing or {}).get("choices"):
+            acs.append(
+                ac(
+                    "An existing AGENTS.md is merged, not replaced",
+                    "a repository that already has an `AGENTS.md` with its own rules",
+                    "the foundation is set up",
+                    "every existing rule is still there, only missing sections are added and no "
+                    "rule appears twice; where an existing rule and a new one disagree, neither "
+                    "is changed and both are shown to the owner to decide",
+                )
             )
-        )
     if conventions:
         files = ", ".join(f"`{t['slug']}.md`" for t in conventions)
         versions = [t for t in conventions if t["kind"] != "topic"]
@@ -1431,7 +1482,9 @@ def feature_sections(
             "Structure follows the convention",
             "the skeleton project",
             "a developer lists the source folders",
-            "they match the table in `AGENTS.md`, with one sample module and one test",
+            "they match the table in "
+            + ("`docs/architecture.md`" if rules_stay else "`AGENTS.md`")
+            + ", with one sample module and one test",
         )
     )
     if subs and agent_file:

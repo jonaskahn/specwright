@@ -116,6 +116,36 @@ def skeleton(name: str, profile: dict[str, Any] | None, tooling: dict[str, Any])
     )
 
 
+OLD_RULES = ("Old rule", "From", "Now in")
+
+
+def with_old_rules(text: str, old: list[tuple[str, str]]) -> str:
+    """The notes with one row for every rule (rule, file) of a file that is migrated. A row
+    that is there already keeps its answer."""
+    if not old:
+        return text
+    have = section(text, "Old rules")
+    rows = list(have.rows) if have else []
+    done = {(row[0], row[1]) for row in rows}
+    rows += [[rule, rel, UNSET] for rule, rel in old if (rule, rel) not in done]
+    if have:
+        body = re.sub(r"^## Old rules.*?\n(?=^## |\Z)", "", text, flags=re.M | re.S).rstrip()
+    else:
+        body = text.rstrip()
+    return "\n".join(
+        [
+            body,
+            "",
+            "## Old rules",
+            "",
+            "Now in: the file that holds the rule today. A rule with no place goes to the owner: "
+            "write what they decided.",
+            "",
+            tables.Table(list(OLD_RULES), rows).render(),
+        ]
+    )
+
+
 def section(text: str, heading: str) -> tables.Table | None:
     """The table under the first `## ` heading that starts with `heading`."""
     found = re.search(rf"^## {re.escape(heading)}.*?\n(.*?)(?=^## |\Z)", text, re.M | re.S)
@@ -162,6 +192,13 @@ def findings(path: Path, targets: list[dict[str, str]] | None = None) -> list[st
             out.append(f'{FILE}: rule "{rule}" needs a decision: {", ".join(DECISIONS)}')
         if _empty(because):
             out.append(f'{FILE}: rule "{rule}" has no reason; name the fact, or drop the rule')
+    old = section(text, "Old rules")
+    for row in old.rows if old else []:
+        if _empty((row + ["", "", ""])[2]):
+            out.append(
+                f'{FILE}: the old rule "{row[0][:60]}" has no place; name the file that holds it '
+                "now, or what the owner decided"
+            )
     pages = section(text, "Pages read")
     for target in targets or []:
         if target.get("kind") == "topic":

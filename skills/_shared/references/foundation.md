@@ -79,16 +79,43 @@ or `none` (does not apply):
 the day of the scan, the state of each concern). A later session then knows the project was
 adopted and what was found. `foundation.py draft` scans again and refreshes it.
 
+### Keep, migrate or rewrite
+
+The owner decides what happens to each file that exists (`kitlib/oldfiles.py`). `scan` and
+`questions` list them with a pick and its reason:
+
+```text
+AGENTS.md                         migrate   12 team rules to keep, 9 repeated phrases to drop
+CONTRIBUTING.md                   keep      the team wrote it
+docs/conventions/typescript.md    rewrite   an earlier version made it for TypeScript 5.2, and
+                                            nobody changed it
+```
+
+| Choice | What happens | The pick when |
+| --- | --- | --- |
+| Keep | nothing changes; `AGENTS.md` leads to the file | it is up to date, or the team wrote it |
+| Migrate | the new form, with every rule of the team carried over | it has good rules and old parts |
+| Rewrite | a new file from the facts and the code | an earlier version made it and nobody changed it. You pick it too when the file describes another app than the code |
+
+- Show the table once. "Yes to all" is `foundation.py set --file yes`; one line is
+  `set --file AGENTS.md=migrate`. No answer keeps every file, and the draft names them (`kept`).
+- Before a migrate or a rewrite the old file is committed as it stands. Otherwise `set` and
+  `draft` stop and name it: ask the owner to commit, never do it for them.
+- A migrate lists each old rule in `foundation/notes.md` under Old rules. Write beside it the
+  file that holds the rule now. A rule with no place, two rules that disagree, and a rule the
+  code does not follow go to the owner. `repo-check --feat` fails while a row is open.
+- `DESIGN.md` follows the design question: `keep` goes with `--design none`.
+
 Order on existing code:
 
-1. `foundation.py scan --write`; show the work list to the owner.
+1. `foundation.py scan --write`; show the work list and the table of files to the owner.
 2. Stack: `stack.py detect --write`, settle differences, `stack.py lock`. The stack is the
    one the code uses; the foundation upgrades nothing.
 3. The foundation questions (the design question appears when the stack has a UI layer).
 4. `record.py accept-split --foundation --by …`, then `foundation.py draft --feat FEAT-000`. The
    feature says "This is an existing codebase", lists what was found, and gains acceptance
    criteria for it: what already works keeps working, the stack is the one the code uses,
-   the existing agent rules are brought up to date (each action named), the existing design
+   the files that stay are not touched, every rule of a migrated file has a place, the design
    documents are migrated and not rewritten, existing coding rules are carried over first.
 5. The agent never settles a rule, a token or a version the existing and new files disagree
    on: it goes to the owner.

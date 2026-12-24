@@ -93,6 +93,7 @@ from kitlib import (  # noqa: E402
     fsio,
     layout,
     live,
+    oldfiles,
     paths,
     program,
     runapp,
@@ -219,6 +220,13 @@ def main(argv=None):
         "separated by commas, or none",
     )
     parser.add_argument(
+        "--file",
+        action="append",
+        metavar="FILE=keep|migrate|rewrite",
+        help="what happens to a file the repository already has (kitlib/oldfiles.py), or `yes` "
+        "to take every pick; may be given more than once",
+    )
+    parser.add_argument(
         "--topics",
         help="subjects that get rules of their own, separated by commas, or none: "
         + ", ".join(topics.TOPICS),
@@ -278,6 +286,13 @@ def main(argv=None):
                 "ask": appnotes.questions(saved),
                 "note": "ask one only when the brief does not answer it; save with --fact",
             }
+            reasons = audience.profile(base)["question_reasons"]
+            if old := _existing(root, scope, profile, {**saved, **shown}, tree, ui):
+                out["existing"] = {
+                    "files": old,
+                    "ask": oldfiles.question(old, saved, reasons),
+                    "note": "show the table in a code block; no answer keeps every file",
+                }
             if shown.get("ai_workflow", "AGENTS.md") != "none":
                 known = {**shown, "facts": saved.get("facts")}
                 out["structure"] = {
@@ -286,9 +301,9 @@ def main(argv=None):
                     "note": "ask after the facts are saved, the pick follows from them; show "
                     "each option with its tree in a code block",
                 }
-            if not audience.profile(base)["question_reasons"]:
+            if not reasons:
                 parts = [(out, "questions"), (out["facts"], "ask")]
-                parts += [(out["structure"], "ask")] if "structure" in out else []
+                parts += [(out[k], "ask") for k in ("structure", "existing") if k in out]
                 for part, key in parts:
                     part[key] = [{k: v for k, v in q.items() if k != "why"} for q in part[key]]
             print(json.dumps(out, indent=2))
@@ -309,6 +324,7 @@ def main(argv=None):
             out = {
                 "mode": adopt.record(scans, "")["mode"],
                 "folders": scans,
+                "files": _existing(root, scope, profile, {**saved, **shown}, tree, ui),
                 "complete": all(s["complete"] for s in scans),
                 "next": (
                     "nothing to adopt: the repository is current"
@@ -366,6 +382,9 @@ def main(argv=None):
                 folder = paths.foundation_dir(base, a.feat.split(":")[-1])
             spot = None if a.dir else program.place(root, scope)
             findings = foundation.layout_findings(folder, saved, profile, shared=not spot)
+            # A file the owner keeps as it is has its own form.
+            stays = [f for f, choice in oldfiles.answers(saved).items() if choice == "keep"]
+            findings = [f for f in findings if not f.startswith(tuple(stays or ["\0"]))]
             rules = {}
             if spot and saved.get("ai_workflow", "none") != "none":
                 # The parent folder's shared documents, beside the project's own reference set.
@@ -503,6 +522,17 @@ def main(argv=None):
                     run["url"] = a.dev_url
                 run["by"] = "owner"
                 tooling["run"] = run
+            if a.file:
+                old = _existing(root, scope, profile, tooling, tree, ui)
+                tooling["existing"] = oldfiles.save(old, tooling, a.file)
+                if (
+                    oldfiles.answers(tooling).get(design.DESIGN_FILE) == "keep"
+                    and (a.design or tooling.get("design", "none")) != "none"
+                ):
+                    raise ValueError(
+                        "DESIGN.md=keep: the project design set would replace the file. To keep "
+                        "it as it is, add --design none"
+                    )
             tooling.pop("guidelines", None)
             for item in a.fact or []:
                 key, _, answer = item.partition("=")
@@ -554,7 +584,14 @@ def main(argv=None):
                 "draft again"
             )
         assumed = _structures(tooling, profile, tree)
-        if assumed:
+        old = _existing(root, scope, profile, tooling, tree, ui)
+        choices = oldfiles.settle(old, tooling)
+        if problem := oldfiles.unsaved(old, choices):
+            raise ValueError(problem)
+        silent = [f["file"] for f in old if f["file"] not in oldfiles.answers(tooling)]
+        if silent:
+            tooling["existing"] = oldfiles.save(old, tooling, [f"{f}=keep" for f in silent])
+        if assumed or silent:
             stack.save(path, {**data, "tooling": tooling})
         if design.undecided(profile, tooling):
             raise ValueError(
@@ -572,6 +609,8 @@ def main(argv=None):
         scans = _scans(root, scope, profile, tooling, ui)
         found = adopt.summary(scans) if any(s["mode"] == "adopt" for s in scans) else None
         if found:
+            found["choices"] = choices
+        if found:
             workspace.set_foundation(root, scope, adopt.record(scans, _today()))
         spot = program.place(root, scope)
         sections = foundation.feature_sections(
@@ -584,13 +623,16 @@ def main(argv=None):
         fsio.atomic_write(feature_doc, text)
         name = str(workspace.load(base / workspace.FLAT_MANIFEST).get("name") or scope)
         out = paths.foundation_dir(base, feat)
-        written = _draft_files(root, base, out, profile, tooling, name, targets, spot, tree["code"])
+        written = _draft_files(
+            root, scope, base, out, profile, tooling, name, targets, spot, tree["code"], choices
+        )
         print(
             json.dumps(
                 {
                     "feature": paths.feature_doc(base, feat).relative_to(base).as_posix(),
                     "files": [(out / w).relative_to(base).as_posix() for w in written],
                     **({"assumed": assumed} if assumed else {}),
+                    **({"kept": silent} if silent else {}),
                 },
                 indent=2,
             )
@@ -622,7 +664,32 @@ def _structures(tooling, profile, tree) -> list[str]:
     return out
 
 
-def _draft_files(root, base, out, profile, tooling, name, targets, spot, code) -> list[str]:
+def _existing(root, scope, profile, tooling, tree, ui) -> list[dict]:
+    """The agent, rule and design files the repository has, each app folder's included
+    (kitlib/oldfiles.py), with paths from the repository."""
+    repo = _repo(root, scope)
+    if repo is None:
+        return []
+    if not tooling.get("layers"):
+        tooling = {**_defaults(profile, tree), **tooling}
+    subs = foundation.sub_projects(tooling)
+    homes = {foundation.layer_folder(tooling, layer): layer for layer in subs}
+    if not subs:
+        return oldfiles.look(repo, profile, tooling, ui)
+    # The root holds no app of its own: only the guide and the team's documents.
+    whole = {**tooling, "layers": {}} if "." not in homes else None
+    out = oldfiles.look(repo, profile, whole, False) if whole else []
+    for folder, layer in homes.items():
+        own = foundation.sub_tooling(tooling, layer)
+        drawn = ui and layer in schema.UI_TASK_LAYERS
+        for item in oldfiles.look(repo / folder, profile, own, drawn):
+            out.append({**item, "file": layout._at(folder, item["file"])})
+    return out
+
+
+def _draft_files(
+    root, scope, base, out, profile, tooling, name, targets, spot, code, choices
+) -> list[str]:
     """Write the reference files of the foundation under `out`; return their paths there.
 
     One app: Makefile, AGENTS.md, conventions and design at the top. Several apps (layers):
@@ -635,9 +702,12 @@ def _draft_files(root, base, out, profile, tooling, name, targets, spot, code) -
         if problem:
             raise ValueError(problem)
     written: list[str] = []
+    code_home = _repo(root, scope)
 
     def write(rel: str, text: str, keep: bool = False) -> None:
         # A file the agent already filled is kept when `keep`: drafting again never wipes it.
+        if choices.get(rel) == "keep":
+            return  # the repository's own file stays; nothing is drafted beside it
         if not (keep and (out / rel).is_file()):
             fsio.atomic_write(out / rel, text)
         written.append(rel)
@@ -653,6 +723,10 @@ def _draft_files(root, base, out, profile, tooling, name, targets, spot, code) -
     write("Makefile", foundation.makefile(tooling, name))
     if agents:
         write(appnotes.FILE, appnotes.skeleton(name, profile, tooling), keep=True)
+        if carried := oldfiles.to_carry(code_home, choices) if code_home else []:
+            at = out / appnotes.FILE
+            notes = appnotes.with_old_rules(at.read_text(encoding="utf-8"), carried)
+            fsio.atomic_write(at, notes)
     if spot and agents:
         # The one file of the parent folder: the guide to every project, no rules; and the
         # big-picture documents every project shares.
