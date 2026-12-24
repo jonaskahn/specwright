@@ -136,11 +136,19 @@ def shared_doc_md(rel: str, project: str) -> str:
     return "\n".join(lines)
 
 
-def architecture_md(name: str, kind: str) -> str:
-    """The detailed design of one sub-project: what the shared architecture leaves to it."""
+def architecture_md(
+    name: str, kind: str, structure: list[str] | None = None, several: bool = True
+) -> str:
+    """The detailed design of one project: its folders and their imports (`structure`,
+    kitlib/structures.py), and what the shared architecture leaves to it (`several`)."""
     sections = [
         ("Purpose", "What this project does in the system and what it does not."),
         ("Modules", "Its main modules or packages and what each one owns."),
+    ]
+    if not several:
+        # AGENTS.md of a project that stands alone already says both.
+        sections = []
+    sections += [
         ("Data", "The data it owns: entities, storage, migrations."),
     ]
     if kind in ("backend", "data"):
@@ -148,15 +156,24 @@ def architecture_md(name: str, kind: str) -> str:
     if kind in ("frontend", "mobile", "design"):
         sections.append(("Screens and state", "Navigation, state management, data fetching."))
     sections += [
-        ("Depends on", "Other projects and services it calls, through which contract."),
+        (
+            "Depends on",
+            f"Other {'projects and ' if several else ''}services it calls, through which contract.",
+        ),
         ("Decisions", "Choices specific to this project, with the reason."),
     ]
     lines = [
         f"# {name} — architecture",
         "",
-        "The detailed design of this project. The system-wide picture is in the parent "
-        "repository's `docs/architecture.md` when there is one.",
+        "The detailed design of this project."
+        + (
+            " The system-wide picture is in the parent repository's `docs/architecture.md` "
+            "when there is one."
+            if several
+            else ""
+        ),
         "",
+        *(structure or []),
     ]
     for title, hint in sections:
         lines += [f"## {title}", "", f"UNKNOWN — {hint}", ""]

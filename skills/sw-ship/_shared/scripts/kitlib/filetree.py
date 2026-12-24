@@ -13,7 +13,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from kitlib import agentfile, coderoots, foundation
+from kitlib import agentfile, coderoots, foundation, structures
 
 # Folders that usually hold code several apps share, not an app.
 SHARED_HOMES = ("packages", "libs", "shared")
@@ -58,7 +58,8 @@ def look(
 
     `shape`: the structure the facts give (or the pick, while it is open). `folders`: each
     layer's folder. `seen`: the folders that hold an app or a package. `unnamed`: seen folders
-    nothing explains. `why`: one line per open point; empty means nothing to ask."""
+    nothing explains. `code`: the folders each layer's code has today. `why`: one line per
+    open point; empty means nothing to ask."""
     tooling = tooling or {}
     layers = foundation.code_layers(profile)
     apps = coderoots.apps(repo) if repo and repo.is_dir() else []
@@ -90,6 +91,13 @@ def look(
     stray = [f for f in _agent_files(repo, seen) if f not in gets] if repo else []
     for folder in stray:
         why.append(f"`{folder}/AGENTS.md` exists, and one project has its rules at the root only")
+    code = {}
+    for layer in layers:
+        values = ((profile or {}).get("layers") or {}).get(layer) or {}
+        at = folders.get(layer) or (".." if len(layers) > 1 else ".")
+        if repo and at != "..":
+            named = str(values.get("framework") or "").lower()
+            code[layer] = structures.found(repo / at, str(values.get("language") or ""), named)
     settled = bool(answer) and not [f for f in seen if f not in (answer.get("seen") or [])]
     if settled:
         shape, why = tooling.get("shape") or shape, []
@@ -99,6 +107,7 @@ def look(
         "seen": seen,
         "unnamed": unnamed,
         "stray": stray,
+        "code": code,
         "why": why,
         "open": bool(why),
     }

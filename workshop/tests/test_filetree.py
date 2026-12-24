@@ -181,6 +181,33 @@ class NothingIsWrittenWhileItIsOpen(unittest.TestCase):
             seen[name] = ([q["key"] for q in asked], files)
         self.assertEqual(seen["fusion"], seen["agents"])
 
+    def test_a_structure_nobody_chose_is_named_and_kept(self):
+        self.cli("set", "--design", "none", "--part", "packages/ui=part")
+        (asked,) = self.cli("questions")[1]["structure"]["ask"]
+        self.assertEqual(asked["save"], ["set --structure features", "set --structure flat"])
+        out = self.cli("draft", "--feat", "FEAT-000")[1]
+        self.assertIn("one folder for each feature", out["assumed"][0])
+        base = workspace.scope_dir(self.root, "REF")
+        self.assertTrue([f for f in out["files"] if f.endswith("docs/architecture.md")])
+        self.assertEqual(self.cli("questions")[1]["structure"]["ask"], [])
+        self.assertNotIn("assumed", self.cli("draft", "--feat", "FEAT-000")[1])
+        self.cli("set", "--structure", "flat", "--import-check", "yes")
+        rules = base / next(f for f in out["files"] if f.endswith("AGENTS.md"))
+        self.cli("draft", "--feat", "FEAT-000")
+        self.assertIn("| `src/` | All the code, one file for each job |", rules.read_text())
+
+    def test_code_that_exists_is_described_and_never_asked_about(self):
+        put(self.repo / "src/pages/home.tsx", "")
+        put(self.repo / "src/widgets/card.tsx", "")
+        self.cli("set", "--design", "none", "--part", "packages/ui=part")
+        self.assertEqual(self.cli("questions")[1]["structure"]["ask"], [])
+        out = self.cli("draft", "--feat", "FEAT-000")[1]
+        self.assertNotIn("assumed", out)
+        rules = next(f for f in out["files"] if f.endswith("AGENTS.md"))
+        text = (workspace.scope_dir(self.root, "REF") / rules).read_text()
+        self.assertIn("| `src/widgets/` | UNKNOWN", text)
+        self.assertNotIn("features", text)
+
     def test_the_draft_waits_for_the_pick_of_frameworks(self):
         path = stack.path_for(self.root, "REF")
         data = stack.load(path)

@@ -99,6 +99,7 @@ from kitlib import (  # noqa: E402
     schema,
     stack,
     stacknames,
+    structures,
     workspace,
 )
 
@@ -200,6 +201,16 @@ def main(argv=None):
         choices=["docs", "none"],
         help="docs: one docs/conventions/<language|framework>.md per language and framework",
     )
+    parser.add_argument(
+        "--structure",
+        choices=list(structures.CHOICES),
+        help="the folders of the code (kitlib/structures.py); with several apps, needs --layer",
+    )
+    parser.add_argument(
+        "--import-check",
+        choices=["yes", "none"],
+        help="yes: the linter refuses an import the structure does not allow (a new dependency)",
+    )
     parser.add_argument("--main", help="the framework new code is written with")
     parser.add_argument(
         "--rules-for",
@@ -261,8 +272,18 @@ def main(argv=None):
                 "ask": appnotes.questions(saved),
                 "note": "ask one only when the brief does not answer it; save with --fact",
             }
+            if shown.get("ai_workflow", "AGENTS.md") != "none":
+                out["structure"] = {
+                    "ask": foundation.structure_questions(
+                        profile, {**shown, "facts": saved.get("facts")}, tree["code"]
+                    ),
+                    "note": "ask after the facts are saved, the pick follows from them; show "
+                    "each option with its tree in a code block",
+                }
             if not audience.profile(base)["question_reasons"]:
-                for part, key in ((out, "questions"), (out["facts"], "ask")):
+                parts = [(out, "questions"), (out["facts"], "ask")]
+                parts += [(out["structure"], "ask")] if "structure" in out else []
+                for part, key in parts:
                     part[key] = [{k: v for k, v in q.items() if k != "why"} for q in part[key]]
             print(json.dumps(out, indent=2))
             return 0
@@ -420,11 +441,21 @@ def main(argv=None):
                     raise ValueError(
                         f"build {entry['build']} not known for {entry.get('language')}"
                     )
-            if a.main or a.rules_for:
+            if a.main or a.rules_for or a.structure or a.import_check:
                 layer = a.layer or next(iter(tooling.get("layers") or {}), "")
                 if not a.layer and len(tooling.get("layers") or {}) > 1:
-                    raise ValueError("--main and --rules-for need --layer with several apps")
+                    raise ValueError(
+                        "--main, --rules-for, --structure and --import-check need --layer with "
+                        "several apps"
+                    )
                 entry = tooling["layers"][layer]
+                if a.structure:
+                    entry["structure"] = a.structure
+                if a.import_check:
+                    tool = structures.IMPORT_CHECKS.get(str(entry.get("language") or ""))
+                    if a.import_check == "yes" and not tool:
+                        raise ValueError(f"no import check is known for {entry.get('language')}")
+                    entry["import_check"] = tool if a.import_check == "yes" else "none"
                 if a.main:
                     values = ((profile or {}).get("layers") or {}).get(layer) or {}
                     found = convention.groups({}, values)
@@ -514,6 +545,9 @@ def main(argv=None):
                 + " (foundation.py questions), save the answer (set --main, --rules-for), then "
                 "draft again"
             )
+        assumed = _structures(tooling, profile, tree)
+        if assumed:
+            stack.save(path, {**data, "tooling": tooling})
         if design.undecided(profile, tooling):
             raise ValueError(
                 f"the stack has a UI layer ({', '.join(design.ui_layers(profile))}) and the "
@@ -542,12 +576,13 @@ def main(argv=None):
         fsio.atomic_write(feature_doc, text)
         name = str(workspace.load(base / workspace.FLAT_MANIFEST).get("name") or scope)
         out = paths.foundation_dir(base, feat)
-        written = _draft_files(root, base, out, profile, tooling, name, targets, spot)
+        written = _draft_files(root, base, out, profile, tooling, name, targets, spot, tree["code"])
         print(
             json.dumps(
                 {
                     "feature": paths.feature_doc(base, feat).relative_to(base).as_posix(),
                     "files": [(out / w).relative_to(base).as_posix() for w in written],
+                    **({"assumed": assumed} if assumed else {}),
                 },
                 indent=2,
             )
@@ -561,7 +596,25 @@ def main(argv=None):
         return 2
 
 
-def _draft_files(root, base, out, profile, tooling, name, targets, spot) -> list[str]:
+def _structures(tooling, profile, tree) -> list[str]:
+    """Save the suggested structure of each app without code whose owner gave no answer, so
+    every file names the same one. Returns what was assumed, for the report."""
+    out = []
+    layers = tooling.get("layers") or {}
+    for layer, entry in layers.items():
+        if entry.get("structure") or tree["code"].get(layer):
+            continue
+        own = foundation.sub_tooling(tooling, layer) if len(layers) > 1 else tooling
+        shape = foundation.structure_of(profile, own)
+        if shape["language"] not in structures.HOMES:
+            continue
+        entry["structure"] = shape["pick"]
+        if shape["pick"] != "framework":
+            out.append(f"{layer}: {structures.CHOICES[shape['pick']][0]} ({shape['why']})")
+    return out
+
+
+def _draft_files(root, base, out, profile, tooling, name, targets, spot, code) -> list[str]:
     """Write the reference files of the foundation under `out`; return their paths there.
 
     One app: Makefile, AGENTS.md, conventions and design at the top. Several apps (layers):
@@ -600,6 +653,8 @@ def _draft_files(root, base, out, profile, tooling, name, targets, spot) -> list
             write(f"{program.MAP_DIR}/{rel}", text, keep=True)
     subs = foundation.sub_projects(tooling)
     if not subs:
+        kind = next(iter(tooling.get("layers") or {}), "app")
+        have = code.get(kind)
         if agents:
             if spot:
                 rows = program.entries(root)
@@ -608,11 +663,16 @@ def _draft_files(root, base, out, profile, tooling, name, targets, spot) -> list
                     **layout.relations(rows, name),
                     "scope_word": spot["folder"].split("/")[-1],
                 }
-            write("AGENTS.md", foundation.agents_md(tooling, name, profile, targets, spot))
+            write("AGENTS.md", foundation.agents_md(tooling, name, profile, targets, spot, have))
+        if agents or spot:
+            write(
+                layout.ARCHITECTURE_FILE,
+                layout.architecture_md(
+                    name, kind, _architecture(profile, tooling, have), several=bool(spot)
+                ),
+                keep=True,
+            )
         conventions(".", targets)
-        if spot:
-            kind = next(iter(tooling.get("layers") or {}), "app")
-            write(layout.ARCHITECTURE_FILE, layout.architecture_md(name, kind), keep=True)
         return written
 
     repo = workspace.code_repo_root(root)
@@ -662,11 +722,13 @@ def _draft_files(root, base, out, profile, tooling, name, targets, spot) -> list
             }
             write(
                 f"{folder}/AGENTS.md",
-                foundation.agents_md(sub, title, profile, files(layer), here),
+                foundation.agents_md(sub, title, profile, files(layer), here, code.get(layer)),
             )
         write(f"{folder}/Makefile", foundation.makefile(sub, title))
         write(
-            f"{folder}/{layout.ARCHITECTURE_FILE}", layout.architecture_md(title, layer), keep=True
+            f"{folder}/{layout.ARCHITECTURE_FILE}",
+            layout.architecture_md(title, layer, _architecture(profile, sub, code.get(layer))),
+            keep=True,
         )
         conventions(folder, files(layer))
     if agents:
@@ -676,7 +738,9 @@ def _draft_files(root, base, out, profile, tooling, name, targets, spot) -> list
             # the other apps.
             sub = answers(root_layer)
             here = {**(spot or {}), **layout.relations(entries, root_layer.title())}
-            own = foundation.agents_md(sub, name, profile, files(root_layer), here)
+            own = foundation.agents_md(
+                sub, name, profile, files(root_layer), here, code.get(root_layer)
+            )
             guide = own + "\n" + guide
         write("AGENTS.md", guide)
     if root_layer:
@@ -685,6 +749,17 @@ def _draft_files(root, base, out, profile, tooling, name, targets, spot) -> list
         for rel, text in layout_shared(name).items():
             write(rel, text, keep=True)
     return written
+
+
+def _architecture(profile, tooling, existing) -> list[str]:
+    """The Structure section of one app's docs/architecture.md."""
+    shape = foundation.structure_of(profile, tooling)
+    chosen = shape["structure"]
+    if existing:
+        chosen = structures.closest(existing, shape["framework"])
+    return structures.architecture(
+        shape["language"], shape["framework"], chosen, shape["screens"], existing, shape["check"]
+    )
 
 
 def _convention_files(profile, tooling) -> list[str]:

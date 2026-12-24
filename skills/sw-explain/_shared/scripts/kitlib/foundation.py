@@ -726,23 +726,92 @@ def _dev_targets(tooling: dict[str, Any], layers: list[str]) -> list[str]:
     ]
 
 
+def structure_of(profile: dict[str, Any] | None, tooling: dict[str, Any]) -> dict[str, Any]:
+    """The code structure of one app: the owner's choice, or the one its facts suggest.
+
+    `pick`, `why` and `other` are the suggestion, whatever was chosen."""
+    layer, entry = next(iter((tooling.get("layers") or {}).items()), ("", {}))
+    values = ((profile or {}).get("layers") or {}).get(layer) or entry
+    named = [n.lower() for n, _ in convention.groups(entry, values)["main"]]
+    framework = named[0] if named else ""
+    screens = (
+        tooling.get("design", "none") != "none"
+        or layer in schema.UI_TASK_LAYERS
+        or framework in FULL_STACK
+    )
+    pick, why, other = structures.suggest(framework, screens, tooling.get("facts"))
+    return {
+        "layer": layer,
+        "language": str(entry.get("language") or ""),
+        "framework": framework,
+        "screens": screens,
+        "structure": entry.get("structure") or pick,
+        "check": str(entry.get("import_check") or "").replace("none", ""),
+        "pick": pick,
+        "why": why,
+        "other": other,
+    }
+
+
+def structure_questions(
+    profile: dict[str, Any] | None, tooling: dict[str, Any], code: dict[str, list[str]]
+) -> list[dict[str, Any]]:
+    """Which folders new code gets, shown as a tree. Asked for an app without code (`code`: the
+    folders each layer has today) whose framework does not decide it, until it is answered."""
+    out = []
+    layers = tooling.get("layers") or {}
+    for layer, entry in layers.items():
+        own = sub_tooling(tooling, layer) if len(layers) > 1 else tooling
+        shape = structure_of(profile, own)
+        lang = shape["language"]
+        if entry.get("structure") or code.get(layer) or lang not in structures.HOMES:
+            continue
+        if shape["pick"] == "framework":
+            continue
+        order = [shape["pick"], shape["other"]]
+        flag = f" --layer {layer}" if len(layers) > 1 else ""
+        rest = [k for k in structures.CHOICES if k not in (*order, "framework")]
+        item = {
+            "key": f"structure_{layer}",
+            "q": f"Which folders does {'the code' if len(layers) == 1 else layer} get?",
+            "options": [structures.CHOICES[k][0] for k in order],
+            "trees": [
+                structures.tree(structures.rows(lang, shape["framework"], k, shape["screens"]))
+                for k in order
+            ],
+            "why": shape["why"],
+            "others": {k: f"fits {structures.CHOICES[k][1]}" for k in rest},
+            "default": 0,
+            "save": [f"set{flag} --structure {k}" for k in order],
+        }
+        tool = structures.IMPORT_CHECKS.get(lang)
+        if tool:
+            item["offer"] = {
+                "q": f"With folders that may not import each other: let {tool} check it in "
+                "`make lint`? It is a new dependency.",
+                "save": f"set{flag} --import-check yes",
+            }
+        out.append(item)
+    return out
+
+
 def agents_md(
     tooling: dict[str, Any],
     name: str,
     profile: dict[str, Any] | None = None,
     conventions: list[dict[str, str]] | None = None,
     program: dict[str, Any] | None = None,
+    folders: list[str] | None = None,
 ) -> str:
     """The complete rules of one project (kitlib/agentfile.py owns the words).
 
     `profile` is the stack: its versions are the ones code is written for. `program` places a
     project that is one of several: the way to the parent folder and to the projects it works
-    with (`agentfile.neighbours`). This function does not emit CLAUDE.md.
+    with (`agentfile.neighbours`). `folders` are the ones the code has today
+    (`structures.found`). This function does not emit CLAUDE.md.
     """
-    layer, entry = next(iter((tooling.get("layers") or {}).items()), ("", {}))
+    entry = next(iter((tooling.get("layers") or {}).values()), {})
     lang = str(entry.get("language") or "")
-    values = ((profile or {}).get("layers") or {}).get(layer) or entry
-    named = [n.lower() for n, _ in convention.groups(entry, values)["main"]]
     e2e = e2e_of(tooling)
     design = tooling.get("design", "none") != "none"
     rows = agentfile.reading(
@@ -763,9 +832,14 @@ def agents_md(
         extra += [codenotes.limit(lang, f"{entry.get('format', '')} {entry.get('lint', '')}")]
     types = any("typecheck" in cmd for cmd in commands(tooling).values())
     scope = str((program or {}).get("scope_word") or "")
-    framework = named[0] if named else ""
-    screens = design or layer in schema.UI_TASK_LAYERS or framework in FULL_STACK
-    folders = structures.rows(lang, framework, screens=screens, e2e=e2e)
+    shape = structure_of(profile, tooling)
+    screens, framework = shape["screens"], shape["framework"]
+    if folders:
+        table = structures.described(folders, lang, framework)
+    else:
+        table = structures.rows(lang, framework, shape["structure"], screens, e2e)
+    if entry.get("structure") or folders:
+        rows.append(("A new folder, or an import between two", "also `docs/architecture.md`"))
     return agentfile.render(
         name,
         agentfile.opening(one_of_several=bool(program)),
@@ -778,7 +852,7 @@ def agents_md(
             ),
             (
                 "Where things are",
-                agentfile.table(("Path", "Holds"), folders) if folders else [],
+                agentfile.table(("Path", "Holds"), table) if table else [],
             ),
             (
                 "Read before you write",
@@ -930,7 +1004,17 @@ def layout_findings(
     One app: exactly `repo_findings` of the folder."""
     subs = sub_projects(tooling)
     if not subs:
-        return repo_findings(folder, tooling, convention.targets(profile, tooling))
+        found = repo_findings(folder, tooling, convention.targets(profile, tooling))
+        chosen = next(iter((tooling.get("layers") or {}).values()), {}).get("structure")
+        at = folder / "docs/architecture.md"
+        if chosen and not at.is_file():
+            found.append("docs/architecture.md is missing")
+        elif chosen and "UNKNOWN" in at.read_text(encoding="utf-8"):
+            found.append(
+                "docs/architecture.md: a section is still UNKNOWN; fill it, or remove a section "
+                "this app has no use for"
+            )
+        return found
     from kitlib import layout
 
     findings: list[str] = []

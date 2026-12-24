@@ -6,7 +6,9 @@ framework's usual ones; the coding agent corrects a row when the code differs.
 
 from __future__ import annotations
 
+import os
 import re
+from pathlib import Path
 from typing import Any
 
 # Per language: the folder that holds the code, how a folder name is written there, and
@@ -44,6 +46,7 @@ BESIDE: dict[str, tuple[tuple[str, str], ...]] = {
     "c": (("`include/`", "Public headers"),),
 }
 PARTS: dict[str, tuple[tuple[str, str], ...]] = {
+    "flat": (("", "All the code, one file for each job"),),
     "features": (
         ("app", "Start-up, routes and layout"),
         ("features/<name>", "The code of one feature"),
@@ -54,7 +57,93 @@ PARTS: dict[str, tuple[tuple[str, str], ...]] = {
         ("domain", "The business rules; imports nothing from the other folders"),
         ("infra", "Database, files and calls to other services"),
     ),
+    "clean": (
+        ("domain", "The business rules; imports nothing from the other folders"),
+        ("use_cases", "One file for each action, which says what it needs from outside"),
+        ("adapters", "Database, files and other services, each as a use case asks for it"),
+        ("api", "Endpoints only: read the request, call a use case, return the answer"),
+    ),
+    "modules": (
+        ("app", "Start-up: puts the business areas together"),
+        ("modules/<name>", "One business area, with one file that others may import"),
+        ("shared", "Code that two or more areas use, without a business rule"),
+    ),
 }
+# The same folder in an app that draws a user interface.
+SCREEN_PART = ("screens", "Screens only: show the state, call a use case")
+# structure -> its name, when it fits, and why it helps, as docs/architecture.md says it.
+CHOICES: dict[str, tuple[str, str, str]] = {
+    "framework": (
+        "the folders of the framework",
+        "the framework already says where things go",
+        "The framework decides where things go, so anyone who knows it finds them.",
+    ),
+    "flat": (
+        "one flat folder",
+        "a tool, a small library or a prototype",
+        "The code is small. More folders would hide it.",
+    ),
+    "features": (
+        "one folder for each feature",
+        "an app with many screens and little business logic",
+        "A change to one feature stays in one folder.",
+    ),
+    "layers": (
+        "three layers",
+        "an API with some business rules",
+        "The business rules stay free of the web and the database.",
+    ),
+    "clean": (
+        "clean architecture",
+        "many business rules, years of life, outside services that can change",
+        "The business rules outlive the database, the web and every outside service.",
+    ),
+    "modules": (
+        "one app with separate business areas",
+        "several business areas in one deployable app",
+        "Each business area changes alone, and can become its own service later.",
+    ),
+}
+# structure -> folder, and the folders it may import.
+IMPORTS: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
+    "features": (
+        ("app", ("features/<name>", "shared")),
+        ("features/<name>", ("shared",)),
+        ("shared", ()),
+    ),
+    "layers": (("api", ("domain",)), ("infra", ("domain",)), ("domain", ())),
+    "clean": (
+        ("api", ("use_cases",)),
+        ("adapters", ("use_cases", "domain")),
+        ("use_cases", ("domain",)),
+        ("domain", ()),
+    ),
+    "modules": (
+        ("app", ("modules/<name>", "shared")),
+        ("modules/<name>", ("shared",)),
+        ("shared", ()),
+    ),
+}
+# Tools that can refuse a wrong import. Each is a new dependency, so the owner decides.
+IMPORT_CHECKS = {
+    "csharp": "NetArchTest",
+    "go": "depguard",
+    "java": "ArchUnit",
+    "javascript": "eslint-plugin-boundaries",
+    "kotlin": "Konsist",
+    "php": "Deptrac",
+    "python": "import-linter",
+    "ruby": "Packwerk",
+    "typescript": "eslint-plugin-boundaries",
+}
+PROTOTYPE = re.compile(r"\b(weeks?|prototype|experiment|spike|demo|throw-?away)\b", re.I)
+SMALL = re.compile(r"\b(tool|cli|command.line|library|package|script)\b", re.I)
+SERIOUS = re.compile(
+    r"\b(money|paid|payments?|personal|private|patients?|health|legal|fraud|someone else)\b"
+    r"|another person",
+    re.I,
+)
+LASTING = re.compile(r"\b(years?|long)\b", re.I)
 # Folders a framework already decides.
 OWN: dict[str, tuple[tuple[str, str], ...]] = {
     "next": (
@@ -121,10 +210,38 @@ def folder_name(part: str, style: str) -> str:
     return "/".join(one(name) for name in part.split("/"))
 
 
-def default(framework: str = "", screens: bool = False) -> str:
+def suggest(
+    framework: str = "", screens: bool = False, facts: dict[str, Any] | None = None
+) -> tuple[str, str, str]:
+    """The structure that fits, why, and the next best one. From facts only: a fact nobody
+    gave never makes the structure bigger."""
+    cost, life, kind = (str((facts or {}).get(key) or "") for key in ("cost", "life", "kind"))
     if framework in OWN:
-        return "framework"
-    return "features" if screens else "layers"
+        return "framework", CHOICES["framework"][1], ""
+    if PROTOTYPE.search(life) or PROTOTYPE.search(kind):
+        return "flat", "it is a prototype", "features" if screens else "layers"
+    if screens:
+        return "features", "a change to one screen then stays in one folder", "flat"
+    if SMALL.search(kind) or not (framework or kind):
+        return "flat", "nothing says it is more than a small program", "layers"
+    if SERIOUS.search(cost) and LASTING.search(life):
+        return "clean", "a mistake is expensive and the app stays for years", "layers"
+    return "layers", "the rules stay apart from the web and the database", "flat"
+
+
+def path_of(language: str, part: str) -> str:
+    """The path of one part of a structure, as this language writes it."""
+    home, style, _ = HOMES[language]
+    name = folder_name(part, style)
+    return f"{home}{name}/" if name else f"{home.rstrip('.')}/".replace("//", "/")
+
+
+def parts(structure: str, screens: bool = False) -> list[tuple[str, str]]:
+    """The folders of a structure, where the framework does not decide them."""
+    out = list(PARTS[structure])
+    if structure == "clean" and screens:
+        out[-1] = SCREEN_PART
+    return out
 
 
 def rows(
@@ -138,16 +255,175 @@ def rows(
     user interface."""
     if language not in HOMES:
         return []
-    home, style, tests = HOMES[language]
-    structure = structure or default(framework, screens)
+    tests = HOMES[language][2]
+    structure = structure or suggest(framework, screens)[0]
     out = list(BESIDE.get(language, ()))
     if structure == "framework" and framework in OWN:
         out += OWN[framework]
     else:
-        out += [(f"`{home}{folder_name(part, style)}/`", holds) for part, holds in PARTS[structure]]
+        structure = "features" if structure == "framework" else structure
+        out += [
+            (f"`{path_of(language, part)}`", holds) for part, holds in parts(structure, screens)
+        ]
     out.append(tests)
     if e2e:
         found = E2E_FOLDER.search(str(e2e.get("command") or ""))
         folder = found.group(0) if found else "e2e"
         out.append((f"`{folder}/`", "End-to-end tests"))
     return out
+
+
+# What each language's source files end with.
+SOURCES = {
+    "c": (".c", ".h"),
+    "csharp": (".cs",),
+    "dart": (".dart",),
+    "go": (".go",),
+    "java": (".java",),
+    "javascript": (".js", ".jsx", ".mjs", ".cjs", ".vue", ".svelte"),
+    "kotlin": (".kt",),
+    "php": (".php",),
+    "python": (".py",),
+    "ruby": (".rb",),
+    "rust": (".rs",),
+    "swift": (".swift",),
+    "typescript": (".ts", ".tsx", ".vue", ".svelte", ".astro"),
+}
+SKIP = {"node_modules", "dist", "build", "target", "vendor", "venv", "coverage", "generated"}
+TESTS = {"test", "tests", "spec", "e2e", "integration_test", "__tests__", "Tests"}
+# A folder that only holds the real ones, so its own folders are listed.
+HOLDERS = {"src", "lib", "app", "internal", "Sources", "pkg"}
+MAX_ROWS = 14
+UNSET = "UNKNOWN — what it holds"
+
+
+def found(code: Path | None, language: str, framework: str = "") -> list[str]:
+    """The folders that hold source files today, relative to the app, tests last. Empty for an
+    app that has no code yet."""
+    ends = SOURCES.get(language, ())
+    if not (code and code.is_dir() and ends):
+        return []
+    holds: set[Path] = set()
+    for at, folders, files in os.walk(code):
+        folders[:] = sorted(f for f in folders if f not in SKIP and not f.startswith((".", "_")))
+        # A config file at the root (`vite.config.ts`) is no code of the app.
+        if Path(at) != code and any(f.endswith(ends) for f in files):
+            here = Path(at).relative_to(code)
+            holds.update([here, *here.parents])
+    top = Path(".")
+    fixed = {path.strip("`/").replace("/<name>", "") for path, _ in OWN.get(framework, ())}
+
+    def ends_here(at: Path) -> bool:
+        return at.as_posix() in fixed or _has_code(code / at, ends)
+
+    def below(at: Path) -> list[Path]:
+        inside = (p for p in holds if p != top and p.parent == at)
+        return sorted(p for p in inside if p.name not in TESTS)
+
+    out: list[Path] = []
+    for at in below(top):
+        # Follow the one folder that leads to the code: src/main/java/com/shop/.
+        while len(below(at)) == 1 and not ends_here(at):
+            at = below(at)[0]
+        opened = at.name in HOLDERS or len(below(top)) == 1
+        inside = below(at) if opened and at.as_posix() not in fixed else []
+        out += inside or [at]
+    tests = [p for p in holds if p.parent == top and p.name in TESTS]
+    return [f"{p.as_posix()}/" for p in [*out[:MAX_ROWS], *sorted(tests)]]
+
+
+def _has_code(folder_: Path, ends: tuple[str, ...]) -> bool:
+    return any(p.is_file() and p.name.endswith(ends) for p in folder_.iterdir())
+
+
+def described(folders: list[str], language: str, framework: str = "") -> list[tuple[str, str]]:
+    """The table of folders for code that exists. Only what the framework fixes is filled; the
+    agent reads the code for the rest."""
+    known = {p.strip("`").replace("<name>/", ""): (p, h) for p, h in OWN.get(framework, ())}
+    out = [
+        (f"`{f}`", "Tests") if f.rstrip("/") in TESTS else known.get(f, (f"`{f}`", UNSET))
+        for f in folders
+    ]
+    if language in HOMES and not any(holds == "Tests" for _, holds in out):
+        out.append(HOMES[language][2])
+    return out
+
+
+def closest(folders: list[str], framework: str = "") -> str:
+    """The structure the folders of existing code look most like."""
+    if framework in OWN:
+        return "framework"
+    names = {re.sub(r"[^a-z]", "", part.lower()) for f in folders for part in f.split("/")}
+    if names & {"usecases", "adapters", "ports", "application"} and "domain" in names:
+        return "clean"
+    if names & {"modules"}:
+        return "modules"
+    if names & {"features"}:
+        return "features"
+    layered = {"api", "routes", "routers", "controllers", "handlers", "services", "domain"}
+    stored = {"infra", "infrastructure", "repositories", "models", "db", "database", "store"}
+    if names & layered and names & (stored | {"domain", "services"}):
+        return "layers"
+    return "flat"
+
+
+def architecture(
+    language: str,
+    framework: str,
+    structure: str,
+    screens: bool,
+    existing: list[str] | None = None,
+    check: str = "",
+) -> list[str]:
+    """`## Structure` of docs/architecture.md: the choice, its reason, and which folder may
+    import which. What each folder holds stands in AGENTS.md."""
+    label, _, reason = CHOICES[structure]
+    lines = ["## Structure", ""]
+    if existing:
+        return [
+            *lines,
+            f"The folders are closest to {label}.",
+            "",
+            "UNKNOWN — which folder imports which today, read from the code, and what new code "
+            "follows.",
+            "",
+        ]
+    lines += [f"{label[0].upper()}{label[1:]}. {reason}", ""]
+    if structure == "flat":
+        return [*lines, "When a part gets a folder of its own, write here what it may import.", ""]
+    if structure == "framework" or language not in HOMES:
+        paths = [path for path, _ in OWN.get(framework, ())]
+        if "`src/features/<name>/`" not in paths:
+            return [
+                *lines,
+                "The framework calls these folders. A business rule imports nothing from a route, "
+                "a controller or a template.",
+                "",
+            ]
+        table = [(paths[0], paths[1:]), (paths[1], paths[2:]), (paths[2], [])]
+    else:
+        swap = {"api": SCREEN_PART[0]} if structure == "clean" and screens else {}
+
+        def shown(part: str) -> str:
+            return f"`{path_of(language, swap.get(part, part))}`"
+
+        table = [(shown(p), [shown(to) for to in may]) for p, may in IMPORTS[structure]]
+    lines += ["| Folder | May import |", "| --- | --- |"]
+    lines += [f"| {path} | {', '.join(may) or 'none of the others'} |" for path, may in table]
+    lines += [""]
+    if structure in ("layers", "clean"):
+        lines += ["The start of the program is the one place that may import all of them."]
+    if structure in ("features", "framework"):
+        lines += ["One feature never imports another."]
+    if structure == "modules":
+        lines += ["One area reads another only through the file it offers to others."]
+    if check:
+        lines += [f"{check} refuses any other import in `make lint`."]
+    return [*lines, ""]
+
+
+def tree(rows_: list[tuple[str, str]]) -> str:
+    """The folders as the owner sees them in a question."""
+    plain = [(path.replace("`", ""), holds) for path, holds in rows_]
+    wide = max(len(path) for path, _ in plain) + 3
+    return "\n".join(f"{path:<{wide}}{holds}" for path, holds in plain)
