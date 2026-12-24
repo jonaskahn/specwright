@@ -164,6 +164,8 @@ def findings(path: Path, targets: list[dict[str, str]] | None = None) -> list[st
             out.append(f'{FILE}: rule "{rule}" has no reason; name the fact, or drop the rule')
     pages = section(text, "Pages read")
     for target in targets or []:
+        if target.get("kind") == "topic":
+            continue  # the project's own decisions; there is no version to read about
         slug, chosen = target["slug"], target.get("version") or ""
         rows = [r for r in (pages.rows if pages else []) if r[1].strip() == slug]
         if not rows:

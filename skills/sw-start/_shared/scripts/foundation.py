@@ -100,6 +100,7 @@ from kitlib import (  # noqa: E402
     stack,
     stacknames,
     structures,
+    topics,
     workspace,
 )
 
@@ -218,6 +219,11 @@ def main(argv=None):
         "separated by commas, or none",
     )
     parser.add_argument(
+        "--topics",
+        help="subjects that get rules of their own, separated by commas, or none: "
+        + ", ".join(topics.TOPICS),
+    )
+    parser.add_argument(
         "--fact",
         action="append",
         metavar="KEY=ANSWER",
@@ -273,10 +279,10 @@ def main(argv=None):
                 "note": "ask one only when the brief does not answer it; save with --fact",
             }
             if shown.get("ai_workflow", "AGENTS.md") != "none":
+                known = {**shown, "facts": saved.get("facts")}
                 out["structure"] = {
-                    "ask": foundation.structure_questions(
-                        profile, {**shown, "facts": saved.get("facts")}, tree["code"]
-                    ),
+                    "ask": foundation.structure_questions(profile, known, tree["code"])
+                    + topics.questions(profile, known),
                     "note": "ask after the facts are saved, the pick follows from them; show "
                     "each option with its tree in a code block",
                 }
@@ -441,14 +447,16 @@ def main(argv=None):
                     raise ValueError(
                         f"build {entry['build']} not known for {entry.get('language')}"
                     )
-            if a.main or a.rules_for or a.structure or a.import_check:
+            if a.main or a.rules_for or a.structure or a.import_check or a.topics:
                 layer = a.layer or next(iter(tooling.get("layers") or {}), "")
                 if not a.layer and len(tooling.get("layers") or {}) > 1:
                     raise ValueError(
-                        "--main, --rules-for, --structure and --import-check need --layer with "
-                        "several apps"
+                        "--main, --rules-for, --topics, --structure and --import-check need "
+                        "--layer with several apps"
                     )
                 entry = tooling["layers"][layer]
+                if a.topics:
+                    entry["topics"] = topics.pick(a.topics)
                 if a.structure:
                     entry["structure"] = a.structure
                 if a.import_check:

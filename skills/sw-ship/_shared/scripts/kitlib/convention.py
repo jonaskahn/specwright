@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from kitlib import agentfile, codenotes, principles, stacknames
+from kitlib import agentfile, codenotes, principles, stacknames, topics
 
 DIR = "docs/conventions"
 # A conventions file stays short enough to read before every change. A ceiling, not a goal.
@@ -193,12 +193,12 @@ def questions(
 
 
 def targets(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) -> list[dict[str, str]]:
-    """One conventions file per language, for the main framework and for each library the owner
-    picked, in layer order.
+    """One conventions file per language, for the main framework, and for each library and topic
+    the owner picked, in layer order.
 
     Each entry: `slug` (the file is docs/conventions/<slug>.md), `name`, `version` (empty when
-    not known), `kind` (language or framework), the `language` it is written in and the `tools`
-    that check it. Empty when the owner chose `none`.
+    not known), `kind` (language, framework or topic), the `language` it is written in
+    and the `tools` that check it. Empty when the owner chose `none`.
     """
     if (tooling or {}).get("conventions", "docs") == "none":
         return []
@@ -233,6 +233,8 @@ def targets(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) -> l
         ]:
             if name.lower() != lang:
                 add(name, version, "framework", lang, tools)
+        for topic in entry.get("topics") or []:
+            add(str(topic), "", "topic", lang, tools)
     return out
 
 
@@ -263,6 +265,13 @@ def pick(profile: dict[str, Any] | None, entry: dict[str, Any], layer: str, name
     return [have[n] for n in asked]
 
 
+def change(target: dict[str, str]) -> str:
+    """What somebody is changing when this file counts, for the table in AGENTS.md."""
+    if target["kind"] == "topic":
+        return topics.TOPICS[target["name"]][1]
+    return "Any code" if target["kind"] == "language" else stacknames.changed(target["name"])
+
+
 def versioned(target: dict[str, str]) -> str:
     """`TypeScript 5.9`, `JavaScript for Node.js 22`, or the name alone."""
     name, version = stacknames.written(target["name"]), target.get("version") or ""
@@ -280,6 +289,8 @@ def page(target: dict[str, str]) -> str:
     project's own rules first, then what the pages of that version say. The finished file holds
     rules and examples only: no source, no link, no word about how it was made."""
     kind, lang = target["kind"], target["language"]
+    if kind == "topic":
+        return topics.page(target)
     seed = [f"- {rule}" for rule in clean_code(lang)] if kind == "language" else []
     shown = versioned(target)
     pinned = "" if target.get("version") else ", for the version in the lockfile"

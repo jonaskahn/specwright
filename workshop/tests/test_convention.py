@@ -2,7 +2,7 @@
 
 import unittest
 
-from kitlib import convention, foundation, principles
+from kitlib import convention, foundation, principles, topics
 
 NEXT = {
     "language": "typescript",
@@ -80,6 +80,49 @@ class Which(unittest.TestCase):
         self.assertEqual(asked[0]["options"], ["FastAPI and SQLAlchemy", "FastAPI only"])
         self.assertEqual(asked[1]["options"], ["Next.js only", "Next.js and Tailwind CSS"])
         self.assertIn("--layer frontend", asked[1]["save"][0])
+
+
+class Topics(unittest.TestCase):
+    API = {
+        "layers": {
+            "backend": {"language": "python", "framework": "fastapi", "with": ["sqlalchemy 2"]},
+            "frontend": dict(NEXT),
+        }
+    }
+    FACTS = {"cost": "money is lost", "data": "bank details", "life": "years, kept by a team"}
+
+    def test_no_topic_without_a_fact(self):
+        profile, tooling = project()
+        self.assertEqual(topics.questions(profile, tooling), [])
+        self.assertEqual([t["kind"] for t in convention.targets(profile, tooling)][2:], [])
+
+    def test_each_topic_has_its_fact(self):
+        tooling = {**foundation.default_tooling(self.API, "split"), "facts": self.FACTS}
+        (backend, frontend) = topics.questions(self.API, tooling)
+        self.assertEqual(
+            backend["save"][0], "set --layer backend --topics api,database,security,logging"
+        )
+        self.assertIn("api: frontend calls it", backend["why"])
+        self.assertIn("security: it holds bank details", backend["why"])
+        self.assertNotIn("api", frontend["options"][0])
+        client = {"layers": {"frontend": {"language": "typescript", "framework": "react"}}}
+        alone = {**foundation.default_tooling(client), "facts": self.FACTS}
+        self.assertEqual(topics.questions(client, alone), [])
+
+    def test_a_picked_topic_gets_a_file_and_a_row(self):
+        profile, tooling = project(**{"with": ["prisma 6"]})
+        entry = tooling["layers"]["frontend"]
+        entry["rules_for"] = []
+        entry["topics"] = topics.pick("database, security")
+        self.assertEqual(topics.questions(profile, tooling), [])
+        files = convention.targets(profile, tooling)
+        text = foundation.agents_md(tooling, "Shop", profile, files)
+        self.assertIn("| A table or a migration | also `docs/conventions/database.md` |", text)
+        page = convention.page(files[-1])
+        self.assertTrue(page.startswith("# Security conventions"))
+        self.assertIn("## Secrets", page)
+        with self.assertRaises(ValueError):
+            topics.pick("colours")
 
 
 RULE = "- Name the unit.\n  - Good: `timeout_ms = 5`\n  - Bad: `timeout = 5`\n"

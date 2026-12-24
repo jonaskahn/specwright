@@ -70,6 +70,23 @@ into three groups:
   in its own. When two of them pull apart, the main framework wins and its file says so.
 - With several projects, each has its own list and its own answer (`--layer`).
 
+### More topics
+
+A subject that crosses the code gets its own file only when a fact asks for it and the owner
+picks it (`kitlib/topics.py`). `foundation.py questions` offers them under `structure`, with the
+reason; nothing is added alone. Save the answer with `set --topics api,database` or
+`--topics none`.
+
+| Topic | Offered when | File |
+| --- | --- | --- |
+| API: names, errors, versions, long lists | another project calls it | `docs/conventions/api.md` |
+| Database and migrations | the project owns a database | `docs/conventions/database.md` |
+| Security and personal data | the facts name money or personal data | `docs/conventions/security.md` |
+| Logs and alerts | it runs as a service for people, for years | `docs/conventions/logging.md` |
+
+Such a file holds what this project decided. A rule about one framework stays in that
+framework's file. When customers call the API, offer `api` also with one project.
+
 ## 3. Say which rule wins
 
 `AGENTS.md` opens with two to four short sentences: who uses the app and for what, what a mistake

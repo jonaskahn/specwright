@@ -815,13 +815,7 @@ def agents_md(
     e2e = e2e_of(tooling)
     design = tooling.get("design", "none") != "none"
     rows = agentfile.reading(
-        [
-            (
-                "Any code" if t["kind"] == "language" else stacknames.changed(t["name"]),
-                f"{convention.DIR}/{t['slug']}.md",
-            )
-            for t in conventions or []
-        ],
+        [(convention.change(t), f"{convention.DIR}/{t['slug']}.md") for t in conventions or []],
         design,
     )
     extra = [
@@ -1373,17 +1367,19 @@ def feature_sections(
         )
     if conventions:
         files = ", ".join(f"`{t['slug']}.md`" for t in conventions)
+        versions = [t for t in conventions if t["kind"] != "topic"]
         acs.append(
             ac(
                 "Conventions per language and framework",
                 "the project's formatter and linter config, its written rules and a few typical "
                 "files, and after them the official pages for exactly these versions: "
-                + "; ".join(sorted({convention.versioned(t) for t in conventions}))
+                + "; ".join(sorted({convention.versioned(t) for t in versions}))
                 + ", read on the web while this feature is implemented",
                 f"a developer opens `{convention.DIR}/`",
-                f"it holds {files}; each names the version it is for and its formatter and linter "
-                f"once, and holds at most {convention.MAX_RULES} rules a reviewer can check and no "
-                "tool enforces, each one imperative line with a Good and a Bad example in the "
+                f"it holds {files}; the file of a language or framework names its version, its "
+                f"formatter and its linter once; each file holds at most {convention.MAX_RULES} "
+                "rules a reviewer can check and no tool enforces, each one imperative "
+                "line with a Good and a Bad example in the "
                 f"project's language, in at most {convention.MAX_LINES} lines; no rule needs a "
                 "feature the chosen version lacks; a project rule wins over a guide; no file "
                 "holds a source, a link or the name of a specification tool, no section is left "
