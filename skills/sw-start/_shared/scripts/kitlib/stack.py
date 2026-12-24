@@ -183,6 +183,7 @@ def detect(code: Path) -> dict[str, Any]:
     """Proposed layers with evidence (file:line), read from build and config files only."""
     layers: dict[str, dict[str, Any]] = {}
     seen_data: list[str] = []
+    node_pin = ""
 
     def put(layer: str, evidence: str, **values: str) -> None:
         entry = layers.setdefault(layer, {"evidence": []})
@@ -247,8 +248,17 @@ def detect(code: Path) -> dict[str, Any]:
             except ValueError:
                 continue
             deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
-            node = (pkg.get("engines") or {}).get("node", "")
+            node = _major((pkg.get("engines") or {}).get("node", ""))
             test = "npm test" if (pkg.get("scripts") or {}).get("test") else ""
+            if "typescript" in deps:
+                # Node only runs TypeScript: its version is a note, never the language's.
+                tongue = {
+                    "language": "typescript",
+                    "version": _major(deps["typescript"]),
+                    "notes": f"node {node}" if node else "",
+                }
+            else:
+                tongue = {"language": "javascript", "version": node}
             front = next(
                 (
                     f
@@ -262,8 +272,7 @@ def detect(code: Path) -> dict[str, Any]:
                 put(
                     "frontend",
                     f"{rel(p)}:{_line_of(text, chr(34) + front + chr(34))}",
-                    language="typescript" if "typescript" in deps else "javascript",
-                    version=_major(node),
+                    **tongue,
                     framework=fw,
                     framework_version=_major(deps[front]),
                     build="npm",
@@ -282,8 +291,7 @@ def detect(code: Path) -> dict[str, Any]:
                 put(
                     "backend",
                     f"{rel(p)}:{_line_of(text, chr(34) + back + chr(34))}",
-                    language="typescript" if "typescript" in deps else "javascript",
-                    version=_major(node),
+                    **tongue,
                     framework=fw,
                     framework_version=_major(deps[back]),
                     build="npm",
@@ -291,13 +299,8 @@ def detect(code: Path) -> dict[str, Any]:
                 )
         elif name in (".nvmrc", ".node-version"):
             v = _major(_read(p).strip())
-            for layer in ("frontend", "backend"):
-                if (
-                    layer in layers
-                    and layers[layer].get("build") == "npm"
-                    and not layers[layer].get("version")
-                ):
-                    layers[layer]["version"] = v
+            if v:
+                node_pin = v
         elif name in ("pyproject.toml", "requirements.txt", "setup.cfg"):
             text = _read(p).lower()
             fw = next(
@@ -436,6 +439,12 @@ def detect(code: Path) -> dict[str, Any]:
             put("devops", f"{rel(p)}:1", notes="github-actions")
     if seen_data:
         layers["data"]["framework"] = ", ".join(seen_data)
+    for entry in layers.values() if node_pin else ():
+        # `.nvmrc` sorts before package.json, so the pin is given out once every file is read.
+        if entry.get("language") == "javascript" and not entry.get("version"):
+            entry["version"] = node_pin
+        elif entry.get("language") == "typescript" and not entry.get("notes"):
+            entry["notes"] = f"node {node_pin}"
     return layers
 
 

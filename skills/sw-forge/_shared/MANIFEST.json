@@ -111,7 +111,7 @@
   "scripts/kitlib/schema.py": "61a2a1ae63ce",
   "scripts/kitlib/skeleton.py": "2198397c13ec",
   "scripts/kitlib/specrepo.py": "8cef068013bb",
-  "scripts/kitlib/stack.py": "abad1421e526",
+  "scripts/kitlib/stack.py": "94dc48d5cb09",
   "scripts/kitlib/stack_advisor.py": "9053c0cdc4fa",
   "scripts/kitlib/tables.py": "c3fff180a4b6",
   "scripts/kitlib/task_validation.py": "39ade55c58a4",
