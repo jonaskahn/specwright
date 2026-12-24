@@ -27,7 +27,44 @@ CODE_LAYERS = ("backend", "frontend", "mobile", "data", "devops")
 # Crates that make a Rust program a user interface, and the ones that make it a web service.
 RUST_UI = ("gpui", "tauri", "egui", "eframe", "iced", "dioxus", "slint", "leptos", "yew")
 RUST_WEB = ("axum", "actix-web", "rocket", "warp", "tonic", "poem")
-LAYER_KEYS = ("language", "version", "framework", "framework_version", "build", "test", "notes")
+# `with`: the other frameworks and libraries of the layer, each with its own version.
+LAYER_KEYS = (
+    "language",
+    "version",
+    "framework",
+    "framework_version",
+    "with",
+    "build",
+    "test",
+    "notes",
+)
+
+# Libraries a build file may name: dependency -> (name, the side of the app that uses it).
+# What each one means for the product's rules is in kitlib/stacknames.py.
+NPM = {
+    "tailwindcss": ("tailwind", "ui"),
+    "styled-components": ("styled-components", "ui"),
+    "@tanstack/react-query": ("tanstack-query", "ui"),
+    "@tanstack/vue-query": ("tanstack-query", "ui"),
+    "@reduxjs/toolkit": ("redux", "ui"),
+    "zustand": ("zustand", "ui"),
+    "pinia": ("pinia", "ui"),
+    "@prisma/client": ("prisma", "data"),
+    "prisma": ("prisma", "data"),
+    "drizzle-orm": ("drizzle", "data"),
+    "typeorm": ("typeorm", "data"),
+    "mongoose": ("mongoose", "data"),
+    "graphql": ("graphql", "data"),
+    "@trpc/server": ("trpc", "data"),
+    "zod": ("zod", "data"),
+    "date-fns": ("date-fns", "data"),
+    "pino": ("pino", "data"),
+}
+PYTHON = ("sqlalchemy", "pydantic", "celery", "pandas", "alembic", "httpx", "structlog")
+RUST_LIBS = ("sqlx", "diesel", "tokio", "serde")
+GO_LIBS = {"gorm.io/gorm": "gorm", "github.com/jmoiron/sqlx": "sqlx"}
+DART_LIBS = {"flutter_riverpod": "riverpod", "flutter_bloc": "bloc", "drift": "drift"}
+NODE_UI = ("next", "nuxt", "@angular/core", "react", "vue", "svelte")
 
 # Known technologies: name -> (layer, aliases). Used to detect stray technology in tasks.
 CATALOG: dict[str, tuple[str, tuple[str, ...]]] = {
@@ -179,14 +216,25 @@ def _major(version: str) -> str:
     return m.group(0) if m else ""
 
 
+def _wanted(text: str, name: str) -> str:
+    """The version a build file asks of `name` on the line that names it, major and minor."""
+    found = re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])([^\n,;]*)", text)
+    return _major(found.group(1)) if found else ""
+
+
 def detect(code: Path) -> dict[str, Any]:
     """Proposed layers with evidence (file:line), read from build and config files only."""
     layers: dict[str, dict[str, Any]] = {}
     seen_data: list[str] = []
     node_pin = ""
 
-    def put(layer: str, evidence: str, **values: str) -> None:
+    def put(layer: str, evidence: str, extras: Any = (), **values: str) -> None:
         entry = layers.setdefault(layer, {"evidence": []})
+        have = [str(x).split(" ")[0] for x in entry.get("with") or []]
+        for lib, lib_version in extras:
+            if lib not in (*have, entry.get("framework"), values.get("framework")):
+                have.append(lib)
+                entry.setdefault("with", []).append(f"{lib} {lib_version}".strip())
         for k, v in values.items():
             if v and not entry.get(k):
                 entry[k] = v
@@ -259,16 +307,22 @@ def detect(code: Path) -> dict[str, Any]:
                 }
             else:
                 tongue = {"language": "javascript", "version": node}
-            front = next(
-                (
-                    f
-                    for f in ("next", "nuxt", "react", "vue", "@angular/core", "svelte")
-                    if f in deps
-                ),
-                "",
-            )
+            back = next((f for f in ("@nestjs/core", "express", "fastify", "koa") if f in deps), "")
+            fronts = [f for f in NODE_UI if f in deps]
+            front = fronts[0] if fronts else ""
+            libs: dict[str, list[tuple[str, str]]] = {"ui": [], "data": []}
+            for dep, (lib, side) in NPM.items():
+                found_lib = (lib, _major(deps.get(dep, "")))
+                if dep in deps and all(lib != seen for seen, _ in libs[side]):
+                    libs[side].append(found_lib)
             if front:
                 fw = {"@angular/core": "angular"}.get(front, front)
+                # React inside Next.js is part of it; Vue beside Next.js is a second framework.
+                others = [
+                    ({"@angular/core": "angular"}.get(f, f), _major(deps[f]))
+                    for f in fronts[1:]
+                    if f not in IMPLIES.get(fw, set())
+                ]
                 put(
                     "frontend",
                     f"{rel(p)}:{_line_of(text, chr(34) + front + chr(34))}",
@@ -277,6 +331,7 @@ def detect(code: Path) -> dict[str, Any]:
                     framework_version=_major(deps[front]),
                     build="npm",
                     test=test,
+                    extras=[*others, *libs["ui"], *(libs["data"] if not back else [])],
                 )
             if "react-native" in deps:
                 put(
@@ -285,7 +340,6 @@ def detect(code: Path) -> dict[str, Any]:
                     framework="react-native",
                     framework_version=_major(deps["react-native"]),
                 )
-            back = next((f for f in ("@nestjs/core", "express", "fastify", "koa") if f in deps), "")
             if back:
                 fw = {"@nestjs/core": "nestjs"}.get(back, back)
                 put(
@@ -296,6 +350,7 @@ def detect(code: Path) -> dict[str, Any]:
                     framework_version=_major(deps[back]),
                     build="npm",
                     test=test,
+                    extras=libs["data"],
                 )
         elif name in (".nvmrc", ".node-version"):
             v = _major(_read(p).strip())
@@ -303,9 +358,8 @@ def detect(code: Path) -> dict[str, Any]:
                 node_pin = v
         elif name in ("pyproject.toml", "requirements.txt", "setup.cfg"):
             text = _read(p).lower()
-            fw = next(
-                (f for f in ("fastapi", "django", "flask") if re.search(rf"\b{f}\b", text)), ""
-            )
+            fws = [f for f in ("fastapi", "django", "flask") if re.search(rf"\b{f}\b", text)]
+            fw = fws[0] if fws else ""
             py = re.search(r"requires-python\s*=\s*['\"][^0-9]*([0-9.]+)", text)
             put(
                 "backend",
@@ -317,6 +371,12 @@ def detect(code: Path) -> dict[str, Any]:
                 if name == "requirements.txt"
                 else ("poetry" if "[tool.poetry" in text else "pip"),
                 test="pytest" if "pytest" in text else "",
+                framework_version=_wanted(text, fw) if fw else "",
+                extras=[
+                    (lib, _wanted(text, lib))
+                    for lib in (*fws[1:], *PYTHON)
+                    if re.search(rf"(?<![\w-]){lib}(?![\w-])", text)
+                ],
             )
         elif name == "Cargo.toml":
             text = _read(p)
@@ -342,6 +402,11 @@ def detect(code: Path) -> dict[str, Any]:
                     framework=ui or web,
                     build="cargo",
                     test="cargo test",
+                    extras=[
+                        (lib, _wanted(text, lib))
+                        for lib in RUST_LIBS
+                        if re.search(rf"^{lib}\b", text, re.M)
+                    ],
                 )
         elif name == "Gemfile":
             text = _read(p)
@@ -387,6 +452,7 @@ def detect(code: Path) -> dict[str, Any]:
                 framework=fw,
                 build="go",
                 test="go test ./...",
+                extras=[(lib, _wanted(text, dep)) for dep, lib in GO_LIBS.items() if dep in text],
             )
         elif name == "pubspec.yaml":
             text = _read(p)
@@ -400,6 +466,11 @@ def detect(code: Path) -> dict[str, Any]:
                     framework="flutter",
                     build="flutter",
                     test="flutter test",
+                    extras=[
+                        (lib, _wanted(text, dep))
+                        for dep, lib in DART_LIBS.items()
+                        if re.search(rf"^\s+{dep}:", text, re.M)
+                    ],
                 )
         elif name.endswith(".csproj"):
             text = _read(p)
@@ -476,7 +547,8 @@ def set_value(data: dict[str, Any], key: str, value: str, reason: str | None) ->
     if layer not in CODE_LAYERS + ("qa", "design", "docs") or field not in LAYER_KEYS:
         raise StackError(f"key must be <layer>.<field>; fields: {', '.join(LAYER_KEYS)}")
     _unlock(data, f"{key} = {value}", reason)
-    data["layers"].setdefault(layer, {})[field] = value
+    stored = [v.strip() for v in value.split(",") if v.strip()] if field == "with" else value
+    data["layers"].setdefault(layer, {})[field] = stored
 
 
 def set_library(data: dict[str, Any], kind: str, name: str, reason: str | None) -> None:
@@ -645,6 +717,7 @@ def layer_line(profile: dict[str, Any] | None, layer: str | None) -> str:
     parts = [
         " ".join(x for x in (v.get("language"), v.get("version")) if x),
         " ".join(x for x in (v.get("framework"), v.get("framework_version")) if x),
+        "with " + ", ".join(v["with"]) if v.get("with") else "",
         v.get("build", ""),
         f"test: {v['test']}" if v.get("test") else "",
     ]

@@ -209,7 +209,16 @@ def choose(data: dict[str, Any], option_id: str) -> dict[str, Any]:
     if option is None:
         ids = ", ".join(str(o.get("id")) for o in advisor["options"]) or "none yet"
         raise AdvisorError(f"no option {option_id}; options: {ids}")
-    keep = ("language", "version", "framework", "framework_version", "build", "test", "notes")
+    keep = (
+        "language",
+        "version",
+        "framework",
+        "framework_version",
+        "with",
+        "build",
+        "test",
+        "notes",
+    )
     data["layers"] = {
         layer: {k: v for k, v in values.items() if k in keep}
         for layer, values in option["layers"].items()

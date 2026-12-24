@@ -39,6 +39,65 @@ class DetectNode(unittest.TestCase):
         self.assertEqual(found["backend"]["version"], "5.8")
         self.assertEqual(found["backend"]["notes"], "node 24")
 
+    def test_every_framework_and_library_keeps_its_own_version(self):
+        found = self.detect(
+            {
+                "next": "15.2.0",
+                "react": "19.0.0",
+                "tailwindcss": "^4.1.0",
+                "@prisma/client": "6.2.1",
+                "prisma": "6.2.1",
+                "@tanstack/react-query": "5.60.0",
+                "zod": "3.24.0",
+            }
+        )["frontend"]
+        self.assertEqual((found["framework"], found["framework_version"]), ("next", "15.2"))
+        self.assertEqual(
+            found["with"], ["tailwind 4.1", "tanstack-query 5.60", "prisma 6.2", "zod 3.24"]
+        )
+
+    def test_a_second_user_interface_framework_is_not_lost(self):
+        found = self.detect({"next": "15.2.0", "vue": "3.5.0"})["frontend"]
+        self.assertEqual((found["framework"], found["with"]), ("next", ["vue 3.5"]))
+
+    def test_a_library_for_data_belongs_to_the_backend_when_there_is_one(self):
+        found = self.detect({"react": "19", "express": "5.0", "prisma": "6", "tailwindcss": "4"})
+        self.assertEqual(found["frontend"]["with"], ["tailwind 4"])
+        self.assertEqual(found["backend"]["with"], ["prisma 6"])
+
+
+class DetectOthers(unittest.TestCase):
+    def detect(self, name, text):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / name).write_text(text)
+            return stack.detect(Path(tmp))
+
+    def test_python_reads_the_framework_version_and_the_libraries(self):
+        text = (
+            "[project]\nrequires-python = '>=3.13'\n"
+            "dependencies = [\n  'fastapi>=0.115',\n  'sqlalchemy~=2.0.36',\n  'celery'\n]\n"
+        )
+        found = self.detect("pyproject.toml", text)["backend"]
+        self.assertEqual((found["framework"], found["framework_version"]), ("fastapi", "0.115"))
+        self.assertEqual(found["with"], ["sqlalchemy 2.0", "celery"])
+
+    def test_go_and_dart_libraries(self):
+        go = self.detect("go.mod", "module x\n\ngo 1.25\n\nrequire gorm.io/gorm v1.25.12\n")
+        self.assertEqual(go["backend"]["with"], ["gorm 1.25"])
+        dart = self.detect(
+            "pubspec.yaml", "dependencies:\n  flutter:\n    sdk: flutter\n  flutter_bloc: ^9.1.0\n"
+        )
+        self.assertEqual(dart["mobile"]["with"], ["bloc 9.1"])
+
+
+class Profile(unittest.TestCase):
+    def test_the_other_libraries_can_be_set_by_hand_and_are_shown(self):
+        data = stack.empty()
+        stack.set_value(data, "frontend.framework", "next", None)
+        stack.set_value(data, "frontend.with", "tailwind 4, prisma 6", None)
+        self.assertEqual(data["layers"]["frontend"]["with"], ["tailwind 4", "prisma 6"])
+        self.assertIn("with tailwind 4, prisma 6", stack.layer_line(data, "frontend"))
+
 
 if __name__ == "__main__":
     unittest.main()

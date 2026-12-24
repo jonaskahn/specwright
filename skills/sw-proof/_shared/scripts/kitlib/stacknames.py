@@ -10,14 +10,17 @@ import re
 from typing import Any
 
 NAMES = {
+    "alembic": "Alembic",
     "angular": "Angular",
     "aspnet": "ASP.NET Core",
     "astro": "Astro",
     "axum": "axum",
     "biome": "Biome",
+    "bloc": "Bloc",
     "bundler": "Bundler",
     "c": "C",
     "cargo": "Cargo",
+    "celery": "Celery",
     "checkstyle": "Checkstyle",
     "clippy": "Clippy",
     "cmake": "CMake",
@@ -27,8 +30,11 @@ NAMES = {
     "ctest": "CTest",
     "dart": "Dart",
     "detekt": "detekt",
+    "diesel": "Diesel",
     "django": "Django",
     "dotnet": ".NET SDK",
+    "drift": "Drift",
+    "drizzle": "Drizzle",
     "elasticsearch": "Elasticsearch",
     "errorprone": "Error Prone",
     "eslint": "ESLint",
@@ -39,7 +45,10 @@ NAMES = {
     "flutter": "Flutter",
     "gin": "Gin",
     "go": "Go",
+    "gorm": "GORM",
     "gradle": "Gradle",
+    "graphql": "GraphQL",
+    "httpx": "HTTPX",
     "java": "Java",
     "javascript": "JavaScript",
     "jest": "Jest",
@@ -51,17 +60,23 @@ NAMES = {
     "maestro": "Maestro",
     "maven": "Maven",
     "mongodb": "MongoDB",
+    "mongoose": "Mongoose",
     "mysql": "MySQL",
     "nestjs": "NestJS",
     "next": "Next.js",
     "nuxt": "Nuxt",
+    "pandas": "pandas",
     "php": "PHP",
     "php-cs-fixer": "PHP-CS-Fixer",
     "phpstan": "PHPStan",
     "phpunit": "PHPUnit",
+    "pinia": "Pinia",
+    "pino": "Pino",
     "playwright": "Playwright",
     "postgres": "PostgreSQL",
     "prettier": "Prettier",
+    "prisma": "Prisma",
+    "pydantic": "Pydantic",
     "python": "Python",
     "quarkus": "Quarkus",
     "rabbitmq": "RabbitMQ",
@@ -69,7 +84,9 @@ NAMES = {
     "react": "React",
     "react-native": "React Native",
     "redis": "Redis",
+    "redux": "Redux Toolkit",
     "remix": "Remix",
+    "riverpod": "Riverpod",
     "rspec": "RSpec",
     "rubocop": "RuboCop",
     "ruby": "Ruby",
@@ -79,6 +96,7 @@ NAMES = {
     "spotbugs": "SpotBugs",
     "spotless": "Spotless",
     "spring-boot": "Spring Boot",
+    "sqlalchemy": "SQLAlchemy",
     "sqlite": "SQLite",
     "svelte": "Svelte",
     "sveltekit": "SvelteKit",
@@ -86,11 +104,17 @@ NAMES = {
     "swiftlint": "SwiftLint",
     "swiftpm": "Swift Package Manager",
     "symfony": "Symfony",
+    "tailwind": "Tailwind CSS",
+    "tanstack-query": "TanStack Query",
     "testcontainers": "Testcontainers",
+    "trpc": "tRPC",
+    "typeorm": "TypeORM",
     "typescript": "TypeScript",
     "vitest": "Vitest",
     "vue": "Vue",
     "xunit": "xUnit",
+    "zod": "Zod",
+    "zustand": "Zustand",
 }
 # Parts of a test preset that only measure coverage: the gate's own line says the number.
 COVERAGE_TOOLS = re.compile(
@@ -150,6 +174,15 @@ def frameworks(values: dict[str, Any]) -> list[tuple[str, str]]:
     return out
 
 
+def extras(values: dict[str, Any]) -> list[tuple[str, str]]:
+    """The other frameworks and libraries of a layer (`with`), each with its own version."""
+    out = []
+    for item in values.get("with") or []:
+        name, _, version = str(item).strip().rpartition(" ")
+        out.append((name, version) if name and version[:1].isdigit() else (str(item).strip(), ""))
+    return out
+
+
 def _tools(value: Any) -> list[str]:
     """`eslint (typescript-eslint)` -> `ESLint`; `pytest + pytest-cov` -> `pytest`. A command of
     a tool already named (`go test`, `dart format`) adds nothing."""
@@ -184,6 +217,9 @@ def stack_words(profile: dict[str, Any] | None, tooling: dict[str, Any], tools: 
         add(*(f"{written(n)} {v}".strip() for n, v in frameworks(values) if n.lower() != lang))
     if not tools:
         return ", ".join(words)
+    for layer, entry in entries.items():
+        more = extras(layers.get(layer) or entry)
+        add(*(f"{written(n)} {v}".strip() for n, v in more))
     if "backend" in entries or tooling.get("shape") == "single":
         add(*(f"{written(n)} {v}".strip() for n, v in frameworks(layers.get("data") or {})))
     for entry in entries.values():

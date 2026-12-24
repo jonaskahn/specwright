@@ -24,6 +24,10 @@ class StackWords(unittest.TestCase):
             "TypeScript 5.9, Next.js 15, pnpm, Vitest, Playwright, Prettier, ESLint",
         )
 
+    def test_the_other_libraries_follow_the_main_framework(self):
+        text = self.words("frontend", {**NEXT, "with": ["tailwind 4.1", "prisma 6", "my kit"]})
+        self.assertIn("Next.js 15, Tailwind CSS 4.1, Prisma 6, my kit, pnpm", text)
+
     def test_the_database_belongs_to_the_app_that_queries_it(self):
         text = self.words("backend", {"language": "python"}, data={"framework": "postgres 17"})
         self.assertIn("Python, PostgreSQL 17, uv, pytest, Ruff, mypy", text)

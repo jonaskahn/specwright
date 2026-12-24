@@ -15,7 +15,9 @@ agent prompts must use only the locked stack.
 | Lock | `stack.py lock` (prints hash) → show it → on yes `stack.py lock --confirm <hash>` |
 | Check tasks | `stack.py check --feat FEAT-NNN` (finish.py runs it for sw-forge) |
 
-Fields per layer: language, version, framework, framework_version, build, test, notes, evidence.
+Fields per layer: language, version, framework, framework_version, with, build, test, notes,
+evidence. `framework` is the main one; `with` lists the other frameworks and libraries, each with
+its own version (`stack.py set frontend.with "tailwind 4, prisma 6"`).
 Layers: backend, frontend, mobile, data, devops (code layers); qa, design, docs optional.
 Record a layer only for an app the project has. One app with one framework (Next.js, Django,
 Rails, Laravel, Flutter, a single web or mobile app) is **one** code layer, even with both
