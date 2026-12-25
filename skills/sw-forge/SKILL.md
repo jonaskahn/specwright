@@ -54,8 +54,8 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    - `gate: foundation` (the owner deferred it) → ask once with `foundation.options` and the
      `foundation.waiting` features (`_shared/references/foundation.md`, Decide later): set up
      now (lock the stack first if it is open; `foundation.py questions` and `set`, then
-     `skeleton.py questions` and `set` unless decided; sw-craft reserves and drafts FEAT-000 and
-     the skeletons, forge plans them first), decline (`foundation.py set --decline`), or not now (`forge.py scope …
+     `skeleton.py questions` and `set` unless decided; then stop and hand over to sw-craft, which reserves and
+     drafts FEAT-000 and the skeletons; forge plans them first), decline (`foundation.py set --decline`), or not now (`forge.py scope …
      --foundation-later`).
    - **One session, just in time** (`plan_size`, no question): `whole` when every task is free
      and fits one session (`FEAT-NNN.plan.md`, `covers: all`); else `session`: write only `next`

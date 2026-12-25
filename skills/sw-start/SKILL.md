@@ -24,7 +24,7 @@ where the spec history lives (`workspace.py repo set`), the stack profile
 (`_shared/scripts/stack.py detect --write`, `lock`), the foundation decision
 (`_shared/scripts/foundation.py set`) and, on the owner's yes, the foundation reservation
 (FEAT-000, which sw-craft drafts), the skeleton decision per app
-(`_shared/scripts/skeleton.py set`) and their reservations (FEAT-001 …, group `foundation`).
+(`_shared/scripts/skeleton.py set`) and their reservations (group `foundation`).
 Status changes through `scripts/transition.py`, never feature content. Never a product
 feature, task, plan or tracker issue.
 
