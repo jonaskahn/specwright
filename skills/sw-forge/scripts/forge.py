@@ -498,6 +498,10 @@ def _write_back(root: Path, session: Session, args, given: dict[str, int]) -> di
             done.append(tid)
         elif waits := session.waits(root, tid):
             left[tid] = "waits for " + ", ".join(waits)
+        elif session.change and changes.review_waits(
+            session.base, session.feat, session.change, but=(tid,)
+        ):
+            left[tid] = "waits for the design review"
         else:
             if state != "in-progress":
                 session.move(root, tid, "in-progress")
@@ -561,6 +565,11 @@ def session_end(root: Path, args) -> dict:
         out["change"] = state["status"]
         if state["status"] == "applied":
             out["stories"] = state["stories"]
+        elif "waits for the design review" in out["left"].values():
+            todo += [
+                *_review_waits(session.base, session.feat, session.change),
+                "then run this again",
+            ]
     elif states and all(state == "done" for state in states.values()):
         todo += _finish_feature(root, session, args, given, out)
     if not out["left"] and not out["blocked"]:

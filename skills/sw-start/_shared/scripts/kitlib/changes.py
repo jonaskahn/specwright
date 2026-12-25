@@ -52,6 +52,7 @@ from kitlib import (
     markdown,
     paths,
     progress,
+    schema,
     taskdoc,
 )
 
@@ -788,7 +789,7 @@ def draft_plan(base: Path, feat: str, cr: str) -> Path:
         f"Read first: {parent.relative_to(base).as_posix() if parent.is_file() else 'None'}\n"
         f"{(commands or 'Commands: test `make test` · gate `make check`').strip()}\n",
         f"## Feature DoD\n\n- Every row of {cr} is proven by a test; the tests of every other "
-        "criterion still pass; the gate is green.\n",
+        f"criterion still pass; the gate is green.\n{_review_line(base, feat, blocks)}",
         "## Verify\n\n"
         + (
             verify
@@ -813,6 +814,33 @@ def draft_plan(base: Path, feat: str, cr: str) -> Path:
     }
     fsio.atomic_write(target, frontmatter.render(fm, "\n".join(sections)))
     return target
+
+
+def _review_line(base: Path, feat: str, blocks: dict[str, markdown.TaskBlock]) -> str:
+    """The design review of a change to a feature with screens, for the plan's DoD. A task with
+    no layer in its title may build one, so it counts; the planner writes `None — <reason>`
+    when it does not."""
+    from kitlib import designreview
+
+    skill = designreview.reviewer(base)
+    layers = {markdown.task_layer(b.title) for b in blocks.values()}
+    if not skill or not layers & {None, *schema.UI_TASK_LAYERS}:
+        return ""
+    return designreview.dod_line(skill) + "\n" if designflow.draws_ui(base, feat) else ""
+
+
+def review_waits(base: Path, feat: str, cr: str, but: tuple[str, ...] = ()) -> list[str]:
+    """What the design review still needs before the last open task of the change is done: the
+    change lands with that task, so nothing could be corrected in it afterwards. `but` names
+    the tasks about to be done."""
+    from kitlib import designreview
+
+    states = {t: markdown.task_progress(b) for t, b in task_blocks(base, feat, cr).items()}
+    if any(s != "done" for t, s in states.items() if t not in but):
+        return []
+    if not designreview.needed(base, feat, cr):
+        return []
+    return designreview.waits(base, feat, cr)
 
 
 def _first_step(block: markdown.TaskBlock) -> str:
@@ -967,6 +995,8 @@ def set_task_status(
         )
     if state == "blocked" and not reason.strip():
         raise ValueError(f"{tid}: blocked needs --reason (what is missing)")
+    if state == "done" and (waits := review_waits(base, feat, cr, but=(tid,))):
+        raise ValueError(f"{tid} is the last task of {cr}. " + "; ".join(waits))
     path = paths.cr_tasks_file(base, feat, cr)
     text = path.read_text(encoding="utf-8")
     block = blocks[tid]

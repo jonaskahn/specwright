@@ -26,7 +26,7 @@
   "scripts/kitlib/boards.py": "79de8cf955fe",
   "scripts/kitlib/chain.py": "1e54cf8c90c2",
   "scripts/kitlib/changemap.py": "1bebce908f7c",
-  "scripts/kitlib/changes.py": "856cf74468b4",
+  "scripts/kitlib/changes.py": "14cb31970a09",
   "scripts/kitlib/checkpoint.py": "ba45b143d07c",
   "scripts/kitlib/codenotes.py": "1243b8e8ba24",
   "scripts/kitlib/coderoots.py": "95640a4cec83",

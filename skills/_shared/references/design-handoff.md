@@ -330,6 +330,11 @@ feature with screens:
    differences. There is no third round. What is still wrong goes to the owner: keep it with a
    reason, or fix it and save what the screen shows now (`review --fixed D1 --proof "..."`).
 
+- **A change request** to a feature with screens gets the line in its own plan
+  (`chain.py draft … --cr CR-NNN --layer plan` writes it; `None — <reason>` when no task
+  changes a screen, and no line when every task names a layer without one). Its last task stays open until the
+  review is closed, because the change lands with that task. Add `--cr CR-NNN` to each command;
+  the record is `design/review-CR-NNN.json`, and what the owner kept before is not reported again.
 - **The app cannot be started, or a screen cannot be seen:** the result is `failed` and nothing
   is saved. Settle what is missing. Only the owner may leave the review out, with a reason in
   their words: `review --skip --reason "..."`.
