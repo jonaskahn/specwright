@@ -286,6 +286,81 @@ class ConsoleFlow(unittest.TestCase):
             run.unlink()
 
 
+class InstalledSkills(unittest.TestCase):
+    """The scripts are found beside sw-view; a missing skill is named, `_shared` never is."""
+
+    def layout(self, *skills):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        home = Path(tmp.name) / "skills"
+        for name in ("sw-view", *skills):
+            shutil.copytree(
+                ROOT / "skills" / name,
+                home / name,
+                ignore=shutil.ignore_patterns("__pycache__"),
+            )
+        # The generated copies lag the source until bundle.py runs: use the source, as it will be.
+        shutil.copytree(
+            ROOT / "skills/_shared",
+            home / "sw-view/_shared",
+            dirs_exist_ok=True,
+            ignore=shutil.ignore_patterns("__pycache__"),
+        )
+        return home
+
+    def run_in(self, home, code):
+        import subprocess
+        import sys
+
+        scripts = home / "sw-view/_shared/scripts"
+        full = (
+            f"import sys; sys.path.insert(0, {str(scripts)!r}); "
+            f"from kitlib import console_act as a; {code}"
+        )
+        out = subprocess.run(
+            [sys.executable, "-c", full], capture_output=True, text=True, check=True
+        )
+        return out.stdout.strip()
+
+    def test_sw_view_alone(self):
+        home = self.layout()
+        self.assertEqual(
+            self.run_in(home, "print(a.skills_root())"),
+            str(home.resolve()),
+        )
+        self.assertEqual(self.run_in(home, "print(a.locate(a.ACTIONS['feature-accept']))"), "None")
+        self.assertIn(
+            "install sw-craft next to sw-view",
+            self.run_in(home, "print(a.install_hint(a.ACTIONS['q-answer']))"),
+        )
+
+    def test_sw_view_with_sw_craft(self):
+        home = self.layout("sw-craft")
+        self.assertTrue(
+            self.run_in(home, "print(a.locate(a.ACTIONS['feature-accept']))").endswith(
+                "sw-craft/scripts/review.py"
+            )
+        )
+        self.assertTrue(
+            self.run_in(home, "print(a.locate(a.ACTIONS['q-answer']))").endswith("record.py")
+        )
+        self.assertEqual(self.run_in(home, "print(a.locate(a.ACTIONS['task-status']))"), "None")
+        self.assertIn(
+            "install sw-forge next to sw-view",
+            self.run_in(home, "print(a.install_hint(a.ACTIONS['task-status']))"),
+        )
+
+    def test_all_skills_and_source_tree(self):
+        home = self.layout("sw-craft", "sw-forge", "sw-start")
+        for name in ("feature-accept", "task-status", "submit-review", "tasks-confirm"):
+            found = self.run_in(home, f"print(a.locate(a.ACTIONS[{name!r}]))")
+            self.assertNotEqual(found, "None", name)
+        self.assertEqual(act.skills_root(), ROOT / "skills")
+        for action in act.ACTIONS.values():
+            self.assertIsNotNone(act.locate(action), action.name)
+            self.assertNotIn("_shared", act.install_hint(action))
+
+
 class ServerApi(unittest.TestCase):
     """The page writes only with its session token, from its own origin, as JSON."""
 

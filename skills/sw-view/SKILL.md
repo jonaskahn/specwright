@@ -35,6 +35,11 @@ script, the same call the agent would make, so every gate holds (`kitlib/console
 | Task | planned, in progress, blocked with a reason (never done: that needs the plan's checks) | `forge.py status` |
 | Decision | record that a feature layer reflects it (the console lists the features that have not yet) | `chain.py apply` |
 
+Actions run scripts of other skills: sw-craft (accept a feature, agree a purpose), sw-forge (mark a
+plan ready, set a task's status) and sw-start (the transitions); the shared scripts (`record.py`,
+`chain.py`, `sw_lint.py`) come from any skill that ships them, and sw-craft does. An action whose
+skill is not installed next to sw-view is shown disabled and names the skill to install.
+
 Each action runs first on a throwaway copy of the workspace (the dialog shows the change or
 the script's refusal), then on the person's confirm. It is refused while a parallel run is
 open or when the item changed since the page showed it. Writes need the page's session token
