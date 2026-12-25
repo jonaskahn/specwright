@@ -28,6 +28,8 @@ FACTS = (
     ("versions", "Versions", "the stack, the package files"),
 )
 KEYS = tuple(key for key, _, _ in FACTS)
+# Known from the brief, and only the folders follow from it: no row in the notes, no question.
+AREAS = "areas"
 # The only facts worth a question: each one changes many rules, and code never shows it.
 QUESTIONS = (
     {
@@ -80,6 +82,12 @@ def known(profile: dict[str, Any] | None, tooling: dict[str, Any]) -> dict[str, 
         if key in KEYS and str(answer).strip():
             out[key] = (str(answer).strip(), "the owner")
     return out
+
+
+def areas(tooling: dict[str, Any]) -> list[str]:
+    """The business areas the brief names: `orders, billing, stock`."""
+    said = str((tooling.get("facts") or {}).get(AREAS) or "")
+    return [part.strip() for part in re.split(r"[,;]|\band\b", said) if part.strip()]
 
 
 def questions(tooling: dict[str, Any]) -> list[dict[str, Any]]:

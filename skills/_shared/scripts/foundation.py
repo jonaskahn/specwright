@@ -259,7 +259,7 @@ def main(argv=None):
         action="append",
         metavar="KEY=ANSWER",
         help="something known about the app that changes its rules: "
-        + ", ".join(appnotes.KEYS)
+        + ", ".join([*appnotes.KEYS, appnotes.AREAS])
         + "; may be given more than once",
     )
     parser.add_argument("--write", action="store_true", help="scan: keep the result")
@@ -311,7 +311,9 @@ def main(argv=None):
             out["facts"] = {
                 "known": facts,
                 "ask": appnotes.questions(saved),
-                "note": "ask one only when the brief does not answer it; save with --fact",
+                **({"areas": named} if (named := appnotes.areas(saved)) else {}),
+                "note": "ask one only when the brief does not answer it; save with --fact. When "
+                "the brief names business areas, save them too: --fact areas=orders,billing",
             }
             reasons = audience.profile(base)["question_reasons"]
             if old := _existing(root, scope, profile, {**saved, **shown}, tree, ui):
@@ -587,8 +589,9 @@ def main(argv=None):
             tooling.pop("guidelines", None)
             for item in a.fact or []:
                 key, _, answer = item.partition("=")
-                if key not in appnotes.KEYS or not answer.strip():
-                    raise ValueError(f"--fact is KEY=ANSWER; keys: {', '.join(appnotes.KEYS)}")
+                keys = [*appnotes.KEYS, appnotes.AREAS]
+                if key not in keys or not answer.strip():
+                    raise ValueError(f"--fact is KEY=ANSWER; keys: {', '.join(keys)}")
                 tooling.setdefault("facts", {})[key] = " ".join(answer.split())
             if a.conventions:
                 tooling["conventions"] = a.conventions

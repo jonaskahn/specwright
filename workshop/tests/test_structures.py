@@ -137,6 +137,12 @@ class Suggestion(unittest.TestCase):
             ("", False, {}, "flat"),
             ("", False, {"kind": "a command-line tool", **SERIOUS}, "flat"),
             ("", False, {"kind": "service"}, "layers"),
+            ("fastapi", False, {"areas": "orders, billing and stock"}, "modules"),
+            ("fastapi", False, {**SERIOUS, "areas": "orders, billing, stock"}, "modules"),
+            ("fastapi", False, {**SERIOUS, "areas": "billing"}, "clean"),
+            ("fastapi", False, {"areas": "a, b, c", "life": "weeks: a prototype"}, "flat"),
+            ("react", True, {"areas": "orders, billing, stock"}, "features"),
+            ("spring-boot", False, {"areas": "orders, billing, stock"}, "framework"),
         ):
             with self.subTest(framework=framework, facts=facts):
                 self.assertEqual(structures.suggest(framework, screens, facts)[0], pick)
@@ -153,6 +159,21 @@ class Suggestion(unittest.TestCase):
         self.assertEqual(item["save"][0], "set --structure clean")
         self.assertIn("import-linter", item["offer"]["q"])
         self.assertIn("several business areas", item["others"]["modules"])
+
+    def test_the_design_of_the_frontend_says_nothing_about_the_backend(self):
+        profile = {
+            "layers": {
+                "backend": {"language": "python", "framework": "fastapi"},
+                "frontend": {"language": "typescript", "framework": "react"},
+            }
+        }
+        tooling = {**foundation.default_tooling(profile, "split"), "design": "per-feature"}
+        tooling["facts"] = {"areas": "orders, billing, stock"}
+        picks = {
+            layer: foundation.structure_of(profile, foundation.sub_tooling(tooling, layer))["pick"]
+            for layer in ("backend", "frontend")
+        }
+        self.assertEqual(picks, {"backend": "modules", "frontend": "features"})
 
     def test_nothing_is_asked_when_the_framework_the_code_or_the_owner_decides(self):
         self.assertEqual(self.asked(framework="django")[1], [])

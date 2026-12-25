@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import repopaths, stacknames
+from kitlib import appnotes, repopaths, stacknames
 
 # Per language: the folder that holds the code, how a folder name is written there, and
 # where its tests live.
@@ -148,9 +148,11 @@ SERIOUS = re.compile(
     re.I,
 )
 LASTING = re.compile(r"\b(years?|long)\b", re.I)
+# From this many business areas on, the first folders are the areas, not the technical layers.
+MANY_AREAS = 3
 # The folders of a framework: the ones its own documentation shows, and beside them, where it says
-# nothing, one folder for each feature. `{home}`: the folder that
-# holds the code in this language (HOMES).
+# nothing, one folder for each feature. `{home}`: the folder that holds the code in this language
+# (HOMES).
 OWN: dict[str, tuple[tuple[str, str], ...]] = {
     "next": (
         ("`src/app/`", "Routes only"),
@@ -372,16 +374,22 @@ def suggest(
     """The structure that fits, why, and the next best one. From facts only: a fact nobody
     gave never makes the structure bigger."""
     cost, life, kind = (str((facts or {}).get(key) or "") for key in ("cost", "life", "kind"))
+    many = len(appnotes.areas({"facts": facts})) >= MANY_AREAS
     if framework in OWN:
         if decides(framework):
             return "framework", CHOICES["framework"][1], ""
-        return "framework", "its own documentation shows them", USUAL[framework][1]
+        other = USUAL[framework][1]
+        if many and other == "layers":
+            other = "modules"
+        return "framework", "its own documentation shows them", other
     if PROTOTYPE.search(life) or PROTOTYPE.search(kind):
         return "flat", "it is a prototype", "features" if screens else "layers"
     if screens:
         return "features", "a change to one screen then stays in one folder", "flat"
     if SMALL.search(kind) or not (framework or kind):
         return "flat", "nothing says it is more than a small program", "layers"
+    if many:
+        return "modules", "the brief names several business areas", "layers"
     if SERIOUS.search(cost) and LASTING.search(life):
         return "clean", "a mistake is expensive and the app stays for years", "layers"
     return "layers", "the rules stay apart from the web and the database", "flat"
@@ -668,7 +676,10 @@ def architecture(
     if structure in ("features", "framework"):
         lines += ["One feature never imports another."]
     if structure == "modules":
-        lines += ["One area reads another only through the file it offers to others."]
+        lines += [
+            "One area reads another only through the file it offers to others. An area with many "
+            "business rules keeps them in a folder of their own, free of the web and the database."
+        ]
     return [*lines, *_refuses(check), ""]
 
 

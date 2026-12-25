@@ -742,7 +742,8 @@ def structure_of(profile: dict[str, Any] | None, tooling: dict[str, Any]) -> dic
     named = [n.lower() for n, _ in convention.groups(entry, values)["main"]]
     framework = named[0] if named else ""
     screens = (
-        tooling.get("design", "none") != "none"
+        # In a split project the design belongs to another app than the backend.
+        (tooling.get("design", "none") != "none" and tooling.get("shape") != "split")
         or layer in schema.UI_TASK_LAYERS
         or framework in FULL_STACK
     )
