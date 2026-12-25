@@ -110,6 +110,7 @@ from kitlib import (  # noqa: E402
     oldfiles,
     paths,
     program,
+    research,
     runapp,
     schema,
     skeleton,
@@ -262,6 +263,13 @@ def main(argv=None):
         + ", ".join([*appnotes.KEYS, appnotes.AREAS])
         + "; may be given more than once",
     )
+    parser.add_argument(
+        "--folders",
+        choices=research.STATES,
+        help="what the documentation of a framework says about its folders, when specwright "
+        "knows none (kitlib/research.py): open, it leaves them to the app; unchecked, no "
+        "official page could be read; with several apps, needs --layer",
+    )
     parser.add_argument("--write", action="store_true", help="scan: keep the result")
     parser.add_argument(
         "--dir", help="design-check, design-new, repo-check, cold-test: a repository folder"
@@ -324,6 +332,18 @@ def main(argv=None):
                 }
             if shown.get("ai_workflow", "AGENTS.md") != "none":
                 known = {**shown, "facts": saved.get("facts")}
+                unread = [
+                    {**item, "existing": bool(tree["code"].get(item["layer"]))}
+                    for item in research.needed(profile, known)
+                ]
+                if unread:
+                    out["research"] = {
+                        "read": unread,
+                        "note": "read the official documentation of each one first "
+                        "(references/foundation.md, Research the folders of a framework), save "
+                        "what it says with set --folders, then ask for the structure. With "
+                        "existing code the search only tells what each folder is for",
+                    }
                 out["structure"] = {
                     "ask": foundation.structure_questions(profile, known, tree["code"])
                     + topics.questions(profile, known),
@@ -439,6 +459,7 @@ def main(argv=None):
                     )
                 ]
                 findings += appnotes.findings(notes, files)
+                findings += _unread(root, scope, profile, saved)
                 rules = {
                     "rules": appnotes.counts(notes),
                     "show_rules": audience.profile(base)["rules_shown"],
@@ -584,6 +605,8 @@ def main(argv=None):
                         "DESIGN.md=keep: the project design set would replace the file. To keep "
                         "it as it is, add --design none"
                     )
+            if a.folders:
+                tooling["research"] = research.record(profile, tooling, a.layer, a.folders)
             if a.used_by:
                 tooling["used_outside"] = oldfiles.set_outside(tooling, a.used_by)
             tooling.pop("guidelines", None)
@@ -638,6 +661,7 @@ def main(argv=None):
                 "draft again"
             )
         assumed = _structures(tooling, profile, tree)
+        unread = [i for i in research.needed(profile, tooling) if not tree["code"].get(i["layer"])]
         old = _existing(root, scope, profile, tooling, tree, ui)
         choices = oldfiles.settle(old, tooling)
         if problem := oldfiles.unsaved(old, choices):
@@ -693,6 +717,11 @@ def main(argv=None):
                     "feature": paths.feature_doc(base, feat).relative_to(base).as_posix(),
                     "files": [(out / w).relative_to(base).as_posix() for w in written],
                     **({"assumed": assumed} if assumed else {}),
+                    **(
+                        {"research": [f"{i['layer']}: {i['why']}" for i in unread]}
+                        if unread
+                        else {}
+                    ),
                     **({"kept": silent} if silent else {}),
                     **(
                         {
@@ -733,6 +762,18 @@ def _structures(tooling, profile, tree) -> list[str]:
         if not (shape["pick"] == "framework" and structures.decides(shape["framework"])):
             out.append(f"{layer}: {structures.CHOICES[shape['pick']][0]} ({shape['why']})")
     return out
+
+
+def _unread(root, scope, profile, tooling) -> list[str]:
+    """Apps whose folders are a guess: specwright knows none for the framework, and nobody read
+    its documentation. Code that exists has its folders already."""
+    code = filetree.look(_repo(root, scope), profile, tooling)["code"]
+    return [
+        f"{item['layer']}: nobody read the documentation of {item['shown']} about its folders; "
+        "do it and save the result with foundation.py set --folders"
+        for item in research.needed(profile, tooling)
+        if not code.get(item["layer"])
+    ]
 
 
 def _existing(root, scope, profile, tooling, tree, ui) -> list[dict]:
@@ -806,7 +847,7 @@ def _draft_files(
             write(f"{program.MAP_DIR}/{rel}", text, keep=True)
     subs = foundation.sub_projects(tooling)
     if not subs:
-        kind = next(iter(tooling.get("layers") or {}), "app")
+        kind = next(iter(tooling.get("layers") or code), "app")
         have = code.get(kind)
         if agents:
             if spot:

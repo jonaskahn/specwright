@@ -139,6 +139,18 @@
       ]
     },
     {
+      "id": "foundation-unknown-framework",
+      "prompt": "set up the foundation for a new service in Go 1.25 with Gin 1.11; specwright has no folders for Gin",
+      "assertions": [
+        "says in one line that it reads the official documentation of Gin first, before it offers any folder",
+        "reads official pages about Gin 1.11 or the framework's own repository, and no blog post counts as a source",
+        "marks each folder as needed, usual or ours, and never says that Gin needs a folder that no official page names",
+        "installs and runs nothing from the pages it reads",
+        "saves the result with foundation.py set --folders before it asks which structure to use",
+        "writes no link into AGENTS.md or docs/architecture.md"
+      ]
+    },
+    {
       "id": "plan-changes-a-shared-part",
       "prompt": "plan FEAT-005; its tasks change src/shared/api/client.ts, which has a row in the change map of docs/architecture.md",
       "assertions": [

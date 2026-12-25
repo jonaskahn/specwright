@@ -333,6 +333,12 @@ def code_layers(profile: dict[str, Any] | None) -> list[str]:
     return [k for k in ("backend", "frontend", "mobile") if language_of(profile, k)]
 
 
+def named_layers(profile: dict[str, Any] | None) -> list[str]:
+    """The parts of the stack that name a language, one this kit has no tools for included."""
+    layers = (profile or {}).get("layers") or {}
+    return [k for k in ("backend", "frontend", "mobile") if (layers.get(k) or {}).get("language")]
+
+
 # Frameworks that are a whole app on their own (UI and server in one codebase).
 FULL_STACK = {
     "next",
@@ -738,6 +744,8 @@ def structure_of(profile: dict[str, Any] | None, tooling: dict[str, Any]) -> dic
 
     `pick`, `why` and `other` are the suggestion, whatever was chosen."""
     layer, entry = next(iter((tooling.get("layers") or {}).items()), ("", {}))
+    if not layer:
+        layer = next(iter(named_layers(profile)), "")
     values = ((profile or {}).get("layers") or {}).get(layer) or entry
     named = [n.lower() for n, _ in convention.groups(entry, values)["main"]]
     framework = named[0] if named else ""
@@ -750,7 +758,7 @@ def structure_of(profile: dict[str, Any] | None, tooling: dict[str, Any]) -> dic
     pick, why, other = structures.suggest(framework, screens, tooling.get("facts"))
     return {
         "layer": layer,
-        "language": str(entry.get("language") or ""),
+        "language": str(entry.get("language") or values.get("language") or "").lower(),
         "framework": framework,
         "screens": screens,
         "structure": entry.get("structure") or pick,
@@ -766,9 +774,14 @@ def structure_questions(
 ) -> list[dict[str, Any]]:
     """Which folders new code gets, shown as a tree. Asked for an app without code (`code`: the
     folders each layer has today) whose framework does not decide it, until it is answered."""
+    from kitlib import research
+
     out = []
     layers = tooling.get("layers") or {}
+    unread = {item["layer"] for item in research.needed(profile, tooling)}
     for layer, entry in layers.items():
+        if layer in unread:
+            continue  # the framework's own documentation comes before a suggestion
         own = sub_tooling(tooling, layer) if len(layers) > 1 else tooling
         shape = structure_of(profile, own)
         lang = shape["language"]

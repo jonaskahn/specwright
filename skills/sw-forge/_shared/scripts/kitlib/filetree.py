@@ -92,7 +92,8 @@ def look(
     for folder in stray:
         why.append(f"`{folder}/AGENTS.md` exists, and one project has its rules at the root only")
     code = {}
-    for layer in layers:
+    # A language without tools of its own here still has folders that stay as they are.
+    for layer in layers or foundation.named_layers(profile):
         values = ((profile or {}).get("layers") or {}).get(layer) or {}
         at = folders.get(layer) or (".." if len(layers) > 1 else ".")
         if repo and at != "..":

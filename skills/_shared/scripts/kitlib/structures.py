@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -452,7 +453,7 @@ def rows(
 BESIDE_CODE = re.compile(r"\.(spec|test)\.([jt]s)x?$")
 # What each language's source files end with.
 SOURCES = {
-    "c": (".c", ".h"),
+    "c": (".c", ".h", ".cc", ".cpp", ".cxx", ".hpp"),
     "csharp": (".cs",),
     "dart": (".dart",),
     "go": (".go",),
@@ -466,6 +467,10 @@ SOURCES = {
     "swift": (".swift",),
     "typescript": (".ts", ".tsx", ".vue", ".svelte", ".astro"),
 }
+# Files that are no code, for a language that is not in the list.
+NO_CODE = re.compile(
+    r"^[^.]*$|\.(css|csv|gif|ico|jpe?g|json|lock|md|png|rst|svg|toml|txt|ya?ml|xml)$", re.I
+)
 SKIP = {"node_modules", "dist", "build", "target", "vendor", "venv", "coverage", "generated"}
 TESTS = {"test", "tests", "spec", "e2e", "integration_test", "__tests__", "Tests"}
 # A folder that only holds the real ones, so its own folders are listed.
@@ -477,15 +482,19 @@ UNSET = "UNKNOWN — what it holds"
 def found(code: Path | None, language: str, framework: str = "") -> list[str]:
     """The folders that hold source files today, relative to the app, tests last: a folder, or
     `*.spec.ts` for tests beside the code. Empty for an app that has no code yet."""
-    ends = SOURCES.get(language, ())
-    if not (code and code.is_dir() and ends):
+    if not (code and code.is_dir() and language):
         return []
+
+    def is_code(name: str) -> bool:
+        ends = SOURCES.get(language)
+        return name.endswith(ends) if ends else not NO_CODE.search(name)
+
     holds: set[Path] = set()
     beside: dict[str, int] = {}
     for at, folders, files in os.walk(code):
         folders[:] = sorted(f for f in folders if f not in SKIP and not f.startswith((".", "_")))
         # A config file at the root (`vite.config.ts`) is no code of the app.
-        if Path(at) != code and any(f.endswith(ends) for f in files):
+        if Path(at) != code and any(is_code(f) for f in files):
             here = Path(at).relative_to(code)
             holds.update([here, *here.parents])
             if not set(here.parts) & TESTS:
@@ -497,7 +506,7 @@ def found(code: Path | None, language: str, framework: str = "") -> list[str]:
     fixed = {path.strip("/") for path in _by_folder(framework, language)}
 
     def ends_here(at: Path) -> bool:
-        return at.as_posix() in fixed or _has_code(code / at, ends)
+        return at.as_posix() in fixed or _has_code(code / at, is_code)
 
     def below(at: Path) -> list[Path]:
         inside = (p for p in holds if p != top and p.parent == at)
@@ -527,8 +536,8 @@ def _by_folder(framework: str, language: str) -> dict[str, tuple[str, str]]:
     }
 
 
-def _has_code(folder_: Path, ends: tuple[str, ...]) -> bool:
-    return any(p.is_file() and p.name.endswith(ends) for p in folder_.iterdir())
+def _has_code(folder_: Path, is_code: Callable[[str], bool]) -> bool:
+    return any(p.is_file() and is_code(p.name) for p in folder_.iterdir())
 
 
 def described(folders: list[str], language: str, framework: str = "") -> list[tuple[str, str]]:
@@ -636,13 +645,15 @@ def architecture(
             "follows.",
             "",
         ]
+    if language not in HOMES:
+        return [*lines, "UNKNOWN — the folders of the code, and what each one may import.", ""]
     if structure == "framework" and framework in USUAL:
         lines += [_free(framework, language), ""]
     else:
         lines += [f"{label[0].upper()}{label[1:]}. {reason}", ""]
     if structure == "flat":
         return [*lines, "When a part gets a folder of its own, write here what it may import.", ""]
-    if structure == "framework" or language not in HOMES:
+    if structure == "framework":
         table = _own_imports(framework, language)
         if framework == "spring-boot":
             lines += ["One area reads another only through the class it offers to others."]

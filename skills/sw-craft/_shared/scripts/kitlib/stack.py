@@ -64,6 +64,12 @@ PYTHON = ("sqlalchemy", "pydantic", "celery", "pandas", "alembic", "httpx", "str
 RUST_LIBS = ("sqlx", "diesel", "tokio", "serde")
 GO_LIBS = {"gorm.io/gorm": "gorm", "github.com/jmoiron/sqlx": "sqlx"}
 DART_LIBS = {"flutter_riverpod": "riverpod", "flutter_bloc": "bloc", "drift": "drift"}
+# A library that becomes a framework, with folders of its own, only with this package.
+WHOLE = {
+    "@react-router/dev": "react-router",
+    "@remix-run/dev": "remix",
+    "@sveltejs/kit": "sveltekit",
+}
 NODE_UI = ("next", "nuxt", "@angular/core", "react", "vue", "svelte")
 
 # Known technologies: name -> (layer, aliases). Used to detect stray technology in tasks.
@@ -312,9 +318,8 @@ def detect(code: Path) -> dict[str, Any]:
             native = "react-native" in deps
             fronts = [f for f in NODE_UI if f in deps and not (native and f == "react")]
             front = fronts[0] if fronts else ""
-            # React Router and Remix decide the folders only as a framework, with their dev tool.
-            whole = next((d for d in ("@react-router/dev", "@remix-run/dev") if d in deps), "")
-            if front == "react" and whole:
+            whole = next((d for d in WHOLE if d in deps), "")
+            if whole and front in ("react", "svelte"):
                 front = whole
             libs: dict[str, list[tuple[str, str]]] = {"ui": [], "data": []}
             for dep, (lib, side) in NPM.items():
@@ -322,11 +327,7 @@ def detect(code: Path) -> dict[str, Any]:
                 if dep in deps and all(lib != seen for seen, _ in libs[side]):
                     libs[side].append(found_lib)
             if front:
-                fw = {
-                    "@angular/core": "angular",
-                    "@react-router/dev": "react-router",
-                    "@remix-run/dev": "remix",
-                }.get(front, front)
+                fw = {"@angular/core": "angular", **WHOLE}.get(front, front)
                 # React inside Next.js is part of it; Vue beside Next.js is a second framework.
                 others = [
                     ({"@angular/core": "angular"}.get(f, f), _major(deps[f]))
@@ -639,6 +640,7 @@ IMPLIES = {
     "expo": {"react-native", "react", "node"},
     "react-router": {"react", "node"},
     "remix": {"react", "node"},
+    "sveltekit": {"svelte", "node"},
     "django": {"python"},
     "fastapi": {"python"},
     "flask": {"python"},
