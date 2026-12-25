@@ -35,7 +35,9 @@ starts anything itself.
 A plan with a `## Verify` section (kitlib/verify.py) turns done into proof: a task is done
 only with every task-level check it names reported as exit 0, and the feature only after
 `verify` reports the whole gate, coverage included, and every Feature DoD line met. The
-builder runs the commands; this script never does.
+builder runs the commands; this script never does. When the Feature DoD has a `Design review:`
+line, both also wait for the saved review of the built screens (kitlib/designreview.py) and
+print its next step; `--dod` alone does not meet it.
 
 Writes only the task's `Status:`, `Evidence:` and `Blocked because:` lines in the feature's
 `## Tasks` section, then the `status:` of each plan
@@ -75,6 +77,7 @@ from kitlib import (  # noqa: E402
     claims,
     concerns,
     dataformat,
+    designreview,
     forge_scope,
     frontmatter,
     graph,
@@ -299,9 +302,9 @@ def _share_later(root: Path, scope: str, base: Path, feat: str, subject: str) ->
 def _share(root: Path, scope: str, base: Path, feat: str, subject: str) -> None:
     """Commit and push the claim or the result at once, so other machines and the team see it.
 
-    Only the feature's own files (its tasks, its plans) and the notes that go with them are
-    taken. A failed push or a clash is a warning on stderr: the status is written here either
-    way, and the next share or `checkpoint.py commit` carries it.
+    Only the feature's own files (its tasks, its plans, its design review) and the notes that go
+    with them are taken. A failed push or a clash is a warning on stderr: the status is written
+    here either way, and the next share or `checkpoint.py commit` carries it.
     """
     mode = checkpoint.mode_for(root, scope)
     if mode != "push":
@@ -313,6 +316,7 @@ def _share(root: Path, scope: str, base: Path, feat: str, subject: str) -> None:
         if mode == "off":
             return
     names = [claims.feature_file(base, feat), *paths.plans_of(base, feat)]
+    names += designreview.files(base, feat)
     claim = [str(p) for p in names if p is not None and p.is_file()]
     result = checkpoint.commit(root, scope, "sw-forge", subject, claim=claim, sync=True)
     print(f"share: {result.line()}", file=sys.stderr)
@@ -502,6 +506,21 @@ def _write_back(root: Path, session: Session, args, given: dict[str, int]) -> di
     return {"done": done, "blocked": blocked, "left": left}
 
 
+def _review_waits(base: Path, feat: str, cr: str | None = None) -> list[str]:
+    """What the review of the built screens still needs, when the plan's DoD asks for it. The
+    saved record says so, never `--dod` (kitlib/designreview.py)."""
+    if not designreview.needed(base, feat, cr):
+        return []
+    return designreview.waits(base, feat, cr)
+
+
+def _record(base: Path, feat: str, given: dict[str, int], evidence: str) -> list[str]:
+    """Record the verified feature, with how its design review ended."""
+    if designreview.needed(base, feat):
+        evidence = f"{evidence.strip()} · {designreview.summary(designreview.load(base, feat))}"
+    return verify.record(base, feat, given, evidence)
+
+
 def _finish_feature(root: Path, session: Session, args, given: dict[str, int], out: dict) -> list:
     """After a feature's last task: verify it, or say what its gate still needs."""
     base, feat, plan = session.base, session.feat, session.plan()
@@ -509,10 +528,13 @@ def _finish_feature(root: Path, session: Session, args, given: dict[str, int], o
     if verify.has_section(plan) and not increment.built(base, feat):
         missing = verify.check_findings(plan, given, "feature")
         missing += [] if args.dod else ["--dod: every Feature DoD line is met"]
+        todo += _review_waits(base, feat)
         if missing:
             todo.append("verify the feature, then run this again with " + "; ".join(missing))
+        elif todo:
+            todo.append("then run this again: the design review is one line of the Feature DoD")
         else:
-            out["verified"] = verify.record(base, feat, given, args.evidence)
+            out["verified"] = _record(base, feat, given, args.evidence)
     sync_feature(base, feat, root)
     out["feature"] = increment.status(base, feat)
     if increment.built(base, feat):
@@ -636,7 +658,9 @@ def verify_feature(root: Path, args) -> dict:
         raise ValueError(
             f"{feat}: confirm every Feature DoD line is met (--dod) after checking each one"
         )
-    written = verify.record(base, feat, given, args.evidence)
+    if waits := _review_waits(base, feat):
+        raise ValueError(f"{feat} is not done yet. " + "; ".join(waits))
+    written = _record(base, feat, given, args.evidence)
     data = sync_feature(base, feat, root)
     live.refresh_if_shown(root, scope)
     out = {"feature": feat, "verified": written, "checks": verify.render(given), **data}

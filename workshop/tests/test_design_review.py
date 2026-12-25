@@ -8,9 +8,9 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from kitlib import designflow, designreview, plan_doc, stack, task_validation
+from kitlib import designflow, designreview, plan_doc, progress, stack, task_validation
 from tests import test_lifecycle, test_workflow
-from tests.support import PLAN, TASK_CHECKS, put
+from tests.support import FEATURE_CHECKS, PLAN, TASK_CHECKS, put
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -457,6 +457,67 @@ class OwnerTests(Built):
         code, _, err = self.review("--decide", "yes")
         self.assertEqual(code, 1)
         self.assertIn("start the app", err)
+
+
+class DoneTests(Built):
+    """`done` waits for the record, whatever `--dod` says."""
+
+    VERIFY = ("verify", "--feat", FEAT, *FEATURE_CHECKS, "--dod", "--evidence", "make check -> ok")
+
+    def status(self):
+        return progress.status_of(self.draft)
+
+    def test_verify_waits_for_the_review_and_then_records_it(self):
+        self.build()
+        code, _, err = self.cli(forge, *self.VERIFY)
+        self.assertEqual(code, 2)
+        self.assertIn("Design review: start the app", err)
+        self.assertEqual(self.status(), "in-development")
+        self.result(difference("fine"))
+        code, out, err = self.cli(forge, *self.VERIFY)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.status(), "done")
+        self.assertIn("make check -> ok · design review: 1 kept", self.plan_path.read_text())
+        # Built: another look reports, and a pick is a change request.
+        self.assertFalse(self.brief()[1]["review"]["counts_for_done"])
+        code, _, err = self.cli(handoff, "review", "--feat", FEAT, "--decide", "D1=screen")
+        self.assertEqual(code, 1)
+        self.assertIn("record.py change --of FEAT-001", err)
+
+    def test_the_session_end_names_each_step(self):
+        self.cli(forge, "plan", "--feat", FEAT)
+        put(
+            self.base / "work/general/FEAT-001/plans/prompts/SESSION-1.md",
+            "# x\n\nspec_hash h · covers TASK-001-1, TASK-001-2\n",
+        )
+        self.cli(forge, "session", "start", "FEAT-001/1")
+        end = ("session", "end", "FEAT-001/1", *FEATURE_CHECKS, "--dod", "--evidence", "ok")
+        code, out, err = self.cli(forge, *end)
+        self.assertEqual((code, out["done"]), (0, ["TASK-001-1", "TASK-001-2"]), err)
+        self.assertEqual(out["feature"], "in-development")
+        self.assertIn("start the app", out["next"][0])
+        self.assertIn("then run this again", out["next"][1])
+        self.result(difference())
+        self.assertIn("the owner picks for D1", self.cli(forge, *end)[1]["next"][0])
+        self.cli(handoff, "review", "--feat", FEAT, "--decide", "D1=keep:one hand can reach it")
+        self.assertEqual(self.cli(forge, *end)[1]["feature"], "done")
+
+    def test_a_skill_the_owner_dropped_holds_nothing(self):
+        self.build()
+        self.choose("self")
+        self.assertEqual(self.cli(forge, *self.VERIFY)[0], 0)
+
+
+class OlderPlanTests(Built):
+    line = "- Nothing else changed."
+
+    def test_a_plan_without_the_line_finishes_as_before(self):
+        self.plan_path.write_text(
+            self.plan_path.read_text().replace("status: draft", "status: ready")
+        )
+        self.build()
+        self.assertEqual(self.cli(forge, *DoneTests.VERIFY)[0], 0)
+        self.assertEqual(progress.status_of(self.draft), "done")
 
 
 class OnRequestTests(Built):

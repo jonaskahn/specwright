@@ -75,6 +75,8 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    change concretely enough to apply without judgement, and the tests that prove it. Never copy the task's Do,
    Done when or Stop and ask if, or the criteria: the prompt joins them. Two tasks changing one
    file depend on each other. A claim about code needs a `path:line` anchor, else `UNKNOWN`.
+   **Feature DoD** gets the `Design review:` line when the feature has screens and the owner named
+   a design skill (`references/plan-detail.md`); the plan check prints it.
    **Verify** names format, lint, test, coverage (with its floor) and the gate; when the
    foundation chose end-to-end tests, also `E2E: \`make e2e\``, and each criterion that is a user
    or API flow gets an e2e test in its task's Tests line.
@@ -134,6 +136,14 @@ built and does not change in place: a change is a nested CR under the same featu
 `record.py change`).
 The builder runs the commands; sw-forge never does.
 
+**Design review** (`_shared/references/design-handoff.md`, The review of the built screens). With
+a `Design review:` line in the Feature DoD, `session end` and `verify` hold the feature until the
+owner's design skill compared the running screens with the mockups and DESIGN.md. No side is
+right in advance. The owner picks what changes, the design changes first through the skill, then
+the code, then one re-check. `next` prints each step
+(`_shared/scripts/design_handoff.py review --feat FEAT-001` shows it any time). Never pick, keep
+or skip for the owner.
+
 **Technical concerns** (`_shared/references/concern.md`). A concern is discussed where it was
 raised. One sw-craft postponed or left open holds the plan of every feature it touches
 (`chain.py gate plans`), and nothing else: discuss it with the person here, record the DEC and
@@ -165,7 +175,7 @@ not built; a pending DEC or blocking Dev question that names the feature; a plan
 plan section; a plan/feature conflict; tasks that break the locked stack; a change request to
 apply first; a design gate whose design is not confirmed
 (`_shared/references/design-handoff.md`); in-flight work or an existing plan until the person
-confirms what to plan; "see it now" or the review offer until the person answers.
+confirms what to plan; "see it now", the review offer or a design review until the person answers.
 
 ## Finish
 
@@ -189,6 +199,7 @@ that cannot be built, tasks that contradict the feature) back to sw-craft, never
 | Detailed plan sections, Verify, E2E, wording | references/plan-detail.md |
 | Stack lock, changes, check | references/stack.md |
 | Agent prompt layout | references/task-prompts.md |
+| Design review of built screens: steps, verdicts, nobody there, no running app | _shared/references/design-handoff.md |
 | Scope detection, gate, milestones and waves | references/scope-gate.md |
 | Deferred foundation decision; `make dev`, `make e2e` | _shared/references/foundation.md |
 | FEAT-000: rules that fit the app, conventions files | _shared/references/conventions.md |
