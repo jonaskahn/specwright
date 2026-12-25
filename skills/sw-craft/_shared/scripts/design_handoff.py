@@ -14,7 +14,7 @@ named skill in its own conversation; then it checks the result file
                                                        once every task is done: compare the
                                                        running screens with the mockups and
                                                        DESIGN.md; the second run is the re-check
-    design_handoff.py result [--feat FEAT-NNN] --file RESULT.json
+    design_handoff.py result [--feat FEAT-NNN] [--cr CR-NNN] --file RESULT.json
                                                        check the result; register the pictures
                                                        as mockup assets; design: drawn
     design_handoff.py gate --feat FEAT-NNN --set accept|plan|none [--reason TEXT]

@@ -64,7 +64,8 @@ Only the front matter `status:` line changes.
   started (`in-progress`, `done`, `blocked`) → `in-progress`; every task `done` → `done`;
   nothing started → `ready`.
 - Feature (from an accepted state): any task started → `in-development`; every task `done`
-  (and, for a plan with a `## Verify` section, the gate recorded by `forge.py verify`)
+  (and, for a plan with a `## Verify` section, the gate recorded by `forge.py verify`, which
+  also waits for the design review when the Feature DoD asks for one)
   with `Evidence:` and every criterion covered → `done`. A reopened task moves `done` back to
   `in-development`. A feature does not fall back from `in-development` by itself, because the
   accepted state it came from is not stored.
