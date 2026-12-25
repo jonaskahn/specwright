@@ -288,7 +288,7 @@ docs).
 The owner who picked a design skill at the start gets one more line in the Feature DoD of each
 feature with screens:
 
-    - Design review: <skill> compares the running screens with the mockups and DESIGN.md; every difference is fixed, or kept with the owner's reason
+    - Design review: <skill> compares the running screens with the mockups and DESIGN.md; every difference is fixed, or kept with a reason
 
 - **When the line is there.** The feature has screens, and `tooling.design_skill` names a skill.
   With `self`, with nobody chosen, or without screens there is no line and no question. A plan

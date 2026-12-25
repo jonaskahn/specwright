@@ -978,6 +978,8 @@ def built_result(root: Path, scope: str, base: Path, feat: str, cr: str | None, 
         if record:
             out["differences"] = designreview.rows(record)
             out["next"] = designreview.waits(base, feat, cr) or [designreview.CLOSED]
+            if any(d.get("decided") == designreview.REVIEW for d in out["differences"]):
+                out["next"].insert(0, designreview.STAYS)
             return 0, out
     if findings:
         out["next"] = "send the findings back to the design subagent, or tell the owner"

@@ -4,7 +4,7 @@ A feature with screens, in a project whose owner picked a design skill, has one 
 its plan's Feature DoD (design-handoff.md, The review of the built screens):
 
     - Design review: design-engine compares the running screens with the mockups and DESIGN.md;
-      every difference is fixed, or kept with the owner's reason
+      every difference is fixed, or kept with a reason
 
 The line is the rule: a plan written before it existed keeps the older one. `--dod` is only the
 agent's word, so for this line forge.py reads the record kept here, `design/review.json` in the
@@ -53,6 +53,11 @@ SIDES = ("screen", "design", "both")
 KEEP = "keep"
 LAST_ROUND = 2
 OWNER = "owner"
+REVIEW = "the review"
+STAYS = (
+    "show the owner the differences that stay, each with its reason; they may decide otherwise "
+    "before the feature is done (--decide D1=screen|design|both)"
+)
 CLOSED = "the design review is closed; run the end command of the session or verify again"
 _LINE = re.compile(rf"^\s*[-*]\s*{NAME}\s*:\s*(.*)$", re.M | re.I)
 _NONE = re.compile(r"^none\b\s*[—–-]+\s*\S", re.I)
@@ -65,7 +70,7 @@ _PICK = re.compile(r"^(D\d+)=(screen|design|both|keep)(?::\s*(.*))?$", re.S)
 def dod_line(skill: str) -> str:
     return (
         f"- {NAME}: {skill} compares the running screens with the mockups and DESIGN.md; "
-        "every difference is fixed, or kept with the owner's reason"
+        "every difference is fixed, or kept with a reason"
     )
 
 
@@ -228,15 +233,17 @@ def waits(base: Path, feat: str, cr: str | None = None) -> list[str]:
     if record.get("skip"):
         return []
     if open_ := undecided(record):
+        one = open_[0]["id"]
         return [
             f"{NAME}: the owner picks for {_ids(open_)}. Show each difference with its verdict "
-            f"and proof, ask, and save the answer: {pick} --decide D1=screen|design|both or "
-            "--decide D1=keep:<reason>"
+            f"and proof, ask, and save the answer: {pick} --decide {one}=screen|design|both or "
+            f"--decide {one}=keep:<reason>"
         ]
     if tokens := token_waits(record):
         return [
             f"{NAME}: {_ids(tokens)} changes a shared token of DESIGN.md. Show the owner the "
-            f"screens under `affects` and ask for this change alone: {pick} --token D1"
+            "screens under `affects` and ask for this change alone: "
+            f"{pick} --token {tokens[0]['id']}"
         ]
     fixing = to_fix(record)
     out = []
@@ -249,7 +256,8 @@ def waits(base: Path, feat: str, cr: str | None = None) -> list[str]:
     if fixing and record["round"] >= LAST_ROUND:
         out.append(
             f"{NAME}: the re-check is done, {_ids(fixing)} still needs its fix. Change it, run "
-            f'the tests and save what the screen shows now: {pick} --fixed D1 --proof "..."'
+            f"the tests and save what the screen shows now: {pick} --fixed {fixing[0]['id']} "
+            '--proof "..."'
         )
     elif fixing:
         code = [d for d in fixing if d["decision"] != "design"]
@@ -349,7 +357,7 @@ def _new(row: dict[str, Any], number: int, round_: int) -> dict[str, Any]:
     out["decision"] = None
     if row["verdict"] == "fine":
         # Both hold up: nothing to pick. The owner still sees it and may decide otherwise.
-        out.update(decision=KEEP, why=row["reason"], closed="kept", decided="the review")
+        out.update(decision=KEEP, why=row["reason"], closed="kept", decided=REVIEW)
     return out
 
 

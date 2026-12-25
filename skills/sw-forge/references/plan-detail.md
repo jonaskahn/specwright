@@ -69,7 +69,7 @@ plan.
 - `## Feature DoD` — when the whole feature is done. Not a copy of each task's Done when.
   With screens and a design skill the owner named, it holds one `- Design review: …` line; the
   plan check prints it. The feature is `done` only after that skill looked at the running
-  screens and each difference is fixed, or kept with the owner's reason
+  screens and each difference is fixed, or kept with a reason
   (`_shared/references/design-handoff.md`, The review of the built screens).
   `Design review: None — <reason>` when no task changes a screen; no line with `self` or nobody
   chosen. A plan already past `draft` without the line keeps the older rule.
