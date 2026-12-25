@@ -228,13 +228,17 @@ the facts first (`conventions.md`, Collect the facts), because the pick follows 
 
 | Structure | Fits | Does not fit |
 | --- | --- | --- |
-| `framework`: the framework's own | Rails, Django, Laravel, Next.js and others that already say where things go; no question | never fight it |
+| `framework`: the framework's own | Rails, Django, Next.js and others whose docs say where things go | never fight a folder the framework needs |
 | `flat`: one folder | a tool, a small library, a prototype | several people change different parts |
 | `features`: one folder for each feature | an app with many screens | little to show and much business logic |
 | `layers`: api, domain, infra | an API with some business rules | only create, read, update and delete |
 | `clean`: domain, use cases, adapters, api | many business rules, years of life, outside services that can change | a small app: it adds files and brings nothing |
 | `modules`: separate business areas | several business areas in one deployable app | one business area |
 
+- A framework **needs** some folders, because its tools look there. Others are only **usual**: its
+  docs show them and an app may choose others (`USUAL` in `kitlib/structures.py`). Rails and
+  Django decide everything, so nothing is asked. Next.js needs `src/app/`; the question names what
+  it needs under `needed`, and every option keeps those folders.
 - Offer another row in place of the second option when the brief calls for it: `modules` when it
   names several business areas, `flat` when the service only stores and reads.
 - Save the answer: `foundation.py set --structure clean` (`--layer` with several apps). A draft
@@ -246,7 +250,7 @@ the facts first (`conventions.md`, Collect the facts), because the pick follows 
 
 For code that exists nothing is asked and nothing is moved. `AGENTS.md` lists the folders as they
 are, and you fill what each one holds after reading it. `docs/architecture.md` names the structure
-they are closest to. When another one would fit much better, say so in the report, as separate
+they are closest to, or says that they are the team's own. When another one would fit much better, say so in the report, as separate
 work for later.
 
 ## Several projects (a program)

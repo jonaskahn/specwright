@@ -11,6 +11,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from kitlib import repopaths, stacknames
+
 # Per language: the folder that holds the code, how a folder name is written there, and
 # where its tests live.
 HOMES: dict[str, tuple[str, str, tuple[str, str]]] = {
@@ -144,7 +146,7 @@ SERIOUS = re.compile(
     re.I,
 )
 LASTING = re.compile(r"\b(years?|long)\b", re.I)
-# Folders a framework already decides.
+# The folders of a framework, as its own documentation shows them.
 OWN: dict[str, tuple[tuple[str, str], ...]] = {
     "next": (
         ("`src/app/`", "Routes only"),
@@ -193,6 +195,16 @@ OWN: dict[str, tuple[tuple[str, str], ...]] = {
         ("`database/migrations/`", "Database changes"),
     ),
 }
+# Rows of OWN the framework does not need: its docs show them, and an app may choose others. The
+# second value is the structure offered beside them. A framework that is not here decides all.
+USUAL: dict[str, tuple[tuple[str, ...], str]] = {
+    "next": (("`src/features/<name>/`", "`src/shared/`"), "flat"),
+    "astro": (("`src/components/`", "`src/layouts/`", "`src/content/`"), "flat"),
+    "angular": (("`src/app/<feature>/`", "`src/app/shared/`"), "flat"),
+    "laravel": (("`app/Http/`", "`app/Models/`", "`app/Actions/`"), "layers"),
+}
+# Where the code of such a framework stands when another structure is chosen.
+OWN_HOMES = {"angular": "src/app/", "astro": "src/", "laravel": "app/", "next": "src/"}
 E2E_FOLDER = re.compile(r"(?:[\w.-]+/)*(?:e2e|integration_test|\.maestro)\b")
 
 
@@ -210,6 +222,17 @@ def folder_name(part: str, style: str) -> str:
     return "/".join(one(name) for name in part.split("/"))
 
 
+def decides(framework: str) -> bool:
+    """True when the framework needs every folder of its table, so there is nothing to choose."""
+    return framework in OWN and framework not in USUAL
+
+
+def fixed(framework: str) -> list[tuple[str, str]]:
+    """The rows the framework itself needs, whatever structure is chosen."""
+    free = USUAL.get(framework, ((), ""))[0]
+    return [row for row in OWN.get(framework, ()) if row[0] not in free]
+
+
 def suggest(
     framework: str = "", screens: bool = False, facts: dict[str, Any] | None = None
 ) -> tuple[str, str, str]:
@@ -217,7 +240,9 @@ def suggest(
     gave never makes the structure bigger."""
     cost, life, kind = (str((facts or {}).get(key) or "") for key in ("cost", "life", "kind"))
     if framework in OWN:
-        return "framework", CHOICES["framework"][1], ""
+        if decides(framework):
+            return "framework", CHOICES["framework"][1], ""
+        return "framework", "its own documentation shows them", USUAL[framework][1]
     if PROTOTYPE.search(life) or PROTOTYPE.search(kind):
         return "flat", "it is a prototype", "features" if screens else "layers"
     if screens:
@@ -229,9 +254,10 @@ def suggest(
     return "layers", "the rules stay apart from the web and the database", "flat"
 
 
-def path_of(language: str, part: str) -> str:
+def path_of(language: str, part: str, framework: str = "") -> str:
     """The path of one part of a structure, as this language writes it."""
     home, style, _ = HOMES[language]
+    home = OWN_HOMES.get(framework, home)
     name = folder_name(part, style)
     return f"{home}{name}/" if name else f"{home.rstrip('.')}/".replace("//", "/")
 
@@ -262,8 +288,13 @@ def rows(
         out += OWN[framework]
     else:
         structure = "features" if structure == "framework" else structure
+        needed = fixed(framework)
+        out += needed
         out += [
-            (f"`{path_of(language, part)}`", holds) for part, holds in parts(structure, screens)
+            (f"`{path_of(language, part, framework)}`", holds)
+            for part, holds in parts(structure, screens)
+            # The framework's own folder for the start-up and the routes takes the place of `app`.
+            if not (framework in OWN and part == "app")
         ]
     out.append(tests)
     if e2e:
@@ -350,9 +381,17 @@ def described(folders: list[str], language: str, framework: str = "") -> list[tu
 
 
 def closest(folders: list[str], framework: str = "") -> str:
-    """The structure the folders of existing code look most like."""
-    if framework in OWN:
+    """The structure the folders of existing code look most like; `own` when they are like none,
+    because a team may have a way of its own."""
+    shown = [path.strip("`") for path, _ in OWN.get(framework, ())]
+    needed = [path.strip("`") for path, _ in fixed(framework)]
+    if shown and all(
+        any(repopaths.overlap(f, path) for path in shown) for f in folders if not _is_test(f)
+    ):
         return "framework"
+    if decides(framework):
+        return "framework"
+    folders = [f for f in folders if not any(repopaths.overlap(f, path) for path in needed)]
     names = {re.sub(r"[^a-z]", "", part.lower()) for f in folders for part in f.split("/")}
     if names & {"usecases", "adapters", "ports", "application"} and "domain" in names:
         return "clean"
@@ -364,7 +403,33 @@ def closest(folders: list[str], framework: str = "") -> str:
     stored = {"infra", "infrastructure", "repositories", "models", "db", "database", "store"}
     if names & layered and names & (stored | {"domain", "services"}):
         return "layers"
-    return "flat"
+    return "flat" if len([f for f in folders if not _is_test(f)]) < 2 else "own"
+
+
+def _is_test(folder: str) -> bool:
+    return folder.strip("/").split("/")[0] in TESTS
+
+
+def _free(framework: str) -> str:
+    """One sentence: what the framework needs, and that the rest is a choice."""
+    name = stacknames.written(framework)
+    needed = [path for path, _ in fixed(framework)]
+    if not needed:
+        return f"{name} needs no folder here. The folders are this team's choice."
+    words = needed[0] if len(needed) == 1 else ", ".join(needed[:-1]) + " and " + needed[-1]
+    return f"{name} needs {words}. The other folders are this team's choice."
+
+
+def _own_imports(framework: str) -> list[tuple[str, list[str]]]:
+    """Which folder of a framework may import which, when it has one folder for each feature
+    and one they share. Nothing for a framework with other folders."""
+    paths = [path for path, _ in OWN.get(framework, ())]
+    area = next((p for p in paths if "<" in p and framework in USUAL), None)
+    common = next((p for p in paths if p.strip("`/").endswith("shared")), None)
+    if not (area and common):
+        return []
+    start = [path for path, _ in fixed(framework)]
+    return [*((p, [area, common]) for p in start), (area, [common]), (common, [])]
 
 
 def architecture(
@@ -377,37 +442,43 @@ def architecture(
 ) -> list[str]:
     """`## Structure` of docs/architecture.md: the choice, its reason, and which folder may
     import which. What each folder holds stands in AGENTS.md."""
-    label, _, reason = CHOICES[structure]
+    label, _, reason = CHOICES.get(structure, ("", "", ""))
     lines = ["## Structure", ""]
     if existing:
         return [
             *lines,
-            f"The folders are closest to {label}.",
+            f"The folders are closest to {label}." if label else "The folders are the team's own.",
             "",
             "UNKNOWN — which folder imports which today, read from the code, and what new code "
             "follows.",
             "",
         ]
-    lines += [f"{label[0].upper()}{label[1:]}. {reason}", ""]
+    if structure == "framework" and framework in USUAL:
+        lines += [_free(framework), ""]
+    else:
+        lines += [f"{label[0].upper()}{label[1:]}. {reason}", ""]
     if structure == "flat":
         return [*lines, "When a part gets a folder of its own, write here what it may import.", ""]
     if structure == "framework" or language not in HOMES:
-        paths = [path for path, _ in OWN.get(framework, ())]
-        if "`src/features/<name>/`" not in paths:
+        table = _own_imports(framework)
+        if not table:
             return [
                 *lines,
                 "The framework calls these folders. A business rule imports nothing from a route, "
                 "a controller or a template.",
                 "",
             ]
-        table = [(paths[0], paths[1:]), (paths[1], paths[2:]), (paths[2], [])]
     else:
         swap = {"api": SCREEN_PART[0]} if structure == "clean" and screens else {}
 
         def shown(part: str) -> str:
-            return f"`{path_of(language, swap.get(part, part))}`"
+            return f"`{path_of(language, swap.get(part, part), framework)}`"
 
-        table = [(shown(p), [shown(to) for to in may]) for p, may in IMPORTS[structure]]
+        table = [
+            (shown(p), [shown(to) for to in may])
+            for p, may in IMPORTS[structure]
+            if not (framework in OWN and p == "app")
+        ]
     lines += ["| Folder | May import |", "| --- | --- |"]
     lines += [f"| {path} | {', '.join(may) or 'none of the others'} |" for path, may in table]
     lines += [""]

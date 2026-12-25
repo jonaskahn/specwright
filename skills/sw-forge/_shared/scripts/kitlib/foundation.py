@@ -771,7 +771,8 @@ def structure_questions(
         lang = shape["language"]
         if entry.get("structure") or code.get(layer) or lang not in structures.HOMES:
             continue
-        if shape["pick"] == "framework":
+        framework = shape["framework"]
+        if shape["pick"] == "framework" and structures.decides(framework):
             continue
         order = [shape["pick"], shape["other"]]
         flag = f" --layer {layer}" if len(layers) > 1 else ""
@@ -779,12 +780,22 @@ def structure_questions(
         item = {
             "key": f"structure_{layer}",
             "q": f"Which folders does {'the code' if len(layers) == 1 else layer} get?",
-            "options": [structures.CHOICES[k][0] for k in order],
+            "options": [
+                f"the usual folders of {stacknames.written(framework)}"
+                if k == "framework"
+                else structures.CHOICES[k][0]
+                for k in order
+            ],
             "trees": [
-                structures.tree(structures.rows(lang, shape["framework"], k, shape["screens"]))
+                structures.tree(structures.rows(lang, framework, k, shape["screens"]))
                 for k in order
             ],
             "why": shape["why"],
+            **(
+                {"needed": [path.strip("`") for path, _ in structures.fixed(framework)]}
+                if framework in structures.OWN
+                else {}
+            ),
             "others": {k: f"fits {structures.CHOICES[k][1]}" for k in rest},
             "default": 0,
             "save": [f"set{flag} --structure {k}" for k in order],

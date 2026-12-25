@@ -725,7 +725,7 @@ def _structures(tooling, profile, tree) -> list[str]:
         if shape["language"] not in structures.HOMES:
             continue
         entry["structure"] = shape["pick"]
-        if shape["pick"] != "framework":
+        if not (shape["pick"] == "framework" and structures.decides(shape["framework"])):
             out.append(f"{layer}: {structures.CHOICES[shape['pick']][0]} ({shape['why']})")
     return out
 

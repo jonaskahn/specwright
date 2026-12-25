@@ -89,6 +89,31 @@ class Suggestion(unittest.TestCase):
         tooling["layers"]["backend"]["structure"] = "layers"
         self.assertEqual(foundation.structure_questions(profile, tooling, {}), [])
 
+    def test_a_framework_that_needs_one_folder_leaves_the_rest_to_the_owner(self):
+        profile = {"layers": {"frontend": {"language": "typescript", "framework": "next"}}}
+        tooling = foundation.default_tooling(profile)
+        (item,) = foundation.structure_questions(profile, tooling, {})
+        self.assertEqual(item["options"], ["the usual folders of Next.js", "one flat folder"])
+        self.assertEqual(item["needed"], ["src/app/"])
+        for shown in item["trees"]:
+            self.assertIn("src/app/", shown, "every option keeps what the framework needs")
+        self.assertEqual(foundation.structure_questions(profile, tooling, {"frontend": ["x/"]}), [])
+        layer = tooling["layers"]["frontend"]
+        for structure in ("framework", "features", "modules", "flat"):
+            layer["structure"] = structure
+            text = foundation.agents_md(tooling, "Shop", profile)
+            self.assertEqual(text.count("| `src/app/` |"), 1, structure)
+
+    def test_only_what_the_framework_needs_is_called_so(self):
+        page = "\n".join(structures.architecture("typescript", "next", "framework", True))
+        self.assertIn("Next.js needs `src/app/`. The other folders are this team's choice.", page)
+        self.assertIn("| `src/features/<name>/` | `src/shared/` |", page)
+        self.assertIn("One feature never imports another.", page)
+        page = "\n".join(structures.architecture("typescript", "angular", "framework", True))
+        self.assertIn("Angular needs no folder here.", page)
+        page = "\n".join(structures.architecture("ruby", "rails", "framework", True))
+        self.assertIn("The framework decides where things go", page)
+
     def test_the_rules_and_the_architecture_name_the_same_folders(self):
         profile = {"layers": {"backend": {"language": "python", "framework": "fastapi"}}}
         tooling = foundation.default_tooling(profile)
@@ -152,6 +177,17 @@ class CodeThatExists(unittest.TestCase):
         rows = structures.described(found, "typescript", "next")
         self.assertEqual(rows[0], ("`src/app/`", "Routes only"))
         self.assertEqual(rows[1], ("`src/features/<name>/`", "The code of one feature"))
+        self.assertEqual(structures.closest(found, "next"), "framework")
+
+    def test_a_team_with_folders_of_its_own_is_not_told_otherwise(self):
+        found = ["src/app/", "src/components/", "src/lib/", "src/server/", "e2e/"]
+        self.assertEqual(structures.closest(found, "next"), "own")
+        body = "\n".join(structures.architecture("typescript", "next", "own", True, found))
+        self.assertIn("The folders are the team's own.", body)
+        self.assertNotIn("Next.js needs", body)
+        self.assertEqual(structures.closest(["src/app/", "src/modules/"], "next"), "modules")
+        self.assertEqual(structures.closest(["app/models/", "lib/x/"], "rails"), "framework")
+        self.assertEqual(structures.closest(["tool/"]), "flat")
 
     def test_a_new_repository_has_no_folders(self):
         put(self.repo / "package.json", "{}")
