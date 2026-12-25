@@ -11,9 +11,11 @@ foundation (`stack.py show`, `make check`):
     Coverage: `make coverage` · floor 80%
     Gate: `make check`
     E2E: `make e2e`                 only when the foundation chose end-to-end tests
+    Map: `skeleton.py map-check --dir .` · changes the row of src/shared/api/client.ts
+                                    only when docs/architecture.md has a change map
 
-A check the project does not have reads `None — <reason>`; the gate never does. `E2E:` is
-optional; when the plan names it, the feature is verified with it too. Done is then
+A check the project does not have reads `None — <reason>`; the gate never does. `E2E:` and
+`Map:` are optional; when the plan names one, the feature is verified with it too. Done is then
 proven, never just claimed, and Specwright still runs no code: the builder runs the commands
 and reports each exit code.
 
@@ -36,12 +38,12 @@ from kitlib import frontmatter, fsio, plan_doc
 
 SECTION = "Verify"
 REQUIRED = ("format", "lint", "test", "coverage", "gate")
-# Optional: present only when the foundation chose end-to-end tests (`make e2e`). They need the
-# running app, so they prove the feature, not each task.
-OPTIONAL = ("e2e",)
+# Optional, and both prove the feature, not each task: end-to-end tests need the running app
+# (`make e2e`), and the change map (kitlib/changemap.py) is right once all shared parts are built.
+OPTIONAL = ("e2e", "map")
 CHECKS = REQUIRED + OPTIONAL
 TASK_CHECKS = ("format", "lint", "test")
-FIELDS = {**{name: name.capitalize() for name in REQUIRED}, "e2e": "E2E"}
+FIELDS = {**{name: name.capitalize() for name in REQUIRED}, "e2e": "E2E", "map": "Map"}
 VERIFIED = "verified"
 _COMMAND = re.compile(r"`[^`]+`")
 _FLOOR = re.compile(r"\bfloor\s+\d+(?:\.\d+)?\s*%", re.I)

@@ -78,6 +78,14 @@ plan.
   `Tests:` line of the task that completes the flow (`e2e: <flow>, user sees <what>`), and
   `forge.py verify` then needs `--check e2e=0`. A feature with no flow (a pure refactor) writes
   `E2E: None — <reason>`. The plan check names a missing line.
+  When `docs/architecture.md` has the table "What a change reaches"
+  (`_shared/references/skeleton.md`), read it before you write the tasks. For each shared part a task changes, the
+  files of its row go in `Read first:` and their tests in the task's `Tests:` line. Add
+  `Map: \`skeleton.py map-check --dir .\` · changes the row of <part>`: the task that adds,
+  changes or removes a shared part corrects its row in the same change and lists
+  `docs/architecture.md` in its `Files:`. `forge.py verify` then needs `--check map=0`. A
+  feature that touches no shared part writes `Map: None — <reason>`. A task that adds or
+  removes a folder also corrects the folder table of `AGENTS.md`.
 - `## Design docs` — required when design documents are on (`foundation.md`) and a planned
   task is frontend, mobile or design: each confirmed design file the tasks copy from the
   project design set into the repository, with the task that does it, or `None — reason`. No

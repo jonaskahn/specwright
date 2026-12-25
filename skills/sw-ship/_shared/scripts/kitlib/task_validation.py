@@ -378,6 +378,27 @@ def section_findings(section: plan_doc.TaskPlan) -> list[str]:
     return out
 
 
+def _has_map(base: Path, feat: str) -> bool:
+    """An app of this project has a change map with a row, or `feat` is the skeleton that
+    writes the first ones."""
+    from kitlib import changemap, coderoots, foundation, skeleton, stack, workspace
+
+    root = workspace_root(base)
+    if root is None:
+        return False
+    try:
+        scope = workspace.resolve(root, None, None, base, False)
+        tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling") or {}
+        homes = [workspace.code_root(root, scope), *coderoots.all_roots(root, scope)]
+    except (OSError, ValueError, workspace.WorkspaceError, workspace.AskUser):
+        return False
+    apps = [".", *(foundation.layer_folder(tooling, k) for k in foundation.sub_projects(tooling))]
+    pages = [changemap.read(home / at) for home in homes if home for at in apps]
+    if feat in skeleton.features(base):
+        return any(changemap.section(page) is not None for page in pages)
+    return any(changemap.rows(page) for page in pages)
+
+
 def plan_findings(base: Path, feat: str) -> list[str]:
     """What keeps a plan from being handed to a builder agent.
 
@@ -421,6 +442,13 @@ def plan_findings(base: Path, feat: str) -> list[str]:
                     f"{feat}: Verify has no E2E: line; the project runs end-to-end tests "
                     "(`make e2e`), or write `E2E: None — <why this feature has no flow>`"
                 )
+    # The code has a change map: every plan says what it does to it, so the map stays true.
+    if verify.has_section(plan) and "map" not in verify.commands(plan) and _has_map(base, feat):
+        out.append(
+            f"{feat}: Verify has no Map: line; docs/architecture.md says what a change to a "
+            "shared part reaches. Write `skeleton.py map-check --dir .` and the rows this feature "
+            "changes, or `Map: None — <why it changes no shared part>`"
+        )
     # Another feature builds against this one's contract: the plan states it (kitlib/deps.py).
     root = workspace.find_root(base)
     if root is not None:

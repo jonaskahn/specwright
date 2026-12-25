@@ -4,9 +4,19 @@ What a task must achieve (Do, Done when, Stop and ask if) lives in the tasks fil
 never repeats it, and the plan check holds the plan to that shape.
 """
 
-from kitlib import frontmatter, plan_doc, task_validation
+import importlib.util
+from pathlib import Path
+
+from kitlib import changemap, frontmatter, plan_doc, task_validation, verify
 from tests.support import VERIFY, put, put_tasks, read_tasks
 from tests.test_task_progress import TaskProgressTests
+
+_spec = importlib.util.spec_from_file_location(
+    "task_prompts_for_plans",
+    Path(__file__).resolve().parents[2] / "skills/sw-forge/scripts/task_prompts.py",
+)
+task_prompts = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(task_prompts)
 
 CONTEXT = (
     "## Context\n\nApproach: a refund module beside orders.\n"
@@ -62,6 +72,35 @@ class PlanDetailTests(TaskProgressTests):
         found = self.plan()
         for old in ("DoD", "Accepts", "Coverage", "Interfaces", "Existing code", "Steps"):
             self.assertFalse([f for f in found if old in f], old)
+
+    def test_a_project_with_a_change_map_says_what_the_feature_does_to_it(self):
+        page = self.root.parent / "docs/architecture.md"
+        head = f"## {changemap.HEADING}\n\n"
+        put(page, head + changemap.EMPTY + "\n")
+        self.assertEqual(self.plan(), [], "a map without a row asks nothing")
+        table = "| Part | Check | Not |\n| --- | --- | --- |\n"
+        put(page, head + table + "| `src/orders/api.py` | `src/orders/` | the pages |\n")
+        (missing,) = self.plan()
+        self.assertIn("Verify has no Map: line", missing)
+        for value in (
+            "`skeleton.py map-check --dir .` · changes the row of `src/orders/api.py`",
+            "None — it changes no shared part",
+        ):
+            told = REST.replace("Gate: `make check`\n", f"Gate: `make check`\nMap: {value}\n")
+            self.assertEqual(self.plan(head=CONTEXT + told), [], value)
+        plan = plan_doc.load(self.base, "FEAT-001")
+        self.assertNotIn("map", verify.needed(plan, "feature"), "None needs no check")
+        told = REST.replace("Gate: `make check`\n", "Gate: `make check`\nMap: yes\n")
+        self.assertIn("Verify Map: needs the command", self.plan(head=CONTEXT + told)[0])
+        told = told.replace("Map: yes", "Map: `skeleton.py map-check --dir .`")
+        self.plan(head=CONTEXT + told)
+        plan = plan_doc.load(self.base, "FEAT-001")
+        self.assertIn("map", verify.needed(plan, "feature"))
+        self.assertNotIn("map", verify.needed(plan, "task"))
+        checks = "\n".join(task_prompts._checks(self.base, plan, True, []))
+        self.assertRegex(
+            checks, r"- map: `python3 \S*/scripts/skeleton\.py map-check --dir \.` exits"
+        )
 
     def test_context_needs_approach_read_first_and_commands(self):
         found = self.plan(head="## Context\n\nApproach: x\n\n" + REST)

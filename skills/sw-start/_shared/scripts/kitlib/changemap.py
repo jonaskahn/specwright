@@ -199,5 +199,6 @@ def hints(repo: repopaths.Repo, folder: Path, most: int = 10) -> list[str]:
     for part, areas in shared(repo, folder):
         # A row for a folder covers its files; a row for a file covers only itself.
         if not any(repopaths.covers(name, part) for name in listed):
-            out.append(f"{part} is used by {len(areas)} features and has no row")
+            who = "features" if all(_AREA.match(f"{a}/") for a in areas) else "folders"
+            out.append(f"{part} is used by {len(areas)} {who} and has no row")
     return out[:most]

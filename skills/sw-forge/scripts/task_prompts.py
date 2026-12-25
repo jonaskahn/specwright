@@ -263,7 +263,7 @@ def build_change(base: Path, scope: str, cr: str, feat: str | None = None):
         "dod": plan.section_text("Feature DoD"),
         "final": True,
         "commands": lambda n, last: _status_commands(base, scope, cr, n, plan, last),
-        "checks": lambda last: _checks(plan, last, _layer_tests(profile, blocks, bodies)),
+        "checks": lambda last: _checks(base, plan, last, _layer_tests(profile, blocks, bodies)),
         "shared": shared,
         "bodies": bodies,
     }
@@ -372,7 +372,9 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             "dod": dod,
             "final": not pending,
             "commands": lambda n, last: _status_commands(base, scope, feat, n, plan, last),
-            "checks": lambda last: _checks(plan, last, _layer_tests(profile, blocks, prompted)),
+            "checks": lambda last: _checks(
+                base, plan, last, _layer_tests(profile, blocks, prompted)
+            ),
             "shared": shared,
             "bodies": prompted,
         },
@@ -522,11 +524,16 @@ def _status_commands(base: Path, scope: str, feat: str, n: int, plan, last: bool
     ]
 
 
-def _checks(plan, last: bool, tests: list[str]) -> list[str]:
+def _checks(base: Path, plan, last: bool, tests: list[str]) -> list[str]:
     if not verify.has_section(plan):
         return [f"- {', '.join(tests) if tests else 'The tests of the criteria above'} pass."]
     commands = verify.commands(plan)
     needed = verify.needed(plan, "feature" if last else "task")
+    if "map" in needed:
+        # The plan names the kit's script; the builder needs the way to it.
+        root = workspace.find_root(base)
+        script = _command(_shared / "skeleton.py", root.parent if root else base)
+        commands["map"] = commands["map"].replace("`skeleton.py ", f"`{script} ")
     return [f"- {name}: {commands[name]} exits 0." for name in needed]
 
 

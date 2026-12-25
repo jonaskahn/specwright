@@ -128,7 +128,8 @@ class CheckTests(unittest.TestCase):
                     put(self.repo / part, "x\n")
                 for name, text in files.items():
                     put(self.repo / name, text)
-                self.assertEqual(self.hints(), [f"{part} is used by 2 features and has no row"])
+                who = "features" if language in ("typescript", "dart") else "folders"
+                self.assertEqual(self.hints(), [f"{part} is used by 2 {who} and has no row"])
                 row = f"| `{part}` | both | nothing |"
                 put(
                     self.repo / "docs/architecture.md",

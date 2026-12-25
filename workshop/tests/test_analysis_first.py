@@ -180,7 +180,7 @@ class SessionPackingTests(WorkflowTestCase):
             "commands": lambda n, end: self.tp._status_commands(
                 self.base, "REF", "FEAT-001", n, plan, end
             ),
-            "checks": lambda end: self.tp._checks(plan, end, ["`make test`"]),
+            "checks": lambda end: self.tp._checks(self.base, plan, end, ["`make test`"]),
             "shared": lambda ids: ["## Rules", "", "None"],
             "bodies": bodies,
         }

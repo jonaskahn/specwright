@@ -19,7 +19,8 @@ rules SKILL.md reads first (`_shared/references/kernel.md` and the others its Re
    listed feature, rules, diagrams, records and asset files. Open every local mockup, image or
    diagram; carry a Figma or other link as a link, never fetch it.
 3. Read the code each task's steps will change, read-only, in the registered code roots. Note
-   `path:line` anchors for the Context's `Read first:` line. A file the plan creates needs a
+   `path:line` anchors for the Context's `Read first:` line. Start with the table "What a change
+   reaches" in `docs/architecture.md`, when the code has one. A file the plan creates needs a
    registered root whose parent folder exists. Never write inside a code root. A claim about
    code needs a file path as evidence, otherwise UNKNOWN.
 4. Fill `assets/plan.md` (`references/plan-detail.md`): Context, Feature DoD, Design docs for
