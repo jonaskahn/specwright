@@ -449,6 +449,22 @@ business feature. Correct the text when a path is wrong. Never make an empty fol
 move or rename a folder of an existing project. `DESIGN.md` is looked up by name only: when it is
 missing, bring in the confirmed design (`design-handoff.md`), do not write one.
 
+### Cold test
+
+`repo-check` sees that a file is whole. Only a reader who knows nothing can say whether it is
+clear. Run the cold test at the end of FEAT-000, again after the first skeleton, and later only
+when the files changed:
+
+1. `foundation.py cold-test --dir <repo>` prints a brief. `--change "refund a paid order"` names a
+   real change when no business feature is written yet.
+2. Start **one new agent** with that brief, word for word. It gets the repository folder and
+   nothing else: no chat, no summary, no spec, no word from you about the app.
+3. An answer that is wrong, or that the files do not hold, is a hole in the files. Correct the
+   file, never the answer.
+
+No new agent can be started here: print the brief for the owner to paste into a new session, and
+report the test as "not run". Never answer the questions yourself, because you know too much.
+
 Tell the owner in the read-back which conventions files the
 foundation will write; they are defaults, not questions.
 

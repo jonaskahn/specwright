@@ -56,6 +56,11 @@
                                                  code. Both: the repository, with that feature's
                                                  notes; for a skeleton (--feat FEAT-001) no
                                                  folder of its app is only planned any more
+    foundation.py cold-test --dir PATH [--change WORDS]
+                                                 the brief for a new agent that knows only the
+                                                 repository: its answers show what the files do
+                                                 not say. --change: a real change in plain
+                                                 words (default: the first business feature)
     foundation.py design-check [--feat FEAT-000 | --dir PATH]
                                                  is the design set complete, confirmed and isolated
                                                  (no UNKNOWN, CSS only in a component block,
@@ -88,6 +93,7 @@ from kitlib import (  # noqa: E402
     appnotes,
     audience,
     coderoots,
+    coldtest,
     convention,
     design,
     designflow,
@@ -152,6 +158,7 @@ def main(argv=None):
             "design-check",
             "design-new",
             "repo-check",
+            "cold-test",
         ],
     )
     parser.add_argument("--cwd", default=".")
@@ -246,7 +253,10 @@ def main(argv=None):
         + "; may be given more than once",
     )
     parser.add_argument("--write", action="store_true", help="scan: keep the result")
-    parser.add_argument("--dir", help="design-check, design-new, repo-check: a repository folder")
+    parser.add_argument(
+        "--dir", help="design-check, design-new, repo-check, cold-test: a repository folder"
+    )
+    parser.add_argument("--change", help="cold-test: a real change to ask about, in plain words")
     parser.add_argument("--component", help="design-new: the component's name, e.g. button")
     parser.add_argument("--screen", help="design-new: the screen's name, e.g. checkout")
     parser.add_argument(
@@ -429,6 +439,9 @@ def main(argv=None):
             }
             print(json.dumps(out, indent=2))
             return 1 if findings else 0
+        if a.command == "cold-test":
+            print(json.dumps(_cold_test(a, root, scope, base), indent=2, ensure_ascii=False))
+            return 0
         path = _profile_path(root, scope)
         data = stack.load(path) or stack.empty()
         if a.command == "set":
@@ -874,6 +887,27 @@ def _convention_files(profile, tooling) -> list[str]:
 def layout_shared(name: str) -> dict[str, str]:
     """The shared big-picture documents of a repository with several apps."""
     return {rel: layout.shared_doc_md(rel, name) for rel, _, _ in layout.SHARED_DOCS}
+
+
+def _cold_test(a, root, scope, base) -> dict:
+    """The brief of the cold test (kitlib/coldtest.py)."""
+    if not a.dir:
+        raise ValueError("cold-test needs --dir PATH: the repository, never the spec folder")
+    folder = Path(a.dir).resolve()
+    saved = (stack.load(_profile_path(root, scope)) or {}).get("tooling") or {}
+    apps = [foundation.layer_folder(saved, k) for k in foundation.sub_projects(saved)]
+    if not coldtest.material(folder, apps):
+        raise ValueError(f"{folder} has no AGENTS.md to test")
+    change = coldtest.plain(a.change or "") or coldtest.example(base)
+    if not change:
+        raise ValueError("no business feature yet: name a real change with --change WORDS")
+    asked = coldtest.questions(change, len(apps) > 1)
+    return {
+        "brief": coldtest.brief(folder, asked),
+        "next": "start one new agent with this brief and nothing else (foundation.md, Cold "
+        "test); no agent to start: print the brief for the owner to paste into a new session, "
+        "and report the test as not run",
+    }
 
 
 def _repo(root, scope) -> Path | None:
