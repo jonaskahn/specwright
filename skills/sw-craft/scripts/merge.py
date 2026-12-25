@@ -11,7 +11,6 @@ Exit codes: 0 ok, 2 usage or file error.
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
@@ -39,16 +38,6 @@ def _load(path: Path):
     return text, parsed
 
 
-def _set_fm(text: str, key: str, value: str) -> str:
-    """Set one scalar front-matter key in place (added before the closing ---)."""
-    head, sep, body = text.partition("\n---\n")
-    if re.search(rf"^{key}:.*$", head, re.M):
-        head = re.sub(rf"^{key}:.*$", f"{key}: {value}", head, count=1, flags=re.M)
-    else:
-        head = head + f"\n{key}: {value}"
-    return head + sep + body
-
-
 def v1(root: Path, scope: str, base: Path, feat: str, target: str) -> dict:
     """Mark a feature as version 1 of an existing feature, from a confirmed analysis."""
     path = base / "analysis" / "as-is" / f"{target}.analysis.md"
@@ -65,7 +54,7 @@ def v1(root: Path, scope: str, base: Path, feat: str, target: str) -> dict:
         )
     rel = path.relative_to(base).as_posix()
     for key, value in (("origin", "as-is"), ("version", "1"), ("analysis", rel)):
-        text = _set_fm(text, key, value)
+        text = frontmatter.set_key(text, key, value)
     fsio.atomic_write(spath, text)
     return {"feature": feat, "origin": "as-is", "version": 1, "analysis": rel}
 

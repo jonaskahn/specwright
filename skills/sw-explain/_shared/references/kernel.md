@@ -8,7 +8,9 @@ No skill repeats these rules.
 - Resolve `references/`, `scripts/`, `assets/` and `_shared/` against the loaded skill directory, never the session working directory. `_shared/` is the skill's own bundled copy (`<skill folder>/_shared/`).
 - Use only shipped scripts; never download or generate runtime code.
 - In a code repo, write only inside `.specwright/` unless asked. Registered code roots
-  (`code_roots`) are read-only evidence.
+  (`code_roots`) are read-only evidence, except in a build session the person started: it writes
+  code; planning never does.
+- `workspace.py` ships only in sw-start: other skills call `../sw-start/scripts/workspace.py`. A sibling skill a `../sw-*` path names but not installed: name it and stop.
 - Every kit file lives inside `.specwright/`: briefs, backlog, features, tasks, plans, review
   packs, reports, prompts, scratch. Never write one at the repo root or in a code folder.
   Never reshape the code's folders to match the spec.
@@ -94,7 +96,8 @@ No skill repeats these rules.
 ## Status first and last
 Every piece of work writes its state as its **first** step and again as its **last** step, so
 the boards, the console and every other agent always show what is being worked on and where it
-ended. Never edit a status by hand; the commands write it.
+ended. Never edit a status by hand; the commands write it. Read-only answers (sw-explain) write
+none.
 
 | Work | First step | Last step |
 | --- | --- | --- |

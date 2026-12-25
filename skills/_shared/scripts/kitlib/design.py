@@ -27,7 +27,6 @@ from typing import Any
 
 from kitlib import frontmatter, paths, schema
 
-FORMAT_SOURCE = "google-labs-code/design.md (version alpha)"
 DESIGN_FILE = "DESIGN.md"
 DOCS = "docs/design"
 COMPONENTS = f"{DOCS}/components"

@@ -22,7 +22,7 @@ tasks; `covers:` says which), `work/<group>/FEAT-NNN/plans/prompts/` (derived), 
 `Status:`, `Evidence:` and `Checks:` lines of the feature's tasks, and the `status:` of the
 plans and the feature, which follow the tasks through `scripts/forge.py plan|status|verify`.
 When the owner decides a deferred foundation here: the `tooling` answers in `stack.yaml`
-through `_shared/scripts/foundation.py set` (nothing else).
+through `_shared/scripts/foundation.py set`, and the stack profile (`_shared/scripts/stack.py advise|lock`) when planning is blocked on it (nothing else).
 
 ## Steps
 
@@ -36,38 +36,24 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    approval, or whose tasks are missing, unconfirmed or stale (`_shared/scripts/chain.py gate
    plans --feat FEAT-NNN`). Not passing → hand back to sw-craft (`_shared/references/chain.md`).
 3. **Choose what to plan** (`references/scope-gate.md`), from `forge.py scope`:
-   - **Plans run in parallel.** `forge.py scope` recommends **free** tasks: not started, their
-     dependencies done. Planning one on an open dependency only warns; it starts once they are
-     done. Planning claims it: `Status by:` names the person and the agent, and `forge.py`
-     commits and pushes the claim at once (with checkpoint `commit` or `off` the claim stays on
-     this machine: say so, `references/scope-gate.md`), and again on done or blocked, so other
-     machines and the team see it (`git pull` before you plan). A task someone else holds is theirs
-     (`taken`): plan another, or take it over only after that person says yes
-     (`forge.py takeover TASK|FEAT --reason "…" --confirm`, kept in the activity log). One
-     person may run many sessions or sub-agents: a claim is the person's. Two plans that change
-     one file only warn (`warnings`). **Nothing ready** (`gate: stop`, `nothing_ready`:
-     everything built, taken or waiting) → say who builds what and what waits, and stop: write
-     no plan and no code. A pending DEC or blocking Dev question holds only the features it
-     names. A **blocked** task holds no claim and no feature-level wait; a task that names it in
-     `Depends on` still waits. It carries its reason and stays listed (`blocked_tasks`).
-     **Depends on means complete first**: a feature waits until every feature it depends on is
-     done or **settled** (every task done or blocked, at least one done), the foundation
-     included; a task waits for each task it names, in any feature. Building on a settled
-     feature, its item names the tasks still blocked there (`notes`): check the plan does not
-     need them, else wait.
-   - **Order.** The foundation group leads: FEAT-000, then the skeletons (one per app,
-     `_shared/references/skeleton.md`); then the current milestone (`milestone`), the wave and
-     the ID. A business feature waits for the skeleton of each app layer its tasks touch. The
-     person may pick any eligible feature; a later milestone is never refused. The foundation
-     and the skeletons hold **plans** only, never the features or tasks sw-craft writes. So a
-     feature may reach you with tasks confirmed before they are built.
+   - **Plans run in parallel.** Claims, take-over, blocked tasks and what each plan waits for
+     are in `references/scope-gate.md` (Claims and take-over, Order). Planning claims a free
+     task (`Status by:`) and pushes the claim at once; `git pull` before you plan. Take over a
+     task only after the person who holds it says yes. **Nothing ready** (`gate: stop`) → say
+     who builds what and what waits, and stop: write no plan and no code.
+   - **Order.** The foundation leads, then the skeletons, then the current milestone, the wave
+     and the ID (`references/scope-gate.md`, Order). The person may pick any eligible feature;
+     a later milestone is never refused. The foundation and the skeletons hold **plans** only,
+     never the features or tasks sw-craft writes. So a feature may reach you with tasks
+     confirmed before they are built.
    - One named, eligible feature with a clean state proceeds. Its own in-flight work or an
      existing plan → confirm first. Nothing named → the scope menu, the next feature recommended.
-   - `gate: stack` (a feature writes code and the stack is not locked) → lock it with
-     `stack.options` or the stack advisor (`_shared/references/stack-advisor.md`) before any plan.
+   - `gate: stack` (a feature writes code and the stack is not locked) → lock it
+     yourself with `stack.options` or the stack advisor (`_shared/references/stack-advisor.md`),
+     on the owner's yes and with no hand-back, before any plan.
    - `gate: foundation` (the owner deferred it) → ask once with `foundation.options` and the
      `foundation.waiting` features (`_shared/references/foundation.md`, Decide later): set up
-     now (`foundation.py questions` and `set`, then sw-craft drafts FEAT-000 and forge plans it
+     now (`foundation.py questions` and `set`, then sw-craft reserves and drafts FEAT-000 and forge plans it
      first), decline (`foundation.py set --decline`), or not now (`forge.py scope …
      --foundation-later`).
    - **One session, just in time** (`plan_size`, no question): `whole` when every task is free
@@ -112,8 +98,7 @@ A nested CR (a change to touched features) has its own tasks and plan
 (`work/<group>/FEAT-NNN/changes/CR-NNN/`) and its own brief (`task_prompts.py --cr CR-NNN`, then
 `session start|end CR-NNN/1`); the features' own plans and evidence stay.
 Decisions made while planning: record a DEC on the feature and send the change up the chain
-(feature, tasks, then this plan; `chain.py apply DEC-NNN --to FEAT-NNN --layer plan`). A DEC
-still to take in, or a blocking Dev question, holds only the plans of the features it names.
+(feature, tasks, then this plan; `chain.py apply DEC-NNN --to FEAT-NNN --layer plan`).
 `chain.py status` shows nothing stale or pending before prompts are handed over.
 
 ## Status loop
@@ -199,7 +184,7 @@ that cannot be built, tasks that contradict the feature) back to sw-craft, never
 
 | Need | File |
 | --- | --- |
-| Task field rules, examples | references/task-format.md |
+| Task field rules, examples | _shared/references/task-format.md |
 | Detailed plan sections, Verify, E2E, wording | references/plan-detail.md |
 | Stack lock, changes, check | references/stack.md |
 | Agent prompt layout | references/task-prompts.md |

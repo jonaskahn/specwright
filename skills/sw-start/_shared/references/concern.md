@@ -19,7 +19,7 @@ a person decides it, and the smallest fitting piece of work carries it.
 
 | When | Who | How |
 |---|---|---|
-| Stack lock, foundation | sw-start | `record.py concern new --raised-by sw-start --kind <k> --title …` |
+| Stack lock, foundation | sw-start (sw-forge for a stack lock at planning) | `record.py concern new --raised-by sw-start --kind <k> --title …` |
 | Discover, Shape, as-is | sw-craft | `--raised-by sw-craft`, `--touches FEAT-NNN` when a feature exists |
 | Review lens finding | sw-craft | `--raised-by review`: a finding that needs a technical decision, not a feature edit |
 | Building a task | sw-forge | `forge.py concern TASK-… --kind <k> --title … --evidence …` |
@@ -46,8 +46,8 @@ is agreed into the record's Options section as you go.
    HTTP caching headers, an in-process store, a shared store, a precomputed view.
 3. **Trade-offs.** Per option: correctness (stale data, invalidation, ordering), data scope
    (shared, per tenant, per user: a leak risk), cost, run and repair effort, what breaks.
-4. **Stack impact.** A new service, library or runtime reopens the stack lock (sw-start,
-   `stack.py`); it needs the owner's fresh yes. Say so before the choice.
+4. **Stack impact.** A new service, library or runtime reopens the stack lock
+   (`stack.py`; sw-start at setup, sw-forge at planning); it needs the owner's fresh yes. Say so before the choice.
 5. **Measurable acceptance.** The numbers that prove it worked: a percentile at a load, a
    hit ratio, a staleness limit, a recovery time. They become the tasks' Done when or the
    technical feature's criteria.

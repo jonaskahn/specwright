@@ -24,7 +24,6 @@ ILLUSTRATED = "illustrated"
 NEEDS = "needs illustration"
 NONE = "no illustration"
 CHECK = "check illustration"
-CHIPS = (ILLUSTRATED, NEEDS, NONE, CHECK)
 
 # Optional trailing "s" so "customers" counts as customer. Hyphenated words stay out.
 ROLES = (

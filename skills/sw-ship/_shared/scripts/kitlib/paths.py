@@ -55,7 +55,6 @@ DESIGN_SET = "design"
 # The group a feature lands in when none was named, and the group of FEAT-000.
 DEFAULT_GROUP = "general"
 FOUNDATION_GROUP = "foundation"
-GROUP_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 _FEAT = "FEAT-[0-9][0-9][0-9]*"
 _CR_DIR = re.compile(r"CR-\d{3}")
 
@@ -77,7 +76,6 @@ WRITE_LOG = f"{META}/write-log.md"
 # The trace matrix: rows come from the spec, but sign-off, tracker, drift and test cells are set
 # by hand-run commands, so it is truth, not generated.
 RTM = f"{META}/rtm.md"
-SCAN_DECISIONS = f"{META}/scan-decisions.tsv"
 PROVENANCE = f"{META}/provenance"
 
 # Generated.
@@ -95,9 +93,7 @@ INVENTORY = f"{GENERATED}/inventory.json"
 # Run.
 SCRATCH = f"{RUN}/work"
 HISTORY = f"{RUN}/history"
-LIFECYCLE_LOCK = f"{RUN}/lifecycle.lock"
 LIFECYCLE_PENDING = f"{RUN}/lifecycle-pending.json"
-PUBLISH_PLAN = f"{RUN}/publish-plan.md"
 
 # One generated `INDEX.md` board per spec folder: what the folder holds, its state, the next
 # action and one row per child (kitlib/boards.py). A board is never an input: every scanner
@@ -124,10 +120,6 @@ def group_slug(name: str) -> str:
     """A group name as its folder name: lower case, words joined by `-`."""
     slug = re.sub(r"[^a-z0-9]+", "-", str(name).strip().lower()).strip("-")[:40].strip("-")
     return slug or DEFAULT_GROUP
-
-
-def work_dir(base: Path) -> Path:
-    return base / WORK
 
 
 def group_dir(base: Path, group: str) -> Path:
@@ -319,11 +311,6 @@ def plan_files(base: Path) -> list[Path]:
     return sorted(base.glob(f"{WORK}/*/{_FEAT}/{PLANS}/*.plan.md"))
 
 
-def item_dirs(base: Path) -> list[Path]:
-    """Every feature folder."""
-    return sorted(p for p in (base / WORK).glob(f"*/{_FEAT}") if p.is_dir())
-
-
 def meta(base: Path, rel: str) -> Path:
     """A `.metadata` path constant from this module, resolved under one project base."""
     return base / rel
@@ -389,21 +376,7 @@ def record_file(base: Path, ident: str) -> Path | None:
     return nested[1] if nested else None
 
 
-def all_records(base: Path) -> list[Path]:
-    root = base / RECORDS
-    found = sorted(p for p in root.glob("*/*.md") if p.name != VIEW_NAME) if root.is_dir() else []
-    return sorted([*found, *nested_cr_files(base)], key=lambda p: p.name)
-
-
 SHARED_DIAGRAMS = f"{ANALYSIS}/diagrams"
-
-
-def diagrams_home(base: Path, name: str) -> Path:
-    """Where a diagram file lives: its feature's `diagrams/`, else the shared analysis folder."""
-    match = re.match(r"(FEAT-\d{3,})", name)
-    if match and group_of(base, match.group(1)):
-        return diagrams_dir(base, match.group(1))
-    return base / SHARED_DIAGRAMS
 
 
 def diagram_files(base: Path, pattern: str = "*") -> list[Path]:

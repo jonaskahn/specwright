@@ -40,7 +40,6 @@ JIRA_KEY = re.compile(r"^[A-Z][A-Z0-9]+-\d+$")
 TRACKER_KEY = re.compile(
     r"^(?:[A-Z][A-Z0-9]+-\d+|[\w.-]+(?:/[\w.-]+)+#\d+|[\w.-]+(?:/[\w.-]+)*&\d+)$"
 )
-FOLDED = {"ac", "task", "plan", "tasks-file", "feature-file"}
 FM_RELATIONS = {
     "bo": "realizes",
     "br": "governed_by",

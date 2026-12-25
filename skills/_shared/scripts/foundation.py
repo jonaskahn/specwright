@@ -128,26 +128,6 @@ def _profile_path(root, scope):
     return stack.path_for(root, scope)
 
 
-def _splice(text: str, sections: dict[str, str]) -> str:
-    """Replace each named top-level section body, keeping front matter and Identity."""
-    for name, body in sections.items():
-        pattern = re.compile(rf"(^## {re.escape(name)}\n)(.*?)(?=^## |\Z)", re.M | re.S)
-        if not pattern.search(text):
-            raise ValueError(f"feature has no '## {name}' section")
-        replacement = "\n" + body.strip() + "\n\n"
-        text = pattern.sub(lambda m, rep=replacement: m.group(1) + rep, text, count=1)
-    return foundation.drop_empty_decisions(text)
-
-
-def _set_fm(text: str, key: str, value: str) -> str:
-    head, sep, body = text.partition("\n---\n")
-    if re.search(rf"^{key}:.*$", head, re.M):
-        head = re.sub(rf"^{key}:.*$", f"{key}: {value}", head, count=1, flags=re.M)
-    else:
-        head += f"\n{key}: {value}"
-    return head + sep + body
-
-
 @live.fresh_after
 def main(argv=None):
     parser = argparse.ArgumentParser(
@@ -713,10 +693,10 @@ def main(argv=None):
         sections = foundation.feature_sections(
             tooling, bo, feat.split("-")[1], targets, existing=found, program=spot
         )
-        text = _splice(text, sections)
-        text = _set_fm(text, "kind", "foundation")
+        text = foundation.drop_empty_decisions(frontmatter.splice_sections(text, sections))
+        text = frontmatter.set_key(text, "kind", "foundation")
         if bo and not fm.get("bo"):
-            text = _set_fm(text, "bo", f"[{bo}]")
+            text = frontmatter.set_key(text, "bo", f"[{bo}]")
         fsio.atomic_write(feature_doc, text)
         name = str(workspace.load(base / workspace.FLAT_MANIFEST).get("name") or scope)
         out = paths.foundation_dir(base, feat)

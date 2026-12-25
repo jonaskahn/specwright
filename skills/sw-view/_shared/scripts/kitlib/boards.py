@@ -34,7 +34,6 @@ from kitlib import (
     waves,
 )
 
-HEADER_LINES = 6
 _DONE = "done"
 
 

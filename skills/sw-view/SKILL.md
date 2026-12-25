@@ -39,7 +39,7 @@ Each action runs first on a throwaway copy of the workspace (the dialog shows th
 the script's refusal), then on the person's confirm. It is refused while a parallel run is
 open or when the item changed since the page showed it. Writes need the page's session token
 and its own origin. Nothing is committed: the next `finish.py` or checkpoint commits. The next
-`start.py --brief` (and the session hook) lists what was done in the console. Layout of the
+`../sw-start/scripts/start.py --brief` (and the session hook) lists what was done in the console. Layout of the
 actions and forms: `references/console.md`.
 
 ## Live
@@ -64,7 +64,7 @@ Node not approved; console/ has local changes; packed console fails its checksum
 
 ## Finish
 
-Report the address and what each screen reads. Then return to the run (`start.py` `handoff`).
+Report the address and what each screen reads. Then return to the run (`../sw-start/scripts/start.py handoff`).
 
 ## Load only when
 

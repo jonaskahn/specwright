@@ -36,7 +36,7 @@ task, status) and `record.py accept-change`; the functions below are what those 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -98,10 +98,6 @@ def locate(base: Path, cr: str, feat: str | None = None) -> tuple[str, Path]:
     if found is None:
         raise ValueError(f"no nested change request {cr}; in-place ones live in records/changes/")
     return found
-
-
-def is_nested(base: Path, cr: str) -> bool:
-    return paths.find_cr(base, cr) is not None
 
 
 def _read(path: Path) -> tuple[dict[str, Any], str, str]:
@@ -1331,13 +1327,6 @@ def open_for(base: Path, feat: str) -> list[str]:
 
 
 # ---- creating -----------------------------------------------------------------------------------
-
-
-@dataclass
-class Opened:
-    path: Path
-    text: str
-    summary: list[str] = field(default_factory=list)
 
 
 def _table(header: list[str], rows: list[list[str]]) -> str:

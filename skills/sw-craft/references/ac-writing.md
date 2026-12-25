@@ -5,7 +5,7 @@ Given = an existing state. When = one event. Then = an observable result.
 - Derive each clause from the agreed Purpose and your analysis.
 - Every fact cites a source, an answered Q or a DEC the owner made.
 - Never copy a source's wording or proposed solution as a criterion until the owner confirms it.
-- A fact nobody gave stays `[NEEDS CLARIFICATION: Q-NNN]`. The feature cannot pass review with it.
+- A fact nobody gave stays a clarification marker (`_shared/references/stop-and-ask.md`).
 - Never invent an event or a number.
 - `And` extends a state or result. It never hides a second scenario.
 - Plain G/W/T text. No executable Gherkin dependency.

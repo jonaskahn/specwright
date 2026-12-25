@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -69,3 +70,24 @@ def update(text: str, changes: dict[str, Any]) -> str:
     merged = dict(fm)
     merged.update(changes)
     return render(merged, body)
+
+
+def set_key(text: str, key: str, value: str) -> str:
+    """Set one scalar front-matter key in place (added before the closing ---)."""
+    head, sep, body = text.partition("\n---\n")
+    if re.search(rf"^{key}:.*$", head, re.M):
+        head = re.sub(rf"^{key}:.*$", f"{key}: {value}", head, count=1, flags=re.M)
+    else:
+        head += f"\n{key}: {value}"
+    return head + sep + body
+
+
+def splice_sections(text: str, sections: dict[str, str]) -> str:
+    """Replace each named top-level `## ` section body; raise ValueError when one is missing."""
+    for name, body in sections.items():
+        pattern = re.compile(rf"(^## {re.escape(name)}\n)(.*?)(?=^## |\Z)", re.M | re.S)
+        if not pattern.search(text):
+            raise ValueError(f"feature has no '## {name}' section")
+        replacement = "\n" + body.strip() + "\n\n"
+        text = pattern.sub(lambda m, rep=replacement: m.group(1) + rep, text, count=1)
+    return text

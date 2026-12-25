@@ -21,9 +21,12 @@ Where an answer goes:
   or later. Its answer (`record.py q answer`) writes the decision record, as below.
 
 Question limits (the one rule; other files point here): at most five at once; in Discover one
-or two per turn; at routing at most two. Rank by blocking impact, then uncertainty, then rework
+or two per turn; at routing an existing workspace at most two (sw-start's first-run intake uses
+the general five). Rank by blocking impact, then uncertainty, then rework
 cost.
-Keep at most three clarification markers per document; move the rest into question records.
+Keep at most three clarification markers (`[NEEDS CLARIFICATION: Q-NNN]`) per document, only in
+a draft, only for a non-blocking unknown found while writing, each linked to a real Q; move the
+rest into question records. Review accepts none (sw-craft `clarity-gate.md`).
 In a parallel batch the lead merges the workers' questions and asks five at a time. Use this shape:
 
 > Q1 [blocking] Which refund window applies? Checked SRC-0001 and SRC-0002.

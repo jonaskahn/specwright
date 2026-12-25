@@ -58,7 +58,11 @@ Each project's foundation lands in its own folder: `AGENTS.md`, `DESIGN.md`,
 project's, and its `AGENTS.md` is complete on its own. The parent folder gets one `AGENTS.md`
 and a shared `docs/` for the big picture. That `AGENTS.md` is the index of the projects: their
 folders, what each is built with, which file to read for which change, and in which order a
-contract between them changes. It repeats no rule of a project (`foundation.md`, Several projects). A project folder may be a git submodule. A project needs its own code folder before
+contract between them changes. It repeats no rule of a project (`foundation.md`, Several projects). It is written as
+`foundation/program/AGENTS.md` beside each project's feature (`kitlib/program.py`), with the
+shared big-picture documents in `foundation/program/docs/` (the same set as for separate
+apps). Each project's foundation adds or refreshes its own line; an existing map or document is
+merged, never replaced. A project folder may be a git submodule. A project needs its own code folder before
 its foundation is drafted.
 
 ## The console

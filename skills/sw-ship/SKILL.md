@@ -29,9 +29,9 @@ Recap before you open a file (kernel.md, Data).
 
 Status first and last (kernel.md): the first command on each item is `_shared/scripts/agents.py working <ITEM>... --skill sw-ship --doing "<a few words>"`; the last is Finish, with `--item` for each item.
 
-1. **Detect.** `workspace.py tracker get` names the tracker. Say once which session tool or
+1. **Detect.** `../sw-start/scripts/workspace.py tracker get` names the tracker. Say once which session tool or
    CLI will write (Jira, GitHub or GitLab MCP server; `gh`; `glab`). None, or no tracker set →
-   deliver Markdown and offer setup (`workspace.py tracker set --kind ...`). A stored
+   deliver Markdown and offer setup (`../sw-start/scripts/workspace.py tracker set --kind ...`). A stored
    preference is never permission.
 2. **Scope.** Require an explicit publish request and items accepted or later
    (`references/publish-protocol.md`) with a current approval;

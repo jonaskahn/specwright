@@ -2,7 +2,7 @@
 """Report where a Specwright workspace stands and which skill comes next. Read-only.
 
 Exit codes: 0 report produced, 2 usage or unreadable workspace, 3 a choice is required
-(for example two spec roots in one folder). With --hook it prints at most ten lines, and
+(for example two spec roots in one folder). With --hook it prints at most twelve lines, and
 nothing at all when no spec root is found.
 """
 
@@ -1076,7 +1076,9 @@ def main(argv=None):
         }
         data["identity"] = identity.current(Path(args.cwd).resolve()).as_dict()
         if args.hook or args.brief:
-            print("\n".join(hook_lines(data) if args.hook else brief(data)))
+            lines = hook_lines(data) if args.hook else brief(data)
+            if lines or not args.hook:
+                print("\n".join(lines))
             _mark_console_seen(Path(args.cwd).resolve(), data)
             return 0
         print(json.dumps(data, indent=2, sort_keys=True))

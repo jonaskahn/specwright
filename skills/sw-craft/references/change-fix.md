@@ -72,7 +72,8 @@ feature and action:
 - `reword` swaps words in the criteria, rules and NFRs it names, or in the whole feature (`all`).
   Prefer it: it needs no new criterion text. It is the only way to change a rule.
 - `change` and `add` write the full criterion under Delta criteria (`Changes: AC-002-3`,
-  `Changes: new FEAT-002`). `remove` gives the reason as Source.
+  `Changes: new FEAT-002`). `remove` gives the reason as Source. `keep` records a criterion left
+  as it is. Rule edits go under Proposed wording.
 - What the table does not name stays, and its tests stay green. Write a Must not change section
   only to name criteria this change could easily break.
 

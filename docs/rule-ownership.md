@@ -16,11 +16,20 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 | BA-only gates: what may hold a feature, an accept or tasks | shared kernel (Gates) | chain, handoff, lifecycle and craft point to it; craft gates read BA state only (design work included); the foundation, skeletons, plans, builds, technical concerns, blocking Dev questions and pending DECs hold the plans of the features they affect, nothing else |
 | Design (project design set, screens) | shared design-handoff | BA work drawn in sw-craft at `design/`; never waits for FEAT-000 or the stack lock; FEAT-000 brings the confirmed set into the repo and its plan waits for it |
 | Role boundary and automatic flow | shared handoff (The role boundary) | start routing, craft completion, governance, lifecycle and completion point to it; acceptance ends BA, explicit forge starts Dev; at the Dev boundary start offers a cross-skill menu and the user's choice starts forge |
+| Tech stack profile | shared stack-advisor; sw-start step 5 | sw-start detects and confirms it at setup; sw-forge runs the advisor and locks it when planning is blocked on it; sw-craft only reads it |
 | Lifecycle and status | shared lifecycle/status-map; schema constants | Transition scripts, board and task progress; eligibility is not authorization; an incomplete transaction blocks its target only |
 | Questions and unanswered decisions | shared stop-and-ask (question limits included) | Craft methods supply examples, not alternate defaults; every other file points to its limits; a business question holds its feature, a blocking Dev question or pending DEC only the Dev plans of the features it names |
 | Changing a feature (in place, nested CR, version 1) | shared chain (Changes); craft change-fix | `record.py change` is the only path for content; lifecycle `return-*` serves untouched features and never edits content; a touched feature keeps its FEAT ID and takes a nested CR; one change is one CR for every feature it reaches, and it alone writes their new text; a change never sets a group's round back |
 | Technical concerns | shared concern | Discussed where raised; the BA sees a builder's concern as information only; a station's concern holds the Dev plans of the features it touches, a builder's only its task |
-| Tasks, field ownership and evidence | shared task-format | craft/forge references are pointers; coverage and progress checks enforce the contract |
+| Tasks, field ownership and evidence | shared task-format | sw-craft and sw-forge name it directly (the two stubs are gone); coverage and progress checks enforce the contract |
+| Claims, take-over, plan order | sw-forge scope-gate | forge SKILL.md, forge procedure and chain point to it; short warnings stay local (write nothing before the yes; take over only after that person says yes; write no plan and no code when nothing is ready) |
+| Dev question and pending decision | stop-and-ask; kernel (Gates) | chain and scope-gate point to them |
+| Skeleton: when offered and reserved | shared skeleton (When) | sw-start step 6 points to it and keeps only "sw-start reserves, sw-craft drafts" |
+| Who draws; design file layout | shared design-handoff; design-docs | foundation and forge plan-detail point to them |
+| Program map | shared projects (Agent files per project) | foundation points to it |
+| Discover, Shape and review steps | sw-craft SKILL.md | craft procedure and review-procedure keep only what SKILL.md lacks |
+| Parallel worker rules | shared parallel-writers | craft feature-procedure and parallel-spec point to it |
+| Clarification markers | shared stop-and-ask (limit of three); craft clarity-gate (none at review) | feature-procedure, ac-writing and parallel-spec point to them |
 | Completion, bounded repair, checkpoint | shared completion/checkpoint | finish.py owns orchestration; no per-worker checkpoint or silently waived gate; a checkpoint stages only what its command wrote and fails safely (nothing committed) when a shared file's owner is unclear |
 | Trace/registry/data ownership | shared RTM/data contracts; runtime owner tables | Script-enforced columns remain separate from input writers; `rtm.md` is tracked truth in `.metadata/`; console never writes data |
 | Source-backed ACs, rules and thresholds | craft ac-writing/business-rules/nfr-defaults | Feature template and compiler coverage preserve unknowns, examples and stable IDs |
@@ -35,7 +44,7 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 
 ## Consolidation disposition
 
-- The two owned task-format schemas become pointers to the shared union of their rules.
+- The two owned task-format schemas are gone: sw-craft and sw-forge point straight at the shared one.
 - Obsolete automatic craft-to-forge instructions and examples are replaced by the role boundary.
 - The unimplemented builder-profile debate bypass is removed, not implemented.
 - Feature-only publishing claims are removed; explicitly selected feature and task levels remain supported.

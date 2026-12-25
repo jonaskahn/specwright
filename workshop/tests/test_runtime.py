@@ -390,6 +390,22 @@ class StartTests(unittest.TestCase):
         self.assertIn("Node 24 is not installed", missing)
         self.assertNotIn("Node 24", present)
 
+    def test_an_empty_hook_result_prints_nothing(self):
+        spec = importlib.util.spec_from_file_location("sw_start_for_hook", START)
+        start = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(start)
+        out = io.StringIO()
+        with (
+            mock.patch.object(start, "report", return_value={"fresh_setup": True}),
+            mock.patch.object(start, "runtime_state", return_value={}),
+            mock.patch.object(start.identity, "current") as current,
+            mock.patch.object(start, "_mark_console_seen"),
+            mock.patch("sys.stdout", out),
+        ):
+            current.return_value.as_dict.return_value = {}
+            self.assertEqual(start.main(["--hook", "--cwd", "."]), 0)
+        self.assertEqual(out.getvalue(), "")
+
 
 if __name__ == "__main__":
     unittest.main()

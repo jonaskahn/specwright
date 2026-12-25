@@ -6,7 +6,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
 
 1. Resolve scope before writing: explicit scope, qualified ID, project path, flat
    manifest, otherwise ask. Read existing evidence first. Decide new, resume or amendment
-   from files, not memory. An unaccepted idea goes to sw-craft. Reserve no FEAT before the
+   from files, not memory. An unaccepted idea goes back to Discover. Reserve no FEAT before the
    owner accepts the split (`_shared/references/governance.md`). For the chosen item run _shared/scripts/graph.py context.
    Read its answered questions, decisions, pending amendments and cited sources first.
    Cite with `cite.py stamp`, never retyped quotes.
@@ -44,7 +44,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    every rule branch, boundaries, enumerated errors. Write each as a
    bulleted list with the keywords in bold (`- **Given** …`, `- **When** …`, `- **Then** …`;
    layout in that file). Derive each clause from the agreed Purpose and your analysis. Its
-   facts cite a source, an answered Q or a DEC. A missing fact stays `[NEEDS CLARIFICATION: Q-NNN]` and
+   facts cite a source, an answered Q or a DEC. A missing fact stays a clarification marker and
    goes back to the owner before review. AC IDs stay stable. New
    numbers exceed every number used for this FEAT. Withdrawn IDs stay as tombstones, for
    example "~~AC-001-4~~ withdrawn — CR-001".
@@ -89,10 +89,9 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    show it. A detail you chose yourself is one bullet under `## Check before you accept`, the
    first thing the owner reads: say what you chose and what it changes. An unknown that
    stays open becomes a Q record. A blocking
-   question found before drafting sends the feature back to Discover. A draft may hold up to
-   three `[NEEDS CLARIFICATION: Q-NNN]` markers, only for non-blocking unknowns found while
-   writing, each linked to a real Q. Review accepts none (`references/clarity-gate.md`). If
-   more uncertainty remains, narrow scope or go back to Discover.
+   question found before drafting sends the feature back to Discover. Clarification markers
+   follow `_shared/references/stop-and-ask.md`. If more uncertainty remains, narrow scope or
+   go back to Discover.
    Never bury questions in invented "None" values. Unanswered questions stay open; no default
    is written as a rule. Hold dependent work and continue independent items. List unresolved
    Q references in Open questions, non-blocking ones included. Answer every business question
@@ -121,7 +120,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
     carries it (`_shared/references/status-map.md`).
 12. Gherkin export, when requested: scripts/export_feature.py <feature>.
 13. Tasks (per feature, written with it): the feature's `## Tasks` section, outside its hash;
-    format in `references/task-format.md`; `chain.py tasks-stamp FEAT-NNN` stamps it and the
+    format in `_shared/references/task-format.md`; `chain.py tasks-stamp FEAT-NNN` stamps it and the
     feature's accept confirms it. Every new
     task carries `Status: not-started`. Only sw-forge writes `Evidence:`, when the code
     elsewhere proves a task done. sw-forge checks coverage, never by an edit of the feature's status.
@@ -136,11 +135,8 @@ Two or more accepted, reserved features of one scope with no feature yet (or sev
 drafts) are written as one run, in parallel when the host can (`parallel` setting). Under
 `flow: auto` there is no entry question; under `guided` one yes covers the batch
 (`references/parallel-spec.md`, Lead). Follow references/parallel-spec.md and
-_shared/references/parallel-writers.md: `_shared/scripts/batch.py` claims the items. A worker
-writes only its own `work/<group>/FEAT-NNN/FEAT-NNN.*` files. Each item is checked (write
-guard, data refresh, shown in the console) as soon as it returns. Questions, trace and lint
-are saved once after the run. One feature or an amendment of published content stays outside a
-run; a host without sub-agents runs the same loop one item at a time.
+_shared/references/parallel-writers.md (claims, the write guard, what the lead saves after the
+run). One feature or an amendment of published content stays outside a run.
 
 ## Consumer check
 
@@ -154,7 +150,6 @@ Defaults never resolve conflicting policy or approvals.
 
 ## Gotchas
 
-- Parallel workers never touch records, registry, RTM or siblings; the lead does, after the guard passes.
 - The tracker wins for published feature text.
 - Withdrawn AC numbers stay reserved even when their text no longer ships.
 - A performance number without load and a measurement method is not a usable NFR.

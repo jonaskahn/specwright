@@ -25,7 +25,8 @@ where the spec history lives (`workspace.py repo set`), the stack profile
 (`_shared/scripts/foundation.py set`) and, on the owner's yes, the foundation reservation
 (FEAT-000, which sw-craft drafts), the skeleton decision per app
 (`_shared/scripts/skeleton.py set`) and their reservations (FEAT-001 …, group `foundation`).
-Never a product feature, task, plan or tracker issue.
+Status changes through `scripts/transition.py`, never feature content. Never a product
+feature, task, plan or tracker issue.
 
 ## Steps
 
@@ -55,12 +56,12 @@ Never a product feature, task, plan or tracker issue.
    a yes: load sw-craft and run `../sw-craft/scripts/analyze.py discover --cwd <repository>
    --confirm-scan`, then follow `../sw-craft/references/repository-context.md`. Existing work
    is reconciled, never replaced. On resume ask only about new gaps or changed evidence.
-5. **Stack** (`stack.status`; sw-start owns it, the other skills only check it).
+5. **Stack** (`stack.status`; sw-start detects and confirms it at setup; when it is still open at planning, sw-forge runs the advisor and locks it).
    `missing` with code → `stack.py detect --write`, show the layers, ask lock or edit;
    `proposed` → show it, ask once; on yes `stack.py lock --confirm <hash shown>`.
    `advise` (nothing to read) → the stack advisor: questions about the app, then 2–3 stacks with
    tradeoffs (`_shared/references/stack-advisor.md`). "Decide later" → `stack.py advise defer`;
-   sw-forge asks before the first plan that writes code. `deferred` → do not ask again. A
+   sw-forge asks and locks it before the first plan that writes code. `deferred` → do not ask again. A
    `foundation:` line from `lock`, or `foundation.design: undecided`, means the stack gained a UI
    layer: ask the design question and save it (`_shared/references/foundation.md`). With a
    UI layer, also ask who draws (a skill the user already named is saved, never asked): an
@@ -80,13 +81,9 @@ Never a product feature, task, plan or tracker issue.
    (`record.py accept-split --foundation`); sw-craft then drafts and reviews it.
    "Later" → `foundation.py set --defer` (sw-forge asks before the first coding plan).
    Declined → `foundation.py set --decline`; never offered again in this scope.
-   **Skeleton** (`_shared/references/skeleton.md`; kernel.md, Words), asked with the foundation
-   once the stack is locked: `skeleton.py questions` — one skeleton per app? Then per app its
-   kind and items, core items proposed, thin (only what the first milestone needs). Save with
-   `skeleton.py set --yes|--later|--no` and `set --app <layer> --kind <k> --items a,b`. On yes,
-   **reserve them now**, right after FEAT-000 and before any product split: run the
-   `accept-split` command `skeleton.py reserve` prints (`--dry-run` first). sw-start reserves only; sw-craft
-   drafts each skeleton (a UI skeleton after the first product split, when its screens are agreed).
+   **Skeleton**, asked with the foundation once the stack is locked and reserved right after
+   FEAT-000 (`_shared/references/skeleton.md`, When). sw-start reserves only; sw-craft drafts
+   each skeleton.
 7. **Route** by `handoff` (`references/routing.md`). `handoff.mode: continue` → load
    `../<next_skill>/SKILL.md` for `items` now. "continue", "next" or "resume" with no item →
    the whole scope, station by station. A named item → `start.py --item <key> --pack`, read
@@ -94,8 +91,9 @@ Never a product feature, task, plan or tracker issue.
    picking plan loads sw-forge with that option's `args` (`_shared/references/handoff.md`, The
    role boundary). `stop` → show the board, `ranking` as advice, ask.
    Explicit "forge", "plan" or a task-progress request → sw-forge. "Draw", "diagram" or "a
-   picture of" → sw-craft `../sw-craft/references/draw-on-request.md`. "Show me" or "see it" →
-   `../sw-forge/scripts/forge.py preview --feat FEAT-NNN`. A change to a feature → sw-craft
+   picture of" → sw-craft `../sw-craft/references/draw-on-request.md`. "Show me" or "see it" of a
+   running feature → `../sw-forge/scripts/forge.py preview --feat FEAT-NNN`; of the board,
+   dashboard or progress → sw-view. A change to a feature → sw-craft
    (`record.py change`). Publish or "ship" → in `agents`, say publishing is off
    (`_shared/references/audience.md`); else sw-ship when `workspace.py tracker get` names a
    tracker; otherwise say Markdown is delivered and offer `workspace.py tracker set --kind

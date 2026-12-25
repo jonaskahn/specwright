@@ -16,7 +16,7 @@ blocking question open, nothing accepted with one open, nothing built on an unac
 The role ends when the features' tasks are confirmed (`_shared/references/handoff.md`, The
 role boundary).
 
-Depth (`workspace.py governance get`): `light` = shorter Discover, Value may stay Unknown;
+Depth (`../sw-start/scripts/workspace.py governance get`): `light` = shorter Discover, Value may stay Unknown;
 `full` = every Discover area, Value blocking. Review and sign-off at either depth:
 `_shared/references/governance.md` (Independent review).
 
@@ -27,8 +27,7 @@ round comes from `depends_on` (features) and `Depends on:` (tasks), never from w
 first. `_shared/scripts/chain.py status` shows every group, round and feature.
 **The BA line never waits for the Dev role** (`_shared/references/kernel.md`, Gates).
 
-Read first, once per session: `_shared/references/kernel.md`, `station.md`, `analysis.md` (in
-`_shared/references/`). Artifacts follow `_shared/references/agent-style.md`. Other files only
+Read first, once per session: `_shared/references/` `kernel.md`, `station.md`, `analysis.md`. Artifacts follow `_shared/references/agent-style.md`. Other files only
 when a step or table below names it.
 
 ## Writes
@@ -54,8 +53,9 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    `references/repository-context.md`: offer scan / selected material / describe; ask before
    the first scan; reconcile with current items before reserving IDs. When a phase needs
    code, run `scripts/analyze.py roots`; list unregistered roots, ask once, then `roots --add
-   <path> ...`. No code is fine. The stack belongs to sw-start: when
-   `_shared/scripts/stack.py show` says `missing` and code exists, run sw-start step 5 first.
+   <path> ...`. Craft only reads the stack; `_shared/scripts/stack.py show` `missing`, code present → sw-start step 5 first.
+   A foundation set up after a deferral and not reserved: on the owner's yes,
+   `record.py accept-split --foundation --by …`, then draft it.
 1. **Intake** (idea text, files, tracker issues, email). Before Discover, import everything the
    user gave or pointed to. When sw-start did not ask, ask once "What material do you have
    for this?" (several picks, "nothing yet" is fine).
@@ -84,7 +84,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    `scripts/analyze.py new <FEAT-NNN|slug>`. One Criteria row per observable behaviour; cite
    code with `scripts/analyze.py cite <root>/<path> --lines A-B`. Code-only behaviour:
    Intended = `observed`. Sources disagree → `divergent` plus a Q. Show every row; `confirm
-   <target> --confirmed-by-owner` only after the owner confirmed what was shown.
+   <target> --confirmed-by-owner` only after the owner confirms.
 3. **Discover** (`references/discover.md`). Start the brief from `assets/idea-brief.md` at once.
    Questions each with options and a recommended answer (limits:
    `_shared/references/stop-and-ask.md`; `references/question-bank.md`): purpose, people, today's workaround, the worst pain, why
@@ -92,8 +92,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    assumption, and **the whole scope wanted now**. Mockups and spec sections are a hypothesis:
    map each to the pain it removes; they never set the split. Offer 2–3 directions (build /
    configure / test first / do less). Push back once where you see a risk. Write each
-   answer as a row of the brief's `## Decisions` table; only a question left open becomes a
-   Q record (`record.py q new --affects IDEA-<slug>`, `_shared/references/stop-and-ask.md`).
+   answer as a `## Decisions` row; only a question left open becomes a Q record (`record.py q new --affects IDEA-<slug>`, `_shared/references/stop-and-ask.md`).
    Never invent a number, user group or non-goal: unknown stays `Unknown — open question`
    (the real Q ID only after `record.py q new` returns it). Run
    `scripts/discover.py check` until no errors; talk through each `discuss` point.
@@ -113,7 +112,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    per milestone, in order. Program: each slice belongs to one project; run `accept-split
    --scope <S>` per project under the same group; another project's feature in `needs_contract`
    or `depends_on` (`_shared/references/projects.md`). FEAT-000 is never part of a product
-   split (sw-start, foundation), nor are the skeletons (FEAT-001 …, reserved with it). **Right
+   split, nor are the skeletons (FEAT-001 …, reserved with it). **Right
    after the first product split**, draft each UI skeleton still waiting
    (`_shared/scripts/skeleton.py status` names them): its screen map comes from this split
    (`_shared/references/skeleton.md`). Wrong group: `record.py regroup FEAT-NNN
@@ -153,7 +152,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
      for its pictures, the owner decides (`gate`); a subagent draws from the `brief` through
      the named skill (none: run it yourself, never without it); check its `result`;
      `confirm` or `redesign`.
-   - **Tasks, same pass.** End the feature with `## Tasks` (`references/task-format.md`);
+   - **Tasks, same pass.** End the feature with `## Tasks` (`_shared/references/task-format.md`);
      it is outside the feature's hash.
    - **Seal.** `scripts/spec_hash.py --scope-root <project> --stamp FEAT-NNN`,
      `_shared/scripts/chain.py tasks-stamp FEAT-NNN`.
@@ -182,8 +181,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    --tasks --by …`.
 8. **Draw on request**, any state: `references/draw-on-request.md` (never unasked in `agents`).
 
-**Everything stays connected** (`_shared/references/chain.md`). Run `chain.py status` whenever
-a decision is made or anything is edited. Every layer keeps the hash of the one above: an
+**Everything stays connected** (`_shared/references/chain.md`). Run `chain.py status` after each decision or edit. Every layer keeps the hash of the one above: an
 edited feature makes its tasks stale, edited tasks the plans that cover them. A DEC applies to
 the features it affects and everything below; update each layer top down and confirm it
 again until `chain.py status` shows nothing stale or pending.

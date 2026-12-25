@@ -115,8 +115,12 @@ Never re-number, re-scope or re-layer a BA task.
   which blocked tasks it builds over (`notes`). The foundation feature counts like any other:
   the **plans** of coding features wait for it until it is done or settled (it never held their
   features or tasks). Documentation-only features (`code: false`) do not wait.
-- A pending DEC or a blocking Dev question holds only the plan of each feature it names; a
-  technical concern only the plans of the features it touches. None holds a sibling.
+- A pending DEC, a blocking Dev question or a technical concern holds only the plans of the
+  features it names or touches (`_shared/references/kernel.md`, Gates; `stop-and-ask.md`).
+- The foundation group leads: FEAT-000, then the skeletons (one per app,
+  `_shared/references/skeleton.md`, Built first). A business feature's plan waits for the
+  skeleton of each app layer its tasks touch, and for every unbuilt skeleton while it has no
+  tasks yet. Skeleton and foundation hold plans only, never features or tasks.
 - Inside one plan, plan its tasks together in dependency order. A task may depend on a task
   of another feature. A task starts (`forge.py status … in-progress`) only when every task it
   depends on is done, in any feature; the command refuses otherwise.

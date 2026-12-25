@@ -22,7 +22,6 @@ from typing import Any
 KINDS = ("jira", "github", "gitlab")
 LEVELS = ("feature", "task")
 KEY_COLUMN = "Tracker key"
-RTM_COLUMN = "Tracker"
 BASE_LABEL = "specwright"
 MARKER = "<!-- specwright:{id} -->"
 MARKER_RE = re.compile(r"<!--\s*specwright:([A-Z]{2,5}:[A-Z]+-[\w-]+)\s*-->")

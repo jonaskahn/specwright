@@ -69,10 +69,6 @@ def build(spec):
         return draw_ground.lay_canvas(cv, spec, spec["type"] not in NO_CANVAS)
 
 
-def render_geometry(spec):
-    return build(spec).finish()[:3]
-
-
 def layout(spec):
     """Node card boxes recorded while drawing; marks without cards are not boxed."""
     return dict(build(spec).boxes)

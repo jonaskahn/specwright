@@ -44,17 +44,12 @@ rules SKILL.md reads first (`_shared/references/kernel.md` and the others its Re
 
 ## Several features
 
-Plans run **in parallel**: across people, machines, sessions and sub-agents. Any of them plans
-any eligible feature (`ready`) and any **free** task in it (not-started, its dependencies done
-or free too). Planning claims the task in `Status by:` and pushes the claim at once; done and
-blocked are pushed too (scope-gate.md, Claims and take-over). `forge.py scope` lists
-`open_plans` and who holds what (`taken`); a feature whose free tasks are all gone shows who
-holds the rest, and a take-over needs that person's yes. A `blocked` task holds nothing. A
-feature whose `depends_on` features are not done or settled waits. When nothing is ready
-(`nothing_ready`), say who builds what and what waits, then stop: no plan, no code. When a
-group or the whole scope is selected, plan the recommended feature (`suggestion`); sub-agents
-may take the other ready ones, one feature each. A dependent feature's plan reuses the
-`Shared shapes:` its prerequisite's plan defined.
+Plans run in parallel across people, machines, sessions and sub-agents; claims, take-over,
+`taken`, blocked tasks and what a plan waits for are in `references/scope-gate.md`. When nothing
+is ready (`nothing_ready`), say who builds what and what waits, then stop: no plan, no code.
+When a group or the whole scope is selected, plan the recommended feature (`suggestion`);
+sub-agents may take the other ready ones, one feature each. A dependent feature's plan reuses
+the `Shared shapes:` its prerequisite's plan defined.
 
 ## After the batch
 

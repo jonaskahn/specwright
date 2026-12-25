@@ -9,7 +9,7 @@ Each work item is a feature, written FEAT-NNN; never create a FEATURE identifier
 
 | Skill | Role | Owns |
 | --- | --- | --- |
-| sw-start | — | Detection, routing, workspace setup, the stack lock, the foundation and skeleton decisions and their reservations (FEAT-000 and the skeletons), guarded transitions. |
+| sw-start | — | Detection, routing, workspace setup, the stack detected and confirmed at setup (sw-forge locks it when planning is blocked), the foundation and skeleton decisions and their reservations (FEAT-000 and the skeletons), guarded transitions. |
 | sw-craft | BA | Source snapshots, assets, candidate facts and conflicts; as-is analysis; the idea brief, split and the product features' FEAT reservation; feature drafts, cards, diagrams, RTM draft columns and the task breakdown; the only recorder of approval (the owner's accept, or a formal sign-off). |
 | sw-forge | Dev | The detailed implementation plan, task statuses and evidence, feature verification, and the derived prompts. |
 | sw-ship | — | The only writer to the tracker (Jira, GitHub or GitLab), at the level the user chooses. |

@@ -12,6 +12,9 @@ turned into code. The foundation never draws or owns the design (`design-handoff
 is BA work). Every later task prompt relies on `make check` and
 `AGENTS.md`; the "see it now" step after a built feature relies on `make dev`.
 
+Who reserves it: sw-start during setup, sw-craft after a deferred decision is made. Everyone else
+points here. sw-craft drafts and reviews it either way.
+
 The foundation holds the Dev line, never the BA line, with no exception (`kernel.md`, Gates):
 business features and their design are written, drawn, accepted and given tasks whether or
 not FEAT-000 is accepted or built. Only **plans** wait for it (`chain.md`; the deferred
@@ -322,12 +325,9 @@ project's code folder, never in the parent: `mobile/AGENTS.md`, `mobile/DESIGN.m
 gains a "Work with ..." section from the features that wait for another project: who owns the
 contract and in which order it changes.
 
-The parent folder holds one file of its own: the **program map** `AGENTS.md`
-(`foundation/program/AGENTS.md` beside each project's feature, `kitlib/program.py`): every
-project with its folder, what it does and what it is built with, which file to read for which
-change, and the order in which a contract changes. It repeats no rule of a project. Beside it, `foundation/program/docs/` holds the parent's shared big-picture
-documents (the same set as for separate apps). Each project's foundation adds or refreshes its
-own line in that map; an existing map or document is merged, never replaced.
+The parent folder holds one file of its own, the program map `AGENTS.md`
+(`projects.md`, Agent files per project). Each project's foundation adds or refreshes its own
+line in it.
 
 A program project with no code folder of its own gets no foundation: `foundation.py draft`
 refuses and names the command that registers the folder (`analyze.py roots --add`). It never
@@ -347,9 +347,8 @@ falls back to the parent folder, which would put one project's rules on all of t
 design layer. Its output then carries `design` (`ui_layers`, `mockups`, `saved`, `undecided`,
 `skill`).
 
-**Who draws.** With a UI layer, also settle who draws (`design-handoff.md`, Who draws) and
-save it with `--design-skill <name>|self`. The drawing itself is BA work in the project design
-set; the foundation only copies the confirmed set in.
+**Who draws.** With a UI layer, settle it (`design-handoff.md`, Who draws) and save it with
+`--design-skill <name>|self`. The foundation only copies the confirmed set in.
 
 - With at least one mockup or image (an asset, or an image file under `inputs/sources/`):
   AGENTS.md + DESIGN.md with screens written now, AGENTS.md + DESIGN.md with screens written

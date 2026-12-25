@@ -44,8 +44,6 @@ CROSSWALK_COLUMNS = [
 RELATED = {"q", "dec", "snapshot", "feat", "cr", "amendment"}
 STRUCTURAL = {"mentions", "has_ac", "has_task", "published_as", "last_snapshot", "external_parent"}
 REGISTER = "analysis/baseline/register.tsv"
-REGISTER_COLUMNS = ["legacy_id", "title", "group", "source_ref"]
-FILES = ("INDEX.md", "index.tsv", "CROSSWALK.tsv", "ready.tsv")
 READY_COLUMNS = ["key", "kind", "status", "ready", "blocked_by"]
 
 

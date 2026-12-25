@@ -462,23 +462,6 @@ def feature_problems(base: Path, feat: str, decs=None) -> list[str]:
     return problems
 
 
-def _open_features(base: Path, group: str | None, decs, skip: str | None = None) -> list[str]:
-    """Features of a group that are not accepted yet: every feature is written before any feature
-    of the group goes deeper."""
-    if not group or group not in groups.names(base):
-        return []
-    out = []
-    for feat, row in group_state(base, group, decs)["features"].items():
-        if feat == skip:
-            continue
-        if row["feature"]["state"] != "confirmed":
-            out.append(
-                f"{feat} (group {group}): feature is not accepted yet; every feature of the "
-                "group is written first"
-            )
-    return out
-
-
 def tasks_gate(base: Path, feat: str) -> list[str]:
     """What holds the tasks of ONE feature back.
 

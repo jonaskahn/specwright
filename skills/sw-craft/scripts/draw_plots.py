@@ -252,11 +252,6 @@ def line_chart(spec):
     return cv
 
 
-def _spread_rects(placer, rects):
-    for r in rects:
-        placer.reserve(r)
-
-
 def scatter_like(spec):
     cv = Canvas()
     nodes = spec["nodes"]

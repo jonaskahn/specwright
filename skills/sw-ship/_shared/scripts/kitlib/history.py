@@ -202,11 +202,6 @@ def known(log: Path) -> str | None:
     return str(entries[-1].get("after") or "")
 
 
-def created_by(log: Path) -> dict[str, Any] | None:
-    """The first `created` line of a file, when history saw it being made."""
-    return next((e for e in read(log) if e.get("action") == "created"), None)
-
-
 # ----------------------------------------------------------------------------- writing
 
 

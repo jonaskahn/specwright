@@ -10,6 +10,7 @@ from kitlib import (
     markdown,
     paths,
     plan_doc,
+    progress,
     rtm,
     schema,
     taskdoc,
@@ -322,7 +323,7 @@ def planning(base: Path, feat: str) -> dict:
     pending: list[str] = []
     if plan_exists:
         findings += plan_findings(base, feat)
-        blocks = _task_blocks(base, feat)
+        blocks = progress.task_blocks(base, feat)
         planned = [t for t in sorted(blocks) if markdown.task_progress(blocks[t]) != "not-started"]
         pending = [t for t in sorted(blocks) if t not in planned]
     return {
@@ -332,13 +333,6 @@ def planning(base: Path, feat: str) -> dict:
         "pending": pending,
         "partial": bool(planned) and bool(pending),
     }
-
-
-def _task_blocks(base: Path, feat: str) -> dict:
-    text = taskdoc.text(base, feat)
-    if text is None:
-        return {}
-    return markdown.task_blocks(frontmatter.parse(text).body)
 
 
 def task_sections(body: str) -> dict[str, markdown.Section]:
@@ -470,7 +464,7 @@ def plan_findings(base: Path, feat: str) -> list[str]:
                 "written; update it"
             )
     out += [f"{feat}: {problem}" for problem in chain.coverage_problems(base, feat)]
-    blocks = _task_blocks(base, feat)
+    blocks = progress.task_blocks(base, feat)
     planned = {t for t, b in blocks.items() if markdown.task_progress(b) != "not-started"}
     for tid in sorted(blocks):
         section = plan.tasks.get(tid)

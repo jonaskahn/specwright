@@ -68,14 +68,14 @@ re-plan an untouched one (Changes, below), or add a feature to it.
 ## Features first, then feature by feature
 
 **A feature's tasks are written with it, in its `## Tasks` section, and confirmed by its
-accept** (sw-craft `task-format.md`). After that, each feature moves on its own: plan, then code. It
+accept** (station skills: `task-format.md`). After that, each feature moves on its own: plan, then code. It
 never waits for a sibling.
 
 | Step | Who | May start when | Gate |
 | --- | --- | --- | --- |
 | features of a group | sw-craft, one worker per feature, in parallel | every feature of every earlier business group is accepted (the foundation, skeleton and `technical` groups never count) | `chain.py gate features` |
 | tasks of ONE feature | sw-craft, with the feature | the feature exists, and each feature it depends on already has tasks | `chain.py gate tasks --feat FEAT-NNN` |
-| plans of ONE feature | sw-forge | its own tasks are confirmed (`chain.py confirm FEAT-NNN --tasks --by …`); the foundation and the skeletons of its layers are built; no pending DEC or blocking Dev question affects it. Other plans never hold it: plans run in parallel, each task claimed by the person who plans it | `chain.py gate plans --feat FEAT-NNN` |
+| plans of ONE feature | sw-forge | its own tasks are confirmed (`chain.py confirm FEAT-NNN --tasks --by …`); the foundation and the skeletons of its layers are built; no pending DEC or blocking Dev question affects it. Other plans never hold it | `chain.py gate plans --feat FEAT-NNN` |
 
 A feature can be planned and built once its own tasks are confirmed, even while other
 features of the group are still in review. The next group's features may be written once this
@@ -84,12 +84,10 @@ group's features are accepted. This group's plans do not hold them back.
 **The BA line never waits for the Dev role** (rule: `kernel.md`, Gates). A plan waits for its
 own feature: feature accepted, tasks confirmed and fresh, `depends_on` done or settled,
 contracts ready, concerns decided, no pending DEC or blocking Dev question that names it, the
-foundation and its skeletons built. Other plans never hold it: plans run in parallel across
-people and sessions, and each `planned` or `in-progress` task is held only by the person its
-`Status by:` names, shared at once by commit and push (`sw-forge/references/scope-gate.md`,
-Claims and take-over). A blocked task holds no claim and no feature-level wait; a task that
-names it in `Depends on` still waits. A sibling's feature still open (a change in flight, say)
-holds no plan either (`sw-forge/SKILL.md`).
+foundation and its skeletons built. Other plans never hold it: plans run in parallel, and each
+task is held only by the person its `Status by:` names (`sw-forge/references/scope-gate.md`,
+Claims and take-over). A sibling's feature still open (a change in flight, say) holds no plan
+either.
 
 A group's **round** is a summary, not a gate: `features` (a feature is still open), `tasks` (all
 features accepted; some feature has no confirmed tasks yet), `done` (every feature has
@@ -152,9 +150,8 @@ of a feature makes its tasks **stale**; editing a task makes the plan that cover
 
 A decision can come at any stage: Discover, writing a feature, writing tasks, or sw-forge.
 Each becomes an accepted DEC record that `affects` one or more features. It applies to those
-features **and everything below them**. A pending decision or a blocking Dev question holds only
-the **Dev plans of the features it affects**. It never holds a feature, an accept, tasks, a
-sibling feature or another group (`stop-and-ask.md`):
+features **and everything below them**. What a pending decision holds: `stop-and-ask.md`, `kernel.md` Gates (the Dev plans of the
+features it affects, nothing else):
 
 1. `chain.py status` lists the decision as *to take in* on every layer it reaches.
 2. Update from the top down: the feature, then the tasks, then each plan. Never patch only the

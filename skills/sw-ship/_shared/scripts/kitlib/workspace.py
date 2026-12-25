@@ -643,11 +643,6 @@ def set_foundation(root: Path, scope: str, record: dict[str, Any]) -> dict[str, 
     return data["foundation"]
 
 
-def foundation_of(root: Path, scope: str) -> dict[str, Any]:
-    found = load(scope_dir(root, scope) / FLAT_MANIFEST).get("foundation")
-    return dict(found) if isinstance(found, dict) else {}
-
-
 def set_output(root: Path, scope: str, value: str) -> None:
     if value not in schema.OUTPUT_CHOICES:
         raise WorkspaceError(f"output must be one of {list(schema.OUTPUT_CHOICES)}")

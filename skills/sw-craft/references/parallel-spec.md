@@ -56,17 +56,13 @@ Amendments of published content stay serial.
    `work/<group>/FEAT-NNN/FEAT-NNN.*`, `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.*`,
    `.metadata/run/work/illustration-FEAT-NNN.json`; tasks round the feature (its `## Tasks`
    section only).
-4. Run `batch.py next` and launch one worker per claimed item in a single message (no sub-agents:
-   `next --max 1` and write the item yourself). As each worker returns, check that item alone
-   (feature round: `spec_hash.py --check FEAT-NNN`; tasks round: `chain.py tasks-stamp FEAT-NNN`, then
-   every task traces to a criterion, `references/task-format.md`) and
-   `batch.py settle FEAT-NNN` (`--failed "why"` when the check fails). The console shows the
-   item at once. Repeat `batch.py next` until `done` is true, then run `batch.py finish`.
+4. Run the loop (`_shared/references/parallel-writers.md`, The loop). The check that settles
+   each item: feature round `spec_hash.py --check FEAT-NNN`; tasks round `chain.py tasks-stamp
+   FEAT-NNN`, then every task traces to a criterion (`_shared/references/task-format.md`).
 5. Reconcile once, after `finish`. Save each worker's proposed questions with `record.py q new`,
    with the options and suggested one the worker gave (`--option`, `--default`,
-   `--default-why`; the console's answer form shows them). Ask the user ranked (limits:
-   `_shared/references/stop-and-ask.md`); workers never ask the user. Allow at most
-   three `[NEEDS CLARIFICATION]` markers per draft, each linked to a real Q, none at review.
+   `--default-why`). Ask the user ranked (limits: `_shared/references/stop-and-ask.md`, which
+   also holds the clarification markers); workers never ask the user.
    Apply the RTM draft columns through the trace capability, run the lint gate, rebuild the
    graph, refresh `data.py export registry --as sw-craft`.
 6. Report per item: chip (illustration), station (draft), open questions, guard and lint
@@ -84,7 +80,7 @@ Give each worker only this, with its FEAT filled in:
 > or new_feature.py before delegation, because those commands may update registry state or
 > create Q records. Write the criteria, run
 > `illustration_check.py FEAT-NNN --json` and draw only when it says so (name files
-> `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.*`), end the feature with its `## Tasks` section (`references/task-format.md`), then
+> `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.<type>.*`), end the feature with its `## Tasks` section (`_shared/references/task-format.md`), then
 > `spec_hash.py --stamp` and `chain.py tasks-stamp FEAT-NNN`.
 > Write only `work/<group>/FEAT-NNN/FEAT-NNN.*`, `work/<group>/FEAT-NNN/diagrams/FEAT-NNN.*` and
 > `.metadata/run/work/illustration-FEAT-NNN.json`. Do not write records, the registry, the RTM, the
@@ -97,7 +93,7 @@ Give each worker only this, with its FEAT filled in:
 ## Tasks-round worker brief
 
 > You change the tasks of one accepted feature: FEAT-NNN in scope-root <path>. Edit only its
-> `## Tasks` section (never the rest of the feature) and follow sw-craft `references/task-format.md`: `TASK-<n>-<k>`, one
+> `## Tasks` section (never the rest of the feature) and follow `_shared/references/task-format.md`: `TASK-<n>-<k>`, one
 > `[layer]` prefix, one outcome, `Traces to`, `Depends on`, a one-line `Do:`, and no file or
 > code names (they belong to the plan); then run `chain.py tasks-stamp FEAT-NNN`. Every task
 > traces to acceptance criteria; never add scope the feature lacks.
@@ -117,8 +113,4 @@ Changes). `chain.py status` shows the tasks stale until they are updated and con
 - A worker that needs a new BR number stops and asks the lead; it never allocates one.
 - Cross-feature wording drifts when two workers see different decisions: record the shared
   decision first.
-- A worker's "done" is not evidence: the guard, hash check and lint are.
-- If the host cannot run sub-agents (or `parallel: off`), say so and run the same loop with
-  `batch.py next --max 1`; the gates, the rounds and the per-item settle stay the same.
-- A shared write (a record, the registry, the RTM) during a run fails the next settle as a
-  stray write. Keep shared writes for after `finish`.
+- The loop, the guard and the no-sub-agent case: `_shared/references/parallel-writers.md`.

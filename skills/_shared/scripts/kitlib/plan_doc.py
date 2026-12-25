@@ -25,7 +25,6 @@ from kitlib import frontmatter, markdown, paths
 SECTIONS = ("Context", "Feature DoD", "Open Dev questions")
 DESIGN_SECTION = "Design docs"
 CONTEXT_FIELDS = ("Approach", "Read first", "Commands")
-CONTEXT_OPTIONAL = ("Shared shapes", "Rules")
 TASK_FIELDS = ("Files", "Change", "Tests")
 
 _FILE_ITEM = re.compile(

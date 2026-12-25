@@ -10,17 +10,11 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    is every row at the review station (in review, or approval stale or invalidated). Run
    "Several features" below for all of them; with a single item, review it directly. Naming a
    feature reviews only that one.
-1. Resolve scope and identify the current draft. Run review lint and DoR, then follow
-   the clarity gate (`references/clarity-gate.md`). Run `references/debate.md` at every depth
-   (`_shared/references/governance.md`, Independent review). Brief the reviewers, record findings and author responses,
-   collect one reply per rebutted blocker (`scripts/debate.py rebuttals`), seal fixes against the current
-   hash and check the debate; only an explicit `--skip-debate "<reason>"` records an exception.
-   Show `scripts/debate.py pack` with the feature and current hash: it puts each finding that
-   holds with both sides, for the owner to decide. Ask "Finalize FEAT-001 (hash …)?" and run `scripts/review.py accept --draft <file>
-   --scope-id <S> --manifest <m> --hash <hash shown> --by …` on the owner's yes (who may
-   confirm: `_shared/references/governance.md`, Who confirmed).
-   Changed content requires a new pack and acceptance. Formal evidence follows below;
-   a plain yes never proves someone else's approval (`_shared/references/governance.md`).
+1. Resolve scope and identify the current draft, then follow SKILL.md step 6: lint and DoR,
+   the clarity gate (`references/clarity-gate.md`), the debate (`references/debate.md`) at every
+   depth, the pack and the accept question. Only an explicit `--skip-debate "<reason>"` records
+   an exception. Changed content requires a new pack and acceptance. Formal evidence follows
+   below; a plain yes never proves someone else's approval (`_shared/references/governance.md`).
 2. Formal sign-off (optional, never needed): run
    scripts/review.py verify with --draft, --scope-id, --manifest and the evidence
    (--author, --role, --name, --url, --kind, --body; --session-ref for chat or meeting

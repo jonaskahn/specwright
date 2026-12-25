@@ -125,7 +125,7 @@ When the chain ends, the answer offers what can come next:
 | sw-forge planned a feature | "FEAT-001 is planned. Implement now, or later?" | `implement` FEAT-001 now (its `prompt`), plan the next feature (`next`, sw-forge), craft the next feature (`next`, sw-craft), `later` |
 | sw-craft left accepted features with confirmed tasks | "Plan now with sw-forge, craft the next feature, or later?" | plan (`next`, sw-forge), craft the next feature (`next`, sw-craft), `later` |
 | A blocker an earlier skill owns | "A problem from an earlier step holds FEAT-002 back. Fix it first, or carry on?" | `handback` to that skill for the item, `answer` open questions, `later` |
-| finish.py: lint still blocked, or tasks break the stack | the problem in one line | `handback` (sw-craft for features and tasks, sw-forge for plans, sw-start for the stack profile), `later` |
+| finish.py: lint still blocked, or tasks break the stack | the problem in one line | `handback` (sw-craft for features and tasks, sw-forge for plans and the stack), `later` |
 | An implementing session verified a feature (`forge.py verify` prints `see_it`) | "FEAT-001 is built. Do you want to see it now?" | `see` it now (start the app in the dev environment, give the address and how to stop it), implement or plan the next feature, `later` |
 
 The person's pick is their request, so it may cross into Dev: picking plan loads sw-forge.
@@ -147,7 +147,7 @@ number, tasks that contradict the feature; an implementing session finds the pla
 finds the Purpose card or the split no longer fits. Ask one question with three options:
 
 1. **Hand it back to <owner> to fix first** (recommended): sw-craft for discovery, the split, a
-   feature or its tasks; sw-start for the stack profile; sw-forge for a plan.
+   feature or its tasks; sw-start for first setup (the stack profile); sw-forge for a plan or an open stack at planning.
 2. **Carry on with the other items** and leave this one waiting (it shows on the board).
 3. **Stop here.**
 

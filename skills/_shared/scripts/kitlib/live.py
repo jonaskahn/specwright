@@ -155,11 +155,6 @@ def refresh(root: Path, scope: str | None = None) -> list[str]:
     return warnings
 
 
-def has_data(root: Path, scope: str | None = None) -> bool:
-    """True once the data files exist (someone exported them or opened the console)."""
-    return (dataformat.data_dir(root.resolve(), scope) / "index.json").is_file()
-
-
 # Files some kinds read besides the spec files: newer than the index means stale. The activity
 # log is one: an agent's "working" or "done" note changes no spec file but must still show.
 REPORTS = (paths.LINT_REPORT, paths.RTM, activity.LOG)

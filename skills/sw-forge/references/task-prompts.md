@@ -48,7 +48,7 @@ word for word, with "call exactly this, never its code" (`_shared/references/pro
 
 ## Packing
 
-Budget: the project's `session` setting (`workspace.py governance set session
+Budget: the project's `session` setting (`../sw-start/scripts/workspace.py governance set session
 small|medium|large` ≈ 4, 8 or 15 files touched). A session closes when the next task would pass
 the budget or bring in a third layer. Planning (`forge.py plan`) refuses a task over the budget
 and sends it back to sw-craft to be split. As a safety net, one that still gets through gets

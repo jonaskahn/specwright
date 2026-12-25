@@ -47,17 +47,6 @@ from kitlib import (  # noqa: E402
 )
 
 
-def _splice(text: str, sections: dict[str, str]) -> str:
-    import re
-
-    for name, body in sections.items():
-        pattern = re.compile(rf"(^## {re.escape(name)}\n)(.*?)(?=^## |\Z)", re.M | re.S)
-        if not pattern.search(text):
-            raise ValueError(f"feature has no '## {name}' section")
-        text = pattern.sub(lambda m, b=body: m.group(1) + "\n" + b.strip() + "\n\n", text, 1)
-    return foundation.drop_empty_decisions(text)
-
-
 def _create_feature(base: Path, scope: str, feat: str, title: str) -> None:
     if paths.feature_doc(base, feat).is_file():
         return
@@ -281,20 +270,22 @@ def main(argv=None) -> int:
                 rows = skeleton.read_screen_map(screen_map)
                 screens = [r for r in rows if "<" not in r.get("Screen", "<")]
             e2e = foundation.e2e_of(data.get("tooling"))
-            text = _splice(
-                feature_doc.read_text(encoding="utf-8"),
-                skeleton.feature_sections(
-                    a.app,
-                    entry,
-                    feat,
-                    screens,
-                    e2e,
-                    ids.FOUNDATION_FEAT
-                    if paths.feature_doc(base, ids.FOUNDATION_FEAT).is_file()
-                    else None,
-                    design,
-                    (data.get("tooling") or {}).get("ai_workflow", "none") != "none",
-                ),
+            text = foundation.drop_empty_decisions(
+                frontmatter.splice_sections(
+                    feature_doc.read_text(encoding="utf-8"),
+                    skeleton.feature_sections(
+                        a.app,
+                        entry,
+                        feat,
+                        screens,
+                        e2e,
+                        ids.FOUNDATION_FEAT
+                        if paths.feature_doc(base, ids.FOUNDATION_FEAT).is_file()
+                        else None,
+                        design,
+                        (data.get("tooling") or {}).get("ai_workflow", "none") != "none",
+                    ),
+                )
             )
             meta = {"kind": "skeleton", "app": a.app, "app_kind": kind}
             if kind in skeleton.UI_KINDS and design["mockups"]:
