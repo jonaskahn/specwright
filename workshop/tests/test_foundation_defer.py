@@ -6,7 +6,7 @@ import json
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from kitlib import design, forge_scope, foundation, recordops, stack
+from kitlib import design, forge_scope, foundation, paths, recordops, skeleton, stack
 from tests import test_forge_scope, test_workflow
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -20,6 +20,8 @@ def _load(name, rel):
 
 
 foundation_cli = _load("foundation_cli", "skills/_shared/scripts/foundation.py")
+skeleton_cli = _load("skeleton_for_defer", "skills/_shared/scripts/skeleton.py")
+record_cli = _load("record_for_defer", "skills/_shared/scripts/record.py")
 start = _load("start_for_defer", "skills/sw-start/scripts/start.py")
 
 
@@ -78,6 +80,51 @@ class DeferTests(test_workflow.WorkflowTestCase):
         self.assertEqual(once["foundation"]["decision"], "deferred")
         again = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
         self.assertEqual(again["gate"], "foundation")
+
+    def test_set_up_now_names_the_stack_and_the_skeleton_question(self):
+        self.cli("set", "--defer")
+        answer = forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")
+        then = answer["foundation"]["options"][0]["then"]
+        self.assertIn("lock the stack first", then)
+        self.assertIn("skeleton.py questions", then)
+        self.assertLess(then.index("foundation.py questions"), then.index("skeleton.py questions"))
+        self.assertLess(then.index("FEAT-000"), then.index("skeletons"))
+
+    def run_cli(self, module, *argv):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = module.main([*argv, "--cwd", str(self.root)])
+        text = out.getvalue().strip()
+        return code, json.loads(text) if text.startswith("{") else text
+
+    def test_the_real_order_after_a_deferral_reserves_foundation_then_skeletons(self):
+        base = self.base
+        self.cli("set", "--defer")
+        self.assertEqual(
+            forge_scope.detect_scope(self.root, "REF", feat="FEAT-001")["gate"], "foundation"
+        )
+        self.assertEqual(self.cli("set", "--coverage", "80")[0], 0)
+        code, out = self.run_cli(skeleton_cli, "questions")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.run_cli(skeleton_cli, "set", "--yes")[0], 0)
+        self.assertEqual(skeleton.decision(stack.load(stack.path_for(self.root, "REF"))), "yes")
+        by = ["--by", "human", "--evidence-kind", "session"]
+        code, out = self.run_cli(record_cli, "accept-split", "--foundation", *by)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(paths.group_of(base, "FEAT-000"), "foundation")
+        code, out = self.run_cli(skeleton_cli, "reserve")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(out["reserve"]), 1)
+        self.assertIn("--dry-run", out["run"])
+        argv = ["accept-split", "--group", skeleton.GROUP, "--by", "human"]
+        for item in out["reserve"]:
+            argv += ["--item", item]
+        self.assertEqual(self.run_cli(record_cli, *argv)[0], 0)
+        # FEAT-001 is already a product feature: nothing is renumbered, the skeleton takes
+        # the next free ID and lands in the foundation group.
+        self.assertEqual(skeleton.reserved(base), {"backend": "FEAT-002"})
+        self.assertEqual(paths.group_of(base, "FEAT-002"), "foundation")
+        self.assertNotEqual(paths.group_of(base, "FEAT-001"), "foundation")
 
     def test_a_docs_only_feature_never_waits(self):
         self.cli("set", "--defer")

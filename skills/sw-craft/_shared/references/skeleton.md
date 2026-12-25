@@ -5,8 +5,8 @@ AGENTS.md, and no product code. A **skeleton** is the thinnest running version o
 with no business logic: layout and navigation, shared screen states, API client and error
 format, health endpoint or command structure. Each business feature then fills in only its own
 screens, endpoints or commands. The skeletons are **part of the foundation**: one feature per
-app, reserved with FEAT-000 at setup, so they take FEAT-001, FEAT-002 … and every business
-feature comes after them. Script: `_shared/scripts/skeleton.py`
+app, reserved right after FEAT-000. Reserved at setup they take FEAT-001, FEAT-002 …; later, the
+next free IDs. Either way they are built before the business features that need them. Script: `_shared/scripts/skeleton.py`
 (library: `kitlib/skeleton.py`).
 
 | | Foundation | Skeleton | Business feature |
@@ -124,12 +124,13 @@ screens.
 
 ## When
 
-1. **Offered with the foundation** (sw-start step 6), once the stack is locked: `skeleton.py
+1. **Offered with the foundation** (sw-start step 6, or sw-forge when the owner deferred the
+   foundation and sets it up there), once the stack is locked: `skeleton.py
    questions` — yes / later / no, then per app its kind and items (limits: `stop-and-ask.md`). Save with
    `skeleton.py set --yes|--later|--no` and `set --app <layer> --kind <k> --items a,b,...`.
-   Never decide for the owner.
-2. **Reserved at once, with the foundation** (sw-start step 6), right after FEAT-000 and
-   before any product split: `skeleton.py reserve` prints the `record.py accept-split --group
+   `--later` means: ask for it at any time. Skip it when already decided. Never decide for the owner.
+2. **Reserved at once, with the foundation** (sw-start step 6; after a deferral, sw-craft), right
+   after FEAT-000 and before any product split: `skeleton.py reserve` prints the `record.py accept-split --group
    foundation --item '<title>|skeleton-<layer>' ...` command; run it with `--dry-run`, then
    for real. One feature per app, FEAT-001, FEAT-002 … in a new project; in a project that
    already has features, the next free IDs (nothing is renumbered).

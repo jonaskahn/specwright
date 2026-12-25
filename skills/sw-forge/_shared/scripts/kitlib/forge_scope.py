@@ -592,8 +592,9 @@ def _menu(items: list[dict], suggestion: list[str], groups_of: dict[str, str]) -
 FOUNDATION_OPTIONS = [
     {
         "choice": "set up now",
-        "then": "foundation.py questions, then set; sw-craft reserves, drafts and reviews "
-        "FEAT-000; forge plans it in the first wave",
+        "then": "lock the stack first if it is still open; foundation.py questions, then set; "
+        "skeleton.py questions, then set (unless decided); sw-craft reserves FEAT-000, then the "
+        "skeletons, and drafts them (skeleton.md, When); forge plans them in the first wave",
     },
     {"choice": "decline", "then": "foundation.py set --decline; plan the features as asked"},
     {

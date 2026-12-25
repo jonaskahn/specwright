@@ -54,8 +54,8 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    the first scan; reconcile with current items before reserving IDs. When a phase needs
    code, run `scripts/analyze.py roots`; list unregistered roots, ask once, then `roots --add
    <path> ...`. Craft only reads the stack; `_shared/scripts/stack.py show` `missing`, code present → sw-start step 5 first.
-   A foundation set up after a deferral and not reserved: on the owner's yes,
-   `record.py accept-split --foundation --by …`, then draft it.
+   Foundation set up after a deferral, not reserved: on the owner's yes,
+   `record.py accept-split --foundation --by …`, `skeleton.py reserve`, then draft.
 1. **Intake** (idea text, files, tracker issues, email). Before Discover, import everything the
    user gave or pointed to. When sw-start did not ask, ask once "What material do you have
    for this?" (several picks, "nothing yet" is fine).

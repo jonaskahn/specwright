@@ -22,7 +22,7 @@ tasks; `covers:` says which), `work/<group>/FEAT-NNN/plans/prompts/` (derived), 
 `Status:`, `Evidence:` and `Checks:` lines of the feature's tasks, and the `status:` of the
 plans and the feature, which follow the tasks through `scripts/forge.py plan|status|verify`.
 When the owner decides a deferred foundation here: the `tooling` answers in `stack.yaml`
-through `_shared/scripts/foundation.py set`, and the stack profile (`_shared/scripts/stack.py advise|lock`) when planning is blocked on it (nothing else).
+through `_shared/scripts/foundation.py set`, the skeleton answers (`_shared/scripts/skeleton.py set`), and the stack profile (`_shared/scripts/stack.py advise|lock`) when planning is blocked on it (nothing else).
 
 ## Steps
 
@@ -53,8 +53,9 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      on the owner's yes and with no hand-back, before any plan.
    - `gate: foundation` (the owner deferred it) → ask once with `foundation.options` and the
      `foundation.waiting` features (`_shared/references/foundation.md`, Decide later): set up
-     now (`foundation.py questions` and `set`, then sw-craft reserves and drafts FEAT-000 and forge plans it
-     first), decline (`foundation.py set --decline`), or not now (`forge.py scope …
+     now (lock the stack first if it is open; `foundation.py questions` and `set`, then
+     `skeleton.py questions` and `set` unless decided; sw-craft reserves and drafts FEAT-000 and
+     the skeletons, forge plans them first), decline (`foundation.py set --decline`), or not now (`forge.py scope …
      --foundation-later`).
    - **One session, just in time** (`plan_size`, no question): `whole` when every task is free
      and fits one session (`FEAT-NNN.plan.md`, `covers: all`); else `session`: write only `next`

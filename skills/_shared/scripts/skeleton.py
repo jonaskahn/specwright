@@ -193,7 +193,9 @@ def main(argv=None) -> int:
     parser.add_argument("--scope")
     choice = parser.add_mutually_exclusive_group()
     choice.add_argument("--yes", action="store_true", help="one skeleton per app")
-    choice.add_argument("--later", action="store_true", help="decide later (asked again)")
+    choice.add_argument(
+        "--later", action="store_true", help="decide later (ask for it at any time)"
+    )
     choice.add_argument("--no", action="store_true", help="no skeleton in this scope")
     parser.add_argument("--app", help="the app's stack layer: frontend, mobile or backend")
     parser.add_argument("--kind", choices=list(skeleton.KINDS))

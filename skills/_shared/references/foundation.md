@@ -149,7 +149,7 @@ deferred, and lists the features waiting on it. Ask once, with three options:
 
 | Choice | Then |
 | --- | --- |
-| Set up now | `foundation.py questions`, then `set` with the answers (this clears the deferral). Hand over to sw-craft: reserve FEAT-000, draft, review. Forge plans FEAT-000 in the first wave; coding features wait for it (`readiness`) |
+| Set up now | Lock the stack first if it is still open (`gate: foundation` comes before `gate: stack`). `foundation.py questions`, then `set` with the answers (this clears the deferral); then the skeleton question, unless decided (`skeleton.md`, When). Hand over to sw-craft: reserve FEAT-000, then the skeletons, draft, review. Forge plans them in the first wave; coding features wait for them (`readiness`) |
 | Decline | `foundation.py set --decline`; plan the features as asked |
 | Not now | `forge.py scope … --foundation-later`; plan as asked. Still deferred: the next forge run asks again |
 

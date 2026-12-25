@@ -30,7 +30,7 @@
   "scripts/kitlib/checkpoint.py": "ba45b143d07c",
   "scripts/kitlib/codenotes.py": "1243b8e8ba24",
   "scripts/kitlib/coderoots.py": "95640a4cec83",
-  "scripts/kitlib/console_act.py": "a43486d5062f",
+  "scripts/kitlib/console_act.py": "d90bd7cfae7d",
   "scripts/kitlib/convention.py": "e147e8ab0c02",
   "scripts/kitlib/data_export.py": "cfa7816a4fb7",
   "scripts/kitlib/dataformat.py": "ad7ca76e2656",
