@@ -486,12 +486,19 @@ def plan_findings(base: Path, feat: str) -> list[str]:
     if listed != have:
         missing = ", ".join(sorted(have ^ listed))
         out.append(f"{feat}: plan front matter `tasks` must list every section ({missing})")
-    ui = any(markdown.task_layer(blocks[t].title) in schema.UI_TASK_LAYERS for t in planned)
+    screen_tasks = [
+        t for t in sorted(blocks) if markdown.task_layer(blocks[t].title) in schema.UI_TASK_LAYERS
+    ]
+    ui = any(t in planned for t in screen_tasks)
     if ui and _design_mode(base) != "none" and plan_doc.DESIGN_SECTION not in plan.sections:
         out.append(
             f"{feat}: plan section '{plan_doc.DESIGN_SECTION}' is missing; name the design "
             "files the UI tasks bring in or build from, or None with a reason"
         )
+    # A feature with screens is done only after the owner's design skill looked at them built.
+    from kitlib import designreview
+
+    out += designreview.line_findings(base, feat, plan, screen_tasks)
     files = {t: plan.tasks[t].touches() for t in plan.tasks if t in planned}
     out += overlap_findings(files, blocks)
     root = workspace_root(base)

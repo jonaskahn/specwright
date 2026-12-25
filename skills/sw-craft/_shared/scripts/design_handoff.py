@@ -81,7 +81,6 @@ from kitlib import (  # noqa: E402
     live,
     markdown,
     paths,
-    plan_doc,
     progress,
     runapp,
     skeleton,
@@ -467,13 +466,6 @@ def _captures(base: Path, feat: str) -> str:
     return (designflow.folder(base, feat) / "review").relative_to(base).as_posix()
 
 
-def _plan(base: Path, feat: str, cr: str | None) -> plan_doc.Plan | None:
-    if cr:
-        found = paths.cr_plans_of(base, feat, cr)
-        return plan_doc.parse(found[0]) if found else None
-    return plan_doc.load(base, feat)
-
-
 def _built(base: Path, feat: str | None, cr: str | None) -> bool:
     """The screens can be seen running: every task of the feature is done. A change request
     lands with its last task, so its review comes while that one is still open."""
@@ -488,7 +480,7 @@ def _built(base: Path, feat: str | None, cr: str | None) -> bool:
 
 def _recorded(base: Path, feat: str, cr: str | None) -> bool:
     """The review counts for `done`: the plan's DoD asks for it and the work is still open."""
-    if not designreview.required(_plan(base, feat, cr)):
+    if not designreview.needed(base, feat, cr):
         return False
     if cr:
         return str(changes.state_of(base, feat, cr)["status"]) not in changes.CLOSED
@@ -1030,7 +1022,7 @@ def owner_review(base: Path, feat: str, cr: str | None, a: argparse.Namespace) -
             _save_notes(designflow.folder(base, feat), notes, "keep")
             designflow.close_answers(base, feat)
             designflow.update(base, feat, {"design": "redesign"})
-    asked = designreview.required(_plan(base, feat, cr))
+    asked = designreview.needed(base, feat, cr)
     waits = designreview.waits(base, feat, cr) if asked else []
     return {
         "feature": feat,

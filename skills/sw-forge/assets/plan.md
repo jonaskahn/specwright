@@ -26,6 +26,9 @@ Rules: <BR and NFR IDs that constrain the code; the prompt pulls their text>
 ## Feature DoD
 
 - <what is true when every task is done: criteria proven, gate green, nothing else changed>
+- Design review: <design skill> compares the running screens with the mockups and DESIGN.md; every difference is fixed, or kept with the owner's reason
+
+<Design review only when the feature has screens and the owner named a design skill (the plan check prints the line); `Design review: None — <why no task changes a screen>` when this work leaves them alone. Delete the line otherwise.>
 
 ## Design docs
 

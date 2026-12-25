@@ -8,7 +8,7 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from kitlib import designflow, designreview, plan_doc, stack
+from kitlib import designflow, designreview, plan_doc, stack, task_validation
 from tests import test_lifecycle, test_workflow
 from tests.support import PLAN, TASK_CHECKS, put
 
@@ -24,6 +24,7 @@ def script(rel):
 
 forge = script("sw-forge/scripts/forge.py")
 handoff = script("_shared/scripts/design_handoff.py")
+prompts = script("sw-forge/scripts/task_prompts.py")
 
 FEAT = "FEAT-001"
 SCREEN_MAP = """# Screen map
@@ -366,6 +367,50 @@ class BriefTests(Built):
         self.assertEqual((code, out["checks"]), (0, "no browser here"))
         self.assertIn("Only the owner may leave the review out", out["next"])
         self.assertIsNone(designreview.load(self.base, FEAT))
+
+
+class PlanLineTests(Built):
+    def found(self, line, skill="design-engine", status="draft"):
+        self.choose(skill)
+        text = self.plan_path.read_text().replace("status: draft", f"status: {status}")
+        self.plan_path.write_text(text.replace(self.line, line))
+        found = task_validation.plan_findings(self.base, FEAT)
+        self.plan_path.write_text(FULL_PLAN.replace("is green.\n", f"is green.\n{self.line}\n", 1))
+        return [f for f in found if "esign" in f]
+
+    def test_only_screens_and_a_named_skill_ask_for_the_line(self):
+        self.assertEqual(self.found(self.line), [])
+        missing = self.found("")
+        self.assertEqual(len(missing), 1)
+        self.assertIn(self.line, missing[0], "the plan check prints the line to add")
+        self.assertEqual(self.found("- Design review: None — wording of one e-mail"), [])
+        for nobody in ("self", None):
+            self.assertEqual(self.found("", nobody), [])
+            self.assertIn("no design skill is chosen", self.found(self.line, nobody)[0])
+        (self.base / "work/general/FEAT-002/screen-map.md").unlink()
+        self.assertEqual(self.found(""), [], "no screens, no line")
+
+    def test_a_plan_past_draft_keeps_the_older_rule(self):
+        self.assertEqual(self.found("", status="ready"), [])
+
+    def test_a_task_that_builds_a_screen_cannot_say_none(self):
+        text = self.draft.read_text().replace(
+            "### TASK-001-2 — [backend]", "### TASK-001-2 — [frontend]"
+        )
+        self.draft.write_text(text)
+        found = self.found("- Design review: None — small")
+        self.assertIn("TASK-001-2 builds a screen", found[0])
+
+    def test_the_last_session_says_how_the_review_starts(self):
+        self.cli(forge, "plan", "--feat", FEAT)
+        code, _, err = self.cli(prompts, "--feat", FEAT)
+        self.assertEqual(code, 0, err)
+        text = (self.base / "work/general/FEAT-001/plans/prompts/SESSION-1.md").read_text()
+        self.assertIn("design_handoff.py brief --mode review --feat FEAT-001 --url", text)
+        self.choose("self")
+        self.cli(prompts, "--feat", FEAT)
+        text = (self.base / "work/general/FEAT-001/plans/prompts/SESSION-1.md").read_text()
+        self.assertNotIn("Design review", text)
 
 
 class OwnerTests(Built):

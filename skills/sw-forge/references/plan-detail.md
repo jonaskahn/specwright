@@ -67,6 +67,12 @@ plan.
   exactly as this plan builds them. The plan check refuses its absence. Fixed once the plan is
   `ready`. A change is a DEC that the features built against it take in.
 - `## Feature DoD` — when the whole feature is done. Not a copy of each task's Done when.
+  With screens and a design skill the owner named, it holds one `- Design review: …` line; the
+  plan check prints it. The feature is `done` only after that skill looked at the running
+  screens and each difference is fixed, or kept with the owner's reason
+  (`_shared/references/design-handoff.md`, The review of the built screens).
+  `Design review: None — <reason>` when no task changes a screen; no line with `self` or nobody
+  chosen. A plan already past `draft` without the line keeps the older rule.
 - `## Verify` — required in every new plan: one line each for `Format:`, `Lint:`, `Test:`,
   `Coverage:` (with its `floor N%`) and `Gate:`, the command in backticks from `stack.py show`
   and the foundation, or `None — <reason>` for a check the project lacks (never the Gate).
@@ -99,9 +105,6 @@ plan.
   A feature whose design was drawn by a design subagent lists its pictures in `mockups:`. The
   screen tasks build from what the design set holds and name those files in `Change:`; they
   write no design file (`_shared/references/design-handoff.md`, What the code builds from).
-  The task that completes the screens runs `design_handoff.py brief --mode review` through the
-  skill on the built screens and carries the skill's score line in its `Evidence:`; a review
-  only reports, so no design file changes.
 - `## Open Dev questions` — `None`, or Q records (`--stage dev`); a blocking one stops forge
   from marking its tasks planned. An answered one becomes `- Q-001 answered by DEC-004: <answer>`.
 - One `### TASK-…` section per task that is `planned` or beyond, in dependency order, with:

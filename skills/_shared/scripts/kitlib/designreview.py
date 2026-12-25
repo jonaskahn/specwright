@@ -29,7 +29,17 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import designflow, fsio, identity, paths, plan_doc
+from kitlib import (
+    design,
+    designflow,
+    frontmatter,
+    fsio,
+    identity,
+    paths,
+    plan_doc,
+    stack,
+    workspace,
+)
 
 NAME = "Design review"
 VERDICTS = {
@@ -59,6 +69,10 @@ def dod_line(skill: str) -> str:
     )
 
 
+def is_line(text: str) -> bool:
+    return bool(_LINE.match(text))
+
+
 def value(plan: plan_doc.Plan | None) -> str | None:
     """What the plan's Feature DoD says about the review, or None without the line."""
     found = _LINE.search(plan.section_text("Feature DoD")) if plan else None
@@ -69,6 +83,52 @@ def required(plan: plan_doc.Plan | None) -> bool:
     """The plan asks for the review: the line is there and is not `None — <reason>`."""
     said = value(plan)
     return bool(said) and not _NONE.match(said or "")
+
+
+def reviewer(base: Path) -> str | None:
+    """The design skill that reviews this project's built screens: the one the owner named.
+    None for `self` and while nobody is chosen."""
+    root = workspace.find_root(base)
+    if root is None:
+        return None
+    scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
+    tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling")
+    return design.skill_of(tooling) if design.external(tooling) else None
+
+
+def plan_of(base: Path, feat: str, cr: str | None = None) -> plan_doc.Plan | None:
+    if cr:
+        found = paths.cr_plans_of(base, feat, cr)
+        return plan_doc.parse(found[0]) if found else None
+    return plan_doc.load(base, feat)
+
+
+def needed(base: Path, feat: str, cr: str | None = None) -> bool:
+    """`done` waits for the review: the plan asks for it, and a named skill can still give it."""
+    return required(plan_of(base, feat, cr)) and reviewer(base) is not None
+
+
+def line_findings(base: Path, feat: str, plan: plan_doc.Plan, ui_tasks: list[str]) -> list[str]:
+    """What is wrong with the line in a plan that is still a draft; an older plan keeps its rule."""
+    if str(plan.fm.get("status") or "draft") != "draft":
+        return []
+    said, skill = value(plan), reviewer(base)
+    if skill is None:
+        if said is None:
+            return []
+        return [f"{feat}: no design skill is chosen, so Feature DoD takes no {NAME}: line"]
+    doc = paths.feature_doc(base, feat)
+    fm = (frontmatter.parse(doc.read_text(encoding="utf-8")).fm or {}) if doc.is_file() else {}
+    screens = designflow.draws_ui(base, feat) and fm.get("kind") != "foundation"
+    if said is None and screens:
+        return [
+            f"{feat}: Feature DoD has no {NAME}: line; the feature has screens and {skill} looks "
+            f"at them built. Add `{dod_line(skill)}`, or `- {NAME}: None — <why no task changes "
+            "a screen>`"
+        ]
+    if said is not None and not required(plan) and ui_tasks:
+        return [f"{feat}: {', '.join(ui_tasks)} builds a screen, so {NAME} cannot be None"]
+    return []
 
 
 # ---- the record ---------------------------------------------------------------------------------

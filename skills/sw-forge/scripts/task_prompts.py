@@ -36,6 +36,7 @@ from kitlib import (  # noqa: E402
     analysis,
     changes,
     deps,
+    designreview,
     frontmatter,
     fsio,
     hashing,
@@ -260,7 +261,7 @@ def build_change(base: Path, scope: str, cr: str, feat: str | None = None):
     sessions = _sessions(order, blocks, list(bodies), _budget(base), weights)
     parts = {
         "goal": " ".join(why.text.split()) if why else "",
-        "dod": plan.section_text("Feature DoD"),
+        "dod": _dod(base, feat, plan, cr),
         "final": True,
         "commands": lambda n, last: _status_commands(base, scope, cr, n, plan, last),
         "checks": lambda last: _checks(base, plan, last, _layer_tests(profile, blocks, bodies)),
@@ -302,7 +303,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             *plan_problems[:4],
         ]
     context = _context(plan) if plan else ""
-    dod = plan.section_text("Feature DoD") if plan else ""
+    dod = _dod(base, feat, plan)
     context += _contracts(base, scope, feat, plan)
     design_docs = plan.section_text(plan_doc.DESIGN_SECTION) if plan else ""
     full_hash = hashing.draft_hash(feature_doc)
@@ -535,6 +536,25 @@ def _checks(base: Path, plan, last: bool, tests: list[str]) -> list[str]:
         script = _command(_shared / "skeleton.py", root.parent if root else base)
         commands["map"] = commands["map"].replace("`skeleton.py ", f"`{script} ")
     return [f"- {name}: {commands[name]} exits 0." for name in needed]
+
+
+def _dod(base: Path, feat: str, plan, cr: str | None = None) -> str:
+    """The Feature DoD as the last session reads it: the design review with the command that
+    starts it, and no line for a review nobody asks for."""
+    out = []
+    for line in plan.section_text("Feature DoD").splitlines() if plan else []:
+        if designreview.is_line(line):
+            if not designreview.needed(base, feat, cr):
+                continue
+            root = workspace.find_root(base)
+            script = _command(_shared / "design_handoff.py", root.parent if root else base)
+            line += (
+                f". After the tasks, start the app and run `{script} brief --mode review "
+                f"{designreview.where(feat, cr)} --url <address>`; the End command names each "
+                "step after it"
+            )
+        out.append(line)
+    return "\n".join(out)
 
 
 def _write_sessions(folder, feat, summary, spec_hash, sessions, parts) -> list[Path]:

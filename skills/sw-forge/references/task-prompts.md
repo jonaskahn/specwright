@@ -19,7 +19,7 @@ In this order, and each fact once:
 | Screen | the feature's UI/UX section, when it has one |
 | Build | the plan's Context, contracts, stack line, conventions, files not to restructure |
 | One part per task | its plan section (Files, Change, Tests), then Do, Done when and Stop and ask if |
-| Done when | the plan's Verify commands; the Feature DoD in the last session only |
+| Done when | the plan's Verify commands; the Feature DoD in the last session only, the design review with the command that starts it |
 
 An agent builds from this file alone. When something needed is not in it, the feature or the
 plan misses it: fix it there and generate again.
