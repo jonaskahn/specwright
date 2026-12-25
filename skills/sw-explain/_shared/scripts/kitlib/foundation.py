@@ -792,7 +792,7 @@ def structure_questions(
             ],
             "why": shape["why"],
             **(
-                {"needed": [path.strip("`") for path, _ in structures.fixed(framework)]}
+                {"needed": [path.strip("`") for path, _ in structures.fixed(framework, lang)]}
                 if framework in structures.OWN
                 else {}
             ),
@@ -800,11 +800,11 @@ def structure_questions(
             "default": 0,
             "save": [f"set{flag} --structure {k}" for k in order],
         }
-        tool = structures.IMPORT_CHECKS.get(lang)
+        tool = structures.import_check(lang, framework)
         if tool:
             item["offer"] = {
-                "q": f"With folders that may not import each other: let {tool} check it in "
-                "`make lint`? It is a new dependency.",
+                "q": f"With folders that may not import each other: let {tool} refuse a wrong "
+                "import? It is a new dependency.",
                 "save": f"set{flag} --import-check yes",
             }
         out.append(item)

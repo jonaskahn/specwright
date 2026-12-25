@@ -526,7 +526,9 @@ def main(argv=None):
                 if a.structure:
                     entry["structure"] = a.structure
                 if a.import_check:
-                    tool = structures.IMPORT_CHECKS.get(str(entry.get("language") or ""))
+                    own = foundation.sub_tooling(tooling, layer)
+                    shape = foundation.structure_of(profile, own)
+                    tool = structures.import_check(shape["language"], shape["framework"])
                     if a.import_check == "yes" and not tool:
                         raise ValueError(f"no import check is known for {entry.get('language')}")
                     entry["import_check"] = tool if a.import_check == "yes" else "none"
@@ -913,7 +915,7 @@ def _architecture(profile, tooling, existing) -> list[str]:
     shape = foundation.structure_of(profile, tooling)
     chosen = shape["structure"]
     if existing:
-        chosen = structures.closest(existing, shape["framework"])
+        chosen = structures.closest(existing, shape["framework"], shape["language"])
     return structures.architecture(
         shape["language"], shape["framework"], chosen, shape["screens"], existing, shape["check"]
     )

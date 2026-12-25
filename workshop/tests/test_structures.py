@@ -37,7 +37,48 @@ class Folders(unittest.TestCase):
 
     def test_an_app_with_screens_goes_by_feature(self):
         self.assertIn("`lib/features/<name>/`", self.paths("dart", "flutter", screens=True))
-        self.assertIn("`src/domain/`", self.paths("typescript", "nestjs"))
+        self.assertIn("`src/domain/`", self.paths("typescript", "fastify"))
+
+    def test_a_backend_framework_gets_the_folders_its_docs_show(self):
+        home = "src/main/java/<group>/<app>/"
+        self.assertEqual(
+            self.paths("java", "spring-boot")[:3],
+            [f"`{home}<App>Application.java`", f"`{home}<area>/`", "`src/main/resources/`"],
+        )
+        self.assertIn(
+            "`src/main/kotlin/<package>/<App>Application.kt`", self.paths("kotlin", "spring-boot")
+        )
+        self.assertEqual(
+            self.paths("typescript", "nestjs")[:3],
+            ["`src/main.ts`", "`src/<feature>/`", "`src/shared/`"],
+        )
+        self.assertIn("`src/Controller/`", self.paths("php", "symfony"))
+        found = ["src/Command/", "src/Controller/", "src/Entity/", "src/Form/"]
+        found += ["src/Event/", "src/Security/", "src/Twig/", "src/Utils/"]
+        self.assertEqual(structures.closest(found, "symfony", "php"), "framework")
+        for found, name in (
+            (["src/users/", "src/orders/"], "framework"),
+            (["src/api/", "src/domain/", "src/infra/"], "layers"),
+            (["src/modules/", "src/shared/", "src/config/"], "modules"),
+        ):
+            self.assertEqual(structures.closest(found, "nestjs", "typescript"), name)
+
+    def test_a_folder_of_the_framework_takes_the_place_of_its_part(self):
+        rows = [p for p, _ in structures.rows("php", "symfony", "layers", True)]
+        self.assertIn("`src/Domain/`", rows)
+        self.assertNotIn("`src/Api/`", rows, "src/Controller/ does that already")
+        body = "\n".join(structures.architecture("php", "symfony", "layers", True))
+        self.assertIn("| `src/Controller/` | `src/Domain/` |", body)
+
+    def test_the_tool_of_the_framework_checks_the_imports(self):
+        self.assertEqual(structures.import_check("java", "spring-boot"), "Spring Modulith")
+        self.assertEqual(structures.import_check("java"), "ArchUnit")
+        body = "\n".join(
+            structures.architecture(
+                "java", "spring-boot", "framework", False, None, "Spring Modulith"
+            )
+        )
+        self.assertIn("Spring Modulith refuses any other import in the tests.", body)
 
     def test_end_to_end_tests_stand_where_their_command_looks(self):
         for command, folder in (
