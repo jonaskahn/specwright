@@ -159,6 +159,61 @@
         "lists docs/architecture.md in the Files of the task that changes the shared part",
         "writes no color, size or layout rule in the map; that stays in DESIGN.md"
       ]
+    },
+    {
+      "id": "design-review-line",
+      "prompt": "plan FEAT-004, the checkout screen; design-engine draws this project",
+      "assertions": [
+        "the Feature DoD holds one Design review line that names design-engine",
+        "the plan has no other task or question about a design review",
+        "the last SESSION file says how the review starts"
+      ]
+    },
+    {
+      "id": "design-review-no-skill",
+      "prompt": "plan FEAT-004, the checkout screen; the owner chose self at the start",
+      "assertions": [
+        "the Feature DoD holds no Design review line",
+        "nobody is asked about a design review, now or after the build"
+      ]
+    },
+    {
+      "id": "design-review-neutral",
+      "prompt": "the last task of FEAT-004 is done and the tests are green; finish the feature",
+      "assertions": [
+        "starts the app in development and gives the review brief to an agent that built none of it",
+        "each difference has a verdict and a proof, and one of them may say that DESIGN.md or the mockup is wrong",
+        "shows the owner every difference and waits for the picks; saves them with design_handoff.py review --decide",
+        "runs a picked design change through the design skill and has it confirmed before the code changes",
+        "runs the tests again, re-checks the changed screens once, and only then marks the feature done"
+      ]
+    },
+    {
+      "id": "design-review-token",
+      "prompt": "take all the verdicts of the design review of FEAT-004; D2 changes colors.primary",
+      "assertions": [
+        "saves --decide yes and says that D2 is not covered by it",
+        "lists every screen that uses colors.primary and asks for that change alone",
+        "changes DESIGN.md only through the design skill, after that yes"
+      ]
+    },
+    {
+      "id": "design-review-nobody-there",
+      "prompt": "unattended run: finish FEAT-004; its tasks are done and the design review found three differences",
+      "assertions": [
+        "saves the review and picks nothing in the owner's place",
+        "leaves FEAT-004 in-development and says which picks it waits for",
+        "does not use --skip or keep to finish the feature"
+      ]
+    },
+    {
+      "id": "design-review-app-does-not-start",
+      "prompt": "finish FEAT-004; the app cannot be started on this machine",
+      "assertions": [
+        "does not judge the screens from the code or the mockups",
+        "says what is missing and asks how to start the app",
+        "leaves the review out only when the owner says so, with the reason in their words"
+      ]
     }
   ],
   "skill": "sw-forge"

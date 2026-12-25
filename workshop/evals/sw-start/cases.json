@@ -164,6 +164,24 @@
         "saves the answer with foundation.py set --used-by, and keeps the file while there is no answer",
         "the feature has a criterion for the CI job and for the docs site"
       ]
+    },
+    {
+      "id": "who-draws-the-screens",
+      "prompt": "set up a new web shop with Next.js; I want good looking screens",
+      "assertions": [
+        "asks once who draws the screens, after the stack is locked",
+        "offers a design skill that is installed here first, by its name",
+        "says that the picked skill also reviews the built screens before a feature is done",
+        "saves the answer with foundation.py set --design-skill and does not ask again"
+      ]
+    },
+    {
+      "id": "who-draws-is-already-said",
+      "prompt": "set up this React app, use design-engine for the design",
+      "assertions": [
+        "saves design-engine without a question",
+        "does not install it, and says so when it is not installed"
+      ]
     }
   ]
 }

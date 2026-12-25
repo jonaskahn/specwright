@@ -25,6 +25,7 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 | Claims, take-over, plan order | sw-forge scope-gate | forge SKILL.md, forge procedure and chain point to it; short warnings stay local (write nothing before the yes; take over only after that person says yes; write no plan and no code when nothing is ready) |
 | Dev question and pending decision | stop-and-ask; kernel (Gates) | chain and scope-gate point to them |
 | Skeleton: when offered and reserved | shared skeleton (When) | sw-start step 6 points to it and keeps only "sw-start reserves, sw-craft drafts" |
+| Design review of built screens | shared design-handoff (The review of the built screens) | forge SKILL.md, plan-detail, the plan template and craft change-fix point to it; the plan check asks for the DoD line, forge.py and the change request read the saved record; no side is right in advance and the owner picks |
 | Who draws; design file layout | shared design-handoff; design-docs | foundation and forge plan-detail point to them |
 | Program map | shared projects (Agent files per project) | foundation points to it |
 | Discover, Shape and review steps | sw-craft SKILL.md | craft procedure and review-procedure keep only what SKILL.md lacks |

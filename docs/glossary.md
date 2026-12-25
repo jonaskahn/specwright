@@ -37,6 +37,7 @@
 | Condition | The state inside a station: `not-started`, `in-progress`, `blocked`, `complete` or `unknown`. |
 | Chip | A feature's illustration status: `needs illustration`, `no illustration`, `illustrated` or `check illustration`. |
 | Visual reference | A mockup, Figma link, screenshot or diagram (asset kinds figma, mockup, image, diagram, or a drawing in `diagrams/`) that shows what to build. The feature lists it in `assets:` and UI/UX; UI tasks cite it in `Visuals:`. |
+| Design review | One line of the Feature DoD when a feature has screens and the owner named a design skill: that skill compares the running screens with the mockups and DESIGN.md, and the owner picks what changes. Its record is `design/review.json`. |
 | Layer | The delivery area of a task, written as a title prefix: backend, frontend, mobile, devops, data, qa, design or docs. One layer per task. |
 | Scope root | One project's folder: the spec root when flat, `projects/<SCOPE>/` in a program. |
 | Checkpoint | The git commit, and push when a remote is set up, that ends every skill command that changed the spec. Mode `checkpoint: push` (default), `commit` or `off`. |
