@@ -328,8 +328,41 @@ def folder_name(part: str, style: str) -> str:
     return "/".join(one(name) for name in part.split("/"))
 
 
+class Researched(str):
+    """A framework whose folders were looked up (kitlib/research.py), or have to be. It stands
+    where a framework's name stands and brings its own rows, so nothing known about another
+    version of it is mixed in."""
+
+    name: str
+    folders: list[dict[str, Any]]
+
+    def __new__(cls, name: str, version: str, folders: list[dict[str, Any]]) -> Researched:
+        out = super().__new__(cls, f"{name}@{version}")
+        out.name, out.folders = name, folders
+        return out
+
+
+def name_of(framework: str) -> str:
+    """The framework as a person writes it."""
+    return stacknames.written(getattr(framework, "name", framework))
+
+
+def folders_of(framework: str) -> str:
+    """The option of the question that takes the framework's rows."""
+    if isinstance(framework, Researched):
+        return f"the folders I found for {name_of(framework)}"
+    return f"the usual folders of {name_of(framework)}"
+
+
+def known(framework: str) -> bool:
+    """The framework has rows of its own."""
+    return bool(framework.folders) if isinstance(framework, Researched) else framework in OWN
+
+
 def own(framework: str, language: str = "") -> list[tuple[str, str]]:
     """The rows of a framework, written for one language."""
+    if isinstance(framework, Researched):
+        return [(f"`{row['path']}`", row["holds"]) for row in framework.folders]
     home = HOMES.get(language, ("",))[0]
     end = {"java": ".java", "kotlin": ".kt"}.get(language, "")
 
@@ -355,11 +388,17 @@ def import_check(language: str, framework: str = "") -> str:
 
 def decides(framework: str) -> bool:
     """True when the framework needs every folder of its table, so there is nothing to choose."""
+    if isinstance(framework, Researched):
+        return known(framework) and all(f["mark"] == "needs" for f in framework.folders)
     return framework in OWN and framework not in USUAL
 
 
 def fixed(framework: str, language: str = "") -> list[tuple[str, str]]:
     """The rows the framework itself needs, whatever structure is chosen."""
+    if isinstance(framework, Researched):
+        rows_ = own(framework)
+        marks = [row["mark"] for row in framework.folders]
+        return [row for row, mark in zip(rows_, marks, strict=True) if mark == "needs"]
     free = USUAL.get(framework, ((), ""))[0]
     raw = OWN.get(framework, ())
     return [
@@ -376,13 +415,16 @@ def suggest(
     gave never makes the structure bigger."""
     cost, life, kind = (str((facts or {}).get(key) or "") for key in ("cost", "life", "kind"))
     many = len(appnotes.areas({"facts": facts})) >= MANY_AREAS
-    if framework in OWN:
+    if known(framework):
         if decides(framework):
             return "framework", CHOICES["framework"][1], ""
-        other = USUAL[framework][1]
+        other = USUAL.get(framework, ((), "features" if screens else "layers"))[1]
         if many and other == "layers":
             other = "modules"
-        return "framework", "its own documentation shows them", other
+        why = "its own documentation shows them"
+        if isinstance(framework, Researched):
+            why = "the official pages I read support them"
+        return "framework", why, other
     if PROTOTYPE.search(life) or PROTOTYPE.search(kind):
         return "flat", "it is a prototype", "features" if screens else "layers"
     if screens:
@@ -421,11 +463,12 @@ def rows(
 ) -> list[tuple[str, str]]:
     """The table of folders for one app: path and what it holds. `screens`: the app draws a
     user interface."""
-    if language not in HOMES:
-        return []
+    looked_up = isinstance(framework, Researched)
     structure = structure or suggest(framework, screens)[0]
-    out = list(BESIDE.get(language, ()))
-    if structure == "framework" and framework in OWN:
+    if language not in HOMES and not known(framework):
+        return []
+    out = [] if looked_up else list(BESIDE.get(language, ()))
+    if structure == "framework" and known(framework) or language not in HOMES:
         out += own(framework, language)
     else:
         structure = "features" if structure == "framework" else structure
@@ -439,9 +482,13 @@ def rows(
         out += [
             (f"`{path_of(language, part, framework)}`", holds)
             for part, holds in parts(structure, screens)
-            if not (framework in OWN and part in ("app", *STANDS_FOR.get(framework, ())))
+            if not (known(framework) and part in ("app", *STANDS_FOR.get(framework, ())))
         ]
-    out += test_rows(language, framework)
+        if looked_up:
+            taken = [path.strip("`") for path, _ in out]
+            out = [r for r in BESIDE.get(language, ()) if r[0].strip("`") not in taken] + out
+    if language in HOMES and not (looked_up and any(_holds_tests(p) for p, _ in out)):
+        out += test_rows(language, framework)
     if e2e:
         found = E2E_FOLDER.search(str(e2e.get("command") or ""))
         folder = found.group(0) if found else "e2e"
@@ -593,13 +640,20 @@ def closest(folders: list[str], framework: str = "", language: str = "") -> str:
     return "flat" if len(code) < 2 else "own"
 
 
+def _holds_tests(path: str) -> bool:
+    """A row of the table that says where tests go: `test/`, `*_test.go`."""
+    return _is_test(path.strip("`")) or bool(re.search(r"\*\S*(test|spec)", path))
+
+
 def _is_test(folder: str) -> bool:
     return folder.startswith("*.") or folder.strip("/").split("/")[0] in TESTS
 
 
 def _free(framework: str, language: str) -> str:
     """One sentence: what the framework needs, and that the rest is a choice."""
-    name = stacknames.written(framework)
+    if decides(framework):
+        return f"{name_of(framework)} decides where things go, so anyone who knows it finds them."
+    name = name_of(framework)
     needed = [path for path, _ in fixed(framework, language)]
     if not needed:
         return f"{name} needs no folder here. The folders are this team's choice."
@@ -610,6 +664,12 @@ def _free(framework: str, language: str) -> str:
 def _own_imports(framework: str, language: str) -> list[tuple[str, list[str]]]:
     """Which folder of a framework may import which, when it has one folder for each feature
     and one they share. Nothing for a framework with other folders."""
+    if isinstance(framework, Researched):
+        return [
+            (f"`{row['path']}`", [f"`{to}`" for to in row["may_import"]])
+            for row in framework.folders
+            if "may_import" in row
+        ]
     if framework in OWN_IMPORTS:
         return [(path, list(may)) for path, may in OWN_IMPORTS[framework]]
     if framework not in USUAL:
@@ -637,17 +697,24 @@ def architecture(
     label, _, reason = CHOICES.get(structure, ("", "", ""))
     lines = ["## Structure", ""]
     if existing:
+        like = (
+            f"The folders are closest to {label}." if label else "The folders are the team's own."
+        )
+        if structure == "framework":
+            like = f"The folders follow the ones {name_of(framework)} shows."
         return [
             *lines,
-            f"The folders are closest to {label}." if label else "The folders are the team's own.",
+            like,
             "",
             "UNKNOWN — which folder imports which today, read from the code, and what new code "
             "follows.",
             "",
         ]
-    if language not in HOMES:
+    if language not in HOMES and not known(framework):
         return [*lines, "UNKNOWN — the folders of the code, and what each one may import.", ""]
-    if structure == "framework" and framework in USUAL:
+    looked_up = isinstance(framework, Researched)
+    structure = structure if language in HOMES else "framework"
+    if structure == "framework" and (framework in USUAL or looked_up):
         lines += [_free(framework, language), ""]
     else:
         lines += [f"{label[0].upper()}{label[1:]}. {reason}", ""]
@@ -658,6 +725,8 @@ def architecture(
         if framework == "spring-boot":
             lines += ["One area reads another only through the class it offers to others."]
             return [*lines, *_refuses(check), ""]
+        if not table and looked_up:
+            return [*lines, "UNKNOWN — which folder may import which.", ""]
         if not table:
             return [
                 *lines,
@@ -677,14 +746,14 @@ def architecture(
         table = [
             (shown(p), [shown(to) for to in may])
             for p, may in IMPORTS[structure]
-            if p in instead or not (framework in OWN and p == "app")
+            if p in instead or not (known(framework) and p == "app")
         ]
     lines += ["| Folder | May import |", "| --- | --- |"]
     lines += [f"| {path} | {', '.join(may) or 'none of the others'} |" for path, may in table]
     lines += [""]
     if structure in ("layers", "clean"):
         lines += ["The start of the program is the one place that may import all of them."]
-    if structure in ("features", "framework"):
+    if structure == "features" or (structure == "framework" and not looked_up):
         lines += ["One feature never imports another."]
     if structure == "modules":
         lines += [

@@ -157,5 +157,132 @@ class Search(InAWorkspace):
         self.assertEqual(found[0], found[1])
 
 
+GIN = {
+    "folders": [
+        {
+            "path": "cmd/<app>/",
+            "holds": "The start of the program",
+            "mark": "usual",
+            "may_import": ["internal/<area>/"],
+        },
+        {
+            "path": "internal/<area>/",
+            "holds": "One business area: handler, rules and queries",
+            "mark": "ours",
+            "may_import": [],
+        },
+    ],
+    "pages": [
+        {
+            "page": "https://go.dev/doc/modules/layout",
+            "version": "any",
+            "read": "2026-12-25",
+            "folders": ["cmd/<app>/"],
+        }
+    ],
+}
+
+
+class Folders(InAWorkspace):
+    def saves(self, found, *argv):
+        put(self.repo.parent / "found.json", json.dumps(found))
+        return self.cli("set", "--folders", str(self.repo.parent / "found.json"), *argv)
+
+    def test_the_folders_work_like_known_ones(self):
+        self.workspace(app("go", "gin", "1.11"))
+        code, _, err = self.saves(GIN)
+        self.assertEqual(code, 0, err)
+        out = self.cli("questions")[1]
+        self.assertNotIn("research", out, "the search runs once")
+        (asked,) = [q for q in out["structure"]["ask"] if "trees" in q]
+        self.assertEqual(asked["options"], ["the folders I found for Gin", "three layers"])
+        self.assertEqual(asked["marks"], {"cmd/<app>/": "usual", "internal/<area>/": "ours"})
+        code, out, err = self.cli("draft", "--feat", "FEAT-000")
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("research", out)
+        rules = self.drafted()
+        self.assertIn("| `internal/<area>/` | One business area: handler, rules", rules)
+        self.assertEqual(rules.count("| `cmd/<app>/` |"), 1)
+        self.assertIn("`*_test.go`, beside the code", rules)
+        page = self.drafted("docs/architecture.md")
+        self.assertIn("Gin needs no folder here.", page)
+        self.assertIn("| `cmd/<app>/` | `internal/<area>/` |", page)
+        self.assertIn("| `internal/<area>/` | none of the others |", page)
+        for text in (rules, page):
+            self.assertNotIn("go.dev", text, "links stay in the notes")
+        notes = self.drafted("notes.md")
+        self.assertIn("| https://go.dev/doc/modules/layout | folders: cmd/<app>/ | any |", notes)
+        self.assertEqual(self.unread(), [])
+        self.cli("draft", "--feat", "FEAT-000")
+        self.assertEqual(self.drafted("notes.md").count("go.dev"), 1)
+
+    def test_a_folder_needs_a_page_about_the_chosen_version(self):
+        self.workspace(app("go", "gin", "1.11"))
+        self.cli("set", "--folders", "open")
+        self.cli("draft", "--feat", "FEAT-000")
+
+        def found():
+            return "\n".join(self.cli("repo-check", "--feat", "FEAT-000")[1]["findings"])
+
+        self.saves({**GIN, "pages": []})
+        self.assertIn("no official page of Gin 1.11 supports cmd/<app>/", found())
+        self.assertNotIn("internal/<area>/", found(), "our own choice needs no page")
+        self.saves({**GIN, "pages": [{**GIN["pages"][0], "version": "0.9"}]})
+        self.assertIn("the page that supports cmd/<app>/ is not about Gin 1.11", found())
+        self.saves(GIN)
+        self.assertNotIn("supports", found())
+        self.assertIn("go.dev", self.drafted("notes.md"), "saved after the draft, still there")
+
+    def test_a_language_without_tools_gets_its_folders_too(self):
+        self.workspace(app("elixir", "phoenix", "1.8"))
+        folders = [
+            {"path": "lib/<app>/", "holds": "The business rules, by context", "mark": "needs"},
+            {"path": "lib/<app>_web/", "holds": "Routes, controllers, pages", "mark": "needs"},
+            {"path": "test/", "holds": "Tests", "mark": "needs"},
+        ]
+        pages = [
+            {
+                "page": "https://hexdocs.pm/phoenix/directory_structure.html",
+                "version": "1.8",
+                "read": "2026-12-25",
+                "folders": [row["path"] for row in folders],
+            }
+        ]
+        code, _, err = self.saves({"folders": folders, "pages": pages})
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.cli("draft", "--feat", "FEAT-000")[0], 0)
+        self.assertIn("| `lib/<app>_web/` | Routes, controllers, pages |", self.drafted())
+        self.assertIn("Phoenix decides where things go", self.drafted("docs/architecture.md"))
+
+    def test_an_older_version_is_not_mixed_with_the_new_folders(self):
+        self.workspace(app("typescript", "next", "12.3", layer="frontend"))
+        folders = [{"path": "pages/", "holds": "Routes only", "mark": "needs"}]
+        page = {"page": "https://nextjs.org/docs", "version": "12", "read": "2026-12-25"}
+        self.saves({"folders": folders, "pages": [{**page, "folders": ["pages/"]}]})
+        self.cli("set", "--design", "none", "--structure", "features")
+        code, _, err = self.cli("draft", "--feat", "FEAT-000")
+        self.assertEqual(code, 0, err)
+        self.assertIn("| `pages/` | Routes only |", self.drafted())
+        self.assertIn("| `src/features/<name>/` |", self.drafted())
+        self.assertNotIn("src/app/", self.drafted())
+
+    def test_a_result_that_says_nothing_clear_is_refused(self):
+        self.workspace(app("go", "gin", "1.11"))
+        (first, second), (page,) = GIN["folders"], GIN["pages"]
+        for found, why in (
+            ({}, "names no folders"),
+            ({"folders": [{**first, "mark": "fixed"}]}, "the mark of cmd/<app>/"),
+            ({"folders": [{**second, "path": "../x/"}]}, "not inside the app"),
+            ({"folders": [{**second, "holds": ""}]}, "say what"),
+            ({"folders": [first]}, "which is no folder"),
+            ({**GIN, "pages": [{**page, "folders": ["pkg/"]}]}, "which is no folder"),
+            ({**GIN, "pages": [{**page, "page": "the docs"}]}, "needs its address"),
+        ):
+            with self.subTest(why=why):
+                code, _, err = self.saves(found)
+                self.assertEqual(code, 2)
+                self.assertIn(why, err)
+
+
 if __name__ == "__main__":
     unittest.main()

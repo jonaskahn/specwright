@@ -755,6 +755,9 @@ def structure_of(profile: dict[str, Any] | None, tooling: dict[str, Any]) -> dic
         or layer in schema.UI_TASK_LAYERS
         or framework in FULL_STACK
     )
+    from kitlib import research
+
+    framework = research.framework(profile, tooling, layer) or framework
     pick, why, other = structures.suggest(framework, screens, tooling.get("facts"))
     return {
         "layer": layer,
@@ -797,9 +800,7 @@ def structure_questions(
             "key": f"structure_{layer}",
             "q": f"Which folders does {'the code' if len(layers) == 1 else layer} get?",
             "options": [
-                f"the usual folders of {stacknames.written(framework)}"
-                if k == "framework"
-                else structures.CHOICES[k][0]
+                structures.folders_of(framework) if k == "framework" else structures.CHOICES[k][0]
                 for k in order
             ],
             "trees": [
@@ -809,7 +810,12 @@ def structure_questions(
             "why": shape["why"],
             **(
                 {"needed": [path.strip("`") for path, _ in structures.fixed(framework, lang)]}
-                if framework in structures.OWN
+                if structures.known(framework)
+                else {}
+            ),
+            **(
+                {"marks": {row["path"]: row["mark"] for row in framework.folders}}
+                if isinstance(framework, structures.Researched) and framework.folders
                 else {}
             ),
             "others": {k: f"fits {structures.CHOICES[k][1]}" for k in rest},
@@ -1099,6 +1105,8 @@ def _grown(tooling: dict[str, Any], built: set[str]) -> bool:
     exists, or the app is `built` (kitlib/skeleton.py `built_layers`). Until then an app without
     code has the structure it will get."""
     layers = tooling.get("layers") or {}
+    if not layers and tooling.get("research"):
+        return "*" in built or bool(built & set(tooling["research"]))
     return (
         "*" in built
         or bool(built & set(layers))

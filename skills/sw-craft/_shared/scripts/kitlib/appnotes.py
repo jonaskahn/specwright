@@ -124,6 +124,19 @@ def skeleton(name: str, profile: dict[str, Any] | None, tooling: dict[str, Any])
     )
 
 
+def with_pages(text: str, rows: list[list[str]]) -> str:
+    """The notes with these rows under `Pages read`; a row that is there already stays."""
+    have = section(text, "Pages read")
+    new = [row for row in rows if not have or row not in have.rows]
+    if not (have and new):
+        return text
+    table = tables.Table(["Page", "For", "Version", "Read"], [*have.rows, *new]).render()
+    head, found, rest = text.partition("## Pages read")
+    before = rest[: rest.index("|")]
+    after = re.search(r"\n(?=## )", rest)
+    return head + found + before + table.rstrip() + "\n" + (rest[after.start() :] if after else "")
+
+
 OLD_RULES = ("Old rule", "From", "Now in")
 
 
@@ -174,7 +187,7 @@ def counts(path: Path) -> dict[str, int]:
     return {d: n for d, n in found.items() if n}
 
 
-def _fits(read: str, chosen: str) -> bool:
+def fits(read: str, chosen: str) -> bool:
     """A page about 15 fits 15.2, and one about 15.2 fits 15; `any` always fits."""
     if read.strip().lower() == "any" or not chosen:
         return bool(read.strip())
@@ -215,6 +228,6 @@ def findings(path: Path, targets: list[dict[str, str]] | None = None) -> list[st
         rows = [r for r in (pages.rows if pages else []) if r[1].strip() == slug]
         if not rows:
             out.append(f"{FILE}: no page read for {slug}; read the official one for its version")
-        elif not any(_fits(r[2], chosen) for r in rows):
+        elif not any(fits(r[2], chosen) for r in rows):
             out.append(f"{FILE}: no page read for {slug} is about version {chosen}")
     return out

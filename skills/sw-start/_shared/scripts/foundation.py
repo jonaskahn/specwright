@@ -15,6 +15,8 @@
                       [--conventions docs|none] [--fact KEY=ANSWER]
                       [--main FRAMEWORK] [--rules-for LIB,LIB|none]
                       [--shape single|split] [--part FOLDER=own|part]
+                      [--structure S] [--folders FILE|open|unchecked]
+                      [--file PATH=keep|migrate|rewrite] [--used-by none|unknown|FILE=WHO]
     foundation.py analyze                        what each code folder already has (names only)
     foundation.py scan [--write]                 existing code: read each code folder and say, per
                                                  concern (stack, AGENTS.md, DESIGN.md, conventions,
@@ -265,10 +267,11 @@ def main(argv=None):
     )
     parser.add_argument(
         "--folders",
-        choices=research.STATES,
+        metavar="FILE|" + "|".join(research.STATES),
         help="what the documentation of a framework says about its folders, when specwright "
-        "knows none (kitlib/research.py): open, it leaves them to the app; unchecked, no "
-        "official page could be read; with several apps, needs --layer",
+        "knows none (kitlib/research.py): a JSON file with the folders and pages; open, it "
+        "leaves them to the app; unchecked, no official page could be read; with several apps, "
+        "needs --layer",
     )
     parser.add_argument("--write", action="store_true", help="scan: keep the result")
     parser.add_argument(
@@ -606,7 +609,16 @@ def main(argv=None):
                         "it as it is, add --design none"
                     )
             if a.folders:
-                tooling["research"] = research.record(profile, tooling, a.layer, a.folders)
+                found = None
+                if a.folders not in research.STATES:
+                    found = research.read(Path(a.folders).resolve())
+                tooling["research"] = research.record(
+                    profile, tooling, a.layer, "read" if found else a.folders, found
+                )
+                notes = paths.foundation_dir(base, ids.FOUNDATION_FEAT) / appnotes.FILE
+                if notes.is_file():
+                    text = notes.read_text(encoding="utf-8")
+                    fsio.atomic_write(notes, appnotes.with_pages(text, research.pages(tooling)))
             if a.used_by:
                 tooling["used_outside"] = oldfiles.set_outside(tooling, a.used_by)
             tooling.pop("guidelines", None)
@@ -768,7 +780,7 @@ def _unread(root, scope, profile, tooling) -> list[str]:
     """Apps whose folders are a guess: specwright knows none for the framework, and nobody read
     its documentation. Code that exists has its folders already."""
     code = filetree.look(_repo(root, scope), profile, tooling)["code"]
-    return [
+    return [f"{appnotes.FILE}: {f}" for f in research.findings(profile, tooling)] + [
         f"{item['layer']}: nobody read the documentation of {item['shown']} about its folders; "
         "do it and save the result with foundation.py set --folders"
         for item in research.needed(profile, tooling)
@@ -835,6 +847,9 @@ def _draft_files(
     write("Makefile", foundation.makefile(tooling, name))
     if agents:
         write(appnotes.FILE, appnotes.skeleton(name, profile, tooling), keep=True)
+        if pages := research.pages(tooling):
+            at = out / appnotes.FILE
+            fsio.atomic_write(at, appnotes.with_pages(at.read_text(encoding="utf-8"), pages))
         if carried := oldfiles.to_carry(code_home, choices) if code_home else []:
             at = out / appnotes.FILE
             notes = appnotes.with_old_rules(at.read_text(encoding="utf-8"), carried)

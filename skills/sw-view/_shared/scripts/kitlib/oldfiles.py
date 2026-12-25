@@ -118,7 +118,7 @@ def _old_version(text: str, target: dict[str, str]) -> str:
     name, chosen = re.escape(stacknames.written(target["name"])), target.get("version") or ""
     head = "\n".join(text.splitlines()[:12])
     found = re.search(rf"\b{name}\s+v?(\d+(?:\.\d+)*)", head, re.I)
-    if not (found and chosen) or appnotes._fits(found.group(1), chosen):
+    if not (found and chosen) or appnotes.fits(found.group(1), chosen):
         return ""
     return found.group(1)
 
