@@ -438,8 +438,15 @@ feature, so the tasks trace to them and the session prompt carries them:
 
 Before the task is done, `foundation.py repo-check --dir <repo> --feat FEAT-000` prints no
 findings: `AGENTS.md` names every conventions file, no place is left `UNKNOWN`, every rule has a
-Good and a Bad example, no file holds a source, a link or the name of the specification tool, and
-the notes give each fact an answer, each decision a reason and each file a page for its version.
+Good and a Bad example, no file holds a source, a link or the name of the specification tool,
+every path the files name exists, and the notes give each fact an answer, each decision a reason
+and each file a page for its version.
+
+With `--dir`, a path is right only when a fresh clone has it: upper and lower case match, and git
+does not ignore it. `planned` lists the folders that come with the code of a new app; they are no
+findings yet. Correct the text when a path is wrong. Never make an empty folder for it, and never
+move or rename a folder of an existing project. `DESIGN.md` is looked up by name only: when it is
+missing, bring in the confirmed design (`design-handoff.md`), do not write one.
 
 Tell the owner in the read-back which conventions files the
 foundation will write; they are defaults, not questions.

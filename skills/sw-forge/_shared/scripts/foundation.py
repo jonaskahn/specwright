@@ -50,8 +50,11 @@
                                                  conventions file (exit code 0). --feat also
                                                  checks foundation/notes.md: every fact has an
                                                  answer, every rule in it a reason, every
-                                                 conventions file a page for its version. Both: the
-                                                 repository, with that feature's notes
+                                                 conventions file a page for its version. --dir also
+                                                 checks that each path the files name exists;
+                                                 `planned` lists the folders that come with the
+                                                 code. Both: the repository, with that feature's
+                                                 notes
     foundation.py design-check [--feat FEAT-000 | --dir PATH]
                                                  is the design set complete, confirmed and isolated
                                                  (no UNKNOWN, CSS only in a component block,
@@ -382,6 +385,11 @@ def main(argv=None):
                 folder = paths.foundation_dir(base, a.feat.split(":")[-1])
             spot = None if a.dir else program.place(root, scope)
             findings = foundation.layout_findings(folder, saved, profile, shared=not spot)
+            planned = {}
+            if a.dir and saved.get("ai_workflow", "none") != "none":
+                named = foundation.path_findings(folder, saved, profile, findings)
+                findings += named["findings"]
+                planned = {"planned": named["planned"]}
             # A file the owner keeps as it is has its own form.
             stays = [f for f, choice in oldfiles.answers(saved).items() if choice == "keep"]
             findings = [f for f in findings if not f.startswith(tuple(stays or ["\0"]))]
@@ -410,6 +418,7 @@ def main(argv=None):
                 "dir": str(folder),
                 "findings": findings,
                 "warnings": foundation.file_warnings(folder, saved, profile),
+                **planned,
                 **rules,
             }
             print(json.dumps(out, indent=2))

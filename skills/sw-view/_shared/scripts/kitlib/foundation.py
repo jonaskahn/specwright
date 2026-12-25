@@ -1062,6 +1062,59 @@ def layout_findings(
     return findings
 
 
+def _grown(tooling: dict[str, Any]) -> bool:
+    """True when the folders in `AGENTS.md` were read from code that exists: an app without
+    code has the structure it will get."""
+    layers = (tooling.get("layers") or {}).values()
+    return not any(entry.get("structure") for entry in layers)
+
+
+def path_findings(
+    folder: Path,
+    tooling: dict[str, Any],
+    profile: dict[str, Any] | None,
+    known: list[str] | None = None,
+) -> dict[str, list[str]]:
+    """The paths the agent files of a repository name and the repository does not have
+    (kitlib/repopaths.py). `planned`: folders that come with the code of an app that has none.
+    `known`: findings that already call a file missing, so it is not said twice."""
+    from kitlib import layout, repopaths
+
+    subs = sub_projects(tooling)
+    apps = [(layer_folder(tooling, k), sub_tooling(tooling, k)) for k in subs]
+    files: list[tuple[str, str, bool, bool]] = []  # file, its app, conventions?, code there?
+    if apps and "." not in [at for at, _ in apps]:
+        files.append(("AGENTS.md", ".", False, True))
+    for at, own in apps or [(".", tooling)]:
+        home = "" if at == "." else f"{at}/"
+        code = _grown(own)
+        files += [
+            (f"{home}{rel}", at, False, code) for rel in ("AGENTS.md", layout.ARCHITECTURE_FILE)
+        ]
+        files += [
+            (f"{home}{convention.DIR}/{t['slug']}.md", at, True, code)
+            for t in convention.targets(profile, own)
+        ]
+    repo = repopaths.Repo(folder)
+    out: dict[str, list[str]] = {"findings": [], "planned": []}
+    for rel, at, documents, code in files:
+        path = folder / rel
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        for found in repopaths.problems(
+            repo, folder / at, text, at=path.parent, documents=documents
+        ):
+            full = found.text if at == "." else f"{at}/{found.text}"
+            if f"{full} is missing" in (known or []):
+                continue
+            if found.later and not code:
+                out["planned"].append(f"{rel}: {found.text} (not built yet)")
+            else:
+                out["findings"].append(f"{rel} names {found.text}, {found.why}")
+    return out
+
+
 # What counts as an existing setup, per concern: any one of these files or folders present.
 EXISTING = {
     "gate": ["Makefile", "justfile", "Taskfile.yml"],
