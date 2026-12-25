@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.5.0
+
+### Design review before done
+- **One more line in the Feature DoD.** A feature with screens is done only after the design skill
+  you picked has compared the running screens with the mockups and `DESIGN.md`. With `self`, with
+  no skill or without screens there is no line and no question. Plans that are past `draft` keep
+  the older rule.
+- **Checked, not claimed.** `session end` and `verify` read the saved review
+  (`design/review.json`). `--dod` alone no longer finishes such a feature.
+- **No side is right in advance.** Each difference gets a proof and one verdict: the screen is
+  wrong, the design is wrong, both are wrong, or both are fine with a reason.
+- **You pick what changes** (`design_handoff.py review --decide`). The design changes first,
+  through the skill, then the code. The tests run again, and the changed screens get one re-check.
+  What is still wrong comes back to you: fix it, or keep it with a reason.
+- **Shared parts ask again.** A changed colour or spacing token, or a rule that other screens
+  share, reaches all of them, so it needs its own yes (`--token`) with the list of those screens.
+- **Change requests too.** A change to a feature with screens keeps its last task open until the
+  review is closed.
+- **No running app, or nobody there.** Nothing is guessed: the feature stays `in-development` and
+  says what it waits for. Only you can leave the review out, with a reason (`--skip`).
+
+### Start questions
+- `stack.py lock` and `foundation.py questions` now ask who draws the screens while nobody is
+  chosen. Before, only the skill text asked, and an agent could miss it.
+
 ## 2.4.0
 
 ### Agent files that stay true
