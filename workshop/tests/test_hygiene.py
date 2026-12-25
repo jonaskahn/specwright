@@ -40,6 +40,46 @@ class HygieneTests(unittest.TestCase):
         finally:
             hygiene.subprocess.run = original
 
+    def _with_run(self, fake):
+        original = hygiene.subprocess.run
+        hygiene.subprocess.run = fake
+        try:
+            return hygiene.tracked_files()
+        finally:
+            hygiene.subprocess.run = original
+
+    def test_tracked_files_lists_git_output(self):
+        def fake(*args, **kwargs):
+            return hygiene.subprocess.CompletedProcess(args, 0, stdout="a.md\0b/c.py\0")
+
+        self.assertEqual(self._with_run(fake), ["a.md", "b/c.py"])
+
+    def test_tracked_files_fails_when_git_fails_or_lists_nothing(self):
+        def missing(*args, **kwargs):
+            raise FileNotFoundError("git")
+
+        def broken(*args, **kwargs):
+            raise hygiene.subprocess.CalledProcessError(128, args)
+
+        def empty(*args, **kwargs):
+            return hygiene.subprocess.CompletedProcess(args, 0, stdout="")
+
+        for fake in (missing, broken, empty):
+            with self.assertRaises(RuntimeError):
+                self._with_run(fake)
+
+    def test_all_flag_exits_nonzero_when_git_fails(self):
+        original = hygiene.tracked_files
+
+        def boom():
+            raise RuntimeError("nope")
+
+        hygiene.tracked_files = boom
+        try:
+            self.assertEqual(hygiene.main(["files", "--all"]), 2)
+        finally:
+            hygiene.tracked_files = original
+
     def test_commit_messages_reject_trailers(self):
         msg = "Add parser\n\nCo-authored-by: someone <a@b.c>\n"
         self.assertTrue(self.problems(msg, hygiene.MESSAGE_PATTERNS))

@@ -81,7 +81,7 @@ lint.console-pack:
 
 ## lint.hygiene: scan text for work-tracking labels and attribution
 lint.hygiene:
-	$(PYTHON) workshop/tools/hygiene.py files
+	$(PYTHON) workshop/tools/hygiene.py files --all
 
 ##@ format: → apply Ruff fixes, format sources, regenerate vendored files and the bundle map
 

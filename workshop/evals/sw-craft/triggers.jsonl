@@ -6,15 +6,18 @@
 {"query": "break FEAT-004 into tasks", "should_trigger": true}
 {"query": "review and finalize FEAT-001", "should_trigger": true}
 {"query": "accept the split for the refunds epic", "should_trigger": true}
-{"query": "plan FEAT-001 in detail for implementation", "should_trigger": false}
-{"query": "publish FEAT-001 to Jira", "should_trigger": false}
+{"query": "plan FEAT-001 in detail for implementation", "should_trigger": false, "near_miss_of": "sw-forge"}
+{"query": "publish FEAT-001 to Jira", "should_trigger": false, "near_miss_of": "sw-ship"}
 {"query": "write the code for TASK-004-1", "should_trigger": false}
-{"query": "open the console dashboard", "should_trigger": false}
+{"query": "open the console dashboard", "should_trigger": false, "near_miss_of": "sw-view"}
 {"query": "open the idea template for a new brief", "should_trigger": true}
 {"query": "finalize FEAT-004 after the reviewers answered", "should_trigger": true}
 {"query": "change a published feature through a change request", "should_trigger": true}
 {"query": "rework the ergonomic spec", "should_trigger": false}
 {"query": "implement the refund service in Java", "should_trigger": false}
 {"query": "what is the weather in Hanoi", "should_trigger": false}
-{"query": "generate the implementation prompt for TASK-004-1", "should_trigger": false}
+{"query": "generate the implementation prompt for TASK-004-1", "should_trigger": false, "near_miss_of": "sw-forge"}
 {"query": "archive the Jira sprint", "should_trigger": false}
+{"query": "draw the architecture of the refund project", "should_trigger": true}
+{"query": "draw FEAT-004", "should_trigger": true}
+{"query": "show me FEAT-001 running", "should_trigger": false, "near_miss_of": "sw-forge"}

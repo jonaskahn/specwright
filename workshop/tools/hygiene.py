@@ -3,6 +3,7 @@
 
 Usage:
   hygiene.py files [paths...]     scan files (default: staged files)
+  hygiene.py files --all          scan every tracked text file (fails if git fails)
   hygiene.py message <file>       scan a commit message
 """
 
@@ -74,6 +75,30 @@ def staged_files() -> list[str]:
     return [line for line in out.stdout.splitlines() if line]
 
 
+def tracked_files() -> list[str]:
+    """Every tracked file; raises RuntimeError when git fails or lists nothing."""
+    try:
+        out = subprocess.run(
+            ["git", "ls-files", "-z"],
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=60,
+        )
+    except FileNotFoundError as exc:
+        raise RuntimeError("git not found; cannot list tracked files") from exc
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+        # In a container the checkout can be owned by another user; git then
+        # refuses with "dubious ownership" unless safe.directory is set.
+        raise RuntimeError(
+            "git ls-files failed (not a repository, or unsafe directory ownership)"
+        ) from exc
+    names = [name for name in out.stdout.split("\0") if name]
+    if not names:
+        raise RuntimeError("git ls-files found no tracked files")
+    return names
+
+
 def main(argv: list[str]) -> int:
     if not argv or argv[0] not in ("files", "message"):
         print(__doc__, file=sys.stderr)
@@ -82,7 +107,15 @@ def main(argv: list[str]) -> int:
     if argv[0] == "message":
         problems = scan(Path(argv[1]).read_text(encoding="utf-8"), MESSAGE_PATTERNS, argv[1])
     else:
-        targets = argv[1:] or staged_files()
+        paths = [a for a in argv[1:] if a != "--all"]
+        if "--all" in argv[1:]:
+            try:
+                targets = tracked_files()
+            except RuntimeError as exc:
+                print(f"hygiene: {exc}", file=sys.stderr)
+                return 2
+        else:
+            targets = paths or staged_files()
         for name in targets:
             path = Path(name)
             if path.suffix.lower() in TEXT_SUFFIXES and path.is_file():

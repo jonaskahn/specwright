@@ -23,3 +23,7 @@
 {"query": "show me the missing links in the trace view", "should_trigger": true}
 {"query": "I want to read the purpose card and agree it in the console", "should_trigger": true}
 {"query": "agree the purpose of IDEA-refunds, yes that is the purpose", "should_trigger": false, "near_miss_of": "sw-craft"}
+{"query": "show me the board", "should_trigger": true}
+{"query": "show me the dashboard", "should_trigger": true}
+{"query": "show me FEAT-001 running", "should_trigger": false, "near_miss_of": "sw-forge"}
+{"query": "draw the architecture of the refund project", "should_trigger": false, "near_miss_of": "sw-craft"}
