@@ -12,15 +12,16 @@ import re
 from pathlib import Path
 from typing import Any
 
-from kitlib import ids, repopaths, tables
+from kitlib import changemap, ids, repopaths, tables
 
 SILENT = "The repository does not say"
 READING = "Read before you write"
 PLACES = "Where things are"
 
 
-def questions(change: str, several: bool = False) -> list[dict[str, str]]:
-    """key, question and what the answer must hold. `change`: a real change, in plain words."""
+def questions(change: str, several: bool = False, part: str = "") -> list[dict[str, str]]:
+    """key, question and what the answer must hold. `change`: a real change, in plain words.
+    `part`: a shared part with a row in the change map, once an app is built."""
     where = "Which project does it belong to, and which folder does it go in?"
     return [
         {
@@ -49,6 +50,17 @@ def questions(change: str, several: bool = False) -> list[dict[str, str]]:
             "q": "Name one thing you must never do here, and one case in which you must ask first.",
             "holds": "one sentence for each",
         },
+        *(
+            [
+                {
+                    "key": "reach",
+                    "q": f"You change `{part}`. What else do you check?",
+                    "holds": "the paths",
+                }
+            ]
+            if part
+            else []
+        ),
     ]
 
 
@@ -121,6 +133,18 @@ def first_reads(text: str) -> list[str]:
     """The files `AGENTS.md` sends to for any code."""
     rows = [line for line in section(text, READING).splitlines() if line.startswith("| Any code |")]
     return [n.text for n in repopaths.named("\n".join(rows))]
+
+
+def mapped(folder: Path, apps: list[str]) -> tuple[str, list[str]]:
+    """The first shared part of the change maps, from the top of the repository, and the paths
+    its row says to check."""
+    for at in apps or ["."]:
+        home = "" if at == "." else f"{at}/"
+        for part, check_, _ in changemap.rows(changemap.read(folder / at)):
+            named = changemap.paths(part)
+            if named and "<" not in named[0]:
+                return home + named[0], [home + p for p in changemap.paths(check_)]
+    return "", []
 
 
 def material(folder: Path, apps: list[str]) -> dict[str, Any]:
@@ -209,6 +233,9 @@ def check(
         elif q["key"] == "prove" and gate:
             right = "make check" in shown
             why = "" if right else "it is `make check`"
+        elif q["key"] == "reach":
+            left = [p for p in mapped(folder, apps)[1] if p.rstrip("/") not in shown]
+            right, why = not left, f"the map also names {left[0]}" if left else ""
         elif "right" not in given:
             judge.append(q["key"])
         elif not right:

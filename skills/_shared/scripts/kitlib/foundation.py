@@ -841,7 +841,12 @@ def agents_md(
     else:
         table = structures.rows(lang, framework, shape["structure"], screens, e2e)
     if entry.get("structure") or folders:
-        rows.append(("A new folder, or an import between two", "also `docs/architecture.md`"))
+        rows.append(
+            (
+                "A shared part, a new folder, or an import between two",
+                "also `docs/architecture.md`",
+            )
+        )
     return agentfile.render(
         name,
         agentfile.opening(one_of_several=bool(program)),

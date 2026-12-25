@@ -48,6 +48,23 @@ names exists, and each folder with code is in its table. `foundation.py repo-che
 --feat FEAT-001` checks both. Correct the file, or build the folder when the app needs it; an
 empty folder made to pass the check is not allowed.
 
+The skeleton builds the parts that many features use, so it also writes the first **change
+map**: the table "What a change reaches" in `docs/architecture.md`.
+
+| If you change | Also check | Not touched |
+| --- | --- | --- |
+| `src/shared/api/client.ts` | every `src/features/<name>/api.ts`, `src/app/login/page.tsx` | `src/shared/ui/` |
+| `src/app/layout.tsx` | every page in `src/app/`, `e2e/smoke.spec.ts` | the API calls |
+
+- One row for each part that two or more features use, or will use. A part of one feature gets
+  none, and an app without such a part drops the section.
+- "Also check" names the direct users, read from the imports in the code. "Not touched" names
+  what people would wrongly expect.
+- The map names code. How something looks stands in `DESIGN.md` only.
+- Several apps: each has its own map. What crosses two apps stands in `docs/integration.md`.
+- Existing code: start with the shared parts the first feature touches. Nobody maps an old
+  repository in one go.
+
 Core items are proposed. Keep it **thin**: only what the first milestone's features need.
 The first feature that needs a left-out item adds it (the feature's Out of scope says so).
 Every chosen item becomes an acceptance criterion a test can prove.

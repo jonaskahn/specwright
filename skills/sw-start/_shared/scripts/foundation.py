@@ -816,7 +816,11 @@ def _draft_files(
             write(
                 layout.ARCHITECTURE_FILE,
                 layout.architecture_md(
-                    name, kind, _architecture(profile, tooling, have), several=bool(spot)
+                    name,
+                    kind,
+                    _architecture(profile, tooling, have),
+                    several=bool(spot),
+                    shared=_shares(profile, tooling, have),
                 ),
                 keep=True,
             )
@@ -875,7 +879,12 @@ def _draft_files(
         write(f"{folder}/Makefile", foundation.makefile(sub, title))
         write(
             f"{folder}/{layout.ARCHITECTURE_FILE}",
-            layout.architecture_md(title, layer, _architecture(profile, sub, code.get(layer))),
+            layout.architecture_md(
+                title,
+                layer,
+                _architecture(profile, sub, code.get(layer)),
+                shared=_shares(profile, sub, code.get(layer)),
+            ),
             keep=True,
         )
         conventions(folder, files(layer))
@@ -910,6 +919,11 @@ def _architecture(profile, tooling, existing) -> list[str]:
     )
 
 
+def _shares(profile, tooling, existing) -> bool:
+    """The app will have parts that several features use: one flat folder has none yet."""
+    return bool(existing) or foundation.structure_of(profile, tooling)["structure"] != "flat"
+
+
 def _convention_files(profile, tooling) -> list[str]:
     """The conventions files the foundation writes, each under its app's folder."""
     subs = foundation.sub_projects(tooling)
@@ -939,7 +953,7 @@ def _cold_test(a, root, scope, base) -> dict:
     change = coldtest.plain(a.change or "") or coldtest.example(base)
     if not change:
         raise ValueError("no business feature yet: name a real change with --change WORDS")
-    asked = coldtest.questions(change, len(apps) > 1)
+    asked = coldtest.questions(change, len(apps) > 1, coldtest.mapped(folder, apps)[0])
     if a.answers:
         answers = json.loads(Path(a.answers).read_text(encoding="utf-8"))
         result = coldtest.check(folder, apps, asked, answers)

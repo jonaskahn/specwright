@@ -967,6 +967,16 @@ def design_additions(entry: dict[str, Any], design: dict[str, Any] | None) -> li
     return added
 
 
+# Kinds that build nothing other features stand on.
+ALONE = ("library",)
+SHARED = {
+    "web": "the API client, the layout and the shared states",
+    "mobile": "the API client, the navigation and the shared states",
+    "desktop": "the main window, the menus and the shared states",
+    "api": "the error format, the request validation and the settings",
+    "cli": "the settings, the output format and the exit codes",
+    "worker": "the runner, the retries and the settings",
+}
 REGISTRY = ".metadata/id-registry.md"
 
 
@@ -1223,6 +1233,17 @@ def feature_sections(
             "table; a folder this app does not need has no row, and no empty folder stands in "
             "for one\n"
         )
+        if kind not in ALONE:
+            acs.append(
+                f"### AC-{num}-{len(acs) + 1} — The change map names every shared part\n\n"
+                "- **Given** the parts of this app that two or more features use or will use, "
+                f"such as {SHARED[kind]}\n"
+                "- **When** a developer reads 'What a change reaches' in "
+                "`docs/architecture.md`\n"
+                "- **Then** each part has 1 row: its path, the direct users to check, read from "
+                "the imports, and what is not touched; the map names code only, and an app "
+                "without such a part has no such section\n"
+            )
     screen_rows = "".join(
         f"| {r.get('Screen')} | {r.get('Route')} | {r.get('Reached from')} | "
         f"{r.get('Milestone')} | {r.get('Signed in')} |\n"

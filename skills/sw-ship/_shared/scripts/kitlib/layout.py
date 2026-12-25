@@ -137,10 +137,17 @@ def shared_doc_md(rel: str, project: str) -> str:
 
 
 def architecture_md(
-    name: str, kind: str, structure: list[str] | None = None, several: bool = True
+    name: str,
+    kind: str,
+    structure: list[str] | None = None,
+    several: bool = True,
+    shared: bool = True,
 ) -> str:
     """The detailed design of one project: its folders and their imports (`structure`,
-    kitlib/structures.py), and what the shared architecture leaves to it (`several`)."""
+    kitlib/structures.py), what the shared architecture leaves to it (`several`), and the place
+    for the change map (`shared`: the app will have parts that several features use)."""
+    from kitlib import changemap
+
     sections = [
         ("Purpose", "What this project does in the system and what it does not."),
         ("Modules", "Its main modules or packages and what each one owns."),
@@ -174,6 +181,7 @@ def architecture_md(
         ),
         "",
         *(structure or []),
+        *(changemap.place() if shared else []),
     ]
     for title, hint in sections:
         lines += [f"## {title}", "", f"UNKNOWN — {hint}", ""]

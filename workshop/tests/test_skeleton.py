@@ -129,8 +129,17 @@ class FeatureTests(unittest.TestCase):
             "backend", {"kind": "api", "items": ["health"]}, "FEAT-002", agents=True
         )["Acceptance criteria"]
         self.assertIn("### AC-002-2 — `AGENTS.md` matches the code", ruled)
+        self.assertIn("### AC-002-3 — The change map names every shared part", ruled)
         self.assertEqual(api["UI/UX"], "None — this app has no user interface.")
         self.assertNotIn("FEAT-000", api["Context"] + api["Dependencies and relations"])
+
+    def test_the_change_map_fits_the_kind_of_app(self):
+        for kind in skeleton.KINDS:
+            with self.subTest(kind):
+                text = skeleton.feature_sections(
+                    "backend", {"kind": kind, "items": []}, "FEAT-002", agents=True
+                )["Acceptance criteria"]
+                self.assertEqual("The change map names" in text, kind != "library")
 
     def test_task_layers_name_the_skeletons_a_feature_waits_for(self):
         text = "### TASK-003-1 — [frontend] Cart page\n### TASK-003-2 — [backend] Cart API\n"
