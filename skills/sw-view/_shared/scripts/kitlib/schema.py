@@ -7,7 +7,7 @@ import re
 SKILL_PREFIX = "sw-"
 KIT_NAME = "specwright"
 # Mirrors pyproject.toml (tools/validate.py checks it) so a running skill can name its version.
-KIT_VERSION = "2.3.0"
+KIT_VERSION = "2.4.0"
 
 # Choices the agent made for the owner, one bullet each: the first thing the owner reads.
 CHECK_SECTION = "Check before you accept"

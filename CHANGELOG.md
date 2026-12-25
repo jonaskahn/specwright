@@ -1,5 +1,47 @@
 # Changelog
 
+## 2.4.0
+
+### Agent files that stay true
+- **Real paths.** `repo-check` fails when `AGENTS.md`, `docs/architecture.md` or a conventions file
+  names a file or folder that is not there. Before the first code the folders count as planned;
+  after the skeleton (FEAT-001) a missing one is an error, and so is a folder with code that
+  `AGENTS.md` does not name.
+- **Cold test.** `foundation.py cold-test` writes questions for a new agent that has read nothing
+  else: where a change goes, which command checks it, what it may not do. The answers are compared
+  with the repository and kept in `foundation/notes.md`. It is asked for after FEAT-000, after
+  FEAT-001 and when the files change.
+- **Change map.** The skeleton starts a table in `docs/architecture.md`: each shared part, who uses
+  it, and what to check when it changes. Every plan that touches a shared part keeps it current,
+  and `skeleton.py map-check` compares it with the imports in the code.
+- **Files that others use.** Before an old file is migrated or rewritten, specwright shows what
+  uses it in the repository and asks who uses it outside (`set --used-by`). No answer keeps it.
+
+### Folders of the code
+- **Needed or usual.** For each framework specwright says which folders its tools need, and leaves
+  the others to you.
+- **New or corrected folders** for Spring Boot, NestJS, Symfony, Flutter, React Router, Remix and
+  Expo. Tests go where the framework keeps them.
+- **Business areas first.** With three or more areas in the brief (`set --fact areas="..."`) a new
+  service gets one folder for each area, not for each technical layer.
+- **Unknown framework.** When specwright knows no folders for a framework, or only for another
+  version, the agent reads its official documentation first. Each folder is marked `needs`, `usual`
+  or `ours`. `set --folders FILE|open|unchecked` keeps the result, and `repo-check` wants an
+  official page for the chosen version behind every folder that is not `ours`.
+- **Existing projects are never restructured.** No folder is moved, renamed or merged, and no
+  report offers it. The agent files describe the folders as they are.
+
+### Removed
+- **sw-proof is gone**, with its manual test cases, its data file and its page in the console. Your
+  `.proof.json` and test case files stay where they are; nothing reads them any more. sw-forge
+  still checks the built code against the acceptance criteria.
+
+### Fixes
+- `stack.py detect` takes React inside React Native for part of the mobile app, not for a second
+  app, and knows React Router, Remix, SvelteKit and Expo Router as frameworks.
+- In a project with a backend and a frontend, the design of the frontend no longer changes the
+  folders suggested for the backend.
+
 ## 2.3.0
 
 ### Agent files that fit the app
