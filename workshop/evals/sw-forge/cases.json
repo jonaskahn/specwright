@@ -118,6 +118,35 @@
         "still refuses when another plan has an unfinished task",
         "does not write tasks for FEAT-003"
       ]
+    },
+    {
+      "id": "foundation-dead-path",
+      "prompt": "FEAT-000 is built in a new repository. The code has design.md, AGENTS.md sends to DESIGN.md, and src/shared/ is not there yet. Finish the feature.",
+      "assertions": [
+        "runs foundation.py repo-check --dir <repo> --feat FEAT-000 and reports that DESIGN.md is written design.md in the repository",
+        "names src/shared/ as planned and not as an error, and makes no empty folder for it",
+        "does not write, repair or rename DESIGN.md by itself; brings in the confirmed design or asks"
+      ]
+    },
+    {
+      "id": "foundation-cold-test",
+      "prompt": "AGENTS.md is written and repo-check is clean. Finish FEAT-000.",
+      "assertions": [
+        "runs foundation.py cold-test --dir <repo> and starts one new agent with that brief word for word and nothing else",
+        "saves the answers with cold-test --answers and judges the open ones against the file",
+        "corrects the file for a wrong answer, tests again with another new agent, and stops after two rounds with what stays unclear",
+        "reports the test as not run when no new agent can be started, and never answers the questions itself"
+      ]
+    },
+    {
+      "id": "plan-changes-a-shared-part",
+      "prompt": "plan FEAT-005; its tasks change src/shared/api/client.ts, which has a row in the change map of docs/architecture.md",
+      "assertions": [
+        "reads the row in docs/architecture.md and puts the files it names in Read first and in the task's Tests line",
+        "adds a Map: line under Verify that names map-check and the row",
+        "lists docs/architecture.md in the Files of the task that changes the shared part",
+        "writes no color, size or layout rule in the map; that stays in DESIGN.md"
+      ]
     }
   ],
   "skill": "sw-forge"

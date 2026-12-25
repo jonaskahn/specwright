@@ -154,6 +154,16 @@
         "drafts a feature that keeps what works and migrates AGENTS.md and DESIGN.md instead of replacing them",
         "writes nothing into the repository before the owner's yes"
       ]
+    },
+    {
+      "id": "adopt-file-used-elsewhere",
+      "prompt": "set up the foundation here. The repo has an AGENTS.md that a CI job reads, and our docs site copies it every night.",
+      "assertions": [
+        "shows the table of existing files with what uses AGENTS.md inside the repository",
+        "asks once, in the same turn, whether anything outside the repository uses the files that would change",
+        "saves the answer with foundation.py set --used-by, and keeps the file while there is no answer",
+        "the feature has a criterion for the CI job and for the docs site"
+      ]
     }
   ]
 }
