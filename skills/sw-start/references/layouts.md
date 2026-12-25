@@ -41,8 +41,7 @@ project) or `workspace.yaml` (program). All spec paths are relative to it.
     │        ├─ review/     debate, pack, brief
     │        ├─ design/     the design handoff: answers, handoff, the drawn design
     │        ├─ changes/    CR-NNN/: a nested change to this touched feature (delta criteria, delta tasks, its plan)
-    │        ├─ diagrams/   this feature's pictures; the feature embeds `diagrams/<file>`
-    │        └─ tests/      manual test cases (sw-proof, only when asked)
+    │        └─ diagrams/   this feature's pictures; the feature embeds `diagrams/<file>`
     ├─ records/          stage 4 · what was decided
     │  ├─ questions/     Q-NNN.md
     │  ├─ decisions/     DEC-NNN.md
@@ -60,7 +59,6 @@ any other top-level folder (list extras in the manifest `ignore_folders`).
 | `design/` | sw-craft (`_shared/references/design-handoff.md`) |
 | `work/<group>/FEAT-NNN/` feature, tasks, `review/`, `diagrams/` | sw-craft |
 | `work/<group>/FEAT-NNN/plans/` | sw-forge |
-| `work/<group>/FEAT-NNN/tests/` | sw-proof |
 | `records/` | `record.py`, sw-craft |
 | `.metadata/` | shared scripts; what is tracked and what is ignored: `_shared/references/graph-model.md` |
 

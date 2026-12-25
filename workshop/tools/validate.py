@@ -56,7 +56,6 @@ EXPECTED_SKILLS = {
     "sw-forge",
     "sw-ship",
     "sw-view",
-    "sw-proof",
     "sw-explain",
 }
 

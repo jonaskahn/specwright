@@ -852,15 +852,14 @@ def brief(data):
         "- ingest: documents, Jira or Confluence exports as cited snapshots",
         "- view: a local console that shows the work and lets you answer, accept and move it; "
         "publish: guarded write to Jira, GitHub or GitLab on request",
-        "- proof: manual test cases for QA as CSV or JSON, only when you call /sw-proof",
         "- explain: ask what, why or what if about any item; a read-only answer from the specs",
         "Runs on its own between steps; stops only for your decisions.",
     ]
     states = data.get("scopes_state") or []
     if states and all(item.get("audience") == "agents" for item in states):
-        # The agents audience has no sw-proof, console or tracker publishing, and draws
+        # The agents audience has no console or tracker publishing, and draws
         # diagrams only on request (audience.md).
-        lines = [line for line in lines if not line.startswith(("- proof:", "- view:"))]
+        lines = [line for line in lines if not line.startswith("- view:")]
         lines = [
             line.replace(", diagrams when they help", ", diagrams on request") for line in lines
         ]

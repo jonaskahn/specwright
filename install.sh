@@ -15,7 +15,7 @@ set -eu
 
 REPO="${SPECWRIGHT_REPO:-jonaskahn/specwright}"
 REF="${SPECWRIGHT_REF:-main}"
-SKILLS="sw-start sw-craft sw-forge sw-ship sw-view sw-proof sw-explain"
+SKILLS="sw-start sw-craft sw-forge sw-ship sw-view sw-explain"
 INNER=76
 TERMINAL=0
 [ ! -t 1 ] || TERMINAL=1

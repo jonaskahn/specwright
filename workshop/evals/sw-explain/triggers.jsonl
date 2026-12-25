@@ -12,5 +12,5 @@
 {"query": "mark TASK-001-2 as done, tests pass", "should_trigger": false, "near_miss_of": "sw-forge"}
 {"query": "open the dashboard so I can see the board", "should_trigger": false, "near_miss_of": "sw-view"}
 {"query": "publish FEAT-003 to Jira", "should_trigger": false, "near_miss_of": "sw-ship"}
-{"query": "write manual test cases for FEAT-001 with sw-proof", "should_trigger": false, "near_miss_of": "sw-proof"}
 {"query": "continue where we stopped", "should_trigger": false, "near_miss_of": "sw-start"}
+{"query": "write the test plan and the coding tasks for FEAT-001", "should_trigger": false, "near_miss_of": "sw-forge"}

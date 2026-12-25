@@ -214,7 +214,7 @@ class StartTests(unittest.TestCase):
         self.assertTrue(any("one session" in q for q in shown))
         self.assertFalse(set(asked) & set(shown))
 
-    def test_the_capability_card_drops_proof_only_when_every_project_is_agents(self):
+    def test_the_capability_card_drops_view_only_when_every_project_is_agents(self):
         data = {"kit_version": "x", "scopes_state": []}
         base = {"scope": "REF", "feats": {}, "work": {}}
         fusion = start.brief({**data, "scopes_state": [{**base, "audience": "fusion"}]})
@@ -222,17 +222,16 @@ class StartTests(unittest.TestCase):
         mixed = start.brief(
             {**data, "scopes_state": [{**base, "audience": "agents"}, {**base, "scope": "API"}]}
         )
-        self.assertTrue(any(line.startswith("- proof:") for line in fusion))
-        self.assertFalse(any(line.startswith(("- proof:", "- view:")) for line in agents))
+        self.assertTrue(any(line.startswith("- view:") for line in fusion))
+        self.assertFalse(any(line.startswith("- view:") for line in agents))
         self.assertTrue(any("diagrams on request" in line for line in agents))
-        self.assertTrue(any(line.startswith("- proof:") for line in mixed))
+        self.assertTrue(any(line.startswith("- view:") for line in mixed))
 
 
 card_gen = _load("audience_card", "skills/sw-craft/scripts/card_gen.py")
 status_cli = _load("audience_status", "skills/_shared/scripts/status.py")
 view_cli = _load("audience_view", "skills/sw-view/scripts/view.py")
 recap_cli = _load("audience_recap", "skills/_shared/scripts/recap.py")
-proof_cli = _load("audience_proof", "skills/sw-proof/scripts/proof.py")
 
 
 class AgentsMakesLessTests(unittest.TestCase):
@@ -264,11 +263,6 @@ class AgentsMakesLessTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("skipped", out)
         self.assertFalse(self.feature.with_name("FEAT-001.card.md").exists())
-
-    def test_sw_proof_refuses(self):
-        code, out = self.quiet(proof_cli.main, ["status", "--cwd", str(self.base)])
-        self.assertEqual(code, 1)
-        self.assertIn("sw-proof does not run", out)
 
     def test_no_task_recap_and_no_plan_brief(self):
         code, out = self.quiet(recap_cli.main, ["task", "TASK-001-1", "--cwd", str(self.base)])

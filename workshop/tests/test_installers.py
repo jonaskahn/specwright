@@ -16,7 +16,6 @@ SKILLS = (
     "sw-forge",
     "sw-ship",
     "sw-view",
-    "sw-proof",
     "sw-explain",
 )
 POWERSHELL = shutil.which("pwsh") or shutil.which("powershell")
@@ -58,7 +57,7 @@ class InstallerCases:
         return self.target / ".agents/skills"
 
     def seed(self):
-        for skill in (*SKILLS, "sw-spec", "sw-review", "sw-analyze"):
+        for skill in (*SKILLS, "sw-proof", "sw-spec", "sw-review", "sw-analyze"):
             put(self.skills / skill / "SKILL.md", f"---\nname: {skill}\n---\nold\n")
             put(self.skills / skill / "_shared/stale.py", "stale")
         # sw-spec is retired; sw-start is a wrapper an older release wrote beside its skill.
@@ -130,7 +129,7 @@ class InstallerCases:
         self.seed()
         result = self.run_install(fail_copy=True)
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
-        for skill in (*SKILLS, "sw-spec", "sw-review", "sw-analyze"):
+        for skill in (*SKILLS, "sw-proof", "sw-spec", "sw-review", "sw-analyze"):
             self.assertEqual((self.skills / skill / "_shared/stale.py").read_text(), "stale")
         self.assertTrue((self.target / ".agents/commands/sw-spec.md").exists())
         self.assertFalse(list(self.target.rglob(".specwright-backup*")))
