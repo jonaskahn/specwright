@@ -1104,7 +1104,7 @@ def _unnamed(here: Path, text: str, own: dict[str, Any], framework: str) -> list
     return [
         folder
         for folder in structures.found(here, language, framework)
-        if not any(repopaths.overlap(folder, name) for name in known)
+        if folder.endswith("/") and not any(repopaths.overlap(folder, name) for name in known)
     ]
 
 

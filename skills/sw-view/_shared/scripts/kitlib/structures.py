@@ -297,6 +297,17 @@ OWN_IMPORTS: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
         ("`lib/domain/`", ()),
     ),
 }
+# Where a framework keeps its tests, when its language has another habit.
+OWN_TESTS: dict[str, tuple[tuple[str, str], ...]] = {
+    "angular": (("`*.spec.ts`, beside the code", "Unit tests"),),
+    "django": (("`<app>/tests/`", "Tests of one app"),),
+    "laravel": (
+        ("`tests/Feature/`", "Tests that send a request through the app"),
+        ("`tests/Unit/`", "Tests of one class, without the framework"),
+    ),
+    "nestjs": (("`*.spec.ts`, beside the code", "Unit tests"),),
+    "rails": (("`spec/`", "Tests, in the same folders as `app/`"),),
+}
 E2E_FOLDER = re.compile(r"(?:[\w.-]+/)*(?:e2e|integration_test|\.maestro)\b")
 
 
@@ -324,6 +335,14 @@ def own(framework: str, language: str = "") -> list[tuple[str, str]]:
         return re.sub(r"\.ts(x?)`$", r".js\1`", path) if language == "javascript" else path
 
     return [(written(path), holds) for path, holds in OWN.get(framework, ())]
+
+
+def test_rows(language: str, framework: str = "") -> list[tuple[str, str]]:
+    """Where the unit tests of an app without code go."""
+    rows_ = OWN_TESTS.get(framework) or (HOMES[language][2],)
+    if language != "javascript":
+        return list(rows_)
+    return [(path.replace("*.spec.ts`", "*.spec.js`"), holds) for path, holds in rows_]
 
 
 def import_check(language: str, framework: str = "") -> str:
@@ -395,7 +414,6 @@ def rows(
     user interface."""
     if language not in HOMES:
         return []
-    tests = HOMES[language][2]
     structure = structure or suggest(framework, screens)[0]
     out = list(BESIDE.get(language, ()))
     if structure == "framework" and framework in OWN:
@@ -414,7 +432,7 @@ def rows(
             for part, holds in parts(structure, screens)
             if not (framework in OWN and part in ("app", *STANDS_FOR.get(framework, ())))
         ]
-    out.append(tests)
+    out += test_rows(language, framework)
     if e2e:
         found = E2E_FOLDER.search(str(e2e.get("command") or ""))
         folder = found.group(0) if found else "e2e"
@@ -422,6 +440,8 @@ def rows(
     return out
 
 
+# How the files of tests beside the code may end: a team keeps the one it has.
+BESIDE_CODE = re.compile(r"\.(spec|test)\.([jt]s)x?$")
 # What each language's source files end with.
 SOURCES = {
     "c": (".c", ".h"),
@@ -447,20 +467,26 @@ UNSET = "UNKNOWN — what it holds"
 
 
 def found(code: Path | None, language: str, framework: str = "") -> list[str]:
-    """The folders that hold source files today, relative to the app, tests last. Empty for an
-    app that has no code yet."""
+    """The folders that hold source files today, relative to the app, tests last: a folder, or
+    `*.spec.ts` for tests beside the code. Empty for an app that has no code yet."""
     ends = SOURCES.get(language, ())
     if not (code and code.is_dir() and ends):
         return []
     holds: set[Path] = set()
+    beside: dict[str, int] = {}
     for at, folders, files in os.walk(code):
         folders[:] = sorted(f for f in folders if f not in SKIP and not f.startswith((".", "_")))
         # A config file at the root (`vite.config.ts`) is no code of the app.
         if Path(at) != code and any(f.endswith(ends) for f in files):
             here = Path(at).relative_to(code)
             holds.update([here, *here.parents])
+            if not set(here.parts) & TESTS:
+                for end in (BESIDE_CODE.search(f) for f in files):
+                    if end:
+                        name = f"*.{end[1]}.{end[2]}"
+                        beside[name] = beside.get(name, 0) + 1
     top = Path(".")
-    fixed = {path.strip("`/").replace("/<name>", "") for path, _ in own(framework, language)}
+    fixed = {path.strip("/") for path in _by_folder(framework, language)}
 
     def ends_here(at: Path) -> bool:
         return at.as_posix() in fixed or _has_code(code / at, ends)
@@ -478,7 +504,19 @@ def found(code: Path | None, language: str, framework: str = "") -> list[str]:
         inside = below(at) if opened and at.as_posix() not in fixed else []
         out += inside or [at]
     tests = [p for p in holds if p.parent == top and p.name in TESTS]
-    return [f"{p.as_posix()}/" for p in [*out[:MAX_ROWS], *sorted(tests)]]
+    most = [max(beside, key=lambda name: beside[name])] if beside else []
+    return [f"{p.as_posix()}/" for p in [*out[:MAX_ROWS], *sorted(tests)]] + most
+
+
+def _by_folder(framework: str, language: str) -> dict[str, tuple[str, str]]:
+    """The rows of a framework by the folder that stands in a repository: `src/features/<name>/`
+    is `src/features/`. A folder with free names right under the code is none of them."""
+    home = OWN_HOMES.get(framework, HOMES.get(language, ("",))[0])
+    return {
+        re.sub(r"/<[^<>/]+>/$", "/", path): (f"`{path}`", holds)
+        for path, holds in ((p.strip("`"), h) for p, h in own(framework, language))
+        if not path.startswith(f"{home}<")
+    }
 
 
 def _has_code(folder_: Path, ends: tuple[str, ...]) -> bool:
@@ -488,13 +526,18 @@ def _has_code(folder_: Path, ends: tuple[str, ...]) -> bool:
 def described(folders: list[str], language: str, framework: str = "") -> list[tuple[str, str]]:
     """The table of folders for code that exists. Only what the framework fixes is filled; the
     agent reads the code for the rest."""
-    known = {p.strip("`").replace("<name>/", ""): (p, h) for p, h in own(framework, language)}
-    out = [
-        (f"`{f}`", "Tests") if f.rstrip("/") in TESTS else known.get(f, (f"`{f}`", UNSET))
-        for f in folders
-    ]
-    if language in HOMES and not any(holds == "Tests" for _, holds in out):
-        out.append(HOMES[language][2])
+    known = _by_folder(framework, language)
+
+    def row(path: str) -> tuple[str, str]:
+        if path.startswith("*."):
+            return (f"`{path}`, beside the code", "Unit tests")
+        if path.rstrip("/") in TESTS:
+            return (f"`{path}`", "Tests")
+        return known.get(path, (f"`{path}`", UNSET))
+
+    out = [row(path) for path in folders]
+    if language in HOMES and not any(_is_test(path) for path in folders):
+        out += test_rows(language, framework)
     return out
 
 
@@ -534,7 +577,7 @@ def closest(folders: list[str], framework: str = "", language: str = "") -> str:
 
 
 def _is_test(folder: str) -> bool:
-    return folder.strip("/").split("/")[0] in TESTS
+    return folder.startswith("*.") or folder.strip("/").split("/")[0] in TESTS
 
 
 def _free(framework: str, language: str) -> str:

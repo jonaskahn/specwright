@@ -99,6 +99,19 @@ class Folders(unittest.TestCase):
         )
         self.assertIn("Spring Modulith refuses any other import in the tests.", body)
 
+    def test_unit_tests_go_where_the_framework_keeps_them(self):
+        for language, framework, folders in (
+            ("typescript", "angular", ["`*.spec.ts`, beside the code"]),
+            ("javascript", "nestjs", ["`*.spec.js`, beside the code"]),
+            ("typescript", "next", ["`*.test.ts`, beside the code"]),
+            ("php", "laravel", ["`tests/Feature/`", "`tests/Unit/`"]),
+            ("python", "django", ["`<app>/tests/`"]),
+            ("ruby", "rails", ["`spec/`"]),
+        ):
+            with self.subTest(framework=framework):
+                self.assertEqual([p for p, _ in structures.test_rows(language, framework)], folders)
+                self.assertEqual(self.paths(language, framework)[-len(folders) :], folders)
+
     def test_end_to_end_tests_stand_where_their_command_looks(self):
         for command, folder in (
             ("uv run pytest tests/e2e", "`tests/e2e/`"),
@@ -226,6 +239,16 @@ class CodeThatExists(unittest.TestCase):
             structures.found(self.repo, "java"),
             ["src/main/java/com/shop/domain/", "src/main/java/com/shop/web/"],
         )
+
+    def test_tests_stay_where_the_team_keeps_them(self):
+        for path in ("src/pay/pay.service.ts", "src/pay/pay.test.ts", "src/cart/cart.test.ts"):
+            put(self.repo / path, "")
+        put(self.repo / "src/cart/cart.spec.ts", "")
+        found = structures.found(self.repo, "typescript", "nestjs")
+        self.assertEqual(found, ["src/cart/", "src/pay/", "*.test.ts"])
+        rows = structures.described(found, "typescript", "nestjs")
+        self.assertEqual(rows[-1], ("`*.test.ts`, beside the code", "Unit tests"))
+        self.assertEqual(structures.closest(found, "nestjs", "typescript"), "framework")
 
     def test_a_framework_folder_keeps_its_meaning(self):
         put(self.repo / "src/app/page.tsx", "")
