@@ -502,6 +502,16 @@ class DoneTests(Built):
         self.cli(handoff, "review", "--feat", FEAT, "--decide", "D1=keep:one hand can reach it")
         self.assertEqual(self.cli(forge, *end)[1]["feature"], "done")
 
+    def test_a_screen_task_that_starts_again_needs_another_look(self):
+        text = self.draft.read_text()
+        self.draft.write_text(text.replace("— [backend] Criterion", "— [frontend] Criterion", 1))
+        self.build()
+        self.result()
+        self.cli(forge, "status", "TASK-001-2", "in-progress")
+        self.assertEqual(designreview.waits(self.base, FEAT), [], "no screen task, no new look")
+        self.cli(forge, "status", "TASK-001-1", "in-progress")
+        self.assertIn("TASK-001-1 changed since", designreview.waits(self.base, FEAT)[0])
+
     def test_a_skill_the_owner_dropped_holds_nothing(self):
         self.build()
         self.choose("self")

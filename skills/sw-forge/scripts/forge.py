@@ -375,6 +375,8 @@ def set_status(
     }
     taskdoc.write(base, feat, progress.rewrite_block(text, tid, values))
     verify.clear(base, feat)  # the code moved: a feature verified before must be again
+    if state == "in-progress" and markdown.task_layer(blocks[tid].title) in schema.UI_TASK_LAYERS:
+        designreview.reopen(base, feat, tid)  # the screens the owner agreed to are moving
     data = sync_feature(base, feat, root)
     recap.stamp_feature(base, feat)
     live.refresh_if_shown(root, scope)
