@@ -650,6 +650,7 @@ def main(argv=None):
         found = adopt.summary(scans) if any(s["mode"] == "adopt" for s in scans) else None
         if found:
             found["choices"] = choices
+            found["users"] = oldfiles.users(old, choices)
         if found:
             workspace.set_foundation(root, scope, adopt.record(scans, _today()))
         spot = program.place(root, scope)

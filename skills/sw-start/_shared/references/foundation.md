@@ -86,6 +86,7 @@ The owner decides what happens to each file that exists (`kitlib/oldfiles.py`). 
 
 ```text
 AGENTS.md                         migrate   12 team rules to keep, 9 repeated phrases to drop
+                                            used by: .github/workflows/lint.yml, CLAUDE.md
 CONTRIBUTING.md                   keep      the team wrote it
 docs/conventions/typescript.md    rewrite   an earlier version made it for TypeScript 5.2, and
                                             nobody changed it
@@ -99,6 +100,9 @@ docs/conventions/typescript.md    rewrite   an earlier version made it for TypeS
 
 - Show the table once. "Yes to all" is `foundation.py set --file yes`; one line is
   `set --file AGENTS.md=migrate`. No answer keeps every file, and the draft names them (`kept`).
+- `used by` names what in this repository reads a file that would change: a CI job, a script,
+  another agent file, a link to a heading, a symbolic link (`kitlib/fileusers.py`). The feature
+  gets a criterion that each of them still works.
 - Before a migrate or a rewrite the old file is committed as it stands. Otherwise `set` and
   `draft` stop and name it: ask the owner to commit, never do it for them.
 - A migrate lists each old rule in `foundation/notes.md` under Old rules. Write beside it the

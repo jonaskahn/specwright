@@ -17,7 +17,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from kitlib import adopt, agentfile, appnotes, convention, design, stacknames
+from kitlib import adopt, agentfile, appnotes, convention, design, fileusers, stacknames
 
 CHOICES = ("keep", "migrate", "rewrite")
 LAYOUT = "docs/architecture.md"
@@ -156,8 +156,9 @@ def _rule_file(code: Path, rel: str, target: dict[str, str]) -> tuple[str, str]:
 def look(
     code: Path, profile: dict[str, Any] | None, tooling: dict[str, Any], ui: bool = False
 ) -> list[dict[str, Any]]:
-    """Each file that exists in this folder: `file`, the `pick`, `why`, and whether git holds
-    it as it stands (`committed`)."""
+    """Each file that exists in this folder: `file`, the `pick`, `why`, whether git holds it as
+    it stands (`committed`), and what else in the repository uses it (`used_by`, and the
+    `headings` others link to). The design has a step of its own, so nobody is listed for it."""
     if tooling.get("ai_workflow", "AGENTS.md") == "none" or not code.is_dir():
         return []
     out = []
@@ -194,6 +195,13 @@ def look(
             add(design.DESIGN_FILE, "keep", "it has the current format")
         else:
             add(design.DESIGN_FILE, "migrate", "every token, component and screen is kept")
+    names = [f["file"] for f in out if f["file"] != design.DESIGN_FILE]
+    users = fileusers.look(code, names)
+    for item in out:
+        if used := users.get(item["file"]):
+            item["used_by"] = used["by"]
+            if used["headings"]:
+                item["headings"] = used["headings"]
     return out
 
 
@@ -257,10 +265,7 @@ def question(
         {
             "key": "existing",
             "q": "These files exist already. What happens to each one?",
-            "table": "\n".join(
-                (f"{f['file']:<{wide}}{f['pick']:<10}" + (f["why"] if reasons else "")).rstrip()
-                for f in found
-            ),
+            "table": "\n".join(line for f in found for line in _rows(f, wide, reasons)),
             "options": ["yes to all", "change a line: keep, migrate or rewrite", "keep all"],
             "why": "keep changes nothing, migrate carries every rule over, rewrite starts new",
             "default": 0,
@@ -274,8 +279,26 @@ def question(
     ]
 
 
+def _rows(item: dict[str, Any], wide: int, reasons: bool) -> list[str]:
+    """The lines of one file in the table: the pick, and who reads a file that would change."""
+    out = [f"{item['file']:<{wide}}{item['pick']:<10}" + (item["why"] if reasons else "")]
+    if item["pick"] != "keep" and item.get("used_by"):
+        parts = f" (links to {', '.join(item['headings'])})" if item.get("headings") else ""
+        out.append(f"{'':<{wide + 10}}used by: {', '.join(item['used_by'])}{parts}")
+    return [line.rstrip() for line in out]
+
+
 def _late(found: list[dict[str, Any]]) -> list[str]:
     return [f["file"] for f in found if f["pick"] != "keep" and not f["committed"]]
+
+
+def users(found: list[dict[str, Any]], choices: dict[str, str]) -> dict[str, list[str]]:
+    """file -> what in the repository uses it, for the files that change."""
+    return {
+        f["file"]: f["used_by"]
+        for f in found
+        if f.get("used_by") and choices.get(f["file"], "keep") != "keep"
+    }
 
 
 def to_carry(code: Path, choices: dict[str, str]) -> list[tuple[str, str]]:

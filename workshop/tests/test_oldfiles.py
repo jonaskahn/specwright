@@ -104,6 +104,29 @@ class Existing(unittest.TestCase):
         self.assertEqual(again["AGENTS.md"], "rewrite")
         self.assertEqual(again["docs/conventions/python.md"], "migrate")
 
+    def test_what_uses_a_file_stands_beside_it(self):
+        put(self.repo / "AGENTS.md", MIXED)
+        put(self.repo / "CONTRIBUTING.md", "- Squash commits.\n")
+        put(self.repo / ".github/workflows/lint.yml", "run: ./check.sh AGENTS.md\n")
+        put(self.repo / "docs/start.md", "Read [our rules](../AGENTS.md#our-rules).\n")
+        put(self.repo / "docs/other.md", "NOT-AGENTS.md, MY_AGENTS.md, AGENTS.md.bak\n")
+        put(self.repo / "api/README.md", "`AGENTS.md` of this folder; ../lib/AGENTS.md too\n")
+        put(self.repo / "CHANGELOG.md", "- Add AGENTS.md\n")
+        (self.repo / "GEMINI.md").symlink_to("AGENTS.md")
+        self.commit()
+        files = {f["file"]: f for f in self.cli("scan")[1]["files"]}
+        self.assertEqual(
+            files["AGENTS.md"]["used_by"],
+            [".github/workflows/lint.yml", "api/README.md", "docs/start.md", "GEMINI.md"],
+        )
+        self.assertEqual(files["AGENTS.md"]["headings"], ["#our-rules"])
+        self.assertNotIn("used_by", files["CONTRIBUTING.md"])
+        (asked,) = self.cli("questions")[1]["existing"]["ask"]
+        self.assertIn("used by: .github/workflows/lint.yml, ", asked["table"])
+        self.cli("set", "--file", "yes")
+        self.draft()
+        self.assertIn("What uses a changed file still works", self.feature)
+
     def test_nothing_changes_before_the_old_file_is_committed(self):
         put(self.repo / "AGENTS.md", MIXED)
         for choice in ("AGENTS.md=migrate", "AGENTS.md=rewrite", "yes"):

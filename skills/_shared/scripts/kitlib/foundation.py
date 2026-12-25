@@ -1306,6 +1306,18 @@ def _adoption_acs(existing: dict[str, Any] | None, ac) -> list[str]:
                 "`AGENTS.md`",
             )
         )
+    if existing.get("users"):
+        out.append(
+            ac(
+                "What uses a changed file still works",
+                "the files that change and what uses them here: "
+                + "; ".join(f"{f} ({', '.join(by)})" for f, by in existing["users"].items()),
+                "the new files are written",
+                "each user still finds the file at its path, each link to a heading still leads "
+                "to the same subject, and a check or script that reads the file runs with the "
+                "same result",
+            )
+        )
     if new:
         out.append(
             ac(
