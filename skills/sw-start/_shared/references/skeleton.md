@@ -65,6 +65,11 @@ map**: the table "What a change reaches" in `docs/architecture.md`.
 - Existing code: start with the shared parts the first feature touches. Nobody maps an old
   repository in one go.
 
+`skeleton.py map-check --dir <repo>` compares the map with the code: each row is whole, no part
+stands twice and every path exists. `hints` lists parts that two or more features import and that
+have no row. A hint is no error: the script reads the text of the imports, so it can't see a part
+that is only injected, and it may name one that needs no row. Look, then decide.
+
 Core items are proposed. Keep it **thin**: only what the first milestone's features need.
 The first feature that needs a left-out item adds it (the feature's Out of scope says so).
 Every chosen item becomes an acceptance criterion a test can prove.

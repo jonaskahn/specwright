@@ -13,9 +13,12 @@
     skeleton.py draft --app LAYER --feat FEAT-NNN
                                                 write the feature; a UI app gets its screen map
     skeleton.py screens-check FEAT-NNN          the screen map is whole and reachable
+    skeleton.py map-check --dir PATH            the change map in docs/architecture.md of each
+                                                app: every row is whole and names paths that
+                                                exist; `hints` lists shared parts without a row
 
 Common: --cwd <project> [--scope S]. Answers are saved in stack.yaml under `skeleton:`.
-Exit codes: 0 done, 1 problems found (screens-check), 2 usage or data error.
+Exit codes: 0 done, 1 problems found (screens-check, map-check), 2 usage or data error.
 """
 
 import argparse
@@ -29,6 +32,7 @@ if str(_here) not in sys.path:
     sys.path.insert(0, str(_here))
 
 from kitlib import (  # noqa: E402
+    changemap,
     foundation,
     frontmatter,
     fsio,
@@ -36,6 +40,7 @@ from kitlib import (  # noqa: E402
     labels,
     live,
     paths,
+    repopaths,
     skeleton,
     stack,
     workspace,
@@ -162,13 +167,37 @@ def _status(base: Path, data: dict, design: dict | None = None) -> dict:
     return out
 
 
+def _map_check(folder: Path, tooling: dict) -> dict:
+    """The change map of every app of a repository against its code."""
+    apps = [foundation.layer_folder(tooling, k) for k in foundation.sub_projects(tooling)]
+    repo = repopaths.Repo(folder)
+    out: dict = {"dir": str(folder), "maps": [], "problems": [], "hints": []}
+    for at in dict.fromkeys(apps or ["."]):
+        home = "" if at == "." else f"{at}/"
+        body = changemap.section(changemap.read(folder / at))
+        if body is not None:
+            out["maps"].append(f"{home}{changemap.FILE}")
+        out["problems"] += [f"{home}{p}" for p in changemap.problems(repo, folder / at)]
+        out["hints"] += [f"{home}{h}" for h in changemap.hints(repo, folder / at)]
+    return out
+
+
 @live.fresh_after
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     parser.add_argument(
-        "command", choices=["status", "questions", "set", "reserve", "draft", "screens-check"]
+        "command",
+        choices=[
+            "status",
+            "questions",
+            "set",
+            "reserve",
+            "draft",
+            "screens-check",
+            "map-check",
+        ],
     )
     parser.add_argument("feat_arg", nargs="?", help="screens-check: FEAT-NNN")
     parser.add_argument("--cwd", default=".")
@@ -181,6 +210,7 @@ def main(argv=None) -> int:
     parser.add_argument("--kind", choices=list(skeleton.KINDS))
     parser.add_argument("--items", help="comma-separated item keys (see questions)")
     parser.add_argument("--feat", help="draft: the reserved feature")
+    parser.add_argument("--dir", help="map-check: the repository")
     a = parser.parse_args(argv)
     try:
         cwd = Path(a.cwd).resolve()
@@ -293,6 +323,12 @@ def main(argv=None) -> int:
                 )
             )
             return 0
+        if a.command == "map-check":
+            if not a.dir:
+                raise ValueError("map-check needs --dir PATH, the repository")
+            out = _map_check(Path(a.dir).resolve(), data.get("tooling") or {})
+            print(json.dumps(out, indent=2, ensure_ascii=False))
+            return 1 if out["problems"] else 0
         # screens-check
         feat = (a.feat_arg or a.feat or "").split(":")[-1]
         if not feat:

@@ -98,6 +98,15 @@ def overlap(folder: str, name: str) -> bool:
     return _fits(folder.strip("/").split("/"), name.strip("/").split("/"), False)
 
 
+def covers(name: str, path: str) -> bool:
+    """True when `name`, as a file writes it, is `path` or a folder that holds it."""
+    if name.strip("/") == path.strip("/"):
+        return True
+    return name.endswith("/") and _fits(
+        path.strip("/").split("/"), name.strip("/").split("/"), True
+    )
+
+
 # ------------------------------------------------------------------------- what is there
 
 

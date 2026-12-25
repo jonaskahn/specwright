@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from kitlib import changemap, coldtest, foundation, layout
+from kitlib import changemap, coldtest, foundation, layout, repopaths
 from tests.support import put
 
 MAP = """# Shop
@@ -57,6 +57,91 @@ class PlaceTests(unittest.TestCase):
             changemap.paths(client[1]), ["src/features/<name>/api.ts", "src/app/login/page.tsx"]
         )
         self.assertEqual(frame[2], "the API calls")
+
+
+class CheckTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = Path(tmp.name).resolve()
+
+    def hints(self):
+        return changemap.hints(repopaths.Repo(self.repo), self.repo)
+
+    def test_rows_that_are_not_whole(self):
+        table = MAP.split("| --- | --- | --- |\n")[0] + "| --- | --- | --- |\n"
+        table += "| `src/a.ts` | `src/gone.ts` | |\n| the client | x | nothing: it has no user |\n"
+        table += "| `src/a.ts` | all | the calls |\n"
+        put(self.repo / "docs/architecture.md", table)
+        put(self.repo / "src/a.ts", "x")
+        found = "\n".join(changemap.problems(repopaths.Repo(self.repo), self.repo))
+        self.assertIn('src/a.ts: "Not touched" is empty', found)
+        self.assertIn("src/a.ts: names src/gone.ts, which does not exist", found)
+        self.assertIn("the client: the first cell needs the path", found)
+        self.assertIn("src/a.ts: stands twice", found)
+        self.assertEqual(len(found.splitlines()), 4, found)
+
+    def test_a_shared_part_without_a_row(self):
+        cases = {
+            "typescript": (
+                "src/shared/money.ts",
+                {
+                    "src/features/cart/a.ts": "import { cents } from '@/shared/money';",
+                    "src/features/pay/b.tsx": 'import { cents } from "../../shared/money";',
+                    "src/features/pay/b.test.ts": "import x from '../only-tests';",
+                },
+            ),
+            "python": (
+                "src/shop/shared/money.py",
+                {
+                    "src/shop/cart/a.py": "from shop.shared.money import cents\n",
+                    "src/shop/pay/b.py": "from ..shared import money, other\n",
+                },
+            ),
+            "go": (
+                "internal/money/",
+                {
+                    "internal/money/money.go": "package money\n",
+                    "internal/cart/a.go": 'import (\n\t"fmt"\n\t"shop/internal/money"\n)\n',
+                    "cmd/shop/main.go": 'import m "github.com/acme/shop/internal/money"\n',
+                },
+            ),
+            "java": (
+                "src/main/java/com/shop/shared/Money.java",
+                {
+                    "src/main/java/com/shop/cart/A.java": "import com.shop.shared.Money;\n",
+                    "src/main/java/com/shop/pay/B.java": "import com.shop.shared.Money;\n",
+                },
+            ),
+            "dart": (
+                "lib/shared/money.dart",
+                {
+                    "lib/features/cart/a.dart": "import 'package:shop/shared/money.dart';",
+                    "lib/features/pay/b.dart": "import '../../shared/money.dart';",
+                },
+            ),
+        }
+        for language, (part, files) in cases.items():
+            with self.subTest(language), tempfile.TemporaryDirectory() as tmp:
+                self.repo = Path(tmp).resolve()
+                if not part.endswith("/"):
+                    put(self.repo / part, "x\n")
+                for name, text in files.items():
+                    put(self.repo / name, text)
+                self.assertEqual(self.hints(), [f"{part} is used by 2 features and has no row"])
+                row = f"| `{part}` | both | nothing |"
+                put(
+                    self.repo / "docs/architecture.md",
+                    f"## {changemap.HEADING}\n\n| a | b | c |\n| --- | --- | --- |\n{row}\n",
+                )
+                self.assertEqual(self.hints(), [])
+
+    def test_a_part_of_one_feature_needs_no_row(self):
+        put(self.repo / "src/features/cart/total.ts", "x")
+        put(self.repo / "src/features/cart/a.ts", "import x from './total';")
+        put(self.repo / "src/features/cart/list/b.ts", "import x from '../total';")
+        put(self.repo / "src/features/pay/c.ts", "import x from '../cart/total';")
+        self.assertEqual(self.hints(), [], "one other feature is not two")
 
 
 class ColdTests(unittest.TestCase):
