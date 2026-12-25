@@ -347,8 +347,9 @@ falls back to the parent folder, which would put one project's rules on all of t
 design layer. Its output then carries `design` (`ui_layers`, `mockups`, `saved`, `undecided`,
 `skill`).
 
-**Who draws.** With a UI layer, settle it (`design-handoff.md`, Who draws) and save it with
-`--design-skill <name>|self`. The foundation only copies the confirmed set in.
+**Who draws.** `design.ask` holds the question while nobody is chosen (`design-handoff.md`, Who
+draws). Ask it with the first questions and save it with `--design-skill <name>|self`: the skill
+they pick also reviews the built screens. The foundation only copies the confirmed set in.
 
 - With at least one mockup or image (an asset, or an image file under `inputs/sources/`):
   AGENTS.md + DESIGN.md with screens written now, AGENTS.md + DESIGN.md with screens written

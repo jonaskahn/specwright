@@ -208,6 +208,33 @@ def undecided(profile: dict[str, Any] | None, tooling: dict[str, Any] | None) ->
     return offered(profile) and bool(answers) and "design" not in (tooling or {})
 
 
+def drawer_question(
+    profile: dict[str, Any] | None, tooling: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """Ask once who draws the screens, or None: no UI layer, no design wanted, or answered.
+
+    The answer also decides who looks at the built screens (kitlib/designreview.py): a named
+    skill reviews them before the feature is done, `self` and no answer mean no review."""
+    tooling = tooling or {}
+    if not offered(profile) or skill_of(tooling) or tooling.get("design") == "none":
+        return None
+    return {
+        "key": "design_skill",
+        "q": "Who draws the screens? A design skill you pick also reviews the built screens "
+        "before a feature with screens is done.",
+        "options": [
+            "<the design skill installed here, by its name>",
+            f"{ENGINE} (github.com/jonaskahn/{ENGINE}); you install it",
+            "self: specwright draws them; no design review of the built screens",
+        ],
+        "default": 0,
+        "why": "whoever drew the screens can say best whether the built ones hold up",
+        "note": "look at your own skills first and offer the one found; none found: leave out "
+        "the first option. A skill the owner already named is saved, never asked",
+        "save": "foundation.py set --design-skill <name>|self",
+    }
+
+
 def skill_problem(name: str) -> str | None:
     """Why `name` cannot be saved as the design skill, or None."""
     if not _SKILL_NAME.match(name or ""):

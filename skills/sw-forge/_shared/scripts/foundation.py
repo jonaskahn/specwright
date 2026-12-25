@@ -291,6 +291,8 @@ def main(argv=None):
                     "undecided": "design" not in saved,
                     "skill": design.skill_of(saved),
                 }
+                if ask := design.drawer_question(profile, saved):
+                    out["design"]["ask"] = [ask]
             shown = dict(saved if saved.get("layers") else _defaults(profile, tree))
             if "conventions" in saved:
                 shown["conventions"] = saved["conventions"]
@@ -336,6 +338,7 @@ def main(argv=None):
             if not reasons:
                 parts = [(out, "questions"), (out["facts"], "ask")]
                 parts += [(out[k], "ask") for k in ("structure", "existing") if k in out]
+                parts += [(out["design"], "ask")] if "ask" in out.get("design", {}) else []
                 for part, key in parts:
                     part[key] = [{k: v for k, v in q.items() if k != "why"} for q in part[key]]
             print(json.dumps(out, indent=2))

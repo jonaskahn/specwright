@@ -48,7 +48,8 @@ UI/UX design is the BA's decision; building it is Dev's. This file owns that rul
 installed skills for one that designs UI (names or descriptions about design, mockups, screens,
 UI direction). If one is found, offer it. If none is found, suggest design-engine
 (github.com/jonaskahn/design-engine) once, and say that any design skill works, or that
-specwright can draw on its own (`self`). The user picks. Never install a skill.
+specwright can draw on its own (`self`). The user picks. Never install a skill. `stack.py lock`
+and `foundation.py questions` print the question while nobody is chosen.
 
 **The user names one** ("use design-engine"): that is the pick. Save it at once with the name it
 is installed under and do not ask again. A plugin install is called `<plugin>:<skill>`

@@ -185,6 +185,8 @@ def main(argv=None):
                         "again, ask its last question, save --design foundation|per-feature|none, "
                         "then foundation.py draft again"
                     )
+                if ask := design.drawer_question(profile, data.get("tooling")):
+                    result["design_skill"] = [ask]
             else:
                 result["next"] = f"after the user's yes: stack.py lock --confirm {result['hash']}"
             _out(result, a.format)

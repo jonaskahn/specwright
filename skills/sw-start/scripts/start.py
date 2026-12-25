@@ -549,6 +549,9 @@ def foundation_state(root, scope, code):
                     "foundation.py set --design foundation|per-feature|none, then "
                     f"foundation.py draft --feat {fm.get('id')} again"
                 )
+            elif ask := design.drawer_question(profile, tooling):
+                state["design_skill"] = "undecided"
+                state["action"] = f"ask who draws the screens, once, and save it: {ask['save']}"
             return state
     own = stack.load(stack.path_for(root, scope)) or {}
     decision = foundation.decision(own.get("tooling"))
