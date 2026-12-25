@@ -647,10 +647,9 @@ def verify_feature(root: Path, args) -> dict:
 
 def see_it(root: Path, scope: str, feat: str) -> dict:
     """How to show a built feature: the question, and the command that starts the app."""
-    from kitlib import coderoots, runapp, stack
+    from kitlib import runapp
 
-    tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling") or {}
-    run = runapp.detect(coderoots.all_roots(root, scope), tooling)
+    run = runapp.of(root, scope)
     base = workspace.scope_dir(root, scope)
     title = _title(base, feat)
     ask = (

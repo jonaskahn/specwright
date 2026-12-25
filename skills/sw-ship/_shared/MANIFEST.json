@@ -99,7 +99,7 @@
   "scripts/kitlib/research.py": "348ddc91e230",
   "scripts/kitlib/review.py": "d8a11b4c8f91",
   "scripts/kitlib/rtm.py": "40eaea6c0a8d",
-  "scripts/kitlib/runapp.py": "1a98b922ca0f",
+  "scripts/kitlib/runapp.py": "d671be71bba3",
   "scripts/kitlib/schema.py": "a85b510842f8",
   "scripts/kitlib/skeleton.py": "640dfe8555e2",
   "scripts/kitlib/specrepo.py": "8cef068013bb",

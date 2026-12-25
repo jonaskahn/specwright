@@ -291,3 +291,11 @@ def detect(roots: list[Path], tooling: dict[str, Any] | None = None) -> dict[str
         "source": None,
         "missing": "How do you start the app in development? (saved with foundation.py set --dev)",
     }
+
+
+def of(root: Path, scope: str) -> dict[str, Any]:
+    """`detect` for one project: its code roots and the answers saved in its stack profile."""
+    from kitlib import coderoots, stack
+
+    tooling = (stack.load(stack.path_for(root, scope)) or {}).get("tooling") or {}
+    return detect(coderoots.all_roots(root, scope), tooling)
