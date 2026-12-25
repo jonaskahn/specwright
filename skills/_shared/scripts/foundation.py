@@ -60,7 +60,10 @@
                                                  the brief for a new agent that knows only the
                                                  repository: its answers show what the files do
                                                  not say. --change: a real change in plain
-                                                 words (default: the first business feature)
+                                                 words (default: the first business feature).
+                                                 --answers FILE [--feat FEAT-NNN]: check them,
+                                                 keep the result in foundation/notes.md; exit 1
+                                                 when one is wrong or not judged yet
     foundation.py design-check [--feat FEAT-000 | --dir PATH]
                                                  is the design set complete, confirmed and isolated
                                                  (no UNKNOWN, CSS only in a component block,
@@ -257,6 +260,7 @@ def main(argv=None):
         "--dir", help="design-check, design-new, repo-check, cold-test: a repository folder"
     )
     parser.add_argument("--change", help="cold-test: a real change to ask about, in plain words")
+    parser.add_argument("--answers", help="cold-test: a JSON file with the new agent's answers")
     parser.add_argument("--component", help="design-new: the component's name, e.g. button")
     parser.add_argument("--screen", help="design-new: the screen's name, e.g. checkout")
     parser.add_argument(
@@ -430,6 +434,13 @@ def main(argv=None):
                     "rules": appnotes.counts(notes),
                     "show_rules": audience.profile(base)["rules_shown"],
                 }
+                if a.dir and notes.is_file():
+                    apps = [
+                        foundation.layer_folder(saved, k) for k in foundation.sub_projects(saved)
+                    ]
+                    rules["cold_test"] = coldtest.state(
+                        notes.read_text(encoding="utf-8"), coldtest.digest(folder, apps)
+                    )
             out = {
                 "dir": str(folder),
                 "findings": findings,
@@ -440,8 +451,9 @@ def main(argv=None):
             print(json.dumps(out, indent=2))
             return 1 if findings else 0
         if a.command == "cold-test":
-            print(json.dumps(_cold_test(a, root, scope, base), indent=2, ensure_ascii=False))
-            return 0
+            out = _cold_test(a, root, scope, base)
+            print(json.dumps(out, indent=2, ensure_ascii=False))
+            return 1 if out.get("wrong") or out.get("judge") else 0
         path = _profile_path(root, scope)
         data = stack.load(path) or stack.empty()
         if a.command == "set":
@@ -902,6 +914,35 @@ def _cold_test(a, root, scope, base) -> dict:
     if not change:
         raise ValueError("no business feature yet: name a real change with --change WORDS")
     asked = coldtest.questions(change, len(apps) > 1)
+    if a.answers:
+        answers = json.loads(Path(a.answers).read_text(encoding="utf-8"))
+        result = coldtest.check(folder, apps, asked, answers)
+        if result["judge"]:
+            return {
+                "judge": result["judge"],
+                "next": 'compare each of these answers with the file, add "right": true or '
+                'false to it ("why" when it is wrong), and run this again',
+            }
+        feat = (a.feat or ids.FOUNDATION_FEAT).split(":")[-1]
+        path = paths.foundation_dir(base, ids.FOUNDATION_FEAT) / appnotes.FILE
+        if not path.is_file():
+            raise ValueError(f"{appnotes.FILE} is missing: run foundation.py draft")
+        notes, files = path.read_text(encoding="utf-8"), coldtest.digest(folder, apps)
+        number = coldtest.next_round(coldtest.saved(notes), feat, files)
+        fsio.atomic_write(path, coldtest.keep(notes, result, feat, number, files))
+        wrong = [r for r in result["answers"] if not r["right"]]
+        every = audience.profile(base)["cold_test_shown"]
+        return {
+            "cold_test": f"{result['right']} of {result['of']} right",
+            "round": number,
+            "wrong": wrong,
+            **({"show": result["answers"]} if every else {}),
+            "next": "correct the file for each wrong answer, then test once more with a new agent"
+            if wrong and number < coldtest.ROUNDS
+            else "show the owner what stays unclear"
+            if wrong
+            else "done",
+        }
     return {
         "brief": coldtest.brief(folder, asked),
         "next": "start one new agent with this brief and nothing else (foundation.md, Cold "

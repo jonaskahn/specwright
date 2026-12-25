@@ -40,6 +40,17 @@ class NamedTests(unittest.TestCase):
         text = "[a](docs/a.md#top) [b](https://x.dev) [c](#here) [d](../b.md)"
         self.assertEqual(repopaths.links(text), ["docs/a.md", "../b.md"])
 
+    def test_a_real_folder_against_a_written_one(self):
+        same = repopaths.overlap
+        self.assertTrue(same("src/shop/domain/", "src/<package>/domain/"))
+        self.assertTrue(same("src/shop/", "src/<package>/domain/"), "above it")
+        self.assertTrue(same("src/shop/domain/orders/", "src/<package>/domain/"), "below it")
+        self.assertFalse(same("src/shop/jobs/", "src/<package>/domain/"))
+        java = "src/main/java/<group>/<app>/api/"
+        self.assertTrue(same("src/main/java/com/acme/shop/api/", java))
+        self.assertFalse(same("src/main/java/com/shop/jobs/", java))
+        self.assertTrue(same("src/Shop.Api/", "src/<App>.Api/"))
+
 
 class RepoTests(unittest.TestCase):
     def setUp(self):

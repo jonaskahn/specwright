@@ -48,6 +48,8 @@ PROFILES: dict[str, dict[str, Any]] = {
         # Agent files: the person sees which rules the app's facts added, changed or left out
         # before the files are written (conventions.md, Keep the reason).
         "rules_shown": True,
+        # foundation.py cold-test: the person sees every question and answer; else the wrong ones.
+        "cold_test_shown": True,
         # Design handoff: screen files of a named design skill list the features and criteria
         # they serve by ID (design-handoff.md, Audience). Fusion keeps design files ID-free.
         "design_trace": False,
@@ -66,6 +68,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "review_record_tracked": False,
         "question_reasons": False,
         "rules_shown": False,
+        "cold_test_shown": False,
         "design_trace": True,
         "drawing_save": "ask",
     },

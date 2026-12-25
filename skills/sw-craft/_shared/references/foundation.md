@@ -459,8 +459,17 @@ when the files changed:
    real change when no business feature is written yet.
 2. Start **one new agent** with that brief, word for word. It gets the repository folder and
    nothing else: no chat, no summary, no spec, no word from you about the app.
-3. An answer that is wrong, or that the files do not hold, is a hole in the files. Correct the
-   file, never the answer.
+3. Save its JSON and run `cold-test --dir <repo> --answers <file>` (`--feat FEAT-001` after a
+   skeleton). The script checks the folder, the files to read and the command. It returns the
+   others under `judge`: compare each with the file and add `"right": true` or `false`.
+4. An answer that is wrong, or that the files do not hold, is a hole in the files. Correct the
+   file, never the answer. Then test once more with another new agent. After two rounds the
+   owner sees what stays unclear and says what the file should hold.
+5. Report the result in one line: "Cold test: 5 of 5 right", or what was unclear and what you
+   corrected. When `show` is there (`audience.md`), show the questions and answers as a table.
+
+The result is kept in `foundation/notes.md`, never in the repository. `repo-check --dir <repo>
+--feat FEAT-000` returns it as `cold_test`, and says when the files changed after it.
 
 No new agent can be started here: print the brief for the owner to paste into a new session, and
 report the test as "not run". Never answer the questions yourself, because you know too much.

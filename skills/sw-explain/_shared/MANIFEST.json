@@ -1,6 +1,6 @@
 {
  "files": {
-  "references/audience.md": "bf2972c8bd1c",
+  "references/audience.md": "a957aa8ad19f",
   "references/capabilities/knowledge.md": "4e4bbd686366",
   "references/graph-model.md": "f95baedb29ed",
   "references/kernel.md": "6a36501d0120",
@@ -18,7 +18,7 @@
   "scripts/kitlib/adopt.py": "d3eb7651b56c",
   "scripts/kitlib/agentfile.py": "61fd071a7b77",
   "scripts/kitlib/appnotes.py": "825b8e36a22a",
-  "scripts/kitlib/audience.py": "8aedbe1429d2",
+  "scripts/kitlib/audience.py": "25e5a8255199",
   "scripts/kitlib/baseline.py": "a484f69297b6",
   "scripts/kitlib/blockers.py": "30603713cdd3",
   "scripts/kitlib/boards.py": "b5f4b914a57d",
@@ -68,7 +68,7 @@
   "scripts/kitlib/readiness.py": "886cc8cfff71",
   "scripts/kitlib/recap.py": "228b8c5acc6a",
   "scripts/kitlib/recordops.py": "d47fcd95fac3",
-  "scripts/kitlib/repopaths.py": "2b31dbc396d1",
+  "scripts/kitlib/repopaths.py": "8647baa32cc9",
   "scripts/kitlib/review.py": "d8a11b4c8f91",
   "scripts/kitlib/rtm.py": "40eaea6c0a8d",
   "scripts/kitlib/runapp.py": "43f7c2eff483",

@@ -43,6 +43,7 @@ work and track with. What a person would only read is not made.
 | Spec wording (station skills: `agent-style.md`, Terse lines) | Features in whole sentences; tasks and plans terse | Features, tasks and plans terse |
 | Questions about files and frameworks (`foundation.py questions`) | Options, the pick and the reason for it | The same questions; options and pick only |
 | Choice of rules for `AGENTS.md` and the conventions (station skills: `conventions.md`, Keep the reason) | The person sees the table before the files are written: added, changed, left out, and why | No table; the agent goes on and reports the counts |
+| Cold test of `AGENTS.md` (`foundation.py cold-test`) | The person sees each question and answer | The count and the wrong answers only |
 | `foundation/notes.md` | Whole sentences | Short lines, same tables |
 | Design files of a named design skill (`design_handoff.py`) | No spec IDs anywhere | Each screen file (without one, the handoff) lists the features and criteria it serves by ID; DESIGN.md and shared files stay ID-free |
 

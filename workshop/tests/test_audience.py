@@ -62,6 +62,7 @@ class ProfileTests(unittest.TestCase):
                 "review_record_tracked",
                 "question_reasons",
                 "rules_shown",
+                "cold_test_shown",
             },
         )
         self.assertFalse(fusion["design_trace"])

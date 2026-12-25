@@ -77,18 +77,25 @@ def links(text: str) -> list[str]:
     return list(dict.fromkeys(h for h in found if h and ":" not in h and not h.startswith("/")))
 
 
+def _fits(real: list[str], said: list[str], whole: bool) -> bool:
+    """The parts of a real path against those a file writes. `whole`: every written part is met."""
+    if not said:
+        return True
+    if not real:
+        return not whole
+    if re.fullmatch(r"<[^<>]*>", said[0]):
+        # `<group>` stands for one or more folders; a longer one counts only with the rest met.
+        return _fits(real[1:], said[1:], whole) or any(
+            _fits(real[n:], said[1:], True) for n in range(2, len(real) + 1)
+        )
+    words = re.split(r"(<[^<>]*>)", said[0])
+    shape = "".join(".+" if w.startswith("<") else re.escape(w) for w in words)
+    return bool(re.fullmatch(shape, real[0])) and _fits(real[1:], said[1:], whole)
+
+
 def overlap(folder: str, name: str) -> bool:
     """True when `name`, as a file writes it, is `folder`, a folder above it or one below it."""
-    a, b = (path.strip("/").split("/") for path in (folder, name))
-    for real, said in zip(a, b, strict=False):
-        if said.startswith("<"):
-            return True  # `<group>` stands for one or more folders
-        shape = "".join(
-            ".+" if w.startswith("<") else re.escape(w) for w in re.split(r"(<[^<>]*>)", said)
-        )
-        if not re.fullmatch(shape, real):
-            return False
-    return True
+    return _fits(folder.strip("/").split("/"), name.strip("/").split("/"), False)
 
 
 # ------------------------------------------------------------------------- what is there
