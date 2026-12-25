@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>Especificaciones con las que tu agente puede construir, acordadas antes contigo.</strong><br />
-  Siete skills para tu agente de programación. Todo es un archivo Markdown en tu repositorio.
+  Seis skills para tu agente de programación. Todo es un archivo Markdown en tu repositorio.
 </p>
 
 <p align="center">
@@ -132,19 +132,11 @@ publish FEAT-001 to Jira
 
 La consola es una página local en `http://127.0.0.1:4173` donde tu equipo recorre el trabajo, responde preguntas abiertas, acepta funcionalidades y confirma tareas. La publicación en Jira, GitHub o GitLab solo ocurre cuando la pides, tras una prueba en seco que confirmas.
 
-### Escribir casos de prueba manuales
-
-```text
-/sw-proof FEAT-001
-```
-
-sw-proof escribe casos de prueba para testers a partir de una funcionalidad aceptada, cubriendo cada criterio, cada límite de regla y cada estado de la interfaz, en CSV o JSON. Solo se ejecuta cuando lo nombras.
-
 ### Trabajar solo con agentes
 
 `audience: fusion` (por defecto) escribe para ti, tu equipo y el agente de programación. `audience: agents` mantiene cada pregunta y cada aceptación pero escribe menos para personas: sin consola, sin publicar en el tracker e imágenes solo cuando las pides.
 
-## Las siete skills
+## Las seis skills
 
 Rara vez necesitas sus nombres: sw-start envía tus palabras a la correcta. Llama a una directamente con `/sw-start`, `/sw-craft`, etc.
 
@@ -155,7 +147,6 @@ Rara vez necesitas sus nombres: sw-start envía tus palabras a la correcta. Llam
 | `sw-forge` | Planifica sesiones de programación, registra el avance y verifica una funcionalidad terminada. |
 | `sw-ship` | Publica en Jira, GitHub o GitLab, solo cuando lo pides, tras un ensayo que confirmas. |
 | `sw-view` | Consola local: explorar, responder preguntas, aceptar, confirmar tareas. |
-| `sw-proof` | Casos de prueba manuales (CSV o JSON) a partir de funcionalidades aceptadas, solo cuando la nombras. |
 | `sw-explain` | Respuestas de solo lectura sobre qué, por qué y qué pasaría con cualquier elemento. |
 
 ## Espacio de trabajo

@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>Especificações para o seu agente construir, combinadas com você antes.</strong><br />
-  Sete skills para o seu agente de código. Tudo é um arquivo Markdown no seu repositório.
+  Seis skills para o seu agente de código. Tudo é um arquivo Markdown no seu repositório.
 </p>
 
 <p align="center">
@@ -132,19 +132,11 @@ publish FEAT-001 to Jira
 
 O console é uma página local em `http://127.0.0.1:4173` onde o seu time navega pelo trabalho, responde perguntas abertas, aceita funcionalidades e confirma tarefas. A publicação no Jira, GitHub ou GitLab só acontece quando você pede, depois de um teste a seco que você confirma.
 
-### Escrever casos de teste manuais
-
-```text
-/sw-proof FEAT-001
-```
-
-O sw-proof escreve casos de teste para testadores a partir de uma funcionalidade aceita, cobrindo cada critério, cada limite de regra e cada estado de tela, em CSV ou JSON. Ele só roda quando você o nomeia.
-
 ### Trabalhar só com agentes
 
 `audience: fusion` (o padrão) escreve para você, seu time e o agente de código. `audience: agents` mantém cada pergunta e cada aceite, mas escreve menos para pessoas: sem console, sem publicação no tracker e imagens só quando você pede.
 
-## As sete skills
+## As seis skills
 
 Você raramente precisa dos nomes: o sw-start manda suas palavras para a certa. Chame uma diretamente com `/sw-start`, `/sw-craft` e assim por diante.
 
@@ -155,7 +147,6 @@ Você raramente precisa dos nomes: o sw-start manda suas palavras para a certa. 
 | `sw-forge` | Planeja sessões de código, registra o progresso e verifica uma funcionalidade pronta. |
 | `sw-ship` | Publica no Jira, GitHub ou GitLab, só quando você pede, depois de um ensaio que você confirma. |
 | `sw-view` | Console local: navegar, responder perguntas, aceitar, confirmar tarefas. |
-| `sw-proof` | Casos de teste manuais (CSV ou JSON) a partir de funcionalidades aceitas, só quando nomeada. |
 | `sw-explain` | Respostas somente leitura sobre o quê, por quê e e se de qualquer item. |
 
 ## Espaço de trabalho

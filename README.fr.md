@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>Des spécifications dont votre agent peut se servir pour construire, validées avec vous d'abord.</strong><br />
-  Sept skills pour votre agent de code. Tout est un fichier Markdown dans votre dépôt.
+  Six skills pour votre agent de code. Tout est un fichier Markdown dans votre dépôt.
 </p>
 
 <p align="center">
@@ -132,19 +132,11 @@ publish FEAT-001 to Jira
 
 La console est une page locale sur `http://127.0.0.1:4173` où votre équipe parcourt le travail, répond aux questions ouvertes, valide les fonctionnalités et confirme les tâches. La publication vers Jira, GitHub ou GitLab n'a lieu que sur votre demande, après un essai à blanc que vous confirmez.
 
-### Écrire des cas de test manuels
-
-```text
-/sw-proof FEAT-001
-```
-
-sw-proof écrit des cas de test pour les testeurs à partir d'une fonctionnalité validée, couvrant chaque critère, chaque limite de règle et chaque état d'interface, en CSV ou JSON. Il ne s'exécute que si vous le nommez.
-
 ### Travailler seulement avec des agents
 
 `audience: fusion` (par défaut) écrit pour vous, votre équipe et l'agent de code. `audience: agents` garde chaque question et chaque validation mais écrit moins pour les personnes : pas de console, pas de publication dans le tracker, et des images seulement sur demande.
 
-## Les sept skills
+## Les six skills
 
 Vous avez rarement besoin de leurs noms : sw-start envoie vos mots au bon. Appelez-en un directement avec `/sw-start`, `/sw-craft`, etc.
 
@@ -155,7 +147,6 @@ Vous avez rarement besoin de leurs noms : sw-start envoie vos mots au bon. Appel
 | `sw-forge` | Planifie les sessions de code, enregistre l'avancement, vérifie une fonctionnalité terminée. |
 | `sw-ship` | Publie dans Jira, GitHub ou GitLab, seulement sur demande, après un essai à blanc que vous confirmez. |
 | `sw-view` | Console locale : parcourir, répondre aux questions, valider, confirmer les tâches. |
-| `sw-proof` | Cas de test manuels (CSV ou JSON) à partir des fonctionnalités validées, seulement si on le nomme. |
 | `sw-explain` | Réponses en lecture seule sur le quoi, le pourquoi et le et si de n'importe quel élément. |
 
 ## Espace de travail

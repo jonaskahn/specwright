@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>Spezifikationen, nach denen Ihr Coding-Agent bauen kann, vorher mit Ihnen abgestimmt.</strong><br />
-  Sieben Skills für Ihren Coding-Agenten. Alles ist eine Markdown-Datei in Ihrem Repository.
+  Sechs Skills für Ihren Coding-Agenten. Alles ist eine Markdown-Datei in Ihrem Repository.
 </p>
 
 <p align="center">
@@ -132,19 +132,11 @@ publish FEAT-001 to Jira
 
 Die Konsole ist eine lokale Seite unter `http://127.0.0.1:4173`, auf der Ihr Team die Arbeit durchsieht, offene Fragen beantwortet, Features abnimmt und Aufgaben bestätigt. Veröffentlicht wird nach Jira, GitHub oder GitLab nur, wenn Sie es verlangen, nach einem Probelauf, den Sie bestätigen.
 
-### Manuelle Testfälle schreiben
-
-```text
-/sw-proof FEAT-001
-```
-
-sw-proof schreibt Testfälle für Tester aus einem abgenommenen Feature, für jedes Kriterium, jede Regelgrenze und jeden UI-Zustand, als CSV oder JSON. Es läuft nur, wenn Sie es beim Namen nennen.
-
 ### Nur mit Agenten arbeiten
 
 `audience: fusion` (Standard) schreibt für Sie, Ihr Team und den Coding-Agenten. `audience: agents` behält jede Frage und jede Abnahme, schreibt aber weniger für Menschen: keine Konsole, kein Veröffentlichen im Tracker und Bilder nur auf Wunsch.
 
-## Die sieben Skills
+## Die sechs Skills
 
 Ihre Namen brauchen Sie selten: sw-start leitet Ihre Worte an den richtigen weiter. Direkt rufen Sie einen mit `/sw-start`, `/sw-craft` und so weiter auf.
 
@@ -155,7 +147,6 @@ Ihre Namen brauchen Sie selten: sw-start leitet Ihre Worte an den richtigen weit
 | `sw-forge` | Plant Coding-Sitzungen, hält den Fortschritt fest, prüft ein fertiges Feature. |
 | `sw-ship` | Veröffentlicht nach Jira, GitHub oder GitLab, nur auf Wunsch, nach einem Probelauf, den Sie bestätigen. |
 | `sw-view` | Lokale Konsole: stöbern, Fragen beantworten, abnehmen, Aufgaben bestätigen. |
-| `sw-proof` | Manuelle Testfälle (CSV oder JSON) aus abgenommenen Features, nur wenn beim Namen genannt. |
 | `sw-explain` | Nur lesende Antworten auf Was, Warum und Was-wäre-wenn zu jedem Element. |
 
 ## Arbeitsbereich

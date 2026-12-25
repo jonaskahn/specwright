@@ -2,8 +2,8 @@
 
 ## Universal installation
 
-Specwright ships seven public `skills/<name>/SKILL.md` folders: `sw-start`, `sw-craft`,
-`sw-forge`, `sw-ship`, `sw-view`, `sw-proof` and `sw-explain`. Shared runtime and
+Specwright ships six public `skills/<name>/SKILL.md` folders: `sw-start`, `sw-craft`,
+`sw-forge`, `sw-ship`, `sw-view` and `sw-explain`. Shared runtime and
 references live once in `skills/_shared/`. Packaging embeds a local `_shared/` copy in
 each shipped folder, so an uploaded ZIP is self-contained and never depends on a sibling.
 
@@ -37,7 +37,7 @@ With no source flag the installer uses the `main` branch, and takes it from the 
 
 `0.9.0`, `v0.9.0`, `SPECWRIGHT_TAG=v0.9.0` and `SPECWRIGHT_VERSION=v0.9.0` all mean the tag `v0.9.0`; `SPECWRIGHT_BRANCH=v0.9` is the same as `--branch v0.9`. A tag is tried first when one was asked for, and a branch falls back to the tag namespace, since a branch can be named `v0.9`. A name that does not exist stops the install with `no branch or tag <name>` or `no tag <name>` plus the list URL, before anything is unpacked. A branch name is checked for URL safety first: a leading dash, a space, a shell metacharacter or a `..` segment is refused.
 
-A named branch or tag always downloads, even when the script runs from inside a checkout — that ref decides what lands, not this machine's tree. It also installs the skills that ref shipped, not this branch's list: `v0.9.0` ships nine skills, while `main` ships seven (`sw-start`, `sw-craft`, `sw-forge`, `sw-ship`, `sw-view`, `sw-proof`, `sw-explain`), so pinning an older ref gives you that ref's layout. `--latest` / `-Latest` is the default source: it pins nothing, reuses a checkout the way a plain install does, and cannot be combined with the other three. `SPECWRIGHT_REF` still sets the ref for a plain, unpinned install.
+A named branch or tag always downloads, even when the script runs from inside a checkout — that ref decides what lands, not this machine's tree. It also installs the skills that ref shipped, not this branch's list: `v0.9.0` ships nine skills, while `main` ships six (`sw-start`, `sw-craft`, `sw-forge`, `sw-ship`, `sw-view`, `sw-explain`), so pinning an older ref gives you that ref's layout. `--latest` / `-Latest` is the default source: it pins nothing, reuses a checkout the way a plain install does, and cannot be combined with the other three. `SPECWRIGHT_REF` still sets the ref for a plain, unpinned install.
 
 Tags pushed after the release commit only exist when they are pushed: check `https://github.com/<repo>/tags` if a version is reported missing.
 
@@ -95,7 +95,7 @@ copy; do not leave two managers publishing the same skill names. For manual ZIP 
 remove the previous Specwright skill folders (including retired skills) before extracting
 the new set; never unzip over old folders. Never delete the whole shared skills directory.
 
-The plugin manifests declare all seven public skills and one command, `sw-continue`. The skills
+The plugin manifests declare all six public skills and one command, `sw-continue`. The skills
 are slash commands by themselves. The command carries a Claude-specific `${CLAUDE_PLUGIN_ROOT}`
 path; skill folders remain host-neutral. A local install rewrites that path to an
 absolute one, so the command works without the plugin — see above. Installation writes

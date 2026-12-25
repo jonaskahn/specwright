@@ -7,7 +7,7 @@ These rules apply to every file in the kit.
 - One folder per skill under `skills/`, named `sw-<name>`, containing `SKILL.md`, its own
   `LICENSE`, and optional `references/`, `scripts/` and `assets/`.
 - Portable front matter holds exactly `name` and `description`, plus one optional key:
-  `disable-model-invocation: true` for a skill that runs only when named (sw-proof). Put safety
+  `disable-model-invocation: true` for a skill that runs only when named. Put safety
   rules in the body, never in vendor-specific keys. Keep the version in `workshop/pyproject.toml` and the plugin
   manifests, and mirror it in `kitlib/schema.py` as `KIT_VERSION` (`workshop/tools/validate.py`
   fails when they differ) so a running skill can name its release and a mixed install is

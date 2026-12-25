@@ -4,7 +4,7 @@
 <h2 align="center">SPEC·WRIGHT</h2>
 <p align="center">
   <strong>Specs your coding agent can build from, agreed with you first.</strong><br />
-  Seven skills for your coding agent. Everything is a Markdown file in your repository.
+  Six skills for your coding agent. Everything is a Markdown file in your repository.
 </p>
 
 <p align="center">
@@ -132,19 +132,11 @@ publish FEAT-001 to Jira
 
 The console is a local page at `http://127.0.0.1:4173` where your team browses the work, answers open questions, accepts features and confirms tasks. Publishing to Jira, GitHub or GitLab happens only when you ask, after a dry run you confirm.
 
-### Write manual test cases
-
-```text
-/sw-proof FEAT-001
-```
-
-sw-proof writes test cases for testers from an accepted feature, covering every criterion, rule boundary and UI state, as CSV or JSON. It runs only when you name it.
-
 ### Work only with agents
 
 `audience: fusion` (the default) writes for you, your team and the coding agent. `audience: agents` keeps every question and every accept but writes less for people: no console, no tracker publishing, and pictures only when you ask.
 
-## The seven skills
+## The six skills
 
 You rarely need their names: sw-start sends your words to the right one. Call one directly with `/sw-start`, `/sw-craft` and so on.
 
@@ -155,7 +147,6 @@ You rarely need their names: sw-start sends your words to the right one. Call on
 | `sw-forge` | Plans coding sessions, records progress, verifies a finished feature. |
 | `sw-ship` | Publishes to Jira, GitHub or GitLab, only on request, after a dry run you confirm. |
 | `sw-view` | Local console: browse, answer questions, accept, confirm tasks. |
-| `sw-proof` | Manual test cases (CSV or JSON) from accepted features, only when named. |
 | `sw-explain` | Read-only answers to what, why and what if about any item. |
 
 ## Workspace
