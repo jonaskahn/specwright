@@ -112,7 +112,7 @@ class RecordTests(unittest.TestCase):
     def waits(self):
         return designreview.waits(self.base, FEAT)
 
-    def test_no_review_is_open_and_a_clean_one_is_settled(self):
+    def test_no_review_is_open_and_a_clean_one_is_closed(self):
         self.assertIn("start the app", self.waits()[0])
         self.assertEqual(self.take()[0], [])
         self.assertEqual(self.waits(), [])
@@ -191,8 +191,8 @@ class RecordTests(unittest.TestCase):
         self.take(difference(), difference("fine"))
         self.decide("yes")
         findings, _ = self.take(round_=2)
-        self.assertIn("D1: say whether it is settled", findings[0])
-        back = {"id": "D1", "settled": False, "proof": "#total top 380 px"}
+        self.assertIn("D1: say whether it is fixed", findings[0])
+        back = {"id": "D1", "fixed": False, "proof": "#total top 380 px"}
         self.assertEqual(self.take(back, round_=2)[0], [])
         self.assertIn("the owner picks for D1.", self.waits()[0])
         self.decide("D1=screen")
@@ -217,7 +217,7 @@ class RecordTests(unittest.TestCase):
         self.assertEqual(self.waits(), [])
         self.assertIn("no emulator here", designreview.summary(self.record()))
         self.take(difference())
-        with self.assertRaisesRegex(ValueError, "settle its differences"):
+        with self.assertRaisesRegex(ValueError, "close its differences"):
             designreview.skip(self.base, FEAT, None, "too late")
 
     def test_a_screen_task_that_starts_again_asks_for_another_look(self):
@@ -368,6 +368,52 @@ class BriefTests(Built):
         self.assertIsNone(designreview.load(self.base, FEAT))
 
 
+class OwnerTests(Built):
+    def review(self, *argv):
+        return self.cli(handoff, "review", "--feat", FEAT, *argv)
+
+    def test_a_wrong_design_goes_through_the_skill_first(self):
+        designflow.update(self.base, None, {"platforms": ["web"]})
+        self.build()
+        token = difference("design", token="colors.primary", affects=["Refund form", "Admin"])
+        self.result(difference(), token)
+        code, out, _ = self.review("--decide", "yes")
+        self.assertEqual(code, 0)
+        self.assertIn("D2 changes a shared token", out["next"][0])
+        self.assertNotEqual(designflow.state(self.base, FEAT)["design"], "redesign")
+        _, out, _ = self.review("--token", "D2")
+        self.assertIn("the design first", out["next"][0])
+        self.assertEqual(designflow.state(self.base, FEAT)["design"], "redesign")
+        code, data, err = self.cli(handoff, "brief", "--mode", "redesign", "--feat", FEAT)
+        self.assertEqual(code, 0, err)
+        self.assertIn("The owner looked at the built screens", data["notes"])
+        self.assertEqual((data["depth"], data["skill_mode"]), ("keep", "tune"))
+        self.assertTrue(any("yes to changing colors.primary" in r for r in data["rules"]))
+        self.assertEqual(self.brief()[0], 1, "the re-check waits for the confirmed design")
+        designflow.update(self.base, FEAT, {"design": "confirmed"})
+        code, data, err = self.brief()
+        self.assertEqual(code, 0, err)
+        self.assertEqual((data["review"]["round"], data["scope"]), (2, ["Refund form"]))
+        self.assertEqual([d["id"] for d in data["review"]["differences"]], ["D1", "D2"])
+        back = [{"id": i, "fixed": True, "proof": "top 300 px"} for i in ("D1", "D2")]
+        code, out, _ = self.result(*back, round=2)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["next"], [designreview.CLOSED])
+        self.assertEqual(self.review("--again")[1]["next"][0].count("another look"), 1)
+
+    def test_the_owner_alone_leaves_the_review_out(self):
+        self.build()
+        self.assertEqual(self.review("--skip")[0], 2)
+        code, out, _ = self.review("--skip", "--reason", "no phone here, I check it myself")
+        self.assertEqual((code, out["next"]), (0, [designreview.CLOSED]))
+        self.assertEqual(out["skipped"]["reason"], "no phone here, I check it myself")
+
+    def test_a_pick_without_a_review_is_refused(self):
+        code, _, err = self.review("--decide", "yes")
+        self.assertEqual(code, 1)
+        self.assertIn("start the app", err)
+
+
 class OnRequestTests(Built):
     line = "- Nothing else changed."
 
@@ -378,6 +424,9 @@ class OnRequestTests(Built):
         code, out, _ = self.result(difference())
         self.assertEqual(code, 0, out)
         self.assertEqual(len(out["differences"]), 1)
+        code, _, err = self.cli(handoff, "review", "--feat", FEAT, "--decide", "yes")
+        self.assertEqual(code, 1)
+        self.assertIn("asks for no design review", err)
         self.assertIsNone(designreview.load(self.base, FEAT))
 
 

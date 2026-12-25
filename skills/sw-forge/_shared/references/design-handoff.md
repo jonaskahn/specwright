@@ -78,6 +78,7 @@ A set drawn by core and later run with full stays valid: the files come as scree
 | a business feature with UI | `screens` | the screens this feature adds or changes |
 | any of the above, after the user asks for changes | `redesign` | the same scope again, with the user's notes |
 | any of the above, on request | `review` | a check of what was drawn against DESIGN.md; no new screens |
+| a feature or change request whose tasks are built | `review` | a comparison of the running screens with the mockups and DESIGN.md ([The review of the built screens](#the-review-of-the-built-screens)) |
 | a change request on a feature with screens | `redesign` | the changed screens, with the change as the notes, before the CR's tasks |
 
 `shell` never draws business screens. Those wait for the feature that owns them. `shell` and
@@ -259,7 +260,8 @@ confirm, or redesign with notes.
   in the feature's `design/` folder; the next `brief --mode redesign` carries them.
 
 A `review` result draws nothing: it needs no picture, registers none and changes no design
-state. Its `checks` go in the task's Evidence.
+state. Before the build it is a look at the drawing: show the owner its `checks`. After the build
+[The review of the built screens](#the-review-of-the-built-screens) says what happens.
 
 ## When to draw
 
@@ -268,10 +270,8 @@ state. Its `checks` go in the task's Evidence.
 - A feature's `screens` run as soon as its gate is set to `accept` or `plan`: `gate` prints the
   brief to run. Draw while the owner is in the conversation, since the skill's turns need them.
 - A change request's `redesign` before its tasks (above).
-- After the build: the task that completes a feature's screens runs `brief --mode review`
-  through the skill on the built screens. The review only reports: its score line goes in the
-  task's Evidence, and each open finding becomes a fix in the task or a redesign the owner asks
-  for. The set keeps its own statuses (`designed`); what is built is read from the tasks.
+- After the build nothing is drawn: the review of the built screens (below) only reports. The
+  set keeps its own statuses (`designed`); what is built is read from the tasks.
 
 ## What the code builds from
 
@@ -282,6 +282,63 @@ list), DESIGN.md's tokens and conventions, and, when the library has them, the s
 each screen and the component files it lists. A task copies the confirmed set files its screens
 add into the repository; no task draws or changes them. The coding plan names them (sw-forge `plan-detail.md`, Design
 docs).
+
+## The review of the built screens
+
+The owner who picked a design skill at the start gets one more line in the Feature DoD of each
+feature with screens:
+
+    - Design review: <skill> compares the running screens with the mockups and DESIGN.md; every difference is fixed, or kept with the owner's reason
+
+- **When the line is there.** The feature has screens, and `tooling.design_skill` names a skill.
+  With `self`, with nobody chosen, or without screens there is no line and no question. A plan
+  for a feature whose work changes no screen says `Design review: None — <reason>`. A plan already past
+  `draft` without the line keeps the older rule.
+- **When it runs.** Once every task is done and before the feature is `done`, because a built
+  feature changes only by a change request. `forge.py session end` and `verify` read the saved
+  record; `--dod` alone does not close this line.
+
+**Steps.** `design_handoff.py review --feat FEAT-NNN` shows the state and the next one at any time.
+
+1. Start the app in development (`review.run` has the command and the address), never in
+   production and never with real data. Run `brief --mode review --feat FEAT-NNN --url <address>`
+   and give it whole to a subagent that built and drew none of it.
+2. The skill looks at each running screen, the mockups and DESIGN.md. **Nothing is right in
+   advance**, also not a confirmed design. What the agreed spec decides stands. Each
+   difference gets a proof and one verdict:
+
+   | Verdict | Means | Then |
+   | --- | --- | --- |
+   | `screen` | the built screen is wrong | the code changes |
+   | `design` | the mockup or DESIGN.md is wrong | the design changes |
+   | `both` | both are wrong | the design changes, then the code |
+   | `fine` | both hold up | nothing changes; the reason is kept |
+
+3. `result --feat FEAT-NNN --file <result.json>` checks it and saves the record (`design/review.json`).
+   A screen that nobody saw running, or a difference without a proof, goes back to the skill.
+4. **The owner picks.** Show every difference with its verdict, proof and capture, the `fine`
+   ones too, and ask once for all. Save their answer: `review --decide yes` takes the verdicts as
+   they stand, `--decide D2=design` overrules one, `--decide "D3=keep:<their reason>"` keeps one. The
+   lead never picks for them, and never softens a verdict on the way.
+5. **A shared token asks again.** A change of a DESIGN.md token reaches every screen that uses
+   it, so `yes` does not cover it. Show the screens under `affects`, ask for that change alone,
+   and save `--token D2`.
+6. **The design first.** A picked `design` or `both` becomes a redesign with these notes: run
+   `brief --mode redesign` through the skill, check the result, confirm. Copy the changed files of
+   the set into the repository. Then change the code, and run the tests again.
+7. **One re-check.** Run the review brief again: it holds only the changed screens and the open
+   differences. There is no third round. What is still wrong goes to the owner: keep it with a
+   reason, or fix it and save what the screen shows now (`review --fixed D1 --proof "..."`).
+
+- **The app cannot be started, or a screen cannot be seen:** the result is `failed` and nothing
+  is saved. Settle what is missing. Only the owner may leave the review out, with a reason in
+  their words: `review --skip --reason "..."`.
+- **Nobody is there to answer** (an unattended run): run the review, save the record and stop.
+  The feature stays `in-development` and says what it waits for; other work goes on. Never pick,
+  keep or skip in the owner's place, unless they handed that choice over in this session.
+- **A screen changes after the review was closed** (a task with a UI layer starts again): the
+  screens are looked at once more. The owner may ask for that too (`review --again`).
+- On request, `brief --mode review` also works without the line: it reports and saves nothing.
 
 ## Several features at once
 

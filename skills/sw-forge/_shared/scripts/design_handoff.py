@@ -29,6 +29,15 @@ named skill in its own conversation; then it checks the result file
                                                        the owner's answer to the skill's own
                                                        question; --confirms when it confirms
                                                        what the skill showed
+    design_handoff.py review --feat FEAT-NNN [--cr CR-NNN]
+                             [--decide D1=screen|design|both | D1=keep:<reason> | yes ...]
+                             [--token D1 ...] [--fixed D1 --proof TEXT]
+                             [--skip --reason TEXT | --again]
+                                                       the review of the built screens: with no
+                                                       option its state and next step; else the
+                                                       owner's picks, in their words. `yes` takes
+                                                       every verdict as it stands; a change of a
+                                                       shared token needs its own --token
     design_handoff.py status                           the design set and every feature with
                                                        design keys
 
@@ -112,6 +121,10 @@ SKILL_LIBRARY_RULE = (
     "screen files this scope needs, listing each under library. "
 )
 TOKENS_RULE = "A change to a DESIGN.md token or setting goes under asks."
+TOKENS_SAID_YES = (
+    "The owner said yes to changing {tokens} in DESIGN.md: change them there and leave them out "
+    "of asks. Every other token stays."
+)
 SET_TOKENS_RULE = (
     "This run draws the design set, so DESIGN.md's tokens and settings are its to change."
 )
@@ -209,7 +222,7 @@ REQUEST_BUILT = (
 )
 REQUEST_AGAIN = (
     'Look again at the running screens {target} of "{title}": is each difference under '
-    "review.differences settled now? Report only."
+    "review.differences fixed now? Report only."
 )
 SAY_REVIEW = (
     "You are the design reviewer. You drew and built none of this. Do the brief. You may start "
@@ -238,7 +251,7 @@ REVIEW_RULES = (
     "Change nothing: no code, no design file. There is no turn for the owner in a review.",
 )
 REVIEW_AGAIN_RULE = (
-    "Answer each entry of review.differences by its id, with settled true or false and a new "
+    "Answer each entry of review.differences by its id, with fixed true or false and a new "
     "proof. Add a new difference only when the change itself caused it."
 )
 ENGINE_REVIEW_PLACES = (
@@ -706,7 +719,7 @@ def built_brief(root: Path, scope: str, base: Path, feat: str, cr: str | None, u
         "token": "<only when the fix changes a DESIGN.md token: its name>",
         "affects": ["<every screen that uses the token>"],
     }
-    answer = {"id": "D1", "settled": "true|false", "proof": "<what the screen shows now>"}
+    answer = {"id": "D1", "fixed": "true|false", "proof": "<what the screen shows now>"}
     who = audience.profile(base)["audience"]
     return {
         "mode": "review",
@@ -832,6 +845,8 @@ def brief(
         rules.append(SKILL_CHECKS_RULE.format(skill=skill))
         if who["design_trace"]:
             rules[rules.index(RULES[2])] = TRACE_RULE + (ENGINE_TRACE if engine else "")
+    if mode == "redesign" and feat and (named := designreview.tokens_approved(base, feat)):
+        rules.append(TOKENS_SAID_YES.format(tokens=", ".join(named)))
     rules.append(TURNS)
     if engine:
         rules += [ENGINE_OWNER_RULE, ENGINE_PLACES_RULE]
@@ -970,7 +985,7 @@ def built_result(root: Path, scope: str, base: Path, feat: str, cr: str | None, 
         out["findings"] = findings = found
         if record:
             out["differences"] = designreview.rows(record)
-            out["next"] = designreview.waits(base, feat, cr) or [designreview.SETTLED]
+            out["next"] = designreview.waits(base, feat, cr) or [designreview.CLOSED]
             return 0, out
     if findings:
         out["next"] = "send the findings back to the design subagent, or tell the owner"
@@ -984,6 +999,48 @@ def built_result(root: Path, scope: str, base: Path, feat: str, cr: str | None, 
         "is a redesign the owner asks for"
     )
     return 0, out
+
+
+def owner_review(base: Path, feat: str, cr: str | None, a: argparse.Namespace) -> dict:
+    """Keep what the owner picked, hand a wrong design to the skill, and say what comes next."""
+    writes = a.decide or a.token or a.fixed or a.skip or a.again
+    if writes and not _recorded(base, feat, cr):
+        done = increment.built(base, feat) and not cr
+        raise Refused(
+            f"{feat} is built; a change is a change request (record.py change --of {feat})"
+            if done
+            else f"the plan of {cr or feat} asks for no design review in its Feature DoD"
+        )
+    if a.skip:
+        designreview.skip(base, feat, cr, a.reason or "")
+    elif a.again and not designreview.reopen(base, feat, designreview.OWNER, cr):
+        raise Refused((designreview.waits(base, feat, cr) or ["there is no review yet"])[0])
+    record = designreview.load(base, feat, cr)
+    if a.decide or a.token or a.fixed:
+        if record is None or record.get("skip"):
+            raise Refused(designreview.waits(base, feat, cr)[0] if not record else "skipped")
+        designreview.decide(base, record, a.decide or [])
+        designreview.approve_tokens(base, record, a.token or [])
+        if a.fixed:
+            designreview.prove(record, a.fixed, a.proof or "")
+        notes = designreview.redesign_notes(record)
+        designreview.save(base, feat, cr, record)
+        if notes:
+            # The design goes first, and through the skill: nobody draws it by hand.
+            _save_notes(designflow.folder(base, feat), notes, "keep")
+            designflow.close_answers(base, feat)
+            designflow.update(base, feat, {"design": "redesign"})
+    asked = designreview.required(_plan(base, feat, cr))
+    waits = designreview.waits(base, feat, cr) if asked else []
+    return {
+        "feature": feat,
+        "change": cr,
+        "required": asked,
+        "round": (record or {}).get("round"),
+        "differences": designreview.rows(record),
+        "skipped": (record or {}).get("skip"),
+        "next": waits or ([designreview.CLOSED] if asked else []),
+    }
 
 
 def _path_findings(base: Path, written: list[str], allowed_paths: list[str]) -> list[str]:
@@ -1164,7 +1221,7 @@ def main(argv=None):
     )
     parser.add_argument(
         "command",
-        choices=["brief", "result", "gate", "confirm", "redesign", "answer", "status"],
+        choices=["brief", "result", "gate", "confirm", "redesign", "answer", "review", "status"],
     )
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--scope")
@@ -1179,6 +1236,12 @@ def main(argv=None):
     parser.add_argument("--confirms", action="store_true")
     parser.add_argument("--platform", action="append", choices=PLATFORMS)
     parser.add_argument("--cr", help="review: the change request whose screens are built")
+    parser.add_argument("--decide", action="append", metavar="D1=SIDE")
+    parser.add_argument("--token", action="append", metavar="D1")
+    parser.add_argument("--fixed", metavar="D1")
+    parser.add_argument("--proof")
+    parser.add_argument("--skip", action="store_true")
+    parser.add_argument("--again", action="store_true")
     parser.add_argument("--url", help="brief --mode review: where the app runs now")
     a = parser.parse_args(argv)
     try:
@@ -1212,6 +1275,11 @@ def main(argv=None):
         if a.command == "gate" and not feat:
             raise ValueError("gate needs --feat FEAT-NNN: the design set has no gate")
         _feature_fm(base, feat)
+        if a.command == "review":
+            if not feat:
+                raise ValueError("review needs --feat FEAT-NNN: it is about built screens")
+            print(json.dumps(owner_review(base, feat, cr, a), indent=2))
+            return 0
         if a.command == "result":
             if not a.file:
                 raise ValueError("result needs --file RESULT.json")

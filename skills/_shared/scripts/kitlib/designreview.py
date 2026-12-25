@@ -4,7 +4,7 @@ A feature with screens, in a project whose owner picked a design skill, has one 
 its plan's Feature DoD (design-handoff.md, The review of the built screens):
 
     - Design review: design-engine compares the running screens with the mockups and DESIGN.md;
-      every difference is settled
+      every difference is fixed, or kept with the owner's reason
 
 The line is the rule: a plan written before it existed keeps the older one. `--dod` is only the
 agent's word, so for this line forge.py reads the record kept here, `design/review.json` in the
@@ -17,7 +17,7 @@ feature's folder (`design/review-CR-NNN.json` for a change request):
       token_yes    the owner's own yes, when the fix changes a DESIGN.md token
       closed       `kept`, or `fixed` with the proof of the re-check
     skip           the owner's reason, when there was no review
-    reopened       tasks that changed a screen after the review was settled, or `owner`
+    reopened       tasks that changed a screen after the review was closed, or `owner`
 
 Nothing here draws, starts an app or decides: the skill reports, the owner picks.
 """
@@ -43,7 +43,7 @@ SIDES = ("screen", "design", "both")
 KEEP = "keep"
 LAST_ROUND = 2
 OWNER = "owner"
-SETTLED = "the design review is settled; run the end command of the session or verify again"
+CLOSED = "the design review is closed; run the end command of the session or verify again"
 _LINE = re.compile(rf"^\s*[-*]\s*{NAME}\s*:\s*(.*)$", re.M | re.I)
 _NONE = re.compile(r"^none\b\s*[—–-]+\s*\S", re.I)
 _PICK = re.compile(r"^(D\d+)=(screen|design|both|keep)(?::\s*(.*))?$", re.S)
@@ -55,7 +55,7 @@ _PICK = re.compile(r"^(D\d+)=(screen|design|both|keep)(?::\s*(.*))?$", re.S)
 def dod_line(skill: str) -> str:
     return (
         f"- {NAME}: {skill} compares the running screens with the mockups and DESIGN.md; "
-        "every difference is settled"
+        "every difference is fixed, or kept with the owner's reason"
     )
 
 
@@ -154,7 +154,7 @@ def where(feat: str, cr: str | None = None) -> str:
 
 
 def waits(base: Path, feat: str, cr: str | None = None) -> list[str]:
-    """What the design review still needs, in the order to do it; empty when it is settled."""
+    """What the design review still needs, in the order to do it; empty when it is closed."""
     at = where(feat, cr)
     run = f"design_handoff.py brief --mode review {at}"
     pick = f"design_handoff.py review {at}"
@@ -192,9 +192,10 @@ def waits(base: Path, feat: str, cr: str | None = None) -> list[str]:
             f'the tests and save what the screen shows now: {pick} --fixed D1 --proof "..."'
         )
     elif fixing:
+        code = [d for d in fixing if d["decision"] != "design"]
+        first = f"change the code for {_ids(code)}, run" if code else "run"
         out.append(
-            f"{NAME}: change the code for {_ids(fixing)}, run the tests again, then re-check the "
-            f"changed screens once: {run}"
+            f"{NAME}: {first} the tests again, then re-check the changed screens once: {run}"
         )
     elif again := record.get("reopened"):
         why = "the owner asked for another look" if again == [OWNER] else "changed since the review"
@@ -218,7 +219,7 @@ def next_round(base: Path, feat: str, cr: str | None = None) -> int:
         raise ValueError(waits(base, feat, cr)[0])
     if not to_fix(record):
         raise ValueError(
-            f"{NAME}: settled ({summary(record)}). When the owner asks for another look, run "
+            f"{NAME}: closed ({summary(record)}). When the owner asks for another look, run "
             f"design_handoff.py review {where(feat, cr)} --again first"
         )
     if record["round"] >= LAST_ROUND:
@@ -311,8 +312,8 @@ def take(
     known = {d["id"]: d for d in to_fix(old)} if old and round_ > 1 else {}
     back = {str(d.get("id")): d for d in found if d.get("id")}
     for name in known:
-        if not isinstance((back.get(name) or {}).get("settled"), bool):
-            findings.append(f"{name}: say whether it is settled now (settled: true|false)")
+        if not isinstance((back.get(name) or {}).get("fixed"), bool):
+            findings.append(f"{name}: say whether it is fixed now (fixed: true|false)")
         elif not str(back[name].get("proof") or "").strip():
             findings.append(f"{name}: proof is empty; say what the screen shows now")
     findings += [
@@ -327,7 +328,7 @@ def take(
         record = {**old, "round": round_}
         for name, d in known.items():
             row = back[name]
-            if row["settled"]:
+            if row["fixed"]:
                 d.update(closed="fixed", closing=row["proof"])
             else:
                 # Back to the owner: fix it once more, or accept it with a reason.
@@ -410,7 +411,7 @@ def skip(base: Path, feat: str, cr: str | None, reason: str) -> dict[str, Any]:
     record = load(base, feat, cr)
     if record and not record.get("skip"):
         raise ValueError(
-            "the review is there; settle its differences instead (--decide D1=keep:<reason>)"
+            "the review is there; close its differences instead (--decide D1=keep:<reason>)"
         )
     record = {
         "round": 0,
@@ -453,7 +454,7 @@ def tokens_approved(base: Path, feat: str) -> list[str]:
 
 
 def reopen(base: Path, feat: str, tid: str, cr: str | None = None) -> bool:
-    """A task that builds screens starts again after the review was settled: look once more."""
+    """A task that builds screens starts again after the review was closed: look once more."""
     record = load(base, feat, cr)
     if record is None or record.get("skip") or waits(base, feat, cr):
         return False
