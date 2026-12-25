@@ -77,6 +77,20 @@ def links(text: str) -> list[str]:
     return list(dict.fromkeys(h for h in found if h and ":" not in h and not h.startswith("/")))
 
 
+def overlap(folder: str, name: str) -> bool:
+    """True when `name`, as a file writes it, is `folder`, a folder above it or one below it."""
+    a, b = (path.strip("/").split("/") for path in (folder, name))
+    for real, said in zip(a, b, strict=False):
+        if said.startswith("<"):
+            return True  # `<group>` stands for one or more folders
+        shape = "".join(
+            ".+" if w.startswith("<") else re.escape(w) for w in re.split(r"(<[^<>]*>)", said)
+        )
+        if not re.fullmatch(shape, real):
+            return False
+    return True
+
+
 # ------------------------------------------------------------------------- what is there
 
 

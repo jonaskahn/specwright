@@ -263,6 +263,7 @@ def main(argv=None) -> int:
                     if paths.feature_doc(base, ids.FOUNDATION_FEAT).is_file()
                     else None,
                     design,
+                    (data.get("tooling") or {}).get("ai_workflow", "none") != "none",
                 ),
             )
             meta = {"kind": "skeleton", "app": a.app, "app_kind": kind}

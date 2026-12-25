@@ -1137,8 +1137,10 @@ def feature_sections(
     e2e: dict[str, Any] | None = None,
     foundation: str | None = None,
     design: dict[str, Any] | None = None,
+    agents: bool = False,
 ) -> dict[str, str]:
-    """The feature's canonical sections for one app's skeleton. With a design set or mockups
+    """The feature's canonical sections for one app's skeleton. `agents`: the app has an
+    `AGENTS.md`, which must fit the code from now on. With a design set or mockups
     (`design_of`), a UI skeleton is built close to them: its layout, shared components and
     placeholder screens follow the design set, and each screen is compared with its mockup."""
     kind = entry["kind"]
@@ -1211,6 +1213,15 @@ def feature_sections(
             f"- **When** `make e2e` runs ({e2e.get('tool')})\n"
             "- **Then** the smoke test passes, and fails naming the step when a screen or "
             "route is missing\n"
+        )
+    if agents:
+        acs.append(
+            f"### AC-{num}-{len(acs) + 1} — `AGENTS.md` matches the code\n\n"
+            "- **Given** the folders of this app and the table 'Where things are' in its "
+            "`AGENTS.md`\n- **When** both are compared in a fresh clone\n"
+            "- **Then** every folder in the table exists and every folder with code is in the "
+            "table; a folder this app does not need has no row, and no empty folder stands in "
+            "for one\n"
         )
     screen_rows = "".join(
         f"| {r.get('Screen')} | {r.get('Route')} | {r.get('Reached from')} | "
@@ -1353,6 +1364,28 @@ def unbuilt_for(
         for sk, row in found.items()
         if row["status"] not in ("done", "shipped") and (not layers or row["app"] in layers)
     }
+
+
+def built_layers(base: Path, feat: str = "") -> set[str]:
+    """The app layers whose code is there, so every folder their `AGENTS.md` names must exist:
+    the app of `feat` when it is the feature being checked, and the apps of the skeletons and
+    the business features that are done. `*`: a done feature says no layer."""
+    from kitlib import taskdoc
+
+    out: set[str] = set()
+    skeletons = features(base)
+    for doc in paths.feature_docs(base):
+        fm = frontmatter.parse(doc.read_text(encoding="utf-8")).fm or {}
+        name = str(fm.get("id") or doc.parent.name)
+        if name == ids.FOUNDATION_FEAT:
+            continue
+        if name != feat and str(fm.get("status") or "") not in ("done", "shipped"):
+            continue
+        if name in skeletons:
+            out.add(skeletons[name]["app"] or "*")
+        else:
+            out |= layers_of_tasks(taskdoc.text(base, name) or "") or {"*"}
+    return out
 
 
 LAYER_TAG = re.compile(r"\[(backend|frontend|mobile|data|devops)\]")

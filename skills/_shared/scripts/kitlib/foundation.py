@@ -1062,11 +1062,32 @@ def layout_findings(
     return findings
 
 
-def _grown(tooling: dict[str, Any]) -> bool:
-    """True when the folders in `AGENTS.md` were read from code that exists: an app without
+def _grown(tooling: dict[str, Any], built: set[str]) -> bool:
+    """True when the folders in `AGENTS.md` must be there: they were read from code that
+    exists, or the app is `built` (kitlib/skeleton.py `built_layers`). Until then an app without
     code has the structure it will get."""
-    layers = (tooling.get("layers") or {}).values()
-    return not any(entry.get("structure") for entry in layers)
+    layers = tooling.get("layers") or {}
+    return (
+        "*" in built
+        or bool(built & set(layers))
+        or not any(entry.get("structure") for entry in layers.values())
+    )
+
+
+def _unnamed(here: Path, text: str, own: dict[str, Any], framework: str) -> list[str]:
+    """Folders of an app that hold code while its `AGENTS.md` names neither them, nor a folder
+    above or below them."""
+    from kitlib import repopaths
+
+    language = str(next(iter((own.get("layers") or {}).values()), {}).get("language") or "")
+    known = [n.text for n in repopaths.named(text) if n.text.endswith("/")]
+    if not known:
+        return []  # a file without folders says nothing about them
+    return [
+        folder
+        for folder in structures.found(here, language, framework)
+        if not any(repopaths.overlap(folder, name) for name in known)
+    ]
 
 
 def path_findings(
@@ -1074,10 +1095,12 @@ def path_findings(
     tooling: dict[str, Any],
     profile: dict[str, Any] | None,
     known: list[str] | None = None,
+    built: set[str] | None = None,
 ) -> dict[str, list[str]]:
     """The paths the agent files of a repository name and the repository does not have
     (kitlib/repopaths.py). `planned`: folders that come with the code of an app that has none.
-    `known`: findings that already call a file missing, so it is not said twice."""
+    `known`: findings that already call a file missing, so it is not said twice. `built`: the
+    layers whose code is there now; a folder with code that `AGENTS.md` leaves out counts too."""
     from kitlib import layout, repopaths
 
     subs = sub_projects(tooling)
@@ -1087,7 +1110,7 @@ def path_findings(
         files.append(("AGENTS.md", ".", False, True))
     for at, own in apps or [(".", tooling)]:
         home = "" if at == "." else f"{at}/"
-        code = _grown(own)
+        code = _grown(own, built or set())
         files += [
             (f"{home}{rel}", at, False, code) for rel in ("AGENTS.md", layout.ARCHITECTURE_FILE)
         ]
@@ -1097,6 +1120,15 @@ def path_findings(
         ]
     repo = repopaths.Repo(folder)
     out: dict[str, list[str]] = {"findings": [], "planned": []}
+    for at, own in apps or [(".", tooling)]:
+        page = folder / at / "AGENTS.md"
+        if page.is_file() and _grown(own, built or set()):
+            home = "" if at == "." else f"{at}/"
+            framework = structure_of(profile, own)["framework"]
+            out["findings"] += [
+                f"{home}AGENTS.md does not name {f}, which holds code"
+                for f in _unnamed(folder / at, page.read_text(encoding="utf-8"), own, framework)
+            ]
     for rel, at, documents, code in files:
         path = folder / rel
         if not path.is_file():

@@ -124,6 +124,11 @@ class FeatureTests(unittest.TestCase):
         self.assertIn("404 and error pages — reason: added by the first feature", s["Out of scope"])
         self.assertIn("Built on FEAT-000", s["Context"])
         api = skeleton.feature_sections("backend", {"kind": "api", "items": ["health"]}, "FEAT-002")
+        self.assertNotIn("AGENTS.md", api["Acceptance criteria"])
+        ruled = skeleton.feature_sections(
+            "backend", {"kind": "api", "items": ["health"]}, "FEAT-002", agents=True
+        )["Acceptance criteria"]
+        self.assertIn("### AC-002-2 — `AGENTS.md` matches the code", ruled)
         self.assertEqual(api["UI/UX"], "None — this app has no user interface.")
         self.assertNotIn("FEAT-000", api["Context"] + api["Dependencies and relations"])
 
@@ -188,6 +193,36 @@ class ReserveTests(unittest.TestCase):
         self.assertEqual(
             [p["feature"] for p in skeleton.foundation_pending(self.base)], ["FEAT-002"]
         )
+
+
+class BuiltTests(unittest.TestCase):
+    """Whose code is there, so the folders `AGENTS.md` names must be too."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve() / ".specwright"
+        workspace.init(self.base, "flat", "SHOP", "Shop")
+
+    def feature(self, feat, front, tasks=""):
+        doc = self.base / f"work/general/{feat}/{feat}.feature.md"
+        doc.parent.mkdir(parents=True, exist_ok=True)
+        doc.write_text(f"---\nid: {feat}\n{front}\n---\n\n# F\n\n## Tasks\n\n{tasks}\n")
+
+    def test_the_checked_feature_and_the_done_ones(self):
+        self.feature("FEAT-000", "status: done")
+        self.assertEqual(skeleton.built_layers(self.base, "FEAT-000"), set())
+        self.feature("FEAT-001", "kind: skeleton\napp: backend\nstatus: accepted")
+        self.assertEqual(skeleton.built_layers(self.base), set())
+        self.assertEqual(skeleton.built_layers(self.base, "FEAT-001"), {"backend"})
+        self.feature("FEAT-001", "kind: skeleton\napp: backend\nstatus: done")
+        self.assertEqual(skeleton.built_layers(self.base), {"backend"})
+
+    def test_without_a_skeleton_the_first_business_feature_counts(self):
+        self.feature("FEAT-002", "status: done", "### TASK-002-1 — [mobile] Cart\n")
+        self.assertEqual(skeleton.built_layers(self.base), {"mobile"})
+        self.feature("FEAT-003", "status: shipped")
+        self.assertEqual(skeleton.built_layers(self.base), {"mobile", "*"})
 
 
 class DesignTests(unittest.TestCase):

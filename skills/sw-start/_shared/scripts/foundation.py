@@ -54,7 +54,8 @@
                                                  checks that each path the files name exists;
                                                  `planned` lists the folders that come with the
                                                  code. Both: the repository, with that feature's
-                                                 notes
+                                                 notes; for a skeleton (--feat FEAT-001) no
+                                                 folder of its app is only planned any more
     foundation.py design-check [--feat FEAT-000 | --dir PATH]
                                                  is the design set complete, confirmed and isolated
                                                  (no UNKNOWN, CSS only in a component block,
@@ -94,6 +95,7 @@ from kitlib import (  # noqa: E402
     foundation,
     frontmatter,
     fsio,
+    ids,
     layout,
     live,
     oldfiles,
@@ -101,6 +103,7 @@ from kitlib import (  # noqa: E402
     program,
     runapp,
     schema,
+    skeleton,
     stack,
     stacknames,
     structures,
@@ -379,15 +382,18 @@ def main(argv=None):
             saved = (stack.load(_profile_path(root, scope)) or {}).get("tooling") or {}
             if not (a.dir or a.feat):
                 raise ValueError("repo-check needs --feat FEAT-NNN or --dir PATH")
-            if a.dir:
-                folder = Path(a.dir).resolve()
-            else:
-                folder = paths.foundation_dir(base, a.feat.split(":")[-1])
+            feat = (a.feat or "").split(":")[-1]
+            notes_dir = paths.foundation_dir(base, feat or ids.FOUNDATION_FEAT)
+            if not notes_dir.is_dir():  # a skeleton or a business feature: FEAT-000 has them
+                notes_dir = paths.foundation_dir(base, ids.FOUNDATION_FEAT)
+            folder = Path(a.dir).resolve() if a.dir else notes_dir
             spot = None if a.dir else program.place(root, scope)
             findings = foundation.layout_findings(folder, saved, profile, shared=not spot)
             planned = {}
             if a.dir and saved.get("ai_workflow", "none") != "none":
-                named = foundation.path_findings(folder, saved, profile, findings)
+                named = foundation.path_findings(
+                    folder, saved, profile, findings, skeleton.built_layers(base, feat)
+                )
                 findings += named["findings"]
                 planned = {"planned": named["planned"]}
             # A file the owner keeps as it is has its own form.
@@ -401,7 +407,7 @@ def main(argv=None):
                     for f in foundation.shared_doc_findings(folder / program.MAP_DIR)
                 ]
             if a.feat and saved.get("ai_workflow", "none") != "none":
-                notes = paths.foundation_dir(base, a.feat.split(":")[-1]) / appnotes.FILE
+                notes = notes_dir / appnotes.FILE
                 files = [
                     t
                     for k in foundation.sub_projects(saved) or [None]

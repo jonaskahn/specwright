@@ -43,6 +43,11 @@ Every UI kind also offers **theme** (from `DESIGN.md` tokens), **components** (t
 components of the design set, every variant and state) and **catalogue** (a dev-only
 `catalogue` screen that shows each component in each variant and state).
 
+With an `AGENTS.md`, every skeleton also proves that the file matches the code: each folder it
+names exists, and each folder with code is in its table. `foundation.py repo-check --dir <repo>
+--feat FEAT-001` checks both. Correct the file, or build the folder when the app needs it; an
+empty folder made to pass the check is not allowed.
+
 Core items are proposed. Keep it **thin**: only what the first milestone's features need.
 The first feature that needs a left-out item adds it (the feature's Out of scope says so).
 Every chosen item becomes an acceptance criterion a test can prove.

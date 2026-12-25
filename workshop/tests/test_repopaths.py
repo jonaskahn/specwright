@@ -128,6 +128,36 @@ class FoundationTests(unittest.TestCase):
         self.assertEqual(len(out["findings"]), 2)
         self.assertEqual(out["planned"], [])
 
+    def test_a_built_app_has_every_folder_and_names_every_folder(self):
+        put(self.repo / "DESIGN.md", "x")
+        put(self.repo / "src/app/api/orders.py", "x")
+        put(self.repo / "src/app/jobs/mail.py", "x")
+        put(self.repo / "tests/test_orders.py", "x")
+        put(self.repo / "AGENTS.md", "`src/<package>/api/` `src/<package>/domain/` `tests/`\n")
+        self.assertEqual(
+            foundation.path_findings(self.repo, self.TOOLING, None)["findings"], [], "planned"
+        )
+        for built in ({"backend"}, {"*"}):
+            out = foundation.path_findings(self.repo, self.TOOLING, None, [], built)
+            self.assertEqual(out["planned"], [])
+            found = "\n".join(out["findings"])
+            self.assertIn("src/<package>/domain/, but nothing in the repository fits it", found)
+        other = foundation.path_findings(self.repo, self.TOOLING, None, [], {"mobile"})
+        self.assertTrue(other["planned"], "another app being built says nothing about this one")
+
+    def test_a_folder_with_code_that_no_row_names(self):
+        put(self.repo / "AGENTS.md", "`src/app/api/` `tests/`\n")
+        put(self.repo / "docs/architecture.md", "x")
+        for name in ("src/app/api/a.py", "src/app/jobs/b.py", "tests/test_a.py"):
+            put(self.repo / name, "x")
+        out = foundation.path_findings(self.repo, self.TOOLING, None, [], {"backend"})
+        self.assertEqual(
+            out["findings"], ["AGENTS.md does not name src/app/jobs/, which holds code"]
+        )
+        put(self.repo / "AGENTS.md", "`src/app/` `tests/`\n")
+        out = foundation.path_findings(self.repo, self.TOOLING, None, [], {"backend"})
+        self.assertEqual(out["findings"], [], "a row above it covers it")
+
     def test_a_conventions_file_may_name_example_paths(self):
         profile = {"layers": {"backend": {"language": "python"}}}
         put(self.repo / "DESIGN.md", "x")

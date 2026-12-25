@@ -444,7 +444,8 @@ and each file a page for its version.
 
 With `--dir`, a path is right only when a fresh clone has it: upper and lower case match, and git
 does not ignore it. `planned` lists the folders that come with the code of a new app; they are no
-findings yet. Correct the text when a path is wrong. Never make an empty folder for it, and never
+findings yet. They are once its skeleton is built (`skeleton.md`), or without one, its first
+business feature. Correct the text when a path is wrong. Never make an empty folder for it, and never
 move or rename a folder of an existing project. `DESIGN.md` is looked up by name only: when it is
 missing, bring in the confirmed design (`design-handoff.md`), do not write one.
 
