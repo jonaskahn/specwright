@@ -292,7 +292,7 @@ feature with screens:
 
 - **When the line is there.** The feature has screens, and `tooling.design_skill` names a skill.
   With `self`, with nobody chosen, or without screens there is no line and no question. A plan
-  for a feature whose work changes no screen says `Design review: None — <reason>`. A plan already past
+  whose tasks change no screen says `Design review: None — <reason>`. A plan already past
   `draft` without the line keeps the older rule.
 - **When it runs.** Once every task is done and before the feature is `done`, because a built
   feature changes only by a change request. `forge.py session end` and `verify` read the saved
@@ -318,10 +318,11 @@ feature with screens:
    A screen that nobody saw running, or a difference without a proof, goes back to the skill.
 4. **The owner picks.** Show every difference with its verdict, proof and capture, the `fine`
    ones too, and ask once for all. Save their answer: `review --decide yes` takes the verdicts as
-   they stand, `--decide D2=design` overrules one, `--decide "D3=keep:<their reason>"` keeps one. The
-   lead never picks for them, and never softens a verdict on the way.
-5. **A shared token asks again.** A change of a DESIGN.md token reaches every screen that uses
-   it, so `yes` does not cover it. Show the screens under `affects`, ask for that change alone,
+   they stand, `--decide "D2=design:<what they want instead>"` overrules one,
+   `--decide "D3=keep:<their reason>"` keeps one. The lead never picks for them, and never softens
+   a verdict on the way.
+5. **A shared part asks again.** A change of a DESIGN.md token, or of a rule or component that
+   other screens share, reaches all of them, so `yes` does not cover it. Show the screens under `affects`, ask for that change alone,
    and save `--token D2`.
 6. **The design first.** A picked `design` or `both` becomes a redesign with these notes: run
    `brief --mode redesign` through the skill, check the result, confirm. Copy the changed files of
@@ -332,9 +333,10 @@ feature with screens:
 
 - **A change request** to a feature with screens gets the line in its own plan
   (`chain.py draft … --cr CR-NNN --layer plan` writes it; `None — <reason>` when no task
-  changes a screen, and no line when every task names a layer without one). Its last task stays open until the
-  review is closed, because the change lands with that task. Add `--cr CR-NNN` to each command;
-  the record is `design/review-CR-NNN.json`, and what the owner kept before is not reported again.
+  changes a screen, and no line when every task names a layer without one). Its last task stays
+  open until the review is closed, because the change lands with that task. Add `--cr CR-NNN` to
+  each command; the record is `design/review-CR-NNN.json`, and what the owner kept before is not
+  reported again.
 - **The app cannot be started, or a screen cannot be seen:** the result is `failed` and nothing
   is saved. Settle what is missing. Only the owner may leave the review out, with a reason in
   their words: `review --skip --reason "..."`.

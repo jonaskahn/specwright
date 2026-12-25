@@ -56,7 +56,7 @@
   "scripts/kitlib/deps.py": "5107c53a5770",
   "scripts/kitlib/design.py": "63aeb967bd21",
   "scripts/kitlib/designflow.py": "b598d11cbbd4",
-  "scripts/kitlib/designreview.py": "d0a9b0407983",
+  "scripts/kitlib/designreview.py": "62df63d07408",
   "scripts/kitlib/feature_lint.py": "41a4efc0be25",
   "scripts/kitlib/filetree.py": "8cca4409b39f",
   "scripts/kitlib/fileusers.py": "549bd8d34c28",

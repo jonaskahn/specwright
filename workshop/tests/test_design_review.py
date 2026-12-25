@@ -162,7 +162,7 @@ class RecordTests(unittest.TestCase):
         token = difference("design", token="colors.primary", affects=["Refund form", "Home"])
         self.take(difference(), token)
         self.decide("yes")
-        self.assertIn("D2 changes a shared token", self.waits()[0])
+        self.assertIn("D2 changes colors.primary", self.waits()[0])
         self.assertIsNone(designreview.redesign_notes(self.record()))
         self.decide(tokens=["D2"])
         notes = designreview.redesign_notes(self.record())
@@ -316,9 +316,12 @@ class Built(test_workflow.WorkflowTestCase):
 class BriefTests(Built):
     def test_the_brief_sends_the_skill_to_the_running_screens(self):
         self.build()
+        put(self.base / "design/docs/designs/previews/refund-form.html", "<html></html>")
         code, data, err = self.brief()
         self.assertEqual(code, 0, err)
         self.assertEqual(data["scope"], ["Refund form", "Home"])
+        drawn = ["design/DESIGN.md", "design/docs/designs/previews/refund-form.html"]
+        self.assertEqual(data["context"][-2:], drawn)
         run = data["review"]["run"]
         self.assertEqual((run["command"], run["url"]), ("make dev", "http://localhost:3000"))
         self.assertTrue(data["review"]["counts_for_done"])
@@ -424,7 +427,7 @@ class OwnerTests(Built):
         self.result(difference(), token)
         code, out, _ = self.review("--decide", "yes")
         self.assertEqual(code, 0)
-        self.assertIn("D2 changes a shared token", out["next"][0])
+        self.assertIn("D2 changes colors.primary", out["next"][0])
         self.assertNotEqual(designflow.state(self.base, FEAT)["design"], "redesign")
         _, out, _ = self.review("--token", "D2")
         self.assertIn("the design first", out["next"][0])

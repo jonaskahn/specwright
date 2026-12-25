@@ -14,7 +14,7 @@ feature's folder (`design/review-CR-NNN.json` for a change request):
     reviewed       each screen and where it was seen running
     differences    D1, D2, ...: the screen, what differs, the proof, one verdict (VERDICTS)
       decision     what the owner changes (SIDES), or `keep` with a reason
-      token_yes    the owner's own yes, when the fix changes a DESIGN.md token
+      token_yes    the owner's own yes, when the fix changes a shared part of DESIGN.md
       closed       `kept`, or `fixed` with the proof of the re-check
     skip           the owner's reason, when there was no review
     reopened       tasks that changed a screen after the review was closed, or `owner`
@@ -241,8 +241,8 @@ def waits(base: Path, feat: str, cr: str | None = None) -> list[str]:
         ]
     if tokens := token_waits(record):
         return [
-            f"{NAME}: {_ids(tokens)} changes a shared token of DESIGN.md. Show the owner the "
-            "screens under `affects` and ask for this change alone: "
+            f"{NAME}: {_ids(tokens)} changes {tokens[0]['token']}, a shared part of DESIGN.md. "
+            "Show the owner the screens under `affects` and ask for this change alone: "
             f"{pick} --token {tokens[0]['id']}"
         ]
     fixing = to_fix(record)

@@ -244,8 +244,9 @@ REVIEW_RULES = (
     "or DESIGN.md is wrong), both, or fine (both hold up, with the reason).",
     "Give every difference a proof someone else can check: the element with its measured value, "
     "the place in a capture, or file and line. When you are not sure, say so in the proof.",
-    "Name the smallest fix. A fix that changes a DESIGN.md token or setting names it under "
-    "token, and lists under affects every screen that uses it, in every feature.",
+    "Name the smallest fix. A fix that changes a DESIGN.md token or setting, or a rule or "
+    "component that other screens share, names it under token, and lists under affects every "
+    "screen that uses it, in every feature.",
     "Leave out what stands under review.kept: the owner accepted it.",
     "Change nothing: no code, no design file. There is no turn for the owner in a review.",
 )
@@ -647,6 +648,17 @@ def _mockups(base: Path, feat: str) -> list[dict]:
     ]
 
 
+def _drawn(base: Path, found: dict, screens: list[str]) -> list[str]:
+    """DESIGN.md, and what the library holds about these screens: their files and previews."""
+    out = [found["design_md"]] if (found["folder"] / design.DESIGN_FILE).is_file() else []
+    library = base / found["library"]
+    for name in dict.fromkeys(map(_slug, screens)):
+        for path in (library / f"screens/{name}.md", *sorted(library.glob(f"previews/{name}.*"))):
+            if path.is_file():
+                out.append(path.relative_to(base).as_posix())
+    return out
+
+
 def _change_words(base: Path, feat: str, cr: str) -> dict:
     parsed = frontmatter.parse(paths.cr_file(base, feat, cr).read_text(encoding="utf-8"))
     why = markdown.sections(parsed.body).get("Why")
@@ -698,6 +710,7 @@ def built_brief(root: Path, scope: str, base: Path, feat: str, cr: str | None, u
     context.append(paths.feature_doc(base, feat).relative_to(base).as_posix())
     if (folder / designflow.HANDOFF).is_file():
         context.append((folder / designflow.HANDOFF).relative_to(base).as_posix())
+    context += _drawn(base, found, screens)
     title = _feature_fm(base, feat).get("title") or feat
     listed = ", ".join(screens) or "of this feature"
     captures = _captures(base, feat)
@@ -708,8 +721,8 @@ def built_brief(root: Path, scope: str, base: Path, feat: str, cr: str | None, u
         "verdict": "|".join(designreview.VERDICTS),
         "fix": "<the smallest change; not for fine>",
         "reason": "<fine only: why it may stay>",
-        "token": "<only when the fix changes a DESIGN.md token: its name>",
-        "affects": ["<every screen that uses the token>"],
+        "token": "<only when the fix changes a shared part of DESIGN.md: its name>",
+        "affects": ["<every screen that uses it>"],
     }
     answer = {"id": "D1", "fixed": "true|false", "proof": "<what the screen shows now>"}
     who = audience.profile(base)["audience"]
