@@ -253,9 +253,9 @@ class AgentsMakesLessTests(unittest.TestCase):
         return code, out.getvalue() + err.getvalue()
 
     def test_refusal_names_the_reason_only_in_agents(self):
-        self.assertIn("sw-proof", audience.refusal(self.base, "proof"))
+        self.assertIn("no console", audience.refusal(self.base, "console"))
         workspace.set_governance(self.root, "REF", "audience", "fusion")
-        self.assertIsNone(audience.refusal(self.base, "proof"))
+        self.assertIsNone(audience.refusal(self.base, "console"))
         self.assertEqual(audience.near(self.feature), self.base)
 
     def test_no_feature_card(self):

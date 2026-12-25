@@ -3,10 +3,10 @@
 `fusion` (the default) presents the work for the owner, the team and the coding agent.
 `agents` keeps every human gate (Purpose agreement, split, accept, tasks confirm, decisions),
 the whole Discover conversation and every review (critic, lenses, personas), and every hashed
-section. It makes only what agents work and track with: no manual test cases (sw-proof
-refuses), no feature card, no status page, no console, no tracker publishing, no task recap
-and no plan brief, no illustration warning, a review record kept out of git, and a named
-design skill's screen files name the features and criteria they serve.
+section. It makes only what agents work and track with: no feature card, no status page, no
+console, no tracker publishing, no task recap and no plan brief, no illustration warning, a
+review record kept out of git, and a named design skill's screen files name the features and
+criteria they serve.
 
 Scripts ask `profile(base)`, `profile_of(name)` or `refusal(base, key)`; none reads
 `governance.audience` itself (the shared reference audience.md says the same in words). Both
@@ -29,8 +29,6 @@ PROFILES: dict[str, dict[str, Any]] = {
     "fusion": {
         # Lint: warn when a feature needs a picture and has none (L-064).
         "illustration_warning": True,
-        # sw-proof: manual test cases for QA; offered in the capability card and run on request.
-        "proof": True,
         # card_gen.py: the feature card, a page that sums a feature up for people.
         "feature_card": True,
         # status.py --save: .metadata/generated/status.md, the progress page for people.
@@ -59,7 +57,6 @@ PROFILES: dict[str, dict[str, Any]] = {
     },
     "agents": {
         "illustration_warning": False,
-        "proof": False,
         "feature_card": False,
         "status_page": False,
         "console": False,
@@ -76,7 +73,6 @@ PROFILES: dict[str, dict[str, Any]] = {
 
 # What each switched-off key says when a script is asked for it anyway.
 REFUSALS: dict[str, str] = {
-    "proof": "the agents audience writes no manual test cases; sw-proof does not run",
     "feature_card": "the agents audience writes no feature card; read recap.py feature instead",
     "status_page": "the agents audience writes no status page; read recap.py feature or group",
     "console": "the agents audience has no console; read recap.py feature or group",

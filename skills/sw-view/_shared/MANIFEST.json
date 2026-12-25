@@ -1,8 +1,8 @@
 {
  "files": {
-  "references/audience.md": "2a1376457a5c",
+  "references/audience.md": "bf2972c8bd1c",
   "references/capabilities/knowledge.md": "4e4bbd686366",
-  "references/data-format.md": "c81d3de75eb0",
+  "references/data-format.md": "629db4e8da19",
   "references/graph-model.md": "f95baedb29ed",
   "references/kernel.md": "6a36501d0120",
   "references/query-cookbook.md": "2cf5b017ab56",
@@ -21,7 +21,7 @@
   "scripts/kitlib/adopt.py": "d3eb7651b56c",
   "scripts/kitlib/agentfile.py": "61fd071a7b77",
   "scripts/kitlib/appnotes.py": "825b8e36a22a",
-  "scripts/kitlib/audience.py": "e3645cc55d5b",
+  "scripts/kitlib/audience.py": "8aedbe1429d2",
   "scripts/kitlib/blockers.py": "30603713cdd3",
   "scripts/kitlib/boards.py": "b5f4b914a57d",
   "scripts/kitlib/chain.py": "93de8c594ed1",

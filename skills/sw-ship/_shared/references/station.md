@@ -1,7 +1,7 @@
 # Station rules
 
 The station skills read this once per session: sw-start, sw-craft, sw-forge and sw-ship (after
-`kernel.md`). sw-view, sw-proof and sw-explain skip it: they do not finish stations or publish.
+`kernel.md`). sw-view and sw-explain skip it: they do not finish stations or publish.
 
 ## Authority
 - Approval is recorded only by `review.py accept` (or `promote`): from sw-craft after the

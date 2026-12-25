@@ -34,7 +34,6 @@ work and track with. What a person would only read is not made.
 | Review record (`debate.py`) | `review/FEAT-NNN.debate.md` tracked in git | Written the same way (the accept reads it), but kept out of git by the review folder's `.gitignore`; only the outcome is kept: a fix in the feature, a Decisions row, a Q while still open, a DEC for a change after accept |
 | Illustration (lint L-064, `illustration_check.py`) | Warns when a feature needs a picture | No warning; the chip says draw only when the owner asks |
 | Drawing on request (`draw_request.py`, sw-craft `draw-on-request.md`) | A draft feature's picture is embedded at once | Drawn, then the person says whether and where to save it |
-| Manual test cases (sw-proof) | Offered in the capability card; runs when called | Refused |
 | Feature card (`card_gen.py`) | Only when someone asks for the file; the review pack and `recap.py feature` show the same | Skipped; read `recap.py feature` |
 | Status page (`status.py --save`) | `.metadata/generated/status.md` and `features.json` | `features.json` only |
 | Console (sw-view) | Opens | Refused when every project is `agents` |

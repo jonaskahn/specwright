@@ -1118,7 +1118,7 @@ def discover(base, ignore=()):
         "as-is",  # analysis files: checked by sw-craft (analyze.py check)
         "material",  # the generated material map: written by sw-craft (intake.py)
         "review",  # review packs and debate records: checked by sw-craft
-        "tests",  # manual test cases: checked by sw-proof (proof.py check)
+        "tests",  # the team's own test files beside a feature; the kit reads none
         *(str(i).strip("/") for i in ignore),
     }
     docs = []
