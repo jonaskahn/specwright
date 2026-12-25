@@ -28,7 +28,6 @@
   const siblings = $derived(f ? m.features.filter((x) => x.group === f.group && x.scope !== f.scope && x.title === f.title) : []);
   const pendingDecs = $derived(f ? m.records.filter((r) => r.kind === 'dec' && r.pendingIn.includes(f.id)) : []);
   const questions = $derived(f ? f.openQuestions.map((q) => m.records.find((r) => r.id === q)).filter((r) => !!r) : []);
-  const coverage = $derived(f ? (app.loaded.data.proofs?.coverage ?? []).find((c) => c.feature === f.id) : undefined);
   const worked = $derived(f ? whoWorked(m, f.id) : []);
   const changes = $derived(f ? historyOf(m, f.id) : []);
   const requests = $derived(f ? (m.changes.get(f.id) ?? []) : []);
@@ -153,12 +152,6 @@
             <p class="sub mt4">{#if f.row.acceptedBy}Feature accepted by {f.row.acceptedBy}.{/if} {#if f.row.tasksConfirmedBy}Tasks confirmed by {f.row.tasksConfirmedBy}.{/if}</p>
           {/if}
         </div>
-        {#if coverage}
-          <div class="card pad-md">
-            <b class="kind"><Icon name="flask" />Manual tests</b>
-            <p class="sub">{coverage.cases} cases · {coverage.criteriaCovered}/{coverage.criteriaTotal} criteria covered{coverage.stale ? ' · out of date: the feature changed after they were written' : ''}{coverage.uncovered.length ? ` · no case for ${coverage.uncovered.map((u) => u.split(':').pop()).join(', ')}` : ''}</p>
-          </div>
-        {/if}
       </div>
       <div class="aside">
         <NextStep id={f.id} {fallback} />

@@ -571,11 +571,10 @@ export const STEPS: [string, string][] = [
   ['tasks', 'Tasks'],
   ['plan', 'Plan'],
   ['build', 'Build'],
-  ['tests', 'Manual tests'],
   ['publish', 'Publish'],
 ];
 /** The step a station's "done" note stands for. */
-export const SKILL_STEP: Record<string, string> = { 'sw-craft': 'feature', 'sw-forge': 'plan', 'sw-proof': 'tests', 'sw-ship': 'publish' };
+export const SKILL_STEP: Record<string, string> = { 'sw-craft': 'feature', 'sw-forge': 'plan', 'sw-ship': 'publish' };
 
 /** "wrote the feature of" → "wrote": the short word shown beside a name. */
 export function shortVerb(verb: string): string {
@@ -662,7 +661,6 @@ export const HISTORY_KIND_WORD: Record<HistoryRow['kind'], string> = {
   feature: 'Feature',
   tasks: 'Tasks',
   plan: 'Plan',
-  proof: 'Manual tests',
   question: 'Question',
   decision: 'Decision',
   change: 'Change',
@@ -670,10 +668,9 @@ export const HISTORY_KIND_WORD: Record<HistoryRow['kind'], string> = {
 };
 
 /**
- * The history lines that belong to one item, newest first. A feature gathers its feature, tasks,
- * plans and manual tests; a task, the lines of its tasks file that were about it (its status, its
- * plan) and the line that wrote the file; a criterion, its feature's lines; a plan or a record, its
- * own file.
+ * The history lines that belong to one item, newest first. A feature gathers its feature, tasks
+ * and plans; a task, the lines of its tasks file that were about it (its status, its plan) and the
+ * line that wrote the file; a criterion, its feature's lines; a plan or a record, its own file.
  */
 export function historyOf(m: Model, key: string): HistoryRow[] {
   const kind = m.kindOf.get(key);

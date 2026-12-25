@@ -76,6 +76,13 @@ class DataTests(unittest.TestCase):
         self.export_all()
         self.assertEqual(first, {p.name: p.read_bytes() for p in folder.glob("*.json")})
 
+    def test_a_data_file_of_an_older_version_is_deleted(self):
+        self.export_all()
+        old = put(self.root / ".metadata/generated/data/proofs.json", "{}")
+        self.export_all()
+        self.assertFalse(old.exists())
+        self.assertNotIn("proofs.json", (old.parent / "index.json").read_text())
+
     def test_a_skill_cannot_write_another_skills_kind(self):
         with self.assertRaises(dataformat.DataError):
             dataformat.write_kind(self.root, "tasks", "sw-craft", "REF")

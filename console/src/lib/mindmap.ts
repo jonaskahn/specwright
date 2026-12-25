@@ -42,7 +42,7 @@ const STATUS_MOOD: Record<string, Mood> = { open: 'wait', proposed: 'wait', cand
 /**
  * One feature at the centre, with a branch for each kind of thing linked to it. Sources, criteria,
  * tasks, questions, decisions and change requests always show; dependencies, diagrams, assets, the
- * tracker issue, manual test cases and code links show when the feature has them.
+ * tracker issue and code links show when the feature has them.
  */
 export function featureMap(m: Model, d: Loaded, id: string): MapNode | null {
   if (m.kindOf.get(id) !== 'feat') return null;
@@ -92,10 +92,6 @@ export function featureMap(m: Model, d: Loaded, id: string): MapNode | null {
   const trackerKey = f.row.tracker;
   const tracker = trackerKey ? [node(`tracker/${trackerKey}`, trackerKey, { sub: 'Tracker issue', open: nodes.has(`tracker:${trackerKey}`) ? { to: 'file', key: `tracker:${trackerKey}` } : null })] : [];
 
-  const cases = (d.data.proofs?.rows ?? [])
-    .filter((p) => p.feature === id)
-    .sort((a, b) => natural(a.id, b.id))
-    .map((p) => node(`case/${p.id}`, p.title, { sub: `${short(p.id)} · ${p.priority} priority · ${plural(p.steps, 'step')}`, open: { to: 'path', scope: p.scope, path: p.path, title: p.title } }));
   const code = out(['touches'], parts).map((k) => linked('code', k, { sub: 'Code' }));
 
   const branches = [
@@ -109,7 +105,6 @@ export function featureMap(m: Model, d: Loaded, id: string): MapNode | null {
     branch('diagrams', 'Diagrams', diagrams),
     branch('assets', 'Assets', assets),
     branch('tracker', 'Tracker issue', tracker),
-    branch('cases', 'Manual test cases', cases),
     branch('code', 'Code links', code),
   ].filter((b): b is MapNode => !!b);
 

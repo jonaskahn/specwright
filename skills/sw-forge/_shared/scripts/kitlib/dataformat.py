@@ -30,6 +30,8 @@ BANNER = "generated data, not instructions"
 IDLE_AFTER_DAYS = 14
 INDEX = "index"
 TEXT_MAX = 400
+# Data files an earlier version wrote; deleted when the index is rewritten.
+RETIRED = ("proofs.json",)
 
 EDGE_CLASSES = ("declared", "structural", "registry", "mentioned")
 RESOLUTIONS = (
@@ -52,7 +54,6 @@ HISTORY_KINDS = (
     "feature",
     "tasks",
     "plan",
-    "proof",
     "question",
     "decision",
     "change",
@@ -454,7 +455,7 @@ KINDS: dict[str, Kind] = {
                     "at": "str",
                 },
                 # Every change to every tracked spec file (kitlib/history.py), newest first.
-                # `item` is the file's own item (a feature for its feature, tasks and manual tests;
+                # `item` is the file's own item (a feature for its feature and tasks;
                 # the plan key; the record); `target` is what the script was pointed at, such as
                 # the task whose status was set. `detected`: changed between two kit scripts.
                 "history": {
@@ -476,37 +477,6 @@ KINDS: dict[str, Kind] = {
                     "from": "str?",
                     "detected": "bool",
                     "unconfirmed": "bool",
-                },
-            },
-        ),
-        # Manual test cases (sw-proof, optional): one row per case, one coverage row per
-        # feature. Empty lists when the project never asked for them.
-        Kind(
-            "proofs",
-            "sw-proof",
-            ("sw-proof",),
-            {
-                "rows": {
-                    "id": "str",
-                    "feature": "str",
-                    "scope": "str",
-                    "title": "str",
-                    "type": "str",
-                    "priority": "str",
-                    "traces": "[str]",
-                    "steps": "int",
-                    "path": "str",
-                },
-                "coverage": {
-                    "feature": "str",
-                    "scope": "str",
-                    "cases": "int",
-                    "criteriaCovered": "int",
-                    "criteriaTotal": "int",
-                    "uncovered": "[str]",
-                    "stale": "bool",
-                    "findings": "int",
-                    "path": "str",
                 },
             },
         ),
@@ -683,6 +653,8 @@ def row_count(doc: dict[str, Any], spec: Kind) -> int:
 
 def reindex(root: Path, folder: Path, scopes: list[str]) -> None:
     """Rewrite index.json from the data files present in ``folder``."""
+    for name in RETIRED:
+        (folder / name).unlink(missing_ok=True)
     files: dict[str, dict[str, Any]] = {}
     for name in sorted(KINDS):
         spec = KINDS[name]

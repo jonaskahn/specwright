@@ -883,7 +883,6 @@ def build(seed: int) -> dict[str, dict]:
         "registry": {"rows": []},
         "quality": {"results": [], "findings": [], "gates": []},
         "rtm": {"rows": []},
-        "proofs": {"rows": [], "coverage": []},
     }
 
 

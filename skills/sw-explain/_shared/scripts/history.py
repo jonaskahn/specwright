@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """The change history of spec files: who changed what, through which agent, and when.
 
-    history.py show FEAT-001 [--kind feature|tasks|plan|proof] [--cwd DIR] [--json]
+    history.py show FEAT-001 [--kind feature|tasks|plan] [--cwd DIR] [--json]
     history.py show DEC-004 | TASK-001-2 | IDEA-refunds
 
 Every kit script logs its own changes (kitlib/history.py, through `live.fresh_after`); edits
 made between scripts are noticed at the start of the next one. `show` prints one item's lines:
-a feature with its tasks, plans and manual tests together (narrow with `--kind`), a task's lines
+a feature with its tasks and plans together (narrow with `--kind`), a task's lines
 from its tasks file, or a record's own log.
 """
 

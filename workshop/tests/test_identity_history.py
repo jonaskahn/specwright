@@ -196,6 +196,15 @@ class HistoryTests(WorkflowTestCase):
         )
         self.assertFalse(feature_doc.parent.exists())
 
+    def test_a_log_of_a_file_the_kit_no_longer_keeps_is_left_alone(self):
+        cases = put(self.root / "work/general/FEAT-001/tests/FEAT-001.proof.json", "{}\n")
+        line = {"at": "2026-12-01T00:00:00Z", "action": "created", "after": "0" * 12}
+        log = put(cases.with_name("FEAT-001.proof.history.jsonl"), json.dumps(line) + "\n")
+        kept = log.read_text()
+        self.run_script(f"{self.root / 'records/questions/Q-002.md'}=---\nid: Q-002\n---\nx\n")
+        self.assertEqual((cases.read_text(), log.read_text()), ("{}\n", kept))
+        self.assertFalse([r for r in history.rows(self.root, "REF") if "proof" in r["file"]])
+
     def test_record_ids_drop_their_slug_and_rows_validate_as_data(self):
         dec = self.root / "records/decisions/DEC-004--refund-window.md"
         self.run_script(f"{dec}=---\nid: DEC-004\ntype: dec\n---\nCards only.\n")

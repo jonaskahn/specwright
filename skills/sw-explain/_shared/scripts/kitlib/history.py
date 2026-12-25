@@ -3,8 +3,8 @@
     work/general/FEAT-001/FEAT-001.feature.md            the feature
     work/general/FEAT-001/FEAT-001.feature.history.jsonl its history, one JSON line per change
 
-Tracked files: idea briefs and objectives (`analysis/`), features, tasks files, plans and manual
-tests (`work/`), questions, decisions, changes and concerns (`records/`). A line says when, what
+Tracked files: idea briefs and objectives (`analysis/`), features, tasks files and plans
+(`work/`), questions, decisions, changes and concerns (`records/`). A line says when, what
 happened, the person (kitlib/identity.py) and the agent or tool that typed it (`via`), the
 script and its verb, the item the script was pointed at (`target`, e.g. the task whose status
 was set) and the file's content hash before and after. The diff itself is git's.
@@ -49,7 +49,6 @@ KINDS = (
     "feature",
     "tasks",
     "plan",
-    "proof",
     "question",
     "decision",
     "change",
@@ -61,7 +60,6 @@ _RECORD = re.compile(
     r"|(?P<id>(?P<p>BO|Q|DEC|CR|AMD|TC)-\d+)(?:--[^/]*)?)\.md$"
 )
 _FEATURE = re.compile(r"^(?P<id>FEAT-\d{3,})\.(?P<kind>feature|tasks)\.md$")
-_PROOF = re.compile(r"^(?P<id>FEAT-\d{3,})\.proof\.json$")
 _PLAN = re.compile(r"^.+\.plan\.md$")
 _FEAT_DIR = re.compile(r"^FEAT-\d{3,}$")
 PREFIX_KIND = {
@@ -82,7 +80,7 @@ HASH_LEN = 12
 def describe(path: Path, base: Path) -> tuple[str, str, str | None] | None:
     """(kind, item, feature) of a tracked file, or None when the file is not tracked.
 
-    The item is unqualified: `FEAT-001` for its feature, tasks and manual tests, the plan as
+    The item is unqualified: `FEAT-001` for its feature and tasks, the plan as
     `FEAT-001/FEAT-001.plan.md` (the console's plan key), the record's own ID otherwise.
     """
     try:
@@ -99,9 +97,6 @@ def describe(path: Path, base: Path) -> tuple[str, str, str | None] | None:
         hit = _FEATURE.match(name)
         if hit:
             return hit["kind"], hit["id"], hit["id"]
-        hit = _PROOF.match(name)
-        if hit:
-            return "proof", hit["id"], hit["id"]
         if _PLAN.match(name) and len(parts) >= 3 and parts[-2] == paths.PLANS:
             feat = parts[-3]
             if _FEAT_DIR.match(feat):
@@ -117,18 +112,13 @@ def describe(path: Path, base: Path) -> tuple[str, str, str | None] | None:
 
 
 def sidecar(path: Path) -> Path:
-    """`FEAT-001.feature.md` → `FEAT-001.feature.history.jsonl`; `X.proof.json` → `X.proof…`."""
+    """`FEAT-001.feature.md` → `FEAT-001.feature.history.jsonl`."""
     return path.with_name(path.name.rsplit(".", 1)[0] + SUFFIX)
 
 
 def source_of(log: Path) -> Path:
     """The tracked file a history log belongs to (it may be gone)."""
-    stem = log.name[: -len(SUFFIX)]
-    for suffix in (".md", ".json"):
-        candidate = log.with_name(stem + suffix)
-        if candidate.exists():
-            return candidate
-    return log.with_name(stem + (".json" if stem.endswith(".proof") else ".md"))
+    return log.with_name(log.name[: -len(SUFFIX)] + ".md")
 
 
 def tracked(base: Path) -> list[Path]:
@@ -137,7 +127,6 @@ def tracked(base: Path) -> list[Path]:
     for folder, pattern in (
         (paths.ANALYSIS, "*.md"),
         (paths.WORK, "*.md"),
-        (paths.WORK, "*.proof.json"),
         (paths.RECORDS, "*.md"),
     ):
         root = base / folder
@@ -414,8 +403,8 @@ def _noticed(
             written += 1
         for log in logs(base):
             src = source_of(log)
-            if src in before or src in after:
-                continue
+            if src in before or src in after or describe(src, base) is None:
+                continue  # still there, or a log of a file the kit no longer keeps
             last = known(log)
             if last:  # the file went away outside the kit
                 entry = {
