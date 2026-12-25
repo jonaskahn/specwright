@@ -103,6 +103,12 @@ docs/conventions/typescript.md    rewrite   an earlier version made it for TypeS
 - `used by` names what in this repository reads a file that would change: a CI job, a script,
   another agent file, a link to a heading, a symbolic link (`kitlib/fileusers.py`). The feature
   gets a criterion that each of them still works.
+- The repository can't show who else uses a file: another repository, a docs site, another
+  team. Ask once for all files that would change, in the same turn (`existing` holds the
+  question), and save it: `set --used-by none`, `set --used-by AGENTS.md="the docs site"` or
+  `set --used-by unknown`. With no answer or `unknown` the files stay, and `draft` names them
+  under `waits`. A user the owner names gets a criterion. `DESIGN.md` is not part of this: the
+  design question decides about it.
 - Before a migrate or a rewrite the old file is committed as it stands. Otherwise `set` and
   `draft` stop and name it: ask the owner to commit, never do it for them.
 - A migrate lists each old rule in `foundation/notes.md` under Old rules. Write beside it the

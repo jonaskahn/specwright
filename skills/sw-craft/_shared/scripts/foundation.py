@@ -243,6 +243,13 @@ def main(argv=None):
         "to take every pick; may be given more than once",
     )
     parser.add_argument(
+        "--used-by",
+        action="append",
+        metavar="FILE=WHO",
+        help="who uses a file that will change from outside the repository; or `none`, or "
+        "`unknown`, which keeps the files as they are; may be given more than once",
+    )
+    parser.add_argument(
         "--topics",
         help="subjects that get rules of their own, separated by commas, or none: "
         + ", ".join(topics.TOPICS),
@@ -573,6 +580,8 @@ def main(argv=None):
                         "DESIGN.md=keep: the project design set would replace the file. To keep "
                         "it as it is, add --design none"
                     )
+            if a.used_by:
+                tooling["used_outside"] = oldfiles.set_outside(tooling, a.used_by)
             tooling.pop("guidelines", None)
             for item in a.fact or []:
                 key, _, answer = item.partition("=")
@@ -648,8 +657,14 @@ def main(argv=None):
         # Existing code: the feature adopts what the repository already has instead of replacing it.
         scans = _scans(root, scope, profile, tooling, ui)
         found = adopt.summary(scans) if any(s["mode"] == "adopt" for s in scans) else None
+        held = oldfiles.held(old, tooling)
         if found:
             found["choices"] = choices
+            found["outside"] = {
+                f: who
+                for f, who in (oldfiles.outside(tooling) or {}).items()
+                if choices.get(f, "keep") != "keep"
+            }
             found["users"] = oldfiles.users(old, choices)
         if found:
             workspace.set_foundation(root, scope, adopt.record(scans, _today()))
@@ -674,6 +689,16 @@ def main(argv=None):
                     "files": [(out / w).relative_to(base).as_posix() for w in written],
                     **({"assumed": assumed} if assumed else {}),
                     **({"kept": silent} if silent else {}),
+                    **(
+                        {
+                            "waits": held,
+                            "ask": "who uses these files outside this repository? They stay "
+                            "as they are until the owner answers (set --used-by), then draft "
+                            "again",
+                        }
+                        if held
+                        else {}
+                    ),
                 },
                 indent=2,
             )

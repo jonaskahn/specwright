@@ -7,7 +7,9 @@
     rewrite   a new file from the facts and the code
 
 No answer means keep. A migrate or a rewrite waits until the old file is committed, so nothing
-is lost. The answers stand in `stack.yaml` as `file=choice` lines (`tooling.existing`).
+is lost, and until the owner says who uses the file outside the repository, so nobody is
+surprised. The answers stand in `stack.yaml` as `file=choice` lines (`tooling.existing`) and
+`file=who` lines (`tooling.used_outside`).
 """
 
 from __future__ import annotations
@@ -211,12 +213,52 @@ def answers(tooling: dict[str, Any] | None) -> dict[str, str]:
     return dict(str(line).rsplit("=", 1) for line in lines)
 
 
+def outside(tooling: dict[str, Any] | None) -> dict[str, str] | None:
+    """file -> who uses it outside this repository, as the owner said; None while nobody
+    answered or the owner does not know. The design has a step of its own."""
+    lines = (tooling or {}).get("used_outside")
+    if lines is None or lines == "unknown":
+        return None
+    return {} if lines == "none" else dict(str(line).split("=", 1) for line in lines)
+
+
+def set_outside(tooling: dict[str, Any], asked: list[str]) -> list[str] | str:
+    """The value to keep: `none`, `unknown`, or `file=who` lines beside the ones there."""
+    words = [item.strip() for item in asked]
+    if words in (["none"], ["unknown"]):
+        return words[0]
+    known = list(answers(tooling))
+    said = outside(tooling) or {}
+    for item in words:
+        rel, _, who = item.partition("=")
+        if rel not in known or rel == design.DESIGN_FILE or not who.strip():
+            raise ValueError(
+                "--used-by is none, unknown or FILE=WHO; files: "
+                + (", ".join(f for f in known if f != design.DESIGN_FILE) or "none")
+            )
+        said[rel] = " ".join(who.split())
+    return [f"{rel}={who}" for rel, who in said.items()]
+
+
+def _change(choices: dict[str, str]) -> list[str]:
+    return [f for f, c in choices.items() if c != "keep" and f != design.DESIGN_FILE]
+
+
+def held(found: list[dict[str, Any]], tooling: dict[str, Any]) -> list[str]:
+    """The files the owner lets change but that stay for now: nobody said who else uses them."""
+    here = {f["file"] for f in found if f["why"] != "it is up to date"}
+    said = {f: c for f, c in answers(tooling).items() if f in here}
+    return _change(said) if outside(tooling) is None else []
+
+
 def settle(found: list[dict[str, Any]], tooling: dict[str, Any]) -> dict[str, str]:
-    """What happens to each file: the owner's answer; keep without one, and for a file that is
-    up to date already, so a second run changes nothing."""
+    """What happens to each file: the owner's answer; keep without one, for a file that waits
+    for the answer about who else uses it, and for one that is up to date already, so a second
+    run changes nothing."""
     said = answers(tooling)
-    done = {f["file"] for f in found if f["why"] == "it is up to date"}
-    return {f["file"]: "keep" if f["file"] in done else said.get(f["file"], "keep") for f in found}
+    stay = {f["file"] for f in found if f["why"] == "it is up to date"}
+    stay |= set(held(found, tooling))
+    return {f["file"]: "keep" if f["file"] in stay else said.get(f["file"], "keep") for f in found}
 
 
 def save(found: list[dict[str, Any]], tooling: dict[str, Any], asked: list[str]) -> list[str]:
@@ -258,8 +300,26 @@ def question(
     """One question for all files; only when a pick changes something and is not answered."""
     said = answers(tooling)
     open_ = [f for f in found if f["pick"] != "keep" and f["file"] not in said]
+    changing = _change({f["file"]: said.get(f["file"], f["pick"]) for f in found})
+    who = []
+    if changing and (tooling or {}).get("used_outside") is None:
+        who = [
+            {
+                "key": "used_outside",
+                "q": "Does anything outside this repository use these files: "
+                f"{', '.join(changing)}?",
+                "options": ["no", "yes: which file, and who uses it", "I don't know"],
+                "why": "another repository, a docs site or another team can break without a "
+                "word; I don't know keeps the files as they are",
+                "save": [
+                    "set --used-by none",
+                    'set --used-by <file>="<who uses it>"',
+                    "set --used-by unknown",
+                ],
+            }
+        ]
     if not open_:
-        return []
+        return who
     wide = max(len(f["file"]) for f in found) + 3
     return [
         {
@@ -275,7 +335,8 @@ def question(
                 "set " + " ".join(f"--file {f['file']}=keep" for f in open_),
             ],
             **({"commit_first": late} if (late := _late(found)) else {}),
-        }
+        },
+        *who,
     ]
 
 

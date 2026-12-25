@@ -94,7 +94,7 @@ class Existing(unittest.TestCase):
                 "docs/conventions/python.md": "rewrite",
             },
         )
-        (asked,) = self.cli("questions")[1]["existing"]["ask"]
+        asked, _ = self.cli("questions")[1]["existing"]["ask"]
         self.assertIn("2 team rules to keep", asked["table"])
         self.assertIn("an earlier version made it for Python 3.9", asked["table"])
         put(self.repo / "AGENTS.md", FROM_KIT)
@@ -121,11 +121,37 @@ class Existing(unittest.TestCase):
         )
         self.assertEqual(files["AGENTS.md"]["headings"], ["#our-rules"])
         self.assertNotIn("used_by", files["CONTRIBUTING.md"])
-        (asked,) = self.cli("questions")[1]["existing"]["ask"]
+        asked, _ = self.cli("questions")[1]["existing"]["ask"]
         self.assertIn("used by: .github/workflows/lint.yml, ", asked["table"])
-        self.cli("set", "--file", "yes")
+        self.cli("set", "--file", "yes", "--used-by", "none")
         self.draft()
         self.assertIn("What uses a changed file still works", self.feature)
+
+    def test_a_file_waits_until_the_owner_says_who_else_uses_it(self):
+        put(self.repo / "AGENTS.md", MIXED)
+        put(self.repo / "CONTRIBUTING.md", "- Squash commits.\n")
+        self.commit()
+        _, who = self.cli("questions")[1]["existing"]["ask"]
+        self.assertIn("outside this repository use these files: AGENTS.md?", who["q"])
+        for answer in ([], ["--used-by", "unknown"]):
+            self.assertEqual(self.cli("set", "--file", "yes", *answer)[0], 0)
+            out, files, _ = self.draft()
+            self.assertEqual(out["waits"], ["AGENTS.md"])
+            self.assertNotIn("AGENTS.md", files)
+            self.assertIn("Files that stay are not touched", self.feature)
+        for wrong in ("AGENTS.md", "AGENTS.md=", "README.md=the site", "DESIGN.md=the site"):
+            self.assertEqual(self.cli("set", "--used-by", wrong)[0], 2, wrong)
+        self.assertEqual(self.cli("set", "--used-by", "AGENTS.md=the docs  site")[0], 0)
+        self.assertEqual(self.cli("questions")[1]["existing"]["ask"], [])
+        out, files, _ = self.draft()
+        self.assertNotIn("waits", out)
+        self.assertIn("AGENTS.md", files)
+        self.assertIn("AGENTS.md (used by the docs site)", self.feature)
+
+    def test_nobody_is_asked_when_every_file_stays(self):
+        put(self.repo / "CONTRIBUTING.md", "- Squash commits.\n")
+        self.commit()
+        self.assertEqual(self.cli("questions")[1]["existing"]["ask"], [])
 
     def test_nothing_changes_before_the_old_file_is_committed(self):
         put(self.repo / "AGENTS.md", MIXED)
@@ -135,7 +161,7 @@ class Existing(unittest.TestCase):
             self.assertIn("Commit it first", err)
         self.assertEqual(self.cli("set", "--file", "AGENTS.md=keep")[0], 0)
         self.commit()
-        self.assertEqual(self.cli("set", "--file", "yes")[0], 0)
+        self.assertEqual(self.cli("set", "--file", "yes", "--used-by", "none")[0], 0)
         put(self.repo / "AGENTS.md", MIXED + "- One more.\n")
         code, _, err = self.cli("draft", "--feat", "FEAT-000")
         self.assertEqual(code, 2)
@@ -166,7 +192,7 @@ class Existing(unittest.TestCase):
     def test_every_team_rule_of_a_migrated_file_needs_a_place(self):
         put(self.repo / "AGENTS.md", MIXED)
         self.commit()
-        self.assertEqual(self.cli("set", "--file", "yes")[0], 0)
+        self.assertEqual(self.cli("set", "--file", "yes", "--used-by", "none")[0], 0)
         self.assertEqual(self.cli("questions")[1]["existing"]["ask"], [])
         _, files, _ = self.draft()
         self.assertIn("Every rule of a migrated file has a place", self.feature)
@@ -184,7 +210,7 @@ class Existing(unittest.TestCase):
     def test_a_rewrite_starts_new_and_carries_no_list(self):
         put(self.repo / "AGENTS.md", FROM_KIT)
         self.commit()
-        self.cli("set", "--file", "AGENTS.md=rewrite")
+        self.cli("set", "--file", "AGENTS.md=rewrite", "--used-by", "none")
         _, files, _ = self.draft()
         self.assertIn("AGENTS.md", files)
         self.assertIsNone(appnotes.section(files["notes.md"].read_text(), "Old rules"))
@@ -193,7 +219,7 @@ class Existing(unittest.TestCase):
     def test_a_second_run_changes_nothing(self):
         put(self.repo / "AGENTS.md", MIXED)
         self.commit()
-        self.cli("set", "--file", "yes")
+        self.cli("set", "--file", "yes", "--used-by", "none")
         _, files, _ = self.draft()
         done = re.sub(r"UNKNOWN — .*", "Shop staff pay refunds.", files["AGENTS.md"].read_text())
         put(self.repo / "AGENTS.md", done.replace("## Limits\n\n", f"## Limits\n\n- {TEAM[0]}\n"))

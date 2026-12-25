@@ -1318,6 +1318,18 @@ def _adoption_acs(existing: dict[str, Any] | None, ac) -> list[str]:
                 "same result",
             )
         )
+    if existing.get("outside"):
+        out.append(
+            ac(
+                "Who uses a changed file from outside is not surprised",
+                "what the owner named: "
+                + "; ".join(f"{f} (used by {who})" for f, who in existing["outside"].items()),
+                "the new files are written",
+                "the file keeps its path and every heading others link to; what changed for "
+                "each user stands in the evidence, with how it was checked or whom the owner "
+                "told",
+            )
+        )
     if new:
         out.append(
             ac(
