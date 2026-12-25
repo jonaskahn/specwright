@@ -43,6 +43,7 @@ SIDES = ("screen", "design", "both")
 KEEP = "keep"
 LAST_ROUND = 2
 OWNER = "owner"
+SETTLED = "the design review is settled; run the end command of the session or verify again"
 _LINE = re.compile(rf"^\s*[-*]\s*{NAME}\s*:\s*(.*)$", re.M | re.I)
 _NONE = re.compile(r"^none\b\s*[—–-]+\s*\S", re.I)
 _PICK = re.compile(r"^(D\d+)=(screen|design|both|keep)(?::\s*(.*))?$", re.S)

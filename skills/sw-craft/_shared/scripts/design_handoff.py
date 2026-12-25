@@ -10,6 +10,10 @@ named skill in its own conversation; then it checks the result file
                             [--notes TEXT] [--depth keep|screen|product]
                             [--platform web|mobile|desktop ...]
                                                        the brief, as JSON
+    design_handoff.py brief --mode review --feat FEAT-NNN [--cr CR-NNN] [--url ADDRESS]
+                                                       once every task is done: compare the
+                                                       running screens with the mockups and
+                                                       DESIGN.md; the second run is the re-check
     design_handoff.py result [--feat FEAT-NNN] --file RESULT.json
                                                        check the result; register the pictures
                                                        as mockup assets; design: drawn
@@ -58,15 +62,22 @@ import store  # noqa: E402
 
 from kitlib import (  # noqa: E402
     audience,
+    changes,
     coderoots,
     design,
     designflow,
+    designreview,
     frontmatter,
+    increment,
     live,
     markdown,
     paths,
+    plan_doc,
+    progress,
+    runapp,
     skeleton,
     stack,
+    task_validation,
     workspace,  # noqa: E402
 )
 
@@ -190,6 +201,56 @@ ENGINE_REVIEW = (
     "in checks. Save nothing under Learn, and ask no next step."
 )
 
+
+# The review of the built screens (kitlib/designreview.py): its own request, voice and rules.
+REQUEST_BUILT = (
+    'Compare the running screens {target} of "{title}" with their mockups and with DESIGN.md, '
+    "and say which of them is right where they differ. Report only."
+)
+REQUEST_AGAIN = (
+    'Look again at the running screens {target} of "{title}": is each difference under '
+    "review.differences settled now? Report only."
+)
+SAY_REVIEW = (
+    "You are the design reviewer. You drew and built none of this. Do the brief. You may start "
+    "your own subagents. Write only inside `allowed`. Finish with the result JSON, and nothing "
+    "else."
+)
+REVIEW_SKILL_RULE = (
+    "Load the skill {skill} (Skill tool) and run its review on the running screens; with no "
+    "review of its own, use its checks. If {skill} cannot be loaded, stop with status failed."
+)
+REVIEW_RULES = (
+    "Look at each running screen yourself, at review.run, in the widths and themes the design "
+    "names. Never judge from the code or from the pictures alone. A screen you cannot see: stop "
+    "with status failed, and say in checks what is missing.",
+    "Nothing is right in advance: not the running screen, not the mockup, not DESIGN.md, also "
+    "when it is confirmed. Judge a difference by what helps the person who uses the screen. "
+    "What the agreed spec under intent decides is settled: the side that breaks it is wrong. "
+    "Something all three share can be wrong too.",
+    "Give every difference one verdict: screen (the built screen is wrong), design (the mockup "
+    "or DESIGN.md is wrong), both, or fine (both hold up, with the reason).",
+    "Give every difference a proof someone else can check: the element with its measured value, "
+    "the place in a capture, or file and line. When you are not sure, say so in the proof.",
+    "Name the smallest fix. A fix that changes a DESIGN.md token or setting names it under "
+    "token, and lists under affects every screen that uses it, in every feature.",
+    "Leave out what stands under review.kept: the owner accepted it.",
+    "Change nothing: no code, no design file. There is no turn for the owner in a review.",
+)
+REVIEW_AGAIN_RULE = (
+    "Answer each entry of review.differences by its id, with settled true or false and a new "
+    "proof. Add a new difference only when the change itself caused it."
+)
+ENGINE_REVIEW_PLACES = (
+    "Write nothing outside allowed: no .design-engine/ folder in the project and nothing in the "
+    "owner's home folder. Keep a capture only where it proves a difference; probe files, scan "
+    "output and every other capture go in a temp folder that you delete at the end."
+)
+REVIEW_SAVE = (
+    "Report only: write nothing but the result JSON and the captures that prove a difference, "
+    "in {captures}. The score line goes in checks, each finding is a difference. Save nothing "
+    "under Learn, and ask no next step."
+)
 
 PROMPT_WHY = "the coding plan builds from it, so run the brief's prompt output"
 
@@ -384,8 +445,46 @@ def _design_set(base: Path, skill: str | None) -> dict | None:
     }
 
 
-def _result_path(feat: str | None) -> str:
-    return f"{paths.RUN}/work/design-{feat or designflow.SYSTEM}.json"
+def _result_path(feat: str | None, cr: str | None = None) -> str:
+    return f"{paths.RUN}/work/design-{cr or feat or designflow.SYSTEM}.json"
+
+
+def _captures(base: Path, feat: str) -> str:
+    """Where the captures of a review of the built screens go, relative to the project."""
+    return (designflow.folder(base, feat) / "review").relative_to(base).as_posix()
+
+
+def _plan(base: Path, feat: str, cr: str | None) -> plan_doc.Plan | None:
+    if cr:
+        found = paths.cr_plans_of(base, feat, cr)
+        return plan_doc.parse(found[0]) if found else None
+    return plan_doc.load(base, feat)
+
+
+def _built(base: Path, feat: str | None, cr: str | None) -> bool:
+    """The screens can be seen running: every task of the feature is done. A change request
+    lands with its last task, so its review comes while that one is still open."""
+    if feat is None:
+        return False
+    blocks = changes.task_blocks(base, feat, cr) if cr else progress.task_blocks(base, feat)
+    states = [markdown.task_progress(b) for b in blocks.values()]
+    if cr:
+        return bool(states) and all(s in ("in-progress", "done") for s in states)
+    return bool(states) and all(s == "done" for s in states)
+
+
+def _recorded(base: Path, feat: str, cr: str | None) -> bool:
+    """The review counts for `done`: the plan's DoD asks for it and the work is still open."""
+    if not designreview.required(_plan(base, feat, cr)):
+        return False
+    if cr:
+        return str(changes.state_of(base, feat, cr)["status"]) not in changes.CLOSED
+    return not increment.built(base, feat)
+
+
+def allowed_review(base: Path, feat: str, cr: str | None) -> list[str]:
+    """A review of the built screens writes its report and the captures that prove it."""
+    return [f"{_captures(base, feat)}/**", _result_path(feat, cr)]
 
 
 def allowed(base: Path, feat: str | None, skill: str | None) -> list[str]:
@@ -522,6 +621,147 @@ def _engine_outputs(mode: str, kind: str, found: dict, handoff: str) -> dict:
     return out
 
 
+def _review_scope(base: Path, feat: str, cr: str | None) -> tuple[list[str], list[str]]:
+    """(screens in scope, screens that must be seen). A shell is one frame around many empty
+    slots, and a change request names its own screens: there one seen screen is enough."""
+    kind = _kind(base, feat)
+    homes = [feat]
+    if cr:
+        fm = frontmatter.parse(paths.cr_file(base, feat, cr).read_text(encoding="utf-8")).fm or {}
+        homes = changes.affected(fm, feat)
+    screens = list(dict.fromkeys(s for f in homes for s in _scope(base, f, _kind(base, f))))
+    return screens, screens if kind == "screens" and not cr else []
+
+
+def _mockups(base: Path, feat: str) -> list[dict]:
+    files = task_validation.asset_files(base)
+    return [
+        {"asset": a, "path": f"{paths.ASSETS}/{files[a]}"}
+        for a in designflow.state(base, feat)["mockups"]
+        if files.get(a)
+    ]
+
+
+def _change_words(base: Path, feat: str, cr: str) -> dict:
+    parsed = frontmatter.parse(paths.cr_file(base, feat, cr).read_text(encoding="utf-8"))
+    why = markdown.sections(parsed.body).get("Why")
+    return {
+        "id": cr,
+        "title": (parsed.fm or {}).get("title"),
+        "why": why.text.strip() if why else "",
+        "file": paths.cr_file(base, feat, cr).relative_to(base).as_posix(),
+        "note": "report only differences on the screens this change touches",
+    }
+
+
+def built_brief(root: Path, scope: str, base: Path, feat: str, cr: str | None, url: str | None):
+    """The brief for the review of the built screens: what runs where, and no side is right in
+    advance. The plan's DoD asks for it (kitlib/designreview.py); without that line it is a
+    look on request that saves nothing."""
+    skill = _skill(root, scope)
+    counts = _recorded(base, feat, cr)
+    screens, _ = _review_scope(base, feat, cr)
+    round_, open_ = 1, []
+    if counts:
+        try:
+            round_ = designreview.next_round(base, feat, cr)
+        except ValueError as exc:
+            raise Refused(str(exc)) from exc
+        record = designreview.load(base, feat, cr)
+        if round_ > 1 and record:
+            screens = designreview.recheck_screens(record, screens)
+            keys = ("id", "screen", "what", "fix", "decision", "proof")
+            open_ = [{k: d.get(k) for k in keys} for d in designreview.to_fix(record)]
+    run = runapp.of(root, scope)
+    if url:
+        run["url"] = url
+    run["how"] = (
+        "the lead starts the app in development and gives the address it prints (--url); never "
+        "production, never real data"
+    )
+    engine = design.is_engine(skill)
+    rules = list(REVIEW_RULES) + ([REVIEW_AGAIN_RULE] if round_ > 1 else [])
+    if skill != design.SELF:
+        rules.insert(0, REVIEW_SKILL_RULE.format(skill=skill))
+    if engine:
+        rules.append(ENGINE_REVIEW_PLACES)
+    found = _design_set(base, skill)
+    folder = designflow.folder(base, feat)
+    context = ["project.yaml"]
+    context += [p.relative_to(base).as_posix() for p in sorted(base.glob(f"{paths.IDEAS}/*.md"))]
+    context += [p.relative_to(base).as_posix() for p in _screen_maps(base)]
+    context.append(paths.feature_doc(base, feat).relative_to(base).as_posix())
+    if (folder / designflow.HANDOFF).is_file():
+        context.append((folder / designflow.HANDOFF).relative_to(base).as_posix())
+    title = _feature_fm(base, feat).get("title") or feat
+    listed = ", ".join(screens) or "of this feature"
+    captures = _captures(base, feat)
+    difference = {
+        "screen": "<name>",
+        "what": "<what differs, in one line>",
+        "proof": "<element and measured value, capture and place, or file:line>",
+        "verdict": "|".join(designreview.VERDICTS),
+        "fix": "<the smallest change; not for fine>",
+        "reason": "<fine only: why it may stay>",
+        "token": "<only when the fix changes a DESIGN.md token: its name>",
+        "affects": ["<every screen that uses the token>"],
+    }
+    answer = {"id": "D1", "settled": "true|false", "proof": "<what the screen shows now>"}
+    who = audience.profile(base)["audience"]
+    return {
+        "mode": "review",
+        "skill": skill,
+        "skill_mode": ENGINE_MODES["review"] if engine else None,
+        "depth": None,
+        "audience": who,
+        "request": (REQUEST_AGAIN if round_ > 1 else REQUEST_BUILT).format(
+            title=title, target=listed
+        ),
+        "feature": {
+            "id": feat,
+            "title": title,
+            "file": paths.feature_doc(base, feat).relative_to(base).as_posix(),
+            "kind": _kind(base, feat),
+        },
+        "change": _change_words(base, feat, cr) if cr else None,
+        "context": context,
+        "code_roots": _code_roots(root, scope, base),
+        "scope": screens,
+        "intent": _intent(root, scope, base, feat, _kind(base, feat), screens),
+        "review": {
+            "round": round_,
+            "counts_for_done": counts,
+            "run": run,
+            "mockups": _mockups(base, feat),
+            "verdicts": designreview.VERDICTS,
+            "differences": open_,
+            "kept": designreview.kept(base, feat),
+        },
+        "rules": rules,
+        "save": REVIEW_SAVE.format(captures=captures),
+        "outputs": {"want": ["report"]} if engine else None,
+        "design_set": {k: found[k] for k in ("root", "design_md", "library")},
+        "allowed": allowed_review(base, feat, cr),
+        "result": {
+            "path": _result_path(feat, cr),
+            "paths_relative_to": "the project folder",
+            "shape": {
+                "status": "done|failed",
+                "skill": skill,
+                "mode": "review",
+                "feature": feat,
+                "round": round_,
+                "reviewed": [{"screen": "<name>", "seen": "<address or device, size, theme>"}],
+                "differences": ([answer] if open_ else []) + [difference],
+                "files": ["<capture that proves a difference>"],
+                "checks": "<the skill's score line, or why the screens could not be seen>",
+            },
+        },
+        "say": SAY_REVIEW,
+        "say_without_subagent": SAY_INLINE,
+    }
+
+
 def brief(
     root: Path,
     scope: str,
@@ -580,7 +820,7 @@ def brief(
     context += [
         p.relative_to(base).as_posix()
         for p in sorted(designflow.folder(base, feat).glob("*"))
-        if p.is_file() and p.name != designflow.SYSTEM_STATE
+        if p.is_file() and p.suffix != ".json"
     ]
     result = _result_path(feat)
     who = audience.profile(base)
@@ -693,7 +933,75 @@ def _slug(name: str) -> str:
     return "".join(c if c.isalnum() else "-" for c in name.lower()).strip("-")
 
 
-def result(root: Path, scope: str, base: Path, feat: str | None, file: Path) -> tuple[int, dict]:
+def built_result(root: Path, scope: str, base: Path, feat: str, cr: str | None, data: dict):
+    """Check a review of the built screens and save it as the feature's record."""
+    skill = _skill(root, scope)
+    findings: list[str] = []
+    if data.get("status") not in ("done", "failed"):
+        findings.append(f"status is {data.get('status')!r}, not done or failed")
+    if data.get("feature") not in (None, feat):
+        findings.append(f"the result is for {data.get('feature')}, not {feat}")
+    if not design.same_skill(data.get("skill"), skill):
+        findings.append(
+            f"the result names skill {data.get('skill')!r}, but {skill} reviews this project; "
+            "run the brief through it"
+        )
+    files = [str(f).strip("/") for f in data.get("files") or []]
+    findings += _path_findings(base, files, allowed_review(base, feat, cr))
+    out = {"feature": feat, "change": cr, "status": data.get("status"), "findings": findings}
+    out["checks"] = data.get("checks")
+    if not findings and data.get("status") == "failed":
+        out["next"] = (
+            "nothing is saved: the screens were not seen. Settle what checks says is missing "
+            "(the start command, a device, a browser) and run the brief again. Only the owner "
+            f"may leave the review out: design_handoff.py review {designreview.where(feat, cr)} "
+            "--skip --reason '<their words>'"
+        )
+        return 0, out
+    if not findings and _recorded(base, feat, cr):
+        screens, cover = _review_scope(base, feat, cr)
+        try:
+            if designreview.next_round(base, feat, cr) > 1:
+                screens = designreview.recheck_screens(designreview.load(base, feat, cr), screens)
+                cover = screens
+            found, record = designreview.take(base, feat, cr, data, screens, cover)
+        except ValueError as exc:
+            raise Refused(str(exc)) from exc
+        out["findings"] = findings = found
+        if record:
+            out["differences"] = designreview.rows(record)
+            out["next"] = designreview.waits(base, feat, cr) or [designreview.SETTLED]
+            return 0, out
+    if findings:
+        out["next"] = "send the findings back to the design subagent, or tell the owner"
+        return 1, out
+    out["differences"] = [d for d in data.get("differences") or [] if isinstance(d, dict)]
+    out["next"] = (
+        "show the owner the differences; this look saves nothing. A built feature changes only "
+        "by a change request (record.py change)"
+        if increment.built(base, feat)
+        else "show the owner the differences; a wrong screen is a fix in its task, a wrong design "
+        "is a redesign the owner asks for"
+    )
+    return 0, out
+
+
+def _path_findings(base: Path, written: list[str], allowed_paths: list[str]) -> list[str]:
+    out = []
+    for rel in written:
+        clean = rel.strip("/")
+        if ".." in clean.split("/") or not any(
+            parallel_guard._matches(clean, a) for a in allowed_paths
+        ):
+            out.append(f"{rel} is outside the allowed paths")
+        elif not (base / clean).is_file():
+            out.append(f"{rel} does not exist")
+    return out
+
+
+def result(
+    root: Path, scope: str, base: Path, feat: str | None, file: Path, cr: str | None = None
+) -> tuple[int, dict]:
     _feature_fm(base, feat)
     try:
         data = json.loads(file.read_text(encoding="utf-8"))
@@ -701,6 +1009,8 @@ def result(root: Path, scope: str, base: Path, feat: str | None, file: Path) -> 
         raise ValueError(f"cannot read the result: {exc}") from exc
     if not isinstance(data, dict):
         raise ValueError("the result is not a JSON object")
+    if feat and data.get("mode") == "review" and _built(base, feat, cr):
+        return built_result(root, scope, base, feat, cr, data)
     findings: list[str] = []
     status = data.get("status")
     if status not in RESULT_STATES:
@@ -721,14 +1031,7 @@ def result(root: Path, scope: str, base: Path, feat: str | None, file: Path) -> 
     allowed_paths = allowed(base, feat, skill)
     pictures = [p for p in data.get("pictures") or [] if isinstance(p, dict)]
     written = [str(f) for f in data.get("files") or []] + [str(p.get("path")) for p in pictures]
-    for rel in written:
-        clean = rel.strip("/")
-        if ".." in clean.split("/") or not any(
-            parallel_guard._matches(clean, a) for a in allowed_paths
-        ):
-            findings.append(f"{rel} is outside the allowed paths")
-        elif not (base / clean).is_file():
-            findings.append(f"{rel} does not exist")
+    findings += _path_findings(base, written, allowed_paths)
     kind = _kind(base, feat)
     review = data.get("mode") == "review"
     if status == "done":
@@ -798,10 +1101,10 @@ def result(root: Path, scope: str, base: Path, feat: str | None, file: Path) -> 
             out["next"] = "tell the owner the design failed, with the checks"
         return 0, out
     if review:
-        # A review checks what was drawn or built; it draws nothing and confirms nothing.
+        # A review of the drawing, before the build; it draws nothing and confirms nothing.
         out["next"] = (
-            "trust the skill's score line: put it in the task's Evidence; each open finding "
-            "becomes a fix in the task, or a redesign the owner asks for"
+            "show the owner the score line and the open findings; a finding they want changed "
+            "is a redesign. This was a look at the drawing, not at the built screens"
         )
         return 0, out
     assets = [
@@ -875,6 +1178,8 @@ def main(argv=None):
     parser.add_argument("--text")
     parser.add_argument("--confirms", action="store_true")
     parser.add_argument("--platform", action="append", choices=PLATFORMS)
+    parser.add_argument("--cr", help="review: the change request whose screens are built")
+    parser.add_argument("--url", help="brief --mode review: where the app runs now")
     a = parser.parse_args(argv)
     try:
         cwd = Path(a.cwd).resolve()
@@ -884,12 +1189,23 @@ def main(argv=None):
         scope = workspace.resolve(root, a.scope, a.feat, cwd, a.command != "status")
         base = workspace.scope_dir(root, scope)
         feat = a.feat.split(":")[-1] if a.feat else None
+        cr = a.cr.split(":")[-1] if a.cr else None
+        if cr:
+            feat, _ = changes.locate(base, cr, feat)
         if a.command == "status":
             print(json.dumps({"features": _status(base)}, indent=2))
             return 0
         if a.command == "brief":
             if not a.mode:
                 raise ValueError("brief needs --mode")
+            if cr and a.mode != "review":
+                raise ValueError("--cr goes with --mode review")
+            if a.mode == "review" and _skill(root, scope) and _built(base, feat, cr):
+                out = built_brief(root, scope, base, feat, cr, a.url)
+                print(json.dumps(out, indent=2))
+                return 0
+            if cr:
+                raise Refused(f"{cr}: its tasks are not built yet; the review looks at the result")
             out = brief(root, scope, base, a.mode, feat, a.notes, a.platform, a.depth)
             print(json.dumps(out, indent=2))
             return 0
@@ -899,16 +1215,16 @@ def main(argv=None):
         if a.command == "result":
             if not a.file:
                 raise ValueError("result needs --file RESULT.json")
-            code, out = result(root, scope, base, feat, Path(a.file).resolve())
+            code, out = result(root, scope, base, feat, Path(a.file).resolve(), cr)
             print(json.dumps(out, indent=2))
             return code
         if a.command == "gate":
             if not a.gate:
                 raise ValueError("gate needs --set accept|plan|none")
-            changes = {"design_gate": a.gate}
+            keys = {"design_gate": a.gate}
             if a.gate != "none" and not designflow.state(base, feat)["design"]:
-                changes["design"] = "pending"
-            designflow.update(base, feat, changes)
+                keys["design"] = "pending"
+            designflow.update(base, feat, keys)
             row = {"feature": feat, **designflow.state(base, feat), "reason": a.reason}
             if a.gate != "none" and row["design"] in designflow.TO_DRAW:
                 # Draw now, while the owner is here: the skill's questions reach them in time.

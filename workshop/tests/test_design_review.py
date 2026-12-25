@@ -1,13 +1,63 @@
 """The review of the built screens: nothing is right in advance, the owner picks, one re-check."""
 
+import importlib.util
+import io
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from kitlib import designflow, designreview, plan_doc
+from kitlib import designflow, designreview, plan_doc, stack
+from tests import test_lifecycle, test_workflow
+from tests.support import PLAN, TASK_CHECKS, put
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def script(rel):
+    spec = importlib.util.spec_from_file_location(Path(rel).stem, ROOT / "skills" / rel)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+forge = script("sw-forge/scripts/forge.py")
+handoff = script("_shared/scripts/design_handoff.py")
 
 FEAT = "FEAT-001"
+SCREEN_MAP = """# Screen map
+
+| Screen | Route | Reached from | Milestone | Signed in | Features | Mockup |
+| --- | --- | --- | --- | --- | --- | --- |
+| Admin | /admin | start | m1 | yes | FEAT-002 | none |
+| Refund form | /refund | Home | m1 | yes | FEAT-001 | none |
+| Home | / | start | m1 | no | FEAT-001 | none |
+"""
+DESIGN = """---
+version: alpha
+name: Shop
+colors:
+  primary: "#000000"
+settings:
+  status: confirmed 2026-12-20
+  library: docs/designs/
+---
+
+## Overview
+Quiet counter
+
+## Screens
+| screen | file | source | status |
+|---|---|---|---|
+| Home | — | / | designed |
+| Refund form | — | /refund | designed |
+"""
+FULL_PLAN = PLAN.replace("tasks: []", "tasks: [TASK-001-1, TASK-001-2]") + "".join(
+    f"\n### TASK-001-{n} — [backend] Criterion\n\nFiles: src/criterion_{n}.py (changed)\n"
+    f"Change: meet criterion {n}.\nTests: criterion {n} input → verified\n"
+    for n in (1, 2)
+)
 SCREENS = ["Refund form", "Home"]
 
 
@@ -205,6 +255,130 @@ class LineTests(unittest.TestCase):
             path.write_text(json.dumps([]))
             with self.assertRaisesRegex(ValueError, "holds no review"):
                 designreview.load(Path(folder), FEAT)
+
+
+class Built(test_workflow.WorkflowTestCase):
+    """FEAT-001 has two screens, its tasks are done, and design-engine draws the project."""
+
+    approve = test_lifecycle.LifecycleTests.approve
+    plan = test_lifecycle.LifecycleTests.plan
+    skill = "design-engine"
+    line = designreview.dod_line("design-engine")
+
+    def setUp(self):
+        super().setUp()
+        self.approve()
+        self.plan()
+        put(self.base / "work/general/FEAT-002/screen-map.md", SCREEN_MAP)
+        put(self.base / "design/DESIGN.md", DESIGN)
+        self.choose(self.skill)
+        text = FULL_PLAN.replace("is green.\n", f"is green.\n{self.line}\n", 1)
+        self.plan_path = put(self.base / "work/general/FEAT-001/plans/FEAT-001.plan.md", text)
+
+    def choose(self, skill):
+        path = stack.path_for(self.root, "REF")
+        data = stack.load(path) or stack.empty()
+        data["tooling"] = {
+            "run": {"dev": "make dev", "url": "http://localhost:3000", "by": "owner"}
+        }
+        if skill:
+            data["tooling"]["design_skill"] = skill
+        stack.save(path, data)
+
+    def cli(self, module, *argv):
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = module.main([*argv, "--cwd", str(self.root)])
+        try:
+            return code, json.loads(out.getvalue()), err.getvalue()
+        except json.JSONDecodeError:
+            return code, {}, err.getvalue()
+
+    def build(self):
+        self.cli(forge, "plan", "--feat", FEAT)
+        for tid in ("TASK-001-1", "TASK-001-2"):
+            self.cli(forge, "status", tid, "in-progress")
+            code, _, err = self.cli(
+                forge, "status", tid, "done", *TASK_CHECKS, "--evidence", "make test -> ok"
+            )
+            self.assertEqual(code, 0, err)
+
+    def brief(self, *more):
+        return self.cli(handoff, "brief", "--mode", "review", "--feat", FEAT, *more)
+
+    def result(self, *differences, **more):
+        body = {"mode": "review", "feature": FEAT, **report(*differences), **more}
+        path = put(self.base / ".metadata/run/work/design-FEAT-001.json", json.dumps(body))
+        return self.cli(handoff, "result", "--feat", FEAT, "--file", str(path))
+
+
+class BriefTests(Built):
+    def test_the_brief_sends_the_skill_to_the_running_screens(self):
+        self.build()
+        code, data, err = self.brief()
+        self.assertEqual(code, 0, err)
+        self.assertEqual(data["scope"], ["Refund form", "Home"])
+        run = data["review"]["run"]
+        self.assertEqual((run["command"], run["url"]), ("make dev", "http://localhost:3000"))
+        self.assertTrue(data["review"]["counts_for_done"])
+        self.assertEqual(data["skill_mode"], "review")
+        self.assertIn("load the skill design-engine", data["rules"][0].lower())
+        self.assertTrue(any("Nothing is right in advance" in r for r in data["rules"]))
+        self.assertEqual(
+            data["allowed"],
+            ["work/general/FEAT-001/design/review/**", ".metadata/run/work/design-FEAT-001.json"],
+        )
+        self.assertIn("You drew and built none of this", data["say"])
+        _, data, _ = self.brief("--url", "http://localhost:4173")
+        self.assertEqual(data["review"]["run"]["url"], "http://localhost:4173")
+
+    def test_before_the_build_a_review_looks_at_the_drawing(self):
+        code, data, err = self.brief("--platform", "web")
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("review", data)
+        self.assertIn("against DESIGN.md", data["request"])
+
+    def test_a_result_is_saved_with_its_differences(self):
+        self.build()
+        code, out, _ = self.result(difference())
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["differences"][0]["id"], "D1")
+        self.assertIn("the owner picks for D1", out["next"][0])
+        self.assertEqual(designreview.load(self.base, FEAT)["round"], 1)
+        code, _, err = self.brief()
+        self.assertEqual(code, 1)
+        self.assertIn("the owner picks for D1", err)
+
+    def test_another_skill_or_a_file_outside_is_refused(self):
+        self.build()
+        code, out, _ = self.result(skill="other")
+        self.assertEqual(code, 1)
+        self.assertIn("design-engine reviews this project", out["findings"][0])
+        code, out, _ = self.result(files=["design/DESIGN.md"])
+        self.assertEqual(
+            (code, out["findings"]), (1, ["design/DESIGN.md is outside the allowed paths"])
+        )
+        self.assertIsNone(designreview.load(self.base, FEAT))
+
+    def test_screens_nobody_could_see_save_nothing(self):
+        self.build()
+        code, out, _ = self.result(status="failed", checks="no browser here")
+        self.assertEqual((code, out["checks"]), (0, "no browser here"))
+        self.assertIn("Only the owner may leave the review out", out["next"])
+        self.assertIsNone(designreview.load(self.base, FEAT))
+
+
+class OnRequestTests(Built):
+    line = "- Nothing else changed."
+
+    def test_without_the_line_a_review_reports_and_saves_nothing(self):
+        self.build()
+        _, data, _ = self.brief()
+        self.assertFalse(data["review"]["counts_for_done"])
+        code, out, _ = self.result(difference())
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(out["differences"]), 1)
+        self.assertIsNone(designreview.load(self.base, FEAT))
 
 
 if __name__ == "__main__":

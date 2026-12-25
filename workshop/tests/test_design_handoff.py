@@ -410,7 +410,7 @@ Details: inline
             "result", "--feat", "FEAT-001", "--file", str(self.root / "res.json")
         )
         self.assertEqual(code, 0, out)
-        self.assertIn("Evidence", out["next"])
+        self.assertIn("a look at the drawing", out["next"])
         self.assertEqual(designflow.state(self.root, "FEAT-001")["design"], "confirmed")
 
     def test_a_gate_that_waits_says_to_draw_now(self):
