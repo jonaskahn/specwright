@@ -28,6 +28,7 @@ from typing import Any
 DEV_BY_FRAMEWORK: dict[str, tuple[str, str | None]] = {
     "next": ("{js} dev", "http://localhost:3000"),
     "nuxt": ("{js} dev", "http://localhost:3000"),
+    "react-router": ("{js} dev", "http://localhost:5173"),
     "remix": ("{js} dev", "http://localhost:5173"),
     "react": ("{js} dev", "http://localhost:5173"),
     "vue": ("{js} dev", "http://localhost:5173"),

@@ -56,6 +56,25 @@ class DetectNode(unittest.TestCase):
             found["with"], ["tailwind 4.1", "tanstack-query 5.60", "prisma 6.2", "zod 3.24"]
         )
 
+    def test_react_router_is_a_framework_only_with_its_own_tool(self):
+        found = self.detect({"react": "19.2.0", "react-router": "7.1.0"})["frontend"]
+        self.assertEqual(found["framework"], "react")
+        deps = {"react": "19.2.0", "react-router": "7.1.0", "@react-router/dev": "7.1.0"}
+        found = self.detect(deps)["frontend"]
+        self.assertEqual((found["framework"], found["framework_version"]), ("react-router", "7.1"))
+        self.assertNotIn("with", found)
+
+    def test_a_mobile_app_with_react_is_one_app(self):
+        deps = {"react": "19.2.0", "react-native": "0.83.0", "typescript": "~5.9.2"}
+        found = self.detect(deps)
+        self.assertEqual(set(found) & {"frontend", "mobile"}, {"mobile"})
+        self.assertEqual(found["mobile"]["framework"], "react-native")
+        self.assertEqual(found["mobile"]["language"], "typescript")
+        found = self.detect({**deps, "expo": "~55.0.0", "expo-router": "~55.0.0", "zod": "4.1.0"})
+        self.assertEqual(found["mobile"]["framework"], "expo")
+        self.assertEqual(found["mobile"]["framework_version"], "55.0")
+        self.assertEqual(found["mobile"]["with"], ["zod 4.1"])
+
     def test_a_second_user_interface_framework_is_not_lost(self):
         found = self.detect({"next": "15.2.0", "vue": "3.5.0"})["frontend"]
         self.assertEqual((found["framework"], found["with"]), ("next", ["vue 3.5"]))

@@ -42,11 +42,13 @@ LANGUAGES: dict[str, tuple[tuple[str, ...], str]] = {
 SCREENS = {
     "angular",
     "astro",
+    "expo",
     "flutter",
     "next",
     "nuxt",
     "react",
     "react-native",
+    "react-router",
     "remix",
     "svelte",
     "sveltekit",

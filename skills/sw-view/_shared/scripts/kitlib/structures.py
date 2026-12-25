@@ -148,7 +148,8 @@ SERIOUS = re.compile(
     re.I,
 )
 LASTING = re.compile(r"\b(years?|long)\b", re.I)
-# The folders of a framework, as its own documentation shows them. `{home}`: the folder that
+# The folders of a framework: the ones its own documentation shows, and beside them, where it says
+# nothing, one folder for each feature. `{home}`: the folder that
 # holds the code in this language (HOMES).
 OWN: dict[str, tuple[tuple[str, str], ...]] = {
     "next": (
@@ -197,6 +198,32 @@ OWN: dict[str, tuple[tuple[str, str], ...]] = {
         ("`routes/`", "Routes only"),
         ("`database/migrations/`", "Database changes"),
     ),
+    "flutter": (
+        ("`lib/main.dart`", "The start of the program"),
+        ("`lib/ui/<feature>/`", "The screens of one feature and the state behind them"),
+        ("`lib/ui/core/`", "Widgets and themes that two or more features use"),
+        ("`lib/data/`", "Where data comes from: calls to services, files, the database"),
+        ("`lib/domain/`", "Data types and rules that more than one part uses"),
+        ("`lib/routing/`", "Which address shows which screen"),
+    ),
+    "react-router": (
+        ("`app/root.tsx`", "The page around every route"),
+        ("`app/routes.ts`", "Which address shows which route"),
+        ("`app/routes/`", "Routes only: load the data, pick the parts of the page"),
+        ("`app/features/<name>/`", "The code of one feature"),
+        ("`app/shared/`", "Code that two or more features use"),
+    ),
+    "remix": (
+        ("`app/root.tsx`", "The page around every route"),
+        ("`app/routes/`", "Routes only: load the data, pick the parts of the page"),
+        ("`app/features/<name>/`", "The code of one feature"),
+        ("`app/shared/`", "Code that two or more features use"),
+    ),
+    "expo": (
+        ("`src/app/`", "Routes only: every file here is a screen or a layout"),
+        ("`src/features/<name>/`", "The code of one feature"),
+        ("`src/shared/`", "Code that two or more features use"),
+    ),
     "spring-boot": (
         ("`{home}<App>Application`", "The start of the program, above every area"),
         ("`{home}<area>/`", "One business area: its controller, service and repository"),
@@ -224,18 +251,51 @@ USUAL: dict[str, tuple[tuple[str, ...], str]] = {
     "astro": (("`src/components/`", "`src/layouts/`", "`src/content/`"), "flat"),
     "angular": (("`src/app/<feature>/`", "`src/app/shared/`"), "flat"),
     "laravel": (("`app/Http/`", "`app/Models/`", "`app/Actions/`"), "layers"),
+    "expo": (("`src/features/<name>/`", "`src/shared/`"), "flat"),
+    "flutter": (
+        (
+            "`lib/ui/<feature>/`",
+            "`lib/ui/core/`",
+            "`lib/data/`",
+            "`lib/domain/`",
+            "`lib/routing/`",
+        ),
+        "features",
+    ),
     "nestjs": (("`src/<feature>/`", "`src/shared/`"), "layers"),
+    "react-router": (("`app/routes/`", "`app/features/<name>/`", "`app/shared/`"), "flat"),
+    "remix": (("`app/features/<name>/`", "`app/shared/`"), "flat"),
     "spring-boot": (("`{home}<App>Application`", "`{home}<area>/`"), "layers"),
     "symfony": (("`src/Repository/`", "`src/Form/`"), "layers"),
 }
 # Where the code of such a framework stands when another structure is chosen.
-OWN_HOMES = {"angular": "src/app/", "astro": "src/", "laravel": "app/", "next": "src/"}
+OWN_HOMES = {
+    "angular": "src/app/",
+    "astro": "src/",
+    "laravel": "app/",
+    "next": "src/",
+    "react-router": "app/",
+    "remix": "app/",
+}
 # The framework's own folder that takes the place of a part of a structure.
 STANDS_FOR: dict[str, dict[str, str]] = {
     "astro": {"app": "`src/pages/`"},
+    "expo": {"app": "`src/app/`"},
     "nestjs": {"app": "`src/main.ts`"},
     "next": {"app": "`src/app/`"},
+    "react-router": {"app": "`app/routes/`"},
+    "remix": {"app": "`app/routes/`"},
     "symfony": {"api": "`src/Controller/`"},
+}
+# Which folder may import which, for a framework with parts of its own.
+OWN_IMPORTS: dict[str, tuple[tuple[str, tuple[str, ...]], ...]] = {
+    "flutter": (
+        ("`lib/routing/`", ("`lib/ui/<feature>/`",)),
+        ("`lib/ui/<feature>/`", ("`lib/ui/core/`", "`lib/data/`", "`lib/domain/`")),
+        ("`lib/ui/core/`", ("`lib/domain/`",)),
+        ("`lib/data/`", ("`lib/domain/`",)),
+        ("`lib/domain/`", ()),
+    ),
 }
 E2E_FOLDER = re.compile(r"(?:[\w.-]+/)*(?:e2e|integration_test|\.maestro)\b")
 
@@ -258,10 +318,12 @@ def own(framework: str, language: str = "") -> list[tuple[str, str]]:
     """The rows of a framework, written for one language."""
     home = HOMES.get(language, ("",))[0]
     end = {"java": ".java", "kotlin": ".kt"}.get(language, "")
-    return [
-        (path.replace("Application`", f"Application{end}`").replace("{home}", home), holds)
-        for path, holds in OWN.get(framework, ())
-    ]
+
+    def written(path: str) -> str:
+        path = path.replace("Application`", f"Application{end}`").replace("{home}", home)
+        return re.sub(r"\.ts(x?)`$", r".js\1`", path) if language == "javascript" else path
+
+    return [(written(path), holds) for path, holds in OWN.get(framework, ())]
 
 
 def import_check(language: str, framework: str = "") -> str:
@@ -340,7 +402,13 @@ def rows(
         out += own(framework, language)
     else:
         structure = "features" if structure == "framework" else structure
-        out += fixed(framework, language)
+        needed = fixed(framework, language)
+        stand_in = [
+            row
+            for row in own(framework, language)
+            if row not in needed and row[0] in STANDS_FOR.get(framework, {}).values()
+        ]
+        out += needed + stand_in
         out += [
             (f"`{path_of(language, part, framework)}`", holds)
             for part, holds in parts(structure, screens)
@@ -482,6 +550,8 @@ def _free(framework: str, language: str) -> str:
 def _own_imports(framework: str, language: str) -> list[tuple[str, list[str]]]:
     """Which folder of a framework may import which, when it has one folder for each feature
     and one they share. Nothing for a framework with other folders."""
+    if framework in OWN_IMPORTS:
+        return [(path, list(may)) for path, may in OWN_IMPORTS[framework]]
     if framework not in USUAL:
         return []
     paths = [path for path, _ in own(framework, language)]
@@ -489,7 +559,8 @@ def _own_imports(framework: str, language: str) -> list[tuple[str, list[str]]]:
     common = next((p for p in paths if p.strip("`/").endswith("shared")), None)
     if not (area and common):
         return []
-    start = [path for path, _ in fixed(framework, language)]
+    first = STANDS_FOR.get(framework, {}).get("app")
+    start = [first] if first else [path for path, _ in fixed(framework, language)]
     return [*((p, [area, common]) for p in start), (area, [common]), (common, [])]
 
 

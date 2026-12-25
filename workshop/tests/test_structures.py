@@ -36,7 +36,7 @@ class Folders(unittest.TestCase):
         self.assertIn("`src/app/`", self.paths("typescript", "next", screens=True))
 
     def test_an_app_with_screens_goes_by_feature(self):
-        self.assertIn("`lib/features/<name>/`", self.paths("dart", "flutter", screens=True))
+        self.assertIn("`src/features/<name>/`", self.paths("typescript", "react", screens=True))
         self.assertIn("`src/domain/`", self.paths("typescript", "fastify"))
 
     def test_a_backend_framework_gets_the_folders_its_docs_show(self):
@@ -62,6 +62,25 @@ class Folders(unittest.TestCase):
             (["src/modules/", "src/shared/", "src/config/"], "modules"),
         ):
             self.assertEqual(structures.closest(found, "nestjs", "typescript"), name)
+
+    def test_a_screen_framework_gets_the_folders_its_docs_show(self):
+        self.assertEqual(
+            self.paths("dart", "flutter", screens=True)[:4],
+            ["`lib/main.dart`", "`lib/ui/<feature>/`", "`lib/ui/core/`", "`lib/data/`"],
+        )
+        body = "\n".join(structures.architecture("dart", "flutter", "framework", True))
+        self.assertIn("| `lib/data/` | `lib/domain/` |", body)
+        self.assertEqual(
+            self.paths("typescript", "react-router", screens=True)[:4],
+            ["`app/root.tsx`", "`app/routes.ts`", "`app/routes/`", "`app/features/<name>/`"],
+        )
+        self.assertEqual(self.paths("javascript", "remix", screens=True)[0], "`app/root.jsx`")
+        self.assertEqual(self.paths("typescript", "expo", screens=True)[0], "`src/app/`")
+        for structure in structures.CHOICES:
+            rows = [p for p, _ in structures.rows("typescript", "react-router", structure, True)]
+            self.assertIn("`app/routes/`", rows, structure)
+        found = ["lib/config/", "lib/data/", "lib/domain/", "lib/routing/", "lib/ui/", "test/"]
+        self.assertEqual(structures.closest(found, "flutter", "dart"), "framework")
 
     def test_a_folder_of_the_framework_takes_the_place_of_its_part(self):
         rows = [p for p, _ in structures.rows("php", "symfony", "layers", True)]

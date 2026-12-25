@@ -308,19 +308,29 @@ def detect(code: Path) -> dict[str, Any]:
             else:
                 tongue = {"language": "javascript", "version": node}
             back = next((f for f in ("@nestjs/core", "express", "fastify", "koa") if f in deps), "")
-            fronts = [f for f in NODE_UI if f in deps]
+            # React inside React Native is part of the mobile app, not an app of its own.
+            native = "react-native" in deps
+            fronts = [f for f in NODE_UI if f in deps and not (native and f == "react")]
             front = fronts[0] if fronts else ""
+            # React Router and Remix decide the folders only as a framework, with their dev tool.
+            whole = next((d for d in ("@react-router/dev", "@remix-run/dev") if d in deps), "")
+            if front == "react" and whole:
+                front = whole
             libs: dict[str, list[tuple[str, str]]] = {"ui": [], "data": []}
             for dep, (lib, side) in NPM.items():
                 found_lib = (lib, _major(deps.get(dep, "")))
                 if dep in deps and all(lib != seen for seen, _ in libs[side]):
                     libs[side].append(found_lib)
             if front:
-                fw = {"@angular/core": "angular"}.get(front, front)
+                fw = {
+                    "@angular/core": "angular",
+                    "@react-router/dev": "react-router",
+                    "@remix-run/dev": "remix",
+                }.get(front, front)
                 # React inside Next.js is part of it; Vue beside Next.js is a second framework.
                 others = [
                     ({"@angular/core": "angular"}.get(f, f), _major(deps[f]))
-                    for f in fronts[1:]
+                    for f in fronts[0 if whole else 1 :]
                     if f not in IMPLIES.get(fw, set())
                 ]
                 put(
@@ -333,12 +343,21 @@ def detect(code: Path) -> dict[str, Any]:
                     test=test,
                     extras=[*others, *libs["ui"], *(libs["data"] if not back else [])],
                 )
-            if "react-native" in deps:
+            if native:
+                # Expo decides the folders when it routes by file.
+                app = "expo" if "expo" in deps and "expo-router" in deps else "react-native"
                 put(
                     "mobile",
-                    f"{rel(p)}:{_line_of(text, 'react-native')}",
-                    framework="react-native",
-                    framework_version=_major(deps["react-native"]),
+                    f"{rel(p)}:{_line_of(text, chr(34) + app + chr(34))}",
+                    **tongue,
+                    framework=app,
+                    framework_version=_major(deps[app]),
+                    build="npm",
+                    test=test,
+                    extras=[
+                        *(libs["ui"] if not front else []),
+                        *(libs["data"] if not back else []),
+                    ],
                 )
             if back:
                 fw = {"@nestjs/core": "nestjs"}.get(back, back)
@@ -617,6 +636,9 @@ IMPLIES = {
     "next": {"react", "node"},
     "nuxt": {"vue", "node"},
     "react-native": {"react", "node"},
+    "expo": {"react-native", "react", "node"},
+    "react-router": {"react", "node"},
+    "remix": {"react", "node"},
     "django": {"python"},
     "fastapi": {"python"},
     "flask": {"python"},
