@@ -177,7 +177,7 @@ class ShellInstallTests(InstallerCases, unittest.TestCase):
         self.assertEqual((external / "keep").read_text(), "keep")
 
 
-@unittest.skipUnless(POWERSHELL, "PowerShell unavailable; Windows CI runs these cases")
+@unittest.skipUnless(POWERSHELL, "PowerShell unavailable; CI runs these cases with pwsh on Linux")
 class PowerShellInstallTests(InstallerCases, unittest.TestCase):
     def run_install(self, fail_copy=False):
         def quote(value):
