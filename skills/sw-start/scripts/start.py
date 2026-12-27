@@ -687,11 +687,11 @@ REPO_QUESTION = {
 AUDIENCE_QUESTION = {
     "q": "Who is the spec presented for?",
     "options": [
-        "fusion: you, your team and the coding agent (cards, test cases, console, tracker)",
+        "fusion: you, your team and the coding agent (boards, console, pictures, tracker)",
         "agents: the coding agent; you still agree, accept and decide every step, with "
         "less written for people",
     ],
-    "default": "fusion: you, your team and the coding agent (cards, test cases, console, tracker)",
+    "default": "fusion: you, your team and the coding agent (boards, console, pictures, tracker)",
     "recommend_from": (
         "the message. Recommend agents when the owner says coding agents build it and no "
         "one else reads the spec; otherwise fusion."

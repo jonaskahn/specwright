@@ -90,7 +90,11 @@ class BlockerTests(WorkflowTestCase):
 
     def test_a_reserved_feature_is_specified_under_its_own_id_title_and_aliases(self):
         self.reserve(Aliases="LEG-200|payout-flow")
+        kept = self.base / "work/general/FEAT-002/.gitkeep"
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text("")
         path = new_feature.create(self.base, "REF", "", reserved="FEAT-002")
+        self.assertFalse(kept.exists(), "the feature holds its folder now")
         self.assertEqual(path.name, "FEAT-002.feature.md")
         fm = frontmatter.parse(path.read_text()).fm
         self.assertEqual(fm["title"], "Decide a refund")

@@ -10,15 +10,13 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    owner accepts the split (`_shared/references/governance.md`). For the chosen item run _shared/scripts/graph.py context.
    Read its answered questions, decisions, pending amendments and cited sources first.
    Cite with `cite.py stamp`, never retyped quotes.
-2. Amendment of published content: start from the latest tracker snapshot from normal
-   ingestion, never the stale local draft or an overwritten snapshot. Require a real CR-NNN
-   (affected IDs, proposed change, Dev/QA impact). Without both, stop. Before its first call,
-   name the session tool or CLI that supplies tracker-read or tracker-search, else pasted
-   issue content (`_shared/references/capabilities/remote.md`). If reads are unavailable, ask for pasted issue
-   content, mark unread fields UNKNOWN and claim no verified baseline. Never write to a tracker.
-3. Before applying any accepted requirement change, preserve the current artifact with
-   `_shared/scripts/record.py backup work/<group>/FEAT-NNN/<file>`. Then increment its content
-   revision with the real edit. Impacts proposed by ingestion never increment revisions.
+2. A change to an accepted or published feature starts with `record.py change`
+   (references/change-fix.md). The files are the truth; the tracker mirrors them
+   (`_shared/references/tracker.md`). Someone edited the tracker item: read it with the session's
+   tracker tool, or ask for its text, show the difference, and take in only what the owner wants,
+   as that change. Never write to a tracker here.
+3. Before an accepted feature is edited, keep a copy of it:
+   `_shared/scripts/record.py backup work/<group>/FEAT-NNN/<file>`.
 4. A catalogue feature is compiled, not copied from the template. Run
    `scripts/compile_feature.py split`, then `record.py accept-split --proposal`, then
    `scripts/compile_feature.py compile` (or `new_feature.py --reserved FEAT-NNN --from SRC-NNNN
@@ -53,8 +51,8 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    decision table for multiple conditions). A catalogue feature takes an NFR only when the
    source states it for that feature. A feature with no catalogue id follows
    references/nfr-defaults.md (proposed thresholds need stakeholder agreement).
-7. Illustration, once the criteria exist. A feature that needs a picture
-   gets one, drawn as SVG and shown inside the feature; a link to a file is not enough. Run
+7. Illustration, once the criteria exist (`agents`: only when the person asks, so skip this
+   step). A feature that needs a picture gets one, drawn as SVG and shown inside the feature; a link to a file is not enough. Run
    `scripts/illustration_check.py FEAT-NNN` and act on the chip (definitions in
    references/illustration-need.md):
    - **needs illustration**: draw and embed. Pick a type from references/type-picker.md
@@ -148,7 +146,6 @@ Defaults never resolve conflicting policy or approvals.
 
 ## Gotchas
 
-- The tracker wins for published feature text.
 - Withdrawn AC numbers stay reserved even when their text no longer ships.
 - A performance number without load and a measurement method is not a usable NFR.
 - Empty Open questions does not imply PO sign-off; evidence must exist.

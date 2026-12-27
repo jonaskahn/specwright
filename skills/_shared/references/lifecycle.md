@@ -52,7 +52,7 @@ A touched feature is never stepped back.
 - reopen-shape: spec to shape for this feature slice only; siblings stay unchanged.
 - accept-slice: shape to spec after explicit acceptance of the reopened slice.
 - request-publish / defer-publish: enter or leave publication without erasing preferences.
-- set-destination: persist the named item's preference; never permits a remote write.
+- set-destination (`--destination markdown|tracker|both`): persist the item's preference; never permits a remote write.
 
 Step-back maps publish to plan, review to spec, spec to shape, tasks to review, and plan to
 spec; an unstarted plan (no tasks) returns to review instead. Reset uses the same guards, never

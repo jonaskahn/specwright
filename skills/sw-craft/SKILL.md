@@ -164,9 +164,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
    json`. Machine gates first: `_shared/scripts/sw_lint.py --root . --gate review` and DoR; a failing
    gate sends the item back to step 5. Independent review (`references/debate.md`;
    rule: `_shared/references/governance.md`).
-   Add a lens (at most three) or persona (`persona:<role>`, at most two, only from the People
-   of the agreed idea brief) only for a real risk, each with a reason
-   (`scripts/debate.py lenses` is a hint). `debate.py brief` and `start --lens
+   Add a lens or a persona only for a real risk, each with a reason. `scripts/debate.py brief` and `start --lens
    <name>`…; run each reviewer as a separate subagent given only the brief; answer each row as
    the author (`accepted` → fix, `rebutted` → evidence, `open` → Q); the reviewer replies once
    to each rebutted blocker (`debate.py rebuttals`: `withdrawn`, or `holds` with
@@ -180,7 +178,8 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
 7. **Tasks.** From step 5, confirmed by the accept; none for version 1. Changed later: edit
    `## Tasks`, `_shared/scripts/chain.py tasks-stamp FEAT-NNN`, then `chain.py confirm FEAT-NNN
    --tasks --by …`.
-8. **Draw on request**, any state: `references/draw-on-request.md` (never unasked).
+8. **Draw on request**, any state: `references/draw-on-request.md`. Unasked, draw
+   only what a feature needs while it is written, and only in `fusion`.
 
 **Everything stays connected** (`_shared/references/chain.md`). Run `chain.py status` after each decision or edit. Every layer keeps the hash of the one above: an
 edited feature makes its tasks stale, edited tasks the plans that cover them. A DEC applies to

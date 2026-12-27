@@ -153,7 +153,7 @@ Vous avez rarement besoin de leurs noms : sw-start envoie vos mots au bon. Appel
 
 ```text
 your-repo/.specwright/
-├── INDEX.md                         # Tableau et prochaines étapes
+├── INDEX.md                         # Tableau et prochaines étapes (fusion)
 ├── inputs/                          # Sources, ressources et instantanés importés
 ├── analysis/                        # Carte des sources, briefs d'idées, diagrammes partagés
 ├── design/                          # Le jeu de design du projet
@@ -163,7 +163,7 @@ your-repo/.specwright/
 │   ├── review/                      # Comptes rendus de revue
 │   └── diagrams/                    # Les diagrammes de la fonctionnalité
 ├── records/                         # Questions ouvertes, décisions, changements
-└── .metadata/                       # READ-FIRST.md ; fichiers générés et d'exécution (ignorés)
+└── .metadata/                       # READ-FIRST.md (fusion) ; fichiers générés et d'exécution (ignorés)
 ```
 
 Un espace à plusieurs projets garde une arborescence par projet dans `.specwright/projects/<SCOPE>/` ; des références comme `API:FEAT-003` les relient.

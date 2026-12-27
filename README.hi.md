@@ -153,7 +153,7 @@ publish FEAT-001 to Jira
 
 ```text
 your-repo/.specwright/
-├── INDEX.md                         # बोर्ड और अगले कदम
+├── INDEX.md                         # बोर्ड और अगले कदम (fusion)
 ├── inputs/                          # इंपोर्ट किए गए स्रोत, एसेट, स्नैपशॉट
 ├── analysis/                        # स्रोत का नक्शा, आइडिया ब्रीफ़, साझा डायग्राम
 ├── design/                          # प्रोजेक्ट का डिज़ाइन सेट
@@ -163,7 +163,7 @@ your-repo/.specwright/
 │   ├── review/                      # रिव्यू रिकॉर्ड
 │   └── diagrams/                    # फ़ीचर के डायग्राम
 ├── records/                         # खुले सवाल, फ़ैसले, बदलाव
-└── .metadata/                       # READ-FIRST.md; जनरेट और रन फ़ाइलें (अनदेखी)
+└── .metadata/                       # READ-FIRST.md (fusion); जनरेट और रन फ़ाइलें (अनदेखी)
 ```
 
 कई प्रोजेक्ट वाला वर्कस्पेस हर प्रोजेक्ट का अलग ट्री `.specwright/projects/<SCOPE>/` में रखता है; `API:FEAT-003` जैसे संदर्भ उन्हें जोड़ते हैं।

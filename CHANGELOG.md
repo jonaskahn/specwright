@@ -20,6 +20,9 @@
 - **Rules are in the graph.** `graph.py show BR-001` finds the rule in its feature.
 - **A changed rule lands.** A change request whose new rule wording no Delta row carries is refused,
   so the feature and the build brief cannot keep the old rule.
+- **One home for each rule.** The files are the truth and the tracker mirrors them. An answer is a
+  row in the document's Decisions table. `fusion` draws the picture a feature needs, `agents` draws
+  only when asked. A plan never changes a design file. The critic reviews once.
 - **`sw-view` says what is wrong.** A refusal or an error is one line again, not a Python traceback.
 
 ### The agents audience writes only what agents use

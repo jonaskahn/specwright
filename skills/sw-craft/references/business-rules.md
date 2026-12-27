@@ -1,8 +1,8 @@
 # Policy with examples
 
 Keep a rule separate from its implementation. State the amount basis, boundary
-inclusivity, dates and time zone, currency and rounding. Link the defining BR card and the
-source decision. Every rule can be checked by example, once: a criterion that shows it names
+inclusivity, dates and time zone, currency and rounding. Name the source or the
+decision it comes from. Every rule can be checked by example, once: a criterion that shows it names
 the rule (`### BR-001 Window and amount` over its table), or, when none does, the rule carries
 its own `Example:`. Never both. The rule holds the numbers; a criterion holds one case.
 

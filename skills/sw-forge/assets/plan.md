@@ -32,7 +32,7 @@ Rules: <BR and NFR IDs that constrain the code; the prompt pulls their text>
 
 ## Design docs
 
-<UI features with design documents only: each docs/design/ file the tasks add or update and the task that does it, or None with a reason. Delete this section otherwise.>
+<UI features with design documents only: each confirmed design file and the task that builds from it, or None with a reason. No task draws or changes one. Delete this section otherwise.>
 
 ## Verify
 

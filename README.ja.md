@@ -153,7 +153,7 @@ publish FEAT-001 to Jira
 
 ```text
 your-repo/.specwright/
-├── INDEX.md                         # ボードと次のステップ
+├── INDEX.md                         # ボードと次のステップ (fusion)
 ├── inputs/                          # 取り込んだ資料、アセット、スナップショット
 ├── analysis/                        # 資料マップ、アイデアブリーフ、共有の図
 ├── design/                          # プロジェクトのデザインセット
@@ -163,7 +163,7 @@ your-repo/.specwright/
 │   ├── review/                      # レビュー記録
 │   └── diagrams/                    # この機能の図
 ├── records/                         # 未解決の質問、決定、変更
-└── .metadata/                       # READ-FIRST.md、生成ファイルと実行時ファイル（無視対象）
+└── .metadata/                       # READ-FIRST.md (fusion)、生成ファイルと実行時ファイル（無視対象）
 ```
 
 複数プロジェクトのワークスペースでは、`.specwright/projects/<SCOPE>/` にプロジェクトごとのツリーを持ちます。`API:FEAT-003` のような参照でプロジェクト間をつなぎます。

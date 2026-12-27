@@ -14,7 +14,7 @@ reviewers, and a check of the debate record.
 One critic reviews every feature, at any depth. `review.py accept` waits for that review.
 One round: reviewers raise findings in one table, the author answers, the reviewer replies
 once to each rebutted blocker (withdrawn, or holds with evidence), then seal. A lens is one
-more reviewer this feature needs (critic, security, privacy, money, compliance, data,
+more reviewer this feature needs (security, privacy, money, compliance, data,
 experience, operations, performance, integration, or `domain:<field>`; at most 3).
 A persona (`persona:<role>`, at most 2, not counted as a lens)
 reads every criterion as one of the People the agreed idea brief names. The agent picks
@@ -72,11 +72,6 @@ _PERSON_CUT = re.compile(r"\s*(?::|—|–|\s-\s|\(|,)")
 # A lens: what its reviewer asks, and the words that show a feature touches it. The words only
 # find evidence in English text; the agent adds a lens they miss and says why.
 LENSES: dict[str, tuple[str, tuple[str, ...]]] = {
-    "critic": (
-        "Find ambiguity, contradictions (in the feature, its sources or the target feature for a "
-        "change), hidden assumptions, missing rules or edge cases, scope creep.",
-        (),
-    ),
     "security": (
         "Act as an attacker and as the person who answers for a breach. Who may do each action, "
         "and what stops everyone else? List missing permission rules, secrets in the wrong "
@@ -258,7 +253,8 @@ EVIDENCE = re.compile(
 )
 
 ROLE_BRIEF = {
-    "critic": LENSES["critic"][0],
+    "critic": "Find ambiguity, contradictions (in the feature, its sources or the target feature "
+    "for a change), hidden assumptions, missing rules or edge cases, scope creep.",
 }
 
 
@@ -430,6 +426,8 @@ def check_lenses(names: list[str] | None, persons: dict[str, str] | None = None)
     found: list[str] = []
     for raw in names or []:
         name = raw.strip().lower()
+        if name in ROLES:
+            continue  # it reviews every feature already
         if name.startswith(PERSONA):
             name = PERSONA + _slug(name[len(PERSONA) :])
             if name not in (persons or {}):

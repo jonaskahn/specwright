@@ -1,7 +1,7 @@
 # Conversion routes and limits
 
 Hash original bytes before conversion. Copy them unchanged into
-raw/<12-hex-prefix>-<filename>. Allocate the next four-digit SRC id from inbox
+raw/<12-hex-prefix>-<filename>. Allocate the next four-digit SRC id from the source
 filenames and registry references, including withdrawn ids; upsert that row only.
 Snapshots carry id, type, source_kind, source, source_version, fetched_at, sha256,
 converter, status, warnings and degraded. Include scope when resolved. Unknown
@@ -19,7 +19,7 @@ versions stay UNKNOWN, not a guessed timestamp.
 | XLSX, PPTX              | markitdown                               | Compare cells, order and totals                                |
 | PDF with fonts          | pdfinfo, pdffonts, pdftotext -layout     | Verify page count and prose                                    |
 | PDF without usable text | pdftoppm at 300 DPI then tesseract psm 6 | layout-lost, needs-visual-review                               |
-| PNG, JPEG               | tesseract psm 6                          | vi locale uses vie+eng                                         |
+| PNG, JPEG               | tesseract psm 6                          | `--locale vi` reads vie+eng                                       |
 | TIFF                    | Hold for verified page count             | Obtain bounded PDF or individual images                        |
 | DOC, XLS, PPT           | Hold for reviewed export                 | Export without macros in a trusted application                 |
 

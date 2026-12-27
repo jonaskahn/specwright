@@ -144,6 +144,7 @@ def create(
     # Exclusive creation protects a reservation made by another writer during allocation.
     with target.open("x", encoding="utf-8", newline="") as handle:
         handle.write(output)
+    (target.parent / ".gitkeep").unlink(missing_ok=True)  # it only held the reserved folder
     if milestone and fm["milestone"] not in [m["name"] for m in labels.milestones(root)]:
         labels.add_milestone(root, fm["milestone"])
     return target

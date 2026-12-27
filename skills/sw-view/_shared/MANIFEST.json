@@ -1,6 +1,6 @@
 {
  "files": {
-  "references/audience.md": "d8d52d762851",
+  "references/audience.md": "6e6024fe8600",
   "references/capabilities/knowledge.md": "9bdbd64199ae",
   "references/data-format.md": "629db4e8da19",
   "references/graph-model.md": "54e196d9737c",
@@ -95,7 +95,7 @@
   "scripts/kitlib/view_extract.py": "9fdcbd8a26dc",
   "scripts/kitlib/view_server.py": "a737f0e6e235",
   "scripts/kitlib/waves.py": "38e55f08a24c",
-  "scripts/kitlib/workspace.py": "c48a9d9d0251",
+  "scripts/kitlib/workspace.py": "ae11e2068a6f",
   "scripts/kitlib/writelog.py": "113369f30c20",
   "scripts/recap.py": "0ee7f5d96756",
   "scripts/runtime-pins.tsv": "171edd1c7961",

@@ -56,7 +56,7 @@ ticket breakdown become the split (`references/discover.md`, "Sources are materi
    matches, even a single one, are suggestions. Several features may be affected.
 8. Changed logic: run scripts/impact.py --source --item --source-quote --claim-quote to
    save an idempotent proposed CR. Both quotes must exist verbatim. This approves
-   nothing, edits no requirement and increments no revision.
+   nothing, and edits no requirement.
 
 ## Consumer check
 

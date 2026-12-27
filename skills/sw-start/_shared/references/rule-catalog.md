@@ -72,7 +72,7 @@ optimize, improve, enhance, minimize, maximize.
 
 ## L-015 implementation terms
 
-Matched in Goal, Acceptance criteria, Business rules and BO/BR cards (mirrors `IMPL` in
+Matched in Goal, Acceptance criteria, Business rules (mirrors `IMPL` in
 sw_lint.py): sql, endpoint, microservice, kafka, redis, react, database table, json,
 http 500.
 

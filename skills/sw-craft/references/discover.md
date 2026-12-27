@@ -5,7 +5,8 @@ Understand what they need, offer other ways to see it, and push back where it he
 anything is split into features or tasks.
 
 Nothing here writes a FEAT ID. The output is one idea brief (`assets/idea-brief.md`) with a
-purpose the owner agrees with, and Q/DEC records for every choice made.
+purpose the owner agrees with and one row in its `## Decisions` table for every choice made. A Q
+record is only for what stays open (`_shared/references/stop-and-ask.md`).
 
 ## How to run the conversation
 
@@ -82,7 +83,7 @@ Before shaping, give the user **2–3 directions** with honest trade-offs, and r
 Push back when you see a risk: an assumption nobody checked, a promise the operation cannot
 keep (for example a "ready in 10 minutes" choice at peak hour), a volume too small to justify
 the build, or a feature that serves the mockup rather than the user. Say it once, plainly,
-with the reason, then let the owner decide. Their decision becomes a DEC record.
+with the reason, then let the owner decide. Their decision is a row in the brief's `## Decisions`.
 
 ## Pace: good and bad
 

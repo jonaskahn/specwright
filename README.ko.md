@@ -153,7 +153,7 @@ publish FEAT-001 to Jira
 
 ```text
 your-repo/.specwright/
-├── INDEX.md                         # 보드와 다음 단계
+├── INDEX.md                         # 보드와 다음 단계 (fusion)
 ├── inputs/                          # 가져온 자료, 에셋, 스냅샷
 ├── analysis/                        # 자료 지도, 아이디어 브리프, 공용 다이어그램
 ├── design/                          # 프로젝트 디자인 세트
@@ -163,7 +163,7 @@ your-repo/.specwright/
 │   ├── review/                      # 리뷰 기록
 │   └── diagrams/                    # 이 기능의 다이어그램
 ├── records/                         # 열린 질문, 결정, 변경
-└── .metadata/                       # READ-FIRST.md, 생성 파일과 실행 파일(무시됨)
+└── .metadata/                       # READ-FIRST.md (fusion), 생성 파일과 실행 파일(무시됨)
 ```
 
 여러 프로젝트로 된 작업 공간은 `.specwright/projects/<SCOPE>/` 아래에 프로젝트마다 트리를 둡니다. `API:FEAT-003` 같은 참조로 서로 연결합니다.

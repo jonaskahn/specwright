@@ -153,7 +153,7 @@ You rarely need their names: sw-start sends your words to the right one. Call on
 
 ```text
 your-repo/.specwright/
-├── INDEX.md                         # Board and next steps
+├── INDEX.md                         # Board and next steps (fusion)
 ├── inputs/                          # Imported sources, assets, snapshots
 ├── analysis/                        # Source map, idea briefs, shared diagrams
 ├── design/                          # The project design set
@@ -163,7 +163,7 @@ your-repo/.specwright/
 │   ├── review/                      # Review records
 │   └── diagrams/                    # The feature's pictures
 ├── records/                         # Open questions, decisions, changes
-└── .metadata/                       # READ-FIRST.md; generated and run files (ignored)
+└── .metadata/                       # READ-FIRST.md (fusion); generated and run files (ignored)
 ```
 
 A multi-project workspace keeps one tree per project under `.specwright/projects/<SCOPE>/`; references like `API:FEAT-003` link across them.

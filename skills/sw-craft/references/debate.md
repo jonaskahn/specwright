@@ -5,9 +5,10 @@ write it. Reviewers find problems; the author defends or fixes; disputes reach t
 
 ## Independence
 - Best: one subagent per reviewer (Claude Code Task/agents, or any host that starts a fresh
-  context), each given only `review/FEAT-NNN.brief.md`. Record `independence: subagent`.
+  context), each given only `review/FEAT-NNN.brief.md`. `start` records that.
 - No subagents (chat): run each role as its own pass, re-reading only the brief's files and
-  ignoring your authoring reasoning. Record `independence: same-session`; the pack shows it.
+  ignoring your authoring reasoning. Start it with `start --independence same-session`; the pack
+  shows it.
 
 ## Roles
 No feature skips review. One `critic` reviews every feature, at any depth, and
@@ -26,9 +27,8 @@ passwords gets `security`; a billing product's "rename a label" feature gets non
    the core review would miss (money, personal data, security). No trigger list decides.
 2. `scripts/debate.py lenses --feat FEAT-NNN` is a hint only. It prints up to three lenses the
    words suggest, each with its lines. Drop one that does not matter here. Add one the words
-   missed: `critic` for a feature built from mixed or thin sources, text in another language,
-   or `domain:<field>` (`domain:clinical`, `domain:logistics`). At most three; the script
-   refuses a fourth.
+   missed, for example in text in another language, or `domain:<field>` (`domain:clinical`,
+   `domain:logistics`). At most three; the script refuses a fourth.
    Say each choice and its reason in one line; the owner may change it.
 3. `scripts/debate.py brief --feat FEAT-NNN --lens <name> ...` and `start` with the same
    `--lens` flags. Each lens is one more independent reviewer, briefed like the roles.
@@ -36,7 +36,6 @@ passwords gets `security`; a billing product's "rename a label" feature gets non
 
 | Lens | Asks |
 | --- | --- |
-| critic | Is anything ambiguous, contradictory, unsupported by sources, or out of scope? |
 | security | Who may do each action, and what stops everyone else? |
 | privacy | What personal data, seen by whom, kept how long, removed how? |
 | money | Is every amount, rounding, tax and limit right, and never applied twice? |

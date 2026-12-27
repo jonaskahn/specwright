@@ -484,6 +484,7 @@ def write_reserved(
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
     fsio.atomic_write(target, feature_doc)
+    (target.parent / ".gitkeep").unlink(missing_ok=True)  # it only held the reserved folder
     fsio.atomic_write(
         target.with_name(f"{feat}.coverage.json"),
         json.dumps(compiled.coverage, indent=1) + "\n",

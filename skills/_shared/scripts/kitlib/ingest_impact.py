@@ -1,4 +1,4 @@
-"""Evidence association proposals and immutable backups, not automatic revisions."""
+"""Evidence association proposals and immutable backups, not automatic edits."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def candidates(store: graph_query.Store, text: str) -> list[dict]:
 
 
 def propose(base: Path, source: str, target: str, source_quote: str, claim_quote: str) -> Path:
-    """Save a CR proposal only; no requirement edits, revisions or approval."""
+    """Save a CR proposal only; no requirement edits or approval."""
     scope = workspace.load(base / "project.yaml")["scope"]
     key = target if ":" in target else f"{scope}:{target}"
     ref = ids.parse_ref(key)
@@ -121,13 +121,10 @@ def backup(base: Path, relative: str) -> Path:
     if path.is_symlink() or not path.is_file():
         raise ValueError("backup requires an existing local artifact")
     if path.parts[len(base.resolve().parts)] not in (paths.ANALYSIS, paths.WORK):
-        raise ValueError("only authored artifacts may be revision-backed up")
+        raise ValueError("only authored artifacts may be backed up")
     data = path.read_bytes()
     digest = hashing.bytes_hash(data)
-    fm = frontmatter.parse(data.decode("utf-8")).fm or {}
-    revision = str(fm.get("revision", "unversioned"))
-    revision = re.sub(r"[^A-Za-z0-9_.-]", "_", revision)
-    target = workspace.safe_join(base, f".metadata/run/history/{relative}/{revision}-{digest}.bak")
+    target = workspace.safe_join(base, f".metadata/run/history/{relative}/{digest}.bak")
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
         with target.open("xb") as handle:

@@ -153,7 +153,7 @@ publish FEAT-001 to Jira
 
 ```text
 your-repo/.specwright/
-├── INDEX.md                         # 看板和下一步
+├── INDEX.md                         # 看板和下一步 (fusion)
 ├── inputs/                          # 导入的资料、素材、快照
 ├── analysis/                        # 资料地图、想法简报、共享图
 ├── design/                          # 项目设计集
@@ -163,7 +163,7 @@ your-repo/.specwright/
 │   ├── review/                      # 评审记录
 │   └── diagrams/                    # 该功能的图
 ├── records/                         # 未决问题、决定、变更
-└── .metadata/                       # READ-FIRST.md；生成文件和运行文件（已忽略）
+└── .metadata/                       # READ-FIRST.md (fusion)；生成文件和运行文件（已忽略）
 ```
 
 多项目工作区在 `.specwright/projects/<SCOPE>/` 下为每个项目保留一棵目录树；`API:FEAT-003` 这样的引用可以跨项目关联。
