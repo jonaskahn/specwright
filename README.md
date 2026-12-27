@@ -42,6 +42,17 @@ irm https://raw.githubusercontent.com/jonaskahn/specwright/main/install.ps1 | ie
 npx skills add jonaskahn/specwright -g
 ```
 
+**Claude Code plugin**
+
+In Claude Code, add the marketplace, then install the plugin and its six skills:
+
+```text
+/plugin marketplace add jonaskahn/specwright
+/plugin install specwright@specwright
+```
+
+Use `/sw-start` to start or continue a project.
+
 The installers ask which agents to set up, for all projects by default (`--project` / `-Project` for the current one). Rerun to update the skills. Skills need Python 3.10+ and Git, with no packages; the console needs Node 24+. More in [installation options](docs/install.md).
 
 ## Use cases
