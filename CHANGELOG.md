@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Finished work is saved, and one place says what is next
+- **Every finish saves the work.** The last step of a skill commits the files of the items it worked
+  on, written by hand or by a script, with the settings, sources, briefs and records. Before, only
+  files a script had logged were saved, and a changed `project.yaml` could block every later save.
+  Another agent's item stays out and is named.
+
 ### The agents audience writes only what agents use
 `fusion` is unchanged. In `agents`:
 - **Fewer files.** No `INDEX.md` boards, no knowledge map pages and no console data. `graph.py

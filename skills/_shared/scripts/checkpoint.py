@@ -3,6 +3,8 @@
 
   commit   stage only the spec files this command wrote (the write log says which), commit
            them, then push (never forced); --path names a hand-written file as this command's,
+           --station takes the files of each --item, the settings and the skill's own folders
+           too (finish.py passes it: the last step of a skill),
            --all commits every spec change like before; --sync rebases once on a push that
            someone beat, then pushes again (clean working tree only; a clash is undone)
   mode     show or set how far it goes: push (default), commit, off
@@ -48,6 +50,13 @@ def _parser():
         help="a spec file this command wrote by hand, not through a script (repeatable)",
     )
     run.add_argument(
+        "--station",
+        action="store_true",
+        help="the last step of a skill: also take the files of each --item, the project's "
+        "settings and the skill's own folders",
+    )
+    run.add_argument("--item", action="append", default=[], help="with --station (repeatable)")
+    run.add_argument(
         "--all",
         dest="everything",
         action="store_true",
@@ -86,6 +95,7 @@ def main(argv=None):
             claim=args.path,
             everything=args.everything,
             sync=args.sync,
+            station=args.item if args.station else None,
         )
         print(result.line())
         return result.exit_code

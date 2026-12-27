@@ -310,9 +310,9 @@ def _share_later(root: Path, scope: str, base: Path, feat: str, subject: str) ->
 def _share(root: Path, scope: str, base: Path, feat: str, subject: str) -> None:
     """Commit and push the claim or the result at once, so other machines and the team see it.
 
-    Only the feature's own files (its tasks, its plans, its design review) and the notes that go
-    with them are taken. A failed push or a clash is a warning on stderr: the status is written
-    here either way, and the next share or `checkpoint.py commit` carries it.
+    Only the feature's own files (its tasks, its plans, its change requests, its design review)
+    and the notes that go with them are taken. A failed push or a clash is a warning on stderr:
+    the status is written here either way, and the next share or `checkpoint.py commit` carries it.
     """
     mode = checkpoint.mode_for(root, scope)
     if mode != "push":
@@ -325,6 +325,9 @@ def _share(root: Path, scope: str, base: Path, feat: str, subject: str) -> None:
             return
     names = [claims.feature_file(base, feat), *paths.plans_of(base, feat)]
     names += designreview.files(base, feat)
+    for cr in paths.crs_of(base, feat):
+        names += [paths.cr_file(base, feat, cr), paths.cr_tasks_file(base, feat, cr)]
+        names += paths.cr_plans_of(base, feat, cr)
     claim = [str(p) for p in names if p is not None and p.is_file()]
     result = checkpoint.commit(root, scope, "sw-forge", subject, claim=claim, sync=True)
     print(f"share: {result.line()}", file=sys.stderr)

@@ -7,9 +7,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
-from kitlib import checkpoint, miniyaml, workspace, writelog
+from kitlib import activity, checkpoint, miniyaml, workspace, writelog
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "skills/_shared/scripts/checkpoint.py"
@@ -370,6 +371,53 @@ class CheckpointTests(unittest.TestCase):
         tasks = self.draft("FEAT-001.tasks.md", "tasks\n", skill="sw-forge")
         result = self.run_commit(claim=[str(tasks)])
         self.assertEqual(result.status, "blocked")
+
+    def test_the_last_step_takes_the_item_in_hand_and_the_settings(self):
+        # Written by hand or by a script that logs nothing: the finish saves them all the same.
+        self.hand()
+        self.hand("FEAT-002.feature.md", "someone else\n")
+        manifest = self.root / "project.yaml"
+        manifest.write_text(manifest.read_text() + "note: x\n")
+        (self.root / "stack.yaml").write_text("layers: {}\n")
+        brief = self.root / "analysis/ideas/IDEA-refund.md"
+        brief.write_text("# idea\n")
+        result = self.run_commit(station=["REF:FEAT-001"])
+        self.assertEqual(result.status, "committed")
+        files = " ".join(self.committed())
+        for name in ("FEAT-001.feature.md", "project.yaml", "stack.yaml", "IDEA-refund.md"):
+            self.assertIn(name, files)
+        self.assertEqual(result.left, [".specwright/work/general/FEAT-002/FEAT-002.feature.md"])
+
+    def test_a_logged_then_edited_manifest_never_blocks_the_last_step(self):
+        manifest = self.root / "project.yaml"
+        self.log("sw-craft", manifest)
+        manifest.write_text(manifest.read_text() + "note: x\n")
+        self.hand()
+        self.assertEqual(self.run_commit(station=["FEAT-001"]).status, "committed")
+        self.assertEqual(git(self.repo, "status", "--porcelain", "--", ".specwright"), "")
+
+    def test_the_last_step_leaves_what_another_agent_is_working_on(self):
+        brief = self.root / "analysis/ideas/IDEA-other.md"
+        brief.write_text("# half written\n")
+        with unittest.mock.patch.dict(os.environ, {"SPECWRIGHT_AGENT": "second"}):
+            activity.mark(self.root, "REF", "working", ["IDEA-other"], "sw-craft", "writing")
+        self.hand()
+        result = self.run_commit(station=["FEAT-001"])
+        self.assertEqual(result.left, [".specwright/analysis/ideas/IDEA-other.md"])
+
+    def test_one_mixed_file_stays_behind_and_the_rest_is_saved(self):
+        first = "### TASK-001-1 - one\n\n- Status: planned\n- Do the thing.\n"
+        tasks = self.hand("FEAT-001.tasks.md", first)
+        self.run_commit(station=["FEAT-001"])
+        tasks.write_text(first.replace("planned", "done"))
+        self.hand(text="# feature, changed\n")
+        result = self.run_commit(station=["FEAT-001"])
+        self.assertEqual(result.status, "committed")
+        self.assertEqual(result.mixed, [".specwright/work/general/FEAT-001/FEAT-001.tasks.md"])
+        self.assertIn("that role's finish takes it", result.line())
+        built = self.run_commit(skill="sw-forge", station=["FEAT-001"])
+        self.assertIn(".specwright/work/general/FEAT-001/FEAT-001.tasks.md", self.committed())
+        self.assertEqual(built.left, [])
 
     def test_everything_commits_every_spec_change_whoever_wrote_it(self):
         self.draft()

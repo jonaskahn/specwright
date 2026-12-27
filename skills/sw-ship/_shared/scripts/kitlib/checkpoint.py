@@ -6,10 +6,13 @@ repository is neither committed nor reordered, and it never forces, never skips 
 rewrites history. A failure is reported in words; the files stay as they are.
 
 Which files are this command's comes from the write log (kitlib/writelog.py): the files its own
-operations wrote since they were last committed, plus the files it names (`claim`). A changed
-file it did not write is left alone (another role's work, a person's edit) and reported as left.
+operations wrote since they were last committed, plus the files it names (`claim`). The last step
+of a skill (`station`, `in_hand`) also takes the files of the items it worked on, written by hand
+or not, and the project's settings. A changed file outside that is left alone (another role's
+work, a person's edit) and reported as left.
 A file it did write that also holds something else (another role wrote it too, or it was edited
 after the logged write) cannot be split in a commit: nothing is committed and the files are named.
+At the last step of a skill only that file stays behind, named, and the rest is committed.
 `everything` stages every spec change, as before.
 
 The manifest key ``checkpoint`` sets how far it goes: ``push`` (the default), ``commit`` or
@@ -24,7 +27,18 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from kitlib import activity, chain, fsio, history, markdown, miniyaml, paths, workspace, writelog
+from kitlib import (
+    activity,
+    chain,
+    frontmatter,
+    fsio,
+    history,
+    markdown,
+    miniyaml,
+    paths,
+    workspace,
+    writelog,
+)
 
 MODES = ("off", "commit", "push")
 DEFAULT_MODE = "push"
@@ -64,6 +78,27 @@ BOOKKEEPING = frozenset(
     }
 )
 
+# Settings and starter files the kit's scripts write: they go with whatever skill finishes next.
+SETTINGS = frozenset(
+    {
+        workspace.FLAT_MANIFEST,
+        workspace.PROGRAM_MANIFEST,
+        "stack.yaml",
+        paths.GUIDE_NAME,
+        ".gitignore",
+    }
+)
+# The folders one skill fills outside a feature: what was given, understood, designed, decided.
+FOLDERS = {
+    "sw-craft": (
+        f"{paths.INPUTS}/",
+        f"{paths.ANALYSIS}/",
+        f"{paths.DESIGN_SET}/",
+        f"{paths.RECORDS}/",
+    ),
+    "sw-start": (f"{paths.WORK}/{paths.FOUNDATION_GROUP}/", f"{paths.INPUTS}/"),
+}
+
 BUSY = ("MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply")
 SUBJECT_MAX = 72
 PUSH_SECONDS = 60
@@ -80,6 +115,8 @@ class Result:
     where: str = ""
     #: changed spec files this command did not write; left as they are
     left: list[str] = field(default_factory=list)
+    #: files of this command that also hold another role's change; left when the rest is committed
+    mixed: list[str] = field(default_factory=list)
 
     @property
     def exit_code(self) -> int:
@@ -102,10 +139,15 @@ class Result:
         )
 
     def _left(self) -> str:
-        if not self.left:
-            return ""
-        shown = ", ".join(self.left[:3]) + (" …" if len(self.left) > 3 else "")
-        return f" · left uncommitted (not written by this command): {shown}"
+        told = ""
+        for names, why in (
+            (self.mixed, "holds another role's change too, that role's finish takes it"),
+            (self.left, "not written by this command"),
+        ):
+            if names:
+                shown = ", ".join(names[:3]) + (" …" if len(names) > 3 else "")
+                told += f" · left uncommitted ({why}): {shown}"
+        return told
 
 
 def mode_of(manifest: dict) -> str | None:
@@ -181,7 +223,8 @@ def _paths(top: Path, root: Path, scope: str | None) -> list[str]:
     base = workspace.scope_dir(root, scope) if scope else root
     wanted = [base]
     if scope and (root / workspace.PROGRAM_MANIFEST).is_file():
-        wanted.append(root / workspace.PROGRAM_MANIFEST)
+        shared = (workspace.PROGRAM_MANIFEST, paths.GUIDE_NAME, ".gitignore")
+        wanted += [root / name for name in shared]
     specs = [str(p.resolve().relative_to(top)) or "." for p in wanted if p.exists()]
     prefix = str(base.resolve().relative_to(top))
     skip = [f":(exclude,glob){(prefix + '/' if prefix != '.' else '')}{d}" for d in DERIVED]
@@ -350,6 +393,51 @@ def _claimed(base: Path, items: list[str] | None) -> set[str]:
     return found
 
 
+def _named(rel: str, items: set[str]) -> bool:
+    """True when a path belongs to one of these items: its folder, or a file named after it."""
+    return any(
+        part == item or part.startswith((f"{item}.", f"{item}--"))
+        for part in rel.split("/")
+        for item in items
+    )
+
+
+def _others_items(base: Path) -> set[str]:
+    """Items another agent or person noted as being worked on and has not finished."""
+    mine = (activity.who(), activity.person(base)["user"])
+    held = activity.open_items(base).items()
+    return {item for who, items in held if who != mine for item in items}
+
+
+def in_hand(base: Path, names: list[str], skill: str, items: list[str]) -> set[str]:
+    """The changed files a skill's last step takes, logged or not (project-relative names).
+
+    The files of the items it worked on, the records that affect them, the settings and starter
+    files, and the skill's own folders outside a feature, except what another agent or person
+    is working on right now."""
+    bare = {item.split(":")[-1] for item in items}
+    others = _others_items(base) - bare
+    taken = set()
+    for rel in names:
+        file = base / rel
+        if (
+            rel in SETTINGS
+            or rel in writelog.SHARED_STATE
+            or file.name == ".gitkeep"
+            or rel.startswith(f"{paths.META}/")
+            or _named(rel, bare)
+        ):
+            taken.add(rel)
+        elif rel.startswith(f"{paths.RECORDS}/") and file.is_file():
+            fm = frontmatter.parse(file.read_text(encoding="utf-8")).fm or {}
+            affects = {str(a).split(":")[-1] for a in fm.get("affects") or []}
+            if affects & bare or (skill == "sw-craft" and not affects & others):
+                taken.add(rel)
+        elif rel.startswith(FOLDERS.get(skill, ())) and not _named(rel, others):
+            taken.add(rel)
+    return taken
+
+
 def _rel(top: Path, base: Path, name: str) -> str | None:
     """The project-relative path of a repository-relative one; None outside the project."""
     try:
@@ -366,8 +454,13 @@ def _verdict(
     writes: dict[str, list[writelog.Write]],
     skill: str,
     claimed: set[str],
+    hand: set[str],
 ) -> str:
     """`owned`, `left` or `unproven` for one changed file (see `select`)."""
+    if rel in hand:
+        # The BA's last step never takes a build status it did not write.
+        mixed = skill == "sw-craft" and _dev_progress_inside(top, name, (top / name).resolve())
+        return "unproven" if mixed else "owned"
     pending = _pending(writes.get(rel, []), _head_digest(top, name))
     mine = [w for w in pending if w.skill == skill]
     others = [w for w in pending if w.skill != skill]
@@ -386,7 +479,12 @@ def _verdict(
 
 
 def select(
-    top: Path, base: Path, changed: list[str], skill: str, claim: list[str] | None = None
+    top: Path,
+    base: Path,
+    changed: list[str],
+    skill: str,
+    claim: list[str] | None = None,
+    station: list[str] | None = None,
 ) -> tuple[list[str], list[str], list[str]]:
     """Split the changed files into (this command's, left alone, not provably this command's).
 
@@ -397,13 +495,17 @@ def select(
     or that was edited after its last logged write, is not provable: a commit would take the
     other party's change along, so the caller stops.
 
+    `station` (the items a skill's last step worked on, maybe none) also takes `in_hand`.
+
     The files every script appends to (the write log, the activity notes, a file's history) go
     with the files they describe: with this command's when it has any, else they stay unstaged
-    and are not reported.
+    and are not reported. A skill's last step also saves them when nothing else is changed.
     Names are relative to the repository.
     """
     writes = writelog.writes(base / paths.WRITE_LOG)
     claimed = _claimed(base, claim)
+    rels = [rel for rel in (_rel(top, base, name) for name in changed) if rel is not None]
+    hand = set() if station is None else in_hand(base, rels, skill, station)
     owned: list[str] = []
     left: list[str] = []
     unproven: list[str] = []
@@ -411,18 +513,20 @@ def select(
     for name in changed:
         rel = _rel(top, base, name)
         if rel is None:
-            left.append(name)  # outside the project: the program manifest, say
+            # Outside the project: the program's own settings.
+            (left if station is None else owned).append(name)
         elif rel in BOOKKEEPING or rel.endswith(history.SUFFIX):
             notes[rel] = name
         else:
-            verdict = _verdict(top, base, name, rel, writes, skill, claimed)
+            verdict = _verdict(top, base, name, rel, writes, skill, claimed, hand)
             {"owned": owned, "left": left, "unproven": unproven}[verdict].append(name)
     taken = {_rel(top, base, name) for name in owned}
+    alone = station is not None and not left and not unproven
     for rel, name in notes.items():
         if rel.endswith(history.SUFFIX):
             ours = history.source_of(base / rel).relative_to(base).as_posix() in taken
         else:
-            ours = bool(taken)
+            ours = bool(taken) or alone
         if ours:
             owned.append(name)
     return sorted(owned), sorted(left), sorted(unproven)
@@ -437,11 +541,13 @@ def commit(
     claim: list[str] | None = None,
     everything: bool = False,
     sync: bool = False,
+    station: list[str] | None = None,
 ) -> Result:
     """Commit the spec files this command wrote; push when the mode and the repository allow it.
 
     `sync`: when the push is refused because someone pushed first, rebase on theirs once and
-    push again (`_catch_up`), so a claim or a result reaches the team at once."""
+    push again (`_catch_up`), so a claim or a result reaches the team at once.
+    `station`: this is a skill's last step, for these items (`in_hand`)."""
     chosen = mode or mode_for(root, scope)
     if chosen == "off":
         return Result("off", "set with: checkpoint.py mode --set commit")
@@ -459,11 +565,14 @@ def commit(
     if not names:
         return Result("nothing", "no spec file changed")
     left: list[str] = []
+    mixed: list[str] = []
     if everything:
         pathspec = specs
     else:
         base = (workspace.scope_dir(root, scope) if scope else root).resolve()
-        owned, left, unproven = select(top, base, names, skill, claim)
+        owned, left, unproven = select(top, base, names, skill, claim, station)
+        if station is not None and owned:
+            mixed, unproven = unproven, []
         if unproven:
             return Result(
                 "blocked",
@@ -485,13 +594,13 @@ def commit(
         pathspec = [f":(literal){name}" for name in owned]
     added = _git(top, "add", "-A", "--", *pathspec)
     if added.returncode != 0:
-        return Result("blocked", _reason(added), left=left)
+        return Result("blocked", _reason(added), left=left, mixed=mixed)
     done = _git(top, "commit", "-q", "-m", _subject(skill, subject), "--", *pathspec)
     if done.returncode != 0:
-        return Result("blocked", _reason(done), left=left)
+        return Result("blocked", _reason(done), left=left, mixed=mixed)
     sha = _git(top, "rev-parse", "--short", "HEAD").stdout.strip()
     if chosen != "push":
-        return Result("committed", "push is off", sha, left=left)
+        return Result("committed", "push is off", sha, left=left, mixed=mixed)
     pushed, detail, where = _push(top)
     if pushed is False and sync:
         names = [p.removeprefix(":(literal)") for p in pathspec if not p.startswith(":(exclude")]
@@ -500,4 +609,4 @@ def commit(
             pushed, detail, again = caught
             where = again or where
             sha = _git(top, "rev-parse", "--short", "HEAD").stdout.strip() or sha
-    return Result("committed", detail, sha, pushed, where, left)
+    return Result("committed", detail, sha, pushed, where, left, mixed)

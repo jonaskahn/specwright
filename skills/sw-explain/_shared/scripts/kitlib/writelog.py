@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import secrets
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -212,9 +213,17 @@ def operation(
 
 # Shared state several tools rewrite, and files a worker (not a script) owns, are not judged.
 SHARED_STATE = frozenset(
-    {".metadata/id-registry.md", ".metadata/rtm.md", ".metadata/asset-registry.md"}
+    {
+        ".metadata/id-registry.md",
+        ".metadata/rtm.md",
+        ".metadata/asset-registry.md",
+        "project.yaml",
+        "stack.yaml",
+    }
 )
 WORKER_OWNED = ("analysis/candidates/",)
+# A change request is created by a script and then filled in by hand.
+_CHANGE = re.compile(r"(?:.*/)?changes/(?:.*/)?CR-\d")
 
 
 def logged_files(path: str | Path) -> dict[str, str]:
@@ -247,7 +256,7 @@ def drift(path: str | Path) -> list[str]:
     last = logged_files(log)
     found = []
     for name, digest in sorted(last.items()):
-        if name in SHARED_STATE or name.startswith(WORKER_OWNED):
+        if name in SHARED_STATE or name.startswith(WORKER_OWNED) or _CHANGE.match(name):
             continue
         target = base / name
         if not target.is_file():

@@ -337,6 +337,31 @@ def read(base: Path, limit: int = 40) -> list[dict[str, Any]]:
     return found[:limit]
 
 
+def open_items(base: Path) -> dict[tuple[str, str], list[str]]:
+    """The items each agent (name, person) noted as working on and did not finish, newest first."""
+    me = person(base)["user"]
+    done: set[tuple[str, str, str]] = set()
+    held: dict[tuple[str, str], list[str]] = {}
+    for entry in read(base, KEEP):
+        who = (str(entry.get("who")), str(entry.get("user") or me))
+        for item in _ITEM.finditer(str(entry.get("item") or "")):
+            key = (*who, item.group(2))
+            if entry.get("mark") == "done":
+                done.add(key)
+            elif (
+                entry.get("mark") == "working"
+                and key not in done
+                and item.group(2) not in held.setdefault(who, [])
+            ):
+                held[who].append(item.group(2))
+    return held
+
+
+def in_hand(base: Path) -> list[str]:
+    """The items this agent said it works on and has not finished."""
+    return open_items(base).get((who(), person(base)["user"]), [])
+
+
 def agents(notes: list[dict[str, Any]], now: datetime | None = None) -> list[dict[str, Any]]:
     """Per agent seen lately and not finished: what it works on and its last step.
 

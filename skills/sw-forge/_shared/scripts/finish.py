@@ -361,6 +361,7 @@ def main(argv=None):
     # Who finished what, for the console and the next agent's first look (kitlib/activity.py).
     # Written before the checkpoint, so a team that commits the spec shares it. Status first and
     # last (kernel.md): an item finished here with no "working" note before it is named.
+    worked_on = a.item or activity.in_hand(base)  # read before "done" closes them
     try:
         unstarted = _not_started(base, scope, a.item)
         if unstarted:
@@ -388,6 +389,8 @@ def main(argv=None):
                 a.skill,
                 "--subject",
                 a.subject,
+                "--station",
+                *(part for item in worked_on for part in ("--item", item)),
                 "--cwd",
                 str(base),
                 *sc,
