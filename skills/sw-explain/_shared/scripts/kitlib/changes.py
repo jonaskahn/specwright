@@ -382,6 +382,25 @@ def pending(fm: dict[str, Any], home: str) -> list[str]:
     return [feat for feat in affected(fm, home) if feat not in done]
 
 
+def _unlanded(body: str, landed: str) -> list[str]:
+    """Proposed wording that the Delta carries into no story: it would stay in the CR, unread."""
+    section = markdown.sections(body).get("Proposed wording")
+    if section is None:
+        return []
+
+    def plain(text: str) -> str:
+        return " ".join(re.sub(r"[>*`]|^\s*-\s", " ", text, flags=re.M).split())
+
+    landed = plain(landed)
+    lines = section.text.split("Proposed:", 1)[-1].splitlines()
+    lost = [line for line in map(plain, lines) if line and line not in landed]
+    return [
+        f"Proposed wording is in no Delta row: {line[:80]!r}; add a reword row (its rule or "
+        "criterion as Target, the old words under Was, the new under Now) or delete the line"
+        for line in lost
+    ]
+
+
 def check(base: Path, feat: str, cr: str) -> dict[str, Any]:
     """Everything that keeps a CR from being accepted; `pass` is true when nothing does.
 
@@ -415,8 +434,10 @@ def check(base: Path, feat: str, cr: str) -> dict[str, Any]:
     held = _check_rows(cr, rows, bodies) + unmatched
     findings += held
     if not held:
+        landed = {s: landing.rewrite(bodies[s], s, rows, blocks, cr) for s in stories}
         for story in stories:
-            findings += landing.rewrite(bodies[story], story, rows, blocks, cr).problems
+            findings += landed[story].problems
+        findings += _unlanded(body, " ".join(text.body for text in landed.values()))
     acs = {ac: s for s, text in bodies.items() for ac in _acs(text)}
     changed = {t for row in rows if row.action in ("change", "remove") for t in row.targets}
     for item in must_not_change(body):
@@ -1354,6 +1375,51 @@ def all_states(base: Path) -> dict[str, list[dict[str, Any]]]:
 def open_for(base: Path, feat: str) -> list[str]:
     """IDs of the feature's nested CRs that are not applied or withdrawn."""
     return [s["id"] for s in states(base, feat) if s["status"] not in CLOSED]
+
+
+def open_rows(base: Path, scope: str, stories: set[str] | None = None) -> list[dict[str, Any]]:
+    """Each open change as a hand-off row (kitlib/handoff.py), so "what is next" never misses one.
+
+    Nested ones, and in-place ones whose feature was not edited yet (after the edit the feature's
+    own accept is what waits). `stories` keeps only the changes that reach these features."""
+    rows = []
+    for home, found in all_states(base).items():
+        for state in found:
+            if state["status"] not in CLOSED and (not stories or stories & set(state["stories"])):
+                rows.append(
+                    {
+                        "id": f"{scope}:{state['id']}",
+                        "kind": "cr",
+                        "feature": home,
+                        "stage": state["stage"],
+                        "tasks": state["tasks"]["state"],
+                        "blockers": state["blockers"],
+                        "next": state["next"],
+                    }
+                )
+    folder = base / paths.CHANGES
+    for path in sorted(folder.glob("CR-*.md")) if folder.is_dir() else []:
+        fm = frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}
+        if fm.get("subtype") != "in-place" or fm.get("status") not in OPEN:
+            continue
+        feat = str(fm.get("base") or "").split(":")[-1]
+        doc = paths.feature_doc(base, feat)
+        if (stories and feat not in stories) or not doc.is_file():
+            continue
+        if hashing.draft_hash(doc.read_text(encoding="utf-8")) == fm.get("base_hash"):
+            cr = str(fm.get("id"))
+            rows.append(
+                {
+                    "id": f"{scope}:{cr}",
+                    "kind": "cr",
+                    "feature": feat,
+                    "stage": "edit",
+                    "tasks": "",
+                    "blockers": [],
+                    "next": f"fill the Delta of {cr}, edit {feat} top down, then accept it again",
+                }
+            )
+    return rows
 
 
 # ---- creating -----------------------------------------------------------------------------------

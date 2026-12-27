@@ -12,6 +12,7 @@ from kitlib import (
     console_act,
     data_export,
     frontmatter,
+    handoff,
     hashing,
     increment,
     landing,
@@ -434,6 +435,60 @@ class FlowTests(Nested):
         item = json.loads(text)[0]
         self.assertEqual(item["stage"], "build")
         self.assertTrue(item["blockers"], "the plan still names placeholder files")
+
+
+class NextStepTests(Nested):
+    """Built work with an open change is not finished: "what is next" names it."""
+
+    def next(self, done=None):
+        rows = [
+            {
+                "id": "REF:FEAT-001",
+                "station": "plan",
+                "condition": "complete",
+                "status": "done",
+            }
+        ]
+        rows = handoff.annotate(self.root, "REF", rows)
+        return handoff.suggest(handoff.decide(rows, done=done), rows, self.base)
+
+    def test_each_stage_of_a_change_is_the_next_step(self):
+        self.assertNotIn("changes", self.next("sw-craft"), "nothing is open")
+        cr = self.open()
+        key = f"REF:{cr}"
+        found = self.next("sw-craft")
+        self.assertEqual((found["mode"], found["items"]), ("continue", [key]), "fill it in")
+        self.write(cr)
+        found = self.next("sw-craft")
+        self.assertEqual((found["mode"], found["waiting"][0]["item"]), ("stop", key))
+        self.assertIn("accept", found["waiting"][0]["why"])
+        self.accept(cr)
+        self.assertEqual(self.next("sw-craft")["items"], [key], "its tasks are missing")
+        self.split(cr)
+        self.assertEqual(self.next("sw-craft")["waiting"][0]["kind"], "decision")
+        changes.confirm_tasks(self.base, "FEAT-001", cr)
+        found = self.next("sw-craft")
+        self.assertEqual(found["plan_next"], [key])
+        self.assertEqual(found["menu"][0]["args"], ["--feat", "FEAT-001", "--cr", cr])
+
+    def test_the_forge_scope_and_the_graph_name_it(self):
+        cr = self.open()
+        self.write(cr)
+        self.accept(cr)
+        self.split(cr)
+        changes.confirm_tasks(self.base, "FEAT-001", cr)
+        code, found = self.forge("scope")
+        self.assertEqual((code, found["gate"]), (0, "change"))
+        self.assertEqual(found["changes"][0]["command"], f"--feat FEAT-001 --cr {cr}")
+
+    def test_rule_wording_no_row_carries_is_refused(self):
+        cr = self.open()
+        path = self.write(cr)
+        text = path.read_text()
+        path.write_text(text + "\n## Proposed wording\n\n- BR-001 A rule nobody carries.\n")
+        found = changes.check(self.base, "FEAT-001", cr)["findings"]
+        self.assertEqual(len(found), 1)
+        self.assertIn("add a reword row", found[0])
 
 
 class CollisionTests(Nested):

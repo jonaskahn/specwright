@@ -26,7 +26,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import graph, graph_query, handoff, live, workspace  # noqa: E402
+from kitlib import graph, graph_query, handoff, live, paths, workspace  # noqa: E402
 
 SKILLS = (
     "sw-start",
@@ -97,7 +97,12 @@ def main(argv=None):
             store = graph_query.Store(root, scope)
         rules = workspace.governance(root, scope)
         flow = args.flow or rules["flow"]
-        rows = graph_query.board(store, args.item) if args.item else graph_query.board(store)
+        item = args.item
+        if item and item.split(":")[-1].startswith("CR-"):
+            # A change is worked on under its feature.
+            found = paths.find_cr(workspace.scope_dir(root, scope), item.split(":")[-1])
+            item = f"{scope}:{found[0]}" if found else item
+        rows = graph_query.board(store, item) if item else graph_query.board(store)
         rows = handoff.annotate(root, scope, rows)
         answer = handoff.decide(
             rows,

@@ -103,6 +103,8 @@ work depending on it and continue independent items. A non-blocking question cha
      `waiting`, in one batch, with 2–3 ready replies.
    - A `done` or `stop` answer with a `menu` ends with its `ask` as one question, the menu
      entries as the options (the recommended one first, `later` last). See "Next step menu".
+   - `changes`, with any mode: change requests that are not applied yet, each with its `next`
+     step. Built work with an open change is not finished; name them in the summary.
    - `done`: report the delivery (feature, plan, tasks, agent prompts) and stop.
 4. After the next skill finishes, repeat from step 1. The chain ends only at a stop or done.
 

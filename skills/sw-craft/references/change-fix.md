@@ -74,7 +74,10 @@ feature and action:
   Prefer it: it needs no new criterion text. It is the only way to change a rule.
 - `change` and `add` write the full criterion under Delta criteria (`Changes: AC-002-3`,
   `Changes: new FEAT-002`). `remove` gives the reason as Source. `keep` records a criterion left
-  as it is. Rule edits go under Proposed wording.
+  as it is.
+- A rule that moves needs its own `reword` row beside the criteria (Target `BR-001`, the old words
+  under Was, the new under Now), with those two columns in the table. Nothing else carries a rule
+  into the feature and the build brief; `chain.py check` refuses wording that no row carries.
 - What the table does not name stays, and its tests stay green. Write a Must not change section
   only to name criteria this change could easily break.
 

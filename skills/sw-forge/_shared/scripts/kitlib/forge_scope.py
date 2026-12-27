@@ -11,6 +11,7 @@ from typing import Any
 
 from kitlib import (
     blockers,
+    changes,
     claims,
     coderoots,
     deps,
@@ -869,7 +870,14 @@ def detect_scope(
     frozen_task = task_scope and any(
         i["selection"]["task"] in i["in_flight"]["frozen"] for i in eligible
     )
-    if not eligible or frozen_task:
+    open_changes = [
+        {**c, "command": f"--feat {c['feature']} --cr {c['id'].split(':')[-1]}"}
+        for c in changes.open_rows(base, scope, {i["feature"] for i in items})
+    ]
+    if not eligible and any(c["stage"] in ("plan", "build") for c in open_changes):
+        # Built work with an accepted change: its plan or its tasks are what is ready.
+        gate_label = "change"
+    elif not eligible or frozen_task:
         gate_label = "stop"
     elif ask_foundation:
         # The owner put the foundation off at sw-start or sw-craft; it is decided here, before
@@ -898,6 +906,7 @@ def detect_scope(
         },
         "open_plans": open_plans,
         "ready": [i["feature"] for i in eligible],
+        "changes": open_changes,
         "taken": {i["feature"]: i["taken"] for i in items if i.get("taken")},
         "nothing_ready": _nothing_ready(base, items, open_plans) if not eligible else None,
         # Tasks nobody can work on now, with their reason in the tasks file; they hold nothing,

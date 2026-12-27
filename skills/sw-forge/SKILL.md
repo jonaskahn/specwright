@@ -42,7 +42,8 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      are in `references/scope-gate.md` (Claims and take-over, Order). Planning claims a free
      task (`Status by:`) and pushes the claim at once; `git pull` before you plan. Take over a
      task only after the person who holds it says yes. **Nothing ready** (`gate: stop`) → say
-     who builds what and what waits, and stop: write no plan and no code.
+     who builds what and what waits, and stop: write no plan and no code. **A change request
+     of built work** (`gate: change`, or any row in `changes`) → its `next` line says the step.
    - **Order.** The foundation leads, then the skeletons, then the current milestone, the wave
      and the ID (`references/scope-gate.md`, Order). The person may pick any eligible feature;
      a later milestone is never refused. The foundation and the skeletons hold **plans** only,
@@ -100,8 +101,10 @@ tasks as a new plan. That is how an in-place change reaches the plan
 (`_shared/references/chain.md`, Changes). It is allowed only while the feature is untouched:
 no task of it started.
 A nested CR (a change to touched features) has its own tasks and plan
-(`work/<group>/FEAT-NNN/changes/CR-NNN/`) and its own brief (`task_prompts.py --cr CR-NNN`, then
-`session start|end CR-NNN/1`); the features' own plans and evidence stay.
+(`work/<group>/FEAT-NNN/changes/CR-NNN/`). In order: `chain.py draft FEAT-NNN --cr CR-NNN --layer
+plan`, fill it (after its tasks changed: `chain.py stamp FEAT-NNN --cr CR-NNN`), `forge.py plan
+--feat FEAT-NNN --cr CR-NNN`, `task_prompts.py --cr CR-NNN`, `session start|end CR-NNN/1`. The
+features' own plans and evidence stay.
 Decisions made while planning: record a DEC on the feature and send the change up the chain
 (feature, tasks, then this plan; `chain.py apply DEC-NNN --to FEAT-NNN --layer plan`).
 `chain.py status` shows nothing stale or pending before prompts are handed over.

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from kitlib import blockers, frontmatter, paths, schema, workspace
+from kitlib import blockers, changes, frontmatter, paths, schema, workspace
 
 STATION_ORDER = ("shape", "spec", "review", "tasks", "plan", "publish")
 # Which skill owns each station. The BA skill holds shape, spec, review and tasks; the Dev skill
@@ -74,10 +74,27 @@ def _raised_by(base: Path, wanted: set[str]) -> dict[str, str]:
     return found
 
 
+# Where an open change stands (changes.state_of) on the same stations as a feature. An in-place
+# change that was not applied to its feature yet is `edit`.
+CHANGE_STATION = {
+    "edit": "spec",
+    "accept": "review",
+    "tasks": "tasks",
+    "plan": "plan",
+    "build": "plan",
+}
+
+
 def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
     """Add the open business questions of each feature row, and the open technical concerns
-    that must be decided before its plan (read from records, not the graph)."""
+    that must be decided before its plan (read from records, not the graph), then a row for each
+    open change of these features: built work with a change is not finished."""
     base = workspace.scope_dir(root, scope)
+    stories = {r["id"].split(":")[-1] for r in rows if ":FEAT-" in r.get("id", "")}
+    for change in changes.open_rows(base, scope, stories) if stories else []:
+        station, building = CHANGE_STATION[change["stage"]], change["stage"] == "build"
+        status = "in-development" if building else "accepted"
+        rows.append({**change, "station": station, "condition": "in-progress", "status": status})
     for row in rows:
         if row.get("kind", "feat") == "feat" and ":FEAT-" in row.get("id", ""):
             feat = row["id"].split(":")[-1]
@@ -99,8 +116,25 @@ def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
     return rows
 
 
+def _change_next(row: dict, done: str | None) -> dict:
+    """The same answer for an open change request; its own `next` line says the step."""
+    rid, stage = row["id"], row["stage"]
+    if stage == "build":
+        return {"item": rid, "complete": True}
+    if stage == "plan":
+        if done == STATION_SKILL["plan"]:
+            return {"item": rid, "wait": "blocked", "why": row["next"]}
+        return {"item": rid, "skill": STATION_SKILL["plan"]}
+    shown = (stage == "accept" and not row["blockers"]) or row["tasks"] in ("unconfirmed", "stale")
+    if done == STATION_SKILL["review"] and shown:
+        return {"item": rid, "wait": "decision", "why": row["next"]}
+    return {"item": rid, "skill": STATION_SKILL["review"]}
+
+
 def _row_next(row: dict, done: str | None) -> dict:
     """What one board row needs next: a skill to run, or a reason to wait."""
+    if row.get("kind") == "cr":
+        return _change_next(row, done)
     rid, station, cond = row["id"], row.get("station", "spec"), row.get("condition", "unknown")
     blockers = list(row.get("blockers") or [])
     if cond == "unknown":
@@ -257,6 +291,11 @@ def decide(
         "items": [],
         "transitions": [],
     }
+    open_changes = [r for r in rows if r.get("kind") == "cr"]
+    if open_changes:
+        answer["changes"] = [
+            {"item": r["id"], "feature": r["feature"], "next": r["next"]} for r in open_changes
+        ]
     if not rows:
         forge = fallback == STATION_SKILL["plan"] and not authorized
         if fallback and fallback.startswith("sw-") and fallback != done and not forge:
@@ -316,7 +355,7 @@ def decide(
                 {
                     "skill": STATION_SKILL["plan"],
                     "label": f"plan {', '.join(plan_next)}",
-                    "args": ["--feat", plan_next[0]] if len(plan_next) == 1 else [],
+                    "args": _plan_args(plan_next, by_item),
                     "recommended": True,
                     "why": "implementation plans are the next station for these features",
                 }
@@ -448,6 +487,8 @@ BA_WORDS = ("feature", "criteri", "AC-", "question", "tasks file", "task file", 
 def fixer(row: dict, why: str) -> str:
     """The skill that owns the fix for a blocker, by where the item stands and what it says."""
     station = row.get("station", "spec")
+    if row.get("kind") == "cr":
+        return STATION_SKILL[station]
     if station in BA_STATIONS:
         return "sw-craft"
     if station == "plan" and any(w.lower() in why.lower() for w in BA_WORDS):
@@ -458,8 +499,14 @@ def fixer(row: dict, why: str) -> str:
 def _prompts(base: Path | None, item: str) -> list[str]:
     if base is None:
         return []
-    feat = item.split(":")[-1]
-    folder = paths.prompts_dir(base, feat)
+    bare = item.split(":")[-1]
+    if bare.startswith("CR-"):
+        found = paths.find_cr(base, bare)
+        if found is None:
+            return []
+        folder = paths.cr_plan_dir(base, found[0], bare) / paths.PROMPTS
+    else:
+        folder = paths.prompts_dir(base, bare)
     if not folder.is_dir():
         return []
     return [p.relative_to(base).as_posix() for p in sorted(folder.glob("SESSION-*.md"))]
@@ -563,7 +610,7 @@ def suggest(answer: dict, rows: list[dict], base: Path | None = None) -> dict:
         asks.append(f"{', '.join(to_build)} {verb} planned. Implement now, or later?")
     if done in ("sw-forge", "sw-craft"):
         if plan_next:
-            menu.append(_forge(plan_next, False))
+            menu.append(_forge(plan_next, False, by_id))
             if done == "sw-craft":
                 asks.append(
                     f"Accepted with tasks: {', '.join(plan_next)}. Plan now with sw-forge, "
@@ -593,12 +640,22 @@ def suggest(answer: dict, rows: list[dict], base: Path | None = None) -> dict:
     return {**answer, "menu": menu, "ask": ask}
 
 
-def _forge(items: list[str], recommended: bool) -> dict:
+def _plan_args(items: list[str], by_id: dict[str, dict]) -> list[str]:
+    """The sw-forge arguments for one item; none for several (its scope menu chooses)."""
+    if len(items) != 1:
+        return []
+    row = by_id.get(items[0], {})
+    if row.get("kind") == "cr":
+        return ["--feat", row["feature"], "--cr", items[0].split(":")[-1]]
+    return ["--feat", items[0]]
+
+
+def _forge(items: list[str], recommended: bool, by_id: dict[str, dict]) -> dict:
     return {
         "skill": STATION_SKILL["plan"],
         "kind": "next",
         "label": f"plan {', '.join(items)} with sw-forge",
-        "args": ["--feat", items[0]] if len(items) == 1 else [],
+        "args": _plan_args(items, by_id),
         "items": items,
         "recommended": recommended,
         "why": "accepted features with confirmed tasks are ready to plan",

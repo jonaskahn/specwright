@@ -16,7 +16,7 @@ if str(_here) not in sys.path:
 import argparse
 import json
 
-from kitlib import dataformat, graph, graph_query, live, workspace  # noqa: E402
+from kitlib import changes, dataformat, graph, graph_query, live, workspace  # noqa: E402
 
 EXIT_FINDINGS, EXIT_ERROR, EXIT_ASK, EXIT_STALE = 1, 2, 3, 4
 
@@ -71,6 +71,18 @@ def _parser():
     rdy.add_argument("--all", action="store_true", help="include items that are not ready")
     add("stats", "counts")
     return parser
+
+
+def _open_changes(root, scope, rows=None):
+    """Open change requests, of these features or of the whole project (kitlib/changes.py)."""
+    stories = {r["id"].split(":")[-1] for r in rows} if rows is not None else None
+    if stories == set():
+        return []
+    return [
+        c
+        for s in ([scope] if scope else workspace.list_scopes(root))
+        for c in changes.open_rows(workspace.scope_dir(root, s), s, stories)
+    ]
 
 
 def _store(args, write):
@@ -138,7 +150,9 @@ def main(argv=None):
         if args.command == "board":
             rows = graph_query.board(store, args.item, args.station)
             lines = [f"{r['id']}: {r['station']} ({r['condition']})" for r in rows]
-            return _emit(args, store, lines, {"items": rows})
+            open_changes = _open_changes(root, scope, rows)
+            lines += [f"{c['id']} of {c['feature']}: next {c['next']}" for c in open_changes]
+            return _emit(args, store, lines, {"items": rows, "changes": open_changes})
         if args.command == "ready":
             rows = graph_query.ready(store, args.kind)
             shown = rows if args.all else [r for r in rows if r["ready"] == "yes"]
@@ -147,7 +161,14 @@ def main(argv=None):
                 + (f"\tblocked by {', '.join(r['blocked_by'])}" if r["blocked_by"] else "")
                 for r in shown
             ]
-            return _emit(args, store, lines or ["nothing is ready"], {"items": shown})
+            open_changes = _open_changes(root, scope)
+            lines += [f"{c['id']}\tchange of {c['feature']}: {c['next']}" for c in open_changes]
+            return _emit(
+                args,
+                store,
+                lines or ["nothing is ready"],
+                {"items": shown, "changes": open_changes},
+            )
         if args.command == "stats":
             return _emit(args, store, graph_query.stats(store))
         if args.command == "find":

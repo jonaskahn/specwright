@@ -37,6 +37,7 @@ import json  # noqa: E402
 from typing import Any  # noqa: E402
 
 from kitlib import (  # noqa: E402
+    changes,
     concerns,
     graph,
     graph_query,
@@ -255,9 +256,18 @@ def _concerns_of(base: Path, feat: str) -> list[str]:
     return rows
 
 
-def _next(feat: str, life: dict[str, Any], touched: list[str], status: str) -> list[dict]:
+def _next(
+    base: Path, feat: str, life: dict[str, Any], touched: list[str], status: str
+) -> list[dict]:
     bare = _bare(feat)
-    steps = []
+    steps = [
+        {
+            "skill": "sw-forge" if change["stage"] in ("plan", "build") else "sw-craft",
+            "what": f"open change {_bare(change['id'])}: {change['next']}",
+            "command": "",
+        }
+        for change in changes.open_rows(base, feat.split(":")[0], {bare})
+    ]
     for q in life.get("blocked_by_q") or []:
         steps.append(
             {
@@ -405,7 +415,7 @@ def pack(cwd: Path, scope: str | None, ref: str) -> dict[str, Any]:
             "concerns": _concerns_of(base, feat),
             "touched": touched,
         }
-        out["next"] = _next(feat, life, touched, out["state"]["status"])
+        out["next"] = _next(base, feat, life, touched, out["state"]["status"])
         out["helps"] = _related(store, feat) | ({"code": code} if code else {})
         out["scripts"] = _scripts(bare, code_root)
         out["gaps"] = _gaps(store, base, feat, life, rec, code, code_root)

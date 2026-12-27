@@ -7,6 +7,10 @@
   on, written by hand or by a script, with the settings, sources, briefs and records. Before, only
   files a script had logged were saved, and a changed `project.yaml` could block every later save.
   Another agent's item stays out and is named.
+- **An open change is never forgotten.** Finish, `continue`, the forge scope, `ready`, `board` and
+  `explain` name each change request that is not applied yet, with its next step.
+- **A changed rule lands.** A change request whose new rule wording no Delta row carries is refused,
+  so the feature and the build brief cannot keep the old rule.
 - **`sw-view` says what is wrong.** A refusal or an error is one line again, not a Python traceback.
 
 ### The agents audience writes only what agents use
