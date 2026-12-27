@@ -491,6 +491,14 @@ class CommandTests(unittest.TestCase):
         self.assertFalse((self.docs / "console").exists())
         self.assertFalse(self.home.exists())
 
+    def test_a_refusal_is_one_plain_line(self):
+        manifest = self.docs / "project.yaml"
+        manifest.write_text(manifest.read_text() + "governance:\n  audience: agents\n")
+        done = self.view("doctor")
+        self.assertEqual(done.returncode, 2)
+        self.assertIn("the agents audience has no console", done.stderr)
+        self.assertNotIn("Traceback", done.stderr)
+
     def test_prepare_unpacks_builds_and_leaves_git_clean(self):
         self.node_present()
         done = self.view("prepare", "--format", "json", "--copy-data")

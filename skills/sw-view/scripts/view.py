@@ -264,7 +264,6 @@ def main(argv=None):
         workspace.WorkspaceError,
         view_extract.ExtractError,
         view_build.BuildError,
-        runtime.RuntimeFault,
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return EXIT_ERROR

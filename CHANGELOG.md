@@ -7,6 +7,7 @@
   on, written by hand or by a script, with the settings, sources, briefs and records. Before, only
   files a script had logged were saved, and a changed `project.yaml` could block every later save.
   Another agent's item stays out and is named.
+- **`sw-view` says what is wrong.** A refusal or an error is one line again, not a Python traceback.
 
 ### The agents audience writes only what agents use
 `fusion` is unchanged. In `agents`:
