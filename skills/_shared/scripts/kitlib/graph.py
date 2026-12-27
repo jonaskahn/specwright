@@ -616,13 +616,16 @@ def _registry_edges(graph: Graph, root: Path, scope: str, entities: dict[str, An
 
 
 _RULE_TYPES = ("br", "nfr", "fr")
+RULE_SECTIONS = ("Business rules", "Non-functional")
+_RULE_LINE = re.compile(r"\s*[-*]\s+\**((?:BR|NFR|FR)-[A-Z0-9-]*\d)\**[\s:—–-]*(.*)")
 
 
 def _rule_nodes(graph: Graph, root: Path, scope: str, registry, registry_path: Path) -> None:
-    """Rules cited by features and tasks: BR, NFR and FR ids that live only as registry rows.
+    """Rules cited by features and tasks: BR, NFR and FR ids with no document of their own.
 
-    A feature's `br:` and a task's `Traces to:` name rules that have no document of their own, so
-    without this pass every `governed_by` and `implements` edge to a rule stays unresolved.
+    A feature's `br:` and a task's `Traces to:` name them, so without this pass every
+    `governed_by` and `implements` edge to a rule stays unresolved. A rule is where a feature
+    states it (its line under Business rules or Non-functional), or a registry row.
     """
     rel = _rel(registry_path, root)
     cited = {edge.dst for edge in graph.edges if edge.dst.startswith(scope + ":")}
@@ -646,6 +649,19 @@ def _rule_nodes(graph: Graph, root: Path, scope: str, registry, registry_path: P
             "-",
             key,
         )
+    for path in paths.feature_docs(workspace.scope_dir(root, scope)):
+        parsed = frontmatter.parse(path.read_text(encoding="utf-8"))
+        found = markdown.sections(parsed.body, first_line=parsed.body_line)
+        for name in RULE_SECTIONS:
+            for number, line in found[name].lines if name in found else []:
+                stated = _RULE_LINE.match(line)
+                key = f"{scope}:{stated.group(1)}" if stated else ""
+                if key in cited and key not in graph.nodes:
+                    kind = next(k for k in _RULE_TYPES if ids.matches_type(k, stated.group(1)))
+                    title = stated.group(2).strip().rstrip(".")[:120]
+                    graph.nodes[key] = Node(
+                        key, kind, "active", title, _rel(path, root), number, number, "-", key
+                    )
 
 
 def _lifecycle_nodes(graph: Graph, root: Path, scopes: list[str]) -> None:

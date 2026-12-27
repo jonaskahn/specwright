@@ -157,7 +157,8 @@ features it affects, nothing else):
 2. Update from the top down: the feature, then the tasks, then each plan. Never patch only the
    lowest layer.
 3. Confirm each updated layer again; confirming records every decision known at that moment in
-   its `decisions:` list. A plan has no confirm: after updating it, run
+   its `decisions:` list. A new plan takes those of its tasks when it is marked ready. A plan has
+   no confirm: after updating it for a later decision, run
    `chain.py apply DEC-NNN --to FEAT-NNN --layer plan [--plan <file>]`.
 4. Repeat until `chain.py status` shows nothing stale and nothing to take in.
 

@@ -67,6 +67,24 @@ class ChainTests(WorkflowTestCase):
         self.assertEqual(identity.mode_of(by), "both")
         self.assertEqual((by["user"], by["name"]), ("tester", "Test Person"))
 
+    def test_the_split_a_feature_came_from_is_no_decision_to_take_in(self):
+        self.whole()
+        self.dec()
+        path = self.base / "records/decisions/DEC-009.md"
+        self.assertEqual(chain.applicable(self.base, "FEAT-001"), ["DEC-009"])
+        path.write_text(path.read_text().replace("type: dec", "type: dec\nsubtype: accepted-split"))
+        self.assertEqual(chain.applicable(self.base, "FEAT-001"), [])
+
+    def test_a_new_plan_takes_the_decisions_of_its_tasks(self):
+        self.dec()
+        self.whole()
+        self.plan()
+        chain.stamp_plan(self.base, "FEAT-001")
+        self.assertEqual(chain.feature_state(self.base, "FEAT-001")["plan"]["pending"], [])
+        self.dec("DEC-010")
+        pending = chain.feature_state(self.base, "FEAT-001")["plan"]["pending"]
+        self.assertEqual(pending, ["DEC-010"], "a later one still waits")
+
     def accept(self, feat, group="general"):
         path = self.base / f"work/{group}/{feat}/{feat}.feature.md"
         text = path.read_text().replace("status: draft", "status: accepted", 1)

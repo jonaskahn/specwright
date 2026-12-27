@@ -951,7 +951,16 @@ def regroup(ctx: Ctx, feat: str, group: str) -> dict[str, str]:
         return {"feature": feat, "group": slug, "moved": "no"}
     target = paths.group_dir(ctx.base, slug) / feat
     target.parent.mkdir(parents=True, exist_ok=True)
-    (paths.group_dir(ctx.base, home) / feat).rename(target)
+    source = paths.group_dir(ctx.base, home) / feat
+    logged = writelog.logged_files(ctx.log)
+    with writelog.operation(ctx.log, ctx.skill, "regroup", feat) as op:
+        held = [p.relative_to(source) for p in source.rglob("*") if p.is_file()]
+        source.rename(target)
+        for part in held:
+            name = (source / part).relative_to(ctx.base).as_posix()
+            if name in logged:
+                op.moved_away(name)
+                op.wrote(target / part)
     return {"feature": feat, "group": slug, "from": home, "moved": "yes"}
 
 

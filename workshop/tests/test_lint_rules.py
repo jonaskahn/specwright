@@ -416,7 +416,7 @@ class RuleTests(unittest.TestCase):
         # The brief is the agent's: one or two short sentences, never lifted from the body.
         good = "Lets a customer ask for a paid order to be refunded and see where it stands."
         body = frontmatter.parse(GOOD).body
-        written = update(recap={"brief": good, "brief_for": recap.body_short(body)})
+        written = update(recap={"brief": good, "brief_for": recap.brief_hash(GOOD)})
         copied = next(s.strip() for s in body.splitlines() if len(s.strip()) > 40)
         self.check_rule("L-087", doc(update(recap={"brief": copied})), doc(written))
         self.check_rule("L-087", doc(update(recap={"brief": "x" * 300})), doc(written))
@@ -424,6 +424,12 @@ class RuleTests(unittest.TestCase):
         self.assertEqual([f.sev for f in missing], ["warn"], "a missing brief only warns")
         stale = update(recap={"brief": good, "brief_for": "000000000000"})
         self.assertEqual([f.sev for f in self.findings(doc(stale)) if f.rule == "L-087"], ["warn"])
+
+    def test_a_brief_still_fits_when_the_tasks_are_written(self):
+        good = "Lets a customer ask for a paid order to be refunded and see where it stands."
+        text = update(recap={"brief": good, "brief_for": recap.brief_hash(GOOD)})
+        text += "\n## Tasks\n\n### TASK-001-1 - one\nTraces to: AC-001-1\nDo: it\n"
+        self.assertNotIn("L-087", {f.rule for f in self.findings(doc(text))})
 
     def test_l046(self):
         self.check_rule("L-046", doc(update(title="Return " + "x" * 100)))

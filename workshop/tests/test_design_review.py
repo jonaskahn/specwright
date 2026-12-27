@@ -500,11 +500,15 @@ class DoneTests(Built):
         self.assertEqual((code, out["done"]), (0, ["TASK-001-1", "TASK-001-2"]), err)
         self.assertEqual(out["feature"], "in-development")
         self.assertIn("start the app", out["next"][0])
-        self.assertIn("then run this again", out["next"][1])
+        self.assertIn("then forge.py verify --feat FEAT-001", out["next"][1])
         self.result(difference())
         self.assertIn("the owner picks for D1", self.cli(forge, *end)[1]["next"][0])
         self.cli(handoff, "review", "--feat", FEAT, "--decide", "D1=keep:one hand can reach it")
-        self.assertEqual(self.cli(forge, *end)[1]["feature"], "done")
+        # Finish clears a built session's prompt: the refusal names what still works.
+        (self.base / "work/general/FEAT-001/plans/prompts/SESSION-1.md").unlink()
+        self.assertIn("forge.py verify --feat FEAT-001", self.cli(forge, *end)[2])
+        verify = ("verify", "--feat", FEAT, *FEATURE_CHECKS, "--dod", "--evidence", "ok")
+        self.assertEqual(self.cli(forge, *verify)[0], 0)
 
     def test_a_screen_task_that_starts_again_needs_another_look(self):
         text = self.draft.read_text()

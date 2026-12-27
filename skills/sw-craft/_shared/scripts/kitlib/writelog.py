@@ -229,7 +229,7 @@ _CHANGE = re.compile(r"(?:.*/)?changes/(?:.*/)?CR-\d")
 def logged_files(path: str | Path) -> dict[str, str]:
     """Each file a logged operation wrote, with the hash of its last logged write.
 
-    A file an operation moved away on purpose (`gone=`, a work-layout switch) leaves the set.
+    A file an operation moved away on purpose (`gone=`, a move to another group) leaves the set.
     """
     last: dict[str, str] = {}
     for entry in read(Path(path)):
@@ -257,6 +257,8 @@ def drift(path: str | Path) -> list[str]:
     found = []
     for name, digest in sorted(last.items()):
         if name in SHARED_STATE or name.startswith(WORKER_OWNED) or _CHANGE.match(name):
+            continue
+        if name.endswith("/.gitkeep"):  # it goes when the first file of its folder comes
             continue
         target = base / name
         if not target.is_file():

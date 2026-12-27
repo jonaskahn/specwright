@@ -511,6 +511,10 @@ def _session(root: Path, args) -> Session:
         option = f"--cr {item}"
     tasks = paths.session_covers(folder / f"SESSION-{number}.md")
     if not tasks:
+        states = {markdown.task_progress(b) for b in progress.task_blocks(base, feat).values()}
+        if item == feat and states == {"done"}:
+            # A built session's prompt is cleared; what is left is the check of the feature.
+            raise ValueError(f"every task of {feat} is built: forge.py verify --feat {feat}")
         raise ValueError(f"no SESSION-{number}.md for {item}; write it: task_prompts.py {option}")
     return Session(scope, base, item, feat, number, tasks)
 
@@ -617,9 +621,11 @@ def _finish_feature(root: Path, session: Session, args, given: dict[str, int], o
         missing += _unproven(root, base, feat, plan, tests)
         todo += _review_waits(base, feat)
         if missing:
-            todo.append("verify the feature, then run this again with " + "; ".join(missing))
+            todo.append(f"then forge.py verify --feat {feat}, which needs " + "; ".join(missing))
         elif todo:
-            todo.append("then run this again: the design review is one line of the Feature DoD")
+            todo.append(
+                f"then forge.py verify --feat {feat} --dod: the design review is one DoD line"
+            )
         else:
             out["verified"] = _record(base, feat, given, args.evidence, tests)
     sync_feature(base, feat, root)

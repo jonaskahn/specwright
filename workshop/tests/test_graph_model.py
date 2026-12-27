@@ -41,6 +41,18 @@ class GraphModelTests(WorkflowTestCase):
         )
         self.assertEqual(self.lifecycle()["open_q"], [])
 
+    def test_a_rule_is_found_where_its_feature_states_it(self):
+        doc = self.base / "work/general/FEAT-001/FEAT-001.feature.md"
+        fm, body = frontmatter.split(doc.read_text())
+        body = body.split("## Business rules")[0]
+        body += "\n## Business rules\n\n- BR-007 Refunds end after 14 days.\n"
+        doc.write_text(frontmatter.render({**fm, "br": ["BR-007"]}, body))
+        graph.build(self.root, "REF")
+        store = graph_query.Store(self.root, "REF")
+        self.assertEqual(store.node("REF:BR-007")["title"], "Refunds end after 14 days")
+        edges = store.edges_for({"REF:BR-007"}, "in")
+        self.assertEqual({(e.rel, e.res) for e in edges}, {("governed_by", "resolved")})
+
     def test_a_stray_folder_is_reported_by_build_check_and_the_work_folder_is_ignored(self):
         (self.base / "scratch").mkdir()
         (self.base / ".metadata/run/work").mkdir(parents=True, exist_ok=True)

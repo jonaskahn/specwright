@@ -36,6 +36,20 @@ class RecordTests(WorkflowTestCase):
         (self.base / "inputs/sources/SRC-0001.md").write_text(SNAPSHOT)
         self.ctx = recordops.Ctx(self.root, "REF", "sw-craft", today="2026-11-12")
 
+    def test_a_feature_moved_to_another_group_leaves_no_drift(self):
+        home = self.base / "work/general/FEAT-002"
+        with writelog.operation(self.ctx.log, "sw-craft", "split", "FEAT-002") as op:
+            for name in (".gitkeep", "FEAT-002.feature.md"):
+                home.mkdir(parents=True, exist_ok=True)
+                (home / name).write_text("x\n")
+                op.wrote(home / name)
+        before = writelog.drift(self.ctx.log)
+        moved = recordops.regroup(self.ctx, "FEAT-002", "billing")
+        self.assertEqual(moved["moved"], "yes")
+        self.assertEqual(writelog.drift(self.ctx.log), before)
+        (self.base / "work/billing/FEAT-002/.gitkeep").unlink()
+        self.assertEqual(writelog.drift(self.ctx.log), before, "a feature took its place")
+
     def edit_manifest(self, change):
         path = self.base / "project.yaml"
         data = miniyaml.loads(path.read_text())

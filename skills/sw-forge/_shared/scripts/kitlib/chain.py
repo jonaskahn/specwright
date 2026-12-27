@@ -102,9 +102,10 @@ def decisions(base: Path) -> list[dict[str, Any]]:
         fm, _ = _read(path)
         if fm.get("type") != "dec" or fm.get("status") != "accepted":
             continue
-        # A lifecycle move (submit, publish, defer) records where an item went, not a rule to
-        # take in: it never makes a feature, its tasks or a plan wait.
-        if fm.get("subtype") == "lifecycle":
+        # A lifecycle move (submit, publish, defer) records where an item went, and an accepted
+        # split where it came from. Neither is a rule to take in: it never makes a feature, its
+        # tasks or a plan wait.
+        if fm.get("subtype") in ("lifecycle", "accepted-split"):
             continue
         out.append({"id": str(fm.get("id") or path.stem), "affects": _ids(fm.get("affects"))})
     return out
@@ -279,10 +280,14 @@ def stamp_plan(base: Path, feat: str, plan: Path | None = None) -> None:
     if not taskdoc.exists(base, feat):
         return
     text = taskdoc.read(base, feat)
+    tasks, _ = _read_tasks(base, feat)
     for path in [plan] if plan else paths.plans_of(base, feat):
         if path.is_file():
             fm, _ = _read(path)
-            _write_fm(path, {"tasks_hash": covered_hash(text, covers(fm))})
+            fields = {"tasks_hash": covered_hash(text, covers(fm))}
+            if "decisions" not in fm and (known := _ids(tasks.get("decisions"))):
+                fields["decisions"] = known  # a new plan is written with these in hand
+            _write_fm(path, fields)
 
 
 def apply(base: Path, dec: str, feat: str, layer: str, plan: str | None = None) -> None:

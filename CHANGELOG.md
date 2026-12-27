@@ -14,6 +14,10 @@
   offered for planning, and a finished dependency no longer blocks.
 - **Two feature states are gone.** `published` and `ready-for-dev` were read in many places and
   written by none. The registry says what is published.
+- **No warning without a way out.** The brief warning clears once the brief fits, an accepted split
+  is no "decision to take in", and the end of the last session names `forge.py verify`, which works
+  after the session prompt is gone.
+- **Rules are in the graph.** `graph.py show BR-001` finds the rule in its feature.
 - **A changed rule lands.** A change request whose new rule wording no Delta row carries is refused,
   so the feature and the build brief cannot keep the old rule.
 - **`sw-view` says what is wrong.** A refusal or an error is one line again, not a Python traceback.

@@ -75,7 +75,7 @@ def _brief(doc, emit, ctx=None) -> None:
         return
     for problem in recap.brief_problems(brief, doc.body):
         emit("L-087", problem)
-    if stored.get("brief_for") != recap.body_short(doc.body):
+    if not recap.brief_fits(stored, doc.raw, doc.body):
         emit(
             "L-087",
             "the brief was written for an older body; rewrite it, or keep it with "

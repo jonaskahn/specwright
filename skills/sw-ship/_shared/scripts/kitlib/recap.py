@@ -56,9 +56,6 @@ def brief_hash(text: str) -> str:
     return hashing.short(hashing.draft_hash(text))
 
 
-body_short = _short
-
-
 def _section(secs: dict, name: str) -> str:
     sec = secs.get(name)
     return sec.text if sec is not None else ""
@@ -235,8 +232,13 @@ def brief_state(path: Path) -> str | None:
     stored = stored if isinstance(stored, dict) else {}
     if not str(stored.get("brief") or "").strip():
         return "missing"
-    fits = (brief_hash(path.read_text(encoding="utf-8")), _short(parsed.body))
-    return "current" if stored.get("brief_for") in fits else "stale"
+    fits = brief_fits(stored, path.read_text(encoding="utf-8"), parsed.body)
+    return "current" if fits else "stale"
+
+
+def brief_fits(stored: dict[str, Any], text: str, body: str) -> bool:
+    """True when the brief was written for this body; a feature's tasks are not part of it."""
+    return stored.get("brief_for") in (brief_hash(text), _short(body))
 
 
 def write_brief(path: Path, brief: str | None = None) -> dict[str, Any]:
