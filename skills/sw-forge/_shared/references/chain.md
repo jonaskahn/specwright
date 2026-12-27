@@ -130,8 +130,7 @@ settled before its plan. This is the only way the `technical` group holds anythi
 A plan covers one coding session: the whole feature when it fits one, else the next
 session's tasks, written just before that session. `covers:` in the plan's front matter says
 which: `all`, or a list such as `[TASK-003-1, TASK-003-2]`. Plan files live in
-`work/<group>/FEAT-NNN/plans/` (`FEAT-003.plan.md`, `FEAT-003--session-1.plan.md`; older
-`--part-N` and `TASK-003-6.plan.md` files still count). sw-forge cuts them from the size of
+`work/<group>/FEAT-NNN/plans/` (`FEAT-003.plan.md`, `FEAT-003--session-1.plan.md`). sw-forge cuts them from the size of
 the open tasks and the session budget (`sw-forge/references/scope-gate.md`, Plan scope).
 
 - A task is covered by at most one plan (lint L-051). `chain.py status` shows covered/total.

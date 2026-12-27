@@ -31,7 +31,7 @@ status: draft
 ## Problem
 Customers need a big green button that calls the payments API.
 
-## Smallest valuable outcome
+## Purpose card
 Customers get approval through a React screen.
 """
 
@@ -44,7 +44,7 @@ status: draft
 ## Problem
 Customers cannot request a refund without contacting support; handling takes 3 days.
 
-## Smallest valuable outcome
+## Purpose card
 Customers submit a refund request and receive a recorded decision.
 """
 
@@ -66,13 +66,13 @@ class LeakageTests(unittest.TestCase):
     def test_coverage_names_what_was_scanned_and_what_was_not(self):
         brief = (
             "## Actors\nA clerk uses a green button today.\n\n## Problem\nCustomers wait.\n\n"
-            "## Smallest valuable outcome\nThey get a result.\n\n"
+            "## Purpose card\nThey get a result.\n\n"
             "## Assumptions\nA green button helps.\n"
         )
         words = ["green button"]
         found, scanned, skipped = leakage.scan(brief, words)
         self.assertEqual(found, [])  # a clean scan, yet design words sit in other sections
-        self.assertEqual(scanned, ["Problem", "Smallest valuable outcome"])
+        self.assertEqual(scanned, ["Problem", "Purpose card"])
         self.assertEqual(skipped, ["Actors", "Assumptions"])
         found, scanned, skipped = leakage.scan(brief, words, also=("assumptions",))
         self.assertEqual([word for _, word in found], ["green button"])

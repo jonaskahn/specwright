@@ -210,7 +210,6 @@ class BuilderProgressTests(unittest.TestCase):
 
     def test_the_snapshot_keeps_the_text_of_feature_and_plan_files(self):
         data = json.loads(self.before.read_text())
-        self.assertEqual(data["version"], 2)
         self.assertEqual(
             sorted(data["baseline"]),
             sorted(
@@ -337,14 +336,6 @@ class BuilderProgressTests(unittest.TestCase):
         self.write(feature_doc, FEATURE.replace("accepted", "in-development") + "more\n")
         code, data = self.judge()
         self.assertEqual(data["reasons"][feature_doc], "the body changed")
-
-    def test_a_snapshot_without_a_baseline_never_passes_progress(self):
-        old = Path(self.temp.name) / "old.json"
-        old.write_text(json.dumps(json.loads(self.before.read_text())["files"]), encoding="utf-8")
-        self.edit_tasks("Status: planned", "Status: done")
-        code, data = self.judge(before=old)
-        self.assertEqual(code, 1)
-        self.assertEqual(data["reasons"][DOC], "no baseline to compare with")
 
     def test_a_tampered_baseline_is_not_trusted(self):
         data = json.loads(self.before.read_text())

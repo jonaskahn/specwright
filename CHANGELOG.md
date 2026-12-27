@@ -28,6 +28,11 @@
   names. A lint finding points to the rule catalog. A new `agents` project has no tracker block.
 - **The parked drawing types are gone.** 25 types that shipped nowhere, with their examples in
   `extras/` and the chart code in `sw-craft`. The 20 shipped types draw exactly as before.
+- **A shorter `sw-ship`.** Each publishing rule is said once; the skill's text is a third smaller.
+- **No support for older versions.** The shapes that earlier kits wrote are not read any more: the
+  `jira` block, hash-only snapshots, the old brief sections, `--guidelines`. The brief for an
+  existing product has the sections that the split checks. Your own old `AGENTS.md` is still read
+  and merged.
 - **`sw-view` says what is wrong.** A refusal or an error is one line again, not a Python traceback.
 
 ### The agents audience writes only what agents use

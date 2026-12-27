@@ -51,7 +51,6 @@ if str(_here) not in sys.path:
 from kitlib import chain, frontmatter, markdown, paths, progress  # noqa: E402
 
 SKIP_PARTS = {".git", "__pycache__", "node_modules", ".DS_Store"}
-SNAPSHOT_VERSION = 2
 # What an external builder may move a feature's or a plan's `status` to, and from where: the later
 # states follow the tasks (kitlib/progress.py); the early ones are people's and are never touched.
 BUILDER_STATUS = {
@@ -124,19 +123,16 @@ def baseline(root: Path, digests: dict[str, str] | None = None) -> dict[str, str
 def snapshot(root: Path) -> dict:
     """The tree's hashes and the baseline text, taken at the same moment."""
     digests = tree(root)
-    return {"version": SNAPSHOT_VERSION, "files": digests, "baseline": baseline(root, digests)}
+    return {"files": digests, "baseline": baseline(root, digests)}
 
 
 def load_snapshot(data: object) -> tuple[dict[str, str], dict[str, str]]:
-    """(hashes, baseline) from a snapshot; an older snapshot holds hashes only."""
-    if not isinstance(data, dict):
+    """(hashes, baseline) from a snapshot."""
+    found = data if isinstance(data, dict) else {}
+    files, texts = found.get("files"), found.get("baseline")
+    if not isinstance(files, dict) or not isinstance(texts, dict):
         raise ValueError("--before is not a snapshot file")
-    if data.get("version") == SNAPSHOT_VERSION:
-        files, texts = data.get("files"), data.get("baseline")
-        if not isinstance(files, dict) or not isinstance(texts, dict):
-            raise ValueError("--before is not a snapshot file")
-        return files, texts
-    return data, {}
+    return files, texts
 
 
 def _body_start(text: str, body: str) -> str:

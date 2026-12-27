@@ -153,14 +153,6 @@ class Foundation(unittest.TestCase):
             ],
         )
 
-    def test_a_guidelines_address_saved_by_an_older_kit_is_ignored(self):
-        t = foundation.default_tooling(PROFILE)
-        old = {**t, "guidelines": "https://e.test/rules.md"}
-        self.assertEqual(foundation.agents_md(old, "Demo"), foundation.agents_md(t, "Demo"))
-        acs = foundation.feature_sections(old, None, "000")["Acceptance criteria"]
-        self.assertNotIn("e.test", acs)
-        self.assertIn("An existing AGENTS.md is merged, not replaced", acs)
-
     def test_one_conventions_file_per_language_and_framework(self):
         profile = {
             "layers": {

@@ -18,7 +18,7 @@ Read it with `workspace.py governance get`. Change it with
 `workspace.py governance set depth light` (or `session small`, `parallel off`).
 `audience` changes what is presented for people, never a gate or a hash (`audience.md`).
 `parallel` changes speed only, never a gate: every item is checked as it returns, one by one
-either way. Nothing caps how many items or plans run at once (an old `workers` key is ignored). `start.py` reports the values.
+either way. Nothing caps how many items or plans run at once. `start.py` reports the values.
 
 A separate manifest key, `checkpoint: push | commit | off` (default `push`), sets whether a skill
 command's spec changes are committed and pushed (`checkpoint.md`). It is not a gate. It never

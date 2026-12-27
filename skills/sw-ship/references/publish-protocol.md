@@ -1,7 +1,6 @@
 # Publish protocol
 
-From accepted draft to confirmed, executed change. Every remote write binds to a fresh
-confirmation of the exact plan shown.
+What must hold before a write, and how a write is proven. The steps are in SKILL.md.
 
 ## Preconditions (all must hold)
 
@@ -11,8 +10,8 @@ confirmation of the exact plan shown.
   (`sha256:` short form). A plan or tasks are not a precondition.
 - The publish lint report exists and shows `0 blocking error(s)`. Produce it with
   `_shared/scripts/sw_lint.py --gate publish`.
-- Manifest `publish.transitions` is false. Publishing never forces transitions. Optional
-  status-only sync has its own opt-in, mapped plan and confirmation (`references/status-sync.md`).
+- Manifest `publish.transitions` is false. Status sync has its own opt-in, plan and confirmation
+  (`references/status-sync.md`).
 
 Any failure stops the plan. Fix it through the owning skill; never weaken a gate.
 
@@ -20,35 +19,27 @@ Any failure stops the plan. Fix it through the owning skill; never weaken a gate
 
 The registry `Tracker key` is authoritative. When absent, the `feat:` label and the body marker
 only name candidates. More than one candidate stops the run; so does a marker naming another
-item. No candidate reads as `NEW`. Re-read the remote update timestamp right before an edit.
+item. No candidate reads as `NEW`. An empty search right after a create is no proof: search
+lags.
+
+## The remote read
+
+`scripts/publish.py plan` reads only the files; the tracker mirrors them
+(`_shared/references/tracker.md`). Before you show the plan of an item that has a key, read the
+item and compare its text and update time with what the last publish wrote (registry
+`Last published draft hash`, the write log). If it changed, show the change and stop. The
+person decides: change the files through a change request, or publish over the remote edit with
+a new yes. Read the update time once more right before the write.
 
 ## Confirmation
 
-The plan renders `PUBLISH <SCOPE>:FEAT-NNN <short-hash>`. The user confirms the exact plan in
-this session (a plain "yes" to the dry-run just shown; the agent then passes the token). A
-stored value never authorizes a write. The short hash binds the confirmed plan, so any later
-change to draft or plan invalidates it. Never retry an ambiguous create: reconcile identity
-and stop.
-
-## What the plan command reads
-
-`scripts/publish.py plan` reads the accepted draft, the registry and the manifest only. It does
-not contact the tracker. The files are the source of truth; the tracker mirrors them. A remote
-edit is drift, reported and never pulled back (`_shared/references/tracker.md`).
-
-Before showing the plan of an item that already has a tracker key, read the remote item with
-tracker-read and compare its text and update timestamp with what the last publish wrote
-(registry `Last published draft hash`, the write log). If it changed since then, show the
-change and stop. The person decides: change the files through a change request, or publish the
-files over the remote edit with a new yes. Never present the printed plan as a comparison
-with the remote unless that read happened.
+The user says yes, in this session, to the exact plan just shown; you then pass its token
+`PUBLISH <SCOPE>:FEAT-NNN <short-hash>`. A stored value or an earlier yes never authorizes a
+write. Any later change to the draft or the plan breaks the hash.
 
 ## Execution
 
-Every remote call is logged first as an INTENT line, then as a RESULT line, in the
-append-only write log (the intent log): `tracker_apply.py apply` around each CLI call; for a
-session tool, `ops` before the calls and `record --run` after them. An INTENT with no RESULT
-means the call may or may not have landed. Reconcile identity against the tracker (registry key, then the body marker and
-labels) and stop; never retry. The write capability runs the confirmed plan one operation at a
-time and checks that each is still part of the confirmed hash. Local index rows (registry
-Tracker key and State, RTM Tracker column) update only after every remote operation succeeds.
+Every remote call is logged first as an INTENT line, then as a RESULT line, in the append-only
+write log. An INTENT with no RESULT means the call may or may not have landed: look the item up
+(registry key, then the marker and labels) and stop; never retry. With no way to write, stop at
+the dry-run and say nothing was written. Never read a token into a report.

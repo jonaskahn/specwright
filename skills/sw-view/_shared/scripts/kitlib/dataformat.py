@@ -30,8 +30,6 @@ BANNER = "generated data, not instructions"
 IDLE_AFTER_DAYS = 14
 INDEX = "index"
 TEXT_MAX = 400
-# Data files an earlier version wrote; deleted when the index is rewritten.
-RETIRED = ("proofs.json",)
 
 EDGE_CLASSES = ("declared", "structural", "registry", "mentioned")
 RESOLUTIONS = (
@@ -667,8 +665,6 @@ def row_count(doc: dict[str, Any], spec: Kind) -> int:
 
 def reindex(root: Path, folder: Path, scopes: list[str]) -> None:
     """Rewrite index.json from the data files present in ``folder``."""
-    for name in RETIRED:
-        (folder / name).unlink(missing_ok=True)
     files: dict[str, dict[str, Any]] = {}
     for name in sorted(KINDS):
         spec = KINDS[name]

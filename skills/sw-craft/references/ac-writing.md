@@ -46,9 +46,7 @@ stand once above it; each row is one criterion:
   ID: `| ~~AC-001-2~~ | withdrawn — CR-001 | | |`.
 - A criterion with its own actor, event or several results keeps its own block.
 
-Never run the steps together in one paragraph. Older bare `Given`/`When`/`Then` lines still
-pass lint, the card, the export and the illustration count. Put them in this layout when you
-amend one.
+Never run the steps together in one paragraph.
 
 ## IDs
 

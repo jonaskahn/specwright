@@ -3,7 +3,8 @@
 Code is read-only evidence. A project may own several code roots (an API repo and a web repo
 beside the spec folder). They are stored in the project manifest as ``code_roots``: a list of
 ``{name, path}`` with ``path`` relative to the project folder (``..`` allowed, because code
-often sits next to the docs). The older single ``code`` key still counts.
+often sits next to the docs). Without ``code_roots``, the project's own ``code``
+folder counts.
 
 ``detect`` proposes roots without writing: the repository the workspace is embedded in, and
 neighbouring folders that hold build files. Registering them is a separate, confirmed step.
@@ -102,9 +103,9 @@ def registered(root: Path, scope: str) -> list[dict[str, Any]]:
                 }
             )
     if not out:
-        legacy = workspace.code_root(root, scope)
-        if legacy:
-            out.append({"name": legacy.name, "path": "", "abs": str(legacy), "exists": True})
+        own = workspace.code_root(root, scope)
+        if own:
+            out.append({"name": own.name, "path": "", "abs": str(own), "exists": True})
     return out
 
 

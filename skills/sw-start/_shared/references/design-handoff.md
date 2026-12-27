@@ -292,8 +292,7 @@ feature with screens:
 
 - **When the line is there.** The feature has screens, and `tooling.design_skill` names a skill.
   With `self`, with nobody chosen, or without screens there is no line and no question. A plan
-  whose tasks change no screen says `Design review: None — <reason>`. A plan already past
-  `draft` without the line keeps the older rule.
+  whose tasks change no screen says `Design review: None — <reason>`.
 - **When it runs.** Once every task is done and before the feature is `done`, because a built
   feature changes only by a change request. `forge.py session end` and `verify` read the saved
   record; `--dod` alone does not close this line.

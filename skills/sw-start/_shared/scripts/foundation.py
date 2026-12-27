@@ -196,7 +196,6 @@ def main(argv=None):
         help="who draws the mockups: an installed design skill by name (e.g. design-engine), "
         "or `self` (references/design-handoff.md)",
     )
-    parser.add_argument("--guidelines", help=argparse.SUPPRESS)
     parser.add_argument(
         "--conventions",
         choices=["docs", "none"],
@@ -473,11 +472,6 @@ def main(argv=None):
         path = _profile_path(root, scope)
         data = stack.load(path) or stack.empty()
         if a.command == "set":
-            if a.guidelines:
-                raise ValueError(
-                    "--guidelines is gone: AGENTS.md holds its own rules and links to no "
-                    "outside page"
-                )
             tooling = data.get("tooling") or {}
             tree = filetree.look(_repo(root, scope), profile, tooling)
             if not set(tooling) - {"deferred", "declined"}:
@@ -604,7 +598,6 @@ def main(argv=None):
                     fsio.atomic_write(notes, appnotes.with_pages(text, research.pages(tooling)))
             if a.used_by:
                 tooling["used_outside"] = oldfiles.set_outside(tooling, a.used_by)
-            tooling.pop("guidelines", None)
             for item in a.fact or []:
                 key, _, answer = item.partition("=")
                 keys = [*appnotes.KEYS, appnotes.AREAS]

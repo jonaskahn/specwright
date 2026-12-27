@@ -75,13 +75,6 @@ def local_state(base: Path, feat: str) -> str:
     return progress.feature_delivery_state(base, feat)
 
 
-def _block(manifest: dict) -> tuple[str, dict]:
-    """The manifest block that holds the tracker settings (`tracker`, or the older `jira`)."""
-    name = "tracker" if isinstance(manifest.get("tracker"), dict) else "jira"
-    block = manifest.get(name)
-    return name, dict(block) if isinstance(block, dict) else {}
-
-
 def remote_text(found: tracker.Tracker, state: dict | None) -> str | None:
     """What --read found, in the same words the plan's target uses."""
     if state is None:
@@ -96,7 +89,7 @@ def plan(base: Path, scope: str, manifest: dict, feats: list[str], remote: dict[
     blocked = []
     if not found.configured:
         blocked.append(f"{found.kind} is not configured (workspace.py tracker set)")
-    if _block(manifest)[1].get("status_sync") is not True:
+    if (manifest.get("tracker") or {}).get("status_sync") is not True:
         blocked.append("status sync is off (status_sync.py enable, after the owner's yes)")
     keys = _registry(base)
     rows = []
@@ -213,9 +206,9 @@ def main(argv=None):
         mpath = base / workspace.FLAT_MANIFEST
         manifest = workspace.load(mpath)
         if args.command == "enable":
-            name, block = _block(manifest)
+            block = dict(manifest.get("tracker") or {})
             block["status_sync"] = not args.off
-            manifest[name] = block
+            manifest["tracker"] = block
             fsio.atomic_write(mpath, miniyaml.dumps(manifest))
             print(json.dumps({"status_sync": block["status_sync"]}))
             return 0

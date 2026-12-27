@@ -157,14 +157,6 @@ class BatchTests(unittest.TestCase):
             data["problems"],
         )
 
-    def test_a_run_started_before_the_baseline_existed_still_settles(self):
-        self.run_batch("start", "--round", "features", "--items", "FEAT-001")
-        path = self.root / live.PROGRESS / "_snapshot.json"
-        path.write_text(json.dumps(json.loads(path.read_text())["files"]))
-        self.run_batch("next")
-        self.write("work/general/FEAT-001/FEAT-001.feature.md")
-        self.assertEqual(self.run_batch("settle", "FEAT-001")[0], 0)
-
     def test_the_settings_limit_how_many_items_work_at_once(self):
         feature_doc = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
         feature_doc.write_text(feature_doc.read_text().replace("depends_on: [FEAT-001]\n", ""))

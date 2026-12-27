@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from kitlib import baseline, frontmatter, graph, graph_query, invest, recordops, workspace
+from kitlib import baseline, frontmatter, graph, graph_query, invest, purpose, recordops, workspace
 from tests.test_workflow import WorkflowTestCase
 
 SCRIPT = Path(__file__).resolve().parents[2] / "skills/sw-craft/scripts/baseline.py"
@@ -177,6 +177,10 @@ class BaselineTests(WorkflowTestCase):
         graph.build(self.root, "REF")
         rows = {r["id"]: r for r in graph_query.board(graph_query.Store(self.root, "REF"))}
         self.assertEqual(rows["REF:FEAT-002"]["blocked_by_q"], ["REF:Q-001"])
+        # Filling in what is unknown is all that the split still needs.
+        filled = brief.read_text().replace("Unknown — open question", "Written with the owner")
+        brief.write_text(filled)
+        self.assertEqual(purpose.check(self.base, "IDEA-baseline-refunds")[0], [])
         again = self.baseline_cli("brief", "--group", "Refunds")
         self.assertEqual(again.returncode, 2)
         self.assertIn("already exists", again.stderr)

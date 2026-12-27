@@ -6,8 +6,8 @@ its plan's Feature DoD (design-handoff.md, The review of the built screens):
     - Design review: design-engine compares the running screens with the mockups and DESIGN.md;
       every difference is fixed, or kept with a reason
 
-The line is the rule: a plan written before it existed keeps the older one. `--dod` is only the
-agent's word, so for this line forge.py reads the record kept here, `design/review.json` in the
+The line is the rule: a plan without it needs no review. `--dod` is only the agent's word, so for
+this line forge.py reads the record kept here, `design/review.json` in the
 feature's folder (`design/review-CR-NNN.json` for a change request):
 
     round          1 the review, 2 the re-check; there is no third
@@ -114,7 +114,7 @@ def needed(base: Path, feat: str, cr: str | None = None) -> bool:
 
 
 def line_findings(base: Path, feat: str, plan: plan_doc.Plan, ui_tasks: list[str]) -> list[str]:
-    """What is wrong with the line in a plan that is still a draft; an older plan keeps its rule."""
+    """What is wrong with the line in a plan that is still a draft."""
     if str(plan.fm.get("status") or "draft") != "draft":
         return []
     said, skill = value(plan), reviewer(base)

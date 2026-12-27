@@ -30,12 +30,12 @@ Recap before you open a file (kernel.md, Data).
 Status first and last (kernel.md): the first command on each item is `_shared/scripts/agents.py working <ITEM>... --skill sw-ship --doing "<a few words>"`; the last is Finish, with `--item` for each item.
 
 1. **Detect.** `../sw-start/scripts/workspace.py tracker get` names the tracker. Say once which session tool or
-   CLI will write (Jira, GitHub or GitLab MCP server; `gh`; `glab`). None, or no tracker set →
-   deliver Markdown and offer setup (`../sw-start/scripts/workspace.py tracker set --kind ...`). A stored
+   CLI will read and write (`_shared/references/capabilities/remote.md`: Jira, GitHub or GitLab
+   MCP server; `gh`; `glab`). None, or no tracker set → deliver Markdown and offer setup (`../sw-start/scripts/workspace.py tracker set --kind ...`). A stored
    preference is never permission.
-2. **Scope.** Require an explicit publish request and items accepted or later
-   (`references/publish-protocol.md`) with a current approval;
-   then ask one question: feature only · tasks only · feature + tasks · nothing. No default
+2. **Scope.** Require an explicit publish request and the preconditions in
+   `references/publish-protocol.md`. Take the project from an ID, a path or the user, never from
+   a program default. Then ask one question: feature only · tasks only · feature + tasks · nothing. No default
    level: wait for the answer; never assume every level.
    Tasks need the feature published first. No parent item sits above a feature: its group,
    milestone and tags travel as labels (`group:<name>`, `milestone:<name>`, `area:billing` for
@@ -47,14 +47,13 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
    request.
 3. **Plan.** `scripts/publish.py plan --root <project> --feat FEAT-NNN --scope <S> --level feature|task` → a
    dry-run table per level: `FEAT-004 → update acme/shop#45 (Feature)`,
-   `TASK-004-1 → create (Sub-task of PROJ-123)`; every row adds labels and a body hash. Exit 2 = blocked. Before showing it, read each listed item that
-   has a key with the tracker's read tool. If it changed since the last publish, show the
-   change and stop (`references/publish-protocol.md`).
-4. **Confirm.** Show the full plan and `PUBLISH <S>:FEAT-NNN <hash>`. On the user's fresh yes to
-   that exact plan: `scripts/publish.py confirm --root <project> --feat FEAT-NNN --scope <S>
-   --level <same level> --confirm <token>`; false → stop. A remembered yes is never approval.
+   `TASK-004-1 → create (Sub-task of PROJ-123)`; every row adds labels and a body hash. Exit 2 = blocked. Before
+   showing it, read each listed item that has a key and stop if it changed
+   (`references/publish-protocol.md`, The remote read).
+4. **Confirm.** Show the full plan and its token. On the user's fresh yes to it: `scripts/publish.py confirm --root <project> --feat FEAT-NNN --scope <S>
+   --level <same level> --confirm <token>`; false → stop.
 5. **Apply.** One operation at a time, bound to the plan hash. No deletes, no forced
-   transitions. Never retry an ambiguous create; check the remote state first.
+   transitions, no retry of an ambiguous create.
    - Session tool: `scripts/tracker_apply.py ops ... --confirm <token>` lists the operations
      (title, Markdown body with its marker, labels, parent, priority) and logs an INTENT for
      each under the printed `run`; Jira bodies go through the Jira tool's own conversion.
@@ -62,8 +61,8 @@ Status first and last (kernel.md): the first command on each item is `_shared/sc
      call and records the keys.
 6. **Record locally.** After a session tool: `scripts/tracker_apply.py record ... --confirm
    <token> --run <run> --key ITEM=KEY ...` logs the RESULT of each operation with a key, then
-   writes the registry `Tracker key`, `Last published draft hash`, `State` and the RTM Tracker
-   column. An operation with no key keeps its open INTENT. Drift is reported, never pulled.
+   writes the local rows (`references/field-ownership.md`). An operation with no key keeps its
+   open INTENT.
 
 Status sync (optional, opt-in): `references/status-sync.md`, at the feature level.
 
@@ -84,8 +83,6 @@ On `done`: report what was created or updated per level and what stayed local.
 | --- | --- |
 | Dry-run levels, exit codes | references/dry-run-format.md |
 | Owned fields, local updates, issue types | references/field-ownership.md |
-| Publish protocol, the remote read before a write | references/publish-protocol.md |
-| Tool capabilities | references/capabilities.md |
+| Preconditions, identity, the remote read, the write log | references/publish-protocol.md |
 | Trackers: how items land, keys, labels, status, ways to write | _shared/references/tracker.md |
 | Status-only sync of shipped and planned items | references/status-sync.md; scripts/status_sync.py --help |
-| A step above is unclear or a script errors | references/procedure.md |

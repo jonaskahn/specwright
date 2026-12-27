@@ -72,13 +72,12 @@ plan.
   screens and each difference is fixed, or kept with a reason
   (`_shared/references/design-handoff.md`, The review of the built screens).
   `Design review: None — <reason>` when no task changes a screen; no line with `self` or nobody
-  chosen. A plan already past `draft` without the line keeps the older rule.
+  chosen.
 - `## Verify` — required in every new plan: one line each for `Format:`, `Lint:`, `Test:`,
   `Coverage:` (with its `floor N%`) and `Gate:`, the command in backticks from `stack.py show`
   and the foundation, or `None — <reason>` for a check the project lacks (never the Gate).
   A task is done with its Format, Lint and Test at exit 0; the feature after `forge.py verify`
-  reports all five and every DoD line (`SKILL.md`, Status loop). A plan already past `draft`
-  without this section keeps the older rule.
+  reports all five and every DoD line (`SKILL.md`, Status loop).
   When the foundation chose end-to-end tests (`foundation.py set --e2e`), add `E2E: \`make
   e2e\``: each acceptance criterion that is a user or API flow gets an end-to-end test in the
   `Tests:` line of the task that completes the flow (`e2e: <flow>, user sees <what>`), and

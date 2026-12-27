@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Check implementation words in Problem and Outcome sections (advisory).
 
-The scan reads Problem plus Purpose card (new briefs) or Smallest valuable outcome (older
-briefs). A hit is a prompt to reread, not a verdict: an existing system the user already runs
-(their HR system, Jira) is a constraint, not leakage, and may stay.
+The scan reads Problem and Purpose card. A hit is a prompt to reread, not a verdict: an existing
+system the user already runs (their HR system, Jira) is a constraint, not leakage, and may stay.
 
 Exit codes: 0 clean, 1 leakage, 2 usage, parse or file error.
 Findings are file:line data on stdout; diagnostics go to stderr.
@@ -44,7 +43,7 @@ def load_words(path: Path = DEFAULT_WORDS) -> list[str]:
     return words
 
 
-CORE = {"problem", "outcome", "smallest valuable outcome", "purpose card"}
+CORE = {"problem", "purpose card"}
 
 
 def check(text: str, words: list[str], also: tuple[str, ...] = ()) -> list[tuple[int, str]]:
@@ -61,10 +60,8 @@ def scan(
     sections = list(markdown.iter_sections(parsed.body, first_line=parsed.body_line))
     extra = {name.casefold() for name in also}
     core = [s for s in sections if s.name.casefold() in CORE]
-    if len(core) != 2 or sum(s.name.casefold() == "problem" for s in core) != 1:
-        raise ValueError(
-            "expected one Problem and one Purpose card (or Smallest valuable outcome) section"
-        )
+    if sorted(s.name.casefold() for s in core) != sorted(CORE):
+        raise ValueError("expected one Problem and one Purpose card section")
     selected = [s for s in sections if s.name.casefold() in CORE | extra]
     patterns = [
         (word, re.compile(r"(?<!\w)" + r"\s+".join(map(re.escape, word.split())) + r"(?!\w)", re.I))

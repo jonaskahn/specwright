@@ -22,13 +22,13 @@ A person is *confirmed* by 1, 2 or 3. Nothing waits for that: an unconfirmed per
 is kept and marked `unconfirmed`.
 
 The person is one half of "who"; the other is *via*, the agent or tool that did the typing
-(`claude-code`, `codex`, `console`, `git`). A sign-off keeps both and the old `mode`
+(`claude-code`, `codex`, `console`, `git`). A sign-off keeps both and the `mode`
 (human, agent or both) in one map:
 
     confirmed_by: {user: tuyen, name: Tuyen Nguyen, via: claude-code, mode: human,
                    at: 2026-12-10T03:40:00Z}
 
-Older files hold only the mode (`confirmed_by: human`); `parse` reads both shapes.
+A record holds only the mode (`confirmed_by: human`); `parse` reads both shapes.
 """
 
 from __future__ import annotations
@@ -287,7 +287,7 @@ def stamp(mode: str | None = None, cwd: Path | str | None = None) -> dict[str, A
 
 
 def parse(value: Any) -> dict[str, Any]:
-    """A sign-off in either shape as a map; the old `human|agent|both` keeps its mode only."""
+    """A sign-off in either shape as a map; a bare `human|agent|both` keeps its mode only."""
     if isinstance(value, dict):
         out = {k: value[k] for k in ("user", "name", "via", "mode", "at") if value.get(k)}
         if value.get("unconfirmed"):

@@ -1,8 +1,7 @@
 # Dry-run format
 
 `scripts/publish.py plan --level feature|task` prints the per-level dry-run: what the files
-would write to the tracker. Show it to the user before any confirmation. The files are the
-source of truth; the tracker mirrors them (`_shared/references/tracker.md`).
+would write to the tracker.
 
 ## Per-level plan
 
@@ -17,7 +16,3 @@ level is blocked until its feature has a tracker key (`_shared/references/tracke
 ## Exit codes
 
 `0` the preconditions pass and the plan is printed; `2` blocked plan or usage error.
-
-The plan reads only the files. Drift comes from the remote read before the plan is shown
-(`references/publish-protocol.md`): a changed remote item stops the write until the person
-decides.

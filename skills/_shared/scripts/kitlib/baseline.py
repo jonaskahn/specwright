@@ -145,42 +145,33 @@ def brief_text(
         legacy.append(
             f"| {r['legacy_id']} | {key or '—'} | {r['title']} | {r.get('source_ref') or '—'} |"
         )
-    body = f"""## Frame
+    body = f"""## Purpose card
 
-The business already runs {len(rows)} capabilities in the group "{group}".
-Name the actor, context and needed result from the cited sources.
+Unknown — open question: which actor needs these {len(rows)} capabilities of "{group}", and why.
 
-## Actors
+- Direction: Unknown — open question.
+- Appetite: Unknown — open question.
+- Value: Unknown — open question.
 
-Not yet written. Cite the sources.
+## People
+
+Unknown — open question. Cite the sources.
 
 ## Problem
 
-Not yet written. State the obstacle each capability removes, from the sources,
-without naming a design.
+Unknown — open question. State the obstacle each capability removes, from the sources.
 
-## Smallest valuable outcome
+## Success
 
-Not yet written. State the observable improvement for the actor,
-without prescribing a design.
+Unknown — open question.
 
-## Non-goals
+## Out of scope
 
-- Not yet written — reason: record it with the PO.
-- Not yet written — reason: record it with the PO.
-- Not yet written — reason: record it with the PO.
+- Unknown — open question.
 
-## Ranked questions
+## Open questions
 
 The first question is already recorded: keep each legacy item as one feature, or re-split by INVEST.
-
-## Assumptions
-
-Not yet written.
-
-## Risks
-
-Not yet written.
 
 ## INVEST
 
@@ -192,9 +183,5 @@ Replace `unknown` only with evidence.
 ## Legacy items
 
 {chr(10).join(legacy)}
-
-## Design-leakage self-check
-
-Run the leakage scan on Problem and Smallest valuable outcome once they are written.
 """
     return identity, frontmatter.render(fm, body)
