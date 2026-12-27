@@ -4,11 +4,12 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 from pathlib import Path
 
-from kitlib import changes, designflow, designreview, stack
+from kitlib import changes, designflow, designreview, stack, workspace
 from tests import test_changes
-from tests.support import FEATURE_CHECKS
+from tests.support import FEATURE_CHECKS, put
 
 
 def _script(name):
@@ -111,3 +112,32 @@ class ChangeSessionTests(test_changes.Stories):
         self.assertTrue(designreview.record_path(self.base, "FEAT-001", cr).is_file())
         code, out, err = run(forge, *end)
         self.assertEqual((code, out["change"]), (0, "applied"), err)
+
+
+class ChangeProofTests(test_changes.Nested):
+    def test_agents_names_the_test_of_each_criterion_the_change_touches(self):
+        cr = self.open()
+        self.run_to_plan(cr)
+        workspace.set_governance(self.root, "REF", "audience", "agents")
+        prompts = _script("sw-forge/scripts/task_prompts.py")
+        forge = _script("sw-forge/scripts/forge.py")
+
+        def run(module, *argv):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = module.main([*argv, "--cwd", str(self.root)])
+            return code, out.getvalue(), err.getvalue()
+
+        code, name, err = run(prompts, "--cr", cr)
+        self.assertEqual(code, 0, err)
+        asked = re.findall(r'--proof "(AC-001-\d)=', (self.base / name.strip()).read_text())
+        self.assertEqual(asked, ["AC-001-1", "AC-001-3"])
+        run(forge, "session", "start", "CR-001/1")
+        end = ("session", "end", "CR-001/1", "--evidence", "ok", *FEATURE_CHECKS)
+        code, _, err = run(forge, *end)
+        self.assertEqual(code, 2)
+        self.assertIn("AC-001-3: name the test", err)
+        put(self.root.parent / "tests/refund.test.ts", "it('shows the amount')")
+        proofs = [f"--proof={ac}=tests/refund.test.ts::shows the amount" for ac in asked]
+        code, out, err = run(forge, *end, *proofs)
+        self.assertEqual((code, json.loads(out or "{}").get("change")), (0, "applied"), err)

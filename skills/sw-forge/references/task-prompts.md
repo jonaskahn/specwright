@@ -28,7 +28,8 @@ plan misses it: fix it there and generate again.
 
 `forge.py session start FEAT-NNN/<n>` notes the work and moves each task that can start to
 in-progress. `forge.py session end FEAT-NNN/<n>` writes them back in order: done with the checks
-and evidence, or `--blocked TASK --reason "…"`; `--done TASK…` when only some are finished. Run
+and evidence (in `agents` also one `--proof "AC-…=<test file>::<test name>"` per criterion it
+finishes, each found in its file before anything is written), or `--blocked TASK --reason "…"`; `--done TASK…` when only some are finished. Run
 it again after a fix; a task already done stays as it is.
 
 The last session's End also carries the whole gate and `--dod`, and verifies the feature. The

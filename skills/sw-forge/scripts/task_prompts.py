@@ -47,6 +47,7 @@ from kitlib import (  # noqa: E402
     markdown,
     paths,
     plan_doc,
+    proof,
     schema,
     stack,
     task_validation,
@@ -288,6 +289,11 @@ def build_change(base: Path, scope: str, cr: str, feat: str | None = None):
     plan = plan_doc.parse(paths.cr_plans_of(base, feat, cr)[0])
     blocks = changes.task_blocks(base, feat, cr)
     order = _order(blocks)
+
+    def tested(last: bool) -> list[str]:
+        needed = last and proof.wanted(base, feat, plan)
+        return proof.of_change(base, feat, cr, set(blocks)) if needed else []
+
     bodies = {
         tid: _task_text(tid, blocks[tid], plan)
         for tid in order
@@ -309,7 +315,7 @@ def build_change(base: Path, scope: str, cr: str, feat: str | None = None):
         "goal": " ".join(why.text.split()) if why else "",
         "dod": _dod(base, feat, plan, cr),
         "final": True,
-        "commands": lambda n, last: _status_commands(base, scope, cr, n, plan, last),
+        "commands": lambda n, last: _status_commands(base, scope, cr, n, plan, last, tested(last)),
         "checks": lambda last: _checks(base, plan, last, _layer_tests(profile, blocks, bodies)),
         "shared": shared,
         "bodies": bodies,
@@ -416,6 +422,14 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             out.append("Regression tests (must stay green): " + "; ".join(existing["tests"]))
         return out
 
+    def tested(tids: list[str]) -> list[str]:
+        """The criteria this session finishes, given that the sessions before it are done."""
+        if not proof.wanted(base, feat, plan):
+            return []
+        built = {t for t in prompted if order.index(t) <= max(map(order.index, tids))}
+        mine = {r for t in tids for r in traced.get(t, [])}
+        return [ac for ac in proof.due(ac_section, blocks, built) if ac in mine]
+
     weights = {t: max(1, len(plan.tasks[t].files)) for t in plan.tasks} if plan else {}
     sessions = _sessions(order, blocks, list(prompted), _budget(base), weights)
     pending = [tid for tid in order if markdown.task_progress(blocks[tid]) == "not-started"]
@@ -429,7 +443,9 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
             "goal": _goal(sp),
             "dod": dod,
             "final": not pending,
-            "commands": lambda n, last: _status_commands(base, scope, feat, n, plan, last),
+            "commands": lambda n, last: _status_commands(
+                base, scope, feat, n, plan, last, tested([t for t, _ in sessions[n - 1]["tasks"]])
+            ),
             "checks": lambda last: _checks(
                 base, plan, last, _layer_tests(profile, blocks, prompted)
             ),
@@ -564,7 +580,9 @@ def _layer_tests(profile, blocks: dict, prompted: dict) -> list[str]:
     return [f"`{command}`" for command in found if command]
 
 
-def _status_commands(base: Path, scope: str, feat: str, n: int, plan, last: bool) -> list[str]:
+def _status_commands(
+    base: Path, scope: str, feat: str, n: int, plan, last: bool, criteria: list[str] | None = None
+) -> list[str]:
     """The two commands around the work. They write every status, evidence line and board, so no
     session ends with the code done and the spec still saying `planned` (forge.py session)."""
     root = workspace.find_root(base)
@@ -573,6 +591,7 @@ def _status_commands(base: Path, scope: str, feat: str, n: int, plan, last: bool
     names = verify.needed(plan, "feature" if last else "task") if verify.has_section(plan) else []
     flags = "".join(f" --check {name}=<exit>" for name in names)
     flags += " --dod" if last and names and feat.startswith("FEAT-") else ""
+    flags += proof.flags(criteria or [])
     session = f"{feat}/{n} --scope {scope}"
     return [
         f"Start: `{forge} session start {session}`",

@@ -39,6 +39,9 @@ builder runs the commands; this script never does. When the Feature DoD has a `D
 line, both also wait for the saved review of the built screens (kitlib/designreview.py) and
 print its next step; `--dod` alone does not meet it.
 
+In the `agents` audience done also names the test of each criterion, and the test must be in its
+file (kitlib/proof.py): `--proof "AC-001-1=tests/test_refund.py::test_day_9"`, once per criterion.
+
 Writes only the task's `Status:`, `Evidence:` and `Blocked because:` lines in the feature's
 `## Tasks` section, then the `status:` of each plan
 and the feature when the tasks move them (kitlib/progress.py, _shared/references/status-map.md):
@@ -88,6 +91,7 @@ from kitlib import (  # noqa: E402
     paths,
     plan_doc,
     progress,
+    proof,
     recap,
     recordops,
     schema,
@@ -221,8 +225,12 @@ def cr_tasks(root: Path, args) -> dict:
     blocks = changes.task_blocks(base, feat, args.cr)
     if args.command == "status":
         tid = args.task.split(":")[-1]
+        evidence = args.evidence or ""
+        if args.state == "done" and evidence.strip():
+            plan, tests = _change_plan(base, feat, args.cr), proof.parse(args.proof)
+            evidence = _change_proven(root, base, feat, args.cr, plan, {tid}, evidence, tests)
         result = changes.set_task_status(
-            base, feat, args.cr, tid, args.state, args.evidence or "", args.reason or ""
+            base, feat, args.cr, tid, args.state, evidence, args.reason or ""
         )
         _share_later(root, scope, base, feat, f"{args.cr} {tid} {args.state}")
         return {"cr": args.cr, "task": tid, "state": args.state, "cr_status": result["status"]}
@@ -331,6 +339,7 @@ def set_status(
     evidence: str | None = None,
     reason: str | None = None,
     given: dict[str, int] | None = None,
+    tests: dict[str, str] | None = None,
 ) -> dict:
     """Write one task's status, or raise ValueError with why it may not move there."""
     base = workspace.scope_dir(root, scope)
@@ -364,6 +373,7 @@ def set_status(
             )
     if state == "done":
         _started_first(tid, blocks[tid])
+        evidence = _proven(root, base, feat, plan, {tid}, tid, evidence or "", tests or {})
     if state == "blocked" and not (reason or "").strip():
         raise ValueError("blocked needs --reason")
     values = {
@@ -381,6 +391,56 @@ def set_status(
     recap.stamp_feature(base, feat)
     live.refresh_if_shown(root, scope)
     return data
+
+
+def _proven(
+    root: Path,
+    base: Path,
+    feat: str,
+    plan,
+    finishing: set[str],
+    tid: str,
+    evidence: str,
+    tests: dict[str, str],
+) -> str:
+    """The evidence of `tid` with the tests of its criteria, or ValueError when a criterion that
+    `finishing` completes names no test (kitlib/proof.py)."""
+    blocks = progress.task_blocks(base, feat)
+    feature = frontmatter.parse(paths.feature_doc(base, feat).read_text(encoding="utf-8"))
+    section = markdown.sections(feature.body).get("Acceptance criteria")
+    needed = proof.due(section, blocks, finishing) if proof.wanted(base, feat, plan) else []
+    problems = proof.findings(root, needed, proof.recorded(blocks), tests)
+    if problems:
+        raise ValueError("not proven done: " + "; ".join(problems))
+    refs = {r.id for r in ids.find_refs(blocks[tid].field_line("Traces to"))}
+    return proof.add(evidence, {ac: test for ac, test in tests.items() if ac in refs})
+
+
+def _unproven(root: Path, base: Path, feat: str, plan, tests: dict[str, str]) -> list[str]:
+    """The criteria of a whole feature that still name no test. A feature built before the
+    audience asked for one names them at `verify`."""
+    if not proof.wanted(base, feat, plan):
+        return proof.findings(root, [], {}, tests)
+    feature = frontmatter.parse(paths.feature_doc(base, feat).read_text(encoding="utf-8"))
+    section = markdown.sections(feature.body).get("Acceptance criteria")
+    elsewhere = changes.proven_elsewhere(base, feat)
+    needed = [ac for ac in markdown.ac_blocks(section) if ac not in elsewhere]
+    return proof.findings(root, needed, proof.recorded(progress.task_blocks(base, feat)), tests)
+
+
+def _change_proven(root, base, feat, cr, plan, finishing, evidence, tests) -> str:
+    """As `_proven`, for a change request: its criteria are proven with its last open task."""
+    needed = proof.wanted(base, feat, plan) and proof.of_change(base, feat, cr, finishing)
+    have = proof.recorded(changes.task_blocks(base, feat, cr))
+    problems = proof.findings(root, needed or [], have, tests)
+    if problems:
+        raise ValueError(f"{cr} is not proven done: " + "; ".join(problems))
+    return proof.add(evidence, tests)
+
+
+def _change_plan(base: Path, feat: str, cr: str):
+    found = paths.cr_plans_of(base, feat, cr)
+    return plan_doc.parse(found[0]) if found else None
 
 
 SESSION = re.compile(r"^(?:[A-Z]{2,5}:)?((?:FEAT|CR)-\d{3,})/(\d+)$")
@@ -418,16 +478,17 @@ class Session:
             return changes.unmet_dependencies(self.base, self.feat, self.change, tid)
         return progress.unmet_dependencies(root, self.scope, tid)
 
-    def move(self, root: Path, tid: str, state: str, evidence="", reason="", given=None) -> None:
+    def move(
+        self, root: Path, tid: str, state: str, evidence="", reason="", given=None, tests=None
+    ) -> None:
         if self.change:
             changes.set_task_status(self.base, self.feat, self.change, tid, state, evidence, reason)
         else:
-            set_status(root, self.scope, self.feat, tid, state, evidence, reason, given)
+            set_status(root, self.scope, self.feat, tid, state, evidence, reason, given, tests)
 
     def plan(self):
         if self.change:
-            found = paths.cr_plans_of(self.base, self.feat, self.change)
-            return plan_doc.parse(found[0]) if found else None
+            return _change_plan(self.base, self.feat, self.change)
         return plan_doc.load(self.base, self.feat)
 
 
@@ -489,6 +550,17 @@ def _write_back(root: Path, session: Session, args, given: dict[str, int]) -> di
         missing = verify.check_findings(session.plan(), given, "feature")
         if wanted and missing:
             raise ValueError(f"{session.item} is not proven done: " + "; ".join(missing))
+    # Checked before anything is written, so a missing test never leaves a session half done.
+    before = session.states()
+    finishing = {t for t in wanted if before.get(t) != "done"}
+    evidence, tests = args.evidence or "", proof.parse(args.proof)
+    if finishing and evidence.strip():
+        where = (root, session.base, session.feat)
+        if session.change:
+            plan = session.plan()
+            evidence = _change_proven(*where, session.change, plan, finishing, evidence, tests)
+        else:
+            _proven(*where, session.plan(), finishing, min(finishing), evidence, tests)
     done, left = [], {}
     for tid in session.tasks:
         state = session.states().get(tid)
@@ -507,7 +579,7 @@ def _write_back(root: Path, session: Session, args, given: dict[str, int]) -> di
         else:
             if state != "in-progress":
                 session.move(root, tid, "in-progress")
-            session.move(root, tid, "done", args.evidence or "", given=given)
+            session.move(root, tid, "done", evidence, given=given, tests=tests)
             done.append(tid)
     return {"done": done, "blocked": blocked, "left": left}
 
@@ -520,8 +592,12 @@ def _review_waits(base: Path, feat: str, cr: str | None = None) -> list[str]:
     return designreview.waits(base, feat, cr)
 
 
-def _record(base: Path, feat: str, given: dict[str, int], evidence: str) -> list[str]:
-    """Record the verified feature, with how its design review ended."""
+def _record(
+    base: Path, feat: str, given: dict[str, int], evidence: str, tests: dict[str, str]
+) -> list[str]:
+    """Record the verified feature, with the tests no task names and how its review ended."""
+    kept = proof.recorded(progress.task_blocks(base, feat))
+    evidence = proof.add(evidence, {ac: test for ac, test in tests.items() if ac not in kept})
     if designreview.needed(base, feat):
         evidence = f"{evidence.strip()} · {designreview.summary(designreview.load(base, feat))}"
     return verify.record(base, feat, given, evidence)
@@ -534,13 +610,15 @@ def _finish_feature(root: Path, session: Session, args, given: dict[str, int], o
     if verify.has_section(plan) and not increment.built(base, feat):
         missing = verify.check_findings(plan, given, "feature")
         missing += [] if args.dod else ["--dod: every Feature DoD line is met"]
+        tests = proof.parse(args.proof)
+        missing += _unproven(root, base, feat, plan, tests)
         todo += _review_waits(base, feat)
         if missing:
             todo.append("verify the feature, then run this again with " + "; ".join(missing))
         elif todo:
             todo.append("then run this again: the design review is one line of the Feature DoD")
         else:
-            out["verified"] = _record(base, feat, given, args.evidence)
+            out["verified"] = _record(base, feat, given, args.evidence, tests)
     sync_feature(base, feat, root)
     out["feature"] = increment.status(base, feat)
     if increment.built(base, feat):
@@ -671,7 +749,10 @@ def verify_feature(root: Path, args) -> dict:
         )
     if waits := _review_waits(base, feat):
         raise ValueError(f"{feat} is not done yet. " + "; ".join(waits))
-    written = _record(base, feat, given, args.evidence)
+    tests = proof.parse(args.proof)
+    if unproven := _unproven(root, base, feat, plan, tests):
+        raise ValueError(f"{feat} is not proven done: " + "; ".join(unproven))
+    written = _record(base, feat, given, args.evidence, tests)
     data = sync_feature(base, feat, root)
     live.refresh_if_shown(root, scope)
     out = {"feature": feat, "verified": written, "checks": verify.render(given), **data}
@@ -880,6 +961,13 @@ def _run(argv=None):
     sess.add_argument("step", choices=("start", "end"))
     sess.add_argument("session", help="FEAT-NNN/<n>, or CR-NNN/<n>")
     sess.add_argument("--check", action="append", metavar="NAME=EXIT", help="as for status, verify")
+    for cmd in (status, ver, sess):
+        cmd.add_argument(
+            "--proof",
+            action="append",
+            metavar="AC=FILE::TEST",
+            help="the named test that proves a criterion; repeat for each (needed in `agents`)",
+        )
     sess.add_argument("--evidence", help="end: the test command and its result")
     sess.add_argument("--done", nargs="+", metavar="TASK", help="end: only these tasks are done")
     sess.add_argument("--blocked", nargs="+", metavar="TASK", help="end: tasks that are stuck")
@@ -945,8 +1033,10 @@ def _run(argv=None):
             raise ValueError(f"not a task id: {args.task}")
         scope = workspace.resolve(root, args.scope, args.task, cwd, True)
         feat = f"FEAT-{parsed_task[0]:03d}"
-        given = verify.parse_checks(args.check)
-        data = set_status(root, scope, feat, tid, args.state, args.evidence, args.reason, given)
+        given, tests = verify.parse_checks(args.check), proof.parse(args.proof)
+        data = set_status(
+            root, scope, feat, tid, args.state, args.evidence, args.reason, given, tests
+        )
         # Planned, done and blocked change what others may take; in-progress only moves mine.
         if args.state != "in-progress":
             _share_later(root, scope, workspace.scope_dir(root, scope), feat, f"{tid} {args.state}")

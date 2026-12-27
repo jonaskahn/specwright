@@ -70,7 +70,8 @@ class ProfileTests(unittest.TestCase):
             },
         )
         self.assertEqual(
-            {k for k, v in fusion.items() if v is False}, {"design_trace", "every_rule"}
+            {k for k, v in fusion.items() if v is False},
+            {"design_trace", "every_rule", "test_proof"},
         )
         for key in audience.REFUSALS:
             self.assertFalse(audience.profile_of("agents")[key], key)

@@ -68,6 +68,9 @@ PROFILES: dict[str, dict[str, Any]] = {
         # task_prompts.py: a session holds the whole text of each rule, and also the rules no
         # task or criterion names (or that have no ID). Fusion copies the lines that name an ID.
         "every_rule": False,
+        # forge.py: a criterion is built only with the named test that proves it, found in its
+        # file (kitlib/proof.py).
+        "test_proof": False,
         # A picture the person asked for (draw_request.py): embedded in a draft feature, or
         # asked where to save. Neither audience draws one unasked.
         "drawing_save": "embed",
@@ -90,6 +93,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "cold_test_shown": False,
         "design_trace": True,
         "every_rule": True,
+        "test_proof": True,
         "drawing_save": "ask",
     },
 }

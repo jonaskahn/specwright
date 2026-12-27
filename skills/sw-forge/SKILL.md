@@ -129,7 +129,8 @@ cannot be verified, until the task is: unblock it with `status TASK-… in-progr
 reason is gone. A task's own `Depends on` stays strict: a task never starts on a blocked one.
 
 `done` needs evidence and, with a Verify section, exit 0 for each task-level check it names
-(format, lint, test). Once every task is done, `verify` takes the whole gate (coverage, and
+(format, lint, test). In `agents` it also needs the named test of each criterion the task
+finishes: `--proof "AC-001-1=<test file>::<test name>"` (the End command lists them). Once every task is done, `verify` takes the whole gate (coverage, and
 e2e when the plan names it) and `--dod` after each Feature DoD line was checked; only then is
 the feature `done`. A task that changes before that clears the record. After it, the feature is
 built and does not change in place: a change is a nested CR under the same feature (sw-craft,

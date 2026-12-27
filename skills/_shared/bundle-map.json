@@ -464,6 +464,7 @@
     "scripts/kitlib/principles.py",
     "scripts/kitlib/program.py",
     "scripts/kitlib/progress.py",
+    "scripts/kitlib/proof.py",
     "scripts/kitlib/provenance.py",
     "scripts/kitlib/purpose.py",
     "scripts/kitlib/questions.py",
