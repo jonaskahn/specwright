@@ -65,6 +65,9 @@ PROFILES: dict[str, dict[str, Any]] = {
         # Design handoff: screen files of a named design skill list the features and criteria
         # they serve by ID (design-handoff.md, Audience). Fusion keeps design files ID-free.
         "design_trace": False,
+        # task_prompts.py: a session holds the whole text of each rule, and also the rules no
+        # task or criterion names (or that have no ID). Fusion copies the lines that name an ID.
+        "every_rule": False,
         # A picture the person asked for (draw_request.py): embedded in a draft feature, or
         # asked where to save. Neither audience draws one unasked.
         "drawing_save": "embed",
@@ -86,6 +89,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "rules_shown": False,
         "cold_test_shown": False,
         "design_trace": True,
+        "every_rule": True,
         "drawing_save": "ask",
     },
 }

@@ -69,7 +69,9 @@ class ProfileTests(unittest.TestCase):
                 "cold_test_shown",
             },
         )
-        self.assertEqual({k for k, v in fusion.items() if v is False}, {"design_trace"})
+        self.assertEqual(
+            {k for k, v in fusion.items() if v is False}, {"design_trace", "every_rule"}
+        )
         for key in audience.REFUSALS:
             self.assertFalse(audience.profile_of("agents")[key], key)
 
@@ -446,6 +448,69 @@ class FewerFilesTests(unittest.TestCase):
         self.assertFalse((root / "projects/WEB/INDEX.md").exists())
         self.assertTrue((root / "projects/WEB/.metadata/generated/data/graph.json").is_file())
         self.assertTrue((root / ".metadata/generated/INDEX.md").is_file())
+
+
+prompts = _load("audience_prompts", "skills/sw-forge/scripts/task_prompts.py")
+RULES = """## Acceptance criteria
+
+### AC-001-1 — Full refund
+
+- **Given** an order
+- **When** it is returned
+- **Then** BR-001 gives the share
+
+### AC-001-2 — Refuse
+
+- **Given** a late order
+- **When** it is returned
+- **Then** BR-002 refuses it
+
+## Business rules
+
+- BR-001: days 0-7 yield 100%.
+  Example: 1,200,000 VND at day 9 yields 600,000 VND.
+- BR-002: later days yield none.
+- BR-003: one open request per order.
+- ~~BR-004~~ withdrawn.
+- Rounding is half up to 1 VND.
+
+### Channels
+
+| Channel | Refund to |
+|---|---|
+| card | the card |
+
+## Non-functional
+
+- NFR-REF-001: p95 below 2 seconds.
+"""
+
+
+class SessionRulesTests(unittest.TestCase):
+    """A rule never leaves the prompt of an agent unseen (task_prompts.py)."""
+
+    def test_agents_get_each_rule_whole_and_the_rules_nothing_names(self):
+        unnamed = prompts._unnamed(RULES, ["AC-001-1", "AC-001-2"])
+        self.assertEqual(
+            [item.split()[1] for item in unnamed],
+            ["BR-003:", "Rounding", "Channels", "NFR-REF-001:"],
+        )
+        criteria = "- **Then** BR-001 gives the share"
+        text = "\n".join(prompts._rules(RULES, ["AC-001-1"], criteria, unnamed))
+        for said in (
+            "BR-001",
+            "at day 9 yields 600,000",
+            "BR-003",
+            "half up",
+            "| card | the card |",
+        ):
+            self.assertIn(said, text)
+        self.assertNotIn("BR-002", text)  # the session that builds AC-001-2 carries it
+        self.assertNotIn("BR-004", text)
+
+    def test_fusion_copies_the_lines_that_name_an_id_as_before(self):
+        text = prompts._rules(RULES, ["AC-001-1"], "BR-001 gives the share")
+        self.assertEqual(text, ["- BR-001: days 0-7 yield 100%."])
 
 
 if __name__ == "__main__":

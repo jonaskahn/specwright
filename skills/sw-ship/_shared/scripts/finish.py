@@ -306,6 +306,9 @@ def main(argv=None):
                 report["prompts"][feat] = (
                     _tail(done.stdout, 3) if done.returncode == 0 else _tail(done.stderr, 2)
                 )
+                report["prompts"][feat] += [
+                    line for line in done.stderr.splitlines() if line.startswith("warning: rule ")
+                ]
         if any(report["prompts"].values()):
             _run([f"{s}/graph.py", "build", "--cwd", str(base), *sc], base)
 

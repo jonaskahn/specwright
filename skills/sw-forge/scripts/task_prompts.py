@@ -34,6 +34,7 @@ if str(_shared) not in sys.path:
 
 from kitlib import (  # noqa: E402
     analysis,
+    audience,
     changes,
     deps,
     designreview,
@@ -144,13 +145,55 @@ def _bullets(body: str, name: str) -> list[str]:
     return kept
 
 
-def _rules(body: str, refs: list[str], criteria: str) -> list[str]:
+RULE_SECTIONS = ("Business rules", "Non-functional")
+
+
+def _rule_ids(text: str) -> set[str]:
+    return {r.id for r in ids.find_refs(text) if r.id.startswith(("BR-", "NFR-"))}
+
+
+def _rule_items(body: str) -> list[str]:
+    """Each rule of the feature whole: a bullet with its example lines, a heading with all it
+    holds, or a paragraph or table of its own."""
+    items: list[list[str]] = []
+    for name in RULE_SECTIONS:
+        section = markdown.sections(body).get(name)
+        rule: list[str] = []
+        gap = True
+        for _, line in section.lines if section else []:
+            if not line.strip():
+                gap = True
+                continue
+            headed = bool(rule) and rule[0].startswith("#") and not line.startswith("#")
+            fresh = line.startswith(("#", "- ", "* ")) or (gap and line[:1] != " ")
+            if not rule or (fresh and not headed):
+                rule = []
+                items.append(rule)
+            rule.append(line.rstrip())
+            gap = False
+    whole = ["\n".join(lines).strip() for lines in items]
+    return [i for i in whole if not re.match(r"(?i)([-*]\s*)?(none\b|<)", i)]
+
+
+def _unnamed(body: str, tasks: list[str]) -> list[str]:
+    """The rules no task would carry: without an ID, or named by no task and by no criterion a
+    task traces to. A withdrawn one (struck through) is no rule."""
+    section = markdown.sections(body).get("Acceptance criteria")
+    refs = [r.id for text in tasks for r in ids.find_refs(text)]
+    named = _rule_ids(markdown.ac_extract(section, [r for r in refs if r.startswith("AC-")]))
+    named |= {r for r in refs if r.startswith(("BR-", "NFR-"))}
+    return [i for i in _rule_items(body) if not _rule_ids(i) & named and "~~" not in i]
+
+
+def _rules(body: str, refs: list[str], criteria: str, unnamed: list[str] | None = None) -> list:
     """Every rule the tasks trace to or a criterion names, then what else is settled: the choices
-    the owner accepted, the answers given and the edge cases. Each once, in the feature's words."""
-    wanted = {r for r in refs if r.startswith(("BR-", "NFR-"))}
-    wanted |= {r.id for r in ids.find_refs(criteria) if r.id.startswith(("BR-", "NFR-"))}
+    the owner accepted, the answers given and the edge cases. Each once, in the feature's words.
+    `unnamed` (agents only) keeps each rule whole and adds the rules nothing names."""
+    wanted = {r for r in refs if r.startswith(("BR-", "NFR-"))} | _rule_ids(criteria)
     out = []
-    for name in ("Business rules", "Non-functional"):
+    if unnamed is not None:
+        out = [i for i in _rule_items(body) if i in unnamed or _rule_ids(i) & wanted]
+    for name in RULE_SECTIONS if unnamed is None else ():
         section = markdown.sections(body).get(name)
         for _, line in section.lines if section else []:
             if any(r in line for r in wanted) and line.strip() not in out:
@@ -201,6 +244,7 @@ def _change_text(base: Path, feat: str, cr: str, body: str) -> list[str]:
     rows, blocks = changes.story_rows(base, feat, cr), changes.criteria(body)
     building = set(changes.to_build(base, feat, cr).values())
     words, criteria, gone, named = [], [], [], []
+    whole: list[str] | None = [] if audience.profile(base)["every_rule"] else None
     for story in dict.fromkeys(row.feat for row in rows if row.feat in building):
         old = landing.story_body(base, story)
         new = landing.rewrite(old, story, rows, blocks, cr)
@@ -216,7 +260,9 @@ def _change_text(base: Path, feat: str, cr: str, body: str) -> list[str]:
         criteria += [text] if text else []
         gone += [f"- {t}" for row in mine if row.action == "remove" for t in row.targets]
         named += (
-            [line for line in _rules(new.body, [], text) if line.startswith("- BR")] if text else []
+            [line for line in _rules(new.body, [], text, whole) if line.startswith("- BR")]
+            if text
+            else []
         )
     out: list[str] = []
     if words:
@@ -276,6 +322,16 @@ def build_change(base: Path, scope: str, cr: str, feat: str | None = None):
     return written, []
 
 
+def unnamed_rules(base: Path, feat: str) -> list[str] | None:
+    """The rules every session of the feature carries because nothing names them (`_unnamed`);
+    None in an audience that leaves them out (kitlib/audience.py, every_rule)."""
+    if not audience.profile(base)["every_rule"]:
+        return None
+    blocks = markdown.task_blocks(frontmatter.parse(taskdoc.text(base, feat) or "").body)
+    feature = frontmatter.parse(paths.feature_doc(base, feat).read_text(encoding="utf-8"))
+    return _unnamed(feature.body, [b.field_line("Traces to") for b in blocks.values()])
+
+
 def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], list[str]]:
     feature_path = paths.feature_doc(base, feat)
     tasks_text = taskdoc.text(base, feat)
@@ -321,6 +377,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
     existing = _existing(base, feat, sp.fm, sp.body)
     prompted: dict[str, str] = {}
     traced: dict[str, list[str]] = {}
+    unnamed = unnamed_rules(base, feat)
     for tid in order:
         b = blocks[tid]
         # Plans are written one session at a time: a not-started task has no plan yet, and a
@@ -338,7 +395,7 @@ def build(base: Path, scope: str, feat: str, draft: bool) -> tuple[list[Path], l
         wanted = [r for r in refs if r.startswith("AC-")]
         criteria = markdown.ac_extract(ac_section, wanted)
         criteria += "".join(f"\n- {ref}: UNKNOWN" for ref in wanted if ref not in acs)
-        out = ["## Rules", "", *(_rules(sp.body, refs, criteria) or ["None"])]
+        out = ["## Rules", "", *(_rules(sp.body, refs, criteria, unnamed) or ["None"])]
         out += _answered(base, feat)
         out += ["", "## Acceptance criteria: one named test each", "", criteria.strip() or "None"]
         screen = _bullets(sp.body, "UI/UX")
@@ -644,6 +701,13 @@ def main(argv=None):
             return 1
         for p in written:
             print(p.relative_to(workspace.scope_dir(root, scope)).as_posix())
+        for item in (unnamed_rules(base, str(feat)) or []) if written and not args.cr else []:
+            print(
+                f'warning: rule "{" ".join(item.split()[:8])}" is named by no task and no '
+                "criterion, so every session carries it; give it an ID and name it where it is "
+                "built",
+                file=sys.stderr,
+            )
         return 0
     except workspace.AskUser as exc:
         print(f"{exc} options: {exc.options}", file=sys.stderr)

@@ -14,7 +14,7 @@ In this order, and each fact once:
 | --- | --- |
 | Start and End command, and how to report a stuck task | generated (`forge.py session`) |
 | Why it is built, one or two sentences | the feature's `recap.brief`, else its Goal |
-| Rules | every BR/NFR a task traces to or a criterion names, the owner's choices, the decisions and edge cases, answered questions |
+| Rules | every BR/NFR a task traces to or a criterion names (in `agents` also each rule nothing names, with a warning: `_shared/references/audience.md`), the owner's choices, the decisions and edge cases, answered questions |
 | Acceptance criteria | the ones the session's tasks trace to, word for word |
 | Screen | the feature's UI/UX section, when it has one |
 | Build | the plan's Context, contracts, stack line, conventions, files not to restructure |

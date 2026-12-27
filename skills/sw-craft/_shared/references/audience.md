@@ -44,6 +44,7 @@ work and track with. What a person would only read is not made.
 | Tracker publishing (sw-ship) | Publishes on request | Refused (`publish.py`, `tracker_apply.py`, `status_sync.py`) |
 | Task recap (`recap.py task`) | One task's recap | Refused; `recap.py feature` lists the tasks, the session prompt holds the task |
 | Plan brief (`recap.py brief`, L-087) | Features and plans | Features only |
+| Rules in a session prompt (`task_prompts.py`) | The lines that name a rule a task or criterion names | Each of those rules whole, with its example, plus every rule nothing names or that has no ID, with a warning |
 | Spec wording (station skills: `agent-style.md`, Terse lines) | Features in whole sentences; tasks and plans terse | Features, tasks and plans terse |
 | Questions about files and frameworks (`foundation.py questions`) | Options, the pick and the reason for it | The same questions; options and pick only |
 | Choice of rules for `AGENTS.md` and the conventions (station skills: `conventions.md`, Keep the reason) | The person sees the table before the files are written: added, changed, left out, and why | No table; the agent goes on and reports the counts |
