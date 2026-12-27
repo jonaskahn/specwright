@@ -16,7 +16,7 @@ SAFE_URL = re.compile(r"^https://[^\s]+$")
 ACCEPT_LINE = re.compile(
     r"^self \| accept \| sha256:([0-9a-f]{12}) \| \d{4}-\d{2}-\d{2}(?: #\d+)?$"
 )
-TERMINAL = {"withdrawn", "superseded", "published", "ready-for-dev"}
+TERMINAL = {"withdrawn", "superseded"}
 
 
 class ApprovalError(ValueError):

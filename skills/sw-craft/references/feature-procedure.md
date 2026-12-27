@@ -79,7 +79,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
      `embed_diagram.py` for it. A line `image not found:` means fix the path.
    - **no illustration**: keep the paragraph.
    - **ON REQUEST** (`agents`): draw nothing unasked; a request follows references/draw-on-request.md.
-   - **Approved feature** (accepted, published or ready-for-dev): draw the picture, never edit the
+   - **Approved feature** (accepted or later): draw the picture, never edit the
      feature. `embed_diagram.py` refuses (exit 3); report "picture drawn at <path>; embedding changes
      the hash, so it goes through a change request".
    The picture restates the criteria and rules and adds none: a fact only the drawing shows is
@@ -115,9 +115,7 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
     status: the hand-off applies `submit-review`
     through `../sw-start/scripts/transition.py` (the agent passes the token itself under
     `flow: auto`). It refuses while a business (`stage: spec`) Q is unanswered, blocking or not. Never set
-    accepted by hand: `scripts/review.py accept` sets it. No script
-    writes ready-for-dev and nobody writes it by hand. It is only read when a feature already
-    carries it (`_shared/references/status-map.md`).
+    accepted by hand: `scripts/review.py accept` sets it.
 12. Gherkin export, when requested: scripts/export_feature.py <feature>.
 13. Tasks (per feature, written with it): the feature's `## Tasks` section, outside its hash;
     format in `_shared/references/task-format.md`; `chain.py tasks-stamp FEAT-NNN` stamps it and the

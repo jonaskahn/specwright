@@ -73,8 +73,6 @@ STATUSES = {
         "draft",
         "in-review",
         "accepted",
-        "published",
-        "ready-for-dev",
         "in-development",
         "done",
         "superseded",

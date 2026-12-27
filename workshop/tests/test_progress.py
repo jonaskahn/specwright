@@ -293,14 +293,14 @@ class JiraStateTests(unittest.TestCase):
             ("draft", False): "spec",
             ("in-review", False): "review",
             ("accepted", False): "accepted",
-            ("published", True): "planned",
+            ("accepted", True): "planned",
             ("in-development", True): "in-development",
             ("done", True): "done",
             ("superseded", False): "withdrawn",
         }
         for (status, planned), want in cases.items():
             self.assertEqual(progress.delivery_state(status, planned=planned), want, status)
-        self.assertEqual(progress.delivery_state("published", shipped=True), "shipped")
+        self.assertEqual(progress.delivery_state("done", shipped=True), "shipped")
 
     def test_every_delivery_state_maps_and_the_manifest_overrides_one(self):
         from kitlib import tracker

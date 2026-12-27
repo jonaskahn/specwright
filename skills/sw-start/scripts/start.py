@@ -32,6 +32,7 @@ from kitlib import (  # noqa: E402
     coderoots,
     concerns,
     console_act,
+    deps,
     design,
     foundation,
     frontmatter,
@@ -49,7 +50,6 @@ from kitlib import (  # noqa: E402
     specrepo,
     stack,
     stack_advisor,
-    taskdoc,
     workspace,
 )
 
@@ -134,9 +134,7 @@ def scope_state(root, scope):
         if raw.is_dir()
         else 0
     )
-    tasks = set(taskdoc.features(base))
     feats = _status_counts(base / paths.WORK, "*/FEAT-*/*.feature.md")
-    drafts = paths.feature_ids(base)
     open_q = sum(
         n for s, n in _status_counts(base / paths.QUESTIONS, "Q-*.md").items() if s in schema.OPEN_Q
     )
@@ -150,8 +148,6 @@ def scope_state(root, scope):
         "sources": sources,
         "ideas": _status_counts(base / paths.IDEAS, "*.md"),
         "feats": feats,
-        "feat_ids": drafts,
-        "with_tasks": sorted(tasks),
         "open_questions": open_q,
         "concerns": _concern_counts(base),
         "graph": freshness,
@@ -209,25 +205,15 @@ def work_state(root, scope):
     }
 
 
-def _depends(base, feat_id):
-    """Dependencies of a feature that are not yet published or ready for dev."""
-    feature_doc = paths.feature_doc(base, feat_id)
-    if not feature_doc.is_file():
-        return []
-    deps = (frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}).get(
-        "depends_on"
-    ) or []
-    unmet = []
-    for dep in deps:
-        path = paths.feature_doc(base, dep)
-        status = (
-            (frontmatter.parse(path.read_text(encoding="utf-8")).fm or {}).get("status")
-            if path.is_file()
-            else None
-        )
-        if status not in ("published", "ready-for-dev"):
-            unmet.append(str(dep))
-    return unmet
+def _depends(root, scope, feat_id):
+    """The features this one still waits for, the way every gate reads it (kitlib/deps.py)."""
+    needed = deps.of_feature(root, scope, feat_id)
+    return list(dict.fromkeys(d.label(scope) for d in needed if deps.unmet(root, d)))
+
+
+def unbuilt(board):
+    """The board rows that still need work: a built feature is no candidate for the next step."""
+    return [r for r in board if r.get("status") not in ("done", "shipped")]
 
 
 def rank(root, scope, board, store):
@@ -246,12 +232,12 @@ def rank(root, scope, board, store):
                 if any(n and n in label for n in names):
                     cells[node["key"]] = invest.row_summary(row)
     ranked = []
-    for item in board:
+    for item in unbuilt(board):
         key = item["id"]
         feat_id = key.split(":")[-1]
         blocked, asked = item.get("blocked_by_q") or [], item.get("open_q") or []
         summary = cells.get(key, {"fail": 0, "unknown": 0})
-        unmet = _depends(base, feat_id)
+        unmet = _depends(root, scope, feat_id)
         score = (
             3 * len(blocked)
             + (len(asked) - len(blocked))
@@ -303,7 +289,10 @@ def route(state):
     step = baseline_step(state)
     if step:
         return (step[0], "existing baseline: " + step[1])
-    board = list(state.get("board", []))
+    every = list(state.get("board", []))
+    board = unbuilt(every)
+    if every and not board:
+        return ("sw-craft", "every feature is built; shape the next idea or change")
     if len(board) > 1:
         top = state.get("ranking") or []
         hint = f"; most ready: {top[0]['id']} ({'; '.join(top[0]['reasons'])})" if top else ""
@@ -324,7 +313,6 @@ def route(state):
             f"{item['id']} remains in {station} ({item['condition']})",
         )
     feats, ideas = state["feats"], state["ideas"]
-    needs_tasks = [f for f in state["feat_ids"] if f not in state["with_tasks"]]
     if feats.get("draft"):
         return ("sw-craft", "drafts remain in specification")
     if feats.get("in-review"):
@@ -334,8 +322,6 @@ def route(state):
             "sw-forge",
             "reviewed requirements have no implementation plan yet; forge plans one feature",
         )
-    if (feats.get("published") or feats.get("ready-for-dev")) and needs_tasks:
-        return ("sw-forge", "approved features have no plan or tasks: " + ", ".join(needs_tasks))
     if ideas.get("accepted") and not feats:
         return ("sw-craft", "an accepted idea has no feature drafts")
     code = state.get("code") or {}
@@ -429,7 +415,7 @@ def action_for(item):
     skill, reason = item["next"][0], item["next"][1]
     if reason.startswith("existing baseline"):
         return baseline_step(item)[2]
-    active = list(item.get("board", []))
+    active = unbuilt(item.get("board", []))
     if skill.startswith("batch "):
         names = ", ".join(r["id"] for r in active)
         return f"run {skill.removeprefix('batch ')} for {names} together (the default), or name one"
@@ -523,8 +509,14 @@ def report(cwd, target=None, pack=False):
         item["code"] = code_state(root, item["scope"])
         item["foundation"] = foundation_state(root, item["scope"], item["code"])
         item["next"] = list(route(item))
-        item["action"] = action_for(item)
         item["handoff"] = handoff_for(root, item, named=bool(target))
+        settled = item["handoff"].get("mode") in ("continue", "confirm")
+        if item["next"][0] == "choose item" and settled:
+            # The hand-off can go on by itself: the choice is offered only when it cannot.
+            item["next"] = [item["handoff"]["next_skill"], item["handoff"]["reason"]]
+            item["action"] = f"run {item['next'][0]} for {', '.join(item['handoff']['items'])}"
+        else:
+            item["action"] = action_for(item)
         made = console_act.changes_since(workspace.scope_dir(root, item["scope"]))
         item["console"] = [console_act.words(e) for e in made]
     return {

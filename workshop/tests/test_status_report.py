@@ -88,10 +88,10 @@ class StatusTests(unittest.TestCase):
         self.assertEqual(self.run_cli("--cwd", self.temp.name).returncode, 2)
         self.assertEqual(self.run_cli("--scope", "BAD", "--cwd", str(self.root)).returncode, 2)
 
-    def test_ready_for_dev_first_drift_and_snapshot_age(self):
+    def test_drift_and_snapshot_age(self):
         path = self.root / "work/general/FEAT-002/FEAT-002.feature.md"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(frontmatter.update(path.read_text(), {"status": "ready-for-dev"}))
+        path.write_text(frontmatter.update(path.read_text(), {"status": "accepted"}))
         rtm.set_cell(self.root, "REF", "FEAT-002", "Drift", "content-edited", "sw-ship")
         snap = self.root / "inputs/snapshots/jira/PROJ-14.md"
         snap.write_text(
@@ -106,10 +106,10 @@ class StatusTests(unittest.TestCase):
             {"Last snapshot": "inputs/snapshots/jira/PROJ-14.md"},
             "sw-ship",
         )
-        item = status.build_report(self.root, today=date(2026, 11, 10))["features"][0]
+        item = status.build_report(self.root, today=date(2026, 11, 10))["features"][1]
         self.assertEqual(item["id"], "REF:FEAT-002")
         self.assertEqual(item["snapshot_age_days"], 9)
-        self.assertEqual(item["next"], "review")
+        self.assertEqual(item["next"], "sw-craft")
         self.assertEqual(status.age_days("invalid", date(2026, 11, 10)), "unknown")
 
     def test_all_program_scopes_without_questions_and_save_refusal(self):

@@ -887,9 +887,9 @@ def _render_map(graph: Graph, root: Path, label: str) -> tuple[str, dict[str, st
     for group in group_keys:
         n = nodes[group]
         kids = sorted(member.get(group, []))
-        done = sum(1 for f in kids if nodes[f].status in ("published", "ready-for-dev"))
+        built = sum(1 for f in kids if nodes[f].status in ("done", "shipped"))
         tree.append(f"## {md_escape(n.title)}")
-        tree.append(f"{len(kids)} FEAT · {done} published")
+        tree.append(f"{len(kids)} FEAT · {built} built")
         tree += [feat_line(f) for f in kids]
         tree.append("")
     loose = [f for f in feats if f not in parented]

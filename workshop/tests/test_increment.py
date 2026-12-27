@@ -153,7 +153,7 @@ class MenuTests(Base):
         prompts.mkdir(parents=True, exist_ok=True)
         (prompts / "SESSION-001.md").write_text("# Session 1\n")
         rows = [
-            row("REF:FEAT-001", "plan", "complete", "ready-for-dev"),
+            row("REF:FEAT-001", "plan", "complete", "accepted"),
             row("REF:FEAT-002", "plan", "in-progress", "accepted"),
             row("REF:FEAT-003", "spec", "not-started"),
         ]

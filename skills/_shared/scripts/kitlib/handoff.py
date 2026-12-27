@@ -23,7 +23,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from kitlib import blockers, changes, frontmatter, paths, schema, workspace
+from kitlib import (
+    blockers,
+    changes,
+    frontmatter,
+    markdown,
+    paths,
+    progress,
+    schema,
+    workspace,
+)
 
 STATION_ORDER = ("shape", "spec", "review", "tasks", "plan", "publish")
 # Which skill owns each station. The BA skill holds shape, spec, review and tasks; the Dev skill
@@ -37,6 +46,16 @@ STATION_SKILL = {
     "tasks": "sw-craft",
     "plan": "sw-forge",
     "publish": "sw-ship",
+}
+# What each station waits for, in words, and whose turn it is. Every report that says "next"
+# (explain.py, status.py, start.py) reads it through `step_of`, so none can disagree.
+STATION_WORDS = {
+    "shape": ("shape the idea and split it into features", "BA"),
+    "spec": ("write or finish the feature", "BA"),
+    "review": ("review the feature; the owner accepts it", "PO"),
+    "tasks": ("write and confirm the feature's tasks", "BA"),
+    "plan": ("plan the confirmed tasks (on the person's request)", "Dev"),
+    "publish": ("publish to the tracker (only when asked)", "BA"),
 }
 # Skills whose run can end at a human decision (split acceptance, feature acceptance) go last, so
 # every piece of work that needs no answer is finished before the run asks anything.
@@ -114,6 +133,24 @@ def annotate(root: Path, scope: str, rows: list[dict]) -> list[dict]:
                 fm = frontmatter.parse(feature_doc.read_text(encoding="utf-8")).fm or {}
                 row["origin"], row["feature_kind"] = fm.get("origin"), fm.get("kind")
     return rows
+
+
+def step_of(row: dict) -> dict:
+    """What one feature row waits for now: `skill` (None when nothing is left), `what`, `turn`."""
+    station, status = row.get("station", ""), row.get("status")
+    if row.get("condition") == "unknown" or station not in STATION_WORDS:
+        return {"skill": None, "what": "unknown: read its blockers", "turn": "unknown"}
+    if station == "plan":
+        if status in ("done", "shipped"):
+            return {"skill": None, "what": "nothing: built", "turn": "nobody"}
+        if status == "in-development":
+            what = "build the sessions that are left, then verify the feature"
+            return {"skill": STATION_SKILL["plan"], "what": what, "turn": "Dev"}
+        if row.get("condition") == "complete":
+            what = "build it: start its first session"
+            return {"skill": STATION_SKILL["plan"], "what": what, "turn": "Dev"}
+    what, turn = STATION_WORDS[station]
+    return {"skill": STATION_SKILL[station], "what": what, "turn": turn}
 
 
 def _change_next(row: dict, done: str | None) -> dict:
@@ -195,6 +232,8 @@ def _row_next(row: dict, done: str | None) -> dict:
                     "pending": planning.get("pending", []),
                     "feature_status": planning.get("feature_status", ""),
                 }
+            if row.get("status") == "in-development" and not blockers:
+                return {"item": rid, "complete": True, "building": True}
             why = "; ".join(blockers) or "the task check still fails"
             return {"item": rid, "wait": "blocked", "why": why}
         if row.get("concerns"):
@@ -548,7 +587,7 @@ def suggest(answer: dict, rows: list[dict], base: Path | None = None) -> dict:
                 {
                     "skill": None,
                     "kind": "answer",
-                    "label": f"answer the open questions of {w['item']} (here or in the console)",
+                    "label": f"answer the open questions of {w['item']}",
                     "args": [],
                     "items": [w["item"]],
                     "recommended": False,
@@ -580,11 +619,12 @@ def suggest(answer: dict, rows: list[dict], base: Path | None = None) -> dict:
         if r.get("station") in BA_STATIONS and r.get("condition") != "complete"
     )
     # Planned but not built yet, with a session prompt to work from.
-    to_build = [
+    unbuilt = [
         i
         for i in answer.get("complete") or []
-        if by_id.get(i, {}).get("status") not in ("done", "shipped") and _prompts(base, i)
+        if by_id.get(i, {}).get("status") not in ("done", "shipped")
     ]
+    to_build = [i for i in unbuilt if _prompts(base, i)]
     partial = answer.get("item") if answer.get("partial") else None
     if partial and partial not in to_build and _prompts(base, partial):
         to_build.append(partial)
@@ -593,12 +633,13 @@ def suggest(answer: dict, rows: list[dict], base: Path | None = None) -> dict:
     asks: list[str] = []
     if done == "sw-forge" and to_build:
         first = to_build[0]
+        started = by_id.get(first, {}).get("status") == "in-development"
         prompt = _prompts(base, first)[0]
         menu.append(
             {
                 "skill": None,
                 "kind": "implement",
-                "label": f"implement {first} now ({prompt})",
+                "label": f"{'go on building' if started else 'implement'} {first} now ({prompt})",
                 "args": [],
                 "items": [first],
                 "prompt": prompt,
@@ -607,16 +648,25 @@ def suggest(answer: dict, rows: list[dict], base: Path | None = None) -> dict:
             }
         )
         verb = "is" if len(to_build) == 1 else "are"
-        asks.append(f"{', '.join(to_build)} {verb} planned. Implement now, or later?")
+        asks.append(
+            f"{', '.join(to_build)} {verb} "
+            + (
+                "being built. Go on now, or later?"
+                if started
+                else "planned. Implement now, or later?"
+            )
+        )
+    elif done == "sw-forge":
+        menu, asks = _unfinished(base, unbuilt)
     if done in ("sw-forge", "sw-craft"):
         if plan_next:
             menu.append(_forge(plan_next, False, by_id))
             if done == "sw-craft":
                 asks.append(
                     f"Accepted with tasks: {', '.join(plan_next)}. Plan now with sw-forge, "
-                    "craft the next feature, or later?"
+                    + ("craft the next feature, or later?" if ba_left else "or later?")
                 )
-        if done == "sw-forge" and plan_next and not to_build:
+        if done == "sw-forge" and plan_next and not menu[:-1]:
             asks.append(f"{', '.join(plan_next)} can be planned next. Plan now, or later?")
         if ba_left and (plan_next or to_build or done == "sw-forge"):
             menu.append(_craft(ba_left, False))
@@ -638,6 +688,30 @@ def suggest(answer: dict, rows: list[dict], base: Path | None = None) -> dict:
     menu.append(dict(LATER))
     ask = " ".join(asks) or "What next?"
     return {**answer, "menu": menu, "ask": ask}
+
+
+def _unfinished(base: Path | None, items: list[str]) -> tuple[list[dict], list[str]]:
+    """Planned work with no session left to build: every task is built and only the check of the
+    whole feature is open, or its session prompts were not written yet."""
+    if base is None:
+        return [], []
+    for item in items:
+        feat = item.split(":")[-1]
+        blocks = progress.task_blocks(base, feat) if feat.startswith("FEAT-") else {}
+        states = {markdown.task_progress(b) for b in blocks.values()}
+        if not states or not paths.plans_of(base, feat):
+            continue  # version 1 of an existing feature has neither
+        if states == {"done"}:
+            kind, ask = "verify", f"Every task of {item} is built. Verify it now, or later?"
+            label, why = f"verify {item}", "forge.py verify records the feature done"
+        else:
+            kind, ask = "plan", f"{item} has no session prompt yet. Write it now, or later?"
+            label = f"finish the plan of {item}"
+            why = "tasks.py --mark-ready, then finish.py writes the prompts"
+        entry = {"skill": STATION_SKILL["plan"], "kind": kind, "label": label, "why": why}
+        entry |= {"args": ["--feat", feat], "items": [item], "recommended": False}
+        return [entry], [ask]
+    return [], []
 
 
 def _plan_args(items: list[str], by_id: dict[str, dict]) -> list[str]:

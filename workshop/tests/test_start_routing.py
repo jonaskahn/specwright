@@ -162,6 +162,18 @@ class RankingAndPackTests(WorkflowTestCase):
         )
         self.assertEqual(by_id["REF:FEAT-001"]["reasons"], ["1 blocking question(s)"])
 
+    def test_a_met_dependency_and_a_built_feature_are_not_in_the_way(self):
+        base = self.root
+        path = base / "work/general/FEAT-002/FEAT-002.feature.md"
+        text = frontmatter.update(path.read_text(), {"status": "done"})
+        path.write_text(
+            text + "\n## Tasks\n\n### TASK-002-1 - one\nTraces to: AC-002-1\nStatus: done\n"
+        )
+        graph.build(self.root, "REF")
+        ranking = {r["id"]: r["reasons"] for r in self.item()["ranking"]}
+        self.assertNotIn("REF:FEAT-002", ranking, "built")
+        self.assertEqual(ranking["REF:FEAT-003"], ["1 failed INVEST cell(s)"])
+
     def test_several_items_in_one_station_route_to_a_batch_with_the_ranking_as_advice(self):
         item = self.item()
         self.assertEqual(item["next"][0], "batch sw-craft")

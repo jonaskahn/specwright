@@ -219,8 +219,8 @@ class AcceptTests(SoloTestCase):
         with self.assertRaisesRegex(review.ApprovalError, "lint"):
             review.accept(self.draft, "REF:FEAT-001", self.manifest)
 
-    def test_a_published_feature_is_not_accepted_again(self):
-        self.draft.write_text(frontmatter.update(self.draft.read_text(), {"status": "published"}))
+    def test_a_replaced_feature_is_not_accepted_again(self):
+        self.draft.write_text(frontmatter.update(self.draft.read_text(), {"status": "superseded"}))
         with self.assertRaisesRegex(review.ApprovalError, "change request"):
             review.accept(self.draft, "REF:FEAT-001", self.manifest)
 

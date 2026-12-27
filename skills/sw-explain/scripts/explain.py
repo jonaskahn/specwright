@@ -41,6 +41,7 @@ from kitlib import (  # noqa: E402
     concerns,
     graph,
     graph_query,
+    handoff,
     increment,
     paths,
     recap,
@@ -51,15 +52,6 @@ EXIT_ERROR, EXIT_ASK = 2, 3
 SEARCH_LIMIT, SEARCH_FILES, SEARCH_BYTES = 10, 2000, 1_000_000
 SEARCH_FOLDERS = ("work", "records", "analysis")
 
-# What each station waits for, and which skill moves it.
-STATION_NEXT = {
-    "shape": ("sw-craft", "shape the idea and split it into features"),
-    "spec": ("sw-craft", "write or finish the feature"),
-    "review": ("sw-craft", "review the feature; the owner accepts it"),
-    "tasks": ("sw-craft", "write and confirm the feature's tasks"),
-    "plan": ("sw-forge", "plan the confirmed tasks (on the person's request)"),
-    "publish": ("sw-ship", "publish to the tracker (only when asked)"),
-}
 ROLE_ORDER = (
     "objective",
     "rule",
@@ -278,12 +270,10 @@ def _next(
         )
     for blocker in life.get("blockers") or []:
         steps.append({"skill": "-", "what": f"clear the blocker: {blocker}", "command": ""})
-    station = life.get("station", "")
-    if station in STATION_NEXT and not (
-        station == "plan" and (life.get("planning") or {}).get("passing")
-    ):
-        skill, what = STATION_NEXT[station]
-        steps.append({"skill": skill, "what": what, "command": f"/{skill} {bare}"})
+    step = handoff.step_of({**life, "status": status})
+    if step["skill"]:
+        command = f"/{step['skill']} {bare}"
+        steps.append({"skill": step["skill"], "what": step["what"], "command": command})
     if status in increment.ACCEPTED or status in increment.BUILDING:
         how = (
             "a nested change request under the same feature (" + "; ".join(touched) + ")"

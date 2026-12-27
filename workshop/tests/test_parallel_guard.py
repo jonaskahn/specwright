@@ -132,7 +132,7 @@ class ParallelGuardTests(unittest.TestCase):
 
 FEATURE = """---
 id: FEAT-002
-status: ready-for-dev
+status: accepted
 aliases: []
 tasks_meta:
   spec_hash: abc
@@ -310,9 +310,7 @@ class BuilderProgressTests(unittest.TestCase):
         self.assertIn("never progress", data["reasons"][DOC])
 
     def test_a_feature_and_a_plan_may_move_only_their_status(self):
-        self.write(
-            f"{FEAT}/FEAT-002.feature.md", FEATURE.replace("ready-for-dev", "in-development")
-        )
+        self.write(f"{FEAT}/FEAT-002.feature.md", FEATURE.replace("accepted", "in-development"))
         self.write(f"{FEAT}/plans/FEAT-002.plan.md", PLAN.replace("ready", "in-progress"))
         code, data = self.judge()
         self.assertEqual((code, data["stray"]), (0, []))
@@ -320,8 +318,8 @@ class BuilderProgressTests(unittest.TestCase):
 
     def test_a_status_the_builder_does_not_own_is_stray(self):
         for rel, text, old, new in (
-            (f"{FEAT}/FEAT-002.feature.md", FEATURE, "ready-for-dev", "approved"),
-            (f"{FEAT}/FEAT-002.feature.md", FEATURE, "ready-for-dev", "published"),
+            (f"{FEAT}/FEAT-002.feature.md", FEATURE, "accepted", "approved"),
+            (f"{FEAT}/FEAT-002.feature.md", FEATURE, "accepted", "in-review"),
             (f"{FEAT}/plans/FEAT-002.plan.md", PLAN, "ready", "superseded"),
             (f"{FEAT}/plans/FEAT-002.plan.md", PLAN, "ready", "draft"),
         ):
@@ -333,12 +331,10 @@ class BuilderProgressTests(unittest.TestCase):
 
     def test_other_front_matter_or_body_changes_are_stray(self):
         feature_doc = f"{FEAT}/FEAT-002.feature.md"
-        self.write(
-            feature_doc, FEATURE.replace("ready-for-dev", "in-development").replace("[]", "[x]")
-        )
+        self.write(feature_doc, FEATURE.replace("accepted", "in-development").replace("[]", "[x]"))
         code, data = self.judge()
         self.assertEqual(data["reasons"][feature_doc], "front matter other than status changed")
-        self.write(feature_doc, FEATURE.replace("ready-for-dev", "in-development") + "more\n")
+        self.write(feature_doc, FEATURE.replace("accepted", "in-development") + "more\n")
         code, data = self.judge()
         self.assertEqual(data["reasons"][feature_doc], "the body changed")
 

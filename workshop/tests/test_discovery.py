@@ -138,7 +138,7 @@ class DiscoveryTests(unittest.TestCase):
         feature = put(
             base / "work/general/FEAT-001/FEAT-001.feature.md",
             frontmatter.render(
-                {"id": "FEAT-001", "title": "Refund request", "status": "published"}, "# Refunds\n"
+                {"id": "FEAT-001", "title": "Refund request", "status": "accepted"}, "# Refunds\n"
             ),
         )
         put(self.repo / "plans/refund.md", "# Add FEAT-001\n")

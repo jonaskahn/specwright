@@ -33,8 +33,7 @@ anything else; every other step needs it.
    root is always `.specwright/`.
 4. State in two sentences: chosen skill, evidence, what it produces, then the JSON `action` as
    the one next step. For a named item run start.py --item <key> --pack and read the listed
-   files in order, blocking questions first. When several items are active, show `ranking`
-   (top three with reasons) as advice and let the user choose. When the route is
+   files in order, blocking questions first. When the route is
    `batch sw-craft` (two or more items of the scope, all in that station), take all of them in
    parallel (the default; the user may name one); the routed skill fans out per
    _shared/references/parallel-writers.md. "continue", "next", "go on" or "resume" with no

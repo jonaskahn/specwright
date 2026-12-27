@@ -22,6 +22,7 @@ from kitlib import (
     groups,
     hashing,
     ids,
+    lifecycle,
     paths,
     purpose,
     questions,
@@ -1093,7 +1094,7 @@ def change_of(
     plan = plan or new_plan(ctx)
     cr = plan.next_id("CR")
     key = f"{ctx.scope}:{feat}"
-    published = increment.status(ctx.base, feat) in ("published", "ready-for-dev")
+    published = lifecycle.publication(ctx.base, key)["published"]
     fm: dict[str, Any] = {
         "id": cr,
         "type": "cr",

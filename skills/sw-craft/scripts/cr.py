@@ -40,6 +40,7 @@ from kitlib import (  # noqa: E402
     hashing,
     ids,
     increment,
+    lifecycle,
     live,
     markdown,
     paths,
@@ -175,7 +176,7 @@ def open_cr(base: Path, args) -> dict:
         "base": f"{scope}:{target}",
         "base_hash": hashing.draft_hash(text),
     }
-    if status in ("published", "ready-for-dev"):
+    if lifecycle.publication(base, f"{scope}:{target}")["published"]:
         fm["publish"] = "pending"
     body = increment.in_place_body(args.title, "", f"{scope}:{target}", delta)
     path = paths.record_dir(base, number) / ids.record_filename(number, args.title)

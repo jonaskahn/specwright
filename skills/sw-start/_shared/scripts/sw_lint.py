@@ -127,7 +127,7 @@ RULE_HELP = {
     "L-015": "Move implementation choices (SQL, endpoint, React) out of requirements.",
     "L-016": "The status must be valid for the document type.",
     "L-017": "AC IDs must match the feature, number 1..N, and keep withdrawn ones as tombstones.",
-    "L-018": "Open questions must read `None` before publish or ready-for-dev.",
+    "L-018": "Open questions must read `None` once a feature is accepted.",
     "L-024": "Diagrams use full borders; a lone border on one side is not allowed.",
     "L-037": "A feature maps to exactly one Tracker key and a published feature has a mapping.",
     "L-038": "A snapshot needs the feature sections in order. DoR and Identity may follow.",
@@ -826,7 +826,7 @@ def lint_document(doc, ctx):
             or questions == "None"
             or feature_lint.is_reasoned_none(questions)
         )
-        if fm["status"] in {"accepted", "published", "ready-for-dev"} and not resolved:
+        if fm["status"] == "accepted" and not resolved:
             emit("L-018", "resolve Open questions to None", doc.line("Open questions"))
     markers = doc.body.count("[NEEDS CLARIFICATION")
     if doc.feature_doc or fm["type"] in {"br", "nfr"}:
@@ -980,8 +980,6 @@ def lint_document(doc, ctx):
     if fm["type"] == "feature" and not doc.card:
         if fm["status"] in {
             "accepted",
-            "published",
-            "ready-for-dev",
             "in-development",
             "done",
         }:
@@ -1225,7 +1223,7 @@ def registry_findings(ctx):
         for doc in ctx.docs:
             if (
                 doc.fm.get("type") == "feature"
-                and doc.fm.get("status") in {"published", "ready-for-dev", "in-development", "done"}
+                and ctx.cell(doc, "State") == "published"
                 and doc.spec_id not in by_feature
             ):
                 out.append(

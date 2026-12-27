@@ -993,6 +993,7 @@
     "scripts/kitlib/graph.py",
     "scripts/kitlib/graph_query.py",
     "scripts/kitlib/groups.py",
+    "scripts/kitlib/handoff.py",
     "scripts/kitlib/hashing.py",
     "scripts/kitlib/history.py",
     "scripts/kitlib/identity.py",

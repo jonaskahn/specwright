@@ -437,6 +437,33 @@ class FlowTests(Nested):
         self.assertTrue(item["blockers"], "the plan still names placeholder files")
 
 
+class BuildingTests(test_increment.Base):
+    """While a feature is built, the next step is to go on building, then to verify it."""
+
+    def after_forge(self):
+        fm = frontmatter.parse(paths.feature_doc(self.base, "FEAT-001").read_text()).fm
+        row = lifecycle.feature(self.base, "REF:FEAT-001", str(fm["status"]))
+        return handoff.suggest(handoff.decide([row], done="sw-forge"), [row], self.base)
+
+    def test_a_feature_in_build_is_never_offered_for_planning(self):
+        self.forge("plan", "--feat", "FEAT-001")
+        prompts = paths.prompts_dir(self.base, "FEAT-001")
+        prompts.mkdir(parents=True, exist_ok=True)
+        (prompts / "SESSION-1.md").write_text("# session\n")
+        self.assertIn("is planned. Implement now", self.after_forge()["ask"])
+        self.forge("status", "TASK-001-1", "in-progress")
+        found = self.after_forge()
+        self.assertIn("is being built. Go on now", found["ask"])
+        self.assertEqual(found["menu"][0]["kind"], "implement")
+        for tid in ("TASK-001-1", "TASK-001-2"):
+            self.forge("status", tid, "in-progress")
+            self.forge("status", tid, "done", *TASK_CHECKS, "--evidence", "make test -> ok")
+        (prompts / "SESSION-1.md").unlink()
+        found = self.after_forge()
+        self.assertIn("Verify it now", found["ask"])
+        self.assertEqual(found["menu"][0]["kind"], "verify")
+
+
 class NextStepTests(Nested):
     """Built work with an open change is not finished: "what is next" names it."""
 

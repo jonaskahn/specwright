@@ -36,7 +36,7 @@ _NONE_SECTIONS = (
     "Dependencies and relations",
     "Open questions",
 )
-_PLAN_STATUSES = {"ready-for-dev", "in-development", "done"}
+_PLAN_STATUSES = {"in-development", "done"}
 _PLACEHOLDER = "None — not yet compiled."
 
 

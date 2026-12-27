@@ -19,7 +19,7 @@ from pathlib import Path
 
 from kitlib import frontmatter, fsio, ids, markdown, paths, taskdoc, workspace
 
-ACCEPTED = ("accepted", "published", "ready-for-dev")
+ACCEPTED = ("accepted",)
 FEATURE_FOLLOWS = (*ACCEPTED, "in-development", "done")
 PLAN_FOLLOWS = ("ready", "in-progress", "done")
 STARTED = ("in-progress", "done", "blocked")

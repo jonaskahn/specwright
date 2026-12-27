@@ -33,9 +33,11 @@ from kitlib import (  # noqa: E402
     tables,
     workspace,
 )
+from kitlib import (
+    changes as change_requests,
+)
 
 UNKNOWN = "unknown"
-STATION_SKILL = handoff.STATION_SKILL
 
 
 def age_days(value, today):
@@ -107,38 +109,17 @@ def signoff_state(entity):
     )
 
 
-# What a current approval reads as: the older `fresh` plus the plain words.
-FRESH_LABELS = ("fresh", "accepted", "signed-off")
-
-
-def recommend(state, lint, drift, signoff, questions, changes):
+def recommend(row, drift, open_changes):
+    """(skill, whose turn) for one feature: the hand-off's own answer (kitlib/handoff.py), after
+    a remote drift or an open change, which both go to the BA line first."""
     if drift not in (UNKNOWN, "none", "—", "clean"):
-        return "review", "BA then PO"
-    if changes:
-        return "sw-craft", "PO"
-    if state == "draft":
-        return "sw-craft", "BA"
-    if questions and state == "in-review":
-        return "sw-craft", "PO"
-    if signoff == "stale":
-        return "sw-craft", "PO"
-    if state in ("withdrawn", "superseded"):
-        return "trace capability", "BA"
-    if state == "ready-for-dev":
-        return "implementation", "Dev and QA"
-    if state == "accepted":
-        return ("sw-ship", "BA (after PO OK)") if signoff in FRESH_LABELS else ("sw-craft", "PO")
-    if state == "in-review":
-        return "sw-craft", "PO"
-    if state == "published":
-        return "review", "BA"
-    if state == "draft":
-        return (
-            ("sw-craft", "BA")
-            if re.search(r"fail|error", lint, re.I)
-            else ("lint capability", "BA")
-        )
-    return UNKNOWN, UNKNOWN
+        return "sw-craft", "BA then PO"
+    for change in open_changes:
+        if change["stage"] in ("plan", "build"):
+            return handoff.STATION_SKILL["plan"], "Dev"
+        return handoff.STATION_SKILL["review"], "PO"
+    step = handoff.step_of(row)
+    return step["skill"] or "none", step["turn"]
 
 
 def build_report(root: Path, scopes=None, today=None):
@@ -191,17 +172,8 @@ def build_report(root: Path, scopes=None, today=None):
             from kitlib import lifecycle
 
             board_item = lifecycle.feature(base, key)
-            next_skill, turn = recommend(state, lint, drift, signoff, questions, changes)
-            if (
-                state in ("draft", "accepted", "published", "ready-for-dev")
-                and not changes
-                and drift in (UNKNOWN, "none", "—", "clean")
-            ):
-                next_skill = (
-                    STATION_SKILL.get(board_item["station"], "status capability")
-                    if board_item["condition"] != "unknown"
-                    else "status capability"
-                )
+            waiting = change_requests.open_rows(base, scope, {key.split(":")[-1]})
+            next_skill, turn = recommend(board_item, drift, waiting)
             result.append(
                 {
                     "id": key,
@@ -223,7 +195,7 @@ def build_report(root: Path, scopes=None, today=None):
                     "turn": turn,
                 }
             )
-    result.sort(key=lambda item: (item["state"] != "ready-for-dev", item["id"]))
+    result.sort(key=lambda item: item["id"])
     return {"features": result, "findings": findings}
 
 

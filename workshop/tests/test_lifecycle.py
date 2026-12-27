@@ -198,7 +198,9 @@ class LifecycleTests(WorkflowTestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         report = module.report(self.root)
-        self.assertEqual(report["scopes_state"][0]["next"][0], "choose item")
+        found = report["scopes_state"][0]
+        self.assertEqual(found["next"][0], "sw-craft", "the hand-off goes on by itself")
+        self.assertEqual(found["handoff"]["items"], ["REF:FEAT-002"])
         before = other.read_bytes()
         report = module.report(self.root, "REF:FEAT-001")
         # Its tasks no longer wait for the sibling feature, so it goes on to forge.
@@ -310,6 +312,9 @@ class LifecycleTests(WorkflowTestCase):
         spec = importlib.util.spec_from_file_location("board_status", script)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        self.assertEqual(
-            module.recommend("draft", "pass", "clean", "unknown", ["Q-001"], [])[0], "sw-craft"
-        )
+        row = {"station": "spec", "condition": "in-progress", "status": "draft"}
+        self.assertEqual(module.recommend(row, "clean", []), ("sw-craft", "BA"))
+        done = {"station": "plan", "condition": "complete", "status": "done"}
+        self.assertEqual(module.recommend(done, "clean", []), ("none", "nobody"))
+        change = [{"stage": "build"}]
+        self.assertEqual(module.recommend(done, "clean", change), ("sw-forge", "Dev"))

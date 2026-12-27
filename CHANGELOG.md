@@ -9,6 +9,11 @@
   Another agent's item stays out and is named.
 - **An open change is never forgotten.** Finish, `continue`, the forge scope, `ready`, `board` and
   `explain` name each change request that is not applied yet, with its next step.
+- **One answer to "what is next".** Finish, `/sw-start`, the status page and `explain` read the
+  same decision. Work in progress is "go on building", then "verify"; a built feature is no longer
+  offered for planning, and a finished dependency no longer blocks.
+- **Two feature states are gone.** `published` and `ready-for-dev` were read in many places and
+  written by none. The registry says what is published.
 - **A changed rule lands.** A change request whose new rule wording no Delta row carries is refused,
   so the feature and the build brief cannot keep the old rule.
 - **`sw-view` says what is wrong.** A refusal or an error is one line again, not a Python traceback.

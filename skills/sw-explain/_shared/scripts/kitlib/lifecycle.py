@@ -201,7 +201,7 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
                 result["available"].append("request-publish")
                 if action == "request-publish":
                     result.update(station="publish", condition="in-progress", available=["sw-ship"])
-        elif status in ("accepted", "published", "ready-for-dev", "in-development"):
+        elif status in ("accepted", "in-development"):
             from kitlib import task_validation
 
             planning = task_validation.planning(base, feat)
@@ -251,9 +251,6 @@ def feature(base: Path, key: str, status: str = "reserved") -> dict:
                     result.update(station="publish", condition="in-progress", available=["sw-ship"])
         else:
             raise ValueError(f"unknown feature status: {status}")
-        if status in ("published", "ready-for-dev") and not result["publication"]["published"]:
-            result["blockers"].append("published status lacks registry publication evidence")
-            result["condition"] = "blocked"
     except (ValueError, OSError, KeyError) as exc:
         result.update(condition="unknown", blockers=[str(exc)], available=[])
     return result

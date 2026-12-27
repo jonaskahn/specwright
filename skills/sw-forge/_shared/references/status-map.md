@@ -15,8 +15,9 @@ done) is computed from its features (station skills: `chain.md`).
 
 ## Repository feature statuses
 
-`draft`, `in-review`, `accepted`, `published`, `ready-for-dev`, `in-development`,
-`done`, `superseded`, `withdrawn` (`schema.STATUSES`).
+`draft`, `in-review`, `accepted`, `in-development`, `done`, `superseded`, `withdrawn`
+(`schema.STATUSES`). Publishing changes none of them: sw-ship records it in the registry
+(`State: published`).
 
 The approval reads `accepted` (the owner's accept) or `signed-off` (a formal sign-off).
 
@@ -29,7 +30,7 @@ and GitLab are in sw-ship `tracker.md` (Status).
 
 | Delivery state | From the files | Jira |
 | --- | --- | --- |
-| accepted | `accepted`, `published` or `ready-for-dev`; tasks not ready yet | To Do |
+| accepted | `accepted`; tasks not ready yet | To Do |
 | planned | accepted, and its tasks are `ready` | Ready for Dev |
 | in-development | feature `in-development` | In Progress |
 | done | feature `done` | Done |
@@ -79,8 +80,6 @@ A `draft`, `in-review`, `superseded` or `withdrawn` item never moves by itself.
 | `draft` | sw-craft when it creates the feature; sw-start's `return-spec` transition |
 | `in-review` | sw-start's `submit-review` transition, after a passing review lint gate |
 | `accepted` | sw-craft only |
-| `published` | No skill writes it now. sw-ship records a publish in the registry (`State: published`) and leaves the feature status unchanged |
-| `ready-for-dev` | No skill writes it. It is recognised when a feature already carries it (for example mirrored from Jira); planning treats it like accepted |
 | `in-development`, `done` | sw-forge (`forge.py status`), from the tasks |
 | plan `ready`, `in-progress`, `done` | follow the tasks (`forge.py plan`, `forge.py status`) |
 | `superseded`, `withdrawn` | An authorized withdrawal or replacement; the ID stays as a tombstone |

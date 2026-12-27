@@ -41,7 +41,7 @@ def snapshot(text=GOOD):
         source_kind="jira-issue",
         spec_id="REF:FEAT-001",
         jira_status="To Do",
-        repo_status="published",
+        repo_status="accepted",
     )
 
 
@@ -273,7 +273,7 @@ class RuleTests(unittest.TestCase):
 
     def test_l040(self):
         card = update(
-            "---\nid: FEAT-001\ntype: feature\nstatus: published\n---\n## Sum"
+            "---\nid: FEAT-001\ntype: feature\nstatus: accepted\n---\n## Sum"
             "mary\nReturn requests.\n",
             card=True,
             home="jira",
@@ -288,7 +288,7 @@ class RuleTests(unittest.TestCase):
     def test_l040_names_the_failed_condition(self):
         card = doc(
             update(
-                "---\nid: FEAT-001\ntype: feature\nstatus: published\ncard: true\n"
+                "---\nid: FEAT-001\ntype: feature\nstatus: accepted\ncard: true\n"
                 "home: jira\n---\n## Summary\nReturn requests.\n",
                 links=[],
             ),
@@ -996,7 +996,7 @@ class RuleTests(unittest.TestCase):
         self.assertNotIn("L-080", {f.rule for f in self.findings(doc())})
 
     def test_l082(self):
-        text = GOOD.replace("status: accepted", "status: ready-for-dev")
+        text = GOOD.replace("status: accepted", "status: in-development")
         document = doc(text)
         put(self.base / "work/general/FEAT-001/FEAT-001.feature.md", text)
         self.assertIn("L-082", {f.rule for f in self.findings(document)})
@@ -1090,7 +1090,7 @@ scope: GL
 title: Test and repair a connection
 aliases: [F04.06]
 legacy_ids: [F04.06]
-status: ready-for-dev
+status: in-development
 priority: should
 bo: [BO-002]
 br: []
