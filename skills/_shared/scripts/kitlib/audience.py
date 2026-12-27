@@ -41,6 +41,12 @@ PROFILES: dict[str, dict[str, Any]] = {
         # history.py: one log beside each spec file. Without it git alone keeps who changed what
         # (a workspace that git does not record keeps the logs in both).
         "file_history": True,
+        # workspace.py init: the empty folders of a new project, each with a .gitkeep, and
+        # READ-FIRST.md beside GUIDE.md. Without them a folder comes with its first file, and
+        # GUIDE.md is the one guide.
+        "starter_files": True,
+        # review.py accept: the readiness checklist it has just checked, as review/dor.md.
+        "dor_file": True,
         # sw-ship: publishing features and tasks to Jira, GitHub or GitLab for the team.
         "publish": True,
         # recap.py task: one task's recap (the feature recap lists every task either way).
@@ -70,6 +76,8 @@ PROFILES: dict[str, dict[str, Any]] = {
         "console": False,
         "boards": False,
         "file_history": False,
+        "starter_files": False,
+        "dor_file": False,
         "publish": False,
         "task_recap": False,
         "plan_brief": False,

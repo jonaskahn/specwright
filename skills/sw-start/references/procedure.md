@@ -20,7 +20,7 @@ anything else; every other step needs it.
    with `Specwright <kit_version>`. Exit 2 with "incomplete or mixed install" means skill files
    are missing or from two releases: print the reinstall command it gives and stop. Exit 3
    means a choice is required (for example two spec roots): list both, ask.
-2. If a graph exists, read `.metadata/READ-FIRST.md`. A missing `.metadata/generated/` or
+2. If a graph exists, read `.metadata/READ-FIRST.md` (`agents`: `GUIDE.md`). A missing `.metadata/generated/` or
    root `INDEX.md` (a fresh clone), or a stale `graph.py check`, means `graph.py build` first.
    Then read the root `INDEX.md` and follow `Next:` and its links down; to check one folder,
    read its `INDEX.md` board. In `agents` there are no boards: ask `graph.py board`

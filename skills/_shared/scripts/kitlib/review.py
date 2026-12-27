@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from kitlib import frontmatter, hashing, markdown, miniyaml, schema
+from kitlib import audience, frontmatter, hashing, markdown, miniyaml, schema
 
 MARKER = re.compile(r"\[sw:approve ([A-Z]{2,5}:FEAT-\d{3}) sha256:([0-9a-f]{12})\]")
 SAFE_URL = re.compile(r"^https://[^\s]+$")
@@ -192,9 +192,10 @@ def _write_dor(draft_path: Path, text: str) -> None:
     ]
     lines = ["# Definition of ready", ""]
     lines += [f"- [{'x' if ok else ' '}] {name}" for name, ok in checks]
-    folder = draft_path.parent / "review"
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / "dor.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if audience.profile(audience.near(draft_path))["dor_file"]:
+        folder = draft_path.parent / "review"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "dor.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     failed = [name for name, ok in checks if not ok]
     if failed:
         raise ApprovalError("definition of ready failed: " + ", ".join(failed))

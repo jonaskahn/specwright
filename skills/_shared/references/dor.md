@@ -1,8 +1,8 @@
 # Ready for a human review
 
 A feature needs Goal and Acceptance criteria; any other section is there only when it has content (absent reads as None).
-`review.py` writes the checklist to `work/<group>/FEAT-NNN/review/dor.md` and refuses the accept
-while a check fails. Before asking for review, check:
+`review.py` refuses the accept while a check fails and, in `fusion`, writes the checklist to
+`work/<group>/FEAT-NNN/review/dor.md`. Before asking for review, check:
 
 - Goal names a contextual actor, capability and benefit. A business objective (`bo:`) is
   checked at publish (lint L-005), not at review.

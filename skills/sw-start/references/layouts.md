@@ -18,7 +18,7 @@ project) or `workspace.yaml` (program). All spec paths are relative to it.
 
     .specwright/
     ├─ INDEX.md          root board: the four stages in order, the groups, what to do next (`fusion`)
-    ├─ GUIDE.md          how to read this folder
+    ├─ GUIDE.md          how to read this folder; in `agents` a folder below comes with its first file
     ├─ project.yaml      name, governance, groups in work order
     ├─ stack.yaml        the locked stack
     ├─ inputs/           stage 1 · what came in (never edited)

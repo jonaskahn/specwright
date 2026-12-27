@@ -44,7 +44,7 @@ in `kitlib/activity.py` and the material profile in `kitlib/material.py`):
 
 | Kind | Where | Git | What |
 | --- | --- | --- | --- |
-| Truth | flat in `.metadata/` | tracked | `id-registry.md`, `asset-registry.md`, `rtm.md` (the trace matrix), `write-log.md`, `scan-decisions.tsv`, `provenance/`, `activity.log`, `material/` (the material profile), `READ-FIRST.md` (fixed reading order, never regenerated) |
+| Truth | flat in `.metadata/` | tracked | `id-registry.md`, `asset-registry.md`, `rtm.md` (the trace matrix), `write-log.md`, `scan-decisions.tsv`, `provenance/`, `activity.log`, `material/` (the material profile), `READ-FIRST.md` (fixed reading order, never regenerated; `fusion` only) |
 | Generated | `.metadata/generated/` | ignored | the graph, the master index, `data/`, `status.md`, lint and inventory reports |
 | Run-time | `.metadata/run/` | ignored | `work/`, `history/` backups, the lifecycle lock and pending file, the publish plan |
 

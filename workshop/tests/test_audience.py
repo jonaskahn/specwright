@@ -61,6 +61,8 @@ class ProfileTests(unittest.TestCase):
                 "illustration_warning",
                 "boards",
                 "file_history",
+                "starter_files",
+                "dor_file",
                 "review_record_tracked",
                 "question_reasons",
                 "rules_shown",
@@ -352,6 +354,42 @@ class FewerFilesTests(unittest.TestCase):
         self.run_cli(graph_cli, "build")
         self.assertTrue(self.boards() and self.data())
         self.assertTrue(all((generated / name).is_file() for name in PAGES))
+
+    def test_a_new_agents_workspace_starts_with_no_empty_folder_and_one_guide(self):
+        root = Path(self.tmp.name).resolve() / "new/.specwright"
+        workspace.init(root, "flat", "REF", "Refunds", governance={"audience": "agents"})
+        self.assertEqual(list(root.rglob(".gitkeep")), [])
+        self.assertFalse((root / ".metadata/READ-FIRST.md").exists())
+        guide = (root / "GUIDE.md").read_text()
+        self.assertIn("SESSION-n.md", guide)
+        self.assertNotIn("INDEX.md", guide)
+        self.assertIsNone(workspace.doc_index_plan(root))
+
+    def test_a_switch_changes_the_guides_and_keeps_an_edited_one(self):
+        first, guide = self.root / ".metadata/READ-FIRST.md", self.root / "GUIDE.md"
+        before = first.read_text(), guide.read_text()
+        workspace.set_governance(self.root, "REF", "audience", "agents")
+        self.assertFalse(first.exists())
+        self.assertNotIn("INDEX.md", guide.read_text())
+        workspace.set_governance(self.root, "REF", "audience", "fusion")
+        self.assertEqual((first.read_text(), guide.read_text()), before)
+        first.write_text("Our own order\n")
+        workspace.set_governance(self.root, "REF", "audience", "agents")
+        self.assertEqual(first.read_text(), "Our own order\n")
+
+    def test_the_readiness_check_refuses_the_same_and_leaves_no_file(self):
+        from kitlib import review
+
+        path = self.root / "work/general/FEAT-001/FEAT-001.feature.md"
+        bad = "## Goal\n\nA <goal>.\n"
+        workspace.set_governance(self.root, "REF", "audience", "agents")
+        with self.assertRaisesRegex(review.ApprovalError, "placeholder"):
+            review._write_dor(path, bad)
+        self.assertFalse((path.parent / "review").exists())
+        workspace.set_governance(self.root, "REF", "audience", "fusion")
+        with self.assertRaisesRegex(review.ApprovalError, "placeholder"):
+            review._write_dor(path, bad)
+        self.assertTrue((path.parent / "review/dor.md").is_file())
 
     def change(self, text):
         """One change by a script, noted the way every script notes it."""

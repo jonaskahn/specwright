@@ -99,8 +99,8 @@ Load only when a SKILL.md step is unclear or a script errors. Kernel rules are n
    recorded with `--stage dev` and left for sw-forge. Answer a Q record with `record.py q answer`. It
    needs `--amend` or `--no-change` per affected feature and writes the decision back into the
    draft feature (`_shared/references/stop-and-ask.md`).
-9. Dev and QA readiness is written to `work/<group>/FEAT-NNN/review/dor.md` when the feature is
-   accepted. It is not a section of the feature. Recompute front matter `draft_hash` after
+9. Dev and QA readiness is checked when the feature is accepted and, in `fusion`, written to
+   `work/<group>/FEAT-NNN/review/dor.md`. It is not a section of the feature. Recompute front matter `draft_hash` after
    every body edit with `scripts/spec_hash.py --scope-root --stamp FEAT-NNN` (`--check`
    verifies instead). Front matter is outside the hash, and so is a leftover Identity section.
 10. No separate summary: the Goal, the picture and `## Check before you accept` are the short

@@ -39,6 +39,8 @@ work and track with. What a person would only read is not made.
 | Console (sw-view) and its data files (`.metadata/generated/data/`) | Opens; every script keeps the files current | Refused, and no data file is written, when every project is `agents` |
 | Boards (an `INDEX.md` per folder), the master `INDEX.md`, the knowledge map, `edges-in.tsv` | Written by `graph.py build` | Not written; ask a command (Instead of a board, below) |
 | History log beside each spec file (`*.history.jsonl`) | Written by every script | Not written while git records the spec and checkpoints are on; `history.py show` prints the git command. Written as in `fusion` without git, or with `checkpoint: off` |
+| Starter files (`workspace.py init`) | Every folder with a `.gitkeep`; `GUIDE.md` and `READ-FIRST.md` | A folder comes with its first file; `GUIDE.md` is the one guide |
+| Readiness checklist (`review.py accept`) | Checked, and written to `review/dor.md` | Checked the same; no file |
 | Tracker publishing (sw-ship) | Publishes on request | Refused (`publish.py`, `tracker_apply.py`, `status_sync.py`) |
 | Task recap (`recap.py task`) | One task's recap | Refused; `recap.py feature` lists the tasks, the session prompt holds the task |
 | Plan brief (`recap.py brief`, L-087) | Features and plans | Features only |
