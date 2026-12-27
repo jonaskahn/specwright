@@ -116,16 +116,16 @@ def key(cv, entries):
         x += 30 + measure(name, 13) + 24
 
 
-def lay_canvas(cv, spec, default=True):
+def lay_canvas(cv, spec):
     """Apply the canvas rule once the drawing is complete.
 
-    auto: one canvas when no owner area forms the ground (and the type wants one), in the
+    auto: one canvas when no owner area forms the ground , in the
     owner's colour when everything has the same owner. on: always, also under areas.
     off: never; the pieces then get an outline so that they still show on white. A look whose
     pieces show on any ground gets one only when it is asked for.
     """
     mode = spec.get("canvas", "auto")
-    default = default and cv.look.grounded
+    default = cv.look.grounded
     if mode == "off" or (mode == "auto" and (cv.areas or not default)):
         return cv
     owner = "" if cv.areas else sole_owner(spec)

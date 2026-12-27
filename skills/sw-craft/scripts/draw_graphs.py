@@ -22,18 +22,14 @@ from draw_schema import tree_parents
 FLOW_KINDS = (
     "architecture",
     "data-flow",
-    "it-current-state",
     "deployment",
-    "dp-integration",
     "process",
     "dependency",
 )
 LANE_KEY = {
     "architecture": "zone",
     "data-flow": "lane",
-    "it-current-state": "department",
     "deployment": "zone",
-    "dp-integration": "zone",
 }
 WIDEST = 224  # a piece wraps its text before it grows past this
 _STORE = re.compile(r"\b(database|db|store|storage|bucket|table|queue|cache|warehouse)\b", re.I)
@@ -114,13 +110,9 @@ def _rows(spec, node, kind):
         return [node["payload"]]
     if kind == "architecture":
         return [node["kind"]]
-    if kind == "it-current-state":
-        return [node["condition"]]
     if kind == "deployment":
         n = node.get("replicas", 1)
         return [node["host"], f"{n} replica{'' if n == 1 else 's'}"]
-    if kind == "dp-integration":
-        return [node["protocol"]]
     incoming = sum(e["to"] == node["id"] for e in spec.get("edges", []))
     return [node.get("version", "Version unspecified"), f"{incoming} incoming"]
 
@@ -486,23 +478,9 @@ def draw_table(cv, node, x, y, w, h, groups, rim=None):
     cv.node(node, "".join(out), (x, y, w, h))
 
 
-UML_MARKS = {
-    "association": dict(end="arrow"),
-    "inheritance": dict(end="triangle"),
-    "realization": dict(end="triangle", dashed=True),
-    "composition": dict(start="diamond", end=None),
-    "aggregation": dict(start="hollow-diamond", end=None),
-    "dependency": dict(end="arrow", dashed=True),
-}
-
-
 def class_graph(spec):
-    kind = spec["type"]
-
     def groups(n):
-        if kind == "uml-class":
-            return [n["attributes"], n["operations"]]
-        return [n.get("fields", [])] if kind == "er" else [n["columns"]]
+        return [n.get("fields", [])]
 
     width = max(table_size(n, groups(n))[0] for n in spec["nodes"])
 
@@ -522,9 +500,6 @@ def class_graph(spec):
 
     edges = []
     for e in spec.get("edges", []):
-        if kind == "uml-class":
-            looks = UML_MARKS[e["kind"]]
-        else:
-            looks = dict(end=None, deco=card_glyphs(e["from_card"], e["to_card"]))
+        looks = dict(end=None, deco=card_glyphs(e["from_card"], e["to_card"]))
         edges.append(FEdge(e["from"], e["to"], e["label"], **looks))
     return compose(spec, make_nodes, edges)

@@ -31,7 +31,7 @@ import draw_look
 import draw_page
 from draw_common import ParagraphRequired
 from draw_page import standalone
-from draw_types import LEGACY, MERMAID, STRUCTURED, TEMPLATES, TYPES, available
+from draw_types import LEGACY, MERMAID, TYPES, available
 
 from kitlib import live, workspace  # noqa: E402
 from kitlib.fsio import atomic_write
@@ -40,8 +40,8 @@ WIDE = 1500
 
 
 def module(kind):
-    if kind not in STRUCTURED:
-        raise ValueError("unknown structured type")
+    if kind not in TYPES:
+        raise ValueError("unknown type")
     return importlib.import_module("draw_types." + kind.replace("-", "_"))
 
 
@@ -55,11 +55,6 @@ def validate(spec):
     kind = spec["type"]
     if kind not in available():
         raise ValueError(f"type {kind} is not in this build; available: {', '.join(available())}")
-    if kind in TEMPLATES:
-        raise ValueError(
-            f"{kind} is a template type; copy assets/{kind}-template.html "
-            "and edit, then check offline/borders"
-        )
     if kind in LEGACY:
         return draw_legacy.validate(spec)
     return module(kind).validate(spec)

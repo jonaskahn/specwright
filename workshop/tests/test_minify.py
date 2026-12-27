@@ -9,12 +9,9 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 TOOLS = REPO / "workshop/tools"
 ASSETS = REPO / "skills/sw-craft/assets"
-# One page per type: the skill's own copy when it ships one, the parked copy otherwise.
+# One page per type.
 PAGES = sorted(
-    {
-        p.name: p
-        for p in [*ASSETS.glob("*.html"), *(REPO / "extras/sw-craft/assets").glob("*.html")]
-    }.values(),
+    {p.name: p for p in [*ASSETS.glob("*.html")]}.values(),
     key=lambda p: p.name,
 )
 sys.path.insert(0, str(TOOLS))
@@ -138,7 +135,7 @@ class HtmlTests(unittest.TestCase):
 
 class ShippedAssetTests(unittest.TestCase):
     def test_every_asset_renders_the_same_after_minifying(self):
-        self.assertEqual(len(PAGES), 45)
+        self.assertEqual(len(PAGES), 20)
         for path in PAGES:
             raw = path.read_text(encoding="utf-8")
             small = minify.minify_html(raw)

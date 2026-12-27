@@ -43,19 +43,13 @@ MARKERS = """<defs>
 AUTO_MOTION = {
     "process": "loop",
     "data-flow": "loop",
-    "dp-integration": "loop",
     "flowchart": "loop",
     "swimlane": "loop",
     "state": "loop",
-    "loop": "loop",
     "journey": "loop",
     "sequence": "steps",
-    "bar": "grow",
-    "waterfall": "grow",
     "gantt": "grow",
     "timeline": "pop",
-    "sankey": "grow",
-    "line": "pop",
 }
 FLOW_SPEED = 180.0
 TITLE_ROW = 40
@@ -94,8 +88,6 @@ def resolve_motion(spec, canvas):
         return "reveal"
     if mode == "loop":
         return "loop" if canvas.flows else "reveal"
-    if kind == "pyramid" and spec.get("variant") != "funnel":
-        return "none"
     chosen = AUTO_MOTION.get(kind, "none")
     if chosen == "loop" and not canvas.flows:
         return "none"
@@ -151,12 +143,8 @@ def connections(spec):
     rows = []
     for e in spec.get("edges", []):
         extra = ""
-        if kind == "uml-class":
-            extra = f" [{e['kind']}]"
-        elif kind in {"db-schema", "er"}:
+        if kind == "er":
             extra = f" [{e['from_card']} to {e['to_card']}]"
-        elif kind == "sankey":
-            extra = f" ({e['weight']:g} {spec['unit']})"
         rows.append(f"{names[e['from']]} → {names[e['to']]}{extra}: {e['label']}")
     return rows
 
@@ -181,14 +169,6 @@ def mermaid(spec):
     elif kind == "gantt":
         lines = ["gantt", "    title " + q(spec["title"]), "    dateFormat YYYY-MM-DD"]
         lines += [f"    {title(n)} :{n['id']}, {n['start']}, {n['end']}" for n in nodes]
-    elif kind == "quadrant":
-        lines = [
-            "quadrantChart",
-            "    title " + q(spec["title"]),
-            f"    x-axis Low {q(spec['x_axis'])} --> High",
-            f"    y-axis Low {q(spec['y_axis'])} --> High",
-        ]
-        lines += [f"    {title(n)}: [{n['x']}, {n['y']}]" for n in nodes]
     elif kind == "tree":
         from draw_schema import tree_parents
 

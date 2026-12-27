@@ -130,11 +130,6 @@ class FinishedDrawing(unittest.TestCase):
             with self.subTest(kind=kind):
                 self.assertEqual(DRAW.review(fixture(kind)), ([], []))
 
-    def test_parked_types_have_no_fault_either(self):
-        for kind in set(DRAW.STRUCTURED) - set(CORE + EXTENDED):
-            with self.subTest(kind=kind):
-                self.assertEqual(DRAW.review(fixture(kind))[0], [])
-
 
 class References(unittest.TestCase):
     def test_each_type_reference_shows_the_input_of_its_example_page(self):
@@ -206,9 +201,6 @@ class CanvasRule(unittest.TestCase):
             spec["canvas"] = "dots"
             with self.assertRaisesRegex(ValueError, "canvas"):
                 DRAW.render(spec)
-
-    def test_charts_keep_their_own_frame(self):
-        self.assertFalse(draw_engine.build(fixture("bar")).grounded)
 
 
 class OwnerColours(unittest.TestCase):

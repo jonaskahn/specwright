@@ -697,52 +697,21 @@ def _roster_groups(tree: ast.Module) -> dict:
     return values
 
 
-def types_not_shipped(groups: dict) -> tuple[str, ...]:
-    """Roster types the main ``TYPES`` tuple names that neither CORE nor EXTENDED ships.
-
-    The roster may carry its own ``PARKED`` tuple; when it does it must agree with what the
-    shipped tiers leave over, so a stale or hand-edited tier can never pass unnoticed.
-    """
-    types = (
-        groups["LEGACY"]
-        + groups["GRAPHS"]
-        + groups["HIERARCHIES"]
-        + groups["CHARTS"]
-        + groups["OTHER"]
-        + groups["TEMPLATES"]
-    )
-    remaining = tuple(t for t in types if t not in groups["CORE"] and t not in groups["EXTENDED"])
-    declared = groups.get("PARKED")
-    # A comprehension such as ``tuple(t for t in TYPES if ...)`` is not eval'd by
-    # ``_roster_groups`` (its free ``TYPES`` name is outside the lambda), so ``PARKED`` is
-    # checked only when it is a literal tuple.
-    if declared is not None and tuple(declared) != remaining:
-        raise ValueError(f"roster PARKED {declared!s} does not match the unsigned remainder")
-    return remaining
-
-
-def _check_draw_contract(skill: Path, root: Path, report: Report, packaged: bool = False) -> None:
+def _check_draw_contract(skill: Path, report: Report, packaged: bool = False) -> None:
     """Inspect the closed catalog without executing installed Python modules.
 
-    The roster names 45 types in three tiers: 10 core types ship in every build, 10 extended
-    types ship in the skill folder but a core package prunes them, and the other 25 are parked
-    under ``extras/<skill>`` where they ship nowhere.
+    The roster names 20 types in two tiers: 10 core types ship in every build, 10 extended
+    types ship in the skill folder but a core package prunes them.
     """
     roster = skill / "scripts/draw_types/__init__.py"
     try:
-        tree = ast.parse(roster.read_text(encoding="utf-8"))
-        groups = _roster_groups(tree)
-        legacy = groups["LEGACY"]
-        templates = groups["TEMPLATES"]
-        new = groups["GRAPHS"] + groups["HIERARCHIES"] + groups["CHARTS"] + groups["OTHER"]
-        types = legacy + new + templates
-        core, extended = groups["CORE"], groups["EXTENDED"]
-        parked_types = types_not_shipped(groups)
-        assert len(types) == len(set(types)) == 45
-        assert len(legacy + new) == 41 and len(templates) == 4
+        groups = _roster_groups(ast.parse(roster.read_text(encoding="utf-8")))
+        legacy, core, extended = groups["LEGACY"], groups["CORE"], groups["EXTENDED"]
+        new = groups["GRAPHS"] + groups["HIERARCHIES"] + groups["OTHER"]
+        types = legacy + new
+        assert len(types) == len(set(types)) == 20
         assert len(core) == 10 and len(extended) == 10
-        assert not set(core) & set(extended)
-        assert set(types) == set(core) | set(extended) | set(parked_types)
+        assert set(types) == set(core) | set(extended)
     except (OSError, SyntaxError, ValueError, KeyError, AssertionError) as exc:
         report.add(roster, 1, "V120", f"invalid type catalog: {exc!s}")
         return
@@ -752,51 +721,21 @@ def _check_draw_contract(skill: Path, root: Path, report: Report, packaged: bool
     except OSError:
         report.add(theme_path, 1, "V121", "missing canonical drawing theme")
         return
-    extras = root / "extras" / skill.name
-
-    def files(kind: str, base: Path) -> tuple[Path, Path, Path]:
-        name = f"{kind}-template.html" if kind in templates else f"{kind}.html"
-        return (
-            base / "references" / f"type-{kind}.md",
-            base / "assets" / name,
-            base / "scripts/draw_types" / (kind.replace("-", "_") + ".py"),
-        )
-
     for kind in types:
-        in_core = kind in core
-        in_extended = kind in extended
-        parked = files(kind, extras)
-        own = files(kind, skill)
-        if not in_core and not in_extended:
-            # A parked type ships nowhere: it lives in extras/ only, and the skill must not
-            # carry a copy that would leak into a package as an unshipped type. Its extras/
-            # copies hold the readable source theme, so only the source check compares them;
-            # in a package the theme is minified and parked types are not shipped at all.
-            for path in own:
-                if path.exists():
-                    report.add(path, 1, "V129", f"type '{kind}' ships in the skill and extras/")
-            if packaged:
-                continue
-            reference, asset, module = parked
-        else:
-            # Core and extended types ship in the skill. A core package prunes extended types,
-            # so an extended type missing from a package is the expected profile, not an error.
-            reference, asset, module = own
-            if packaged and not own[0].is_file():
-                if in_core:
-                    report.add(own[0], 1, "V130", f"core type '{kind}' is missing from the package")
-                continue
-            if in_core and any(p.exists() for p in parked):
-                for path in parked:
-                    if path.exists():
-                        report.add(path, 1, "V129", f"core type '{kind}' also exists in extras/")
+        reference = skill / "references" / f"type-{kind}.md"
+        asset = skill / "assets" / f"{kind}.html"
+        module = skill / "scripts/draw_types" / (kind.replace("-", "_") + ".py")
+        # A core package prunes extended types, so one missing from a package is the expected
+        # profile, not an error.
+        if packaged and not reference.is_file():
+            if kind in core:
+                report.add(reference, 1, "V130", f"core type '{kind}' is missing from the package")
+            continue
         if not reference.is_file():
             report.add(reference, 1, "V122", "missing type reference")
-        # A template type draws in the shared template shell; only its module is new.
-        uses_template = not asset.name.startswith(f"{kind}.html")
-        if not asset.is_file() and not uses_template:
-            report.add(asset, 1, "V123", "missing drawing shell/template")
-        elif asset.is_file():
+        if not asset.is_file():
+            report.add(asset, 1, "V123", "missing drawing example")
+        else:
             content = asset.read_text(encoding="utf-8")
             if theme not in content:
                 report.add(asset, 1, "V124", "embedded theme differs from assets/theme.css")
@@ -805,7 +744,7 @@ def _check_draw_contract(skill: Path, root: Path, report: Report, packaged: bool
             for marker in ('role="img"', "aria-labelledby=", "<title", "<desc"):
                 if marker not in content:
                     report.add(asset, 1, "V126", f"missing SVG accessibility marker {marker}")
-        if kind in new and kind not in legacy and not module.is_file():
+        if kind in new and not module.is_file():
             report.add(module, 1, "V127", "missing structured type module")
     for path in (skill / "assets").glob("*"):
         if path.suffix in {".html", ".css", ".svg"}:
@@ -844,7 +783,7 @@ def validate_skill(
         _check_record_commands(skill, root, report)
         _check_checkpoint(skill, report)
     if (skill / "scripts" / "draw_types").is_dir():
-        _check_draw_contract(skill, root, report, packaged)
+        _check_draw_contract(skill, report, packaged)
 
 
 def _check_siblings(skills: list[Path], root: Path, report: Report) -> None:

@@ -350,7 +350,7 @@ class ReleaseSurfaceTests(unittest.TestCase):
             built = Path(tmp) / "sw-craft"
             package.bundle_skill(repo, repo / "skills" / "sw-craft", built)
             report = validate.Report(Path(tmp))
-            validate._check_draw_contract(built, repo, report, packaged=True)
+            validate._check_draw_contract(built, report, packaged=True)
         self.assertNotIn("V124", {finding.code for finding in report.errors})
 
     def test_a_command_never_shares_a_skills_name(self):

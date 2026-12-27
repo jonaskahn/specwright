@@ -1,8 +1,7 @@
 """Closed type roster; names are never imported from untrusted input.
 
-The roster names every supported type. A build ships only some of them: CORE types ship in
-every build, EXTENDED types ship too but a core package prunes them, and the rest are parked
-under ``extras/`` where they ship nowhere. ``available()`` reports what this build carries.
+CORE types ship in every build. EXTENDED types ship too, but a core package prunes them.
+``available()`` reports what this build carries.
 """
 
 from pathlib import Path
@@ -17,46 +16,20 @@ LEGACY = (
     "sequence",
     "er",
 )
-TEMPLATES = ("exploded-axonometric", "axonometric-plan", "medallion", "high-level")
 GRAPHS = (
     "architecture",
     "architecture-delta",
-    "it-current-state",
     "process",
     "data-flow",
-    "dp-integration",
     "deployment",
     "dependency",
 )
-HIERARCHIES = ("tree", "org-chart", "nested", "layer-stack", "loop", "fishbone")
-CHARTS = (
-    "quadrant",
-    "radar",
-    "polar",
-    "pyramid",
-    "treemap",
-    "heatmap",
-    "bar",
-    "waterfall",
-    "line",
-    "scatter",
-    "wardley",
-)
-OTHER = (
-    "timeline",
-    "gantt",
-    "venn",
-    "dp-security-matrix",
-    "sankey",
-    "kanban",
-    "uml-class",
-    "db-schema",
-)
-TYPES = LEGACY + GRAPHS + HIERARCHIES + CHARTS + OTHER + TEMPLATES
+HIERARCHIES = ("tree", "org-chart")
+OTHER = ("timeline", "gantt", "dp-security-matrix", "kanban")
+TYPES = LEGACY + GRAPHS + HIERARCHIES + OTHER
 MERMAID = frozenset(
-    ("flowchart", "sequence", "state", "er", "journey", "timeline", "gantt", "quadrant", "tree")
+    ("flowchart", "sequence", "state", "er", "journey", "timeline", "gantt", "tree")
 )
-STRUCTURED = tuple(t for t in TYPES if t not in TEMPLATES)
 
 # Core types ship in every build: a core-only package carries exactly these and nothing else.
 CORE = (
@@ -85,9 +58,6 @@ EXTENDED = (
     "gantt",
     "kanban",
 )
-# Parked types ship nowhere: they live only under ``extras/sw-craft`` so a full install can add
-# them later. Keeping them out of the roster's shipped tiers is what makes them unshipped.
-PARKED = tuple(t for t in TYPES if t not in CORE and t not in EXTENDED)
 _REFERENCES = Path(__file__).resolve().parent.parent.parent / "references"
 
 

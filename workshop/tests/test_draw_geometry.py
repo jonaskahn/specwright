@@ -2,8 +2,6 @@
 
 import copy
 import json
-import math
-import re
 import sys
 import unittest
 
@@ -14,20 +12,16 @@ draw_shells = SHELLS
 
 import draw_engine  # noqa: E402
 import render_diagram as DRAW  # noqa: E402
-from draw_layout import measure, nice_ticks, overlaps, squarify, wrap  # noqa: E402
+from draw_layout import measure, overlaps, wrap  # noqa: E402
 
 FLOW = (
     "process",
     "data-flow",
-    "dp-integration",
     "dependency",
     "architecture",
     "deployment",
-    "it-current-state",
     "tree",
     "org-chart",
-    "uml-class",
-    "db-schema",
     "flowchart",
     "swimlane",
     "state",
@@ -162,54 +156,6 @@ class Encodings(unittest.TestCase):
         page, _ = DRAW.render(spec)
         return page
 
-    def test_single_series_bars_use_one_colour(self):
-        page = self.classes("bar")
-        rects = re.findall(r'<rect[^>]*class="(series-\d)[ "]', page)
-        self.assertEqual(len(rects), 5)
-        self.assertEqual(set(rects), {"series-1"})
-
-    def test_heatmap_uses_only_the_ordered_ramp(self):
-        page = self.classes("heatmap")
-        cells = re.findall(r'<rect[^>]*class="(ramp-\d|series-\d)[ "]', page)
-        self.assertTrue(cells)
-        self.assertTrue(all(c.startswith("ramp-") for c in cells))
-        values = {"n1": 1, "n2": 2, "n3": 3, "n4": 4, "n5": 5}
-        steps = {n: int(s) for n, s in re.findall(r'id="node-(n\d)".*?class="ramp-(\d)', page)}
-        self.assertEqual(sorted(steps, key=steps.get), sorted(values, key=values.get))
-
-    def test_waterfall_classes_follow_the_sign_of_each_step(self):
-        spec = fixture("waterfall")
-        for node, value, total in zip(
-            spec["nodes"], (100, -30, 20, 90, -10), (True, False, False, True, False), strict=True
-        ):
-            node["value"] = value
-            node["total"] = total
-        page, _ = DRAW.render(spec)
-        classes = re.findall(r'<rect[^>]*class="(up|down|total) enter', page)
-        self.assertEqual(classes, ["total", "down", "up", "total", "down"])
-        self.assertIn("−30", page)
-        self.assertIn("+20", page)
-
-    def test_nice_ticks_cover_the_range_on_round_steps(self):
-        for low, high in ((0, 30), (0, 7), (-40, 120), (0, 0.9), (0, 1_000_000)):
-            ticks, lo, hi = nice_ticks(low, high)
-            self.assertLessEqual(lo, low)
-            self.assertGreaterEqual(hi, high)
-            step = ticks[1] - ticks[0]
-            mantissa = step / 10 ** math.floor(math.log10(step))
-            self.assertTrue(any(abs(mantissa - m) < 1e-9 for m in (1, 2, 5)), step)
-
-    def test_squarified_areas_are_proportional_and_tile_the_frame(self):
-        values = [30, 24, 18, 16, 12]
-        rects = squarify(values, 0, 0, 760, 400)
-        total = sum(values)
-        for v, (_x, _y, w, h) in zip(values, rects, strict=True):
-            self.assertAlmostEqual(w * h, 760 * 400 * v / total, places=3)
-        self.assertAlmostEqual(sum(w * h for _, _, w, h in rects), 760 * 400, places=3)
-        for i, a in enumerate(rects):
-            for b in rects[i + 1 :]:
-                self.assertFalse(overlaps(a, b, -0.01))
-
     def test_measure_and_wrap_never_drop_text(self):
         text = "Evidence-backed decision for a very long refund category name"
         lines = wrap(text, 120, 15, True)
@@ -238,7 +184,7 @@ class ShippedExamples(unittest.TestCase):
         self.assertEqual(stale, [], "run: python3 workshop/tools/draw_shells.py --write")
 
     def test_pages_have_one_figure_one_title_and_no_ledger_noise(self):
-        for kind in DRAW.STRUCTURED:
+        for kind in DRAW.TYPES:
             page, _ = DRAW.render(fixture(kind))
             with self.subTest(kind=kind):
                 self.assertEqual(page.count("<svg"), 1)

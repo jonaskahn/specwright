@@ -36,7 +36,7 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
 | Source-backed ACs, rules and thresholds | craft ac-writing/business-rules/nfr-defaults | Feature template and compiler coverage preserve unknowns, examples and stable IDs |
 | Parallel writers | shared parallel-writers; craft parallel-spec/extraction contracts | Named substeps, exact allowed files, lead-owned records and guarded writes; the guard is progress-aware (a builder's progress writes are not strays); a crash invalidates its target only |
 | Illustrations | craft illustration-need/style, draw-on-request and selected type schema | Advisory chip never becomes approval permission or a new blocking gate; a picture on request is drawn in any state, embedded only in a draft or in-review feature, and in `agents` saved only where the person says |
-| Diagram distribution | bundle map and roster | 10 core, 20 full, 25 parked; package inventories tested, parked content preserved |
+| Diagram distribution | bundle map and roster | 10 core, 20 full; package inventories tested |
 | Remote operations | ship publish-protocol/status-sync; shared remote capability | Explicit request, selected levels, any accepted state, exact-plan confirmation, INTENT/RESULT around every call, no deletes/forced transitions |
 | Console | view procedure | Metadata plus selected local document previews; the person-run actions listed in sw-view SKILL.md, each checked by the kit's scripts; the agent never advances a stage or accepts through it |
 | Product repo conventions | shared conventions (facts, choice of rules, research); shared foundation (which files, when) | Project rules first, then official pages for the chosen version; a Good and a Bad example per rule; no source in the product file; `repo-check` enforces size, format and the notes |
@@ -60,8 +60,7 @@ Short warnings at an action boundary are deliberate; full procedures have one ow
   FEAT ID, and the foundation holds business plans only.
 - Jira REST fallback claims are removed from installed-skill instructions; missing write tools
   still stop at the dry-run. Optional status sync does not authorize forced transitions.
-- Full diagram installs contain the ten core and ten extended types. The other 25 remain parked;
-  duplicate legacy extras can be removed only after their content exists canonically.
+- Full diagram installs contain the ten core and ten extended types.
 - Shared safety reminders and specialist examples remain where they protect an action.
   No domain policy, numeric threshold, approval or evidence is invented to reduce file count.
 

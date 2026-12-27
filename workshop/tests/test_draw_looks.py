@@ -11,9 +11,9 @@ sys.path.insert(0, str(SCRIPTS))
 import draw_look  # noqa: E402
 import render_diagram as DRAW  # noqa: E402
 from draw_page import standalone  # noqa: E402
-from draw_types import LEGACY, STRUCTURED  # noqa: E402
+from draw_types import TYPES  # noqa: E402
 
-KINDS = [k for k in dict.fromkeys((*LEGACY, *STRUCTURED)) if SHELLS.fixture(k).is_file()]
+KINDS = list(TYPES)
 OTHERS = [style for style in draw_look.STYLES if style != draw_look.DEFAULT]
 
 

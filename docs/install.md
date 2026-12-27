@@ -82,8 +82,7 @@ Claude Code plugin marketplace:
 
 Both routes read `skills/` straight from the repository. Each skill folder carries its own
 generated `_shared/` copy, so installing a skill on its own works. They always carry the full
-`extended` set of 20 diagram types; `skills/sw-craft` holds them and the other 25 types are
-parked in `extras/sw-craft`, unshipped. Only `workshop/tools/package.py` defaults to the
+`extended` set of 20 diagram types, which `skills/sw-craft` holds. Only `workshop/tools/package.py` defaults to the
 10-type core profile.
 
 The Skills CLI, plugin manager and manual ZIP uploads control their own update behavior;
@@ -163,8 +162,7 @@ from version control. Existing output is never replaced; choose a fresh `--out` 
 for another build.
 
 Archives default to the `core` profile (10 diagram types) to stay well inside the upload file
-cap; `--profile extended` adds the 10 extended types. The other 25 types are parked under
-`extras/sw-craft` and ship in neither profile. The skill adapts to whichever set is present, so
+cap; `--profile extended` adds the 10 extended types. The skill adapts to whichever set is present, so
 either archive works without further changes.
 
 Check an archive set with `python3 workshop/tools/verify_package.py --dist dist` (`make package`
@@ -206,8 +204,7 @@ Run the gate list in [conventions](conventions.md) before packaging.
 ## Diagrams
 
 The full `sw-craft` installation ships 20 validated JSON types (10 core, 10 extended).
-Another 25 types, including four hand-authored illustration templates, are preserved but
-unshipped under `extras/sw-craft`. `.svg`
+`.svg`
 output is self-contained; `.html`
 adds the source-value table and local spec links. Both follow system light/dark
 themes. New structured types optionally use bounded CSS-only motion; no JavaScript

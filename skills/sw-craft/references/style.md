@@ -117,8 +117,8 @@ a bar through the picture in Objects, a dotted outline in Ink.
 
 **The canvas.** In Field, Ticket and the other styles with white pieces, a drawing without owner areas
 gets one plain rounded canvas under it, in the owner's colour when everything belongs to one owner
-and in neutral grey otherwise. Where owner areas already form the ground there is none, and charts
-keep their own frame. No dots, grid lines, grain or gradient. `"canvas": "on"` or `"off"` overrides
+and in neutral grey otherwise. Where owner areas already form the ground there is none.
+No dots, grid lines, grain or gradient. `"canvas": "on"` or `"off"` overrides
 the rule.
 
 **Pieces and lines.** IDs sit with their piece, small. Lines turn at right angles; a dashed line goes

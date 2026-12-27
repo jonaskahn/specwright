@@ -26,6 +26,8 @@
 - **Unused parts are gone.** Reference files no skill leads to, two templates, three settings no
   script read, five options and dead names. Each skill carries only the shared references its text
   names. A lint finding points to the rule catalog. A new `agents` project has no tracker block.
+- **The parked drawing types are gone.** 25 types that shipped nowhere, with their examples in
+  `extras/` and the chart code in `sw-craft`. The 20 shipped types draw exactly as before.
 - **`sw-view` says what is wrong.** A refusal or an error is one line again, not a Python traceback.
 
 ### The agents audience writes only what agents use

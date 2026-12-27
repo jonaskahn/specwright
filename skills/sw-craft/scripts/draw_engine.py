@@ -6,38 +6,15 @@ import importlib
 
 import draw_ground
 import draw_look
-from draw_graphs import FLOW_KINDS, class_graph, delta, flow_graph, tree_graph
+from draw_graphs import FLOW_KINDS, delta, flow_graph, tree_graph
 from draw_types import LEGACY
 
-PLOTS = (
-    "bar",
-    "waterfall",
-    "line",
-    "scatter",
-    "quadrant",
-    "wardley",
-    "radar",
-    "polar",
-    "pyramid",
-    "treemap",
-    "heatmap",
-    "sankey",
-)
 BOARDS = (
-    "nested",
-    "layer-stack",
-    "loop",
-    "fishbone",
     "kanban",
-    "venn",
     "timeline",
     "gantt",
     "dp-security-matrix",
 )
-
-
-# Charts bring their own frame and scale; a canvas under them would only add a box.
-NO_CANVAS = frozenset(PLOTS)
 
 
 def _draw(spec):
@@ -50,10 +27,6 @@ def _draw(spec):
         return flow_graph(spec)
     if kind in {"tree", "org-chart"}:
         return tree_graph(spec)
-    if kind in {"uml-class", "db-schema"}:
-        return class_graph(spec)
-    if kind in PLOTS:
-        return importlib.import_module("draw_plots").build(spec)
     if kind in BOARDS:
         return importlib.import_module("draw_boards").build(spec)
     raise ValueError("unknown structured type")
@@ -64,9 +37,7 @@ def build(spec):
     with draw_look.using(spec):
         draw_look.refuse(n["id"] for n in spec["nodes"] if draw_ground.refused(n, spec["type"]))
         cv = _draw(spec)
-        if spec["type"] in NO_CANVAS or spec["type"] == "fishbone":
-            cv.node_rects = []  # chart marks carry their names outside: no boxes to fill
-        return draw_ground.lay_canvas(cv, spec, spec["type"] not in NO_CANVAS)
+        return draw_ground.lay_canvas(cv, spec)
 
 
 def layout(spec):

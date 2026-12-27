@@ -104,7 +104,7 @@ semantic-before-layout selection and static-first review. Several type names are
 since they name the same notation. Specwright's renderer, contracts, templates, palette and
 instructions are independently implemented.
 Its web fonts, import tools, motion controller and source code are not bundled.
-Forty-five primary types group close variants, including marimekko under treemap.
+Twenty types ship.
 Source-ID chips, exact value tables, offline Python rendering and approval-safe
 handoffs are Specwright-specific. Full client/embedding and accessibility review
 remain manual; automated geometry checks are not semantic certification.

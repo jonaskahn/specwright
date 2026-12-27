@@ -224,10 +224,7 @@ def derive(root: Path, data: dict, skill: Path) -> tuple[list[str], list[str]]:
 
 
 def count_files(root: Path, data: dict, skill: Path, profile: str = "extended") -> int:
-    """Files one profile ships: the skill's own files and its shared list.
-
-    Parked types under ``extras/`` ship in no profile, so they are never counted.
-    """
+    """Files one profile ships: the skill's own files and its shared list."""
     skip = excluded_files(data, skill.name, profile)
     return len(own_files(skill, skip)) + len(data["skills"].get(skill.name, {}).get("shared", []))
 

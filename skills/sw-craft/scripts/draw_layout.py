@@ -84,35 +84,6 @@ def balanced(value, width, size=13):
     return lines
 
 
-def nice_ticks(low, high, target=5):
-    """Return (ticks, low, high) on 1/2/5 x 10^n steps covering [low, high]."""
-    if high <= low:
-        high = low + 1
-
-    def nice(x, rounded):
-        exponent = math.floor(math.log10(x))
-        fraction = x / 10**exponent
-        if rounded:
-            pick = 1 if fraction < 1.5 else 2 if fraction < 3 else 5 if fraction < 7 else 10
-        else:
-            pick = 1 if fraction <= 1 else 2 if fraction <= 2 else 5 if fraction <= 5 else 10
-        return pick * 10**exponent
-
-    span = nice(high - low, False)
-    step = nice(span / max(1, target - 1), True)
-    start = math.floor(low / step) * step
-    stop = math.ceil(high / step) * step
-    ticks, value = [], start
-    while value <= stop + step * 1e-9:
-        ticks.append(round(value, 10))
-        value += step
-    return ticks, ticks[0], ticks[-1]
-
-
-def tick_text(value):
-    return f"{value:g}"
-
-
 def simplify(points):
     """Drop repeated and collinear vertices from an orthogonal polyline."""
     out = []
@@ -161,46 +132,6 @@ def rounded(points, radius=8):
     return " ".join(d), length
 
 
-def squarify(values, x, y, w, h):
-    """Squarified treemap rectangles in input order (values must be positive)."""
-    total = float(sum(values))
-    order = sorted(range(len(values)), key=lambda i: (-values[i], i))
-    scale = w * h / total
-    rects = {}
-
-    def worst(row, side):
-        s = sum(row)
-        return max(max(side * side * r / (s * s), s * s / (side * side * r)) for r in row)
-
-    def place(items, rx, ry, rw, rh):
-        if not items:
-            return
-        side = min(rw, rh)
-        row = [items[0]]
-        rest = items[1:]
-        while rest and worst([v for _, v in row + [rest[0]]], side) <= worst(
-            [v for _, v in row], side
-        ):
-            row.append(rest.pop(0))
-        area = sum(v for _, v in row)
-        thick = area / side if side else 0
-        offset = 0.0
-        for idx, v in row:
-            span = v / thick if thick else 0
-            if rw >= rh:
-                rects[idx] = (rx, ry + offset, thick, span)
-            else:
-                rects[idx] = (rx + offset, ry, span, thick)
-            offset += span
-        if rw >= rh:
-            place(rest, rx + thick, ry, rw - thick, rh)
-        else:
-            place(rest, rx, ry + thick, rw, rh - thick)
-
-    place([(i, values[i] * scale) for i in order], x, y, w, h)
-    return [rects[i] for i in range(len(values))]
-
-
 def glyph(shape, x, y, cls, r=6):
     """Status mark: a shape plus a colour class, never colour alone."""
     if shape == "circle":
@@ -234,26 +165,6 @@ def overlaps(a, b, pad=0):
         or a[1] + a[3] + pad <= b[1]
         or b[1] + b[3] + pad <= a[1]
     )
-
-
-class Placer:
-    """Greedy label placement: the first candidate that overlaps nothing placed wins."""
-
-    def __init__(self):
-        self.rects = []
-
-    def reserve(self, rect):
-        self.rects.append(rect)
-
-    def place(self, w, h, anchors):
-        for x, y in anchors:
-            rect = (x, y, w, h)
-            if not any(overlaps(rect, other, 2) for other in self.rects):
-                self.rects.append(rect)
-                return rect
-        rect = (anchors[0][0], anchors[0][1], w, h)
-        self.rects.append(rect)
-        return rect
 
 
 PAD_X = draw_look.PAD
