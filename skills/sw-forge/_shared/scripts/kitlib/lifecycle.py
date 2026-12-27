@@ -416,6 +416,7 @@ def transition(
             target = paths.record_dir(base, identity) / ids.record_filename(
                 identity, record["title"]
             )
+            target.parent.mkdir(parents=True, exist_ok=True)
             with target.open("x", encoding="utf-8") as handle:
                 handle.write(frontmatter.render(record, f"# {key}: {action}\n"))
             pending.unlink()

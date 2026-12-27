@@ -179,6 +179,7 @@ def open_cr(base: Path, args) -> dict:
         fm["publish"] = "pending"
     body = increment.in_place_body(args.title, "", f"{scope}:{target}", delta)
     path = paths.record_dir(base, number) / ids.record_filename(number, args.title)
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf-8") as handle:
         handle.write(frontmatter.render(fm, body))
     return {"cr": number, "target": target, "base_hash": fm["base_hash"], "path": path.name}

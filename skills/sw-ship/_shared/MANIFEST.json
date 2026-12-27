@@ -79,7 +79,7 @@
   "scripts/kitlib/labels.py": "3e562c7cc63f",
   "scripts/kitlib/landing.py": "42276c206c1e",
   "scripts/kitlib/layout.py": "220314092027",
-  "scripts/kitlib/lifecycle.py": "be3b91dfa961",
+  "scripts/kitlib/lifecycle.py": "bc2a1503572e",
   "scripts/kitlib/links.py": "4766611f8a3f",
   "scripts/kitlib/live.py": "536e622fa2b7",
   "scripts/kitlib/markdown.py": "1fb6461c989a",

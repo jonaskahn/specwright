@@ -94,6 +94,7 @@ def propose(base: Path, source: str, target: str, source_quote: str, claim_quote
         "Confirm relevance and the intended change through the owning skill.\n"
     )
     path = records / ids.record_filename(number, title)
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf-8") as handle:
         handle.write(frontmatter.render(fm, body))
     return path

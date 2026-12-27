@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import shutil
 import subprocess
 from unittest.mock import patch
 
@@ -49,6 +50,13 @@ class LifecycleTests(WorkflowTestCase):
         # feature of its group is accepted).
         if not chain.tasks_gate(self.base, "FEAT-001"):
             chain.confirm_tasks(self.base, "FEAT-001")
+
+    def test_a_transition_makes_the_folder_of_its_record(self):
+        """A new agents project has no empty folders (kitlib/audience.py, starter_files)."""
+        shutil.rmtree(self.base / "records")
+        self.approve()
+        made = self.apply("return-spec")
+        self.assertTrue(list((self.base / "records/decisions").glob(f"{made['record']}*.md")))
 
     def test_deferral_survives_restart_and_rebuild(self):
         self.approve()
