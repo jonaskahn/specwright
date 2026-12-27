@@ -362,6 +362,8 @@ class FewerFilesTests(unittest.TestCase):
         root = Path(self.tmp.name).resolve() / "new/.specwright"
         workspace.init(root, "flat", "REF", "Refunds", governance={"audience": "agents"})
         self.assertEqual(list(root.rglob(".gitkeep")), [])
+        manifest = workspace.load(root / "project.yaml")
+        self.assertNotIn("tracker", manifest, "agents publishes nothing")
         self.assertFalse((root / ".metadata/READ-FIRST.md").exists())
         guide = (root / "GUIDE.md").read_text()
         self.assertIn("SESSION-n.md", guide)

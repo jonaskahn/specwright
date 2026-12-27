@@ -161,7 +161,6 @@ def material(folder: Path, apps: list[str]) -> dict[str, Any]:
 
 ROUNDS = 2
 HEADING = "Cold test"
-JUDGED = ("purpose", "limits")  # words, so the lead agent compares them with the file
 
 
 def digest(folder: Path, apps: list[str]) -> str:

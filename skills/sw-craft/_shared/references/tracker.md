@@ -65,7 +65,7 @@ the link. Existing links are never removed.
 
 ## Status
 
-The feature's delivery state (`progress.delivery_state`, `status-map.md`) decides what the
+The feature's delivery state (`progress.delivery_state`) decides what the
 tracker shows; manifest `status_map` overrides single entries.
 
 | Delivery state | Jira | GitHub (Project linked) | GitLab labels (default) | GitLab native |

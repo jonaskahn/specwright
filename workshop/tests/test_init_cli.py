@@ -39,7 +39,6 @@ class InitCliTests(unittest.TestCase):
         self.assertEqual(self.run_cli(*args).returncode, 0)
         manifest = miniyaml.loads((self.root / "project.yaml").read_text())
         self.assertFalse(manifest["publish"]["transitions"])
-        self.assertTrue(manifest["publish"]["sandbox"])
         for folder in schema.SCOPE_DIRS:
             self.assertTrue((self.root / folder).is_dir())
         self.assertEqual(

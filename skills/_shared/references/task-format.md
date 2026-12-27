@@ -61,4 +61,4 @@ The cited criteria are the test. The session prompt carries their text once.
 refuses them. Withdrawn tasks stay `~~TASK-001-3~~` with a reason; never reuse their numbers.
 `sw-forge/scripts/tasks.py` checks coverage and refuses `--mark-ready` until the plan exists. A
 plan section exists exactly for each task that is `planned` or beyond. Task progress differs
-from the graph's delivery states (`status-map.md`).
+from the graph's delivery states.

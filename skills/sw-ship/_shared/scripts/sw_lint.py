@@ -1626,6 +1626,8 @@ def main(argv=None):
                     f"{f['path']}:{f['line']}: {f['rule']} {f['sev']} {f['msg']}"
                     + (f" [waived: {f['waiver']}]" if f["waiver"] else "")
                 )
+            if data["findings"]:
+                print("How to fix each rule: _shared/references/rule-catalog.md")
         return code
     except Exception as exc:
         print(

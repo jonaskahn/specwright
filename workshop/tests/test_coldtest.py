@@ -134,7 +134,7 @@ class AnswerTests(ColdTestCase):
 
     def answer(self, *more, **changes):
         answers = {
-            key: {**value, **({"right": True} if key in coldtest.JUDGED else {})}
+            key: {**value, **({"right": True} if key in ("purpose", "limits") else {})}
             for key, value in GOOD.items()
         }
         for key, value in changes.items():

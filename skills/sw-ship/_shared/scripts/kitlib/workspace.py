@@ -233,19 +233,15 @@ def project_manifest(
     manifest: dict[str, Any] = {"scope": scope, "name": name}
     if code:
         manifest["code"] = code
+    if (governance or {}).get("audience") != "agents":  # `agents` publishes nothing
+        # Jira until `workspace.py tracker set` says otherwise (kitlib/tracker.py).
+        manifest["tracker"] = {"kind": "jira", "site": site, "project_key": project_key}
     manifest.update(
         {
-            # Jira until `workspace.py tracker set` says otherwise (kitlib/tracker.py).
-            "tracker": {
-                "kind": "jira",
-                "site": site,
-                "project_key": project_key,
-            },
             "governance": {**schema.DEFAULT_GOVERNANCE, **(governance or {})},
             "approvers": approvers,
-            "publish": {"transitions": False, "sandbox": True, "attach_diagrams": False},
+            "publish": {"transitions": False},
             "output": {"default": output},
-            "confluence": {"spaces": []},
             "limits": {"child_depth": 2, "max_pages": 50, "batch_size": 50},
             "sources": [],
             "evidence": {"allowed_kinds": list(schema.DEFAULT_EVIDENCE_KINDS)},

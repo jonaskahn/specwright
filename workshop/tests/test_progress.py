@@ -307,7 +307,8 @@ class JiraStateTests(unittest.TestCase):
 
         manifest = {"status_map": {"planned": "Selected"}}
         mapping = tracker.status_map(tracker.of(manifest), manifest)
-        self.assertEqual(set(mapping), set(schema.DELIVERY_STATES))
+        states = {"accepted", "planned", "in-development", "done", "shipped", "withdrawn"}
+        self.assertEqual(set(mapping), states)
         self.assertEqual(mapping["in-development"], "In Progress")
         self.assertEqual(mapping["done"], "Done")
         self.assertEqual(mapping["planned"], "Selected")

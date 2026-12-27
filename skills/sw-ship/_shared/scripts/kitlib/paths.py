@@ -79,13 +79,11 @@ RTM = f"{META}/rtm.md"
 PROVENANCE = f"{META}/provenance"
 
 # Generated.
-GRAPH = f"{GENERATED}/graph"
 DATA = f"{GENERATED}/data"
 MASTER_INDEX = f"{GENERATED}/INDEX.md"
 INDEX_TSV = f"{GENERATED}/index.tsv"
 READY_TSV = f"{GENERATED}/ready.tsv"
 CROSSWALK_TSV = f"{GENERATED}/CROSSWALK.tsv"
-STATUS = f"{GENERATED}/status.md"
 LINT_REPORT = f"{GENERATED}/lint-report.md"
 DRIFT_REPORT = f"{GENERATED}/drift-report.md"
 INVENTORY = f"{GENERATED}/inventory.json"

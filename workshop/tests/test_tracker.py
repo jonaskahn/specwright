@@ -125,9 +125,7 @@ class TrackerSettingsTests(test_workflow.WorkflowTestCase):
         self.assertTrue(tracker.key_pattern("gitlab").match("acme&5"))
         self.assertFalse(tracker.key_pattern("github").match("PROJ-1"))
         self.assertEqual(tracker.number("acme/sub/shop#12"), 12)
-        self.assertEqual(
-            tracker.MARKER_RE.search(tracker.marker("REF:FEAT-001")).group(1), "REF:FEAT-001"
-        )
+        self.assertIn("specwright:REF:FEAT-001", tracker.marker("REF:FEAT-001"))
 
 
 class PublishToGitHubTests(test_workflow.WorkflowTestCase):

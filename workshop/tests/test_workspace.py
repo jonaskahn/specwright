@@ -32,7 +32,6 @@ class FlatTests(WorkspaceTestCase):
         manifest = miniyaml.loads((self.root / "project.yaml").read_text())
         self.assertEqual(manifest["scope"], "REF")
         self.assertIs(manifest["publish"]["transitions"], False)
-        self.assertIs(manifest["publish"]["sandbox"], True)
         self.assertEqual(manifest["approvers"][0]["account_id"], "712020:aa11")
         for folder in (
             "inputs/sources",

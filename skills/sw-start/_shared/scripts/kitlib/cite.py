@@ -163,12 +163,12 @@ def documents(target: Path) -> list[Path]:
     ]
 
 
-def verify(base: Path, target: Path, require_hash: bool = False) -> list[tuple[str, Problem]]:
+def verify(base: Path, target: Path) -> list[tuple[str, Problem]]:
     sources = Sources(base)
     found = []
     for path in documents(target):
         rel = path.relative_to(base).as_posix() if path.is_relative_to(base) else str(path)
-        for problem in problems(sources, path.read_text(encoding="utf-8"), require_hash):
+        for problem in problems(sources, path.read_text(encoding="utf-8")):
             found.append((rel, problem))
     return found
 

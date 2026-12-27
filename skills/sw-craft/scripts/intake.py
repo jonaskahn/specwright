@@ -61,7 +61,6 @@ def _parser() -> argparse.ArgumentParser:
 
     pre = add("preflight", "look at the whole corpus; nothing is read or written")
     pre.add_argument("paths", nargs="+", type=Path)
-    pre.add_argument("--rows", action="store_true", help="list every file, not only totals")
     pln = add("plan", "cut the files not imported yet into batches under the token budget")
     pln.add_argument("paths", nargs="+", type=Path)
     pln.add_argument("--budget", type=int, help="tokens one batch may carry (default 40000)")
@@ -114,8 +113,7 @@ def main(argv=None) -> int:
         code = 0
         if args.command == "preflight":
             out = material.preflight(base, args.paths)
-            if not args.rows:
-                out.pop("rows")
+            out.pop("rows")
         elif args.command == "plan":
             out = material.plan(base, args.paths, args.budget)
         elif args.command in ("next", "status"):

@@ -47,7 +47,6 @@ def create(
     summary: str,
     template: Path | None = None,
     feature: str | None = None,
-    parent: str = "None",
     group: str | None = None,
     idea: list[str] | None = None,
     reserved: str | None = None,
@@ -59,7 +58,6 @@ def create(
 ) -> Path:
     if not root.is_dir() or (root / "workspace.yaml").exists():
         raise ValueError("scope-root must be an existing, resolved project directory")
-    _ = parent  # a tracker parent is set at publish; it is not stored
     aliases: list[str] = []
     if reserved:
         # A feature reserved earlier (for example from a legacy register) keeps its ID, its
@@ -159,7 +157,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--reserved", help="specify an already reserved feature, e.g. FEAT-002")
     parser.add_argument("--template", type=Path)
     parser.add_argument("--feature", help="assert the next FEAT id; never selects a used id")
-    parser.add_argument("--parent", default="None")
     parser.add_argument(
         "--group",
         help="the group this feature is worked under (a feature reserved by a split has one)",
@@ -184,7 +181,6 @@ def main(argv: list[str] | None = None) -> int:
             args.summary or "",
             args.template,
             args.feature,
-            args.parent,
             args.group,
             args.idea,
             args.reserved,

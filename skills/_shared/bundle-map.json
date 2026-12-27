@@ -23,11 +23,9 @@
    "roots": [
     "references/agent-style.md",
     "references/checkpoint.md",
-    "references/context.md",
     "references/governance.md",
     "references/handoff.md",
     "references/station.md",
-    "references/status-map.md",
     "scripts/style_check.py"
    ]
   },
@@ -40,9 +38,7 @@
   "quality": {
    "why": "Run the deterministic lint gate (draft, review and publish gates) before hand-off.",
    "roots": [
-    "references/capabilities/quality.md",
     "references/dor.md",
-    "references/rule-catalog.md",
     "scripts/sw_lint.py"
    ]
   },
@@ -59,43 +55,31 @@
   "trace": {
    "why": "Request RTM updates and read trace evidence.",
    "roots": [
-    "references/rtm-contract.md",
     "scripts/trace.py"
    ]
   },
   "citations": {
    "why": "Cite saved evidence by program and verify that citations still resolve.",
    "roots": [
-    "references/capabilities/citations.md",
     "scripts/cite.py"
    ]
   },
   "records": {
    "why": "Create questions, decisions, reservations and splits through validated, logged scripts.",
    "roots": [
-    "references/capabilities/records.md",
     "scripts/record.py"
    ]
   },
   "status": {
    "why": "Report station and condition for the board.",
    "roots": [
-    "references/status-map.md",
     "scripts/status.py"
    ]
   },
   "assets": {
    "why": "Collect and register assets during completion.",
    "roots": [
-    "references/asset-kind.md",
-    "references/capabilities/assets.md",
     "scripts/store.py"
-   ]
-  },
-  "visuals": {
-   "why": "Pick and generate diagrams; the drawing scripts live in sw-craft.",
-   "roots": [
-    "references/capabilities/visuals.md"
    ]
   },
   "design": {
@@ -118,14 +102,12 @@
   "data": {
    "why": "Write the owned data files in the shared format; check them.",
    "roots": [
-    "references/data-format.md",
     "scripts/data.py"
    ]
   },
   "runtime": {
    "why": "Check Python and Node 24; install Node only after the user approves the plan.",
    "roots": [
-    "references/runtime.md",
     "scripts/runtime-pins.tsv",
     "scripts/runtime.ps1",
     "scripts/runtime.sh"
@@ -152,7 +134,6 @@
     "records",
     "status",
     "assets",
-    "visuals",
     "completion",
     "data",
     "runtime",
@@ -165,19 +146,14 @@
     "references/asset-kind.md",
     "references/audience.md",
     "references/capabilities/assets.md",
-    "references/capabilities/citations.md",
     "references/capabilities/knowledge.md",
-    "references/capabilities/quality.md",
     "references/capabilities/records.md",
     "references/capabilities/remote.md",
-    "references/capabilities/visuals.md",
     "references/chain.md",
     "references/checkpoint.md",
     "references/completion.md",
     "references/concern.md",
-    "references/context.md",
     "references/conventions.md",
-    "references/data-format.md",
     "references/design-docs.md",
     "references/design-handoff.md",
     "references/dor.md",
@@ -189,12 +165,9 @@
     "references/parallel-writers.md",
     "references/projects.md",
     "references/query-cookbook.md",
-    "references/rtm-contract.md",
     "references/rule-catalog.md",
-    "references/runtime.md",
     "references/skeleton.md",
     "references/station.md",
-    "references/status-map.md",
     "references/stop-and-ask.md",
     "references/task-format.md",
     "references/tracker.md",
@@ -358,15 +331,11 @@
     "references/agent-style.md",
     "references/audience.md",
     "references/capabilities/knowledge.md",
-    "references/capabilities/quality.md",
-    "references/capabilities/records.md",
     "references/chain.md",
     "references/checkpoint.md",
     "references/completion.md",
     "references/concern.md",
-    "references/context.md",
     "references/conventions.md",
-    "references/data-format.md",
     "references/design-docs.md",
     "references/design-handoff.md",
     "references/dor.md",
@@ -378,9 +347,7 @@
     "references/parallel-writers.md",
     "references/projects.md",
     "references/query-cookbook.md",
-    "references/rtm-contract.md",
     "references/rule-catalog.md",
-    "references/runtime.md",
     "references/skeleton.md",
     "references/stack-advisor.md",
     "references/station.md",
@@ -524,11 +491,8 @@
     "references/agent-style.md",
     "references/audience.md",
     "references/capabilities/knowledge.md",
-    "references/capabilities/quality.md",
     "references/capabilities/remote.md",
     "references/checkpoint.md",
-    "references/context.md",
-    "references/data-format.md",
     "references/dor.md",
     "references/governance.md",
     "references/graph-model.md",
@@ -537,7 +501,6 @@
     "references/query-cookbook.md",
     "references/rtm-contract.md",
     "references/rule-catalog.md",
-    "references/runtime.md",
     "references/station.md",
     "references/status-map.md",
     "references/stop-and-ask.md",
@@ -669,19 +632,13 @@
    "shared": [
     "references/agent-style.md",
     "references/analysis.md",
-    "references/asset-kind.md",
     "references/audience.md",
-    "references/capabilities/assets.md",
     "references/capabilities/knowledge.md",
-    "references/capabilities/quality.md",
-    "references/capabilities/records.md",
     "references/chain.md",
     "references/checkpoint.md",
     "references/completion.md",
     "references/concern.md",
-    "references/context.md",
     "references/conventions.md",
-    "references/data-format.md",
     "references/design-docs.md",
     "references/design-handoff.md",
     "references/dor.md",
@@ -694,7 +651,6 @@
     "references/parallel-writers.md",
     "references/projects.md",
     "references/query-cookbook.md",
-    "references/rtm-contract.md",
     "references/rule-catalog.md",
     "references/runtime.md",
     "references/skeleton.md",
@@ -842,7 +798,6 @@
     "references/kernel.md",
     "references/query-cookbook.md",
     "references/runtime.md",
-    "references/status-map.md",
     "references/stop-and-ask.md",
     "references/untrusted-content.md",
     "scripts/agents.py",
@@ -951,7 +906,6 @@
     "references/graph-model.md",
     "references/kernel.md",
     "references/query-cookbook.md",
-    "references/runtime.md",
     "references/stop-and-ask.md",
     "references/untrusted-content.md",
     "scripts/agents.py",

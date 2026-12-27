@@ -4,7 +4,7 @@
 repair one of them.
 
 Bounded means the steps below once per station, plus at most one repair pass (see Repair).
-Maintenance never does the next station's work. The hand-off in step 9 does, by `handoff.md`.
+Maintenance never does the next station's work. The hand-off in step 8 does, by `handoff.md`.
 
 ## Order
 
@@ -16,12 +16,11 @@ Maintenance never does the next station's work. The hand-off in step 9 does, by 
 6. Run `_shared/scripts/sw_lint.py --root <project> --gate <draft|review|publish>` for the gate that
    matches the station (exit 0 clean; 10, 20 or 30 means blocking findings) and, where shipped,
    `_shared/scripts/status.py`.
-7. Refresh the data files you own (`data-format.md`), after the graph and lint.
-8. Checkpoint: `checkpoint.py commit` once, after every write of the station (`checkpoint.md`):
+7. Checkpoint: `checkpoint.py commit` once, after every write of the station (`checkpoint.md`):
    the command's spec files are committed and, when the mode is `push` and a remote is set up,
    pushed. Report its line
    with the results.
-9. Hand off: `_shared/scripts/handoff.py next --cwd <project> --done <skill>` (`handoff.md`).
+8. Hand off: `_shared/scripts/handoff.py next --cwd <project> --done <skill>` (`handoff.md`).
    Print its one-line `say`; on `continue` start the next skill now; on `stop` or `done`
    report the results gathered since the last stop and the human decision.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read, check and export the data files other tools consume (.metadata/generated/data/).
 
-The files follow one format (references/data-format.md). Each file has one owner skill, and
+The files follow one format (kitlib/dataformat.py). Each file has one owner skill, and
 only that skill writes it: `export` refuses a kind the named skill does not own. `check` and
 `show` only read. Exit codes: 0 ok, 1 invalid file, 2 usage or unreadable data, 4 stale or
 missing file.

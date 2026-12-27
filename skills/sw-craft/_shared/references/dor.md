@@ -15,7 +15,7 @@ A feature needs Goal and Acceptance criteria; any other section is there only wh
 - Dependencies are real IDs. Cross-scope IDs are qualified.
 - No open question: rule in `stop-and-ask.md`.
 - A card file, when one was made, fits its limits and holds no second copy of the criteria.
-- Review lint passes.
+- Review lint passes. What each finding means and how to fix it: `_shared/references/rule-catalog.md`.
 
 Only sw-craft records approval: the owner's accept, or an optional formal sign-off with role,
 name, date, evidence URL and the exact draft hash.

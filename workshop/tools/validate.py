@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "skills" / "_shared
 
 from kitlib import frontmatter, miniyaml, schema  # noqa: E402
 
-PREFIX = schema.SKILL_PREFIX
+PREFIX = "sw-"
 ALLOWED_KEYS = {"name", "description"}
 # Optional SKILL.md keys a host may honour; a skill that must run only when called by name sets
 # `disable-model-invocation: true` (Claude Code), and its description says so for other hosts.

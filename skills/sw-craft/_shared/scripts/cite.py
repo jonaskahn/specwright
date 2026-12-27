@@ -34,7 +34,6 @@ def _parser():
 
     verify = add("verify", "check every citation in a file or folder")
     verify.add_argument("path", nargs="?", help="file or folder; default is the whole project")
-    verify.add_argument("--require-hash", action="store_true", help="demand a #hash on each")
     verify.add_argument("--format", choices=["text", "json"], default="text")
     rebase = add("rebase", "show where citations of an old source land in a new one")
     rebase.add_argument("old")
@@ -62,7 +61,7 @@ def main(argv=None):
         base, _scope = _context(args)
         if args.command == "verify":
             target = Path(args.path).resolve() if args.path else base
-            found = cite.verify(base, target, args.require_hash)
+            found = cite.verify(base, target)
             if args.format == "json":
                 rows = [
                     {

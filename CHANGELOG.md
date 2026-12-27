@@ -23,6 +23,9 @@
 - **One home for each rule.** The files are the truth and the tracker mirrors them. An answer is a
   row in the document's Decisions table. `fusion` draws the picture a feature needs, `agents` draws
   only when asked. A plan never changes a design file. The critic reviews once.
+- **Unused parts are gone.** Reference files no skill leads to, two templates, three settings no
+  script read, five options and dead names. Each skill carries only the shared references its text
+  names. A lint finding points to the rule catalog. A new `agents` project has no tracker block.
 - **`sw-view` says what is wrong.** A refusal or an error is one line again, not a Python traceback.
 
 ### The agents audience writes only what agents use

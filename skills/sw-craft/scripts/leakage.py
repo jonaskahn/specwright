@@ -84,13 +84,12 @@ def scan(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="+", type=Path)
-    parser.add_argument("--words", type=Path, default=DEFAULT_WORDS)
     parser.add_argument(
         "--also", action="append", default=[], metavar="SECTION", help="scan this section too"
     )
     args = parser.parse_args(argv)
     try:
-        words = load_words(args.words)
+        words = load_words()
         results = [
             (p, *scan(p.read_text(encoding="utf-8"), words, tuple(args.also))) for p in args.files
         ]

@@ -43,7 +43,6 @@ def _parser():
         cmd.add_argument("--cwd", default=".")
         cmd.add_argument("--scope")
         if name == "assign":
-            cmd.add_argument("--target-words", type=int, default=candidates.TARGET_WORDS)
             cmd.add_argument("--dry-run", action="store_true")
         if name in ("show", "status"):
             cmd.add_argument("key", help="a candidate such as CAND-003.7")
@@ -64,12 +63,8 @@ def main(argv=None):
         scope = workspace.resolve(root, args.scope, None, cwd, args.command in ("assign", "status"))
         base = workspace.scope_dir(root, scope)
         if args.command == "assign":
-            if args.target_words < 1000:
-                raise ValueError("--target-words must be at least 1000")
             existing = bool(candidates.read_assignment(base))
-            rows, files = candidates.plan_assignment(
-                base, scope, args.target_words, date.today().isoformat()
-            )
+            rows, files = candidates.plan_assignment(base, scope, today=date.today().isoformat())
             if not rows:
                 print("nothing to assign: every snapshot already has a worker")
                 return 0

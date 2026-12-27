@@ -24,7 +24,6 @@ LEVELS = ("feature", "task")
 KEY_COLUMN = "Tracker key"
 BASE_LABEL = "specwright"
 MARKER = "<!-- specwright:{id} -->"
-MARKER_RE = re.compile(r"<!--\s*specwright:([A-Z]{2,5}:[A-Z]+-[\w-]+)\s*-->")
 
 # Delivery state (progress.delivery_state) → what each tracker shows. A manifest `status_map`
 # overrides single entries; `None` means the state has no column of its own.

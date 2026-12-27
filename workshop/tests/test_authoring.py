@@ -166,10 +166,6 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(fm["type"], "feature")
         self.assertEqual([s.name for s in markdown.iter_sections(body)], schema.FEATURE_SECTIONS)
 
-    def test_card_template_is_compact(self):
-        text = (ROOT / "skills/sw-craft/assets/summary-card.md").read_text()
-        self.assertLessEqual(len(text.splitlines()), 80)
-
 
 if __name__ == "__main__":
     unittest.main()

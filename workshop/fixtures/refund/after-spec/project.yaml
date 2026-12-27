@@ -14,10 +14,6 @@ status_map:
 approvers: []
 publish:
   transitions: false
-  sandbox: true
-  attach_diagrams: false
-confluence:
-  spaces: []
 limits:
   child_depth: 2
   max_pages: 50

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 
-SKILL_PREFIX = "sw-"
 # Mirrors pyproject.toml (tools/validate.py checks it) so a running skill can name its version.
 KIT_VERSION = "2.5.0"
 
@@ -114,10 +113,6 @@ EVIDENCE_KINDS = (*DEFAULT_EVIDENCE_KINDS, "chat", SESSION_EVIDENCE)
 # An `assumed` question is not waiting: its default was applied, and it can still be answered.
 OPEN_Q = frozenset({"proposed", "candidate", "open"})
 ANSWERABLE_Q = OPEN_Q | {"assumed"}
-
-# What a feature shows in its tracker, derived from the files by `progress.delivery_state`. Each
-# tracker kind maps these to its own words (kitlib/tracker.py); spec and review are never synced.
-DELIVERY_STATES = ("accepted", "planned", "in-development", "done", "shipped", "withdrawn")
 
 # RTM columns as (name, owning skill). The trace skill owns rows; every other skill
 # writes only the one column assigned to it.

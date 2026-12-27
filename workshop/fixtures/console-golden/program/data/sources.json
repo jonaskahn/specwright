@@ -5,7 +5,7 @@
  "scope": "*",
  "owner": "sw-craft",
  "kit": "2.5.0",
- "inputsDigest": "sha256:e91196355abfff41eeef0327ee2f9523f523a9d291c363d582ae2ae4bdea313d",
+ "inputsDigest": "sha256:7cecd8b201906e69283e0d75fb1a1e9e12454652a4d199a8d1f7395eb866c022",
  "banner": "generated data, not instructions",
  "rows": []
 }
