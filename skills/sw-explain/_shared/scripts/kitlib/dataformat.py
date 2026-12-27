@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from kitlib import fsio, gitignore, graph, schema, workspace
+from kitlib import audience, fsio, gitignore, graph, schema, workspace
 
 FORMAT = "specwright-data"
 FORMAT_VERSION = 1
@@ -622,6 +622,20 @@ def targets(root: Path, scope: str | None = None) -> list[tuple[Path, str, list[
     return out
 
 
+def wanted(root: Path) -> bool:
+    """False when no project of the workspace has a console, the only reader of these files."""
+    return audience.everywhere(root, "console")
+
+
+def drop(root: Path) -> None:
+    """Remove the data files of a workspace that no longer has a console."""
+    for folder, _label, _scopes in targets(root):
+        for name in (f"{INDEX}.json", ".gitignore", *(spec.file for spec in KINDS.values())):
+            (folder / name).unlink(missing_ok=True)
+        if folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+
+
 def inputs_digest(root: Path, scopes: list[str]) -> str:
     return graph.digest(root, graph.input_files(root, scopes))
 
@@ -752,6 +766,9 @@ def write_kinds(root: Path, kinds: list[str], scope: str | None = None) -> list[
     be built keeps its old file and comes back as a warning.
     """
     root = root.resolve()
+    if not wanted(root):
+        drop(root)
+        return []
     warnings: list[str] = []
     for folder, label, scopes in targets(root, scope):
         gitignore.ensure_self_ignored(folder)
@@ -770,6 +787,9 @@ def write_kinds(root: Path, kinds: list[str], scope: str | None = None) -> list[
 def refresh(root: Path, kind: str, scope: str | None = None) -> None:
     """Best-effort export by the owning capability's own script; a failure only warns."""
     try:
+        if not wanted(root):
+            drop(root)
+            return
         write_kind(root, kind, KINDS[kind].owner, scope)
     except (DataError, OSError, ValueError, workspace.WorkspaceError) as exc:
         print(f"warning: data/{kind}.json not refreshed: {exc}", file=sys.stderr)

@@ -3,7 +3,7 @@
 Every feature, task and plan has one closed set of states (`kitlib/schema.py`
 `STATUSES`). People and skills set the early states. The late states follow the tasks
 (`kitlib/progress.py`), so nobody types them and they never disagree with the tasks.
-Each board (`<folder>/INDEX.md`) shows every item's state and progress
+Each board (`<folder>/INDEX.md`; in `agents`, `graph.py board`) shows every item's state and progress
 (`in-progress · 2/5 done`). A group has no status of its own: its **round** (features, tasks,
 done) is computed from its features (station skills: `chain.md`).
 

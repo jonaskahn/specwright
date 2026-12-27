@@ -17,7 +17,7 @@ project) or `workspace.yaml` (program). All spec paths are relative to it.
 ## One project
 
     .specwright/
-    ├─ INDEX.md          root board: the four stages in order, the groups, what to do next
+    ├─ INDEX.md          root board: the four stages in order, the groups, what to do next (`fusion`)
     ├─ GUIDE.md          how to read this folder
     ├─ project.yaml      name, governance, groups in work order
     ├─ stack.yaml        the locked stack
@@ -70,7 +70,8 @@ a folder; nothing inside it changes.
 
 ## Boards (INDEX.md)
 
-Every folder above `.metadata/` has an `INDEX.md`. It is generated on every `finish.py`, never
+In `fusion`, every folder above `.metadata/` has an `INDEX.md`. In `agents` there is none
+(`_shared/references/audience.md`, Instead of a board). It is generated on every `finish.py`, never
 edited, git-ignored, and always the same shape: six header lines, then one table row per child.
 
     # work/refunds

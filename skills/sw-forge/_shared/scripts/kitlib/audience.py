@@ -33,8 +33,11 @@ PROFILES: dict[str, dict[str, Any]] = {
         "feature_card": True,
         # status.py --save: .metadata/generated/status.md, the progress page for people.
         "status_page": True,
-        # sw-view: the console, a dashboard for people.
+        # sw-view: the console, a dashboard for people, and the data files it reads.
         "console": True,
+        # graph.py build: the pages people browse (an INDEX.md per folder, the master index and
+        # the knowledge map). Without them graph.py board, show, find and map answer the same.
+        "boards": True,
         # sw-ship: publishing features and tasks to Jira, GitHub or GitLab for the team.
         "publish": True,
         # recap.py task: one task's recap (the feature recap lists every task either way).
@@ -62,6 +65,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "feature_card": False,
         "status_page": False,
         "console": False,
+        "boards": False,
         "publish": False,
         "task_recap": False,
         "plan_brief": False,
@@ -133,3 +137,10 @@ def all_refuse(bases: list[Path], key: str) -> str | None:
     """For a tool over several projects (a program): refused only when every project refuses."""
     reasons = [refusal(base, key) for base in bases]
     return reasons[0] if reasons and all(reasons) else None
+
+
+def everywhere(root: Path, key: str) -> bool:
+    """False only when every project of the workspace turns `key` off: files that one reader
+    shares (the console data, a program's merged index) stay while one project still uses them."""
+    bases = [workspace.scope_dir(root, scope) for scope in workspace.list_scopes(root)]
+    return not bases or any(profile(base).get(key, True) for base in bases)

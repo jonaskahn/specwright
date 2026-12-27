@@ -5,7 +5,7 @@ and --offset.
 
 | Question                                  | Command                                                      |
 |-------------------------------------------|--------------------------------------------------------------|
-| Where do I start?                         | the root INDEX.md, or map, then map --group refunds          |
+| Where do I start?                         | the root INDEX.md (`fusion`), or map, then map --group refunds |
 | What is FEAT-001 and what links to it?    | show FEAT-001                                                |
 | What is the item the business calls LEG-100? | show LEG-100 (any alias, remote ID, URL or title fragment) |
 | Which items mention "refund window"?      | find "refund window" (searches ID, title and aliases)        |

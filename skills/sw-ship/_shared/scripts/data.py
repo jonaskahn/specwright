@@ -17,7 +17,7 @@ if str(_here) not in sys.path:
 import argparse
 import json
 
-from kitlib import dataformat, workspace  # noqa: E402
+from kitlib import audience, dataformat, workspace  # noqa: E402
 
 EXIT_INVALID, EXIT_ERROR, EXIT_STALE = 1, 2, 4
 
@@ -66,6 +66,9 @@ def main(argv=None):
             )
             if not kinds:
                 raise dataformat.DataError(f"{args.writer} owns no data kind")
+            if not dataformat.wanted(root):
+                print(f"skipped: {audience.REFUSALS['console']} (audience.md)")
+                return 0
             for kind in kinds:
                 for path in dataformat.write_kind(root, kind, args.writer, scope):
                     print(f"wrote {path.relative_to(root)}")
@@ -82,7 +85,7 @@ def main(argv=None):
                 raise dataformat.DataError(f"{args.kind}.json is missing in {folder}")
             print(json.dumps(doc, indent=1, ensure_ascii=False))
             return 0
-        findings = dataformat.check(root, scope)
+        findings = dataformat.check(root, scope) if dataformat.wanted(root) else []
         if args.format == "json":
             print(json.dumps({"findings": findings}, indent=1))
         else:

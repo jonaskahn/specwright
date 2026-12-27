@@ -77,6 +77,10 @@ class Store:
 
     def edges(self, direction: str = "out") -> Iterator[graph.Edge]:
         name = "edges-out.tsv" if direction == "out" else "edges-in.tsv"
+        if direction == "in" and not (self.dir / name).is_file():
+            # The agents audience keeps the links once (kitlib/audience.py, boards).
+            yield from sorted(self.edges(), key=graph.incoming)
+            return
         for r in self._rows(name):
             if len(r) >= 7:
                 yield graph.Edge(r[0], r[1], r[2], r[3], r[4], int(r[5] or 0), r[6])
@@ -578,11 +582,13 @@ def group_key(store: Store, name: str) -> str:
 
 
 def read_map(store: Store, group: str | None) -> str:
-    if group:
-        key = group_key(store, group)
-        page_path = store.dir / "maps" / f"{graph._safe(key)}.md"
-    else:
-        page_path = store.dir / "KNOWLEDGE-MAP.md"
+    name = f"maps/{graph._safe(group_key(store, group))}.md" if group else "KNOWLEDGE-MAP.md"
+    page_path = store.dir / name
+    if not (store.dir / "KNOWLEDGE-MAP.md").is_file() and store.freshness() != "missing":
+        # No page is kept in the agents audience: draw it now (kitlib/audience.py, boards).
+        text = graph.map_pages(store.root, store.scopes, store.scope or "program").get(name)
+        if text is not None:
+            return text
     if not page_path.is_file():
         raise QueryError("no map yet; run build", 3)
     return page_path.read_text(encoding="utf-8")

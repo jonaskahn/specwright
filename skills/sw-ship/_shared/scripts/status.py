@@ -278,7 +278,7 @@ def main(argv=None):
         report = build_report(root, scopes)
         if args.save:
             base = workspace.scope_dir(root, scopes[0])
-            # The agents audience keeps the data file and writes no status page (audience.md).
+            # The agents audience writes no status page and, with no console, no data (audience.md).
             if audience.profile(base)["status_page"]:
                 fsio.atomic_write(base / ".metadata/generated/status.md", render(report))
             dataformat.refresh(root, "features", scopes[0])

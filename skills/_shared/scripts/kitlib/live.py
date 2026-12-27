@@ -188,6 +188,8 @@ def stale(root: Path, scope: str | None = None, create: bool = False) -> list[st
     """The projects whose data is out of date; without `create`, only projects already shown."""
     root = root.resolve()
     out: list[str] = []
+    if not dataformat.wanted(root):
+        return out
     for folder, _label, scopes in dataformat.targets(root, scope):
         shown = (folder / "index.json").is_file()
         if not shown and not create:

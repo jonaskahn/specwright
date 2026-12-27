@@ -27,6 +27,7 @@ import json
 from kitlib import (  # noqa: E402
     activity,
     adopt,
+    audience,
     baseline,
     coderoots,
     concerns,
@@ -197,7 +198,9 @@ def work_state(root, scope):
             }
         )
     return {
-        "board": f"{paths.VIEW_NAME} at the project root (follow its Next: line)",
+        "board": f"{paths.VIEW_NAME} at the project root (follow its Next: line)"
+        if audience.profile(base)["boards"]
+        else "_shared/scripts/graph.py board; _shared/scripts/chain.py status for the rounds",
         "current_group": found["current"],
         "groups": rows,
         "order": groups.names(base),

@@ -54,14 +54,15 @@ Nothing under `generated/` or `run/` is evidence: rebuild it, never edit it.
 
 .metadata/generated/graph/ holds manifest.json, KNOWLEDGE-MAP.md, maps/, index.tsv (key, kind,
 status, title, shard, path:line, aliases), edges-out.tsv, edges-in.tsv and shards/. A program root
-has a merged copy.
+has a merged copy. In `agents` the map, `maps/` and `edges-in.tsv` are left out: `graph.py map` and
+`neighbors --dir in` work them out when asked.
 
 ## Master index
 
 The same build writes these files next to the graph in .metadata/generated/, never edited by hand
 (check reports an edited copy):
 
-- INDEX.md and index.tsv: one row per artifact (key, kind, name, aliases, origin, path, status with flags, hash,
+- INDEX.md (`fusion` only) and index.tsv: one row per artifact (key, kind, name, aliases, origin, path, status with flags, hash,
   parent, links). Flags are blocked, stale, withdrawn, superseded, index-only and untitled. Links are `rel:KEY`, and
   `~rel:KEY` for an incoming link.
 - CROSSWALK.tsv: one row per legacy or external item mapping every name it has to its internal key, with
@@ -72,7 +73,7 @@ The same build writes these files next to the graph in .metadata/generated/, nev
 
 ## Boards (INDEX.md)
 
-The same build writes one `INDEX.md` into the scope root and into every folder under `inputs/`,
+In `fusion` (`audience.md`) the same build writes one `INDEX.md` into the scope root and into every folder under `inputs/`,
 `analysis/`, `work/` and `records/` (each group, each feature, its `plans/` and `review/`).
 Every board has the same six header lines (`# path`, `Up:`, `Holds:`, `Owner:`, `State:`,
 `Next:`), then one table row per child; the columns per folder are listed in

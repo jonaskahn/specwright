@@ -69,5 +69,5 @@ reader decides from it alone whether to open the file. It is never text lifted f
 | Feature | who it serves, what they can do once it ships, the outcome it brings |
 | Plan | what this plan builds, which tasks it covers, what is proven when it is done |
 
-A question keeps its title as its brief. `recap.py feature|group|file` and the `INDEX.md`
-boards show the brief.
+A question keeps its title as its brief. `recap.py feature|group|file` and, in `fusion`, the
+`INDEX.md` boards show the brief.

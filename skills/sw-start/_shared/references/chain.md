@@ -97,7 +97,7 @@ group's first features and tasks, and the change is tracked on the feature (Chan
 
 `chain.py status` prints every group in work order with its round (`empty`, `features`,
 `tasks`, `done`), the current group, and each feature with its tasks and plans. The root
-`INDEX.md` and `work/INDEX.md` show the same to a person.
+`INDEX.md` and `work/INDEX.md` show the same to a person (`fusion` only: `audience.md`).
 
 `--by` is always given; who may confirm: `governance.md` (Who confirmed).
 
@@ -215,6 +215,7 @@ lead asks them all in one batch.
 
 ## Finding things
 
-Every folder has a generated `INDEX.md` board with the same six header lines (`# path`, `Up:`,
+In `fusion` every folder has a generated `INDEX.md` board with the same six header lines (`# path`, `Up:`,
 `Holds:`, `Owner:`, `State:`, `Next:`) and one row per child
 (`sw-start/references/layouts.md`, Boards). Start at the root board and follow `Next:`.
+In `agents` there are none: ask a command (`audience.md`, Instead of a board).

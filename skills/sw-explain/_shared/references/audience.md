@@ -18,7 +18,7 @@ tasks confirm, decisions, questions and concerns. The Discover conversation, res
 concerns, in full. Every review: the critic, the lenses the words call for (`experience`
 included) and up to two personas, discussed with the person. The hashed feature (Goal,
 Given/When/Then criteria, rules, NFRs, tasks), the plans, the session prompts, feature recaps
-and briefs, history logs, the folder indexes, `ready.tsv`, the RTM (`rtm.md` is the table the
+and briefs, history logs, `ready.tsv`, the RTM (`rtm.md` is the table the
 trace scripts write; `rtm.json` reads from it), the Gherkin export, and every lint error.
 
 So a switch either way changes no hash and no accept, and takes effect on the next step.
@@ -35,8 +35,9 @@ work and track with. What a person would only read is not made.
 | Illustration (lint L-064, `illustration_check.py`) | Warns when a feature needs a picture | No warning; the chip says draw only when the owner asks |
 | Drawing on request (`draw_request.py`, sw-craft `draw-on-request.md`) | A draft feature's picture is embedded at once | Drawn, then the person says whether and where to save it |
 | Feature card (`card_gen.py`) | Only when someone asks for the file; the review pack and `recap.py feature` show the same | Skipped; read `recap.py feature` |
-| Status page (`status.py --save`) | `.metadata/generated/status.md` and `features.json` | `features.json` only |
-| Console (sw-view) | Opens | Refused when every project is `agents` |
+| Status page (`status.py --save`) | `.metadata/generated/status.md` and `features.json` | Neither |
+| Console (sw-view) and its data files (`.metadata/generated/data/`) | Opens; every script keeps the files current | Refused, and no data file is written, when every project is `agents` |
+| Boards (an `INDEX.md` per folder), the master `INDEX.md`, the knowledge map, `edges-in.tsv` | Written by `graph.py build` | Not written; ask a command (Instead of a board, below) |
 | Tracker publishing (sw-ship) | Publishes on request | Refused (`publish.py`, `tracker_apply.py`, `status_sync.py`) |
 | Task recap (`recap.py task`) | One task's recap | Refused; `recap.py feature` lists the tasks, the session prompt holds the task |
 | Plan brief (`recap.py brief`, L-087) | Features and plans | Features only |
@@ -46,6 +47,19 @@ work and track with. What a person would only read is not made.
 | Cold test of `AGENTS.md` (`foundation.py cold-test`) | The person sees each question and answer | The count and the wrong answers only |
 | `foundation/notes.md` | Whole sentences | Short lines, same tables |
 | Design files of a named design skill (`design_handoff.py`) | No spec IDs anywhere | Each screen file (without one, the handoff) lists the features and criteria it serves by ID; DESIGN.md and shared files stay ID-free |
+
+### Instead of a board
+
+| Question | Command |
+| --- | --- |
+| What is next, and where does each feature stand? | `graph.py board`; the rounds and waves: `chain.py status` |
+| What can start now? | `graph.py ready` |
+| Where is an item, and what links to it? | `graph.py show <any name or ID>` |
+| What is in a folder? | `graph.py find --kind feat|task|q|dec|snapshot|asset [--status …]` |
+| The whole project on one page | `graph.py map` |
+
+A switch to `agents` takes the old boards and data files away at the next `graph.py build`; a
+switch back writes them again.
 
 The files of the product repository are the same in both, byte for byte.
 

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from kitlib import (
+    audience,
     frontmatter,
     fsio,
     gitignore,
@@ -90,6 +91,11 @@ class Graph:
     edges: list[Edge] = field(default_factory=list)
     findings: list[str] = field(default_factory=list)
     inputs: dict[str, int] = field(default_factory=dict)
+
+
+def incoming(edge: Edge) -> tuple:
+    """The order of links read from their target: what points at one item, together."""
+    return edge.dst, edge.rel, edge.src, edge.cls, edge.line
 
 
 def clean(text: object, limit: int = TITLE_MAX) -> str:
@@ -647,6 +653,7 @@ def _lifecycle_nodes(graph: Graph, root: Path, scopes: list[str]) -> None:
 
     for scope in scopes:
         base = workspace.scope_dir(root, scope)
+        boards = audience.profile(base)["boards"]
         registry_path = base / ".metadata/id-registry.md"
         registry = tables.parse(registry_path.read_text(encoding="utf-8")).table
         if registry:
@@ -680,7 +687,8 @@ def _lifecycle_nodes(graph: Graph, root: Path, scopes: list[str]) -> None:
         # A feature's group is the folder it lies in; the manifest keeps the work order.
         for order, item in enumerate(groups.listed(base), 1):
             gkey = group_key(scope, item["name"])
-            where = _rel(paths.group_dir(base, item["name"]) / paths.VIEW_NAME, root)
+            folder = paths.group_dir(base, item["name"])
+            where = _rel(folder / paths.VIEW_NAME if boards else folder, root)
             title = f"{item['name']}: {item['goal']}" if item["goal"] else item["name"]
             node = Node(gkey, "group", "-", title, where, 0, 0, "-", gkey)
             node.extra.update({"order": order, "name": item["name"], "goal": item["goal"]})
@@ -730,7 +738,7 @@ def _render_files(graph: Graph, root: Path, label: str, scopes: list[str]) -> di
     files: dict[str, str] = {}
     nodes = graph.nodes
     out_edges = sorted(graph.edges)
-    in_edges = sorted(graph.edges, key=lambda e: (e.dst, e.rel, e.src, e.cls, e.line))
+    in_edges = sorted(graph.edges, key=incoming)
     head = f"# {BANNER}\n"
     index = [head + "# key\tkind\tstatus\ttitle\tshard\tpath:line\taliases"]
     for key in sorted(nodes):
@@ -922,6 +930,12 @@ def _render_map(graph: Graph, root: Path, label: str) -> tuple[str, dict[str, st
     return "\n".join(out), pages
 
 
+def map_pages(root: Path, scopes: list[str], label: str) -> dict[str, str]:
+    """The knowledge map and its group pages, drawn from the spec as it is now."""
+    text, pages = _render_map(build_graph(root, scopes), root, label)
+    return {"KNOWLEDGE-MAP.md": text, **pages}
+
+
 # ---- writing ---------------------------------------------------------------------------------
 
 
@@ -939,6 +953,21 @@ def _write_tree(outdir: Path, files: dict[str, str]) -> list[Path]:
     return changed
 
 
+# What a workspace without boards leaves out: pages for people, and the links sorted a second
+# time (graph_query.py sorts them when it reads).
+PAGES = ("KNOWLEDGE-MAP.md", "edges-in.tsv")
+BOARD_MARK = "by `graph.py build`; never edit."  # the last line of a board (kitlib/boards.py)
+
+
+def _without_pages(files: dict[str, str]) -> dict[str, str]:
+    return {n: t for n, t in files.items() if n not in PAGES and not n.startswith("maps/")}
+
+
+def _drop(paths_: list[Path]) -> None:
+    for path in paths_:
+        path.unlink(missing_ok=True)
+
+
 def graph_dir(root: Path, scope: str | None) -> Path:
     base = root if scope is None else workspace.scope_dir(root, scope)
     return base / schema.GRAPH_DIR
@@ -947,6 +976,14 @@ def graph_dir(root: Path, scope: str | None) -> Path:
 def _emit(root: Path, scopes: list[str], known: list[str], outdir: Path, label: str) -> list[Path]:
     graph = build_graph(root, scopes, known)
     files = _render_files(graph, root, label, scopes)
+    boards = (
+        audience.profile(workspace.scope_dir(root, scopes[0]))["boards"]
+        if len(scopes) == 1
+        else audience.everywhere(root, "boards")
+    )
+    if not boards:
+        files = _without_pages(files)
+        _drop([outdir / name for name in PAGES])
     inputs = input_files(root, known)
     manifest = {
         "schema_version": schema.GRAPH_SCHEMA_VERSION,
@@ -957,17 +994,23 @@ def _emit(root: Path, scopes: list[str], known: list[str], outdir: Path, label: 
         "inputs": dict(sorted(graph.inputs.items())),
         "files": {
             name: hashing.text_hash(files[name])
-            for name in ("index.tsv", "edges-out.tsv", "edges-in.tsv", "KNOWLEDGE-MAP.md")
+            for name in ("index.tsv", "edges-out.tsv", *PAGES)
+            if name in files
         },
         "counts": {"nodes": len(graph.nodes), "edges": len(graph.edges)},
     }
     from kitlib import index  # imported here because the index reads graph types
 
     meta = index.render(graph, root, scopes, label)
+    if not boards:
+        del meta[paths.VIEW_NAME]
+        _drop([outdir.parent / paths.VIEW_NAME])
     manifest["meta_files"] = {name: hashing.text_hash(text) for name, text in sorted(meta.items())}
     # A single scope also gets one index.md per spec folder; the merged program graph does not.
     folder_views = (
-        index.views(graph, root, scopes[0], manifest["inputs_digest"]) if len(scopes) == 1 else {}
+        index.views(graph, root, scopes[0], manifest["inputs_digest"])
+        if len(scopes) == 1 and boards
+        else {}
     )
     folder_views = {
         f"{folder}/{paths.VIEW_NAME}" if folder else paths.VIEW_NAME: text
@@ -987,7 +1030,16 @@ def _emit(root: Path, scopes: list[str], known: list[str], outdir: Path, label: 
             rel = stale.relative_to(base).as_posix()
             if not rel.startswith(".") and rel not in folder_views:
                 stale.unlink()
+    elif len(scopes) == 1:
+        base = workspace.scope_dir(root, scopes[0])
+        gitignore.ensure_spec_ignores(base)
+        # The project turned its boards off: take away the ones an earlier build wrote.
+        _drop([p for p in base.rglob(paths.VIEW_NAME) if _is_board(p, base)])
     return changed
+
+
+def _is_board(path: Path, base: Path) -> bool:
+    return paths.is_view(path, base) and BOARD_MARK in path.read_text(encoding="utf-8")
 
 
 def _write_meta(folder: Path, files: dict[str, str]) -> list[Path]:

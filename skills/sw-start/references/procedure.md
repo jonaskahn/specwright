@@ -23,7 +23,8 @@ anything else; every other step needs it.
 2. If a graph exists, read `.metadata/READ-FIRST.md`. A missing `.metadata/generated/` or
    root `INDEX.md` (a fresh clone), or a stale `graph.py check`, means `graph.py build` first.
    Then read the root `INDEX.md` and follow `Next:` and its links down; to check one folder,
-   read its `INDEX.md` board. Look items up with graph.py show <any name or legacy ID>. Never
+   read its `INDEX.md` board. In `agents` there are no boards: ask `graph.py board`
+   (`_shared/references/audience.md`, Instead of a board). Look items up with graph.py show <any name or legacy ID>. Never
    crawl the workspace folders. `graph.py ready` lists the features and tasks that can start
    now. A feature is blocked while a feature in its `depends_on` is not done or settled; a task,
    while one in its `depends_on` is not done.

@@ -26,7 +26,7 @@ after:
 - A feature names what it needs in `depends_on: [FEAT-NNN]` (front matter). A task names it in
   its `Depends on:` line. A dependency points to the same group or an earlier one, never a
   later one (lint L-050).
-- `chain.py status` and the group board (`work/<group>/INDEX.md`, column `wave`) show the
+- `chain.py status` and, in `fusion`, the group board (`work/<group>/INDEX.md`, column `wave`) show the
   waves these give: the first wave depends on nothing in the group, the second on the
   first, and so on.
 - `batch.py next` starts an item once every item of the run it depends on has returned, without

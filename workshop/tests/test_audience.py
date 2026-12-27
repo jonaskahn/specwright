@@ -59,13 +59,14 @@ class ProfileTests(unittest.TestCase):
             set(audience.REFUSALS)
             | {
                 "illustration_warning",
+                "boards",
                 "review_record_tracked",
                 "question_reasons",
                 "rules_shown",
                 "cold_test_shown",
             },
         )
-        self.assertFalse(fusion["design_trace"])
+        self.assertEqual({k for k, v in fusion.items() if v is False}, {"design_trace"})
         for key in audience.REFUSALS:
             self.assertFalse(audience.profile_of("agents")[key], key)
 
@@ -297,6 +298,76 @@ class AgentsMakesLessTests(unittest.TestCase):
             view_cli._root(SimpleNamespace(cwd=str(self.base)))
         ctx = SimpleNamespace(base=self.base, draft=self.feature, scope_id="REF:FEAT-001")
         self.assertIn("publishes nothing", publish.preconditions(ctx)[0])
+
+
+graph_cli = _load("audience_graph", "skills/_shared/scripts/graph.py")
+data_cli = _load("audience_data", "skills/_shared/scripts/data.py")
+PAGES = ("INDEX.md", "graph/KNOWLEDGE-MAP.md", "graph/edges-in.tsv")
+
+
+class FewerFilesTests(unittest.TestCase):
+    """`agents` keeps only the files something reads; a switch back brings the pages again."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve() / ".specwright"
+        workspace.init(self.root, "flat", "REF", "Refunds")
+        put(self.root / "work/general/FEAT-001/FEAT-001.feature.md", FEATURE)
+
+    def run_cli(self, cli, *argv):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = cli.main([*argv, "--cwd", str(self.root)])
+        return code, out.getvalue()
+
+    def boards(self):
+        return [p for p in self.root.rglob("INDEX.md") if ".metadata" not in p.parts]
+
+    def data(self):
+        return list((self.root / ".metadata/generated").glob("data/*"))
+
+    def answers(self):
+        asked = (("map",), ("neighbors", "FEAT-001"), ("show", "FEAT-001"), ("up", "AC-001-1"))
+        return [self.run_cli(graph_cli, *argv) for argv in asked]
+
+    def test_a_switch_takes_the_pages_away_and_brings_them_back(self):
+        generated = self.root / ".metadata/generated"
+        self.run_cli(graph_cli, "build")
+        before = self.answers()
+        self.assertTrue(self.boards() and self.data())
+        mine = self.root / "inputs/assets/INDEX.md"
+        workspace.set_governance(self.root, "REF", "audience", "agents")
+        mine.write_text("# My own index\n")
+        self.run_cli(graph_cli, "build")
+        self.assertEqual(self.boards(), [mine])  # a file the person wrote is not a board
+        self.assertEqual(self.data(), [])
+        self.assertFalse([name for name in PAGES if (generated / name).exists()])
+        self.assertEqual(self.answers(), before)  # the commands answer the same without them
+        self.assertEqual(self.run_cli(graph_cli, "check")[1], "graph clean\n")
+        mine.unlink()
+        workspace.set_governance(self.root, "REF", "audience", "fusion")
+        self.run_cli(graph_cli, "build")
+        self.assertTrue(self.boards() and self.data())
+        self.assertTrue(all((generated / name).is_file() for name in PAGES))
+
+    def test_no_script_writes_console_data(self):
+        workspace.set_governance(self.root, "REF", "audience", "agents")
+        code, out = self.run_cli(data_cli, "export", "features", "--as", "sw-start")
+        self.assertEqual((code, self.data()), (0, []))
+        self.assertIn("no console", out)
+        self.assertEqual(self.run_cli(data_cli, "check"), (0, "data clean\n"))
+
+    def test_a_program_keeps_the_data_while_one_project_is_fusion(self):
+        root = Path(self.tmp.name).resolve() / "two/.specwright"
+        for scope, name in (("API", "fusion"), ("WEB", "agents")):
+            workspace.init(root, "program", scope, scope, governance={"audience": name})
+        with contextlib.redirect_stdout(io.StringIO()):
+            graph_cli.main(["build", "--cwd", str(root)])
+        self.assertTrue((root / "projects/API/INDEX.md").is_file())
+        self.assertFalse((root / "projects/WEB/INDEX.md").exists())
+        self.assertTrue((root / "projects/WEB/.metadata/generated/data/graph.json").is_file())
+        self.assertTrue((root / ".metadata/generated/INDEX.md").is_file())
 
 
 if __name__ == "__main__":

@@ -109,7 +109,7 @@ feature, task, plan or tracker issue.
    current milestone first (tasks may be written for any milestone; the current one is
    suggested first).
    Labels: `record.py label FEAT-NNN --milestone <m> --add <tag> --remove <tag>`;
-   `workspace.py label list`. The root `INDEX.md` shows the same; never edit a board.
+   `workspace.py label list`. In `fusion` the root `INDEX.md` shows the same; never edit a board.
 9. **Spec history** (`spec_repo`; `_shared/references/checkpoint.md`). "Keep the spec local":
    `workspace.py repo set local` (dry run), `--apply` after a yes; `repo set shared` goes back.
    Relay its warning when the code repository already tracks spec files; never run `git rm` or

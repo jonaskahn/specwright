@@ -27,6 +27,7 @@ import subprocess  # noqa: E402
 from kitlib import (  # noqa: E402
     activity,
     concerns,
+    dataformat,
     live,
     paths,
     recap,
@@ -345,9 +346,10 @@ def main(argv=None):
         else:
             report["style"] = []
 
-    if conf.get("status") and (_here / "status.py").is_file():
+    shown = dataformat.wanted(root)  # a console reads the board and the data files, or none does
+    if shown and conf.get("status") and (_here / "status.py").is_file():
         step("status", _run([f"{s}/status.py", "--cwd", str(base), *sc, "--save"], base))
-    for kind in conf["data"]:
+    for kind in conf["data"] if shown else []:
         step(
             f"data {kind}",
             _run([f"{s}/data.py", "export", kind, "--as", a.skill, "--cwd", str(base), *sc], base),

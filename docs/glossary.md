@@ -19,13 +19,13 @@
 | Acceptance criterion | `AC-<feature number>-<n>`. A Given/When/Then observable criterion inside a FEAT. |
 | Task | `TASK-<feature number>-<n>`. An agent-executable unit in the `## Tasks` section of `work/<group>/FEAT-NNN/FEAT-NNN.feature.md`. |
 | Round, wave | A group's round is a summary, never a gate: `empty` (no feature), `features` (a feature is still open), `tasks` (every feature accepted; some tasks not confirmed) or `done`. A feature's tasks are written with it and confirmed by its accept; tasks changed after an accept are confirmed on their own. A wave is display and recommendation order only, never a gate: the first wave depends on nothing in the group, the second on the first (`depends_on` on a feature, `Depends on:` on a task). Each item starts once the items it depends on are settled. |
-| Board | The generated `INDEX.md` of a folder: six header lines (path, Up, Holds, Owner, State, Next) and one row per child. Never edited. |
+| Board | The generated `INDEX.md` of a folder: six header lines (path, Up, Holds, Owner, State, Next) and one row per child. Never edited. `fusion` only; in `agents` a command answers instead. |
 | Plan | `work/<group>/FEAT-NNN/plans/*.plan.md`. Covers a whole feature, one task or a set of tasks (`covers:`). |
 | Spec root | The `.specwright/` folder of a repository; every spec path is relative to it. |
 | Program | Several projects sharing one spec root, with `projects/<SCOPE>/project.yaml` per project. |
 | Knowledge graph | The derived, git-ignored map under `.metadata/generated/graph/` that links every item with provenance. |
 | Alias | Another name an item goes by: a legacy ID, a remote page ID, a tracker key, a former title. `graph.py show <alias>` finds the record. |
-| Master index | `.metadata/generated/INDEX.md` and `index.tsv`: one generated row per artifact (name, aliases, origin, status, parent, links). Never edited by hand. |
+| Master index | `.metadata/generated/index.tsv` and, in `fusion`, `INDEX.md`: one generated row per artifact (name, aliases, origin, status, parent, links). Never edited by hand. |
 | Crosswalk | `.metadata/generated/CROSSWALK.tsv`: every legacy or external item mapped to its internal key, with unmatched items listed on both sides. |
 | Baseline | An existing set of capabilities the business already runs under its own IDs, imported as a legacy register and shaped into features. |
 | Batch | One bulk import. Its manifest (`inputs/sources/imports/<batch>/manifest.json`) records expected and received counts and a status per item. |
