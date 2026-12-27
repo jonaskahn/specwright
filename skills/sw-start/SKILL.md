@@ -12,7 +12,9 @@ that owns the next step, and keep the run going until a person must decide.
 
 Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`;
 add `_shared/references/analysis.md` when intake begins. Artifacts follow
-`_shared/references/agent-style.md`. Every other file only when a step or a table below names it.
+`_shared/references/agent-style.md`. In `agents`, once the workspace exists,
+`_shared/scripts/agents.py rules --skill sw-start --cwd <project>` replaces the first two.
+Every other file only when a step or a table below names it.
 
 ## Writes
 

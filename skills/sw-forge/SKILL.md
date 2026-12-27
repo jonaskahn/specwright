@@ -13,6 +13,8 @@ session prompts writes the code: this agent when the person picks "implement now
 agent.
 
 Read first, once per session: `_shared/references/kernel.md`, `_shared/references/station.md`. Artifacts follow `_shared/references/agent-style.md`.
+In `agents`, `_shared/scripts/agents.py rules --skill sw-forge --cwd <project>` prints the part of
+these three that applies.
 Every other file only when a step or a table below names it.
 
 ## Writes

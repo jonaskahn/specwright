@@ -4,11 +4,15 @@
     agents.py working <ITEM>... --cwd <project> [--skill sw-forge] [--doing "planning the tasks"]
     agents.py done    <ITEM>... --cwd <project> [--skill sw-forge] [--doing "plan complete"]
     agents.py now     --cwd <project> [--json]
+    agents.py rules   --skill sw-craft --cwd <project>
 
 `working` notes that this agent started on the items; `done` notes that it finished them
 (finish.py already writes `done` for a station's items, so call it only for work that ends
 without finish.py). `now` lists the other agents seen lately: what each works on and its last
 step. Nothing locks: the notes only report, and the person decides who carries on.
+
+`rules` prints what the skill reads first (kernel.md, station.md ...) in one answer; in the
+`agents` audience without the parts that do not apply (kitlib/reading.py).
 
 The agent's name comes from SPECWRIGHT_AGENT (set it to any short name: claude-code, codex,
 gemini-cli...); without it a few known hosts are recognised, else the name is "agent".
@@ -26,7 +30,7 @@ if str(_here) not in sys.path:
 import argparse  # noqa: E402
 import json  # noqa: E402
 
-from kitlib import activity, live, workspace  # noqa: E402
+from kitlib import activity, audience, live, reading, workspace  # noqa: E402
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -42,6 +46,8 @@ def _parser() -> argparse.ArgumentParser:
         cmd.add_argument("--doing", default="", help="a few words: what, not how")
     now = sub.add_parser("now", help="who else works on what")
     now.add_argument("--json", action="store_true")
+    read = sub.add_parser("rules", help="what a skill reads first, for this audience")
+    read.add_argument("--skill", required=True, choices=sorted(reading.FILES))
     for cmd in sub.choices.values():
         cmd.add_argument("--cwd", default=".")
         cmd.add_argument("--scope", help="the project; needed at a program root")
@@ -64,6 +70,9 @@ def main(argv=None) -> int:
     except (ValueError, OSError, workspace.WorkspaceError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    if args.command == "rules":
+        print(reading.rules(args.skill, audience.of(base)), end="")
+        return 0
     me = activity.who()
     if args.command == "now":
         rows = activity.agents(activity.read(base, 2 * activity.KEEP))

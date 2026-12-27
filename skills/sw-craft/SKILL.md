@@ -27,8 +27,9 @@ round comes from `depends_on` (features) and `Depends on:` (tasks), never from w
 first. `_shared/scripts/chain.py status` shows every group, round and feature.
 **The BA line never waits for the Dev role** (`_shared/references/kernel.md`, Gates).
 
-Read first, once per session: `_shared/references/` `kernel.md`, `station.md`, `analysis.md`. Artifacts follow `_shared/references/agent-style.md`. Other files only
-when a step or table below names it.
+Read first, once per session: `_shared/references/` `kernel.md`, `station.md`, `analysis.md`; artifacts
+follow its `agent-style.md`. In `agents`: `_shared/scripts/agents.py rules --skill sw-craft` prints
+what applies. Other files only when a step or table names it.
 
 ## Writes
 
@@ -37,7 +38,7 @@ when a step or table below names it.
 `analysis/` (ideas, as-is), `design/` (the design set), `work/<group>/FEAT-NNN/`
 (feature, tasks, `diagrams/`, `review/`), feature front matter labels (milestone, tags),
 `records/` and reservations only via `_shared/scripts/record.py` (`--dry-run` first), registry
-rows and RTM columns via scripts. Never an `INDEX.md`: `finish.py` generates every board.
+rows and RTM columns via scripts.
 
 ## Steps
 
@@ -179,7 +180,7 @@ Status first and last (kernel.md): first command per item is `_shared/scripts/ag
 7. **Tasks.** From step 5, confirmed by the accept; none for version 1. Changed later: edit
    `## Tasks`, `_shared/scripts/chain.py tasks-stamp FEAT-NNN`, then `chain.py confirm FEAT-NNN
    --tasks --by …`.
-8. **Draw on request**, any state: `references/draw-on-request.md` (never unasked in `agents`).
+8. **Draw on request**, any state: `references/draw-on-request.md` (never unasked).
 
 **Everything stays connected** (`_shared/references/chain.md`). Run `chain.py status` after each decision or edit. Every layer keeps the hash of the one above: an
 edited feature makes its tasks stale, edited tasks the plans that cover them. A DEC applies to

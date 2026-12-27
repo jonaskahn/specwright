@@ -46,6 +46,7 @@ work and track with. What a person would only read is not made.
 | Plan brief (`recap.py brief`, L-087) | Features and plans | Features only |
 | Rules in a session prompt (`task_prompts.py`) | The lines that name a rule a task or criterion names | Each of those rules whole, with its example, plus every rule nothing names or that has no ID, with a warning |
 | Proof of a criterion (`forge.py session end`, `status … done`, `verify`) | The checks and an evidence line | Also the named test of each criterion (`--proof "AC-001-1=<test file>::<test name>"`), found in its file; done is refused without it. Not for the foundation, the skeletons or a plan whose Verify names no test command |
+| What a skill reads first | The rule files its SKILL.md names | `agents.py rules --skill <skill>`: the same files without what only `fusion` or another skill uses |
 | Spec wording (station skills: `agent-style.md`, Terse lines) | Features in whole sentences; tasks and plans terse | Features, tasks and plans terse |
 | Questions about files and frameworks (`foundation.py questions`) | Options, the pick and the reason for it | The same questions; options and pick only |
 | Choice of rules for `AGENTS.md` and the conventions (station skills: `conventions.md`, Keep the reason) | The person sees the table before the files are written: added, changed, left out, and why | No table; the agent goes on and reports the counts |
