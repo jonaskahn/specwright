@@ -25,6 +25,9 @@ The logs are tracked by git with `merge=union` (a `.gitattributes` beside `proje
 people's lines are both kept and never conflict. The newest line's `after` hash is what the file
 is known to be: a teammate's change that arrives with `git pull` arrives with its own line, so
 it is never claimed by the person who pulled it.
+
+In the `agents` audience git keeps this history alone: no log is written while the spec is in a
+git repository and its checkpoints are on (`kept`). Logs already there stay as they are.
 """
 
 from __future__ import annotations
@@ -36,7 +39,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from kitlib import identity, paths, workspace
+from kitlib import audience, gitignore, identity, paths, workspace
 
 SUFFIX = ".history.jsonl"
 ATTRIBUTES = ".gitattributes"
@@ -159,6 +162,17 @@ def bases(root: Path) -> list[Path]:
         return [workspace.scope_dir(root, s) for s in workspace.list_scopes(root)]
     except (OSError, ValueError, workspace.WorkspaceError):
         return []
+
+
+def kept(root: Path, base: Path) -> bool:
+    """True when the project keeps a log beside each file: always, except in an audience that
+    leaves it to git (kitlib/audience.py, file_history) while git really records the spec."""
+    if audience.profile(base)["file_history"]:
+        return True
+    from kitlib import checkpoint  # imported here: the checkpoint knows this module's files
+
+    scope = str(workspace.load(base / workspace.FLAT_MANIFEST).get("scope") or "")
+    return checkpoint.mode_for(root, scope) == "off" or not gitignore.recorded(base)
 
 
 def snapshot(root: Path | None) -> dict[Path, str]:
@@ -323,9 +337,12 @@ def settle(
         after = snapshot(root)
         if after == before:
             return 0
+        logged = [base for base in bases(root) if kept(root, base)]
+        if not logged:
+            return 0
         moved = _moves(before, after)
-        return _noticed(root, before, after, moved, script) + _record(
-            root, before, after, moved, script, verb, argv
+        return _noticed(root, logged, before, after, moved, script) + _record(
+            root, logged, before, after, moved, script, verb, argv
         )
     except (OSError, ValueError, workspace.WorkspaceError):
         return 0
@@ -356,6 +373,7 @@ def _log_of(path: Path, moved: dict[Path, Path]) -> Path:
 
 def _noticed(
     root: Path,
+    logged: list[Path],
     before: dict[Path, str],
     after: dict[Path, str],
     moved: dict[Path, Path],
@@ -364,7 +382,7 @@ def _noticed(
     written = 0
     git: set[Path] | None | bool = False  # False: not asked yet
     since = ""
-    for base in bases(root):
+    for base in logged:
         mine = sorted(p for p in before if _base_of(root, p) == base)
         for path in mine:
             now = before[path]
@@ -418,6 +436,7 @@ def _noticed(
 
 def _record(
     root: Path,
+    logged: list[Path],
     before: dict[Path, str],
     after: dict[Path, str],
     moved: dict[Path, Path],
@@ -435,7 +454,7 @@ def _record(
         if old == new or path in moved:  # a moved file is logged once, at its new place
             continue
         base = _base_of(root, path)
-        if base is None:
+        if base not in logged:
             continue
         if new is None and not sidecar(path).is_file():
             continue  # its folder went with it (withdrawn): no log to add to

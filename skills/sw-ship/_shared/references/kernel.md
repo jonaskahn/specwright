@@ -83,6 +83,7 @@ No skill repeats these rules.
   marked `unconfirmed`.
 - Every spec file keeps its history beside it (`FEAT-001.feature.history.jsonl`). Writing
   scripts record it, also for edits made between scripts. Never edit or delete a history log.
+  In `agents` git keeps it instead (`audience.md`); why something changed is in its DEC.
 - Many agents may share one workspace. Name yourself per command with
   `SPECWRIGHT_AGENT=<short name>`; otherwise you show as "agent". Console actions show as "you".
 - Before you start, read who else is on the items: sw-start's brief, or

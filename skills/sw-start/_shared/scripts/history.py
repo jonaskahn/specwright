@@ -7,13 +7,15 @@
 Every kit script logs its own changes (kitlib/history.py, through `live.fresh_after`); edits
 made between scripts are noticed at the start of the next one. `show` prints one item's lines:
 a feature with its tasks and plans together (narrow with `--kind`), a task's lines
-from its tasks file, or a record's own log.
+from its tasks file, or a record's own log. Where git alone keeps the history (`agents`), `show`
+prints the git command for the item's files.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -43,6 +45,22 @@ def _lines_for(root: Path, item: str, kind: str | None) -> list[dict]:
                 hit = bare == want or bare.split("/")[-1] == want
             if hit:
                 out.append(row)
+    return out
+
+
+def _in_git(root: Path, item: str) -> list[str]:
+    """The git command per file of the item, in the projects that keep no log of their own."""
+    want, out = item.split(":")[-1], []
+    if want.startswith("TASK-"):
+        want = f"FEAT-{want.split('-')[1]}"
+    for scope in workspace.list_scopes(root):
+        base = workspace.scope_dir(root, scope)
+        if (":" in item and item.split(":")[0] != scope) or history.kept(root, base):
+            continue
+        for path in history.tracked(base):
+            _kind, name, feature = history.describe(path, base)
+            if want in (name, feature):
+                out.append(f"git log --follow -p -- {os.path.relpath(path)}")
     return out
 
 
@@ -82,6 +100,9 @@ def main(argv: list[str] | None = None) -> int:
     rows = _lines_for(root, args.item, args.kind)
     if args.json:
         print(json.dumps(rows, indent=1, ensure_ascii=False))
+    elif not rows and (commands := _in_git(root, args.item)):
+        print("git keeps this history; no log is written beside the files:")
+        print("\n".join(commands))
     elif not rows:
         print(f"no history for {args.item} yet")
     else:

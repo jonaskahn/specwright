@@ -18,7 +18,7 @@ tasks confirm, decisions, questions and concerns. The Discover conversation, res
 concerns, in full. Every review: the critic, the lenses the words call for (`experience`
 included) and up to two personas, discussed with the person. The hashed feature (Goal,
 Given/When/Then criteria, rules, NFRs, tasks), the plans, the session prompts, feature recaps
-and briefs, history logs, `ready.tsv`, the RTM (`rtm.md` is the table the
+and briefs, `ready.tsv`, the RTM (`rtm.md` is the table the
 trace scripts write; `rtm.json` reads from it), the Gherkin export, and every lint error.
 
 So a switch either way changes no hash and no accept, and takes effect on the next step.
@@ -38,6 +38,7 @@ work and track with. What a person would only read is not made.
 | Status page (`status.py --save`) | `.metadata/generated/status.md` and `features.json` | Neither |
 | Console (sw-view) and its data files (`.metadata/generated/data/`) | Opens; every script keeps the files current | Refused, and no data file is written, when every project is `agents` |
 | Boards (an `INDEX.md` per folder), the master `INDEX.md`, the knowledge map, `edges-in.tsv` | Written by `graph.py build` | Not written; ask a command (Instead of a board, below) |
+| History log beside each spec file (`*.history.jsonl`) | Written by every script | Not written while git records the spec and checkpoints are on; `history.py show` prints the git command. Written as in `fusion` without git, or with `checkpoint: off` |
 | Tracker publishing (sw-ship) | Publishes on request | Refused (`publish.py`, `tracker_apply.py`, `status_sync.py`) |
 | Task recap (`recap.py task`) | One task's recap | Refused; `recap.py feature` lists the tasks, the session prompt holds the task |
 | Plan brief (`recap.py brief`, L-087) | Features and plans | Features only |

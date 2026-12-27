@@ -38,6 +38,9 @@ PROFILES: dict[str, dict[str, Any]] = {
         # graph.py build: the pages people browse (an INDEX.md per folder, the master index and
         # the knowledge map). Without them graph.py board, show, find and map answer the same.
         "boards": True,
+        # history.py: one log beside each spec file. Without it git alone keeps who changed what
+        # (a workspace that git does not record keeps the logs in both).
+        "file_history": True,
         # sw-ship: publishing features and tasks to Jira, GitHub or GitLab for the team.
         "publish": True,
         # recap.py task: one task's recap (the feature recap lists every task either way).
@@ -66,6 +69,7 @@ PROFILES: dict[str, dict[str, Any]] = {
         "status_page": False,
         "console": False,
         "boards": False,
+        "file_history": False,
         "publish": False,
         "task_recap": False,
         "plan_brief": False,

@@ -53,6 +53,14 @@ def repo_top(start: Path) -> Path | None:
     return Path(done.stdout.strip())
 
 
+def recorded(base: Path) -> bool:
+    """True when git keeps the spec folder ``base``: it lies in a work tree and is not ignored."""
+    if repo_top(base) is None:
+        return False
+    done = _git(base, "check-ignore", "-q", "--", "project.yaml")
+    return done is not None and done.returncode == 1
+
+
 def git_findings(folder: Path, probes: list[str]) -> list[str]:
     """Warnings when a generated folder is tracked or not ignored; empty outside git.
 

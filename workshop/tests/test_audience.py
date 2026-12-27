@@ -60,6 +60,7 @@ class ProfileTests(unittest.TestCase):
             | {
                 "illustration_warning",
                 "boards",
+                "file_history",
                 "review_record_tracked",
                 "question_reasons",
                 "rules_shown",
@@ -301,6 +302,7 @@ class AgentsMakesLessTests(unittest.TestCase):
 
 
 graph_cli = _load("audience_graph", "skills/_shared/scripts/graph.py")
+history_cli = _load("audience_history", "skills/_shared/scripts/history.py")
 data_cli = _load("audience_data", "skills/_shared/scripts/data.py")
 PAGES = ("INDEX.md", "graph/KNOWLEDGE-MAP.md", "graph/edges-in.tsv")
 
@@ -350,6 +352,44 @@ class FewerFilesTests(unittest.TestCase):
         self.run_cli(graph_cli, "build")
         self.assertTrue(self.boards() and self.data())
         self.assertTrue(all((generated / name).is_file() for name in PAGES))
+
+    def change(self, text):
+        """One change by a script, noted the way every script notes it."""
+        from kitlib import history
+
+        before = history.snapshot(self.root)
+        put(self.root / "records/questions/Q-001.md", f"---\nid: Q-001\n---\n{text}\n")
+        history.settle(self.root, before, "record", "asked")
+        return sorted(p.name for p in self.root.rglob("*.history.jsonl"))
+
+    def test_git_keeps_the_history_alone_only_while_it_records_the_spec(self):
+        from kitlib import checkpoint
+
+        workspace.set_governance(self.root, "REF", "audience", "agents")
+        self.assertEqual(self.change("one"), [])
+        self.assertFalse((self.root / ".gitattributes").exists())
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(history_cli.main(["show", "Q-001", "--cwd", str(self.root)]), 0)
+        self.assertRegex(out.getvalue(), r"git log --follow -p -- .*Q-001\.md")
+        checkpoint.set_mode(self.root, "REF", "off")  # nothing commits: the log is all there is
+        self.assertIn("Q-001.history.jsonl", self.change("two"))
+        checkpoint.set_mode(self.root, "REF", "commit")
+        log = self.root / "records/questions/Q-001.history.jsonl"
+        kept = log.read_text()
+        self.change("three")
+        self.assertEqual(log.read_text(), kept)
+        workspace.set_governance(self.root, "REF", "audience", "fusion")
+        self.change("four")
+        self.assertGreater(len(log.read_text()), len(kept))
+
+    def test_a_spec_git_ignores_keeps_its_logs(self):
+        from kitlib import history
+
+        workspace.set_governance(self.root, "REF", "audience", "agents")
+        self.assertFalse(history.kept(self.root, self.root))
+        put(self.root.parent / ".gitignore", ".specwright/\n")
+        self.assertTrue(history.kept(self.root, self.root))
 
     def test_no_script_writes_console_data(self):
         workspace.set_governance(self.root, "REF", "audience", "agents")
