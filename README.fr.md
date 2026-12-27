@@ -134,7 +134,7 @@ La console est une page locale sur `http://127.0.0.1:4173` où votre équipe par
 
 ### Travailler seulement avec des agents
 
-`audience: fusion` (par défaut) écrit pour vous, votre équipe et l'agent de code. `audience: agents` garde chaque question et chaque validation mais écrit moins pour les personnes : pas de console, pas de publication dans le tracker, et des images seulement sur demande.
+`audience: fusion` (par défaut) écrit pour vous, votre équipe et l'agent de code. `audience: agents` garde chaque question et chaque validation mais écrit moins pour les personnes : pas de console, pas de publication dans le tracker, et des images seulement sur demande. Il ne garde aussi que les fichiers utiles à un agent de code, et une fonctionnalité n'est terminée que lorsque chaque critère nomme le test qui le prouve.
 
 ## Les six skills
 

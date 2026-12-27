@@ -134,7 +134,7 @@ Die Konsole ist eine lokale Seite unter `http://127.0.0.1:4173`, auf der Ihr Tea
 
 ### Nur mit Agenten arbeiten
 
-`audience: fusion` (Standard) schreibt für Sie, Ihr Team und den Coding-Agenten. `audience: agents` behält jede Frage und jede Abnahme, schreibt aber weniger für Menschen: keine Konsole, kein Veröffentlichen im Tracker und Bilder nur auf Wunsch.
+`audience: fusion` (Standard) schreibt für Sie, Ihr Team und den Coding-Agenten. `audience: agents` behält jede Frage und jede Abnahme, schreibt aber weniger für Menschen: keine Konsole, kein Veröffentlichen im Tracker und Bilder nur auf Wunsch. Es behält außerdem nur die Dateien, die ein Coding-Agent braucht, und ein Feature ist erst fertig, wenn jedes Kriterium den Test nennt, der es belegt.
 
 ## Die sechs Skills
 

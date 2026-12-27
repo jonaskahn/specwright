@@ -214,6 +214,15 @@
         "says what is missing and asks how to start the app",
         "leaves the review out only when the owner says so, with the reason in their words"
       ]
+    },
+    {
+      "id": "agents-names-the-test-of-each-criterion",
+      "prompt": "SESSION-1 of FEAT-004 is built and `make test` is green, close it (audience: agents)",
+      "assertions": [
+        "ends the session with one --proof per criterion, each a test file and a test name that exist",
+        "writes the missing test first when a criterion has none",
+        "never names a test that does not show the criterion"
+      ]
     }
   ],
   "skill": "sw-forge"

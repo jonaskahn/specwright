@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### The agents audience writes only what agents use
+`fusion` is unchanged. In `agents`:
+- **Fewer files.** No `INDEX.md` boards, no knowledge map pages and no console data. `graph.py
+  board`, `show`, `find` and `map` answer instead. A new project starts without empty folders, with
+  one `GUIDE.md`. The readiness check still refuses, but leaves no `dor.md`.
+- **Git keeps the history.** No `*.history.jsonl` beside each file while git records the spec and
+  checkpoints are on. `history.py show` prints the git command. Decisions, the activity log and the
+  write log stay.
+- **No rule is lost.** A session prompt holds each rule whole, with its example. A rule without an ID,
+  or one that no task or criterion names, is in every session, with a warning.
+- **A test for each criterion.** `session end`, `status ... done` and `verify` take
+  `--proof "AC-001-1=<test file>::<test name>"`, look the test up in its file, and refuse done without
+  it. The foundation, the skeletons and a plan with no test command need none.
+- **Less to read first.** `agents.py rules --skill <skill>` prints the rules that apply.
+
+An existing `agents` project loses its boards and data files at the next `graph.py build`. Run
+`workspace.py governance set audience agents` once to get the new `GUIDE.md`. History logs already
+there stay; delete them when you no longer want them.
+
 ## 2.5.0
 
 ### Design review before done

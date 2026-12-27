@@ -134,7 +134,7 @@ La consola es una página local en `http://127.0.0.1:4173` donde tu equipo recor
 
 ### Trabajar solo con agentes
 
-`audience: fusion` (por defecto) escribe para ti, tu equipo y el agente de programación. `audience: agents` mantiene cada pregunta y cada aceptación pero escribe menos para personas: sin consola, sin publicar en el tracker e imágenes solo cuando las pides.
+`audience: fusion` (por defecto) escribe para ti, tu equipo y el agente de programación. `audience: agents` mantiene cada pregunta y cada aceptación pero escribe menos para personas: sin consola, sin publicar en el tracker e imágenes solo cuando las pides. Además conserva solo los archivos que usa un agente de programación, y una funcionalidad está terminada solo cuando cada criterio nombra la prueba que lo demuestra.
 
 ## Las seis skills
 

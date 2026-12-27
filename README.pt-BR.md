@@ -134,7 +134,7 @@ O console é uma página local em `http://127.0.0.1:4173` onde o seu time navega
 
 ### Trabalhar só com agentes
 
-`audience: fusion` (o padrão) escreve para você, seu time e o agente de código. `audience: agents` mantém cada pergunta e cada aceite, mas escreve menos para pessoas: sem console, sem publicação no tracker e imagens só quando você pede.
+`audience: fusion` (o padrão) escreve para você, seu time e o agente de código. `audience: agents` mantém cada pergunta e cada aceite, mas escreve menos para pessoas: sem console, sem publicação no tracker e imagens só quando você pede. Também mantém só os arquivos que um agente de código usa, e uma funcionalidade só está pronta quando cada critério nomeia o teste que o comprova.
 
 ## As seis skills
 

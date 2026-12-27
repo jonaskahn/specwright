@@ -182,6 +182,14 @@
         "saves design-engine without a question",
         "does not install it, and says so when it is not installed"
       ]
+    },
+    {
+      "id": "agents-finds-without-boards",
+      "prompt": "what is next in this project? (audience: agents)",
+      "assertions": [
+        "asks graph.py board or chain.py status",
+        "does not look for an INDEX.md and does not scan the folders"
+      ]
     }
   ]
 }

@@ -134,7 +134,7 @@ The console is a local page at `http://127.0.0.1:4173` where your team browses t
 
 ### Work only with agents
 
-`audience: fusion` (the default) writes for you, your team and the coding agent. `audience: agents` keeps every question and every accept but writes less for people: no console, no tracker publishing, and pictures only when you ask.
+`audience: fusion` (the default) writes for you, your team and the coding agent. `audience: agents` keeps every question and every accept but writes less for people: no console, no tracker publishing, and pictures only when you ask. It also keeps only the files a coding agent uses, and a feature is done only when each criterion names the test that proves it.
 
 ## The six skills
 
