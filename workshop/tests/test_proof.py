@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -36,7 +37,7 @@ class ProofTests(unittest.TestCase):
         for name in ("src/criterion_001_1.py", "src/criterion_001_2.py"):
             (repo / name).parent.mkdir(parents=True, exist_ok=True)
             (repo / name).write_text("x = 1\n")
-        cls.root = root = repo / ".specwright"
+        root = repo / ".specwright"
         workspace.init(root, "flat", "REF", "Refunds", governance={"audience": "agents"})
         workspace.set_governance(root, "REF", "depth", "light")
         flow.brief(root, "refund")
@@ -53,14 +54,14 @@ class ProofTests(unittest.TestCase):
         flow.plan(root, "FEAT-001", "src/")
         flow.run("sw-forge/scripts/forge.py", "plan", "--feat", "FEAT-001", "--cwd", root)
         flow.run("sw-forge/scripts/task_prompts.py", "--feat", "FEAT-001", "--cwd", root)
-        cls.files = {p: p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+        cls.repo = repo
 
     def setUp(self):
-        for path in [p for p in self.root.parent.rglob("*") if p.is_file()]:
-            if path not in self.files:
-                path.unlink()
-        for path, data in self.files.items():
-            path.write_bytes(data)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        repo = Path(tmp.name).resolve() / "repo"
+        shutil.copytree(self.repo, repo)
+        self.root = repo / ".specwright"
         tests = self.root.parent / "tests/test_refund.py"
         tests.parent.mkdir(exist_ok=True)
         tests.write_text("def test_1():\n    pass\n\n\ndef test_2():\n    pass\n")
